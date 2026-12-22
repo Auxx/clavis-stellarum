@@ -24,6 +24,13 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - What are the exact costs and strengths? The first guess is in
   [values.md](../requirements/values.md).
 
+## Buildings
+
+- What happens when a building would close the last way between two parts of the
+  map? Units on the smaller side are now moved to the larger side at once
+  (D-18.3), which a player could use against an army. Suggestion: refuse such a
+  place, unless it cuts off only a small pocket. Needed for plan #28.
+
 ## Enemy AI
 
 - In the full game, does the enemy play by the same rules as the player, or

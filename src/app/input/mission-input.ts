@@ -3,7 +3,6 @@ import type { Faction } from '../../game/faction';
 import { inBounds } from '../../game/map/map-data';
 import type { Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
-import { type DeployStage, deployPreviewOf } from '../hud/deploy-preview';
 import { type Point, screenToWorld } from '../render/camera';
 import { blend } from '../render/interpolate';
 import type { FootprintOverlay } from '../render/footprint-overlay';
@@ -11,6 +10,7 @@ import type { FrameInput } from '../render/renderer';
 import type { SelectionBox } from '../render/selection-box';
 import { TargetMarks } from '../render/target-marks';
 import type { MissionIntent } from './camera-input';
+import { type DeployStage, deployPreviewOf } from './deploy-preview';
 import { orderForTarget, type OrderTarget } from './order-for-target';
 import {
   boxSelect,
@@ -36,6 +36,8 @@ export class MissionInput {
   private drawnBox: SelectionBox | undefined;
   /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
   private deployingId: number | undefined;
+  /** The mobile camp that was last told to deploy, and the tick the mission was at then. */
+  private confirmed: { id: number; tick: number } | undefined;
   /** What the last tap selected, if anything. */
   private tappedId: number | undefined;
   private readonly listeners = new AbortController();
@@ -117,6 +119,8 @@ export class MissionInput {
     const id = this.deployingId;
     if (id === undefined || !this.deployFits()) return;
     this.deployingId = undefined;
+    const view = this.view();
+    if (view) this.confirmed = { id, tick: view.state.tick };
     this.send({ type: 'deploy', faction: this.player, unitIds: [id] });
   }
 
@@ -138,11 +142,21 @@ export class MissionInput {
     return deployPreviewOf(view.state, this.deployingId as number);
   }
 
-  /** The first of the player's selected units that is a mobile camp and alive. */
+  /**
+   * The mobile camp that is shown, or else the first one, among the player's selected
+   * units that are alive. Leaves out one that deploys in the next tick, so that it isn't
+   * offered again in the meantime.
+   */
   private deployCandidate(): Unit | undefined {
-    return this.selectedUnits().find(
-      ({ type, faction, health }) => type === 'mobileCamp' && faction === this.player && health > 0,
+    const now = this.view()?.state.tick;
+    const camps = this.selectedUnits().filter(
+      ({ id, type, faction, health }) =>
+        type === 'mobileCamp' &&
+        faction === this.player &&
+        health > 0 &&
+        !(id === this.confirmed?.id && now === this.confirmed.tick),
     );
+    return camps.find(({ id }) => id === this.deployingId) ?? camps[0];
   }
 
   /** Makes the selected units drop their order (AC-CTL-002.5). */

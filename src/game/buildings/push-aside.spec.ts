@@ -58,12 +58,12 @@ describe('moving units aside (AC-BLD-002.8)', () => {
   it('moves units that stand on the edge, whose body reaches in', () => {
     const state = missionOn(...OPEN);
     const near = createUnit(state, 'mainTank', 'blue', 2.9, 3.5);
-    const far = createUnit(state, 'mainTank', 'blue', 2.2, 7.5);
+    const far = createUnit(state, 'mainTank', 'blue', 1.5, 5.5);
     build(state, 3, 2);
     expect(near.x).toBeLessThan(2.9);
     expect(stands(state, near)).toBe(true);
-    expect(far.x).toBe(2.2);
-    expect(far.y).toBe(7.5);
+    expect(far.x).toBe(1.5);
+    expect(far.y).toBe(5.5);
   });
 
   it('leaves units that are not in the way where they are, with their orders', () => {

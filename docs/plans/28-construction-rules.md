@@ -34,6 +34,10 @@ where it may go, how it rises, and what cancelling returns.
       at once (AC-ECO-001.2), places an unfinished building, moves units aside
       (AC-BLD-002.8), and is refused if the player can't afford it, the
       building isn't available, or the place isn't allowed. Implement it.
+      `pushAside` (#27) moves every unit that a building cuts off to the largest
+      part of the map (D-18.3), at once and whatever its faction. Closing the
+      last gap in a pass would move whole armies, so settle the open question on
+      this first.
 - [ ] **4. One at a time.** Test that each camp centre constructs one building at
       a time, and that a second order near the same camp centre is refused
       while the first rises (AC-BLD-002.6). The building belongs to the nearest

@@ -3,8 +3,8 @@ import { middleOf } from '../../game/buildings/building';
 import { buildingsOf } from '../../game/buildings/queries';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
+import type { DeployStage } from '../input/deploy-preview';
 import type { Point } from '../render/camera';
-import type { DeployStage } from './deploy-preview';
 
 /** What the interface shows of the mission. */
 export interface HudSnapshot {

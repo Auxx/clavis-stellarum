@@ -1,6 +1,7 @@
 import { placeBuilding } from '../../game/buildings/building';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
+import { tick } from '../../game/mission';
 import { missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
@@ -403,8 +404,31 @@ describe('MissionInput', () => {
       input.startDeploy();
       input.confirmDeploy();
       expect(sent).toEqual([deploy(camp.id)]);
-      expect(input.deployStage()).not.toBe('previewing');
+      expect(input.deployStage()).toBe('none');
       expect(input.footprint()).toBeUndefined();
+    });
+
+    it('offers a camp again once the mission has refused to deploy it', () => {
+      if (!frame) throw new Error('no frame');
+      tap(camp);
+      input.startDeploy();
+      input.confirmDeploy();
+      placeBuilding(frame.state, 'gunTurret', 'red', 27, 30, { finished: true });
+      tick(frame.state, sent);
+      expect(frame.state.units).toContain(camp);
+      expect(input.deployStage()).toBe('available');
+    });
+
+    it('keeps the preview of a camp when an older camp is selected with it', () => {
+      if (!frame) throw new Error('no frame');
+      const second = createUnit(frame.state, 'mobileCamp', 'blue', 36.5, 36.5);
+      input.selection.replace([second]);
+      input.startDeploy();
+      input.selection.replace([camp, second]);
+      input.update(16);
+      expect(input.deployStage()).toBe('previewing');
+      input.confirmDeploy();
+      expect(sent).toEqual([deploy(second.id)]);
     });
 
     it('sends nothing on confirming without a preview', () => {

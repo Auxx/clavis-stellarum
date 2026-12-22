@@ -174,10 +174,11 @@ describe('deploying (AC-BLD-001.3, AC-BLD-001.4)', () => {
 
   it('leaves no unit attacking the camp that is gone', () => {
     const { state, camp } = setUp();
-    const gunner = createUnit(state, 'rifleInfantry', 'red', 5.5, 7);
+    const gunner = createUnit(state, 'rifleInfantry', 'red', 5.5, 5.8);
     gunner.order = { type: 'attack', targetId: camp.id, chase: null };
     gunner.targetId = camp.id;
-    tick(state, [deployCommand(camp.id)]);
+    // Not a whole tick, in which the attack system drops a missing target too.
+    applyCommands(state, [deployCommand(camp.id)]);
     expect(gunner.order).toBeNull();
     expect(gunner.targetId).toBeNull();
     expect(gunner.travel).toBeNull();

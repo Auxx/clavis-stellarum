@@ -28,7 +28,7 @@ wins or loses.
       (AC-MIS-003.2). Test that a mobile camp waiting in a queue but not started
       doesn't count. _(My call.)_ Record it in decisions.md. A camp centre that
       is still rising counts as a camp centre, so deploying doesn't lose the
-      mission while it rises (D-17.2): `buildingsOf(state, faction, 'campCentre')`
+      mission while it rises (D-18.2): `buildingsOf(state, faction, 'campCentre')`
       already includes it. Test that.
 - [ ] **4. Statistics.** Test that the mission counts the time taken and, for
       blue, units lost and enemy units destroyed (AC-MIS-003.3). Implement the
