@@ -19,22 +19,22 @@ the shape the requirements ask for, however often it is edited.
 
 ## Tasks
 
-- [ ] **1. Size and starts.** Test that the map is 64 × 64, `B` is in the west
+- [x] **1. Size and starts.** Test that the map is 64 × 64, `B` is in the west
       third and `R` in the east third. Draw a first version of the map.
-- [ ] **2. Routes.** Test that there are two separate routes (AC-MAP-001.3): a
+- [x] **2. Routes.** Test that there are two separate routes (AC-MAP-001.3): a
       flood fill from `B` reaches `R` through marker `1` while staying more than
       6 tiles from marker `2`, and the other way round. Shape the rocks so the
       routes are clearly two lanes. Implement the flood fill in `map-checks.ts`.
-- [ ] **3. Substrate fields.** Test that there are exactly three connected
+- [x] **3. Substrate fields.** Test that there are exactly three connected
       substrate fields: one of 25 tiles within 12 tiles of `B`, one of 25 tiles
       within 12 tiles of `R`, and one of 40 tiles nearer the middle
       (values.md). Add them.
-- [ ] **4. Ice deposits.** Test that there are exactly three ice deposits, each
+- [x] **4. Ice deposits.** Test that there are exactly three ice deposits, each
       a 2 × 2 block so a water pump fits (values.md), one near `B`, one near `R`
       and one in the middle (AC-MAP-001.5). Test that the one near `B` lies
       entirely within 8 tiles of the edge of a camp centre centred on `B`, so a
       camp deployed at the start can always build a pump. Add them.
-- [ ] **5. Room to build.** Test that a 3 × 3 camp centre fits on free ground
+- [x] **5. Room to build.** Test that a 3 × 3 camp centre fits on free ground
       within 4 tiles of `B`, and that there is an open area of at least 14 × 14
       tiles around `R` for red's camp. Adjust the map.
 
