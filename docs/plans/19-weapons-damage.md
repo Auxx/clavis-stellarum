@@ -26,18 +26,18 @@ commits them. A Sonnet subagent writes the code.
 
 ## Tasks
 
-- [ ] **1. Damage table.** Test that `damagePerShot(weapon, target)` follows the
+- [x] **1. Damage table.** Test that `damagePerShot(weapon, target)` follows the
       table in values.md for light armour, heavy armour and buildings, with the
       damage per second spread over the shots (AC-UNT-005.1). A damaged squad
       does as much damage as a full one (AC-UNT-002.3).
-- [ ] **2. No friendly fire.** Test that damage to a unit of the shooter's own
+- [x] **2. No friendly fire.** Test that damage to a unit of the shooter's own
       faction is always 0 (AC-UNT-004.5).
-- [ ] **3. Matchups.** Using `duel`, test that one main tank beats one squad of
+- [x] **3. Matchups.** Using `duel`, test that one main tank beats one squad of
       rifle infantry, two squads of rocket infantry beat one main tank, and one
       squad of rifle infantry beats one squad of rocket infantry
       (AC-UNT-005.2 to 005.4). In a duel, each unit fires at the enemy it does
       most damage to.
-- [ ] **4.** Implement `weapons.ts`, `damage.ts` and the `duel` helper, which runs
+- [x] **4.** Implement `weapons.ts`, `damage.ts` and the `duel` helper, which runs
       real ticks.
 
 ## Notes
