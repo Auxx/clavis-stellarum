@@ -1,0 +1,535 @@
+import type { Building } from '../../game/buildings/building';
+import { secondsToTicks } from '../../game/clock';
+import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
+import { FACTIONS, type Faction } from '../../game/faction';
+import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
+import { BUILDING_INK, FACTION_SHADES, SHADOW_INK } from './palette';
+import type { CanvasFactory } from './terrain-cache';
+import { drawMark, MARK_REACH } from './unit-sprites';
+
+/**
+ * Buildings are drawn after the art set (`prototypes/art-set/`) (D-9), as units are:
+ * flat shapes with no outlines, seen from above, light from the upper left. They
+ * never turn, so a sprite holds the whole drawing, and the shadow is a sprite of its
+ * own that the renderer lays on the ground first, at a lower opacity, so that
+ * the shadow of one building never falls over another one's roof.
+ *
+ * A gun turret's gun is a sprite of its own too, so that it can turn on its own
+ * (D-9.5). Sizes below are in tiles, from the middle of the building's footprint.
+ */
+
+/** What a sprite shows. The shadows are silhouettes that the renderer lays down first. */
+export type BuildingPart = 'shadow' | 'body' | 'gun' | 'gunShadow' | 'mark';
+
+/** Everything that makes one sprite differ from another. */
+export interface BuildingKey {
+  type: BuildingType;
+  faction: Faction;
+  /** How far the building has risen: 0 up to `BUILDING_STEPS` - 1, or `BUILDING_STEPS` when it is finished. */
+  step: number;
+  look: FuelLook;
+  part: BuildingPart;
+}
+
+export interface BuildingArt {
+  /** Draws a sprite. The context is in tiles, with its origin in the middle of the canvas. */
+  draw(context: CanvasRenderingContext2D, key: BuildingKey): void;
+  /** How far the sprite reaches from its centre in any direction, in tiles. */
+  reach(key: BuildingKey): number;
+}
+
+/** How a building looks for the fuel it gets (AC-ECO-004.5). */
+export type FuelLook = 'full' | 'slowed' | 'dark';
+
+/** The number of steps a building rises in. The last one is a finished building. */
+export const BUILDING_STEPS = 10;
+
+/**
+ * How far a building has risen, as a step from 0 to `BUILDING_STEPS` - 1, or
+ * `BUILDING_STEPS` once it is finished (AC-BLD-002.5). Rounded down, so that a
+ * building makes few sprites on its way up.
+ */
+export function stepOf(building: Pick<Building, 'type' | 'builtTicks' | 'finished'>): number {
+  if (building.finished) return BUILDING_STEPS;
+  const total = secondsToTicks(VALUES.buildings[building.type].buildTime);
+  const share = total > 0 ? building.builtTicks / total : 0;
+  return Math.min(Math.max(Math.floor(share * BUILDING_STEPS), 0), BUILDING_STEPS - 1);
+}
+
+/** How much a sprite is darkened by the fuel it gets, as the opacity of a dark layer over it. */
+export const FUEL_DIMMING: Record<FuelLook, number> = { full: 0, slowed: 0.28, dark: 0.62 };
+
+/**
+ * How a building looks for its faction's fuel balance (AC-ECO-004.5). What needs no
+ * fuel always looks normal. A gun turret goes dark when it stops firing, which is
+ * below half the need (AC-ECO-004.4), and is otherwise normal. The rest slow down
+ * with the share of the need that is covered (AC-ECO-004.3), and stop with none.
+ */
+export function fuelLookOf(type: BuildingType, balance: FuelBalance): FuelLook {
+  if (VALUES.buildings[type].fuelNeeded === 0) return 'full';
+  if (type === 'gunTurret') return turretsActive(balance) ? 'full' : 'dark';
+  if (balance.efficiency >= 1) return 'full';
+  return balance.efficiency > 0 ? 'slowed' : 'dark';
+}
+
+/** Where the shadow of each type falls, in tiles: taller buildings throw longer shadows. */
+const SHADOW_LENGTH: Record<BuildingType, number> = {
+  campCentre: 0.18,
+  fuelPlant: 0.22,
+  substrateRefinery: 0.22,
+  waterPump: 0.16,
+  barracks: 0.18,
+  vehicleFactory: 0.26,
+  gunTurret: 0.1,
+};
+
+/**
+ * Where the shadow of a turret's gun falls, in tiles. The renderer moves the sprite by
+ * this after turning it, so that the light keeps its direction (D-9.10).
+ */
+export const GUN_SHADOW_OFFSET = { x: 0.08, y: 0.1 } as const;
+const NO_OFFSET = { x: 0, y: 0 } as const;
+
+/** How far a sprite reaches from the middle of its footprint, beyond half its longer side. */
+const REACH_BEYOND = 0.7;
+const GUN_REACH = 0.8;
+
+export function buildingReach({ type, part }: Pick<BuildingKey, 'type' | 'part'>): number {
+  if (part === 'mark') return MARK_REACH;
+  if (part === 'gun' || part === 'gunShadow') return GUN_REACH;
+  const { width, height } = VALUES.buildings[type].size;
+  return Math.max(width, height) / 2 + REACH_BEYOND;
+}
+
+/** How far above the top edge of a building the mark of an enemy is, to its middle, in tiles. */
+export const BUILDING_MARK_GAP = 0.6;
+
+/**
+ * How far from the middle of a building anything of it can show, in tiles: its
+ * sprite with its shadow, and the mark of an enemy. A building farther than this
+ * from the screen can be skipped.
+ */
+export function buildingMargin(type: BuildingType): number {
+  const { width, height } = VALUES.buildings[type].size;
+  return Math.max(
+    Math.max(width, height) / 2 + REACH_BEYOND,
+    height / 2 + BUILDING_MARK_GAP + MARK_REACH,
+  );
+}
+
+/**
+ * The way a gun turret's gun points, in radians. Buildings have no aim yet, so each
+ * turret keeps a fixed direction of its own, which differs from turret to turret.
+ */
+export function idleGunAngle(id: number): number {
+  const goldenAngle = 2.399963;
+  return (id * goldenAngle) % (Math.PI * 2);
+}
+
+type Shades = (typeof FACTION_SHADES)[Faction];
+
+/**
+ * Draws shapes for one sprite. A shadow sprite draws every raised shape in one
+ * colour, moved to where the shadow falls, and skips what lies flat on the ground.
+ */
+class Painter {
+  constructor(
+    private readonly context: CanvasRenderingContext2D,
+    private readonly shadow: { x: number; y: number } | undefined,
+    readonly look: FuelLook,
+  ) {}
+
+  /** The colour of a lamp, which goes out as the fuel does. */
+  get lamp(): string {
+    if (this.look === 'full') return BUILDING_INK.lamp;
+    return this.look === 'slowed' ? BUILDING_INK.lampDim : BUILDING_INK.lampOff;
+  }
+
+  /** A shape on the ground, which has no shadow. */
+  flat(x: number, y: number, w: number, h: number, radius: number, colour: string): void {
+    if (this.shadow) return;
+    this.rectPath(x, y, w, h, radius, colour);
+  }
+
+  rect(x: number, y: number, w: number, h: number, radius: number, colour: string): void {
+    const { shadow } = this;
+    this.rectPath(x + (shadow?.x ?? 0), y + (shadow?.y ?? 0), w, h, radius, colour);
+  }
+
+  disc(x: number, y: number, radius: number, colour: string): void {
+    const { context, shadow } = this;
+    context.fillStyle = shadow ? SHADOW_INK : colour;
+    context.beginPath();
+    context.arc(x + (shadow?.x ?? 0), y + (shadow?.y ?? 0), radius, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  poly(colour: string, ...points: [number, number][]): void {
+    const { context, shadow } = this;
+    context.fillStyle = shadow ? SHADOW_INK : colour;
+    context.beginPath();
+    points.forEach(([x, y], i) => {
+      const px = x + (shadow?.x ?? 0);
+      const py = y + (shadow?.y ?? 0);
+      if (i) context.lineTo(px, py);
+      else context.moveTo(px, py);
+    });
+    context.closePath();
+    context.fill();
+  }
+
+  /** A block seen from above: its side shows a little below its roof. */
+  box(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    rise: number,
+    radius: number,
+    roof: string,
+    side: string = BUILDING_INK.side,
+  ): void {
+    this.rect(x, y + rise, w, h, radius, side);
+    this.rect(x, y, w, h, radius, roof);
+  }
+
+  /** A lit window. */
+  light(x: number, y: number): void {
+    this.rect(x, y, 0.12, 0.09, 0.03, this.lamp);
+  }
+
+  private rectPath(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    radius: number,
+    colour: string,
+  ): void {
+    const { context } = this;
+    context.fillStyle = this.shadow ? SHADOW_INK : colour;
+    context.beginPath();
+    context.roundRect(x, y, w, h, radius);
+    context.fill();
+  }
+}
+
+const INK = BUILDING_INK;
+
+/** The camp centre: a squat hall with a dome and a ring of the faction's colour. */
+function drawCampCentre(g: Painter, [light, mid, dark]: Shades): void {
+  g.box(-1.2, -1.2, 2.4, 2.4, 0.14, 0.2, INK.roof);
+  g.rect(-1.2, -0.12, 2.4, 0.24, 0, mid);
+  g.rect(-1.2, -0.12, 2.4, 0.07, 0, light);
+  g.rect(-0.3, 0.9, 0.6, 0.3, 0.06, INK.dark);
+  g.disc(0, 0, 0.74, INK.side);
+  g.disc(0, -0.04, 0.74, INK.pale);
+  g.disc(0, -0.04, 0.58, mid);
+  g.disc(0, -0.04, 0.46, dark);
+  g.disc(-0.08, -0.12, 0.32, light);
+  for (const x of [-1.05, 0.93]) {
+    g.light(x, -1.08);
+    g.light(x, 1.0);
+  }
+}
+
+/** The fuel plant: a low hall with two stacks. */
+function drawFuelPlant(g: Painter, [light, mid, dark]: Shades): void {
+  g.box(-0.9, -0.05, 1.8, 0.9, 0.12, 0.1, INK.roof);
+  g.rect(-0.9, 0.18, 1.8, 0.2, 0, mid);
+  g.rect(-0.9, 0.18, 1.8, 0.06, 0, light);
+  for (let i = 0; i < 4; i++) g.light(-0.75 + i * 0.45, 0.58);
+  for (const x of [-0.42, 0.42]) {
+    g.disc(x + 0.06, -0.42, 0.4, INK.side);
+    g.disc(x, -0.48, 0.4, INK.pale);
+    g.disc(x, -0.48, 0.3, INK.roof);
+    g.disc(x, -0.48, 0.18, dark);
+  }
+}
+
+/** The substrate refinery: a processing hall beside a tall orange silo. */
+function drawRefinery(g: Painter, [light, mid]: Shades): void {
+  g.box(-1.4, -0.75, 1.75, 1.5, 0.14, 0.1, INK.roof);
+  g.rect(-1.4, -0.1, 1.75, 0.22, 0, mid);
+  g.rect(-1.4, -0.1, 1.75, 0.06, 0, light);
+  for (let i = 0; i < 3; i++) g.rect(-1.25 + i * 0.5, -0.65, 0.34, 0.4, 0.06, INK.window);
+  g.light(-1.25, 0.45);
+  g.light(-0.35, 0.45);
+  g.rect(0.3, 0.25, 0.4, 0.2, 0.05, INK.mid);
+  g.disc(1.0, -0.15, 0.5, INK.side);
+  g.disc(1.0, -0.22, 0.5, INK.pale);
+  g.disc(1.0, -0.22, 0.38, INK.load);
+  g.disc(0.92, -0.3, 0.2, INK.loadLight);
+  g.rect(0.75, 0.45, 0.5, 0.35, 0.08, INK.dark);
+  g.rect(0.75, 0.45, 0.5, 0.08, 0.04, INK.hazard);
+}
+
+/** The water pump: a round tank of water on a pad, with a pipe and a pump head. */
+function drawWaterPump(g: Painter, [light, mid, dark]: Shades): void {
+  g.disc(0, -0.04, 0.82, INK.side);
+  g.disc(0, -0.12, 0.82, INK.pale);
+  g.disc(0, -0.12, 0.68, mid);
+  g.disc(0, -0.12, 0.58, dark);
+  g.disc(0, -0.12, 0.5, INK.window);
+  g.disc(-0.12, -0.2, 0.3, INK.roof);
+  g.rect(-0.95, 0.56, 1.1, 0.2, 0.08, INK.mid);
+  g.box(0.3, 0.3, 0.6, 0.5, 0.08, 0.1, INK.roof);
+  g.rect(0.3, 0.4, 0.6, 0.12, 0, light);
+}
+
+/** The barracks: a long hall with a stripe, a door and a flag. */
+function drawBarracks(g: Painter, [light, mid]: Shades): void {
+  g.box(-0.95, -0.6, 1.9, 1.4, 0.14, 0.1, INK.roof);
+  for (let i = 0; i < 6; i++) g.rect(-0.8 + i * 0.3, -0.55, 0.05, 1.3, 0, INK.pad);
+  g.rect(-0.95, -0.1, 1.9, 0.26, 0, mid);
+  g.rect(-0.95, -0.1, 1.9, 0.07, 0, light);
+  g.rect(-0.25, 0.4, 0.5, 0.32, 0.06, INK.dark);
+  g.light(-0.75, 0.55);
+  g.light(0.63, 0.55);
+  g.rect(0.7, -0.96, 0.05, 0.62, 0.02, INK.dark);
+  g.poly(mid, [0.75, -0.96], [1.2, -0.84], [0.75, -0.7]);
+}
+
+/** The vehicle factory: a big hall with a row of windows, a stripe and a bay door. */
+function drawVehicleFactory(g: Painter, [light, mid]: Shades): void {
+  g.box(-1.4, -1.2, 2.8, 2.1, 0.2, 0.12, INK.wall);
+  g.rect(-1.25, -1.05, 1.7, 1.8, 0.06, INK.pale);
+  for (let i = 0; i < 4; i++) g.rect(-1.15, -0.95 + i * 0.42, 1.5, 0.3, 0.05, INK.window);
+  g.rect(0.7, -1.2, 0.34, 2.1, 0, mid);
+  g.rect(0.7, -1.2, 0.1, 2.1, 0, light);
+  g.disc(1.15, -0.7, 0.2, INK.side);
+  g.disc(1.15, -0.74, 0.14, INK.dark);
+  g.rect(-0.8, 0.9, 1.6, 0.52, 0.06, INK.dark);
+  g.rect(-0.8, 0.88, 1.6, 0.1, 0, INK.hazard);
+  g.light(-1.3, 1.1);
+  g.light(1.18, 1.1);
+}
+
+/** The base of the gun turret: a round pad with a ring of the faction's colour. */
+function drawTurretBase(g: Painter, [light, mid, dark]: Shades): void {
+  g.disc(0.02, 0.06, 0.4, INK.side);
+  g.disc(0, 0, 0.4, INK.padEdge);
+  g.disc(0, 0, 0.32, INK.roof);
+  g.disc(0, 0, 0.22, dark);
+  g.disc(0, 0, 0.17, mid);
+  g.disc(0, 0, 0.07, light);
+}
+
+/** The gun of the turret, pointing right. Nothing in it is lit on one side only. */
+function drawTurretGun(g: Painter, [light, mid]: Shades): void {
+  g.rect(0.05, -0.2, 0.62, 0.09, 0.04, INK.mid);
+  g.rect(0.05, 0.11, 0.62, 0.09, 0.04, INK.mid);
+  g.rect(0.55, -0.23, 0.14, 0.15, 0.04, INK.dark);
+  g.rect(0.55, 0.08, 0.14, 0.15, 0.04, INK.dark);
+  g.rect(-0.28, -0.28, 0.56, 0.56, 0.14, mid);
+  g.disc(0, 0, 0.12, light);
+}
+
+function foundation(g: Painter, type: BuildingType): void {
+  const { width, height } = VALUES.buildings[type].size;
+  if (type === 'gunTurret') {
+    g.flat(-0.5, -0.5, 1, 1, 0.2, INK.padEdge);
+    g.flat(-0.44, -0.44, 0.88, 0.88, 0.16, INK.pad);
+    return;
+  }
+  g.flat(-width / 2, -height / 2, width, height, 0.16, INK.padEdge);
+  g.flat(-width / 2 + 0.06, -height / 2 + 0.06, width - 0.12, height - 0.12, 0.12, INK.pad);
+}
+
+/** The frame that stands round a building while it rises. */
+function drawScaffold(g: Painter, type: BuildingType): void {
+  const { width, height } = VALUES.buildings[type].size;
+  const [x, y, t] = [-width / 2, -height / 2, 0.06];
+  g.rect(x, y, width, t, 0, INK.scaffold);
+  g.rect(x, y + height - t, width, t, 0, INK.scaffold);
+  g.rect(x, y, t, height, 0, INK.scaffold);
+  g.rect(x + width - t, y, t, height, 0, INK.scaffold);
+  g.poly(INK.scaffold, [x, y], [x + t * 1.5, y], [-x, -y], [-x - t * 1.5, -y]);
+  g.poly(INK.scaffold, [-x, y], [-x - t * 1.5, y], [x, -y], [x + t * 1.5, -y]);
+  for (const [cx, cy] of [
+    [x, y],
+    [-x, y],
+    [x, -y],
+    [-x, -y],
+  ] as const) {
+    g.disc(cx, cy, 0.1, INK.hazard);
+  }
+}
+
+/** Draws one sprite of a building. The context is in tiles, centred on the building. */
+export function drawBuildingSprite(context: CanvasRenderingContext2D, key: BuildingKey): void {
+  const { type, faction, part, look } = key;
+  if (part === 'mark') {
+    drawMark(context, faction);
+    return;
+  }
+  const shades = FACTION_SHADES[faction];
+  const isShadow = part === 'shadow' || part === 'gunShadow';
+  const length = SHADOW_LENGTH[type];
+  let shadow: { x: number; y: number } | undefined;
+  if (part === 'shadow') shadow = { x: length * 0.8, y: length };
+  // It turns with the gun, so the renderer moves it (see `GUN_SHADOW_OFFSET`).
+  if (part === 'gunShadow') shadow = NO_OFFSET;
+  const g = new Painter(context, shadow, look);
+  const rising = key.step < BUILDING_STEPS;
+  if (part === 'gun' || part === 'gunShadow') {
+    // A turret gets its gun when it is finished.
+    if (type === 'gunTurret' && !rising) {
+      drawTurretGun(g, shades);
+      if (!isShadow) dim(context, look, GUN_REACH);
+    }
+    return;
+  }
+  foundation(g, type);
+  if (rising) {
+    // What has risen so far: the part of the building from its bottom edge up.
+    const { width, height } = VALUES.buildings[type].size;
+    const share = (key.step + 1) / (BUILDING_STEPS + 1);
+    context.save();
+    context.beginPath();
+    context.rect(
+      -width + (shadow?.x ?? 0),
+      height / 2 - share * height + (shadow?.y ?? 0),
+      width * 2,
+      share * height,
+    );
+    context.clip();
+  }
+  drawBuilding(g, type, shades);
+  if (!isShadow && !rising) dim(context, look, buildingReach(key));
+  if (rising) {
+    context.restore();
+    if (!isShadow) drawScaffold(g, type);
+  }
+}
+
+/** Darkens what has been drawn so far, and nothing else, for a building short of fuel. */
+function dim(context: CanvasRenderingContext2D, look: FuelLook, reach: number): void {
+  const opacity = FUEL_DIMMING[look];
+  if (opacity === 0) return;
+  context.save();
+  context.globalCompositeOperation = 'source-atop';
+  context.globalAlpha = opacity;
+  context.fillStyle = BUILDING_INK.dim;
+  context.fillRect(-reach, -reach, reach * 2, reach * 2);
+  context.restore();
+}
+
+function drawBuilding(g: Painter, type: BuildingType, shades: Shades): void {
+  switch (type) {
+    case 'campCentre':
+      drawCampCentre(g, shades);
+      break;
+    case 'fuelPlant':
+      drawFuelPlant(g, shades);
+      break;
+    case 'substrateRefinery':
+      drawRefinery(g, shades);
+      break;
+    case 'waterPump':
+      drawWaterPump(g, shades);
+      break;
+    case 'barracks':
+      drawBarracks(g, shades);
+      break;
+    case 'vehicleFactory':
+      drawVehicleFactory(g, shades);
+      break;
+    case 'gunTurret':
+      drawTurretBase(g, shades);
+      break;
+  }
+}
+
+export const BUILDING_ART: BuildingArt = {
+  draw: drawBuildingSprite,
+  reach: buildingReach,
+};
+
+const PARTS: readonly BuildingPart[] = ['shadow', 'body', 'gun', 'gunShadow', 'mark'];
+const LOOKS: readonly FuelLook[] = ['full', 'slowed', 'dark'];
+
+/**
+ * Draws each building sprite once per zoom level and reuses it (A-1.12). There is
+ * one for each type, faction, step of rising, fuel look and part. Changing the
+ * level drops them all, as it does for units.
+ */
+export class BuildingSpriteCache {
+  private readonly sprites = new Map<number, HTMLCanvasElement>();
+  private level = 0;
+  /** Reused for the key of a sprite that has to be drawn. */
+  private readonly key: BuildingKey = {
+    type: 'campCentre',
+    faction: 'blue',
+    step: BUILDING_STEPS,
+    look: 'full',
+    part: 'body',
+  };
+
+  constructor(
+    private readonly canvasFactory: CanvasFactory,
+    private readonly art: BuildingArt,
+  ) {}
+
+  /** The sprite, drawn at `level` device pixels per tile (see `levelFor`). */
+  get(
+    level: number,
+    type: BuildingType,
+    faction: Faction,
+    step: number,
+    look: FuelLook,
+    part: BuildingPart,
+  ): HTMLCanvasElement {
+    if (level !== this.level) {
+      this.clear();
+      this.level = level;
+    }
+    // Numbers as keys, because a string made for each lookup would be garbage.
+    const index =
+      (((BUILDING_TYPES.indexOf(type) * FACTIONS.length + FACTIONS.indexOf(faction)) *
+        (BUILDING_STEPS + 1) +
+        step) *
+        LOOKS.length +
+        LOOKS.indexOf(look)) *
+        PARTS.length +
+      PARTS.indexOf(part);
+    let canvas = this.sprites.get(index);
+    if (!canvas) {
+      canvas = this.draw(type, faction, step, look, part);
+      this.sprites.set(index, canvas);
+    }
+    return canvas;
+  }
+
+  private draw(
+    type: BuildingType,
+    faction: Faction,
+    step: number,
+    look: FuelLook,
+    part: BuildingPart,
+  ): HTMLCanvasElement {
+    const key = this.key;
+    key.type = type;
+    key.faction = faction;
+    key.step = step;
+    key.look = look;
+    key.part = part;
+    const size = Math.max(Math.ceil(2 * this.art.reach(key) * this.level), 1);
+    const canvas = this.canvasFactory(size, size);
+    // Not through `get2d`: that context has no transparency.
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D is not available');
+    context.setTransform(this.level, 0, 0, this.level, size / 2, size / 2);
+    this.art.draw(context, key);
+    return canvas;
+  }
+
+  private clear(): void {
+    for (const canvas of this.sprites.values()) {
+      // Frees the memory now. Safari otherwise keeps it until garbage collection.
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    this.sprites.clear();
+  }
+}

@@ -1,14 +1,34 @@
-import type { Faction } from '../../game/faction';
+import type { Building } from '../../game/buildings/building';
+import { fuelBalance } from '../../game/economy/fuel';
+import { FACTIONS, type Faction } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
+import {
+  BUILDING_ART,
+  BUILDING_MARK_GAP,
+  BUILDING_STEPS,
+  type BuildingArt,
+  BuildingSpriteCache,
+  buildingMargin,
+  fuelLookOf,
+  GUN_SHADOW_OFFSET,
+  idleGunAngle,
+  stepOf,
+} from './building-sprites';
 import { drawExplosions } from './effects';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import type { FrameInput, Renderer } from './renderer';
 import { drawSelectionBox } from './selection-box';
+import {
+  drawBuildingHealthBars,
+  drawBuildingRings,
+  drawHealthBars,
+  drawSelectionRings,
+} from './selection-marks';
 import { drawShots } from './shots';
-import { drawHealthBars, drawSelectionRings } from './selection-marks';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
+import { VALUES } from '../../game/values';
 import { drawTerrain } from './terrain-art';
 import {
   type CanvasFactory,
@@ -42,6 +62,11 @@ export class CanvasRenderer implements Renderer {
   private readonly context: CanvasRenderingContext2D;
   private readonly terrain: TerrainCache;
   private readonly sprites: SpriteCache;
+  private readonly buildingSprites: BuildingSpriteCache;
+  /** The buildings on screen in this frame, so that they are found once for all their passes. */
+  private readonly visibleBuildings: Building[] = [];
+  /** Each faction's buildings, which decide how much fuel it has. Reused in every frame. */
+  private readonly fuelled: Record<Faction, Building[]> = { blue: [], red: [] };
   /** The units on screen in this frame, so that they are found once and not three times. */
   private readonly visible: Unit[] = [];
   private pixelRatio = 1;
@@ -53,10 +78,12 @@ export class CanvasRenderer implements Renderer {
     art: SpriteArt = UNIT_ART,
     /** Units of the other factions get the mark of an enemy. The player is blue for now. */
     private readonly playerFaction: Faction = 'blue',
+    buildingArt: BuildingArt = BUILDING_ART,
   ) {
     this.context = get2d(canvas);
     this.terrain = new TerrainCache(canvasFactory, drawTiles);
     this.sprites = new SpriteCache(canvasFactory, art);
+    this.buildingSprites = new BuildingSpriteCache(canvasFactory, buildingArt);
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
@@ -72,17 +99,141 @@ export class CanvasRenderer implements Renderer {
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
     this.terrain.draw(context, state.map, camera, this.pixelRatio);
+    this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow.
+    drawBuildingRings(context, state.buildings, selected, camera, this.pixelRatio);
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
     drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
     context.globalAlpha = 1;
+    this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
+    drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
     // Over the units, because an order can go to a place among them.
     drawTargetMarks(context, marks, camera, this.pixelRatio);
     context.globalAlpha = 1;
     if (box) drawSelectionBox(context, box, this.pixelRatio);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /**
+   * Draws the buildings on screen: every shadow first, so that none lies over a roof,
+   * then each building, with its gun if it is a turret. They are under the units.
+   */
+  private drawBuildings({ camera, state }: FrameInput, scale: number): void {
+    const { context, visibleBuildings: visible, fuelled } = this;
+    visible.length = 0;
+    if (state.buildings.length === 0) return;
+    for (const faction of FACTIONS) fuelled[faction].length = 0;
+    const { centre, zoom, viewport } = camera;
+    const halfWidth = viewport.width / 2 / zoom;
+    const halfHeight = viewport.height / 2 / zoom;
+    for (const building of state.buildings) {
+      fuelled[building.faction].push(building);
+      const { width, height } = VALUES.buildings[building.type].size;
+      const margin = buildingMargin(building.type);
+      if (
+        Math.abs(building.x + width / 2 - centre.x) <= halfWidth + margin &&
+        Math.abs(building.y + height / 2 - centre.y) <= halfHeight + margin
+      ) {
+        visible.push(building);
+      }
+    }
+    if (visible.length === 0) return;
+    // Flares (#35) will lower the production factor, which is 1 until then (AC-ECO-005.3).
+    const balances = {
+      blue: fuelBalance(fuelled.blue, 1),
+      red: fuelBalance(fuelled.red, 1),
+    };
+    const level = levelFor(scale);
+    const ratio = scale / level;
+    const originX = (viewport.width / 2) * this.pixelRatio;
+    const originY = (viewport.height / 2) * this.pixelRatio;
+    const sprites = this.buildingSprites;
+
+    context.globalAlpha = SHADOW_OPACITY;
+    for (const building of visible) {
+      const { type, faction } = building;
+      const { width, height } = VALUES.buildings[type].size;
+      const step = stepOf(building);
+      const sprite = sprites.get(level, type, faction, step, 'full', 'shadow');
+      context.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        (building.x + width / 2 - centre.x) * scale + originX,
+        (building.y + height / 2 - centre.y) * scale + originY,
+      );
+      context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+    }
+    context.globalAlpha = 1;
+    for (const building of visible) {
+      const { type, faction } = building;
+      const step = stepOf(building);
+      // A building that is rising does nothing, so it needs no fuel and shows none.
+      const look = step < BUILDING_STEPS ? 'full' : fuelLookOf(type, balances[faction]);
+      const { width, height } = VALUES.buildings[type].size;
+      const x = (building.x + width / 2 - centre.x) * scale + originX;
+      const y = (building.y + height / 2 - centre.y) * scale + originY;
+      const sprite = sprites.get(level, type, faction, step, look, 'body');
+      context.setTransform(ratio, 0, 0, ratio, x, y);
+      context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+      if (type !== 'gunTurret' || step < BUILDING_STEPS) continue;
+      // The gun's shadow falls on the base, so it can't be drawn with the other shadows.
+      const angle = idleGunAngle(building.id);
+      const cos = Math.cos(angle) * ratio;
+      const sin = Math.sin(angle) * ratio;
+      const shadow = sprites.get(level, type, faction, step, 'full', 'gunShadow');
+      context.globalAlpha = SHADOW_OPACITY;
+      context.setTransform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        x + GUN_SHADOW_OFFSET.x * scale,
+        y + GUN_SHADOW_OFFSET.y * scale,
+      );
+      context.drawImage(shadow, -shadow.width / 2, -shadow.height / 2);
+      context.globalAlpha = 1;
+      context.setTransform(cos, sin, -sin, cos, x, y);
+      const gun = sprites.get(level, type, faction, step, look, 'gun');
+      context.drawImage(gun, -gun.width / 2, -gun.height / 2);
+    }
+    context.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** Draws the mark of an enemy over each of its buildings on screen, upright. */
+  private drawBuildingMarks({ camera }: FrameInput, scale: number): void {
+    const { context, visibleBuildings: visible } = this;
+    if (visible.length === 0) return;
+    const { centre, viewport } = camera;
+    const level = levelFor(scale);
+    const ratio = scale / level;
+    const originX = (viewport.width / 2) * this.pixelRatio;
+    const originY = (viewport.height / 2) * this.pixelRatio;
+    for (const building of visible) {
+      if (building.faction === this.playerFaction) continue;
+      const { width } = VALUES.buildings[building.type].size;
+      const mark = this.buildingSprites.get(
+        level,
+        building.type,
+        building.faction,
+        BUILDING_STEPS,
+        'full',
+        'mark',
+      );
+      context.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        (building.x + width / 2 - centre.x) * scale + originX,
+        (building.y - BUILDING_MARK_GAP - centre.y) * scale + originY,
+      );
+      context.drawImage(mark, -mark.width / 2, -mark.height / 2);
+    }
     context.setTransform(1, 0, 0, 1, 0, 0);
   }
 

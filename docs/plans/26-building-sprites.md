@@ -21,18 +21,18 @@ falls short.
 
 ## Tasks
 
-- [ ] **1. Drawing.** Draw the camp centre, fuel plant, substrate refinery, water
+- [x] **1. Drawing.** Draw the camp centre, fuel plant, substrate refinery, water
       pump, barracks, vehicle factory and gun turret, in each faction's shades,
       cached like unit sprites (#11). The turret's gun turns on its own.
-- [ ] **2. Rising.** Draw an unfinished building rising with its build progress,
+- [x] **2. Rising.** Draw an unfinished building rising with its build progress,
       for example as a frame filling in from the ground (AC-BLD-002.5). Test the
       cache key includes the progress step, rounded so few sprites are made.
-- [ ] **3. Fuel state.** Draw fuelled buildings normally at full fuel, dimmer when
+- [x] **3. Fuel state.** Draw fuelled buildings normally at full fuel, dimmer when
       slowed, and dark when stopped (AC-ECO-004.5). Test the state comes from
       the fuel balance (#24).
-- [ ] **4. Marks.** Draw the selection mark, the health bar and the enemy
+- [x] **4. Marks.** Draw the selection mark, the health bar and the enemy
       marker for buildings, as for units (AC-CTL-001.7, AC-APP-005.3).
-- [ ] **5. Check.** Add `?scenario=buildings` with every building for both
+- [x] **5. Check.** Add `?scenario=buildings` with every building for both
       factions, finished and rising. Take screenshots at the phone's default
       zoom and confirm each type can be told apart (AC-APP-005.2).
 

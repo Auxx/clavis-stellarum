@@ -79,7 +79,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   harvester: 1.1,
   mobileCamp: 1.2,
 };
-const MARK_REACH = 0.3;
+export const MARK_REACH = 0.3;
 
 /**
  * How far from a unit's centre anything of it can show, in tiles: its sprite
@@ -300,7 +300,7 @@ const ART_SCALE: Record<UnitType, number> = {
 };
 
 /** The mark of an enemy: two chevrons, a shape that doesn't depend on colour (AC-APP-005.3). */
-function drawMark(context: CanvasRenderingContext2D, faction: Faction): void {
+export function drawMark(context: CanvasRenderingContext2D, faction: Faction): void {
   const chevron = (colour: string, dx: number, dy: number, y: number): void => {
     context.fillStyle = colour;
     context.beginPath();

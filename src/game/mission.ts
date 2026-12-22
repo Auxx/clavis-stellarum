@@ -1,5 +1,6 @@
-import type { BuildingStore } from './buildings/building';
+import { type BuildingStore, placeBuilding } from './buildings/building';
 import { removeDestroyedBuildings } from './buildings/destruction';
+import { secondsToTicks } from './clock';
 import { attackUnits } from './combat/attack';
 import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
@@ -57,6 +58,21 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     const unit = createUnit(state, type, faction, x, y);
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
+  }
+  for (const { type, faction, dx, dy, built } of scenario.buildings ?? []) {
+    const building = placeBuilding(
+      state,
+      type,
+      faction,
+      map.blueStart.x + dx,
+      map.blueStart.y + dy,
+      {
+        finished: built === undefined,
+      },
+    );
+    if (built !== undefined) {
+      building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
+    }
   }
   return state;
 }

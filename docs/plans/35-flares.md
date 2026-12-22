@@ -23,7 +23,8 @@ player is warned with a countdown, and the light on the map changes.
 - [ ] **2. Effect.** Test that during a flare the fuel production factor is the
       value in `VALUES` for both factions, that it goes back to 1 by itself
       afterwards (AC-ECO-005.3, 005.4), and that nothing takes damage
-      (AC-ECO-005.5). Feed the factor into the fuel balance from #24.
+      (AC-ECO-005.5). Feed the factor into the fuel balance from #24, also where
+      `canvas-renderer.ts` works it out to show which buildings are slowed (#26).
 - [ ] **3. Warning.** Component test: a countdown appears the warning time before
       each flare, and shows that a flare is under way while it lasts
       (AC-ECO-005.2). Implement it from the HUD state.
