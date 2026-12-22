@@ -100,7 +100,8 @@ destroy the central cities of its opponents.
 
 - **Length:** the player plays 12 missions in each campaign: three tutorial
   missions, eight chosen from pairs, and the final mission. Because skipped
-  missions come back only once, each campaign needs up to 16 missions made.
+  missions come back only once, red's campaign needs up to 16 missions made, and
+  green's and blue's up to 17.
 - **Exploration stage:** the first three missions are the tutorial. Each faction
   lands, establishes its central city, explores the surrounding area and has
   small skirmishes with the others.
@@ -158,8 +159,11 @@ around red.
 - **The main theme is the rise in rank.** The player starts as someone the
   system throws away and ends up throwing others away. The last mission could
   make them send out a recon squad just like their first.
+- **Red is stronger through numbers.** In the other two campaigns it holds more
+  land and has more camps, but its units follow the same rules as everyone
+  else's.
 
-### Proposed: fitting the wars into 12 missions
+### Settled: fitting the wars into 12 missions
 
 | Missions | Green and blue                                 | Red                                                       |
 | -------- | ---------------------------------------------- | --------------------------------------------------------- |
@@ -176,13 +180,13 @@ around red.
   final mission, harder, because it had time to prepare. Each city therefore has
   to work as mission 11 and as the final mission.
 - **Mission 9 is an exception to that rule.** Green and blue choose between two
-  ways to attack the same city, so the other way doesn't come back. This could
-  raise the missions to make from 16 to 17 in these two campaigns.
+  ways to attack the same city, so the other way doesn't come back. These two
+  campaigns therefore need up to 17 missions made, instead of 16.
 - **The detour offers two routes.** The hot edge has more fuel and worse flares.
   The dark edge has ice for water and more wildlife.
-- **Red is stronger through numbers.** In the other two campaigns it holds more
-  land and has more camps, but its units follow the same rules as everyone
-  else's.
+
+The first full outline is the
+[Hartmann-Valois campaign](campaigns/hartmann-valois.md).
 
 ### Proposed: the endings
 

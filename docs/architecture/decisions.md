@@ -62,7 +62,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-4.1** Each faction has a campaign of 12 played missions: three tutorial
   missions, eight chosen from pairs and a final mission.
 - **D-4.2** A mission the player turns down returns in the next choice, once and
-  harder. Each campaign therefore needs up to 16 missions made.
+  harder. Red's campaign therefore needs up to 16 missions made, and green's and
+  blue's up to 17.
 - **D-4.3** The ultimate goal is to destroy the opponents' central cities.
 - **D-4.4** Each campaign tells one fixed story with two endings. How the player
   plays the final mission decides whether they obey the system or turn on it.
@@ -75,6 +76,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   red, then go around it to fight each other, and take on red last.
 - **D-4.9** Red advances in both directions. Late in its campaign, the player
   chooses which rival to eliminate first and which last.
+- **D-4.10** Green and blue destroy the other corporation's city in mission 9
+  and attack red's city in mission 12. For mission 9, the player chooses between
+  two ways to attack, and the other way doesn't come back.
+- **D-4.11** In red's campaign, mission 11 offers both enemy cities. The one the
+  player leaves becomes the final mission, harder.
+- **D-4.12** The way around red is a choice between the hot edge (more fuel,
+  worse flares) and the dark edge (ice for water, more wildlife).
 
 ## D-5 City hub
 

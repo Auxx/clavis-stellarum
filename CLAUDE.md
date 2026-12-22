@@ -6,6 +6,7 @@
 
 - Game design: `docs/product/game-design.md` - the full design. "Settled" is
   agreed; "Proposed" is not, so don't build on it without asking.
+- Campaigns: `docs/product/campaigns/` - mission outlines, one file per faction.
 - Open questions: `docs/product/open-questions.md` - what is not decided yet.
 - Requirements: `docs/requirements/` - might have multiple files per area, IDs
   REQ-<AREA>-NNN, acceptance criteria AC-<AREA>-NNN.N. These are the source of
