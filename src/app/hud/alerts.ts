@@ -99,6 +99,13 @@ const NAMES: Record<UnitType, string> = {
       padding: 0 0.5rem;
     }
 
+    /* Too narrow for the deploy buttons beside it, so it goes above their row. */
+    @media (max-width: 30rem) {
+      :host {
+        bottom: calc(var(--safe-bottom) + 88px + 2rem);
+      }
+    }
+
     div {
       display: flex;
       flex-direction: column;

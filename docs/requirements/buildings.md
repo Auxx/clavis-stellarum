@@ -49,6 +49,9 @@ The player constructs buildings near a camp centre.
 - **AC-BLD-002.8** A new building never traps a unit. Units in the way move
   aside.
 - **AC-BLD-002.9** A finished refinery comes with one harvester.
+- **AC-BLD-002.10** A building can't be placed where it would close the last way
+  between two parts of the map, unless it cuts off only a small pocket. The same
+  goes for deploying a mobile camp. The player sees that the place isn't allowed.
 
 ## REQ-BLD-003 Producing units
 

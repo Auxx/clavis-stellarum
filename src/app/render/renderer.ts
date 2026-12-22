@@ -1,6 +1,7 @@
 import type { MissionState } from '../../game/mission';
 import type { Camera } from './camera';
 import type { Explosion } from './effects';
+import type { FootprintOverlay } from './footprint-overlay';
 import type { SelectionBox } from './selection-box';
 import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
@@ -21,6 +22,8 @@ export interface FrameInput {
   box: SelectionBox | undefined;
   /** The ids of the selected units. */
   selected: ReadonlySet<number>;
+  /** The place of a building the player is about to confirm, if any. */
+  footprint?: FootprintOverlay | undefined;
 }
 
 /**

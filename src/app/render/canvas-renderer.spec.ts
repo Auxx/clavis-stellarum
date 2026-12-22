@@ -7,7 +7,7 @@ import { createUnit, type Unit } from '../../game/units/unit';
 import { type BuildingType, VALUES, type UnitType } from '../../game/values';
 import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
-import { SHADOW_OPACITY } from './palette';
+import { INTERFACE_INK, SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
 import { MARK_HEIGHT, SHADE_OFFSET, SHADOW_OFFSET, TOP_OFFSET } from './unit-sprites';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
@@ -76,7 +76,10 @@ function noUnits(): MissionState {
 describe('CanvasRenderer marks', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
-  function draw(frame: Pick<FrameInput, 'marks' | 'box' | 'selected'>, pixelRatio = 1) {
+  function draw(
+    frame: Pick<FrameInput, 'marks' | 'box' | 'selected'> & Partial<Pick<FrameInput, 'footprint'>>,
+    pixelRatio = 1,
+  ) {
     const screen = fakeCanvas();
     const art = { draw: () => undefined, reach: () => 0.5 };
     const renderer = new CanvasRenderer(
@@ -100,6 +103,20 @@ describe('CanvasRenderer marks', () => {
     expect(shapes[0]?.transform).toEqual([1, 0, 0, 1, 100, 40]);
     const sharp = draw({ marks: [moveMark], box: undefined, selected: new Set<number>() }, 2);
     expect(sharp.shapes[0]?.transform).toEqual([2, 0, 0, 2, 200, 80]);
+  });
+
+  it('draws the tiles and area of a building about to be placed, and nothing without one', () => {
+    const overlay = {
+      area: { x: 20, y: 20, width: 10, height: 10 },
+      tiles: [{ x: 24, y: 24, allowed: false }],
+    };
+    const base = { marks: [], box: undefined, selected: new Set<number>() };
+    const plain = draw(base).rects.length;
+    const { rects, rectInks } = draw({ ...base, footprint: overlay });
+    // The area filled and outlined, and the tile.
+    expect(rects).toHaveLength(plain + 3);
+    expect(rects.at(-1)).toMatchObject({ x: 80, y: 60, width: 20, height: 20 });
+    expect(rectInks.at(-1)).toBe(INTERFACE_INK.blocked);
   });
 
   it('draws the shots over the map', () => {

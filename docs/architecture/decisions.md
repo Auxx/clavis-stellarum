@@ -341,4 +341,27 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-17.2** An "under attack" alert stays for 5 seconds of real time, and at most the
   3 newest are shown, above the action bar on the right. Its button moves the camera to
   where the unit was hit, not to where it has gone since. The shot that destroys a unit
-  raises an alert too. _(My call.)_
+  raises an alert too. On a narrow screen the alerts are one row higher, above the
+  deploy buttons. _(My call.)_
+
+## D-18 Deploying the mobile camp
+
+- **D-18.1** The camp centre takes the 3 × 3 tiles centred on the tile the mobile camp
+  stands on. A mobile camp that is moving can deploy where it is, and loses its order. _(My call.)_
+- **D-18.2** A camp centre that is still rising is a camp centre for the camp button
+  (AC-MAP-002.5) and for losing (AC-MIS-003.2). _(My call.)_
+- **D-18.3** Units on the tiles of a new building, or whose body reaches into them, move
+  to the nearest free tile where they overlap no one. So does a unit that the building leaves
+  in a part of the map it cuts off: it moves to the largest part, so nothing is trapped
+  (AC-BLD-002.8). Their order stays, and they find the way anew. _(My call.)_
+- **D-18.4** Looking at where a mobile camp would deploy ends when the camp is no longer
+  selected, destroyed or gone, and doesn't come back by selecting it again. The preview
+  follows the camp while it moves. _(My call.)_
+- **D-18.5** A mobile camp becomes a camp centre at full health, however damaged it was.
+  _(My call.)_
+- **D-18.6** Buildings that are rising in the `buildings` development scenario finish as
+  in a mission. Reloading shows them rising again. _(My call.)_
+- **D-18.7** A building is refused where it would close the last way between two parts of
+  the map, unless every part it cuts off is a pocket of at most 16 tiles (AC-BLD-002.10).
+  Otherwise D-18.3 would move whole armies across at once. The size of a pocket is
+  _(My call.)_ Built in #28, for deploying a mobile camp too.
