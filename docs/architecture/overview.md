@@ -89,9 +89,13 @@ tested by the first playable slice (D-11.1).
   system packages. Upgrading `@playwright/test` means updating the image's
   version and digest in `ci.yml` too.
 - **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
-  check and the build on every push to `master` and every pull request. When
-  only documentation changes (`docs/`, `prototypes/` and Markdown files), only
-  the formatting check runs. Actions are pinned to commit SHAs, not tags.
+  check and the build on every push to `master` and every pull request. Linting,
+  tests and the build are skipped when the same code has already passed them, in
+  any branch. Everything except documentation (`docs/`, `prototypes/` and
+  Markdown files) counts as code. A pass is remembered for 30 days. A forced run
+  ignores earlier passes, and removes them if it fails (see "Continuous
+  integration" in the [README](../../README.md)). Actions are pinned to commit
+  SHAs, not tags.
 - **A-1.29** The app is hosted on Netlify, which also gives each pull request a
   preview link to open on a phone.
 - **A-1.30** Performance is measured on a real Android phone through Chrome
