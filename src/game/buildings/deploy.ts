@@ -1,4 +1,3 @@
-import { secondsToTicks } from '../clock';
 import { type TileRect, rectCentredOn, tilesOfRect } from '../map/map-checks';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
@@ -6,7 +5,7 @@ import { isBlocked } from '../path/blocked-grid';
 import { settle, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { placeBuilding } from './building';
-import { pushAside } from './push-aside';
+import { cutsOffTooMuch, pushAside } from './push-aside';
 
 /** Where a mobile camp would deploy and what is in the way. */
 export interface DeployCheck {
@@ -14,7 +13,9 @@ export interface DeployCheck {
   footprint: TileRect;
   /** The tiles of the footprint that are rock, under a building or off the map. */
   blocked: TilePosition[];
-  /** Whether the camp centre fits, which is when nothing is in the way. */
+  /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */
+  cutsMap: boolean;
+  /** Whether the camp centre may deploy: nothing is in the way, and it cuts the map in no way. */
   fits: boolean;
 }
 
@@ -31,7 +32,10 @@ export function checkDeploy(state: MissionState, unitId: number): DeployCheck | 
     VALUES.buildings.campCentre.size,
   );
   const blocked = tilesOfRect(footprint).filter(({ x, y }) => isBlocked(state.blocked, x, y));
-  return { footprint, blocked, fits: blocked.length === 0 };
+  // Only worth searching the map for a camp centre that otherwise fits.
+  const cutsMap =
+    blocked.length === 0 && cutsOffTooMuch(state.blocked, footprint, VALUES.construction.maxPocket);
+  return { footprint, blocked, cutsMap, fits: blocked.length === 0 && !cutsMap };
 }
 
 /**
@@ -51,18 +55,4 @@ export function deployCamp(state: MissionState, camp: Unit): boolean {
   placeBuilding(state, 'campCentre', camp.faction, x, y, { finished: false });
   pushAside(state, check.footprint);
   return true;
-}
-
-/**
- * Lets the buildings that are rising rise by one tick, and finishes those that have
- * been rising for their build time. Plan #28 takes over rising for constructed buildings.
- */
-export function riseBuildings(state: MissionState): void {
-  for (const building of state.buildings) {
-    if (building.finished) continue;
-    building.builtTicks++;
-    if (building.builtTicks >= secondsToTicks(VALUES.buildings[building.type].buildTime)) {
-      building.finished = true;
-    }
-  }
 }

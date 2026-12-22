@@ -1,0 +1,130 @@
+import { secondsToTicks } from '../clock';
+import { missingFor, refund, spend } from '../economy/resources';
+import type { Faction } from '../faction';
+import type { TilePosition } from '../map/map-data';
+import type { MissionState } from '../mission';
+import { freeRect, isBlocked } from '../path/blocked-grid';
+import { createUnit } from '../units/unit';
+import { UNIT_RADIUS } from '../units/unit-sizes';
+import { VALUES } from '../values';
+import { availability, type ConstructibleType, NEEDS } from './availability';
+import { type Building, footprintOf, placeBuilding } from './building';
+import { canPlace } from './placement';
+import { pushAside } from './push-aside';
+
+/** What a building costs. Only substrate, in this version. */
+function costOf(type: ConstructibleType) {
+  return { substrate: VALUES.buildings[type].substrate };
+}
+
+/** Whether the camp centre is already constructing a building (AC-BLD-002.6). */
+function isBusy(state: MissionState, campId: number): boolean {
+  return state.buildings.some((building) => building.campId === campId && !building.finished);
+}
+
+/**
+ * Starts constructing a building with its top-left tile at a position, and returns it.
+ * Takes the full cost at once, places the unfinished building and moves units aside
+ * (AC-ECO-001.2, AC-BLD-002.8). Does nothing, and returns undefined, if the building
+ * isn't available, the place isn't allowed, the camp centre it would belong to is
+ * constructing another building, or the faction can't afford it.
+ */
+export function constructBuilding(
+  state: MissionState,
+  faction: Faction,
+  type: ConstructibleType,
+  tileX: number,
+  tileY: number,
+): Building | undefined {
+  // A command may carry anything, and the camp centre only comes from deploying.
+  if (!Object.hasOwn(NEEDS, type)) return undefined;
+  if (!availability(state, faction, type).available) return undefined;
+  const { allowed, campId } = canPlace(state, faction, type, tileX, tileY);
+  if (!allowed || campId === null || isBusy(state, campId)) return undefined;
+  const cost = costOf(type);
+  if (missingFor(state.resources[faction], cost).length > 0) return undefined;
+  spend(state.resources[faction], cost);
+  const building = placeBuilding(state, type, faction, tileX, tileY, { finished: false, campId });
+  pushAside(state, footprintOf(building));
+  return building;
+}
+
+/**
+ * Removes an unfinished building of a faction, frees its tiles and returns its full cost
+ * (AC-BLD-002.7). Says whether it did. Refused for a finished building and for a camp
+ * centre, which deploying put there and which can't be undone (AC-BLD-001.3).
+ */
+export function cancelConstruction(
+  state: MissionState,
+  faction: Faction,
+  buildingId: number,
+): boolean {
+  const building = state.buildings.find(({ id }) => id === buildingId);
+  if (!building || building.faction !== faction || building.finished) return false;
+  if (building.type === 'campCentre') return false;
+  state.buildings = state.buildings.filter((other) => other !== building);
+  freeRect(state.blocked, footprintOf(building));
+  refund(state.resources[faction], costOf(building.type));
+  return true;
+}
+
+/**
+ * Lets the buildings that are rising rise by one tick, and finishes those that have
+ * been rising for their build time (AC-BLD-002.5). A building that a camp centre is
+ * constructing stops rising when the camp centre is gone, and stays unfinished
+ * (AC-BLD-004.3). A finished refinery comes with a harvester (AC-BLD-002.9).
+ */
+export function riseBuildings(state: MissionState): void {
+  for (const building of state.buildings) {
+    if (building.finished) continue;
+    if (
+      building.campId !== undefined &&
+      !state.buildings.some(({ id }) => id === building.campId)
+    ) {
+      continue;
+    }
+    building.builtTicks++;
+    if (building.builtTicks < secondsToTicks(VALUES.buildings[building.type].buildTime)) continue;
+    building.finished = true;
+    if (building.type === 'substrateRefinery') addHarvester(state, building);
+  }
+}
+
+/** The ring of tiles at a distance from the edge of a building, from the row below it round to the left. */
+function ringAround(building: Building, distance: number): TilePosition[] {
+  const { x, y, width, height } = footprintOf(building);
+  const left = x - distance;
+  const top = y - distance;
+  const right = x + width - 1 + distance;
+  const bottom = y + height - 1 + distance;
+  const tiles: TilePosition[] = [];
+  for (let tx = left; tx <= right; tx++) tiles.push({ x: tx, y: bottom });
+  for (let ty = bottom - 1; ty >= top; ty--) tiles.push({ x: right, y: ty });
+  for (let tx = right - 1; tx >= left; tx--) tiles.push({ x: tx, y: top });
+  for (let ty = top + 1; ty < bottom; ty++) tiles.push({ x: left, y: ty });
+  return tiles;
+}
+
+/**
+ * Adds a harvester of the refinery's faction on a free tile next to it, one that no unit
+ * stands on if there is one. Nothing if there is no free tile within 4 tiles of it.
+ */
+function addHarvester(state: MissionState, refinery: Building): void {
+  const radius = UNIT_RADIUS.harvester;
+  for (let distance = 1; distance <= 4; distance++) {
+    const free = ringAround(refinery, distance).filter(
+      ({ x, y }) => !isBlocked(state.blocked, x, y),
+    );
+    const spot =
+      free.find(({ x, y }) =>
+        state.units.every(
+          (unit) =>
+            Math.hypot(unit.x - (x + 0.5), unit.y - (y + 0.5)) >= UNIT_RADIUS[unit.type] + radius,
+        ),
+      ) ?? free[0];
+    if (spot) {
+      createUnit(state, 'harvester', refinery.faction, spot.x + 0.5, spot.y + 0.5);
+      return;
+    }
+  }
+}

@@ -164,6 +164,8 @@ export const VALUES = {
   construction: {
     /** How far from the edge of a camp centre a building can be constructed. */
     range: 8,
+    /** The most tiles of the map a building may cut off from the rest (AC-BLD-002.10). */
+    maxPocket: 16,
   },
 
   alerts: {
