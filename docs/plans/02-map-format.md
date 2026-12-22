@@ -20,7 +20,7 @@ Zod (A-1.20) and turns them into plain data the game can use.
 
 ## Tasks
 
-- [ ] **1. Format.** Test that a small grid loads into `MapData` with the right
+- [x] **1. Format.** Test that a small grid loads into `MapData` with the right
       width, height and tile kinds. One character per tile:
 
   | Character | Tile                                       |
@@ -35,13 +35,13 @@ Zod (A-1.20) and turns them into plain data the game can use.
   Implement the Zod schema for a map definition (`name` and `rows`) and
   `loadMap(definition, substratePerTile)`.
 
-- [ ] **2. Errors.** Test that the loader rejects rows of different lengths, an
+- [x] **2. Errors.** Test that the loader rejects rows of different lengths, an
       unknown character, and a missing or repeated `B` or `R`, with a message
       that names the row and column. Implement the checks.
-- [ ] **3. Substrate.** Test that every substrate tile starts with
+- [x] **3. Substrate.** Test that every substrate tile starts with
       `substratePerTile`, and other tiles with 0. Implement it as a plain array
       indexed by tile, so it can change during the mission and be saved.
-- [ ] **4. Helpers.** Test `inBounds`, `tileIndex`, `tileAt` and
+- [x] **4. Helpers.** Test `inBounds`, `tileIndex`, `tileAt` and
       `isPassableTerrain` at the edges and corners. Implement them.
 
 ## Notes
