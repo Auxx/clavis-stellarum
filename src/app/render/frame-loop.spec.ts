@@ -1,5 +1,4 @@
-import { loadMap } from '../../game/map/load-map';
-import { TEST_MAP } from '../../game/map/test-map';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { createMission } from '../../game/mission';
 import { FrameLoop, type FrameScheduler } from './frame-loop';
 import { FrameStats } from './frame-stats';
@@ -28,7 +27,7 @@ function fakeScheduler() {
 
 describe('FrameLoop', () => {
   function setUp() {
-    const state = createMission({ map: loadMap(TEST_MAP, 1), seed: 1 });
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
     const frames: { tick: number; alpha: number }[] = [];
     const fake = fakeScheduler();
     const loop = new FrameLoop(
@@ -100,7 +99,7 @@ describe('FrameLoop', () => {
     const now = vi.fn(() => times.shift() ?? 0);
     const loop = new FrameLoop(state, () => undefined, fake.scheduler, stats, now);
     loop.start();
-    return { ...fake, stats, now };
+    return { ...fake, stats, now, state };
   }
 
   it('times each tick on its own', () => {
@@ -114,12 +113,22 @@ describe('FrameLoop', () => {
     const { stats, frame } = setUpMeasured([]);
     frame(0);
     frame(20);
-    expect(stats.read(20)).toMatchObject({ fps: 50, behindMs: 0, droppedMs: 0, units: 0 });
+    expect(stats.read(20)).toMatchObject({ fps: 50, behindMs: 0, droppedMs: 0 });
     // Both are more than the 250 ms that one frame can catch up. 20 ms were waiting
     // already, so 70 and 50 ms are dropped.
     frame(320);
     frame(620);
     expect(stats.read(620)).toMatchObject({ behindMs: 300, droppedMs: 120 });
+  });
+
+  it('records the number of units as it is in each frame', () => {
+    const { stats, frame, state } = setUpMeasured([]);
+    frame(0);
+    const atStart = state.units.length;
+    expect(stats.read(0).units).toBe(atStart);
+    state.units.pop();
+    frame(20);
+    expect(stats.read(20).units).toBe(atStart - 1);
   });
 
   it('does not time anything without statistics', () => {

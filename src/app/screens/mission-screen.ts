@@ -8,10 +8,8 @@ import {
   InjectionToken,
   viewChild,
 } from '@angular/core';
-import { loadMap } from '../../game/map/load-map';
-import { TEST_MAP } from '../../game/map/test-map';
 import { createMission } from '../../game/mission';
-import { VALUES } from '../../game/values';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { CameraInput } from '../input/camera-input';
 import { clampCamera, initialCamera, roundZoom, type Viewport } from '../render/camera';
@@ -81,7 +79,7 @@ export class MissionScreen {
   /** Starts the mission and shows it on the canvas until the screen is destroyed. */
   private run(canvas: HTMLCanvasElement): void {
     const state = createMission({
-      map: loadMap(TEST_MAP, VALUES.economy.substratePerFieldTile),
+      scenario: TEST_MISSION,
       seed: Math.floor(Math.random() * 2 ** 32),
     });
     const { map } = state;
