@@ -8,10 +8,16 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('shows the game name', async () => {
+  it('shows the start screen first and the mission screen after the button is pressed', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Clavis Stellarum');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-start-screen')).not.toBeNull();
+    expect(el.querySelector('app-mission-screen')).toBeNull();
+
+    el.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-start-screen')).toBeNull();
+    expect(el.querySelector('app-mission-screen')).not.toBeNull();
   });
 });
