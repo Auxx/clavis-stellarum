@@ -27,6 +27,8 @@ export interface Unit {
   prevHullAngle: number;
   prevTurretAngle: number;
   health: number;
+  /** The first tick on which its weapon can fire again; 0 for a weapon that is loaded. */
+  nextShotTick: number;
   /** The current order, or null for none. */
   order: Order | null;
 }
@@ -59,6 +61,7 @@ export function createUnit(
     prevHullAngle: 0,
     prevTurretAngle: 0,
     health: VALUES.units[type].health,
+    nextShotTick: 0,
     order: null,
   };
   state.units.push(unit);

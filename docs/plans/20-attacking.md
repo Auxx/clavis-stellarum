@@ -52,3 +52,11 @@ range. A development scenario puts some red units on the map to fight.
 
 - The spatial grid (#12) returns ids in cell order. Break exact ties between
   targets by id, so the choice doesn't depend on the grid's layout.
+- Fire with `fireAt` from #19. It keeps the time between shots
+  (`Unit.nextShotTick`) and refuses to fire at the shooter's own faction. It
+  doesn't check range, sight or whether the shooter is alive.
+- In `duel` (#19), everyone alive at the start of a tick gets to fire on it, so the
+  order of the units in the state never decides a fight. Do the same here.
+- `duel` chooses targets and fires by itself after each tick. Once the attack
+  system does that, take it out of `duel`, so that the matchup tests (AC-UNT-005.2
+  to 005.4) check the real rules.

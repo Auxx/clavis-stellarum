@@ -54,15 +54,15 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 
 ## Weapons
 
-| Weapon          | Damage per second | Range | Light armour | Heavy armour | Building |
-| --------------- | ----------------- | ----- | ------------ | ------------ | -------- |
-| Rifle infantry  | 12                | 5     | 100%         | 25%          | 25%      |
-| Rocket infantry | 24                | 6     | 40%          | 100%         | 100%     |
-| Main tank       | 30                | 5.5   | 50%          | 100%         | 100%     |
-| Gun turret      | 25                | 7     | 100%         | 100%         | None     |
+| Weapon          | Damage per second | Time between shots | Range | Light armour | Heavy armour | Building |
+| --------------- | ----------------- | ------------------ | ----- | ------------ | ------------ | -------- |
+| Rifle infantry  | 12                | 0.5                | 5     | 100%         | 25%          | 25%      |
+| Rocket infantry | 24                | 1.5                | 6     | 40%          | 100%         | 100%     |
+| Main tank       | 30                | 1.0                | 5.5   | 50%          | 100%         | 100%     |
+| Gun turret      | 25                | 0.8                | 7     | 100%         | 100%         | None     |
 
-Damage per second is an average. How often each weapon fires is up to the
-implementation, as long as the average is right.
+Damage per second is an average. Each shot does the damage that builds up in the
+time between shots.
 
 ## Flares
 

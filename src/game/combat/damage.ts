@@ -1,0 +1,55 @@
+import { TICK_RATE } from '../clock';
+import type { Faction } from '../faction';
+import type { Unit } from '../units/unit';
+import { type UnitType, VALUES, type WeaponType } from '../values';
+import { ticksBetweenShots, weaponOf } from './weapons';
+
+export type Armour = 'light' | 'heavy';
+
+/** What a shot can hit. Damage depends on it (REQ-UNT-005). */
+export type TargetKind = Armour | 'building';
+
+/** Infantry are lightly armoured and vehicles heavily (REQ-UNT-001). */
+const UNIT_ARMOUR: Record<UnitType, Armour> = {
+  rifleInfantry: 'light',
+  rocketInfantry: 'light',
+  mainTank: 'heavy',
+  harvester: 'heavy',
+  mobileCamp: 'heavy',
+};
+
+export function armourOf(type: UnitType): Armour {
+  return UNIT_ARMOUR[type];
+}
+
+/**
+ * The damage of one shot. It is the share of the damage per second that builds up
+ * between two shots, so the average matches values.md (AC-UNT-005.1). It doesn't
+ * depend on the shooter's health (AC-UNT-002.3).
+ */
+export function damagePerShot(weapon: WeaponType, targetKind: TargetKind): number {
+  const { damagePerSecond, damageMultiplier } = VALUES.weapons[weapon];
+  const seconds = ticksBetweenShots(weapon) / TICK_RATE;
+  return damagePerSecond * seconds * damageMultiplier[targetKind];
+}
+
+/** The damage of one shot at a unit: none to the shooter's own faction (AC-UNT-004.5). */
+export function damageToUnit(weapon: WeaponType, shooterFaction: Faction, target: Unit): number {
+  if (target.faction === shooterFaction) return 0;
+  return damagePerShot(weapon, armourOf(target.type));
+}
+
+/**
+ * Fires one shot at a unit on this tick, if the shooter has a loaded weapon and
+ * the target is not of its own faction. Says whether a shot was fired. Whether
+ * the target is in range is for the caller to check.
+ */
+export function fireAt(tick: number, shooter: Unit, target: Unit): boolean {
+  const weapon = weaponOf(shooter.type);
+  if (weapon === null || target.faction === shooter.faction || tick < shooter.nextShotTick) {
+    return false;
+  }
+  target.health = Math.max(0, target.health - damageToUnit(weapon, shooter.faction, target));
+  shooter.nextShotTick = tick + ticksBetweenShots(weapon);
+  return true;
+}

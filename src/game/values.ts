@@ -64,6 +64,8 @@ export interface BuildingValues {
 /** The values of one weapon. Each multiplier is between 0 and 1. */
 export interface WeaponValues {
   damagePerSecond: number;
+  /** A whole number of ticks. */
+  timeBetweenShots: number;
   range: number;
   damageMultiplier: Record<'light' | 'heavy' | 'building', number>;
 }
@@ -171,21 +173,25 @@ export const VALUES = {
   weapons: {
     rifleInfantry: {
       damagePerSecond: 12,
+      timeBetweenShots: 0.5,
       range: 5,
       damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
     },
     rocketInfantry: {
       damagePerSecond: 24,
+      timeBetweenShots: 1.5,
       range: 6,
       damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
     },
     mainTank: {
       damagePerSecond: 30,
+      timeBetweenShots: 1,
       range: 5.5,
       damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
     },
     gunTurret: {
       damagePerSecond: 25,
+      timeBetweenShots: 0.8,
       range: 7,
       damageMultiplier: { light: 1, heavy: 1, building: 0 },
     },
