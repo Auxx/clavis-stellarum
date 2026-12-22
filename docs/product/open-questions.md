@@ -9,7 +9,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## Story
 
-- What are the planet and the three factions called?
+- What is the planet called?
 - In which missions is the player's city attacked?
 - Is the tone serious, tongue-in-cheek or something else?
 - Is the story also told during missions, or only in the hub?

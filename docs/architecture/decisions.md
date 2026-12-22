@@ -44,8 +44,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-3 Factions
 
-- **D-3.1** There are three playable factions: red (a totalitarian government),
-  green (a biotech corporation) and blue (an energy corporation).
+- **D-3.1** There are three playable factions: El Mandato (red), a totalitarian
+  government from the Americas; Shinsei Biotech (green), an East Asian biotech
+  corporation; and Hartmann-Valois (blue), a European energy corporation.
 - **D-3.2** Factions follow the Command & Conquer model: a shared base of
   technology with clearly different armies.
 - **D-3.3** Each faction has one unique rule: surveillance and propaganda for

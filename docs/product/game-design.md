@@ -59,11 +59,17 @@ reason.
 
 ### Settled
 
-| Faction | Who they are                                                                     | Why they fight                                                                                       |
-| ------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Red     | A totalitarian government, one of many on Earth and the first to reach the stars | Full control of the planet, as the gateway to other worlds                                           |
-| Green   | A biotech corporation                                                            | A new life in a pristine environment, and life-sustaining resources to export to Earth               |
-| Blue    | An energy corporation                                                            | To harvest a fuel that makes starships practical, created in the planet's crust by the star's flares |
+| Faction | Who they are                                                                                                               | Why they fight                                                                                       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Red     | El Mandato: a totalitarian government from the Americas, one of many governments on Earth and the first to reach the stars | Full control of the planet, as the gateway to other worlds                                           |
+| Green   | Shinsei Biotech: an East Asian biotech corporation, inspired by those of Japan, Korea and China                            | A new life in a pristine environment, and life-sustaining resources to export to Earth               |
+| Blue    | Hartmann-Valois: a European energy corporation, inspired by those of Germany, France and the UK                            | To harvest a fuel that makes starships practical, created in the planet's crust by the star's flares |
+
+The names carry meaning. "El Mandato" is Spanish for "the mandate", because the
+Americas are not only English-speaking. "Shinsei" can be written 新生, Japanese
+for "new life". "Hartmann-Valois" joins a German and a French surname.
+
+This document also calls the factions red, green and blue, after their colours.
 
 Each faction also has one unique rule:
 
@@ -427,4 +433,4 @@ ecosystem reacting to the war.
 ## Open questions
 
 - In which missions is the player's city attacked?
-- What are the planet and the three factions called?
+- What is the planet called?
