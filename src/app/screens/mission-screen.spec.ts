@@ -176,6 +176,10 @@ describe('MissionScreen', () => {
     fixture.detectChanges();
     const fps = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="debug-fps"]');
     expect(fps?.textContent).toBe('50.0');
+    const units = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="debug-units"]',
+    );
+    expect(units?.textContent).toBe('4');
     fixture.destroy();
   });
 

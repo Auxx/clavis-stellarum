@@ -23,25 +23,25 @@ scenarios. The test mission starts with blue's units.
 
 ## Tasks
 
-- [ ] **1. Units.** Test that `createUnit(state, type, faction, x, y)` gives a
+- [x] **1. Units.** Test that `createUnit(state, type, faction, x, y)` gives a
       unit with the next id, full health from `VALUES` and no order, and adds
       it to the state. Implement `Unit` as plain data: id, type, faction,
       position and previous position in tiles, hull and turret angles, health
       and order.
-- [ ] **2. Same values for both factions.** Test that a red and a blue unit of the
+- [x] **2. Same values for both factions.** Test that a red and a blue unit of the
       same type have the same values (AC-UNT-001.1).
-- [ ] **3. Squads.** Test that `soldiersShown` is 4 at full health and 1 below a
+- [x] **3. Squads.** Test that `soldiersShown` is 4 at full health and 1 below a
       quarter, with 3 and 2 in between, and that a squad is one unit
       (AC-UNT-002.1, 002.2). Implement it.
-- [ ] **4. Interpolation.** Test that each tick first copies every unit's
+- [x] **4. Interpolation.** Test that each tick first copies every unit's
       position and angles into the previous ones, so the renderer can blend
       between ticks (A-1.10). Implement it as the first system in `tick`.
-- [ ] **5. Scenarios.** Test that `createMission` takes a scenario, and that the
+- [x] **5. Scenarios.** Test that `createMission` takes a scenario, and that the
       test mission starts blue with one mobile camp, two squads of rifle
       infantry and one main tank, on free ground near `B` (AC-MIS-001.1).
       Implement the scenario list with the test mission, and use it in the
       mission screen.
-- [ ] **6.** Show the number of units in the debug overlay (#9): `FrameLoop`
+- [x] **6.** Show the number of units in the debug overlay (#9): `FrameLoop`
       passes a fixed 0 to `FrameStats.recordFrame` until then.
 
 ## Notes
