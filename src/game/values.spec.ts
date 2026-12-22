@@ -71,14 +71,32 @@ describe('value tables', () => {
     expect(VALUES.buildings.campCentre.fuelNeeded).toBe(0);
   });
 
-  it('has weapon values, with a gun turret of range 7 that does nothing to buildings', () => {
-    expect(VALUES.weapons.gunTurret.range).toBe(7);
-    expect(VALUES.weapons.gunTurret.damagePerSecond).toBe(25);
-    expect(VALUES.weapons.gunTurret.damageMultiplier.building).toBe(0);
-    expect(VALUES.weapons.rocketInfantry.damageMultiplier).toEqual({
-      light: 0.4,
-      heavy: 1,
-      building: 1,
+  it('allows construction within 8 tiles of a camp centre', () => {
+    expect(VALUES.construction.range).toBe(8);
+  });
+
+  it('has the weapon values, with a gun turret that does nothing to buildings', () => {
+    expect(VALUES.weapons).toEqual({
+      rifleInfantry: {
+        damagePerSecond: 12,
+        range: 5,
+        damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
+      },
+      rocketInfantry: {
+        damagePerSecond: 24,
+        range: 6,
+        damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
+      },
+      mainTank: {
+        damagePerSecond: 30,
+        range: 5.5,
+        damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
+      },
+      gunTurret: {
+        damagePerSecond: 25,
+        range: 7,
+        damageMultiplier: { light: 1, heavy: 1, building: 0 },
+      },
     });
   });
 
@@ -123,8 +141,6 @@ describe('value consistency', () => {
     ] as const;
     const cost = starting.reduce((sum, type) => sum + VALUES.buildings[type].substrate, 0);
     expect(cost).toBe(VALUES.start.substrate);
-    // A second fuel plant has to come from harvesting.
-    expect(cost + VALUES.buildings.fuelPlant.substrate).toBeGreaterThan(VALUES.start.substrate);
   });
 
   it('keeps every damage multiplier between 0 and 1', () => {

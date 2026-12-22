@@ -26,8 +26,8 @@ module, so changing a number never means changing game logic.
 - [x] **2. Tables.** Test a few values from each table in values.md, for example
       main tank health 400, gun turret range 7, refinery size 3 × 2, first flare
       at 300 seconds and raid 3 at 540 seconds. Implement one exported `VALUES`
-      object with `start`, `economy`, `units`, `buildings`, `weapons`, `flares`
-      and `raids`, typed so every unit and building type must have an entry.
+      object with `start`, `economy`, `units`, `buildings`, `construction`,
+      `weapons`, `flares` and `raids`, typed so every unit and building type must have an entry.
 - [x] **3. Consistency.** Test that the starting substrate pays for exactly one
       fuel plant, refinery, water pump, barracks and vehicle factory, as
       values.md says. Test that every damage multiplier is between 0 and 1, and

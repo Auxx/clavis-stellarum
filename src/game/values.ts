@@ -159,6 +159,11 @@ export const VALUES = {
     },
   } satisfies Record<BuildingType, BuildingValues>,
 
+  construction: {
+    /** How far from the edge of a camp centre a building can be constructed. */
+    range: 8,
+  },
+
   /**
    * Damage per second is an average. `damageMultiplier` is the share of that
    * damage that lands on each kind of target; 0 means none.
