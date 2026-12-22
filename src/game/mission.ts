@@ -23,8 +23,8 @@ export function createMission({ map, seed }: MissionOptions): MissionState {
   return {
     tick: 0,
     random: createRandom(seed),
-    // Substrate is the only part of a map that changes during a mission.
-    map: { ...map, substrate: [...map.substrate] },
+    // Harvesting changes these two, so the mission needs its own copies.
+    map: { ...map, tiles: [...map.tiles], substrate: [...map.substrate] },
   };
 }
 

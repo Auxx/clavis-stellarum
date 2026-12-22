@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadMap } from './map/load-map';
-import type { MapData } from './map/map-data';
+import { type MapData, TileKind } from './map/map-data';
 import { createMission, tick } from './mission';
 import { createRandom } from './random';
 import { runTicks } from './testing/run-ticks';
@@ -29,11 +29,12 @@ describe('createMission', () => {
     expect(structuredClone(state)).toStrictEqual(state);
   });
 
-  it('keeps its own substrate, so harvesting leaves the given map as it was', () => {
+  it('keeps its own tiles and substrate, so harvesting leaves the given map as it was', () => {
     const map = smallMap();
     const state = createMission({ map, seed: 42 });
     state.map.substrate[2] = 0;
-    expect(map.substrate[2]).toBe(200);
+    state.map.tiles[2] = TileKind.Ground;
+    expect(map).toEqual(smallMap());
   });
 });
 
