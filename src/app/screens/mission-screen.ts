@@ -14,6 +14,7 @@ import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { ActionBar } from '../hud/action-bar';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
+import { DeployBar } from '../hud/deploy-preview';
 import { type HudSnapshot, HudState, homeOf } from '../hud/hud-state';
 import { CameraInput } from '../input/camera-input';
 import { MissionInput } from '../input/mission-input';
@@ -40,19 +41,32 @@ function chooseScenario(search: string): Scenario {
   return development ?? TEST_MISSION;
 }
 
-const EMPTY_HUD: HudSnapshot = { hasSelection: false, boxNext: false, home: undefined };
+const EMPTY_HUD: HudSnapshot = {
+  hasSelection: false,
+  boxNext: false,
+  home: undefined,
+  deploy: 'none',
+  deployFits: false,
+};
 
 /** The canvas fills the window; the interface layer sits on top of it. */
 @Component({
   selector: 'app-mission-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionBar, DebugOverlay],
+  imports: [ActionBar, DebugOverlay, DeployBar],
   template: `
     <canvas #canvas></canvas>
     <div class="interface-layer">
       @if (stats) {
         <app-debug-overlay [stats]="stats" />
       }
+      <app-deploy-bar
+        [stage]="hud.deploy()"
+        [fits]="hud.deployFits()"
+        (start)="actions?.startDeploy()"
+        (confirm)="actions?.confirmDeploy()"
+        (dismiss)="actions?.cancelDeploy()"
+      />
       <app-action-bar
         [hasSelection]="hud.hasSelection()"
         [boxNext]="hud.boxNext()"
@@ -100,7 +114,17 @@ export class MissionScreen {
   /** What the buttons show, a few times a second. Empty until the mission has started. */
   protected readonly hud = new HudState(() => this.readHud?.() ?? EMPTY_HUD);
   /** What the buttons do. Exists once the mission has started. */
-  protected actions: { clear(): void; stop(): void; box(): void; home(): void } | undefined;
+  protected actions:
+    | {
+        clear(): void;
+        stop(): void;
+        box(): void;
+        home(): void;
+        startDeploy(): void;
+        confirmDeploy(): void;
+        cancelDeploy(): void;
+      }
+    | undefined;
   private readHud: (() => HudSnapshot) | undefined;
 
   constructor() {
@@ -161,6 +185,8 @@ export class MissionScreen {
       boxNext: input.boxNext,
       // The player is blue for now.
       home: homeOf(state, 'blue'),
+      deploy: missionInput.deployStage(),
+      deployFits: missionInput.deployFits(),
     });
     this.actions = {
       clear: () => {
@@ -170,6 +196,18 @@ export class MissionScreen {
       stop: () => missionInput.stop(),
       box: () => {
         input.boxNext = !input.boxNext;
+        this.hud.refresh();
+      },
+      startDeploy: () => {
+        missionInput.startDeploy();
+        this.hud.refresh();
+      },
+      confirmDeploy: () => {
+        missionInput.confirmDeploy();
+        this.hud.refresh();
+      },
+      cancelDeploy: () => {
+        missionInput.cancelDeploy();
         this.hud.refresh();
       },
       home: () => {
@@ -191,6 +229,7 @@ export class MissionScreen {
       frame.alpha = alpha;
       frame.box = missionInput.box;
       frame.selected = missionInput.selection.ids();
+      frame.footprint = missionInput.footprint();
       this.hud.update(elapsedMs);
       renderer.render(frame);
     };

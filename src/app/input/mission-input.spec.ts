@@ -333,6 +333,161 @@ describe('MissionInput', () => {
     });
   });
 
+  describe('deploying a mobile camp (AC-BLD-001.1, 001.2)', () => {
+    let camp: Unit;
+    const deploy = (...unitIds: number[]) => ({ type: 'deploy', faction: 'blue', unitIds });
+
+    beforeEach(() => {
+      if (!frame) throw new Error('no frame');
+      camp = createUnit(frame.state, 'mobileCamp', 'blue', 26.5, 29.5);
+    });
+
+    it('offers to deploy only while a mobile camp of the player is selected', () => {
+      expect(input.deployStage()).toBe('none');
+      tap(tank);
+      expect(input.deployStage()).toBe('none');
+      tap(camp);
+      expect(input.deployStage()).toBe('available');
+      input.clearSelection();
+      expect(input.deployStage()).toBe('none');
+    });
+
+    it('is not offered for the enemy camp', () => {
+      if (!frame) throw new Error('no frame');
+      createUnit(frame.state, 'mobileCamp', 'red', 36.5, 36.5);
+      tap({ x: 36.5, y: 36.5 });
+      expect(input.deployStage()).toBe('none');
+    });
+
+    it('shows the footprint and the area round it, and sends nothing, until confirmed', () => {
+      tap(camp);
+      input.startDeploy();
+      expect(input.deployStage()).toBe('previewing');
+      expect(input.footprint()).toEqual({
+        area: { x: 17, y: 20, width: 19, height: 19 },
+        tiles: Array.from({ length: 9 }, (_, i) => ({
+          x: 25 + (i % 3),
+          y: 28 + Math.floor(i / 3),
+          allowed: true,
+        })),
+      });
+      expect(input.deployFits()).toBe(true);
+      expect(sent).toEqual([]);
+    });
+
+    it('shows nothing before the preview and after it', () => {
+      tap(camp);
+      expect(input.footprint()).toBeUndefined();
+      input.startDeploy();
+      input.cancelDeploy();
+      expect(input.footprint()).toBeUndefined();
+      expect(input.deployStage()).toBe('available');
+    });
+
+    it('marks the blocked tiles, and confirms nothing while one is in the way', () => {
+      if (!frame) throw new Error('no frame');
+      placeBuilding(frame.state, 'gunTurret', 'red', 27, 30, { finished: true });
+      tap(camp);
+      input.startDeploy();
+      const blocked = input.footprint()?.tiles.filter(({ allowed }) => !allowed);
+      expect(blocked).toEqual([{ x: 27, y: 30, allowed: false }]);
+      expect(input.deployFits()).toBe(false);
+      input.confirmDeploy();
+      expect(sent).toEqual([]);
+      // Still looking, so that the player can cancel.
+      expect(input.deployStage()).toBe('previewing');
+    });
+
+    it('sends the command on confirming, and then shows no preview', () => {
+      tap(camp);
+      input.startDeploy();
+      input.confirmDeploy();
+      expect(sent).toEqual([deploy(camp.id)]);
+      expect(input.deployStage()).not.toBe('previewing');
+      expect(input.footprint()).toBeUndefined();
+    });
+
+    it('sends nothing on confirming without a preview', () => {
+      tap(camp);
+      input.confirmDeploy();
+      expect(sent).toEqual([]);
+    });
+
+    it('deploys only the camp that was previewed, though more are selected', () => {
+      tap(camp);
+      input.selection.replace([tank, camp]);
+      input.startDeploy();
+      input.confirmDeploy();
+      expect(sent).toEqual([deploy(camp.id)]);
+    });
+
+    it('follows the camp when it moves', () => {
+      tap(camp);
+      input.startDeploy();
+      if (!frame) throw new Error('no frame');
+      camp.x = 30.5;
+      camp.y = 25.5;
+      expect(input.footprint()?.tiles[0]).toEqual({ x: 29, y: 24, allowed: true });
+      expect(input.footprint()?.area).toEqual({ x: 21, y: 16, width: 19, height: 19 });
+    });
+
+    it('ends when the camp is destroyed or gone, or is no longer selected', () => {
+      tap(camp);
+      input.startDeploy();
+      if (!frame) throw new Error('no frame');
+      frame.state.units = frame.state.units.filter((unit) => unit !== camp);
+      input.update(16);
+      expect(input.deployStage()).toBe('none');
+      expect(input.footprint()).toBeUndefined();
+      input.confirmDeploy();
+      expect(sent).toEqual([]);
+
+      const second = createUnit(frame.state, 'mobileCamp', 'blue', 26.5, 29.5);
+      tap(second);
+      input.startDeploy();
+      second.health = 0;
+      input.update(16);
+      expect(input.footprint()).toBeUndefined();
+
+      const third = createUnit(frame.state, 'mobileCamp', 'blue', 26.5, 29.5);
+      tap(third);
+      input.startDeploy();
+      tap(tank);
+      input.update(16);
+      expect(input.deployStage()).toBe('none');
+      expect(input.footprint()).toBeUndefined();
+      input.confirmDeploy();
+      expect(sent).toEqual([]);
+    });
+
+    it('is cancelled by clearing the selection', () => {
+      tap(camp);
+      input.startDeploy();
+      input.clearSelection();
+      input.update(16);
+      expect(input.footprint()).toBeUndefined();
+      // Selecting it again doesn't bring the preview back.
+      tap(camp);
+      expect(input.deployStage()).toBe('available');
+    });
+
+    it('cannot start without a camp selected', () => {
+      tap(tank);
+      input.startDeploy();
+      expect(input.deployStage()).toBe('none');
+      expect(input.footprint()).toBeUndefined();
+    });
+
+    it('keeps the area inside the map', () => {
+      if (!frame) throw new Error('no frame');
+      camp.x = 2.5;
+      camp.y = 2.5;
+      input.selection.replace([camp]);
+      input.startDeploy();
+      expect(input.footprint()?.area).toEqual({ x: 0, y: 0, width: 12, height: 12 });
+    });
+  });
+
   it('does nothing before there is a view', () => {
     frame = undefined;
     input.handle({ type: 'tap', x: 10, y: 10, pointerType: 'touch' });

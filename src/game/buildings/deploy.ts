@@ -1,0 +1,68 @@
+import { secondsToTicks } from '../clock';
+import { type TileRect, rectCentredOn, tilesOfRect } from '../map/map-checks';
+import type { TilePosition } from '../map/map-data';
+import type { MissionState } from '../mission';
+import { isBlocked } from '../path/blocked-grid';
+import { settle, type Unit } from '../units/unit';
+import { VALUES } from '../values';
+import { placeBuilding } from './building';
+import { pushAside } from './push-aside';
+
+/** Where a mobile camp would deploy and what is in the way. */
+export interface DeployCheck {
+  /** The tiles the camp centre would take, centred on the tile the mobile camp stands on. */
+  footprint: TileRect;
+  /** The tiles of the footprint that are rock, under a building or off the map. */
+  blocked: TilePosition[];
+  /** Whether the camp centre fits, which is when nothing is in the way. */
+  fits: boolean;
+}
+
+/**
+ * Where the camp centre of a mobile camp would stand, and which of its tiles are in the
+ * way (AC-BLD-001.2). Units don't count, because they are moved aside (AC-BLD-002.8).
+ * Nothing for a unit that is gone or is no mobile camp.
+ */
+export function checkDeploy(state: MissionState, unitId: number): DeployCheck | undefined {
+  const camp = state.units.find(({ id }) => id === unitId);
+  if (camp?.type !== 'mobileCamp') return undefined;
+  const footprint = rectCentredOn(
+    { x: Math.floor(camp.x), y: Math.floor(camp.y) },
+    VALUES.buildings.campCentre.size,
+  );
+  const blocked = tilesOfRect(footprint).filter(({ x, y }) => isBlocked(state.blocked, x, y));
+  return { footprint, blocked, fits: blocked.length === 0 };
+}
+
+/**
+ * Turns a mobile camp into a camp centre that is still rising, and moves units off its
+ * tiles (AC-BLD-001.3). Does nothing if it doesn't fit. Says whether it deployed.
+ */
+export function deployCamp(state: MissionState, camp: Unit): boolean {
+  const check = checkDeploy(state, camp.id);
+  if (!check?.fits) return false;
+  state.units = state.units.filter((unit) => unit !== camp);
+  // Nobody goes on attacking what is gone.
+  for (const unit of state.units) {
+    if (unit.order?.type === 'attack' && unit.order.targetId === camp.id) settle(unit);
+    if (unit.targetId === camp.id) unit.targetId = null;
+  }
+  const { x, y } = check.footprint;
+  placeBuilding(state, 'campCentre', camp.faction, x, y, { finished: false });
+  pushAside(state, check.footprint);
+  return true;
+}
+
+/**
+ * Lets the buildings that are rising rise by one tick, and finishes those that have
+ * been rising for their build time. Plan #28 takes over rising for constructed buildings.
+ */
+export function riseBuildings(state: MissionState): void {
+  for (const building of state.buildings) {
+    if (building.finished) continue;
+    building.builtTicks++;
+    if (building.builtTicks >= secondsToTicks(VALUES.buildings[building.type].buildTime)) {
+      building.finished = true;
+    }
+  }
+}

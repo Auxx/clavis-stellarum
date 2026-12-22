@@ -121,3 +121,64 @@ test('a button over the map does not pan, select or order (AC-CTL-003.3)', async
   expect(await pictureOf(page)).toBe(before);
   await expect(page.getByTestId('action-stop')).toBeEnabled();
 });
+
+/** Where the mobile camp is on the screen: on `B`, at (8.5, 32.5), the middle of the screen on a phone. */
+function campOnScreen(page: Page, isMobile: boolean) {
+  const { width, height } = viewportOf(page);
+  return { x: isMobile ? width / 2 : 8.5 * 24, y: height / 2 };
+}
+
+test('a mobile camp is deployed after a preview, and the camp button then finds the camp centre (AC-BLD-001.1, AC-MAP-002.5)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  const press = (testId: string) => {
+    const button = page.getByTestId(testId);
+    return isMobile ? button.tap() : button.click();
+  };
+  const deploy = page.getByTestId('deploy-start');
+  const confirm = page.getByTestId('deploy-confirm');
+  const cancel = page.getByTestId('deploy-cancel');
+  await expect(deploy).toHaveCount(0);
+
+  const camp = campOnScreen(page, isMobile);
+  if (isMobile) await page.touchscreen.tap(camp.x, camp.y);
+  else await page.mouse.click(camp.x, camp.y);
+  await expect(deploy).toBeVisible();
+  const selected = await pictureOf(page);
+
+  // The preview shows the space and the area, and can be cancelled.
+  await press('deploy-start');
+  await expect(confirm).toBeEnabled();
+  await expect(cancel).toBeVisible();
+  await expect(deploy).toHaveCount(0);
+  const previewing = await pictureOf(page);
+  expect(previewing).not.toBe(selected);
+  // Clear of the action bar below it, and at least 44 × 44.
+  const confirmBox = await boxOf(confirm);
+  const homeBox = await boxOf(page.getByTestId('action-home'));
+  expect(confirmBox.height).toBeGreaterThanOrEqual(44);
+  expect(confirmBox.y + confirmBox.height).toBeLessThanOrEqual(homeBox.y);
+  await press('deploy-cancel');
+  await expect(deploy).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  await expect.poll(() => pictureOf(page)).toBe(selected);
+
+  // Confirming replaces the mobile camp with a camp centre that is still rising.
+  await press('deploy-start');
+  await press('deploy-confirm');
+  await expect(confirm).toHaveCount(0);
+  await expect(deploy).toHaveCount(0);
+  await expect(page.getByTestId('action-stop')).toBeDisabled();
+  await expect.poll(() => pictureOf(page)).not.toBe(previewing);
+  await expect.poll(() => pictureOf(page)).not.toBe(selected);
+
+  // The camp button still takes the camera to the camp.
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('KeyD');
+  const moved = await pictureOf(page);
+  await press('action-home');
+  await expect.poll(() => pictureOf(page)).not.toBe(moved);
+});

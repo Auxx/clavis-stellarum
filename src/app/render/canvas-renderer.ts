@@ -14,6 +14,7 @@ import {
   idleGunAngle,
   stepOf,
 } from './building-sprites';
+import { drawFootprintOverlay } from './footprint-overlay';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import type { FrameInput, Renderer } from './renderer';
@@ -93,7 +94,7 @@ export class CanvasRenderer implements Renderer {
 
   render(frame: FrameInput): void {
     const { canvas, context } = this;
-    const { camera, state, marks, shots, box, selected } = frame;
+    const { camera, state, marks, shots, box, selected, footprint } = frame;
     // The map doesn't cover the whole screen when it is zoomed out.
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -108,6 +109,7 @@ export class CanvasRenderer implements Renderer {
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
+    if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);
     // Over the units, because an order can go to a place among them.
     drawTargetMarks(context, marks, camera, this.pixelRatio);
     context.globalAlpha = 1;

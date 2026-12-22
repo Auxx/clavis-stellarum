@@ -1,4 +1,5 @@
 import { type BuildingStore, placeBuilding } from './buildings/building';
+import { riseBuildings } from './buildings/deploy';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { secondsToTicks } from './clock';
 import { attackUnits } from './combat/attack';
@@ -85,6 +86,7 @@ const SYSTEMS: readonly System[] = [
   moveUnits,
   // After movement, so that ranges are judged from where the units are now.
   attackUnits,
+  riseBuildings,
   // Last, so that every shot of the tick counts before anything is removed.
   removeDestroyedBuildings,
 ];

@@ -3,8 +3,10 @@ import type { Faction } from '../../game/faction';
 import { inBounds } from '../../game/map/map-data';
 import type { Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
+import { type DeployStage, deployPreviewOf } from '../hud/deploy-preview';
 import { type Point, screenToWorld } from '../render/camera';
 import { blend } from '../render/interpolate';
+import type { FootprintOverlay } from '../render/footprint-overlay';
 import type { FrameInput } from '../render/renderer';
 import type { SelectionBox } from '../render/selection-box';
 import { TargetMarks } from '../render/target-marks';
@@ -32,6 +34,8 @@ export class MissionInput {
   /** The targets of the latest orders. */
   readonly marks = new TargetMarks();
   private drawnBox: SelectionBox | undefined;
+  /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
+  private deployingId: number | undefined;
   /** What the last tap selected, if anything. */
   private tappedId: number | undefined;
   private readonly listeners = new AbortController();
@@ -80,10 +84,65 @@ export class MissionInput {
     this.marks.update(elapsedMs);
     const view = this.view();
     if (view) this.selection.dropMissing(view.state.units, view.state.buildings);
+    // The preview follows the camp, and ends with it or with its selection.
+    if (this.deployingId !== undefined && this.deployCandidate()?.id !== this.deployingId) {
+      this.deployingId = undefined;
+    }
   }
 
   clearSelection(): void {
     this.selection.clear();
+    this.deployingId = undefined;
+  }
+
+  /** Whether a mobile camp is selected, and whether the player is looking at where it would go. */
+  deployStage(): DeployStage {
+    if (this.deployingId !== undefined && this.deployCandidate()?.id === this.deployingId) {
+      return 'previewing';
+    }
+    return this.deployCandidate() ? 'available' : 'none';
+  }
+
+  /** Shows where the selected mobile camp would deploy (AC-BLD-001.1). */
+  startDeploy(): void {
+    this.deployingId = this.deployCandidate()?.id;
+  }
+
+  cancelDeploy(): void {
+    this.deployingId = undefined;
+  }
+
+  /** Deploys the mobile camp that is shown, if the camp centre fits there (AC-BLD-001.2). */
+  confirmDeploy(): void {
+    const id = this.deployingId;
+    if (id === undefined || !this.deployFits()) return;
+    this.deployingId = undefined;
+    this.send({ type: 'deploy', faction: this.player, unitIds: [id] });
+  }
+
+  /** Whether the camp centre fits where the shown mobile camp stands. */
+  deployFits(): boolean {
+    return this.preview()?.fits ?? false;
+  }
+
+  /** The tiles and area to draw over the map while the player looks at where the camp would go. */
+  footprint(): FootprintOverlay | undefined {
+    return this.preview()?.overlay;
+  }
+
+  private preview() {
+    // Every frame asks, so this stays cheap when there is nothing to show.
+    if (this.deployingId === undefined) return undefined;
+    const view = this.view();
+    if (!view || this.deployStage() !== 'previewing') return undefined;
+    return deployPreviewOf(view.state, this.deployingId as number);
+  }
+
+  /** The first of the player's selected units that is a mobile camp and alive. */
+  private deployCandidate(): Unit | undefined {
+    return this.selectedUnits().find(
+      ({ type, faction, health }) => type === 'mobileCamp' && faction === this.player && health > 0,
+    );
   }
 
   /** Makes the selected units drop their order (AC-CTL-002.5). */

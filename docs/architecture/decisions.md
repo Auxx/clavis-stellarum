@@ -326,3 +326,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the soldiers to turn to the target. _(My call.)_
 - **D-16.6** A destroyed unit stays where it fell until it is removed (#21), unless
   another unit pushes it. It does nothing, and can't be selected or ordered. _(My call.)_
+
+## D-17 Deploying the mobile camp
+
+- **D-17.1** The camp centre takes the 3 × 3 tiles centred on the tile the mobile camp
+  stands on. A mobile camp that is moving can deploy where it is, and loses its order. _(My call.)_
+- **D-17.2** A camp centre that is still rising is a camp centre for the camp button
+  (AC-MAP-002.5) and for losing (AC-MIS-003.2). _(My call.)_
+- **D-17.3** Units on the tiles of a new building, or whose body reaches into them, move
+  to the nearest free tile where they overlap no one. So does a unit that the building leaves
+  in a part of the map it cuts off: it moves to the largest part, so nothing is trapped
+  (AC-BLD-002.8). Their order stays, and they find the way anew. _(My call.)_
+- **D-17.4** Looking at where a mobile camp would deploy ends when the camp is no longer
+  selected, destroyed or gone, and doesn't come back by selecting it again. The preview
+  follows the camp while it moves. _(My call.)_

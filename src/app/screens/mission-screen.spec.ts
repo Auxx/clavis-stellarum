@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { placeBuilding } from '../../game/buildings/building';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { createUnit } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
@@ -388,6 +389,129 @@ describe('MissionScreen', () => {
       settle(310);
       // 5 tiles from the left edge, at 40 pixels a tile on a screen 400 wide.
       expect(lastCamera()?.centre.x).toBe(5);
+    });
+  });
+
+  describe('deploying the mobile camp (REQ-BLD-001)', () => {
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      nextFrame(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const tap = (x: number, y: number) =>
+        ['pointerdown', 'pointerup'].forEach((type) =>
+          canvas.dispatchEvent(
+            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }),
+          ),
+        );
+      const button = (name: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="deploy-${name}"]`);
+      let time = 0;
+      /** Runs a frame and lets the interface follow the mission. */
+      const settle = (elapsedMs = 300) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      // The mobile camp stands in the middle of the screen, on (8.5, 32.5).
+      const selectCamp = () => {
+        tap(200, 400);
+        settle();
+      };
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      return { fixture, root, tap, button, settle, selectCamp, state };
+    }
+
+    it('has no deploy button until a mobile camp is selected (AC-BLD-001.1)', async () => {
+      const { button, settle, tap } = await openMission();
+      settle();
+      expect(button('start')).toBeNull();
+      // The tank.
+      tap(200, 480);
+      settle();
+      expect(button('start')).toBeNull();
+      tap(200, 400);
+      settle();
+      expect(button('start')).not.toBeNull();
+    });
+
+    it('shows the footprint and the area, and confirm and cancel buttons, when pressed (AC-BLD-001.1)', async () => {
+      const { button, selectCamp, settle } = await openMission();
+      selectCamp();
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+      button('start')?.click();
+      settle();
+      const footprint = rendered.at(-1)?.footprint;
+      expect(footprint?.tiles).toHaveLength(9);
+      expect(footprint?.tiles.every(({ allowed }) => allowed)).toBe(true);
+      expect(footprint?.area).toEqual({ x: 0, y: 23, width: 18, height: 19 });
+      expect(button('start')).toBeNull();
+      expect(button('confirm')?.disabled).toBe(false);
+      expect(button('cancel')).not.toBeNull();
+    });
+
+    it('goes back to the deploy button when cancelled, and draws nothing', async () => {
+      const { button, selectCamp, settle } = await openMission();
+      selectCamp();
+      button('start')?.click();
+      settle();
+      button('cancel')?.click();
+      settle();
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+      expect(button('start')).not.toBeNull();
+      expect(button('confirm')).toBeNull();
+    });
+
+    it('turns the mobile camp into a camp centre when confirmed (AC-BLD-001.3)', async () => {
+      const { button, selectCamp, settle, state } = await openMission();
+      selectCamp();
+      button('start')?.click();
+      settle();
+      button('confirm')?.click();
+      settle(60);
+      settle(60);
+      expect(state.units.some(({ type }) => type === 'mobileCamp')).toBe(false);
+      expect(state.buildings).toMatchObject([
+        { type: 'campCentre', faction: 'blue', finished: false },
+      ]);
+      // Nothing is left of the camp: not selected, not previewed, no button.
+      expect(rendered.at(-1)?.selected.size).toBe(0);
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+      settle();
+      expect(button('start')).toBeNull();
+      expect(button('confirm')).toBeNull();
+    });
+
+    it('cannot be confirmed where the camp centre does not fit (AC-BLD-001.2)', async () => {
+      const { button, selectCamp, settle, state } = await openMission();
+      placeBuilding(state, 'gunTurret', 'red', 9, 32, { finished: true });
+      selectCamp();
+      button('start')?.click();
+      settle();
+      expect(button('confirm')?.disabled).toBe(true);
+      expect(rendered.at(-1)?.footprint?.tiles.filter(({ allowed }) => !allowed)).toEqual([
+        { x: 9, y: 32, allowed: false },
+      ]);
+    });
+
+    it('keeps the camera button working after the camp has deployed (AC-MAP-002.5)', async () => {
+      const { root, button, selectCamp, settle } = await openMission();
+      selectCamp();
+      button('start')?.click();
+      settle();
+      button('confirm')?.click();
+      settle(60);
+      settle(60);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      settle(300);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+      expect(lastCamera()?.centre.x).toBeGreaterThan(9);
+      root.querySelector<HTMLButtonElement>('[data-testid="action-home"]')?.click();
+      settle();
+      expect(lastCamera()?.centre).toEqual({ x: 8.5, y: 32.5 });
     });
   });
 

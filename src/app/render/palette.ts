@@ -109,6 +109,13 @@ export const INTERFACE_INK = {
   healthGood: '#7bd96b',
   healthHurt: '#f0b93a',
   healthBad: '#ff6a4d',
+  /** A tile where a building may go, and one where it can't. */
+  allowed: 'rgba(123,217,107,.45)',
+  blocked: 'rgba(255,106,77,.55)',
+  blockedCross: '#fff1ee',
+  /** The area where a building allows construction. */
+  areaFill: 'rgba(228,244,250,.1)',
+  areaEdge: 'rgba(228,244,250,.85)',
 } as const;
 
 /** Shots in flight: the tracer of a gun, and a rocket with its trail of smoke. */
