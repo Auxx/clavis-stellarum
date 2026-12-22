@@ -134,6 +134,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-7.4** Armies are small, but there is no population to manage.
 - **D-7.5** Every mission building must stand near a deployed camp.
 - **D-7.6** Camps are permanent. New land needs another mobile camp.
+- **D-7.7** Buildings that are not finished neither produce nor need fuel.
+  _(My call.)_
 
 ## D-8 Units and mission buildings
 

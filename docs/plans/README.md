@@ -42,7 +42,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20                 | Sonnet      | Not started |
 | #22 | [Stress scenario and performance budget](22-stress-performance.md) | 3    | #9 #20                  | Main        | Not started |
 | #23 | [Flow fields](23-flow-fields.md) (only if needed)                  | 3    | #14                     | Main        | Not started |
-| #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Not started |
+| #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Done        |
 | #25 | [Buildings in the mission state](25-buildings.md)                  | 4    | #10 #13 #15 #19         | Sonnet      | Not started |
 | #26 | [Building sprites](26-building-sprites.md)                         | 4    | #7 #11 #24 #25          | Sonnet      | Not started |
 | #27 | [Deploying the mobile camp](27-deploy-camp.md)                     | 4    | #18 #25 #26             | Sonnet      | Not started |
