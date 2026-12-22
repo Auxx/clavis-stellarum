@@ -23,7 +23,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #2  | [Map format and loader](02-map-format.md)                          | 1    | -                       | Sonnet      | Done        |
 | #3  | [The test map](03-test-map.md)                                     | 1    | #2                      | Sonnet      | Done        |
 | #4  | [Mission state and fixed-tick loop](04-mission-loop.md)            | 1    | -                       | Main        | Done        |
-| #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -                       | Sonnet      | Not started |
+| #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -                       | Sonnet      | Done        |
 | #6  | [Camera model](06-camera-model.md)                                 | 1    | -                       | Sonnet      | Done        |
 | #7  | [Renderer and terrain](07-renderer-terrain.md)                     | 1    | #3 #4 #5 #6             | Main        | Not started |
 | #8  | [Camera controls](08-camera-controls.md)                           | 1    | #6 #7                   | Main        | Not started |

@@ -2,10 +2,22 @@
 @import '@fontsource/saira/500.css';
 @import '@fontsource/saira/700.css';
 
+/* The safe area insets, for the interface layer (AC-APP-003.4). */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
+  /* Playing never scrolls, zooms or refreshes the page itself (AC-APP-003.5). */
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 body {
@@ -13,6 +25,10 @@ body {
     500 16px/1.5 Saira,
     system-ui,
     sans-serif;
-  /* Playing never scrolls or refreshes the page itself (AC-APP-003.5). */
-  overscroll-behavior: none;
+}
+
+/* Global, because a component's own styles don't reach the buttons of the
+   components inside it. */
+.interface-layer :is(button, a, input, select) {
+  pointer-events: auto;
 }

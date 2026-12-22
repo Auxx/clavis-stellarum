@@ -1,3 +1,5 @@
-<main>
-  <h1>Clavis Stellarum</h1>
-</main>
+@if (screen() === 'start') {
+  <app-start-screen (started)="screen.set('mission')" />
+} @else {
+  <app-mission-screen />
+}

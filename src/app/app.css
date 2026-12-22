@@ -2,13 +2,3 @@
   display: block;
   height: 100%;
 }
-
-main {
-  display: grid;
-  place-items: center;
-  height: 100%;
-}
-
-h1 {
-  font-weight: 700;
-}
