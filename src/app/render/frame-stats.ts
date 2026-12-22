@@ -38,6 +38,10 @@ class Ring {
     this.values = new Float64Array(capacity);
   }
 
+  get length(): number {
+    return this.count;
+  }
+
   add(timeMs: number, value: number): void {
     this.times[this.next] = timeMs;
     this.values[this.next] = value;
@@ -45,14 +49,18 @@ class Ring {
     this.count = Math.min(this.count + 1, this.capacity);
   }
 
-  /** Calls `visit` for each entry of the window that ends at `nowMs`, newest first. */
-  forEachRecent(nowMs: number, visit: (timeMs: number, value: number) => void): void {
-    for (let back = 1; back <= this.count; back++) {
-      const at = (this.next - back + this.capacity) % this.capacity;
-      const timeMs = this.times[at] ?? 0;
-      if (nowMs - timeMs > WINDOW_MS) return;
-      visit(timeMs, this.values[at] ?? 0);
-    }
+  /** The time of an entry, where 0 is the newest and `length - 1` the oldest. */
+  time(back: number): number {
+    return this.times[this.index(back)] ?? 0;
+  }
+
+  /** The value of an entry, counted like `time`. */
+  value(back: number): number {
+    return this.values[this.index(back)] ?? 0;
+  }
+
+  private index(back: number): number {
+    return (this.next - 1 - back + this.capacity) % this.capacity;
   }
 }
 
@@ -82,32 +90,55 @@ export class FrameStats {
   }
 
   read(nowMs: number): FrameStatsReading {
-    let frames = 0;
-    let newest = 0;
-    let oldest = 0;
-    this.frames.forEachRecent(nowMs, (timeMs) => {
-      if (frames === 0) newest = timeMs;
-      oldest = timeMs;
-      frames++;
-    });
-
     let ticks = 0;
     let total = 0;
     let worst = 0;
-    this.ticks.forEachRecent(nowMs, (_, durationMs) => {
-      ticks++;
+    while (ticks < this.ticks.length && nowMs - this.ticks.time(ticks) <= WINDOW_MS) {
+      const durationMs = this.ticks.value(ticks);
       total += durationMs;
       worst = Math.max(worst, durationMs);
-    });
+      ticks++;
+    }
 
     return {
-      // Counted between the first and last frame, so that it is right from the start.
-      fps: newest > oldest ? ((frames - 1) * 1000) / (newest - oldest) : 0,
+      fps: this.framesPerSecond(nowMs),
       tickAverageMs: ticks > 0 ? total / ticks : 0,
       tickWorstMs: worst,
       behindMs: this.behindMs,
       droppedMs: this.droppedMs,
       units: this.units,
     };
+  }
+
+  /**
+   * Measured up to the newest frame, so that it doesn't depend on when between two
+   * frames it is read. When the next frame is late, the rate is what it would be
+   * if that frame came now.
+   */
+  private framesPerSecond(nowMs: number): number {
+    if (this.frames.length < 2) return 0;
+    const newestMs = this.frames.time(0);
+    const rate = this.rateUntil(newestMs);
+    return nowMs > newestMs ? Math.min(rate, this.rateUntil(nowMs)) : rate;
+  }
+
+  /**
+   * Frames per second over the second before `endMs`, as if a frame came then. The
+   * time between two frames that is only partly in that second counts for that part,
+   * so a hitch shows until all of it is out.
+   */
+  private rateUntil(endMs: number): number {
+    const startMs = endMs - WINDOW_MS;
+    let frames = 0;
+    let laterMs = endMs;
+    for (let back = 0; back < this.frames.length && laterMs > startMs; back++) {
+      const timeMs = this.frames.time(back);
+      if (timeMs < laterMs) {
+        frames += (laterMs - Math.max(timeMs, startMs)) / (laterMs - timeMs);
+      }
+      laterMs = timeMs;
+    }
+    const coveredMs = endMs - Math.max(laterMs, startMs);
+    return coveredMs > 0 ? (frames * 1000) / coveredMs : 0;
   }
 }

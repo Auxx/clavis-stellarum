@@ -47,7 +47,11 @@ describe('MissionScreen', () => {
     });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   async function open() {
     const fixture = TestBed.createComponent(MissionScreen);
@@ -139,8 +143,6 @@ describe('MissionScreen', () => {
     const fps = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="debug-fps"]');
     expect(fps?.textContent).toBe('50.0');
     fixture.destroy();
-    vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   it('stops when it is destroyed', async () => {

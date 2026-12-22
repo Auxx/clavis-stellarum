@@ -54,15 +54,38 @@ describe('FrameStats', () => {
     expect(stats.read(500)).toMatchObject({ tickAverageMs: 4, tickWorstMs: 4 });
   });
 
-  it('forgets everything older than a second, as after a hidden tab', () => {
+  it('counts a hitch until all of it is more than a second ago', () => {
+    const stats = new FrameStats();
+    frames(stats, 0, 1000, 20);
+    frames(stats, 1800, 2020, 20);
+    // The last second has 780 of the 800 ms between two frames, then 11 frames.
+    expect(stats.read(2020).fps).toBeCloseTo(11.975);
+    frames(stats, 2040, 2800, 20);
+    expect(stats.read(2800).fps).toBe(50);
+  });
+
+  it('gives the rate of frames that are more than a second apart', () => {
+    const stats = new FrameStats();
+    frames(stats, 0, 6000, 1200);
+    expect(stats.read(6000).fps).toBeCloseTo(1000 / 1200);
+  });
+
+  it('is steady between two frames, and falls when the next one is late', () => {
+    const stats = new FrameStats();
+    frames(stats, 0, 1000, 20);
+    expect(stats.read(1019).fps).toBe(50);
+    // At best a frame comes now: 900 ms for one, after 5 in the 100 ms before.
+    expect(stats.read(1900).fps).toBeCloseTo(6);
+  });
+
+  it('recovers within a second of a hidden tab', () => {
     const stats = new FrameStats();
     frames(stats, 0, 1000, 20);
     stats.recordTick(1000, 5);
-    expect(stats.read(60_000)).toMatchObject({ fps: 0, tickAverageMs: 0, tickWorstMs: 0 });
-    stats.recordFrame(60_000, 0, 59_000, 0);
-    expect(stats.read(60_000).fps).toBe(0);
-    stats.recordFrame(60_020, 0, 0, 0);
-    expect(stats.read(60_020).fps).toBe(50);
+    expect(stats.read(60_000)).toMatchObject({ tickAverageMs: 0, tickWorstMs: 0 });
+    expect(stats.read(60_000).fps).toBeLessThan(0.05);
+    frames(stats, 60_000, 61_000, 20);
+    expect(stats.read(61_000).fps).toBe(50);
   });
 
   it('shows how long the clock is behind, as of the latest frame', () => {
