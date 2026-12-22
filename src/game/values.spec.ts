@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
+
+describe('value types', () => {
+  it('lists exactly the five unit types in values.md', () => {
+    expect(UNIT_TYPES).toEqual([
+      'rifleInfantry',
+      'rocketInfantry',
+      'mainTank',
+      'harvester',
+      'mobileCamp',
+    ]);
+  });
+
+  it('lists exactly the seven building types in REQ-BLD-002', () => {
+    expect(BUILDING_TYPES).toEqual([
+      'campCentre',
+      'fuelPlant',
+      'substrateRefinery',
+      'waterPump',
+      'barracks',
+      'vehicleFactory',
+      'gunTurret',
+    ]);
+  });
+
+  it('lists exactly the four weapons in values.md', () => {
+    expect(WEAPON_TYPES).toEqual(['rifleInfantry', 'rocketInfantry', 'mainTank', 'gunTurret']);
+  });
+});
+
+describe('value tables', () => {
+  it('has the starting substrate and water', () => {
+    expect(VALUES.start).toEqual({ substrate: 1000, water: 200 });
+  });
+
+  it('has the economy values', () => {
+    expect(VALUES.economy.substratePerFieldTile).toBe(200);
+    expect(VALUES.economy.nearFieldTiles).toBe(25);
+    expect(VALUES.economy.middleFieldTiles).toBe(40);
+    expect(VALUES.economy.harvesterLoad).toBe(100);
+    expect(VALUES.economy.gatherTime).toBe(10);
+    expect(VALUES.economy.unloadTime).toBe(3);
+    expect(VALUES.economy.waterPerPumpPerSecond).toBe(1);
+  });
+
+  it('has unit values, with a main tank at 400 health', () => {
+    expect(VALUES.units.mainTank).toEqual({
+      substrate: 200,
+      water: 20,
+      buildTime: 20,
+      health: 400,
+      speed: 2,
+      vision: 7,
+    });
+    expect(VALUES.units.rifleInfantry.water).toBe(40);
+    expect(VALUES.units.mobileCamp.substrate).toBe(500);
+  });
+
+  it('has building values, with a refinery of size 3 × 2', () => {
+    expect(VALUES.buildings.substrateRefinery).toEqual({
+      substrate: 300,
+      buildTime: 20,
+      health: 900,
+      fuelProduced: 0,
+      fuelNeeded: 30,
+      size: { width: 3, height: 2 },
+      vision: 4,
+    });
+    expect(VALUES.buildings.fuelPlant.fuelProduced).toBe(100);
+    expect(VALUES.buildings.campCentre.fuelNeeded).toBe(0);
+  });
+
+  it('allows construction within 8 tiles of a camp centre', () => {
+    expect(VALUES.construction.range).toBe(8);
+  });
+
+  it('has the weapon values, with a gun turret that does nothing to buildings', () => {
+    expect(VALUES.weapons).toEqual({
+      rifleInfantry: {
+        damagePerSecond: 12,
+        range: 5,
+        damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
+      },
+      rocketInfantry: {
+        damagePerSecond: 24,
+        range: 6,
+        damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
+      },
+      mainTank: {
+        damagePerSecond: 30,
+        range: 5.5,
+        damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
+      },
+      gunTurret: {
+        damagePerSecond: 25,
+        range: 7,
+        damageMultiplier: { light: 1, heavy: 1, building: 0 },
+      },
+    });
+  });
+
+  it('has flare values, with the first flare at 300 seconds', () => {
+    expect(VALUES.flares.first).toBe(300);
+    expect(VALUES.flares.intervalMin).toBe(180);
+    expect(VALUES.flares.intervalMax).toBe(240);
+    expect(VALUES.flares.warning).toBe(20);
+    expect(VALUES.flares.length).toBe(30);
+    expect(VALUES.flares.fuelFraction).toBe(0.5);
+  });
+
+  it('has raids 1 to 4 at their times, with raid 3 at 540 seconds', () => {
+    expect(VALUES.raids.scheduled.map((raid) => raid.time)).toEqual([240, 390, 540, 690]);
+    expect(VALUES.raids.scheduled[2]).toEqual({
+      time: 540,
+      units: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 1 },
+    });
+    expect(VALUES.raids.scheduled[0]?.units).toEqual({
+      rifleInfantry: 2,
+      rocketInfantry: 0,
+      mainTank: 0,
+    });
+  });
+
+  it('has the repeating raid of 5 and later, every 150 seconds', () => {
+    expect(VALUES.raids.repeating).toEqual({
+      interval: 150,
+      units: { rifleInfantry: 3, rocketInfantry: 2, mainTank: 2 },
+    });
+  });
+});
+
+describe('value consistency', () => {
+  it('lets the starting substrate pay for exactly one of each starting building', () => {
+    const starting = [
+      'fuelPlant',
+      'substrateRefinery',
+      'waterPump',
+      'barracks',
+      'vehicleFactory',
+    ] as const;
+    const cost = starting.reduce((sum, type) => sum + VALUES.buildings[type].substrate, 0);
+    expect(cost).toBe(VALUES.start.substrate);
+  });
+
+  it('keeps every damage multiplier between 0 and 1', () => {
+    for (const weapon of WEAPON_TYPES) {
+      for (const multiplier of Object.values(VALUES.weapons[weapon].damageMultiplier)) {
+        expect(multiplier).toBeGreaterThanOrEqual(0);
+        expect(multiplier).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('keeps raid times increasing, and the repeating interval positive', () => {
+    const times = VALUES.raids.scheduled.map((raid) => raid.time);
+    for (let i = 1; i < times.length; i++) {
+      expect(times[i]).toBeGreaterThan(times[i - 1] ?? Infinity);
+    }
+    expect(VALUES.raids.repeating.interval).toBeGreaterThan(0);
+  });
+
+  it('keeps the flare interval range the right way round', () => {
+    expect(VALUES.flares.intervalMin).toBeLessThanOrEqual(VALUES.flares.intervalMax);
+  });
+});

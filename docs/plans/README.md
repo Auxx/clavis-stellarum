@@ -19,7 +19,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 
 | ID  | Plan                                                               | Step | Depends on              | Implementer | Status      |
 | --- | ------------------------------------------------------------------ | ---- | ----------------------- | ----------- | ----------- |
-| #1  | [Game values](01-game-values.md)                                   | 1    | -                       | Haiku       | Not started |
+| #1  | [Game values](01-game-values.md)                                   | 1    | -                       | Haiku       | Done        |
 | #2  | [Map format and loader](02-map-format.md)                          | 1    | -                       | Sonnet      | Not started |
 | #3  | [The test map](03-test-map.md)                                     | 1    | #2                      | Sonnet      | Not started |
 | #4  | [Mission state and fixed-tick loop](04-mission-loop.md)            | 1    | -                       | Main        | Not started |
