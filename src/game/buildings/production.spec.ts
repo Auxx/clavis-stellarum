@@ -258,15 +258,16 @@ describe('leaving (AC-BLD-003.5)', () => {
 });
 
 describe('a blocked exit (AC-BLD-003.6)', () => {
-  /** Stands a unit on every free tile around the barracks. */
+  /** Stands a unit on every free tile around the barracks. They are blue, or they would shoot it. */
   function blockExit(state: MissionState) {
     const blockers = [];
     for (let x = 9; x <= 12; x++) {
       for (const y of [7, 10])
-        blockers.push(createUnit(state, 'mainTank', 'red', x + 0.5, y + 0.5));
+        blockers.push(createUnit(state, 'mainTank', 'blue', x + 0.5, y + 0.5));
     }
     for (const x of [9, 12]) {
-      for (const y of [8, 9]) blockers.push(createUnit(state, 'mainTank', 'red', x + 0.5, y + 0.5));
+      for (const y of [8, 9])
+        blockers.push(createUnit(state, 'mainTank', 'blue', x + 0.5, y + 0.5));
     }
     return blockers;
   }

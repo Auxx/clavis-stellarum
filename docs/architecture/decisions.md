@@ -332,6 +332,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the soldiers to turn to the target. _(My call.)_
 - **D-16.6** A unit at zero health is removed at the end of that tick, after every shot
   of the tick has counted. Orders to it or at it are ignored from then on. _(My call.)_
+- **D-16.7** A unit with no order fires at an enemy building only when no enemy unit is in
+  range, and then at the building whose nearest edge is nearest. A building is in range
+  when its nearest edge is, and a unit ordered to attack one stops as soon as it is.
+  Gun turrets never fire at buildings (AC-UNT-004.4). _(My call.)_
 
 ## D-17 Destruction and alerts
 
@@ -343,6 +347,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   where the unit was hit, not to where it has gone since. The shot that destroys a unit
   raises an alert too. On a narrow screen the alerts are one row higher, above the
   deploy buttons. _(My call.)_
+- **D-17.3** A building that is damaged raises an "under attack" alert for its owner, at
+  most once every 10 seconds for each building, and the alert is shown like that of a unit
+  (D-17.2), moving the camera to the middle of the building. Every building raises one, not
+  only some types (AC-BLD-004.4). _(My call.)_
 
 ## D-18 Deploying the mobile camp
 

@@ -34,6 +34,10 @@ export interface Building {
    * construction, such as the camp centre itself. It stops rising when the camp centre is gone.
    */
   campId?: number;
+  /** The first tick on which a gun turret's weapon can fire again; 0 when it is loaded. */
+  nextShotTick: number;
+  /** The first tick on which damage can raise an "under attack" event again. */
+  nextAlertTick: number;
   /** The queue of a production building. Made when the first unit is queued. */
   production?: Production;
 }
@@ -71,6 +75,8 @@ export function placeBuilding(
     health,
     builtTicks: finished ? secondsToTicks(buildTime) : 0,
     finished,
+    nextShotTick: 0,
+    nextAlertTick: 0,
     ...(campId === undefined ? {} : { campId }),
   };
   const footprint = footprintOf(building);

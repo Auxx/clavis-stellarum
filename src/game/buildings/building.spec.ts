@@ -37,6 +37,8 @@ describe('placeBuilding', () => {
         health: VALUES.buildings[type].health,
         builtTicks: secondsToTicks(VALUES.buildings[type].buildTime),
         finished: true,
+        nextShotTick: 0,
+        nextAlertTick: 0,
       });
       expect(state.buildings).toEqual([building]);
       expect(state.buildings[0]).toBe(building);

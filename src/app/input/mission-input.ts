@@ -209,11 +209,10 @@ export class MissionInput {
     this.marks.add(mark, target.x, target.y);
   }
 
-  /** The enemy unit that an order at a place on the screen is meant for, if any. */
+  /** The enemy unit or building that an order at a place on the screen is meant for, if any. */
   private targetAt(view: View, screen: Point): OrderTarget | undefined {
     const closest = closestAt(selectablesOf(view), view.camera, screen);
-    // Buildings can't be attacked yet (#34).
-    if (closest?.kind !== 'unit' || closest.faction === this.player) return undefined;
+    if (!closest || closest.faction === this.player) return undefined;
     const { id, x, y } = closest;
     return { kind: 'enemy', id, x, y };
   }
