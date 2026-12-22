@@ -98,8 +98,11 @@ tested by the first playable slice (D-11.1).
 
 ### Runtime view
 
-- **A-1.10** Game logic runs on a fixed tick, for example 20 per second. The
-  renderer interpolates between ticks. _(My call.)_
+- **A-1.10** Game logic runs on a fixed tick, 20 per second. The renderer
+  interpolates between ticks. One frame runs at most 5 ticks (250 ms). Time
+  beyond that is dropped, so the mission slows down instead of trying to catch
+  up, and game logic counts as behind real time (AC-APP-004.2) until a frame
+  drops none. _(My call.)_
 - **A-1.11** The interface over the canvas updates a few times per second, not
   every frame. _(My call.)_
 - **A-1.12** Sprites are pre-rendered at the current zoom level and reused.
