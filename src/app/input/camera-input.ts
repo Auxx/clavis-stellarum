@@ -51,6 +51,18 @@ export class CameraInput {
   }
 
   /**
+   * Whether the next drag draws a box (AC-CTL-001.3), as after a long press. The
+   * recogniser turns it off when a box is finished, so read it again then.
+   */
+  get boxNext(): boolean {
+    return this.recogniser.boxNext;
+  }
+
+  set boxNext(on: boolean) {
+    this.recogniser.boxNext = on;
+  }
+
+  /**
    * Applies pinches and held keys, notices long presses and settles the zoom. Call
    * it once per frame.
    */

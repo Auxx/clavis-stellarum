@@ -34,7 +34,14 @@ describe('MissionInput', () => {
       () => frame,
       (command) => sent.push(command),
     );
-    frame = { camera, state, alpha: 0, marks: input.marks.current, box: undefined };
+    frame = {
+      camera,
+      state,
+      alpha: 0,
+      marks: input.marks.current,
+      box: undefined,
+      selected: input.selection.ids(),
+    };
   });
 
   afterEach(() => input.disconnect());

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, pinchOut, setSafeAreaInsets, viewportOf, zoomOf } from './helpers';
+import { boxOf, drag, pictureOf, pinchOut, setSafeAreaInsets, viewportOf, zoomOf } from './helpers';
 
 async function startMission(page: Page) {
   await page.goto('/');
@@ -184,13 +184,6 @@ test("the mission starts at blue's start, closer on a phone (AC-MAP-002.4)", asy
   expect(await isIceAt(11, 26.3)).toBe(false);
 });
 
-/** The picture on the canvas, once any change made before has been drawn. */
-const pictureOf = (page: Page) =>
-  page.locator('canvas').evaluate(async (el) => {
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    return (el as HTMLCanvasElement).toDataURL();
-  });
-
 test('the wheel zooms the map and does not scroll the page (AC-MAP-002.2, AC-APP-003.5)', async ({
   page,
   isMobile,
@@ -245,9 +238,10 @@ test('dragging after a long press does not move the map (AC-CTL-001.3)', async (
   test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
   await startMission(page);
   const start = await pictureOf(page);
+  // Over empty ground: a box over the units would select them, and that shows.
   const [from, to] = [
-    { x: 300, y: 500 },
-    { x: 100, y: 400 },
+    { x: 300, y: 200 },
+    { x: 100, y: 100 },
   ];
   await drag(page, from, to, 700);
   expect(await pictureOf(page)).toBe(start);

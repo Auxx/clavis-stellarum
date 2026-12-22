@@ -203,6 +203,18 @@ describe('CameraInput', () => {
       expect(camera).toBe(before);
     });
 
+    it('draws a box at once when box selection is on, and then turns it off (AC-CTL-001.3)', () => {
+      expect(input.boxNext).toBe(false);
+      input.boxNext = true;
+      expect(input.boxNext).toBe(true);
+      const before = camera;
+      send('pointerdown', 100, 100);
+      send('pointermove', 200, 200);
+      expect(camera).toBe(before);
+      send('pointerup', 200, 200);
+      expect(input.boxNext).toBe(false);
+    });
+
     it.each(['tap', 'right click'])('leaves the camera alone on a %s', (name) => {
       const before = camera;
       const button = name === 'tap' ? {} : { pointerType: 'mouse', button: 2 };

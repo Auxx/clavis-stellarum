@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test';
+import { boxOf, drag, pictureOf, setSafeAreaInsets, viewportOf } from './helpers';
+
+async function startMission(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button').click();
+  await expect(page.locator('canvas')).toBeVisible();
+}
+
+/** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
+function tankOnScreen(page: Page, isMobile: boolean) {
+  const { width, height } = viewportOf(page);
+  const zoom = isMobile ? 40 : 24;
+  return { zoom, x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
+}
+
+async function selectTank(page: Page, isMobile: boolean) {
+  const tank = tankOnScreen(page, isMobile);
+  if (isMobile) await page.touchscreen.tap(tank.x, tank.y);
+  else await page.mouse.click(tank.x, tank.y);
+  await expect(page.getByTestId('action-stop')).toBeEnabled();
+  return tank;
+}
+
+test('the buttons stop and clear a selection on a phone (AC-CTL-001.6, AC-CTL-002.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'The buttons are for touch');
+  await startMission(page);
+  const stop = page.getByTestId('action-stop');
+  const clear = page.getByTestId('action-clear');
+  await expect(stop).toBeDisabled();
+  await expect(clear).toBeDisabled();
+
+  const tank = await selectTank(page, true);
+  // Not so soon that it makes a double tap.
+  await page.waitForTimeout(400);
+  await page.touchscreen.tap(tank.x + 3 * tank.zoom, tank.y + 2 * tank.zoom);
+  await page.waitForTimeout(300);
+  await stop.tap();
+  // The mark of the order has gone by now, and the tank is still.
+  await page.waitForTimeout(700);
+  const stopped = await pictureOf(page);
+  await page.waitForTimeout(600);
+  expect(await pictureOf(page)).toBe(stopped);
+  await expect(stop).toBeEnabled();
+  await expect(clear).toBeEnabled();
+
+  await clear.tap();
+  await expect(stop).toBeDisabled();
+  await expect(clear).toBeDisabled();
+  // The ring and the health bar are gone.
+  await expect.poll(() => pictureOf(page)).not.toBe(stopped);
+});
+
+test('the buttons are at least 44 × 44 CSS pixels and inside the screen (AC-APP-003.4)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  const names = isMobile ? ['clear', 'stop', 'box', 'home'] : ['clear', 'stop', 'home'];
+  const size = viewportOf(page);
+  for (const name of names) {
+    const box = await boxOf(page.getByTestId(`action-${name}`));
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+  }
+  // Only touch screens need a button for box selection.
+  if (!isMobile) await expect(page.getByTestId('action-box')).toHaveCount(0);
+});
+
+test('the buttons keep clear of the notch and the system bars (AC-APP-003.4)', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
+  await setSafeAreaInsets(page, { top: 50, right: 30, bottom: 20, left: 40 });
+  await startMission(page);
+  const size = viewportOf(page);
+  for (const button of await page.locator('app-action-bar button').all()) {
+    const box = await boxOf(button);
+    expect(box.x).toBeGreaterThanOrEqual(40);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width - 30);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height - 20);
+  }
+});
+
+test('a button over the map does not pan, select or order (AC-CTL-003.3)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(isMobile && browserName !== 'chromium', 'Needs touch input through CDP');
+  await startMission(page);
+  // A selected unit, so that a tap or click that got through would give it an order.
+  await selectTank(page, isMobile);
+  const size = viewportOf(page);
+  const home = await boxOf(page.getByTestId('action-home'));
+  const from = { x: home.x + home.width / 2, y: home.y + home.height / 2 };
+  const over = { x: size.width / 2, y: size.height / 3 };
+  const before = await pictureOf(page);
+
+  if (isMobile) {
+    await page.getByTestId('action-home').tap();
+    await drag(page, from, over);
+  } else {
+    await page.getByTestId('action-home').click();
+    for (const button of ['left', 'middle', 'right'] as const) {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down({ button });
+      await page.mouse.move(over.x, over.y, { steps: 5 });
+      await page.mouse.up({ button });
+    }
+  }
+  // Time for an order to move the tank, or a pan to show.
+  await page.waitForTimeout(600);
+  expect(await pictureOf(page)).toBe(before);
+  await expect(page.getByTestId('action-stop')).toBeEnabled();
+});

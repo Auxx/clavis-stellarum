@@ -19,6 +19,10 @@ export interface FakeCanvas {
   shapes: { steps: string[]; transform: number[]; alpha: number }[];
   /** Every rectangle that was filled or stroked. */
   rects: { x: number; y: number; width: number; height: number; transform: number[] }[];
+  /** The fill colour in force for each of `rects`. */
+  rectInks: string[];
+  /** The kind of every call that painted, in order. */
+  order: ('image' | 'shape' | 'rect')[];
 }
 
 /** A canvas that records what is copied onto it. jsdom has no real one. */
@@ -26,6 +30,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
   const images: FakeCanvas['images'] = [];
   const shapes: FakeCanvas['shapes'] = [];
   const rects: FakeCanvas['rects'] = [];
+  const rectInks: FakeCanvas['rectInks'] = [];
+  const order: FakeCanvas['order'] = [];
   let steps: string[] = [];
   const step =
     (name: string) =>
@@ -33,9 +39,12 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
       steps.push(`${name} ${args.join(' ')}`);
     };
   const paint = () => {
+    order.push('shape');
     shapes.push({ steps: [...steps], transform: [...transform], alpha: context.globalAlpha });
   };
   const rect = (x: number, y: number, w: number, h: number) => {
+    order.push('rect');
+    rectInks.push(context.fillStyle);
     rects.push({ x, y, width: w, height: h, transform: [...transform] });
   };
   let transform = [1, 0, 0, 1, 0, 0];
@@ -60,7 +69,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     closePath: step('closePath'),
     fill: paint,
     stroke: paint,
-    drawImage: (source: unknown, x: number, y: number, w: number, h: number) =>
+    drawImage: (source: unknown, x: number, y: number, w: number, h: number) => {
+      order.push('image');
       images.push({
         source,
         x,
@@ -69,10 +79,11 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
         height: h,
         transform: [...transform],
         alpha: context.globalAlpha,
-      }),
+      });
+    },
   };
   Object.assign(canvas, { getContext: () => context });
-  return { canvas, images, shapes, rects };
+  return { canvas, images, shapes, rects, rectInks, order };
 }
 
 export const fakeCanvasFactory: CanvasFactory = (width, height) => fakeCanvas(width, height).canvas;

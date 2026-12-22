@@ -73,7 +73,7 @@ export const UNIT_INK = {
 export const SHADOW_INK = '#3c200a';
 export const SHADOW_OPACITY = 0.28;
 
-/** What the interface draws over the map: marks for orders, and the selection box. */
+/** What the interface draws over the map: marks for orders, the selection box and what is selected. */
 export const INTERFACE_INK = {
   move: '#e4f4fa',
   attack: '#ff6a4d',
@@ -81,4 +81,9 @@ export const INTERFACE_INK = {
   under: 'rgba(51,36,26,.75)',
   boxEdge: '#e4f4fa',
   boxFill: 'rgba(228,244,250,.16)',
+  /** The ring under a selected unit. */
+  select: '#e4f4fa',
+  healthGood: '#7bd96b',
+  healthHurt: '#f0b93a',
+  healthBad: '#ff6a4d',
 } as const;
