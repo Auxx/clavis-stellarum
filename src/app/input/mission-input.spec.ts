@@ -142,6 +142,26 @@ describe('MissionInput', () => {
     expect(sent).toEqual([]);
   });
 
+  it.each(['touch', 'mouse'])(
+    'selects the type by a double tap with %s on a unit that drives on in between (AC-CTL-001.5)',
+    (pointerType) => {
+      const place = { x: tank.x, y: tank.y };
+      tap(place, pointerType);
+      Object.assign(tank, { x: 28, prevX: 28 });
+      doubleTap(place, pointerType);
+      expect(selected()).toEqual([tank.id, otherTank.id]);
+      expect(sent).toEqual([]);
+    },
+  );
+
+  it('forgets the unit of an earlier tap once the ground is tapped', () => {
+    tap(tank);
+    tap(ground);
+    doubleTap(ground);
+    expect(selected()).toEqual([tank.id]);
+    expect(sent).toHaveLength(2);
+  });
+
   it('counts a double tap that is not on a unit as a tap, so quick orders are not lost', () => {
     tap(tank);
     tap(ground);

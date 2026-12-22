@@ -24,6 +24,8 @@ export class MissionInput {
   /** The targets of the latest orders. */
   readonly marks = new TargetMarks();
   private drawnBox: SelectionBox | undefined;
+  /** What the last tap selected, if anything. */
+  private tappedId: number | undefined;
   private readonly listeners = new AbortController();
 
   constructor(
@@ -93,6 +95,7 @@ export class MissionInput {
 
   private tap(screen: Point, pointerType: string): void {
     const picked = this.pick(screen);
+    this.tappedId = picked?.id;
     if (picked) this.selection.replace([picked]);
     // The mouse gives orders with its right button only (AC-CTL-002.1).
     else if (pointerType !== 'mouse') this.order(screen);
@@ -100,9 +103,11 @@ export class MissionInput {
 
   private doubleTap(screen: Point, pointerType: string): void {
     const view = this.view();
-    const picked = this.pick(screen);
-    if (view && picked?.kind === 'unit') {
-      this.selection.replace(selectSameType(selectablesOf(view), this.player, view.camera, picked));
+    const targets = view ? selectablesOf(view) : [];
+    // A moving unit may have left the place since the first tap, which was meant for it.
+    const tapped = targets.find(({ id }) => id === this.tappedId) ?? this.pick(screen);
+    if (view && tapped?.kind === 'unit') {
+      this.selection.replace(selectSameType(targets, this.player, view.camera, tapped));
     } else {
       // Two quick taps in one place are then two orders.
       this.tap(screen, pointerType);

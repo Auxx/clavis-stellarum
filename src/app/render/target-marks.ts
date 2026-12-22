@@ -36,6 +36,7 @@ export class TargetMarks {
   /** Call once per frame, before drawing, with the time since the frame before. */
   update(elapsedMs: number): void {
     const { marks } = this;
+    if (marks.length === 0) return;
     const shown = marks.length - this.fresh;
     this.fresh = 0;
     let gone = 0;
