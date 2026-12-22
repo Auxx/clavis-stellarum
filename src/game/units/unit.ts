@@ -1,11 +1,44 @@
 import type { Faction } from '../faction';
 import { type UnitType, VALUES } from '../values';
 
+/** What a unit has been told to do: go to a place, in tiles. */
+export interface Order {
+  type: 'move';
+  x: number;
+  y: number;
+}
+
+/** A position on the map in tiles. Fractional, unlike a `TilePosition`. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
 /**
- * What a unit has been told to do. No orders exist until #17, so a unit has
- * none yet.
+ * A unit's way to a place. Separate from its order, because a unit also travels
+ * without one, back to its place after making way.
  */
-export type Order = never;
+export interface Travel {
+  /** Where the unit wants to be, even if it can only get near. */
+  x: number;
+  y: number;
+  /** Whether it is only going back to its `hold` after making way for another unit. */
+  returning: boolean;
+  /** The points to go to, in straight lines, or null until the path has been searched. */
+  path: Point[] | null;
+  /** The version of the blocked grid the path was made for, or -1 to have a new path made. */
+  pathVersion: number;
+  /** Which point of the path the unit is going to. */
+  next: number;
+  /** The nearest it has been to that point. */
+  nearest: number;
+  /** For how many ticks it hasn't come nearer. */
+  stuckTicks: number;
+  /** Where it was when it last got somewhere, and for how many ticks it has stayed near. */
+  anchorX: number;
+  anchorY: number;
+  anchorTicks: number;
+}
 
 /**
  * A unit in the mission. Plain data (A-1.13). Positions are in tiles. Angles are
@@ -29,6 +62,13 @@ export interface Unit {
   health: number;
   /** The current order, or null for none. */
   order: Order | null;
+  /** Where the unit is going, or null when it stands still. */
+  travel: Travel | null;
+  /**
+   * The place it holds while it stands. It goes back there after making way for
+   * another unit (AC-UNT-003.6).
+   */
+  hold: Point;
 }
 
 /** The part of the mission state that holds units. */
@@ -60,9 +100,33 @@ export function createUnit(
     prevTurretAngle: 0,
     health: VALUES.units[type].health,
     order: null,
+    travel: null,
+    hold: { x, y },
   };
   state.units.push(unit);
   return unit;
+}
+
+/** Sends a unit to a place. The movement system finds the way in the next ticks. */
+export function startTravel(unit: Unit, x: number, y: number, returning = false): void {
+  unit.travel = {
+    x,
+    y,
+    returning,
+    path: null,
+    pathVersion: -1,
+    next: 0,
+    nearest: Infinity,
+    stuckTicks: 0,
+    anchorX: unit.x,
+    anchorY: unit.y,
+    anchorTicks: 0,
+  };
+}
+
+/** Whether a unit is on its way somewhere, and not only going back to its place. */
+export function isUnderway(unit: Unit): boolean {
+  return unit.travel !== null && !unit.travel.returning;
 }
 
 /** The soldiers a squad shows (AC-UNT-002.2): 4 at full health, 1 below a quarter. */
