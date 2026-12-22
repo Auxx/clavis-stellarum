@@ -1,5 +1,6 @@
 import type { Command } from '../commands';
 import { type MissionState, tick } from '../mission';
+import type { Scenario } from '../scenarios/scenario';
 
 /** A command and the number of the tick that applies it. The first tick is 1. */
 export interface CommandAtTick {
@@ -22,5 +23,23 @@ export function runTicks(
       state,
       commands.filter((entry) => entry.tick === next).map(({ command }) => command),
     );
+  }
+}
+
+/**
+ * Runs `count` ticks in place with the scenario's script, in the same order as the
+ * mission screen does. Calls `afterTick` between a tick and the script.
+ */
+export function runScenario(
+  state: MissionState,
+  { script }: Scenario,
+  count: number,
+  afterTick?: () => void,
+): void {
+  let commands = script?.(state) ?? [];
+  for (let i = 0; i < count; i++) {
+    tick(state, commands);
+    afterTick?.();
+    commands = script?.(state) ?? [];
   }
 }

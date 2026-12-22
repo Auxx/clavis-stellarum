@@ -80,7 +80,7 @@ tested by the first playable slice (D-11.1).
   and Prettier formats code and documentation.
 - **A-1.26** Unit and component tests run on Vitest. Component tests run
   through `ng test`. Game logic tests run in Node with their own Vitest config,
-  `vitest.game.config.mts`. Vitest's benchmarks will measure the time of a game
+  `vitest.game.config.mts`. Vitest's benchmarks measure the time of a game
   tick under the load in AC-APP-004.1, as an early warning before testing on a
   phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium

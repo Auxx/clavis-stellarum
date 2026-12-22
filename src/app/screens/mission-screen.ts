@@ -95,6 +95,8 @@ const EMPTY_HUD: HudSnapshot = { hasSelection: false, boxNext: false, home: unde
   `,
 })
 export class MissionScreen {
+  /** When the start button had opened the screen, for the debug overlay. */
+  private readonly openedMs = performance.now();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly destroyRef = inject(DestroyRef);
@@ -116,8 +118,9 @@ export class MissionScreen {
 
   /** Starts the mission and shows it on the canvas until the screen is destroyed. */
   private run(canvas: HTMLCanvasElement): void {
+    const scenario = chooseScenario(window.location.search);
     const state = createMission({
-      scenario: chooseScenario(window.location.search),
+      scenario,
       seed: Math.floor(Math.random() * 2 ** 32),
     });
     const { map } = state;
@@ -212,7 +215,13 @@ export class MissionScreen {
       shots.record(state.events);
       explosions.record(state.events);
       this.alerts.record(state.events);
+      runScript();
     });
+    /** Lets a development scenario act between two ticks. */
+    const runScript = () => {
+      for (const command of scenario.script?.(state) ?? []) loop.send(command);
+    };
+    runScript();
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
@@ -220,7 +229,9 @@ export class MissionScreen {
       if (width === 0 || height === 0) return;
       // Drawn at once: resizing clears the canvas, and the browser shows it before
       // the next frame of the loop.
+      const isFirst = !frame;
       renderer.render(resize({ width, height }));
+      if (isFirst) this.stats?.recordStart(performance.now() - this.openedMs);
     });
 
     observer.observe(canvas);

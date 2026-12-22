@@ -2,6 +2,18 @@ import { defineConfig, devices } from '@playwright/test';
 
 const ci = !!process.env['CI'];
 
+// Performance checks run only when asked for, with `--grep @perf`, because timings are
+// unreliable on a shared machine such as CI. They run one at a time, on an optimised
+// build that has the development scenarios, and at a port of its own, so that they
+// never measure a development server that is already running.
+if (process.argv.some((argument) => argument.includes('@perf'))) {
+  // The workers load this file again without the arguments, but with the environment.
+  process.env['MEASURE'] = '1';
+}
+const measuring = !!process.env['MEASURE'];
+const port = measuring ? 4201 : 4200;
+const baseURL = `http://localhost:${port}`;
+
 // Locally only Chromium runs, to keep the loop fast. CI adds Firefox and
 // WebKit (A-1.27).
 const ciOnly = ci
@@ -13,12 +25,13 @@ const ciOnly = ci
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  fullyParallel: !measuring,
+  ...(measuring ? { workers: 1 } : { grepInvert: /@perf/ }),
   forbidOnly: ci,
   retries: ci ? 2 : 0,
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL,
     trace: 'on-first-retry',
   },
   projects: [
@@ -27,8 +40,8 @@ export default defineConfig({
     ...ciOnly,
   ],
   webServer: {
-    command: 'npm start',
-    url: 'http://localhost:4200',
+    command: measuring ? `npm start -- --configuration measure --port ${port}` : 'npm start',
+    url: baseURL,
     reuseExistingServer: !ci,
     timeout: 120_000,
   },

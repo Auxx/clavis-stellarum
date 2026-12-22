@@ -22,14 +22,14 @@ measurements on the reference devices.
 
 ## Tasks
 
-- [ ] **1. Stress scenario.** Test that `?scenario=stress` creates 80 units, and
+- [x] **1. Stress scenario.** Test that `?scenario=stress` creates 80 units, and
       that after a few seconds of ticks about 40 are moving and 20 are
       fighting (AC-APP-004.1, 004.4). Implement it: two groups that keep moving
       back and forth, and two that fight and are topped up when they die.
-- [ ] **2. Benchmark.** Add a benchmark of one tick in the stress scenario. Set a
+- [x] **2. Benchmark.** Add a benchmark of one tick in the stress scenario. Set a
       budget, for example a tick under 5 ms in Node on the reference desktop, so
       game logic never falls behind (AC-APP-004.2). Write the budget into NF-4.
-- [ ] **3. Browser check.** An e2e test, run with `npm run e2e -- --grep
+- [x] **3. Browser check.** An e2e test, run with `npm run e2e -- --grep
 @perf`, that runs the stress scenario for 20 seconds and reads the frame
       rate, time behind and total time dropped from the debug overlay. Keep it out of CI, where
       timings are unreliable.

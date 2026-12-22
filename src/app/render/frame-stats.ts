@@ -21,6 +21,8 @@ export interface FrameStatsReading {
   droppedMs: number;
   /** The number of units, as of the latest frame. */
   units: number;
+  /** How long the mission took to start, or undefined until it has. */
+  startMs: number | undefined;
 }
 
 /**
@@ -75,6 +77,12 @@ export class FrameStats {
   private behindMs = 0;
   private droppedMs = 0;
   private units = 0;
+  private startMs: number | undefined;
+
+  /** Call once, with the time from opening the mission screen to its first drawing. */
+  recordStart(durationMs: number): void {
+    this.startMs = durationMs;
+  }
 
   /** Call once per frame, with what the clock reports for it. */
   recordFrame(nowMs: number, behindMs: number, droppedMs: number, units: number): void {
@@ -107,6 +115,7 @@ export class FrameStats {
       behindMs: this.behindMs,
       droppedMs: this.droppedMs,
       units: this.units,
+      startMs: this.startMs,
     };
   }
 

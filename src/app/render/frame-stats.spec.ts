@@ -14,7 +14,15 @@ describe('FrameStats', () => {
       behindMs: 0,
       droppedMs: 0,
       units: 0,
+      startMs: undefined,
     });
+  });
+
+  it('keeps how long the mission took to start', () => {
+    const stats = new FrameStats();
+    stats.recordStart(321);
+    frames(stats, 0, 5000, 20);
+    expect(stats.read(5000).startMs).toBe(321);
   });
 
   it('averages the frames per second over the last second', () => {

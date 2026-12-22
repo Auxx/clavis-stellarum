@@ -48,3 +48,12 @@ confirmed; they can be revisited cheaply.
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a
   cheaper phone keeps up.
+- **NF-4.3** A tick of the stress scenario (`?scenario=stress`, AC-APP-004.4) takes
+  under 5 ms in Node on the reference desktop, in 99 of 100 ticks. That is a tenth
+  of the 50 ms between ticks, which leaves room for slower phones and for drawing.
+  `npm run bench` fails above it. _(My call.)_
+- **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium for
+  20 seconds, at full speed and with a CPU 4 times slower. It uses an optimised build
+  and stays out of CI, where timings are unreliable. Add `--headed` on a computer with
+  a graphics card, and keep the window visible. On a phone, open
+  `?scenario=stress&debug` on a pull request's preview (D-10.5) and read the overlay.
