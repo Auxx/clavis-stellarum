@@ -188,6 +188,9 @@ around red.
 The first full outline is settled: the
 [Hartmann-Valois campaign](campaigns/hartmann-valois.md).
 
+Green's outline is still proposed:
+[Shinsei Biotech campaign](campaigns/shinsei-biotech.md).
+
 ### Proposed: the endings
 
 Blue's endings are settled in its campaign outline. Red's and green's are still
