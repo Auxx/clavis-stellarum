@@ -36,6 +36,16 @@ describe('duel', () => {
     expect(units[0]?.health).toBeCloseTo(VALUES.units.mainTank.health - 22.5, 8);
   });
 
+  it('leaves destroyed units out: they stop firing, and the enemy moves on to the next', () => {
+    // The tank fires at the first of two equal squads until it falls to the 7th
+    // shot, on tick 121, then hits the second one on ticks 141, 161 and 181.
+    // Both squads fire on ticks 1 to 121, and the second one alone on 151 and 181.
+    const { winner, ticks, units } = duel(['rocketInfantry', 'rocketInfantry'], ['mainTank']);
+    expect(winner).toBe('blue');
+    expect(ticks).toBe(181);
+    expect(units.map((unit) => unit.health)).toEqual([0, 55, 0]);
+  });
+
   it('is a draw when both sides reach zero on the same tick', () => {
     const { winner, units } = duel(['mainTank'], ['mainTank']);
     expect(winner).toBeNull();

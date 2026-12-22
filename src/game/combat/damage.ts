@@ -42,7 +42,8 @@ export function damageToUnit(weapon: WeaponType, shooterFaction: Faction, target
 /**
  * Fires one shot at a unit on this tick, if the shooter has a loaded weapon and
  * the target is not of its own faction. Says whether a shot was fired. Whether
- * the target is in range is for the caller to check.
+ * the target is in range, and whether both still have health, is for the caller
+ * to check.
  */
 export function fireAt(tick: number, shooter: Unit, target: Unit): boolean {
   const weapon = weaponOf(shooter.type);

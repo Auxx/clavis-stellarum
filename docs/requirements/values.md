@@ -62,7 +62,7 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Gun turret      | 25                | 0.8                | 7     | 100%         | 100%         | None     |
 
 Damage per second is an average. Each shot does the damage that builds up in the
-time between shots.
+time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 
 ## Flares
 
