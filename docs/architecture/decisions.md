@@ -374,6 +374,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   fields are not built on. A 2 × 2 of ice tiles is always one deposit. _(My call.)_
 - **D-19.4** A finished substrate refinery brings its harvester on the nearest free tile
   next to it, starting below the building and going round, and on one that no unit stands
-  on if there is one. _(My call.)_
+  on if there is one. It never appears in a pocket that the refinery cuts off.
+  _(My call.)_
 - **D-19.5** Only a building that is still rising can be cancelled, and not a camp centre
   (AC-BLD-001.3). _(My call.)_

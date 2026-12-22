@@ -3,14 +3,14 @@ import { missingFor, refund, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
-import { freeRect, isBlocked } from '../path/blocked-grid';
+import { freeRect } from '../path/blocked-grid';
 import { createUnit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 import { VALUES } from '../values';
 import { availability, type ConstructibleType, NEEDS } from './availability';
 import { type Building, footprintOf, placeBuilding } from './building';
 import { canPlace } from './placement';
-import { pushAside } from './push-aside';
+import { mainPartBeside, pushAside } from './push-aside';
 
 /** What a building costs. Only substrate, in this version. */
 function costOf(type: ConstructibleType) {
@@ -73,13 +73,15 @@ export function cancelConstruction(
  * been rising for their build time (AC-BLD-002.5). A building that a camp centre is
  * constructing stops rising when the camp centre is gone, and stays unfinished
  * (AC-BLD-004.3). A finished refinery comes with a harvester (AC-BLD-002.9).
+ *
+ * What was destroyed earlier in the tick is still in the list, but no longer counts.
  */
 export function riseBuildings(state: MissionState): void {
   for (const building of state.buildings) {
-    if (building.finished) continue;
+    if (building.finished || building.health <= 0) continue;
     if (
       building.campId !== undefined &&
-      !state.buildings.some(({ id }) => id === building.campId)
+      !state.buildings.some(({ id, health }) => id === building.campId && health > 0)
     ) {
       continue;
     }
@@ -106,15 +108,15 @@ function ringAround(building: Building, distance: number): TilePosition[] {
 }
 
 /**
- * Adds a harvester of the refinery's faction on a free tile next to it, one that no unit
- * stands on if there is one. Nothing if there is no free tile within 4 tiles of it.
+ * Adds a harvester of the refinery's faction on the nearest free tile, one that no unit
+ * stands on if there is one, and never in a pocket that the refinery cuts off.
  */
 function addHarvester(state: MissionState, refinery: Building): void {
   const radius = UNIT_RADIUS.harvester;
-  for (let distance = 1; distance <= 4; distance++) {
-    const free = ringAround(refinery, distance).filter(
-      ({ x, y }) => !isBlocked(state.blocked, x, y),
-    );
+  const isUsable = mainPartBeside(state.blocked, footprintOf(refinery));
+  const reach = Math.max(state.map.width, state.map.height);
+  for (let distance = 1; distance <= reach; distance++) {
+    const free = ringAround(refinery, distance).filter(({ x, y }) => isUsable(x, y));
     const spot =
       free.find(({ x, y }) =>
         state.units.every(

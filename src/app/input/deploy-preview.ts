@@ -21,7 +21,7 @@ export interface DeployPreview {
 export function deployPreviewOf(state: MissionState, unitId: number): DeployPreview | undefined {
   const check = checkDeploy(state, unitId);
   if (!check) return undefined;
-  const { footprint, blocked, fits } = check;
+  const { footprint, blocked, cutsMap, fits } = check;
   const { range } = VALUES.construction;
   const left = Math.max(footprint.x - range, 0);
   const top = Math.max(footprint.y - range, 0);
@@ -30,7 +30,9 @@ export function deployPreviewOf(state: MissionState, unitId: number): DeployPrev
   const tiles: { x: number; y: number; allowed: boolean }[] = [];
   for (let y = footprint.y; y < footprint.y + footprint.height; y++) {
     for (let x = footprint.x; x < footprint.x + footprint.width; x++) {
-      tiles.push({ x, y, allowed: !blocked.some((tile) => tile.x === x && tile.y === y) });
+      // Cutting the map in two is wrong with the place as a whole (AC-BLD-002.10).
+      const allowed = !cutsMap && !blocked.some((tile) => tile.x === x && tile.y === y);
+      tiles.push({ x, y, allowed });
     }
   }
   return {

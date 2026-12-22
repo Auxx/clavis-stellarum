@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks } from '../clock';
 import { type Command } from '../commands';
+import { fuelBalance } from '../economy/fuel';
 import type { Faction } from '../faction';
 import { type MissionState, tick } from '../mission';
-import { isBlocked } from '../path/blocked-grid';
+import { blockRect, isBlocked } from '../path/blocked-grid';
 import { missionOn } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
-import type { ConstructibleType } from './availability';
+import { availability, type ConstructibleType } from './availability';
 import { placeBuilding } from './building';
 import { buildingAt, buildingsOf } from './queries';
 
@@ -173,12 +174,15 @@ describe('one at a time (AC-BLD-002.6)', () => {
     tick(state, [construct('barracks', 17, 11)]);
     const [barracks] = buildingsOf(state, 'blue', 'barracks');
     expect(barracks?.campId).toBe(centre.id);
-    // The second camp centre is free for something that only it holds.
+    // Both could hold this too, but the nearest is busy, so it is refused although the other is free.
+    tick(state, [construct('fuelPlant', 17, 8)]);
+    expect(buildingsOf(state, 'blue', 'fuelPlant')).toHaveLength(1);
+    // The second camp centre is free for something that is nearer to it.
     tick(state, [construct('fuelPlant', 21, 8)]);
     expect(buildingsOf(state, 'blue', 'fuelPlant')).toHaveLength(2);
-    // Where both could hold it, the nearest is busy, so it is refused.
-    tick(state, [construct('barracks', 18, 12)]);
-    expect(buildingsOf(state, 'blue', 'barracks')).toHaveLength(1);
+    // The refused place was fine, and is allowed once the nearest is free again.
+    tick(state, [cancel(barracks?.id ?? 0), construct('fuelPlant', 17, 8)]);
+    expect(buildingAt(state, { x: 17, y: 8 })?.campId).toBe(centre.id);
   });
 
   it("doesn't count a stalled building of a lost camp centre", () => {
@@ -317,6 +321,48 @@ describe('the refinery (AC-BLD-002.9)', () => {
     const tile = { x: Math.floor(harvester?.x ?? 0), y: Math.floor(harvester?.y ?? 0) };
     expect(isBlocked(state.blocked, tile.x, tile.y)).toBe(false);
   });
+
+  it('never leaves the harvester in a pocket that the refinery cuts off', () => {
+    // A pocket of 3 × 2 tiles at 14..16 × 13..14, open only at the top.
+    const rows = WIDE.map((row, y) => {
+      if (y === 13 || y === 14) return row.slice(0, 13) + '#...#' + row.slice(18);
+      return y === 15 ? row.slice(0, 13) + '#####' + row.slice(18) : row;
+    });
+    const { state } = setUp(rows);
+    tick(state, [construct('substrateRefinery', 14, 11)]);
+    ticksOf(state, buildTicks('substrateRefinery'));
+    const harvester = state.units.find(({ type }) => type === 'harvester');
+    if (!harvester) throw new Error('no harvester');
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [harvester.id], x: 30.5, y: 12.5 }]);
+    ticksOf(state, 1200);
+    expect(Math.hypot(harvester.x - 30.5, harvester.y - 12.5)).toBeLessThan(1);
+  });
+
+  it('puts the harvester further away when everything next to the refinery is taken', () => {
+    const { state } = setUp();
+    placeBuilding(state, 'substrateRefinery', 'blue', 14, 11, { finished: false });
+    // Nothing is free within 5 tiles of it.
+    for (let y = 6; y <= 17; y++) {
+      for (let x = 9; x <= 21; x++) {
+        if (!isBlocked(state.blocked, x, y)) {
+          blockRect(state.blocked, { x, y, width: 1, height: 1 });
+        }
+      }
+    }
+    ticksOf(state, buildTicks('substrateRefinery'));
+    expect(state.units.filter(({ type }) => type === 'harvester')).toHaveLength(1);
+  });
+
+  it('gives no harvester if it is destroyed on the tick it would finish', () => {
+    const { state } = setUp();
+    tick(state, [construct('substrateRefinery', 14, 11)]);
+    const [refinery] = buildingsOf(state, 'blue', 'substrateRefinery');
+    if (!refinery) throw new Error('no refinery');
+    ticksOf(state, buildTicks('substrateRefinery') - 2);
+    refinery.health = 0;
+    tick(state);
+    expect(state.units).toEqual([]);
+  });
 });
 
 describe('losing the camp centre (AC-BLD-004.3)', () => {
@@ -338,8 +384,20 @@ describe('losing the camp centre (AC-BLD-004.3)', () => {
     const { state, centre } = setUp();
     centre.health = 0;
     tick(state);
-    const [plant] = buildingsOf(state, 'blue', 'fuelPlant');
-    expect(plant?.finished).toBe(true);
+    expect(buildingsOf(state, 'blue', 'campCentre')).toEqual([]);
+    const { production } = fuelBalance(buildingsOf(state, 'blue'), 1);
+    expect(production).toBe(VALUES.buildings.fuelPlant.fuelProduced);
+    expect(availability(state, 'blue', 'barracks').available).toBe(true);
+  });
+
+  it("doesn't finish a building on the tick its camp centre is destroyed", () => {
+    const { state, centre } = setUp();
+    tick(state, [construct('barracks', 14, 11)]);
+    const [barracks] = buildingsOf(state, 'blue', 'barracks');
+    ticksOf(state, buildTicks('barracks') - 2);
+    centre.health = 0;
+    tick(state);
+    expect(barracks?.finished).toBe(false);
   });
 
   it('makes a building that was rising for it stop rising, and stay unfinished', () => {

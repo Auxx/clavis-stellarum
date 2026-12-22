@@ -15,7 +15,7 @@ export interface DeployCheck {
   blocked: TilePosition[];
   /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */
   cutsMap: boolean;
-  /** Whether the camp centre may deploy: nothing is in the way, and it cuts the map in no way. */
+  /** Whether the camp centre may deploy: nothing is in the way, and it doesn't cut the map. */
   fits: boolean;
 }
 

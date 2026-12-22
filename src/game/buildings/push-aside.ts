@@ -288,3 +288,23 @@ export function cutsOffTooMuch(grid: BlockedGrid, rect: TileRect, maxPocket: num
   lastCut.set(grid, { key, result });
   return result;
 }
+
+/**
+ * Says of each free tile whether it is in the part of the map that a building is on the
+ * edge of, the largest one if the building separates several. That is the part `pushAside`
+ * keeps units in. If the building has no free tile next to it, every free tile counts.
+ */
+export function mainPartBeside(
+  grid: BlockedGrid,
+  rect: TileRect,
+): (x: number, y: number) => boolean {
+  const isInRect = (x: number, y: number) =>
+    x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+  const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRect(x, y));
+  const after = labelRegions(grid, (x, y) => isBlocked(grid, x, y));
+  const part = largestPieces(before, after).get(
+    before.labels[tileIndex(grid, rect.x, rect.y)] as number,
+  );
+  return (x, y) =>
+    !isBlocked(grid, x, y) && (part === undefined || after.labels[tileIndex(grid, x, y)] === part);
+}
