@@ -53,5 +53,10 @@ x, y)`, which gives each unit its own target on free tiles round the
 - Radius in tiles: infantry squad 0.4, main tank 0.45, harvester 0.5, mobile
   camp 0.6. _(My call.)_ Record them in values.md if they turn out to matter
   for balance.
+- The spatial grid (#12) must stay out of `MissionState`, but systems only
+  receive the state, so this plan has to decide how they get the grid.
+- The grid holds copies of positions. Decide when in the tick to rebuild it.
+- Grid queries return ids. Look units up by id without searching the whole list
+  for each neighbour.
 - Spread path searches over several ticks if a large group asks for paths at
   once.

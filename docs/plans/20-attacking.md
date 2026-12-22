@@ -47,3 +47,8 @@ range. A development scenario puts some red units on the map to fight.
       "fired" event each tick.
 - [ ] **7. Combat scenario.** Add `?scenario=combat`, with a few units of each
       side facing each other, for trying combat by hand.
+
+## Notes
+
+- The spatial grid (#12) returns ids in cell order. Break exact ties between
+  targets by id, so the choice doesn't depend on the grid's layout.
