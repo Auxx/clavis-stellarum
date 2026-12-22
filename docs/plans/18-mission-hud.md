@@ -4,8 +4,8 @@
 | ---- | ---------- | ----------- | ---------------------------------------------------------------------------------- |
 | 2    | #5 #11 #17 | Sonnet      | AC-CTL-001.3, 001.6, 001.7, AC-CTL-002.5, AC-CTL-003.3, AC-MAP-002.5, AC-APP-003.4 |
 
-The first interface over the map: buttons for touch players, and marks that show
-what is selected and how healthy it is.
+The first interface over the map: buttons for touch players, and marks that
+show what is selected and how healthy it is.
 
 ## Out of scope
 
@@ -14,8 +14,7 @@ what is selected and how healthy it is.
 ## Files
 
 - `src/app/hud/action-bar.ts` (with template and styles)
-- `src/app/hud/hud-state.ts` - a snapshot of the mission for the HUD, updated a
-  few times a second
+- `src/app/hud/hud-state.ts` - a snapshot of the mission for the HUD, updated a few times a second
 - `src/app/render/selection-marks.ts`
 - tests next to each file, and `e2e/hud.spec.ts`
 
@@ -31,8 +30,8 @@ what is selected and how healthy it is.
       selection buttons are disabled with nothing selected. Implement it with
       buttons of at least 44 × 44 CSS pixels inside the safe area
       (AC-APP-003.4). Show the box selection button only on touch devices.
-- [ ] **3. Camera home.** Test that the home button centres on the player's
-      first camp centre, or on the mobile camp if there is none. Implement it.
+- [ ] **3. Camera home.** Test that the home button centres on the player's first
+      camp centre, or on the mobile camp if there is none. Implement it.
 - [ ] **4. Selection marks.** Draw a mark under each selected unit and a health
       bar above it (AC-CTL-001.7). Check by eye at phone and desktop zoom.
 - [ ] **5. e2e.** On the phone, select a unit, press stop, and check the unit is
