@@ -1,7 +1,7 @@
+import { placeBuilding } from '../../game/buildings/building';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
-import { createMission } from '../../game/mission';
-import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
 import { type Point, worldToScreen } from '../render/camera';
@@ -18,7 +18,9 @@ describe('MissionInput', () => {
   let enemy: Unit;
 
   beforeEach(() => {
-    const state = createMission({ scenario: { ...TEST_MISSION, units: [] }, seed: 1 });
+    // Open ground, 64 by 64 tiles.
+    const row = '.'.repeat(63);
+    const state = missionOn(`B${row}`, ...Array<string>(62).fill(`.${row}`), `${row}R`);
     const add = (type: UnitType, faction: Faction, x: number, y: number) =>
       createUnit(state, type, faction, x, y);
     tank = add('mainTank', 'blue', 30, 30);
@@ -235,6 +237,53 @@ describe('MissionInput', () => {
     expect(input.marks.current).toEqual([]);
     input.update(16);
     expect(selected()).toEqual([]);
+  });
+
+  describe('with buildings', () => {
+    const add = (faction: Faction, x: number, y: number) => {
+      if (!frame) throw new Error('no frame');
+      return placeBuilding(frame.state, 'barracks', faction, x, y, { finished: true });
+    };
+
+    it("selects the player's building by a tap, also with units selected (AC-CTL-001.1)", () => {
+      const barracks = add('blue', 25, 27);
+      tap(tank);
+      tap({ x: 26.8, y: 28.8 });
+      expect(selected()).toEqual([barracks.id]);
+      expect(sent).toEqual([]);
+    });
+
+    it('gives no orders to a building, and treats a double tap on one as a tap', () => {
+      const barracks = add('blue', 25, 27);
+      add('blue', 25, 31);
+      tap({ x: 26, y: 28 });
+      doubleTap({ x: 26, y: 28 });
+      expect(selected()).toEqual([barracks.id]);
+      tap(ground);
+      input.stop();
+      expect(sent).toEqual([]);
+      expect(input.marks.current).toEqual([]);
+    });
+
+    it('never selects an enemy building, or any building with a box (AC-CTL-001.4)', () => {
+      add('red', 25, 27);
+      add('blue', 25, 31);
+      tap({ x: 26, y: 28 });
+      expect(selected()).toEqual([]);
+      input.handle({ type: 'boxEnd', from: at({ x: 24, y: 26 }), to: at({ x: 31, y: 34 }) });
+      expect(selected()).toEqual([tank.id, squad.id]);
+    });
+
+    it('keeps a building selected until it is gone', () => {
+      const barracks = add('blue', 25, 27);
+      tap({ x: 26, y: 28 });
+      input.update(16);
+      expect(selected()).toEqual([barracks.id]);
+      if (!frame) throw new Error('no frame');
+      frame.state.buildings = [];
+      input.update(16);
+      expect(selected()).toEqual([]);
+    });
   });
 
   it('does nothing before there is a view', () => {

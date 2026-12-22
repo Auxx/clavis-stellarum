@@ -1,6 +1,15 @@
 import type { Faction } from '../../game/faction';
 import { type Camera, type Point, worldToScreen } from '../render/camera';
-import { boxSelect, pickAt, selectSameType, type Selectable, Selection } from './selection';
+import { missionOn } from '../../game/testing/units';
+import { placeBuilding } from '../../game/buildings/building';
+import {
+  boxSelect,
+  buildingTarget,
+  pickAt,
+  selectSameType,
+  type Selectable,
+  Selection,
+} from './selection';
 
 const camera: Camera = {
   centre: { x: 32, y: 32 },
@@ -99,8 +108,48 @@ describe('pickAt', () => {
     const refinery = building(32, 32);
     const corner = near(camera, refinery, 1.4 * camera.zoom, 0.9 * camera.zoom);
     expect(pickAt([refinery], 'blue', camera, corner)).toBe(refinery);
-    const below = near(camera, refinery, 0, 1.2 * camera.zoom);
-    expect(pickAt([refinery], 'blue', camera, below)).toBeUndefined();
+  });
+
+  it('picks a building up to 8 CSS pixels from its edge, at any zoom (D-13.15)', () => {
+    for (const zoom of [24, 40, 64]) {
+      const view = { ...camera, zoom };
+      const refinery = building(32, 32);
+      // It is 3 by 2 tiles.
+      expect(pickAt([refinery], 'blue', view, near(view, refinery, 0, zoom + 7.9))).toBe(refinery);
+      expect(pickAt([refinery], 'blue', view, near(view, refinery, 0, zoom + 8.1))).toBeUndefined();
+      expect(pickAt([refinery], 'blue', view, near(view, refinery, 1.5 * zoom + 7.9))).toBe(
+        refinery,
+      );
+    }
+  });
+
+  it('reaches a unit only from its middle, however near its edge is (D-13.7)', () => {
+    const view = { ...camera, zoom: 64 };
+    const tank = unit(32, 32);
+    // The edge is 28.8 pixels from the middle.
+    expect(pickAt([tank], 'blue', view, near(view, tank, 28))).toBe(tank);
+    expect(pickAt([tank], 'blue', view, near(view, tank, 30))).toBeUndefined();
+  });
+
+  it('picks a building that looks small up to 22 CSS pixels from its middle (AC-CTL-001.8)', () => {
+    const view = { ...camera, zoom: 6 };
+    const turret = unit(32, 32, { kind: 'building', type: 'gunTurret', width: 1, height: 1 });
+    expect(pickAt([turret], 'blue', view, near(view, turret, 21.9))).toBe(turret);
+    expect(pickAt([turret], 'blue', view, near(view, turret, 22.1))).toBeUndefined();
+  });
+
+  it('picks nothing just outside an enemy building, though the middle of an own unit is nearer', () => {
+    const factory = unit(32, 32, { ...building(32, 32, 'red'), width: 3, height: 3 });
+    const tank = unit(34.5, 32);
+    // 3 pixels from the building, 33 from its middle, and 8 from the tank's edge.
+    const point = near(camera, factory, 33);
+    for (const targets of [
+      [factory, tank],
+      [tank, factory],
+    ]) {
+      expect(pickAt(targets, 'blue', camera, point)).toBeUndefined();
+      expect(pickAt(targets, 'blue', camera, near(camera, tank, -10))).toBe(tank);
+    }
   });
 });
 
@@ -143,6 +192,34 @@ describe('boxSelect', () => {
     const to = { x: 250, y: 160 };
     expect(boxSelect([tank], 'blue', { ...camera, zoom: 10 }, from, to)).toEqual([tank]);
     expect(boxSelect([tank], 'blue', { ...camera, zoom: 40 }, from, to)).toEqual([]);
+  });
+});
+
+describe('buildingTarget', () => {
+  const state = missionOn('B.....', '......', '......', '.....R');
+  const refinery = placeBuilding(state, 'substrateRefinery', 'blue', 1, 1, { finished: true });
+  const target = buildingTarget(refinery);
+
+  it('is where the building stands, so a tap on any of its tiles picks it (AC-CTL-001.1)', () => {
+    expect(target).toEqual({
+      kind: 'building',
+      id: refinery.id,
+      type: 'substrateRefinery',
+      faction: 'blue',
+      x: 2.5,
+      y: 2,
+      width: 3,
+      height: 2,
+    });
+    const corner = worldToScreen(camera, { x: 3.9, y: 2.9 });
+    expect(pickAt([target], 'blue', camera, corner)).toBe(target);
+    expect(pickAt([target], 'red', camera, corner)).toBeUndefined();
+  });
+
+  it('is left out of a box round it (AC-CTL-001.4)', () => {
+    const from = worldToScreen(camera, { x: 0, y: 0 });
+    const to = worldToScreen(camera, { x: 6, y: 4 });
+    expect(boxSelect([target], 'blue', camera, from, to)).toEqual([]);
   });
 });
 

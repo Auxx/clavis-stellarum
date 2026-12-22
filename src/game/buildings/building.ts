@@ -1,0 +1,86 @@
+import { secondsToTicks } from '../clock';
+import type { Faction } from '../faction';
+import { type TileRect, tilesOfRect } from '../map/map-checks';
+import { type BlockedGrid, blockRect, isBlocked } from '../path/blocked-grid';
+import type { Point } from '../units/unit';
+import { type BuildingType, VALUES } from '../values';
+
+/** A mission building. Plain data (A-1.13). */
+export interface Building {
+  /** Never the same as that of a unit. */
+  id: number;
+  type: BuildingType;
+  faction: Faction;
+  /** Its top-left tile. */
+  x: number;
+  y: number;
+  health: number;
+  /** For how many ticks it has been rising. It is done after its build time. */
+  builtTicks: number;
+  /** An unfinished building takes up its tiles and can be damaged, but does nothing. */
+  finished: boolean;
+}
+
+/** The part of the mission state that placing a building changes. */
+export interface BuildingStore {
+  buildings: Building[];
+  /** The id the next unit or building gets. Ids are never reused. */
+  nextId: number;
+  /** The tiles units can't enter. */
+  blocked: BlockedGrid;
+}
+
+/**
+ * Adds a building at full health with its top-left tile at a position, blocks its
+ * tiles and returns it. Whether it may go there is for the caller to check; a place
+ * on rock, on another building or off the map is an error, because destroying the
+ * building would then free tiles that aren't its own.
+ */
+export function placeBuilding(
+  state: BuildingStore,
+  type: BuildingType,
+  faction: Faction,
+  tileX: number,
+  tileY: number,
+  { finished }: { finished: boolean },
+): Building {
+  const { health, buildTime } = VALUES.buildings[type];
+  const building: Building = {
+    id: state.nextId,
+    type,
+    faction,
+    x: tileX,
+    y: tileY,
+    health,
+    builtTicks: finished ? secondsToTicks(buildTime) : 0,
+    finished,
+  };
+  const footprint = footprintOf(building);
+  if (tilesOfRect(footprint).some(({ x, y }) => isBlocked(state.blocked, x, y))) {
+    throw new Error(`A ${type} doesn't fit at ${tileX}, ${tileY}`);
+  }
+  state.nextId++;
+  state.buildings.push(building);
+  blockRect(state.blocked, footprint);
+  return building;
+}
+
+/** The tiles a building takes up. */
+export function footprintOf({ type, x, y }: Pick<Building, 'type' | 'x' | 'y'>): TileRect {
+  const { width, height } = VALUES.buildings[type].size;
+  return { x, y, width, height };
+}
+
+/** The middle of a building, in tiles. */
+export function middleOf(building: Building): Point {
+  const { x, y, width, height } = footprintOf(building);
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** How far a point is from the nearest edge of a building, in tiles. 0 inside it. */
+export function distanceToBuilding(building: Building, point: Point): number {
+  const { x, y, width, height } = footprintOf(building);
+  const dx = Math.max(x - point.x, 0, point.x - (x + width));
+  const dy = Math.max(y - point.y, 0, point.y - (y + height));
+  return Math.hypot(dx, dy);
+}

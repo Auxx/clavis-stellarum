@@ -1,9 +1,12 @@
+import type { BuildingStore } from './buildings/building';
+import { removeDestroyedBuildings } from './buildings/destruction';
 import { applyCommands, type Command } from './commands';
 import { type Resources, startingResources } from './economy/resources';
+import type { MissionEvent } from './events';
 import type { Faction } from './faction';
 import { loadMap } from './map/load-map';
 import type { MapData } from './map/map-data';
-import { type BlockedGrid, createBlockedGrid } from './path/blocked-grid';
+import { createBlockedGrid } from './path/blocked-grid';
 import { createRandom, type RandomState } from './random';
 import type { Scenario } from './scenarios/scenario';
 import { moveUnits } from './units/movement';
@@ -14,16 +17,16 @@ import { VALUES } from './values';
  * The whole state of a mission. Plain data, so it can be copied with
  * `structuredClone` and saved later (A-1.13).
  */
-export interface MissionState extends UnitStore {
+export interface MissionState extends UnitStore, BuildingStore {
   /** How many ticks have been run. The only measure of time in game logic (A-1.32). */
   tick: number;
   /** The one source of chance in the mission (A-1.14). */
   random: RandomState;
   map: MapData;
-  /** The tiles units can't enter. */
-  blocked: BlockedGrid;
   /** Each faction's stored substrate and water. Each faction has its own object. */
   resources: Record<Faction, Resources>;
+  /** What happened in the last tick. */
+  events: MissionEvent[];
 }
 
 export interface MissionOptions {
@@ -41,7 +44,9 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     blocked: createBlockedGrid(map),
     resources: { blue: startingResources(), red: startingResources() },
     units: [],
-    nextUnitId: 1,
+    buildings: [],
+    nextId: 1,
+    events: [],
   };
   // Units stand in the middle of their tile.
   for (const { type, faction, dx, dy } of scenario.units) {
@@ -54,7 +59,12 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
 type System = (state: MissionState) => void;
 
 /** Everything that happens in a tick, in this order. */
-const SYSTEMS: readonly System[] = [rememberPrevious, moveUnits];
+const SYSTEMS: readonly System[] = [
+  rememberPrevious,
+  moveUnits,
+  // Last, so that every shot of the tick counts before anything is removed.
+  removeDestroyedBuildings,
+];
 
 /**
  * Keeps where each unit was before this tick, so the renderer can blend from
@@ -76,6 +86,8 @@ function rememberPrevious(state: MissionState): void {
  */
 export function tick(state: MissionState, commands: readonly Command[] = []): void {
   state.tick++;
+  // Before the commands, so that they can record events too.
+  state.events = [];
   applyCommands(state, commands);
   for (const system of SYSTEMS) {
     system(state);
