@@ -43,6 +43,7 @@ describe('MissionInput', () => {
       box: undefined,
       selected: input.selection.ids(),
       shots: [],
+      explosions: [],
     };
   });
 

@@ -126,3 +126,9 @@ export const SHOT_INK = {
   /** Under each, so that it shows on light ground too. */
   under: 'rgba(51,36,26,.6)',
 } as const;
+
+/** The explosion where a unit is destroyed: the fireball and its bright middle. */
+export const EXPLOSION_INK = {
+  fire: '#f2702e',
+  core: '#fff1b8',
+} as const;

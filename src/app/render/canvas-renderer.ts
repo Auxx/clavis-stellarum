@@ -14,6 +14,7 @@ import {
   idleGunAngle,
   stepOf,
 } from './building-sprites';
+import { drawExplosions } from './effects';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
@@ -104,6 +105,7 @@ export class CanvasRenderer implements Renderer {
     drawBuildingRings(context, state.buildings, selected, camera, this.pixelRatio);
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
+    drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
     context.globalAlpha = 1;
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);

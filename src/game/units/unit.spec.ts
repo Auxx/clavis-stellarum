@@ -29,6 +29,7 @@ describe('createUnit', () => {
       prevTurretAngle: 0,
       health: VALUES.units.mainTank.health,
       nextShotTick: 0,
+      nextAlertTick: 0,
       order: null,
       targetId: null,
       travel: null,

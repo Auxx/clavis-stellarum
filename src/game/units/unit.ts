@@ -77,6 +77,8 @@ export interface Unit {
   health: number;
   /** The first tick on which its weapon can fire again; 0 for a weapon that is loaded. */
   nextShotTick: number;
+  /** The first tick on which damage can raise an "under attack" event again. */
+  nextAlertTick: number;
   /** The current order, or null for none. */
   order: Order | null;
   /** The enemy in range that it is firing at, which it is turned towards, or null. */
@@ -119,6 +121,7 @@ export function createUnit(
     prevTurretAngle: 0,
     health: VALUES.units[type].health,
     nextShotTick: 0,
+    nextAlertTick: 0,
     order: null,
     targetId: null,
     travel: null,

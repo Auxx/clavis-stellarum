@@ -13,13 +13,15 @@ import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { ActionBar } from '../hud/action-bar';
+import { AlertLog, Alerts } from '../hud/alerts';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
 import { type HudSnapshot, HudState, homeOf } from '../hud/hud-state';
 import { CameraInput } from '../input/camera-input';
 import { MissionInput } from '../input/mission-input';
-import { clampCamera, initialCamera, roundZoom, type Viewport } from '../render/camera';
+import { clampCamera, initialCamera, type Point, roundZoom, type Viewport } from '../render/camera';
 import { CanvasRenderer } from '../render/canvas-renderer';
+import { Explosions } from '../render/effects';
 import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
 import type { FrameInput, Renderer } from '../render/renderer';
@@ -53,7 +55,7 @@ const EMPTY_HUD: HudSnapshot = {
 @Component({
   selector: 'app-mission-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionBar, DebugOverlay, DeployBar],
+  imports: [ActionBar, Alerts, DebugOverlay, DeployBar],
   template: `
     <canvas #canvas></canvas>
     <div class="interface-layer">
@@ -75,6 +77,7 @@ const EMPTY_HUD: HudSnapshot = {
         (box)="actions?.box()"
         (home)="actions?.home()"
       />
+      <app-alerts [alerts]="alerts.current()" (show)="actions?.goTo($event)" />
     </div>
   `,
   styles: `
@@ -113,6 +116,8 @@ export class MissionScreen {
   protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
   /** What the buttons show, a few times a second. Empty until the mission has started. */
   protected readonly hud = new HudState(() => this.readHud?.() ?? EMPTY_HUD);
+  /** The player is blue for now. */
+  protected readonly alerts = new AlertLog('blue');
   /** What the buttons do. Exists once the mission has started. */
   protected actions:
     | {
@@ -120,6 +125,7 @@ export class MissionScreen {
         stop(): void;
         box(): void;
         home(): void;
+        goTo(place: Point): void;
         startDeploy(): void;
         confirmDeploy(): void;
         cancelDeploy(): void;
@@ -140,6 +146,7 @@ export class MissionScreen {
     const { map } = state;
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
+    const explosions = new Explosions();
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
     let pixelRatio = 0;
@@ -160,6 +167,7 @@ export class MissionScreen {
         alpha: 0,
         marks: missionInput.marks.current,
         shots: shots.current,
+        explosions: explosions.current,
         box: undefined,
         selected: missionInput.selection.ids(),
       };
@@ -188,7 +196,11 @@ export class MissionScreen {
       deploy: missionInput.deployStage(),
       deployFits: missionInput.deployFits(),
     });
+    const goTo = (place: Point) => {
+      if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
+    };
     this.actions = {
+      goTo,
       clear: () => {
         missionInput.clearSelection();
         this.hud.refresh();
@@ -214,8 +226,7 @@ export class MissionScreen {
         // The camp may have moved since the last reading.
         this.hud.refresh();
         const home = this.hud.home();
-        if (!frame || !home) return;
-        frame.camera = clampCamera({ ...frame.camera, centre: home }, map);
+        if (home) goTo(home);
       },
     };
 
@@ -224,6 +235,7 @@ export class MissionScreen {
       input.update(elapsedMs);
       missionInput.update(elapsedMs);
       shots.update(elapsedMs);
+      explosions.update(elapsedMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
@@ -231,11 +243,14 @@ export class MissionScreen {
       frame.selected = missionInput.selection.ids();
       frame.footprint = missionInput.footprint();
       this.hud.update(elapsedMs);
+      this.alerts.update(elapsedMs);
       renderer.render(frame);
     };
-    const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () =>
-      shots.record(state.events),
-    );
+    const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
+      shots.record(state.events);
+      explosions.record(state.events);
+      this.alerts.record(state.events);
+    });
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;

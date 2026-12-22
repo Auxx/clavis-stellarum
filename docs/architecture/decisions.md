@@ -324,8 +324,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   they have no order. _(My call.)_
 - **D-16.5** A weapon fires as soon as it is loaded, without waiting for the turret or
   the soldiers to turn to the target. _(My call.)_
-- **D-16.6** A destroyed unit stays where it fell until it is removed (#21), unless
-  another unit pushes it. It does nothing, and can't be selected or ordered. _(My call.)_
+- **D-16.6** A unit at zero health is removed at the end of that tick, after every shot
+  of the tick has counted. Orders to it or at it are ignored from then on. _(My call.)_
+
+## D-17 Destruction and alerts
+
+- **D-17.1** A unit explodes for half a second, over 0.6 tiles in radius for infantry
+  squads, 0.9 for the main tank, 1.1 for the harvester and 1.4 for the mobile camp.
+  _(My call.)_
+- **D-17.2** An "under attack" alert stays for 5 seconds of real time, and at most the
+  3 newest are shown, above the action bar on the right. Its button moves the camera to
+  where the unit was hit, not to where it has gone since. The shot that destroys a unit
+  raises an alert too. _(My call.)_
 
 ## D-18 Deploying the mobile camp
 

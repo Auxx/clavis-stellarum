@@ -125,6 +125,50 @@ describe('MissionScreen', () => {
     expect(rendered.at(-1)?.shots.map(({ event }) => event.shooterId)).toContain(tank.id);
   });
 
+  it('shows an explosion where a unit was destroyed (AC-UNT-006.1)', async () => {
+    await open();
+    resizeTo(400, 800);
+    const state = rendered.at(-1)?.state;
+    const tank = state?.units.find(({ type }) => type === 'mainTank');
+    if (!state || !tank) throw new Error('no tank');
+    tank.health = 0;
+    nextFrame(0);
+    // Removed on the first tick of the three that are run now.
+    nextFrame(160);
+    expect(state.units).not.toContain(tank);
+    expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([tank.id]);
+    // And it is over soon after.
+    for (let ms = 360; ms <= 960; ms += 200) nextFrame(ms);
+    expect(rendered.at(-1)?.explosions).toEqual([]);
+  });
+
+  it('raises an alert that takes the camera to the attack, for a few seconds (AC-UNT-006.3)', async () => {
+    const fixture = await open();
+    resizeTo(400, 800);
+    const state = rendered.at(-1)?.state;
+    if (!state) throw new Error('no state');
+    const camp = state.units.find(({ type }) => type === 'mobileCamp');
+    if (!camp) throw new Error('no camp');
+    camp.x = camp.hold.x = 14.5;
+    createUnit(state, 'rifleInfantry', 'red', 17.5, camp.y);
+    const alert = () =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.interface-layer app-alerts button',
+      );
+    nextFrame(0);
+    // The squad fires on the first tick of the three that are run now.
+    nextFrame(160);
+    fixture.detectChanges();
+    expect(alert()?.textContent).toContain('Mobile camp under attack');
+    alert()?.click();
+    nextFrame(170);
+    expect(lastCamera()?.centre).toEqual({ x: 14.5, y: camp.y });
+    // In steps, as real frames come. Too long after for another alert of the same unit.
+    for (let ms = 400; ms <= 6000; ms += 200) nextFrame(ms);
+    fixture.detectChanges();
+    expect(alert()).toBeNull();
+  });
+
   it('waits for the canvas to have a size', async () => {
     await open();
     resizeTo(0, 0);
