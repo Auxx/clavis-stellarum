@@ -50,6 +50,9 @@ range. A development scenario puts some red units on the map to fight.
 
 ## Notes
 
+- `MissionInput.order` (#17) always makes a `ground` target. Find an enemy under the
+  tap there, with the same rule for what is closest as `pickAt`. The attack mark is
+  already drawn: a rule returns `mark: 'attack'`.
 - The spatial grid (#12) returns ids in cell order. Break exact ties between
   targets by id, so the choice doesn't depend on the grid's layout.
 - `indexUnits(state)` in `src/game/units/unit-index.ts` gives the spatial grid and a

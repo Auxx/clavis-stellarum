@@ -1,3 +1,4 @@
+import { applyCommands, type Command } from './commands';
 import { type Resources, startingResources } from './economy/resources';
 import type { Faction } from './faction';
 import { loadMap } from './map/load-map';
@@ -70,10 +71,12 @@ function rememberPrevious(state: MissionState): void {
 
 /**
  * Advances the mission by one tick, in place. The count goes up first, so the
- * systems see the number of the tick they are running: the first tick is 1.
+ * systems see the number of the tick they are running: the first tick is 1. The
+ * commands sent since the last tick are applied before anything else (A-1.31).
  */
-export function tick(state: MissionState): void {
+export function tick(state: MissionState, commands: readonly Command[] = []): void {
   state.tick++;
+  applyCommands(state, commands);
   for (const system of SYSTEMS) {
     system(state);
   }

@@ -52,6 +52,26 @@ describe('FrameLoop', () => {
     ]);
   });
 
+  it('applies commands in the next tick, once and in the order they were sent (A-1.31)', () => {
+    const { loop, frame, state } = setUp();
+    const [unit] = state.units;
+    if (!unit) throw new Error('no unit');
+    const move = { type: 'move', faction: 'blue', unitIds: [unit.id], y: 40.5 } as const;
+    loop.start();
+    frame(1000);
+    loop.send({ ...move, x: 20.5 });
+    loop.send({ ...move, x: 15.5 });
+    expect(unit.order).toBeNull();
+    // No tick is due yet, so the commands wait.
+    frame(1025);
+    expect(unit.order).toBeNull();
+    frame(1125);
+    expect(unit.order).toEqual({ type: 'move', x: 15.5, y: 40.5 });
+    unit.order = null;
+    frame(1225);
+    expect(unit.order).toBeNull();
+  });
+
   it('tells how much real time passed since the last frame', () => {
     const { state, scheduler, frame } = setUp();
     const elapsed: number[] = [];

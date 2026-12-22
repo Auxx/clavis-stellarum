@@ -72,3 +72,13 @@ export const UNIT_INK = {
  */
 export const SHADOW_INK = '#3c200a';
 export const SHADOW_OPACITY = 0.28;
+
+/** What the interface draws over the map: marks for orders, and the selection box. */
+export const INTERFACE_INK = {
+  move: '#e4f4fa',
+  attack: '#ff6a4d',
+  /** Under a mark, so that it shows on light ground too. */
+  under: 'rgba(51,36,26,.75)',
+  boxEdge: '#e4f4fa',
+  boxFill: 'rgba(228,244,250,.16)',
+} as const;

@@ -167,6 +167,60 @@ describe('MissionScreen', () => {
     expect(lastCamera()?.zoom).toBeGreaterThan(40);
   });
 
+  describe('orders', () => {
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      nextFrame(0);
+      const canvas = (fixture.nativeElement as HTMLElement).querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      // jsdom doesn't have it.
+      canvas.setPointerCapture = () => undefined;
+      const send = (type: string, x: number, y: number) => {
+        const event = new PointerEvent(type, {
+          pointerId: 1,
+          pointerType: 'touch',
+          clientX: x,
+          clientY: y,
+          button: type === 'pointermove' ? -1 : 0,
+        });
+        canvas.dispatchEvent(event);
+        return event;
+      };
+      return { send };
+    }
+
+    it('move the unit that was tapped, with a mark in the next frame (AC-CTL-002.4)', async () => {
+      const { send } = await openMission();
+      const tap = (x: number, y: number) => ['pointerdown', 'pointerup'].map((t) => send(t, x, y));
+      const tank = rendered.at(-1)?.state.units.find(({ type }) => type === 'mainTank');
+      // The middle of the screen is (8.5, 32.5), and the tank two tiles below it.
+      tap(200, 480);
+      nextFrame(10);
+      expect(rendered.at(-1)?.marks).toEqual([]);
+      tap(320, 600);
+      nextFrame(20);
+      expect(rendered.at(-1)?.marks).toMatchObject([{ kind: 'move', x: 11.5, y: 37.5 }]);
+      // The next tick isn't due yet.
+      expect(tank?.order).toBeNull();
+      nextFrame(60);
+      expect(tank?.order).toEqual({ type: 'move', x: 11.5, y: 37.5 });
+    });
+
+    it('show the selection box while it is drawn (AC-CTL-001.3)', async () => {
+      const { send } = await openMission();
+      const { timeStamp } = send('pointerdown', 100, 100);
+      vi.spyOn(performance, 'now').mockReturnValue(timeStamp + 600);
+      nextFrame(10);
+      send('pointermove', 150, 160);
+      nextFrame(20);
+      expect(rendered.at(-1)?.box).toEqual({ from: { x: 100, y: 100 }, to: { x: 150, y: 160 } });
+      send('pointerup', 150, 160);
+      nextFrame(30);
+      expect(rendered.at(-1)?.box).toBeUndefined();
+    });
+  });
+
   it('rounds the zoom for the pixel ratio, so that the terrain does not shimmer', async () => {
     vi.stubGlobal('devicePixelRatio', 1.1);
     await open();

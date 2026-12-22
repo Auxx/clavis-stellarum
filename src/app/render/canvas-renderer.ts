@@ -3,7 +3,9 @@ import { soldiersShown, type Unit } from '../../game/units/unit';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import type { FrameInput, Renderer } from './renderer';
+import { drawSelectionBox } from './selection-box';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
+import { drawTargetMarks } from './target-marks';
 import { drawTerrain } from './terrain-art';
 import {
   type CanvasFactory,
@@ -62,12 +64,17 @@ export class CanvasRenderer implements Renderer {
 
   render(frame: FrameInput): void {
     const { canvas, context } = this;
-    const { camera, state } = frame;
+    const { camera, state, marks, box } = frame;
     // The map doesn't cover the whole screen when it is zoomed out.
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
     this.terrain.draw(context, state.map, camera, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
+    // Over the units, because an order can go to a place among them.
+    drawTargetMarks(context, marks, camera, this.pixelRatio);
+    context.globalAlpha = 1;
+    if (box) drawSelectionBox(context, box, this.pixelRatio);
+    context.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   /**

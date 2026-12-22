@@ -14,6 +14,7 @@ import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { CameraInput } from '../input/camera-input';
+import { MissionInput } from '../input/mission-input';
 import { clampCamera, initialCamera, roundZoom, type Viewport } from '../render/camera';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { FrameLoop } from '../render/frame-loop';
@@ -99,6 +100,10 @@ export class MissionScreen {
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
     let pixelRatio = 0;
+    const missionInput = new MissionInput(
+      () => frame,
+      (command) => loop.send(command),
+    );
 
     const resize = (viewport: Viewport): FrameInput => {
       pixelRatio = window.devicePixelRatio;
@@ -106,21 +111,28 @@ export class MissionScreen {
       const camera = frame
         ? { ...frame.camera, viewport }
         : initialCamera(viewport, { x: map.blueStart.x + 0.5, y: map.blueStart.y + 0.5 });
-      frame ??= { camera, state, alpha: 0 };
+      frame ??= { camera, state, alpha: 0, marks: missionInput.marks.current, box: undefined };
       frame.camera = clampCamera(roundZoom(camera, pixelRatio), map);
       return frame;
     };
 
-    const input = new CameraInput(canvas, map, (change) => {
-      if (frame) frame.camera = change(frame.camera);
-    });
+    const input = new CameraInput(
+      canvas,
+      map,
+      (change) => {
+        if (frame) frame.camera = change(frame.camera);
+      },
+      (intent) => missionInput.handle(intent),
+    );
 
     const draw = (alpha: number, elapsedMs: number) => {
       if (!frame) return;
       input.update(elapsedMs);
+      missionInput.update(elapsedMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
+      frame.box = missionInput.box;
       renderer.render(frame);
     };
     const loop = new FrameLoop(state, draw, undefined, this.stats);
@@ -139,6 +151,7 @@ export class MissionScreen {
     this.destroyRef.onDestroy(() => {
       loop.stop();
       input.disconnect();
+      missionInput.disconnect();
       observer.disconnect();
     });
   }
