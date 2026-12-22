@@ -28,6 +28,20 @@ When work changes or answers something in the documentation:
   change in `docs/architecture/decisions.md`, and a design question in
   `docs/product/open-questions.md`. The design project will pick it up there.
 
+## Picking a plan
+
+When the user asks to implement the next plan, or asks what can be worked on,
+use the `plans` tool from the `ai-tools` skill. Don't pick from the index alone,
+because it doesn't show the plans other agents are working on.
+
+- `node tools/ai-tools/src/bin/plans.mjs list` shows the plans in progress, ready
+  and waiting.
+- `node tools/ai-tools/src/bin/plans.mjs claim [NN]` claims a plan and switches to
+  its branch, `plan-NN`. Do this before any other work on a plan, and push the
+  work to that branch, in cloud sessions too.
+
+Then follow "How a plan is done" in `docs/plans/README.md`.
+
 ## Commands
 
 - `npm start` runs the development server. `npm run build` builds for production.
@@ -36,6 +50,9 @@ When work changes or answers something in the documentation:
   Playwright. `npm run format` formats with Prettier.
 - Install dependencies with an exact version, such as `npm install zod@4.6.7`.
   `.npmrc` sets `save-exact`, but check `package.json` has no `^` or `~`.
+
+- The `ai-tools` skill describes command-line tools in `tools/ai-tools`. Load it
+  before writing any one-off script, and use it to add a tool when none fits.
 
 ## Knowledge base (read when relevant)
 

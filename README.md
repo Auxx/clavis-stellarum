@@ -22,9 +22,10 @@ and open the computer's address on port 4200.
 | ---------------------- | --------------------------------------------------------------- |
 | `npm start`            | Development server                                              |
 | `npm run build`        | Production build in `dist/clavis-stellarum/browser`             |
-| `npm test`             | All unit tests: Angular components, then game logic             |
+| `npm test`             | All unit tests: Angular, game logic, agent tools                |
 | `npm run test:ui`      | Angular component tests in watch mode                           |
 | `npm run test:game`    | Game logic tests in watch mode, in Node without a browser       |
+| `npm run test:tools`   | Tests of the agents' command-line tools, once                   |
 | `npm run bench`        | Game logic benchmarks                                           |
 | `npm run e2e`          | Playwright tests (Chromium locally; Firefox and WebKit on CI)   |
 | `npm run lint`         | ESLint, plus type checks of the game logic and end-to-end tests |
@@ -40,6 +41,7 @@ Before the first `npm run e2e`, install the browser with
   (A-1.3). Its tests and benchmarks run in Node.
 - `src/app/` holds the Angular interface.
 - `e2e/` holds the Playwright tests.
+- `tools/ai-tools/` holds command-line tools for AI agents.
 - `prototypes/` holds reference pages, not production code.
 
 ## Dependencies
