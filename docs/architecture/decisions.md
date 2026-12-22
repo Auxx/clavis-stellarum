@@ -223,7 +223,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   is a whole number of device pixels wide. The change is too small to see, and
   without it the terrain shimmers while the view moves. _(My call.)_
 
-## D-13 Gestures
+## D-13 Gestures and selecting
 
 - **D-13.1** The limits that tell gestures apart are 10 CSS pixels before a finger
   drags, 4 before a mouse shows a box, 500 ms for a long press, and 300 ms and 20
@@ -239,6 +239,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   click gives its order when the button goes down. _(My call.)_
 - **D-13.6** The box selection button works for one finished box. Taps, pinches
   and cancelled boxes before it leave the button on. _(My call.)_
+- **D-13.7** The 22 CSS pixels around a unit (AC-CTL-001.8) are measured from its
+  middle, so that a small unit is as easy to tap as a button of 44 pixels
+  (AC-APP-003.4). Measured from its edge, taps on the ground beside a unit would
+  too often select it. _(My call.)_
+- **D-13.8** A tap that is closer to an enemy than to the player's own unit
+  selects nothing, so that it can be an order to attack. What is under the tap
+  always goes before what is only near it. _(My call.)_
+- **D-13.9** A box selects the units whose middle is inside it. _(My call.)_
+- **D-13.10** A double tap also selects units that are only partly on the screen.
+  _(My call.)_
 
 ## D-14 Movement
 

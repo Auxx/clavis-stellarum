@@ -28,7 +28,8 @@ are remembered as they last looked.
 - [ ] **3. Fighting.** Test that units don't choose targets out of sight
       (AC-MAP-003.4), and that an attack order ends when its target leaves
       sight (AC-UNT-004.1). Test that tapping where an unseen enemy stands
-      gives a move order.
+      gives a move order, and that the enemy doesn't keep `pickAt` (#15) from
+      selecting the player's unit next to it.
 - [ ] **4. Revealed ground.** Test that buildings can be placed only on revealed
       ground (AC-BLD-002.3), and harvesters know only revealed fields
       (AC-ECO-002.1). Replace the placeholder `isRevealed` from #28.

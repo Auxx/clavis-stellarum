@@ -57,6 +57,13 @@ and stop orders, and the target is marked straight away.
 - The first tap of a double tap is reported at once, and `doubleTap` comes
   instead of the second. Treat a `doubleTap` that isn't on a unit as a tap, or
   tapping quickly loses orders.
+- The selection rules (#15) take `Selectable`s. Make them from the units with the
+  radius from #14, whose double is the width and height, and with the position the
+  unit is drawn at, blended between ticks, so that a tap hits what the player sees.
+- Pass `pickAt` the enemies too. It picks nothing if one is closer (D-13.8).
+- `selectSameType` gives nothing for a building, so treat a `doubleTap` on one as a
+  tap.
+- Call `Selection.dropMissing` when units may have been destroyed.
 - `orderMove` (#14) already ignores units that are gone, but not units of the other
   faction. Stopping a unit also means clearing its `travel` and setting its `hold` to
   where it is, or it walks back to its old place.
