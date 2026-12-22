@@ -18,26 +18,28 @@ through a pointer tracker and gesture recogniser built on Pointer Events
 - `src/app/input/gesture-recogniser.ts` - turns pointer events into intents
 - `src/app/input/keyboard-pan.ts`
 - `src/app/input/camera-input.ts` - applies intents to the camera
-- tests next to each file
+- `src/app/render/camera.ts` - `roundZoom`, against shimmer
+- `src/app/render/frame-loop.ts` - tells how long a frame took
+- tests next to each file, and `e2e/mission-screen.spec.ts`
 
 ## Tasks
 
-- [ ] **1. Pointer tracker.** Test that it follows several pointers by id,
+- [x] **1. Pointer tracker.** Test that it follows several pointers by id,
       through down, move, up and cancel, and forgets them afterwards.
       Implement it over plain event objects (`id`, `kind`, `x`, `y`,
       `button`, `pointerType`, `timeMs`), so tests don't need a browser.
-- [ ] **2. Drag and pinch on touch.** Test, with event sequences, that one finger
+- [x] **2. Drag and pinch on touch.** Test, with event sequences, that one finger
       dragging produces pan intents, and two fingers produce zoom intents
       around their midpoint, with panning as the midpoint moves. Lifting one
       finger goes back to panning without a jump. Implement it.
-- [ ] **3. Mouse.** Test that dragging with the middle button pans and the wheel
+- [x] **3. Mouse.** Test that dragging with the middle button pans and the wheel
       zooms at the pointer, including Ctrl + wheel from a touchpad pinch.
       Implement it.
-- [ ] **4. Keyboard.** Test that holding the arrow keys or WASD pans at a speed
+- [x] **4. Keyboard.** Test that holding the arrow keys or WASD pans at a speed
       in screen pixels per second, so the speed feels the same at every zoom,
       and that letting go stops. Implement `KeyboardPan`, applied in the frame
       loop.
-- [ ] **5. Wiring.** Connect pointer, wheel and key events on the mission screen
+- [x] **5. Wiring.** Connect pointer, wheel and key events on the mission screen
       to the recogniser and the camera, clamping after each change. Capture the
       pointer on down. e2e test: the wheel over the canvas doesn't scroll the
       page.
@@ -49,8 +51,13 @@ through a pointer tracker and gesture recogniser built on Pointer Events
 - `pan` moves the camera, so pass the pointer's movement negated. Never pass
   `zoomAt` a factor that isn't a number, such as 0 / 0 when both fingers report
   the same point: the camera can't recover from it.
-- Try it on the Pixel 10 Pro before calling the plan done. Pinch zoom should
-  feel locked to the fingers.
-- At zooms that aren't whole numbers of pixels per tile, a terrain chunk can be
-  drawn a pixel wider or narrower than its cached canvas. Look for shimmer when
-  panning at such a zoom. If it shows, round the settled zoom.
+- Pinches are worked out once per frame, from both fingers together. Browsers
+  report one finger at a time, and taking each on its own changes the zoom at its
+  limits when two fingers move in parallel.
+- After dragging or pinching past a limit, turning back moves the map at once,
+  rather than when the fingers are back where the limit was reached. This felt right on the phone.
+- Tried on the reference phone on 2026-12-22, and it feels good.
+- At zooms that aren't whole numbers of pixels per tile, a terrain chunk was drawn
+  a pixel wider or narrower than its cached canvas while panning, which did
+  shimmer. `roundZoom` rounds a zoom 100 ms after its last change, so that chunks
+  are a whole number of device pixels wide (D-12.5).

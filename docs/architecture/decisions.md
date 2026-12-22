@@ -204,3 +204,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   phone. _(My call.)_
 - **D-12.2** The player can zoom from the whole map fitting on the screen to 64
   CSS pixels per tile. _(My call.)_
+- **D-12.3** Held arrow keys or WASD move the view by 900 CSS pixels per second at
+  every zoom. WASD means the keys in those places on the keyboard, whatever the
+  layout prints on them. _(My call.)_
+- **D-12.4** One notch of the mouse wheel zooms about 1.2 times. A touchpad pinch
+  follows the fingers, and scrolling with two fingers on a touchpad zooms too.
+  _(My call.)_
+- **D-12.5** Once a zoom settles, it is rounded so that a chunk of terrain (A-1.12)
+  is a whole number of device pixels wide. The change is too small to see, and
+  without it the terrain shimmers while the view moves. _(My call.)_

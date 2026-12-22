@@ -40,3 +40,7 @@ gives an order by accident.
 
 - The times and distances (300 ms, 500 ms, 20 px, 4 px) are _(My call.)_. Keep
   them in one object, and tune them on the Pixel 10 Pro.
+- `PointerTracker` (#8) follows one mouse button at a time, the first one pressed,
+  and keeps where and when each pointer went down. The recogniser only answers to
+  events, so a long press also needs to be told that time has passed. Do that from
+  `CameraInput.update`, which runs once per frame.

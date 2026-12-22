@@ -17,11 +17,15 @@ const browserScheduler: FrameScheduler = {
 export class FrameLoop {
   private readonly clock = new Clock();
   private handle: number | undefined;
+  private lastMs: number | undefined;
 
   constructor(
     private readonly state: MissionState,
-    /** Draws a frame, `alpha` of the way from the last tick to the next one. */
-    private readonly draw: (alpha: number) => void,
+    /**
+     * Draws a frame, `alpha` of the way from the last tick to the next one, and
+     * `elapsedMs` of real time after the frame before.
+     */
+    private readonly draw: (alpha: number, elapsedMs: number) => void,
     private readonly scheduler: FrameScheduler = browserScheduler,
     /** Where to record how the mission runs. Nothing is timed without it. */
     private readonly stats?: FrameStats,
@@ -35,18 +39,21 @@ export class FrameLoop {
   stop(): void {
     if (this.handle !== undefined) this.scheduler.cancel(this.handle);
     this.handle = undefined;
+    this.lastMs = undefined;
   }
 
   private readonly onFrame = (nowMs: number): void => {
     // Requested first, so that `stop` can still cancel it while drawing.
     this.handle = this.scheduler.request(this.onFrame);
+    const elapsedMs = nowMs - (this.lastMs ?? nowMs);
+    this.lastMs = nowMs;
     const { ticks, alpha, droppedMs } = this.clock.advance(nowMs);
     for (let i = 0; i < ticks; i++) {
       this.runTick();
     }
     // The mission state has no units until plan #10.
     this.stats?.recordFrame(nowMs, this.clock.behindMs, droppedMs, 0);
-    this.draw(alpha);
+    this.draw(alpha, elapsedMs);
   };
 
   private runTick(): void {

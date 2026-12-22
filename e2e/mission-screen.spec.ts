@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, pinchOut, setSafeAreaInsets, viewportOf, zoomOf } from './helpers';
+import { boxOf, drag, pinchOut, setSafeAreaInsets, viewportOf, zoomOf } from './helpers';
 
 async function startMission(page: Page) {
   await page.goto('/');
@@ -182,6 +182,59 @@ test("the mission starts at blue's start, closer on a phone (AC-MAP-002.4)", asy
   expect(await isIceAt(12.3, 25)).toBe(false);
   expect(await isIceAt(11, 23.7)).toBe(false);
   expect(await isIceAt(11, 26.3)).toBe(false);
+});
+
+/** The picture on the canvas, once any change made before has been drawn. */
+const pictureOf = (page: Page) =>
+  page.locator('canvas').evaluate(async (el) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return (el as HTMLCanvasElement).toDataURL();
+  });
+
+test('the wheel zooms the map and does not scroll the page (AC-MAP-002.2, AC-APP-003.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no wheel');
+  await startMission(page);
+  await page.evaluate(() => {
+    // Something to scroll, so that only the canvas stops it.
+    document.documentElement.style.cssText = 'height: 5000px; overflow: auto';
+    document.body.style.cssText = 'height: 5000px; overflow: visible';
+    window.addEventListener('wheel', (event) => {
+      document.documentElement.dataset['prevented'] = String(event.defaultPrevented);
+    });
+  });
+  const before = await pictureOf(page);
+  await page.mouse.move(300, 300);
+  await page.mouse.wheel(0, 200);
+  await expect(page.locator('html')).toHaveAttribute('data-prevented', 'true');
+  await expect.poll(() => pictureOf(page)).not.toBe(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('a finger or the middle mouse button drags the map, and keys move it (AC-MAP-002.1)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(isMobile && browserName !== 'chromium', 'Needs touch input through CDP');
+  await startMission(page);
+  const start = await pictureOf(page);
+  if (isMobile) {
+    await drag(page, { x: 300, y: 500 }, { x: 100, y: 400 });
+  } else {
+    await page.mouse.move(700, 500);
+    await page.mouse.down({ button: 'middle' });
+    await page.mouse.move(500, 300, { steps: 4 });
+    await page.mouse.up({ button: 'middle' });
+  }
+  await expect.poll(() => pictureOf(page)).not.toBe(start);
+
+  const dragged = await pictureOf(page);
+  await page.keyboard.down('s');
+  await expect.poll(() => pictureOf(page)).not.toBe(dragged);
+  await page.keyboard.up('s');
 });
 
 test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page }) => {

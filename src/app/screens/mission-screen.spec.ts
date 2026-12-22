@@ -116,6 +116,40 @@ describe('MissionScreen', () => {
     expect(sizes.at(-1)).toEqual([400, 800, 1]);
   });
 
+  it('moves the view while a key is held, until it is destroyed (AC-MAP-002.1)', async () => {
+    const fixture = await open();
+    const press = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+    // Before there is a view to move.
+    press();
+    nextFrame(0);
+    resizeTo(400, 800);
+    nextFrame(50);
+    // 900 pixels per second at 40 pixels per tile.
+    expect(lastCamera()?.centre.x).toBeCloseTo(8.5 + 45 / 40);
+    fixture.destroy();
+    press();
+    const count = rendered.length;
+    nextFrame(100);
+    expect(rendered).toHaveLength(count);
+  });
+
+  it('zooms with the wheel over the canvas (AC-MAP-002.2)', async () => {
+    const fixture = await open();
+    resizeTo(400, 800);
+    const canvas = (fixture.nativeElement as HTMLElement).querySelector('canvas');
+    canvas?.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 200, clientY: 400 }));
+    nextFrame(0);
+    expect(lastCamera()?.zoom).toBeGreaterThan(40);
+  });
+
+  it('rounds the zoom for the pixel ratio, so that the terrain does not shimmer', async () => {
+    vi.stubGlobal('devicePixelRatio', 1.1);
+    await open();
+    resizeTo(1200, 720);
+    const pixels = (lastCamera()?.zoom ?? 0) * 16 * 1.1;
+    expect(pixels).toBeCloseTo(422, 9);
+  });
+
   const overlay = (fixture: { nativeElement: HTMLElement }) =>
     fixture.nativeElement.querySelector('.interface-layer app-debug-overlay');
 

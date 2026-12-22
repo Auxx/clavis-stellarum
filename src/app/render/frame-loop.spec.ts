@@ -53,6 +53,22 @@ describe('FrameLoop', () => {
     ]);
   });
 
+  it('tells how much real time passed since the last frame', () => {
+    const { state, scheduler, frame } = setUp();
+    const elapsed: number[] = [];
+    const loop = new FrameLoop(state, (_alpha, elapsedMs) => elapsed.push(elapsedMs), scheduler);
+    loop.start();
+    frame(1000);
+    frame(1016);
+    frame(5000);
+    expect(elapsed).toEqual([0, 16, 3984]);
+    // Time while it was stopped doesn't count.
+    loop.stop();
+    loop.start();
+    frame(9000);
+    expect(elapsed.at(-1)).toBe(0);
+  });
+
   it('stops for good, even when stopped while drawing', () => {
     const { loop, frame, waiting, state } = setUp();
     loop.start();

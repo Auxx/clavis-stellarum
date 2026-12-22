@@ -1,9 +1,12 @@
 import type { MapData } from '../../game/map/map-data';
 
-type MapSize = Pick<MapData, 'width' | 'height'>;
+export type MapSize = Pick<MapData, 'width' | 'height'>;
 
 /** The closest zoom, in CSS pixels per tile. The farthest shows the whole map. */
 export const MAX_ZOOM = 64;
+
+/** The side of the pieces that terrain is drawn in (A-1.12), in tiles. */
+export const CHUNK_TILES = 16;
 
 /** A viewport whose shorter side is under this many CSS pixels is a phone's. */
 const PHONE_SHORT_SIDE = 600;
@@ -87,6 +90,20 @@ export function zoomAt(camera: Camera, factor: number, point: Point, map: MapSiz
       y: anchor.y - (point.y - camera.viewport.height / 2) / zoom,
     },
   };
+}
+
+/**
+ * Rounds the zoom, too little to see, so that a chunk of terrain is a whole number
+ * of device pixels wide. Otherwise chunks get a pixel wider and narrower while the
+ * view moves, and the terrain shimmers. Not for use during a gesture, whose small
+ * steps would be lost. Follow with `clampCamera`.
+ */
+export function roundZoom(camera: Camera, pixelRatio: number): Camera {
+  const pixelsPerZoom = CHUNK_TILES * pixelRatio;
+  const rounded = Math.round(camera.zoom * pixelsPerZoom);
+  // Rounding up past the limit would only be undone by `clampCamera`.
+  const closest = Math.floor(MAX_ZOOM * pixelsPerZoom);
+  return { ...camera, zoom: Math.min(rounded, closest) / pixelsPerZoom };
 }
 
 /** Keeps the view within one axis of the map, or centres a map that is smaller. */

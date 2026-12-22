@@ -1,8 +1,12 @@
 import type { MapData } from '../../game/map/map-data';
-import { type Camera, type Point, type TileRange, visibleTileRange, worldToScreen } from './camera';
-
-/** The side of a chunk, in tiles. */
-const CHUNK_TILES = 16;
+import {
+  type Camera,
+  CHUNK_TILES,
+  type Point,
+  type TileRange,
+  visibleTileRange,
+  worldToScreen,
+} from './camera';
 
 /**
  * The longest side of a chunk's canvas, in device pixels, which is 128 pixels per

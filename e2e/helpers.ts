@@ -33,6 +33,22 @@ export async function pinchOut(page: Page) {
   await cdp.detach();
 }
 
+/** Drags one finger with real touch input. Chromium only. */
+export async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (const part of [0.25, 0.5, 0.75, 1]) {
+    const point = { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 /** Pretends the screen has a notch and system bars. Chromium only. */
 export async function setSafeAreaInsets(
   page: Page,
