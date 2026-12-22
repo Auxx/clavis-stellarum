@@ -4,6 +4,7 @@ import { type MapData, TileKind } from './map/map-data';
 import { createMission, tick } from './mission';
 import { createRandom } from './random';
 import { runTicks } from './testing/run-ticks';
+import { VALUES } from './values';
 
 // Every browser and Node have it, but its type is in the DOM types, which game
 // logic leaves out (A-1.3).
@@ -27,6 +28,21 @@ describe('createMission', () => {
     const state = createMission({ map: smallMap(), seed: 42 });
     // toStrictEqual also compares types, so a class instance would fail.
     expect(structuredClone(state)).toStrictEqual(state);
+  });
+
+  it('gives each faction the starting substrate and water from VALUES', () => {
+    const state = createMission({ map: smallMap(), seed: 42 });
+    expect(state.resources).toEqual({
+      blue: { substrate: VALUES.start.substrate, water: VALUES.start.water },
+      red: { substrate: VALUES.start.substrate, water: VALUES.start.water },
+    });
+  });
+
+  it('gives each faction its own resources, so spending for one leaves the other alone', () => {
+    const state = createMission({ map: smallMap(), seed: 42 });
+    expect(state.resources.blue).not.toBe(state.resources.red);
+    state.resources.blue.substrate = 0;
+    expect(state.resources.red.substrate).toBe(VALUES.start.substrate);
   });
 
   it('keeps its own tiles and substrate, so harvesting leaves the given map as it was', () => {
