@@ -40,3 +40,12 @@ tileY, { finished })` adds a building with its size and health from
       nearest building of a type. Implement them.
 - [ ] **6. Selection.** Let `pickAt` from #15 also pick the player's buildings,
       but keep them out of boxes (AC-CTL-001.4).
+
+## Notes
+
+- `pickAt` measures a near miss from a target's middle (D-13.7), which is far behind
+  the edge of a building. A tap just outside an enemy building can therefore select
+  the player's unit nearby instead of attacking. Decide how to measure it for
+  buildings.
+- `Selection` (#15) holds bare ids, so a unit and a building must never have the same
+  one. Number them together, or change what it holds.
