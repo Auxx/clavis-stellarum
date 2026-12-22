@@ -45,7 +45,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #15 | [Selection rules](15-selection-rules.md)                           | 2    | #6 #10                  | Sonnet      | Done   |
 | #16 | [Pointer gestures](16-pointer-gestures.md)                         | 2    | #8                      | Main        | Done   |
 | #17 | [Commands and move orders](17-commands-orders.md)                  | 2    | #14 #15 #16             | Main        | Done   |
-| #18 | [Mission HUD](18-mission-hud.md)                                   | 2    | #5 #11 #17              | Sonnet      | -      |
+| #18 | [Mission HUD](18-mission-hud.md)                                   | 2    | #5 #11 #17              | Sonnet      | Done   |
 | #19 | [Weapons and damage](19-weapons-damage.md)                         | 3    | #1 #10                  | Split       | Done   |
 | #20 | [Attacking](20-attacking.md)                                       | 3    | #14 #17 #19             | Sonnet      | -      |
 | #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20                 | Sonnet      | -      |

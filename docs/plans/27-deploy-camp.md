@@ -1,8 +1,8 @@
 # Plan #27: Deploying the mobile camp
 
-| Step | Depends on  | Implementer | Covers                    |
-| ---- | ----------- | ----------- | ------------------------- |
-| 4    | #18 #25 #26 | Sonnet      | REQ-BLD-001, AC-BLD-002.8 |
+| Step | Depends on  | Implementer | Covers                                  |
+| ---- | ----------- | ----------- | --------------------------------------- |
+| 4    | #18 #25 #26 | Sonnet      | REQ-BLD-001, AC-BLD-002.8, AC-MAP-002.5 |
 
 A selected mobile camp can be deployed into a camp centre where it fits. The
 player sees the space it will take and the area where it allows construction
@@ -18,6 +18,7 @@ before confirming.
 - `src/game/buildings/push-aside.ts` - moves units off tiles a building is about to take
 - `src/game/commands.ts`
 - `src/app/hud/deploy-preview.ts`
+- `src/app/hud/hud-state.ts`
 - `src/app/render/footprint-overlay.ts` - draws allowed and blocked tiles, reused in #29
 - tests next to each file
 
@@ -38,5 +39,10 @@ before confirming.
       button; pressing it shows the footprint, with blocked tiles marked, and
       the construction area 8 tiles round it (values.md), then confirm and
       cancel buttons (AC-BLD-001.1). Implement it.
-- [ ] **5. Losing counts.** Leave a note for #40: a camp centre still rising
+- [ ] **5. Camera home.** Test that the camp button (#18) takes the camera to the
+      player's first camp centre, and to the mobile camp only if there is none
+      (AC-MAP-002.5). Extend `homeOf` in `src/app/hud/hud-state.ts`, which only
+      knows the mobile camp so far, so the button does nothing once that has
+      deployed.
+- [ ] **6. Losing counts.** Leave a note for #40: a camp centre still rising
       counts as a camp centre (AC-MIS-003.2).

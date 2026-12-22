@@ -60,3 +60,10 @@ export async function setSafeAreaInsets(
   // Not detached: the override ends with the session.
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
 }
+
+/** The picture on the canvas, once any change made before has been drawn. */
+export const pictureOf = (page: Page) =>
+  page.locator('canvas').evaluate(async (el) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return (el as HTMLCanvasElement).toDataURL();
+  });
