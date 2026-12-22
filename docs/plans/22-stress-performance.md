@@ -45,8 +45,8 @@ measurements on the reference devices.
 ## Notes
 
 - The results are in NF-4.1. Nothing was slow enough to need a fix or a new plan, so #23
-  is skipped. Still to be noted there: the time to start on the phone, and the desktop
-  with a CPU 4 times slower.
+  is skipped. Only the desktop with a CPU 4 times slower hasn't been
+  measured.
 - The review of #20 found that 80 units of one side ordered to attack one target don't
   settle: many keep moving, and some stay out of range. Groups of up to 60 do settle.
 

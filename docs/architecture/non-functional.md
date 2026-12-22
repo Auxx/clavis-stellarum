@@ -51,8 +51,9 @@ confirmed; they can be revisited cheaply.
   | Reference phone   | 60 without touching it, up to 112 while doing | Not noted                     |
 
   The phone probably lowers its own refresh rate when nobody touches it, because the
-  normal mission with 4 units showed the same 60. The time to start (AC-APP-002.2) on
-  the phone and the desktop with a CPU 4 times slower aren't noted yet.
+  normal mission with 4 units showed the same 60. The mission started in
+  44 ms on the phone (AC-APP-002.2). The desktop with a CPU 4 times slower
+  hasn't been measured yet.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
