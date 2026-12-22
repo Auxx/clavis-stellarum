@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { type Building, footprintOf, middleOf } from '../../game/buildings/building';
 import type { Faction } from '../../game/faction';
 import { type Camera, type Point, screenToWorld } from '../render/camera';
 
@@ -7,6 +8,12 @@ import { type Camera, type Point, screenToWorld } from '../render/camera';
  * (AC-CTL-001.8). Every target is then at least 44 across, like a button.
  */
 const TAP_REACH_PX = 22;
+
+/**
+ * How far a tap may be from the edge of a building, in CSS pixels (D-13.15). Short,
+ * so that units can still be sent to the ground beside it.
+ */
+const BUILDING_EDGE_REACH_PX = 8;
 
 /**
  * What the rules need to know about a unit or building. The position is that of its
@@ -21,6 +28,13 @@ export interface Selectable {
   y: number;
   width: number;
   height: number;
+}
+
+/** A building as the rules see it. */
+export function buildingTarget(building: Building): Selectable {
+  const { width, height } = footprintOf(building);
+  const { id, type, faction } = building;
+  return { kind: 'building', id, type, faction, ...middleOf(building), width, height };
 }
 
 /**
@@ -38,12 +52,22 @@ export function pickAt<T extends Selectable>(
   const point = screenToWorld(camera, screen);
   let best: T | undefined;
   let bestIsUnder = false;
-  let bestDistance = TAP_REACH_PX / camera.zoom;
+  let bestDistance = Infinity;
   for (const target of targets) {
     const dx = Math.abs(target.x - point.x);
     const dy = Math.abs(target.y - point.y);
-    const distance = Math.hypot(dx, dy);
-    const isUnder = dx <= target.width / 2 && dy <= target.height / 2;
+    const toMiddle = Math.hypot(dx, dy);
+    const toEdge = Math.hypot(
+      Math.max(dx - target.width / 2, 0),
+      Math.max(dy - target.height / 2, 0),
+    );
+    const isUnder = toEdge === 0;
+    const isInReach =
+      toMiddle * camera.zoom <= TAP_REACH_PX ||
+      (target.kind === 'building' && toEdge * camera.zoom <= BUILDING_EDGE_REACH_PX);
+    if (!isUnder && !isInReach) continue;
+    // Among those only near the point, a large one mustn't seem farther than a small one.
+    const distance = isUnder ? toMiddle : toEdge;
     // What is under the point goes before anything that is only near it.
     if (isUnder === bestIsUnder ? distance <= bestDistance : isUnder) {
       best = target;

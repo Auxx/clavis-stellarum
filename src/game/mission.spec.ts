@@ -91,7 +91,7 @@ describe('units in the mission', () => {
   it('starts with the units of the scenario, with ids from 1', () => {
     const state = createMission({ scenario: smallScenario(), seed: 42 });
     expect(state.units.map((unit) => unit.id)).toEqual([1]);
-    expect(state.nextUnitId).toBe(2);
+    expect(state.nextId).toBe(2);
     // B is the tile (0, 0), and a unit stands in the middle of its tile.
     expect(state.units[0]).toMatchObject({ type: 'mainTank', faction: 'blue', x: 1.5, y: 0.5 });
   });

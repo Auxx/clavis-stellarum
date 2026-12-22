@@ -257,6 +257,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   there, like one on the ground. _(My call.)_
 - **D-13.14** A double tap is about the unit that its first tap selected, even if that
   has moved on since. _(My call.)_
+- **D-13.15** A tap also reaches a building from up to 8 CSS pixels outside its edge,
+  because its middle can be far away. Of several things near a tap but not under it,
+  the one whose edge is nearest counts, so a tap just outside an enemy building is an
+  order to attack it even with one of the player's units close by. _(My call.)_
 
 ## D-14 Movement
 

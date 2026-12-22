@@ -35,3 +35,8 @@ falls short.
 - [ ] **5. Check.** Add `?scenario=buildings` with every building for both
       factions, finished and rising. Take screenshots at the phone's default
       zoom and confirm each type can be told apart (AC-APP-005.2).
+
+## Notes
+
+- A `Scenario` can only hold units so far. Give it buildings too, placed with
+  `placeBuilding` (#25), which `createMission` calls.

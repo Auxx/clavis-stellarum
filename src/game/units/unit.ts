@@ -76,8 +76,8 @@ export interface Unit {
 /** The part of the mission state that holds units. */
 export interface UnitStore {
   units: Unit[];
-  /** The id the next unit gets. Ids are never reused. */
-  nextUnitId: number;
+  /** The id the next unit or building gets. Ids are never reused. */
+  nextId: number;
 }
 
 /** Adds a unit at full health, standing at a position in tiles, and returns it. */
@@ -89,7 +89,7 @@ export function createUnit(
   y: number,
 ): Unit {
   const unit: Unit = {
-    id: state.nextUnitId++,
+    id: state.nextId++,
     type,
     faction,
     x,

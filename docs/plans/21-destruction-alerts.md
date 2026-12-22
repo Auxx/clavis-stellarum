@@ -35,3 +35,10 @@ attacks on units that matter.
 - [ ] **4. Alerts.** Component test: an alert names what is under attack and has
       a button that moves the camera there; it disappears after a few seconds.
       Implement it.
+
+## Notes
+
+- #25 made `src/game/events.ts` and the "destroyed" event for buildings. Add the one
+  for units to `MissionEvent`.
+- `MissionState.events` is emptied at the start of every tick, and one frame can run up
+  to 5 ticks (A-1.10). Collect the events after each tick, or some are never shown.

@@ -7,7 +7,7 @@ import { createUnit, soldiersShown, type UnitStore } from './unit';
 declare function structuredClone<T>(value: T): T;
 
 function emptyStore(): UnitStore {
-  return { units: [], nextUnitId: 1 };
+  return { units: [], nextId: 1 };
 }
 
 describe('createUnit', () => {
