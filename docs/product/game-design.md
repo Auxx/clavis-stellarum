@@ -41,14 +41,15 @@ years from now.
   central city between missions. The missions themselves play as classic
   real-time strategy.
 
-### Proposed
-
 - **The planet is Proxima b**, a real planet orbiting Proxima Centauri, about
   4.2 light years away. A message takes over four years to reach Earth, so the
   war could be over before anyone there hears of it.
 - **One side always faces the star.** That gives a scorched side, a frozen side
-  and a habitable twilight band between them, where most of the fighting
-  happens.
+  and a belt of permanent twilight between them. The belt suits people best, so
+  the action happens there.
+
+### Proposed
+
 - **Colonies are corporate towns.** Settlers owe money for their passage, rent
   their air and carry implants they don't own.
 
@@ -114,11 +115,11 @@ destroy the central cities of its opponents.
   starts out commanding a tiny recon squad. They grow in rank and take charge of
   more complex operations.
 
-| Faction | Landing area                                  | Early missions                                                                                                     |
-| ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Red     | The middle, to keep the corporations apart    | Establish control while facing storms and skirmishes with both sides                                               |
-| Green   | An area with extensive flora and fauna        | Explore the native life, face the first conflicts with it, and start researching new biotech to sell back to Earth |
-| Blue    | An area rich in fuel but prone to star flares | Research defensive technology first                                                                                |
+| Faction | Landing area                                                                                    | Early missions                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Red     | The middle of the belt, to keep the corporations apart                                          | Establish control while facing storms and skirmishes with both sides                                               |
+| Green   | The eastern end of the belt, at the edge of the dark side, with extensive flora and fauna       | Explore the native life, face the first conflicts with it, and start researching new biotech to sell back to Earth |
+| Blue    | The western end of the belt, at the edge of the hot side, rich in fuel but prone to star flares | Research defensive technology first                                                                                |
 
 | Faction | Protagonist                                                                                                                                                                                                 |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -126,12 +127,26 @@ destroy the central cities of its opponents.
 | Green   | Someone desperate to leave Earth for a green paradise. The corporation recruits them, augments them with biotech and sends them in as a soldier instead of giving them the peaceful life they were promised |
 | Blue    | A corporate drone whose heavy debt leaves them no choice in life. The corporation sends them off world with a promise to clear it                                                                           |
 
+### Settled: the order of the wars
+
+Red is the strongest faction and holds the middle of the belt. Conflict with it
+is inevitable, but green and blue try to eliminate each other first, to gain an
+advantage over red. They capture land towards each other by making a detour
+around red.
+
+![Map of the belt, with the hot side at the top: blue in the west, red in the middle and green in the east](images/belt-map.svg)
+
+| Faction | First                       | Then                                        | Finally                                                          |
+| ------- | --------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
+| Red     | Skirmishes with both rivals | Advances in both directions                 | The player chooses which rival to eliminate first and which last |
+| Green   | Skirmishes with red         | Goes around red and fights a war with blue  | Takes on red                                                     |
+| Blue    | Skirmishes with red         | Goes around red and fights a war with green | Takes on red                                                     |
+
 ### Proposed
 
-- **Landing areas follow the planet's shape:**
-  - Blue lands towards the hot side, with the most fuel and the worst flares.
-  - Green lands towards the dark side, in a glowing, bioluminescent jungle.
-  - Red lands between them, where hot and cold air meet and cause the storms.
+- **Each landing area has its own character:**
+  - Green lands in a glowing, bioluminescent jungle.
+  - Red lands where hot and cold air meet and cause the storms.
 - **The tutorial teaches one step at a time.** The three missions cover
   movement, combat and then base building, and each ends with a discovery.
 - **Each protagonist has an arc:**
@@ -143,6 +158,31 @@ destroy the central cities of its opponents.
 - **The main theme is the rise in rank.** The player starts as someone the
   system throws away and ends up throwing others away. The last mission could
   make them send out a recon squad just like their first.
+
+### Proposed: fitting the wars into 12 missions
+
+| Missions | Green and blue                                 | Red                                                       |
+| -------- | ---------------------------------------------- | --------------------------------------------------------- |
+| 1–3      | Tutorial, with the first skirmish against red  | Tutorial, with a skirmish on each side                    |
+| 4–5      | Skirmishes with red, and the way around it     | First advances to the east and west                       |
+| 6–8      | War with the other corporation                 | War on both fronts                                        |
+| 9        | Destroy the other corporation's city           | War on both fronts                                        |
+| 10       | War with red                                   | War on both fronts                                        |
+| 11       | War with red                                   | Destroy the first rival's city, chosen by the player      |
+| 12       | Attack red's city, where the ending is decided | Attack the last rival's city, where the ending is decided |
+
+- **Red's choice uses the rule for skipped missions.** The two enemy cities are
+  the pair offered for mission 11. The one the player leaves comes back as the
+  final mission, harder, because it had time to prepare. Each city therefore has
+  to work as mission 11 and as the final mission.
+- **Mission 9 is an exception to that rule.** Green and blue choose between two
+  ways to attack the same city, so the other way doesn't come back. This could
+  raise the missions to make from 16 to 17 in these two campaigns.
+- **The detour offers two routes.** The hot edge has more fuel and worse flares.
+  The dark edge has ice for water and more wildlife.
+- **Red is stronger through numbers.** In the other two campaigns it holds more
+  land and has more camps, but its units follow the same rules as everyone
+  else's.
 
 ### Proposed: the endings
 
@@ -433,4 +473,3 @@ ecosystem reacting to the war.
 ## Open questions
 
 - In which missions is the player's city attacked?
-- What is the planet called?

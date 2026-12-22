@@ -11,19 +11,22 @@ rather than alphabetically.
 
 ## Setting and story
 
-| Term            | Meaning                                                                                                                        | Avoid                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| Outpost         | Humanity's first settlement outside the Solar System, where the whole game takes place                                         |                         |
-| Faction         | One of the three playable powers. Documents may call them **red**, **green** and **blue**, but the UI uses their names         | Race, side, team        |
-| El Mandato      | The red faction, a totalitarian government from the Americas. The name already contains "the", so never write "the El Mandato" | The Mandate             |
-| Shinsei Biotech | The green faction, an East Asian biotech corporation. **Shinsei** for short                                                    |                         |
-| Hartmann-Valois | The blue faction, a European energy corporation                                                                                |                         |
-| Protagonist     | The person the player plays as in a campaign, one per faction                                                                  | Hero, commander         |
-| Campaign        | One faction's story, played as a series of missions                                                                            |                         |
-| Mission         | One real-time strategy battle                                                                                                  | Level                   |
-| Ending          | How a campaign closes: the protagonist **obeys** the system or **turns on it**                                                 | Good ending, bad ending |
-| Wildlife        | The planet's native animals, which belong to one connected ecosystem                                                           | Aliens, monsters        |
-| Flare           | A burst from the star that cuts fuel production for a while                                                                    |                         |
+| Term                | Meaning                                                                                                                        | Avoid                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Outpost             | Humanity's first settlement outside the Solar System, where the whole game takes place                                         |                         |
+| Proxima b           | The planet the game takes place on                                                                                             | Proxima B               |
+| Belt                | The habitable band of permanent twilight between the hot and dark sides, where all missions take place                         | Terminator              |
+| Hot side, dark side | The sides of the planet that always face the star and always face away from it                                                 | Day side, night side    |
+| Faction             | One of the three playable powers. Documents may call them **red**, **green** and **blue**, but the UI uses their names         | Race, side, team        |
+| El Mandato          | The red faction, a totalitarian government from the Americas. The name already contains "the", so never write "the El Mandato" | The Mandate             |
+| Shinsei Biotech     | The green faction, an East Asian biotech corporation. **Shinsei** for short                                                    |                         |
+| Hartmann-Valois     | The blue faction, a European energy corporation                                                                                |                         |
+| Protagonist         | The person the player plays as in a campaign, one per faction                                                                  | Hero, commander         |
+| Campaign            | One faction's story, played as a series of missions                                                                            |                         |
+| Mission             | One real-time strategy battle                                                                                                  | Level                   |
+| Ending              | How a campaign closes: the protagonist **obeys** the system or **turns on it**                                                 | Good ending, bad ending |
+| Wildlife            | The planet's native animals, which belong to one connected ecosystem                                                           | Aliens, monsters        |
+| Flare               | A burst from the star that cuts fuel production for a while                                                                    |                         |
 
 ## City hub
 

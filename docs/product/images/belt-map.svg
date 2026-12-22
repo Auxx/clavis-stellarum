@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-label="Green and blue go around red to reach each other" font-family="system-ui, sans-serif" font-size="13" fill="#1f1f1f">
+  <defs>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2a78d6"/></marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a8f1a"/></marker>
+    <marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a80"/></marker>
+  </defs>
+  <rect width="760" height="420" fill="#fff"/>
+  <text x="24" y="28" font-size="15" font-weight="600">Green and blue go around red to reach each other</text>
+  <rect x="24" y="48" width="712" height="48" fill="#ffedcb"/>
+  <rect x="24" y="360" width="712" height="48" fill="#e2e2de"/>
+  <rect x="24" y="96" width="712" height="264" fill="none" stroke="#8a8a80"/>
+  <g fill="none" stroke="#8a8a80" stroke-dasharray="5 4">
+    <path d="M158 178L352 214" marker-start="url(#grey)" marker-end="url(#grey)"/>
+    <path d="M408 226L602 262" marker-start="url(#grey)" marker-end="url(#grey)"/>
+  </g>
+  <g fill="none" stroke-width="2">
+    <path d="M160 160C300 106 540 106 624 240" stroke="#2a78d6" marker-end="url(#blue)"/>
+    <path d="M602 284C460 338 220 338 136 200" stroke="#1a8f1a" marker-end="url(#green)"/>
+    <circle cx="130" cy="172" r="24" fill="#cadcf5" stroke="#2a78d6"/>
+    <circle cx="380" cy="220" r="24" fill="#f3cfcf" stroke="#d03b3b"/>
+    <circle cx="630" cy="268" r="24" fill="#c2e8c2" stroke="#1a8f1a"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="380" y="77">Hot side, facing the star</text>
+    <text x="380" y="389">Dark side, always night</text>
+    <g font-weight="600">
+      <text x="130" y="136">Hartmann-Valois</text>
+      <text x="380" y="266">El Mandato</text>
+      <text x="630" y="314">Shinsei Biotech</text>
+    </g>
+    <g font-size="11.5" fill="#555">
+      <text x="380" y="154">blue detour, then war with green</text>
+      <text x="380" y="346">green detour, then war with blue</text>
+      <text x="246" y="218">early skirmishes</text>
+      <text x="514" y="232">early skirmishes</text>
+      <text x="50" y="232">West</text>
+      <text x="710" y="232">East</text>
+    </g>
+  </g>
+</svg>

@@ -41,6 +41,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   ecosystem reacting to the war. Green discovers this over the story.
 - **D-2.5** Substrate is also the layer that living things grow on, which
   players learn later.
+- **D-2.6** The planet is Proxima b. One side always faces the star, and the
+  action happens in the habitable belt between the hot and dark sides.
 
 ## D-3 Factions
 
@@ -67,6 +69,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-4.5** The player is the protagonist, who starts with a tiny recon squad
   and rises in rank.
 - **D-4.6** The player's central city comes under attack in some later missions.
+- **D-4.7** Blue lands in the west of the belt near the hot side, green in the
+  east near the dark side, and red between them.
+- **D-4.8** Red is the strongest faction. Green and blue first skirmish with
+  red, then go around it to fight each other, and take on red last.
+- **D-4.9** Red advances in both directions. Late in its campaign, the player
+  chooses which rival to eliminate first and which last.
 
 ## D-5 City hub
 
