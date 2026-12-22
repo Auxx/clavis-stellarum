@@ -51,3 +51,6 @@ through a pointer tracker and gesture recogniser built on Pointer Events
   the same point: the camera can't recover from it.
 - Try it on the Pixel 10 Pro before calling the plan done. Pinch zoom should
   feel locked to the fingers.
+- At zooms that aren't whole numbers of pixels per tile, a terrain chunk can be
+  drawn a pixel wider or narrower than its cached canvas. Look for shimmer when
+  panning at such a zoom. If it shows, round the settled zoom.

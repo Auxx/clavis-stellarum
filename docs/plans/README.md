@@ -25,7 +25,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #4  | [Mission state and fixed-tick loop](04-mission-loop.md)            | 1    | -                       | Main        | Done        |
 | #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -                       | Sonnet      | Done        |
 | #6  | [Camera model](06-camera-model.md)                                 | 1    | -                       | Sonnet      | Done        |
-| #7  | [Renderer and terrain](07-renderer-terrain.md)                     | 1    | #3 #4 #5 #6             | Main        | In review   |
+| #7  | [Renderer and terrain](07-renderer-terrain.md)                     | 1    | #3 #4 #5 #6             | Main        | Done        |
 | #8  | [Camera controls](08-camera-controls.md)                           | 1    | #6 #7                   | Main        | Not started |
 | #9  | [Debug overlay](09-debug-overlay.md)                               | 1    | #7                      | Sonnet      | Not started |
 | #10 | [Units in the mission state](10-units.md)                          | 2    | #1 #4 #9                | Sonnet      | Not started |

@@ -148,6 +148,19 @@ describe('TerrainCache', () => {
     expect(drawn).toHaveLength(1);
   });
 
+  it('keeps every chunk that is on screen, however much memory they take', () => {
+    const { frame, drawn } = setUp();
+    const whole: Camera = {
+      centre: { x: 32, y: 32 },
+      zoom: 64,
+      viewport: { width: 4096, height: 4096 },
+    };
+    frame(whole, 2);
+    expect(drawn.length * 2048 ** 2).toBeGreaterThan(MAX_CACHED_PIXELS);
+    frame(whole, 2);
+    expect(drawn).toEqual([]);
+  });
+
   it('limits the size of a chunk on very sharp screens', () => {
     const { frame, images } = setUp();
     frame(lookAt(1, 1, 64), 3);
