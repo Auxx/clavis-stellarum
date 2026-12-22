@@ -36,7 +36,7 @@ module.exports = defineConfig([
     },
   },
   {
-    // Game logic stays independent of Angular and deterministic (A-1.3, A-1.14).
+    // Game logic stays independent of Angular and deterministic (A-1.3, A-1.32).
     // Its tsconfig also leaves out the DOM types.
     files: ['src/game/**/*.ts'],
     rules: {
@@ -60,12 +60,28 @@ module.exports = defineConfig([
         {
           object: 'Math',
           property: 'random',
-          message: 'Use the seeded generator in random.ts (A-1.14).',
+          message: 'Use the seeded generator in random.ts (A-1.32).',
         },
         {
-          object: 'Date',
-          property: 'now',
-          message: 'Game logic runs on ticks, not on the clock (A-1.10).',
+          object: 'globalThis',
+          property: 'Date',
+          message: 'Game logic runs on ticks, not on the clock (A-1.32).',
+        },
+        {
+          object: 'globalThis',
+          property: 'performance',
+          message: 'Game logic runs on ticks, not on the clock (A-1.32).',
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'Date',
+          message: 'Game logic runs on ticks, not on the clock (A-1.32).',
+        },
+        {
+          name: 'performance',
+          message: 'Game logic runs on ticks, not on the clock (A-1.32).',
         },
       ],
     },

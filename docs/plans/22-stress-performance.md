@@ -31,7 +31,7 @@ measurements on the reference devices.
       game logic never falls behind (AC-APP-004.2). Write the budget into NF-4.
 - [ ] **3. Browser check.** An e2e test, run with `npm run e2e -- --grep
 @perf`, that runs the stress scenario for 20 seconds and reads the frame
-      rate and time behind from the debug overlay. Keep it out of CI, where
+      rate, time behind and total time dropped from the debug overlay. Keep it out of CI, where
       timings are unreliable.
 - [ ] **4. Measure on devices.** With the user, run the stress scenario on the
       Pixel 10 Pro through Chrome remote debugging (A-1.30) and on the Windows
