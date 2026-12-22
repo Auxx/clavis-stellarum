@@ -104,13 +104,25 @@ describe('spatial grid: building', () => {
   it('reuses its arrays between rebuilds', () => {
     const grid = createSpatialGrid({ width: 16, height: 16 }, 4);
     rebuild(grid, randomItems(1, 80, 16, 16, 0));
-    const { ids, xs, ys, cellStart, cursor } = grid;
+    const { ids, xs, ys, cellStart, cursor, itemCells } = grid;
     rebuild(grid, randomItems(2, 40, 16, 16, 0));
     expect(grid.ids).toBe(ids);
     expect(grid.xs).toBe(xs);
     expect(grid.ys).toBe(ys);
     expect(grid.cellStart).toBe(cellStart);
     expect(grid.cursor).toBe(cursor);
+    expect(grid.itemCells).toBe(itemCells);
+  });
+
+  it('rejects an item without a real position', () => {
+    const grid = createSpatialGrid({ width: 8, height: 8 }, 4);
+    expect(() => rebuild(grid, itemsAt([1, 1], [NaN, 1]))).toThrow(RangeError);
+    expect(() => rebuild(grid, itemsAt([1, 1], [1, NaN]))).toThrow(RangeError);
+  });
+
+  it('rejects a map size that is not positive', () => {
+    expect(() => createSpatialGrid({ width: 0, height: 8 }, 4)).toThrow(RangeError);
+    expect(() => createSpatialGrid({ width: 8, height: 0 }, 4)).toThrow(RangeError);
   });
 
   it('rejects a cell size that is not positive', () => {
@@ -221,17 +233,12 @@ describe('spatial grid: radius query', () => {
     expect(out).toEqual([0]);
   });
 
-  it('returns the same order for the same items in the same order', () => {
-    const items = randomItems(9, 200, 30, 30, 1);
-    const first = createSpatialGrid({ width: 30, height: 30 }, 4);
-    const second = createSpatialGrid({ width: 30, height: 30 }, 4);
-    rebuild(first, items);
-    rebuild(second, items);
-    const a: number[] = [];
-    const b: number[] = [];
-    queryRadius(first, 12, 12, 6, a);
-    queryRadius(second, 12, 12, 6, b);
-    expect(a).toEqual(b);
+  it('returns ids by cell, then in input order within a cell', () => {
+    const grid = createSpatialGrid({ width: 8, height: 8 }, 4);
+    rebuild(grid, itemsAt([5, 5], [2, 2], [5, 1], [1, 1]));
+    const out: number[] = [];
+    queryRadius(grid, 4, 4, 8, out);
+    expect(out).toEqual([1, 3, 2, 0]);
   });
 
   it('rejects a negative radius', () => {

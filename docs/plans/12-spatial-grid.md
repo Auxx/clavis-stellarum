@@ -32,4 +32,5 @@ the saved state.
 
 - Items are anything with an `id`, `x` and `y`, so units and, later, building
   centres can share it.
-- Start with cells of 4 tiles. _(My call.)_
+- Start with cells of 4 tiles. _(My call.)_ The size only affects speed, so it is
+  a constant in `spatial-grid.ts`, not a game value.

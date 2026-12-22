@@ -12,6 +12,9 @@ export interface GridItem {
  * A grid of cells for finding items near a point (A-1.9). It is rebuilt from the
  * items each tick and is not part of the saved state. Items outside the map are
  * put in the nearest edge cell.
+ *
+ * It holds copies of the positions, so queries don't see items that have moved or
+ * been removed since the last `rebuild`.
  */
 export interface SpatialGrid {
   /** Side of a cell in tiles. */
@@ -71,7 +74,7 @@ export function createSpatialGrid(
  * Replaces the contents of the grid with `items`. Each item goes into the cell
  * under its position. Costs time proportional to the items plus the cells, and
  * reuses the arrays, so it allocates only when there are more items than ever
- * before.
+ * before. Throws if a position is NaN, which would misplace other items.
  */
 export function rebuild(grid: SpatialGrid, items: readonly GridItem[]): void {
   const { cellStart, cursor, ids, xs, ys, itemCells } = grid;
@@ -86,6 +89,9 @@ export function rebuild(grid: SpatialGrid, items: readonly GridItem[]): void {
   cellStart.fill(0);
   for (let i = 0; i < count; i++) {
     const item = items[i] as GridItem;
+    if (Number.isNaN(item.x) || Number.isNaN(item.y)) {
+      throw new RangeError(`item ${item.id} has no real position: ${item.x}, ${item.y}`);
+    }
     const cell = cellOf(grid, item.x, item.y);
     itemCells[i] = cell;
     cellStart[cell + 1] = (cellStart[cell + 1] ?? 0) + 1;
