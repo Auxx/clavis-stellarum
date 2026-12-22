@@ -244,7 +244,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   (AC-APP-003.4). Measured from its edge, taps on the ground beside a unit would
   too often select it. _(My call.)_
 - **D-13.8** A tap that is closer to an enemy than to the player's own unit
-  selects nothing, so that it can be an order to attack. _(My call.)_
+  selects nothing, so that it can be an order to attack. What is under the tap
+  always goes before what is only near it. _(My call.)_
 - **D-13.9** A box selects the units whose middle is inside it. _(My call.)_
 - **D-13.10** A double tap also selects units that are only partly on the screen.
   _(My call.)_

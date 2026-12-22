@@ -68,6 +68,18 @@ describe('pickAt', () => {
     const squad = unit(34.5, 32, { width: 0.8, height: 0.8 });
     const point = near(camera, camp, 1.9 * camera.zoom);
     expect(pickAt([squad, camp], 'blue', camera, point)).toBe(camp);
+    expect(pickAt([camp, squad], 'blue', camera, point)).toBe(camp);
+  });
+
+  it('picks the one whose middle is closer when two overlap under the point', () => {
+    const own = unit(32, 32);
+    const other = unit(32.4, 32);
+    const enemy = { ...other, faction: 'red' as const };
+    const point = near(camera, own, 0.1 * camera.zoom);
+    expect(pickAt([own, other], 'blue', camera, point)).toBe(own);
+    expect(pickAt([other, own], 'blue', camera, point)).toBe(own);
+    expect(pickAt([own, enemy], 'blue', camera, point)).toBe(own);
+    expect(pickAt([enemy, own], 'blue', camera, point)).toBe(own);
   });
 
   it('never picks an enemy', () => {
@@ -87,6 +99,8 @@ describe('pickAt', () => {
     const refinery = building(32, 32);
     const corner = near(camera, refinery, 1.4 * camera.zoom, 0.9 * camera.zoom);
     expect(pickAt([refinery], 'blue', camera, corner)).toBe(refinery);
+    const below = near(camera, refinery, 0, 1.2 * camera.zoom);
+    expect(pickAt([refinery], 'blue', camera, below)).toBeUndefined();
   });
 });
 
