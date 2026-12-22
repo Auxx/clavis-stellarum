@@ -39,6 +39,7 @@ describe('where a mobile camp fits (AC-BLD-001.2)', () => {
     expect(check).toEqual({
       footprint: { x: 4, y: 2, width: 3, height: 3 },
       blocked: [],
+      cutsMap: false,
       fits: true,
     });
   });

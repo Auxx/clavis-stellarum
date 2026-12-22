@@ -19,6 +19,11 @@ export interface Building {
   builtTicks: number;
   /** An unfinished building takes up its tiles and can be damaged, but does nothing. */
   finished: boolean;
+  /**
+   * The camp centre that is constructing it. Left out for buildings that don't come from
+   * construction, such as the camp centre itself. It stops rising when the camp centre is gone.
+   */
+  campId?: number;
 }
 
 /** The part of the mission state that placing a building changes. */
@@ -42,7 +47,7 @@ export function placeBuilding(
   faction: Faction,
   tileX: number,
   tileY: number,
-  { finished }: { finished: boolean },
+  { finished, campId }: { finished: boolean; campId?: number },
 ): Building {
   const { health, buildTime } = VALUES.buildings[type];
   const building: Building = {
@@ -54,6 +59,7 @@ export function placeBuilding(
     health,
     builtTicks: finished ? secondsToTicks(buildTime) : 0,
     finished,
+    ...(campId === undefined ? {} : { campId }),
   };
   const footprint = footprintOf(building);
   if (tilesOfRect(footprint).some(({ x, y }) => isBlocked(state.blocked, x, y))) {

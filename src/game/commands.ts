@@ -1,3 +1,5 @@
+import type { ConstructibleType } from './buildings/availability';
+import { cancelConstruction, constructBuilding } from './buildings/construction';
 import { deployCamp } from './buildings/deploy';
 import { orderAttack } from './combat/attack';
 import { canSee } from './combat/can-see';
@@ -25,7 +27,17 @@ export type Command =
   /** Drop the order and stay (AC-CTL-002.5). */
   | (UnitCommand & { type: 'stop' })
   /** Turn mobile camps into camp centres where they fit (AC-BLD-001.3). Other units ignore it. */
-  | (UnitCommand & { type: 'deploy' });
+  | (UnitCommand & { type: 'deploy' })
+  /** Start constructing a building with its top-left tile at a place (AC-BLD-002.3). */
+  | {
+      type: 'construct';
+      faction: Faction;
+      buildingType: ConstructibleType;
+      x: number;
+      y: number;
+    }
+  /** Cancel an unfinished building and get its cost back (AC-BLD-002.7). */
+  | { type: 'cancelConstruction'; faction: Faction; buildingId: number };
 
 /**
  * Applies commands in the order they were sent. A command may be older than the state,
@@ -33,6 +45,14 @@ export type Command =
  */
 export function applyCommands(state: MissionState, commands: readonly Command[]): void {
   for (const command of commands) {
+    if (command.type === 'construct') {
+      constructBuilding(state, command.faction, command.buildingType, command.x, command.y);
+      continue;
+    }
+    if (command.type === 'cancelConstruction') {
+      cancelConstruction(state, command.faction, command.buildingId);
+      continue;
+    }
     const ids = new Set(command.unitIds);
     const units = state.units.filter(
       ({ id, faction, health }) => ids.has(id) && faction === command.faction && health > 0,
