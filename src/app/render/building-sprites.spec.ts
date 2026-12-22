@@ -1,0 +1,408 @@
+import { secondsToTicks } from '../../game/clock';
+import type { Building } from '../../game/buildings/building';
+import { fuelBalance } from '../../game/economy/fuel';
+import { FACTIONS } from '../../game/faction';
+import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
+import {
+  BUILDING_ART,
+  type BuildingKey,
+  type BuildingPart,
+  BUILDING_STEPS,
+  BuildingSpriteCache,
+  drawBuildingSprite,
+  FUEL_DIMMING,
+  fuelLookOf,
+  stepOf,
+} from './building-sprites';
+import { BUILDING_INK, FACTION_SHADES, SHADOW_INK } from './palette';
+import { fakeCanvas } from './testing/fake-canvas';
+
+/** What a recording context saw while a sprite was drawn. */
+interface Recording {
+  colours: Set<string>;
+  points: [number, number][];
+  fills: number;
+  /** The rectangles the drawing was clipped to. */
+  clips: { x: number; y: number; width: number; height: number }[];
+  /** What was laid over the finished drawing, with the blend mode and opacity it had. */
+  overlays: { colour: string; operation: string; alpha: number }[];
+  /** Each shape as text, to tell drawings apart. */
+  shapes: string[];
+}
+
+function record(key: BuildingKey): Recording {
+  const out: Recording = {
+    colours: new Set(),
+    points: [],
+    fills: 0,
+    clips: [],
+    overlays: [],
+    shapes: [],
+  };
+  let start = 0;
+  let pending: { x: number; y: number; width: number; height: number } | undefined;
+  const context = {
+    fillStyle: '',
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    save: () => undefined,
+    restore: () => undefined,
+    beginPath: () => {
+      start = out.points.length;
+    },
+    closePath: () => undefined,
+    moveTo: (x: number, y: number) => out.points.push([x, y]),
+    lineTo: (x: number, y: number) => out.points.push([x, y]),
+    rect: (x: number, y: number, width: number, height: number) => {
+      pending = { x, y, width, height };
+    },
+    clip: () => {
+      if (pending) out.clips.push(pending);
+    },
+    roundRect: (x: number, y: number, w: number, h: number) => {
+      out.points.push([x, y], [x + w, y + h]);
+    },
+    arc: (x: number, y: number, r: number) => {
+      out.points.push([x - r, y - r], [x + r, y + r]);
+    },
+    fillRect: () => {
+      out.overlays.push({
+        colour: context.fillStyle,
+        operation: context.globalCompositeOperation,
+        alpha: context.globalAlpha,
+      });
+    },
+    fill: () => {
+      out.fills++;
+      out.colours.add(context.fillStyle);
+      out.shapes.push(
+        `${context.fillStyle} ${out.points
+          .slice(start)
+          .map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)
+          .join(' ')}`,
+      );
+    },
+  };
+  drawBuildingSprite(context as unknown as CanvasRenderingContext2D, key);
+  return out;
+}
+
+function keyOf(
+  type: BuildingType,
+  part: BuildingPart = 'body',
+  faction: BuildingKey['faction'] = 'blue',
+): BuildingKey {
+  return { type, faction, step: 10, look: 'full', part };
+}
+
+describe('drawBuildingSprite', () => {
+  it('draws every building type, for both factions (AC-APP-005.1)', () => {
+    for (const type of BUILDING_TYPES) {
+      for (const faction of FACTIONS) {
+        expect(record(keyOf(type, 'body', faction)).fills, `${faction} ${type}`).toBeGreaterThan(0);
+        expect(record(keyOf(type, 'shadow', faction)).fills, `${faction} ${type}`).toBeGreaterThan(
+          0,
+        );
+      }
+    }
+  });
+
+  it("draws in the faction's shades, and never in those of another", () => {
+    for (const faction of FACTIONS) {
+      const other = FACTIONS.find((f) => f !== faction) ?? 'blue';
+      for (const type of BUILDING_TYPES) {
+        const colours = record(keyOf(type, 'body', faction)).colours;
+        const [light, mid] = FACTION_SHADES[faction];
+        expect(colours, `${faction} ${type}`).toContain(mid);
+        expect(colours, `${faction} ${type}`).toContain(light);
+        for (const shade of FACTION_SHADES[other]) expect(colours).not.toContain(shade);
+      }
+      const gun = record(keyOf('gunTurret', 'gun', faction)).colours;
+      expect(gun).toContain(FACTION_SHADES[faction][1]);
+    }
+  });
+
+  it('draws each type differently, so that they can be told apart (AC-APP-005.2)', () => {
+    const drawings = BUILDING_TYPES.map((type) => record(keyOf(type)).shapes.join('|'));
+    expect(new Set(drawings).size).toBe(BUILDING_TYPES.length);
+  });
+
+  it('draws the shadow in one colour, apart from the building', () => {
+    for (const type of BUILDING_TYPES) {
+      expect([...record(keyOf(type, 'shadow')).colours], type).toEqual([SHADOW_INK]);
+    }
+  });
+
+  it('gives only the gun turret a gun, as a sprite of its own that can turn', () => {
+    for (const type of BUILDING_TYPES) {
+      const gun = record(keyOf(type, 'gun'));
+      if (type === 'gunTurret') {
+        expect(gun.fills).toBeGreaterThan(0);
+        expect(record(keyOf(type, 'gunShadow')).fills).toBeGreaterThan(0);
+        // The base doesn't hold the gun.
+        expect(record(keyOf(type, 'body')).shapes).not.toEqual(gun.shapes);
+      } else {
+        expect(gun.fills, type).toBe(0);
+        expect(record(keyOf(type, 'gunShadow')).fills, type).toBe(0);
+      }
+    }
+  });
+
+  it('draws a mark for enemies in the colour of the faction (AC-APP-005.3)', () => {
+    const { fills, colours } = record(keyOf('barracks', 'mark', 'red'));
+    expect(fills).toBeGreaterThan(0);
+    expect(colours).toContain(FACTION_SHADES.red[1]);
+  });
+
+  it('keeps every sprite within its reach, so that none is cut off', () => {
+    for (const type of BUILDING_TYPES) {
+      for (const part of ['shadow', 'body', 'gun', 'gunShadow', 'mark'] as const) {
+        const key = keyOf(type, part);
+        const reach = BUILDING_ART.reach(key);
+        for (const [x, y] of record(key).points) {
+          expect(Math.abs(x), `${type} ${part}`).toBeLessThanOrEqual(reach);
+          expect(Math.abs(y), `${type} ${part}`).toBeLessThanOrEqual(reach);
+        }
+      }
+    }
+  });
+});
+
+describe('BuildingSpriteCache', () => {
+  function setUp() {
+    const drawn: { key: BuildingKey; width: number }[] = [];
+    const canvases: ReturnType<typeof fakeCanvas>[] = [];
+    const cache = new BuildingSpriteCache(
+      (width, height) => {
+        const made = fakeCanvas(width, height);
+        canvases.push(made);
+        return made.canvas;
+      },
+      {
+        reach: () => 0.5,
+        draw: (context, key) => drawn.push({ key: { ...key }, width: context.canvas.width }),
+      },
+    );
+    return { cache, drawn, canvases };
+  }
+
+  it('draws a sprite once and reuses it (A-1.12)', () => {
+    const { cache, drawn } = setUp();
+    const first = cache.get(100, 'barracks', 'blue', 10, 'full', 'body');
+    expect(cache.get(100, 'barracks', 'blue', 10, 'full', 'body')).toBe(first);
+    expect(drawn).toHaveLength(1);
+  });
+
+  it('draws one for each type, faction and part', () => {
+    const { cache, drawn } = setUp();
+    const sprites = new Set<unknown>();
+    for (const type of BUILDING_TYPES) {
+      for (const faction of FACTIONS) {
+        for (const part of ['shadow', 'body', 'gun'] as const) {
+          sprites.add(cache.get(100, type, faction, 10, 'full', part));
+        }
+      }
+    }
+    expect(sprites.size).toBe(BUILDING_TYPES.length * FACTIONS.length * 3);
+    expect(drawn).toHaveLength(sprites.size);
+  });
+
+  it('makes a canvas that holds the sprite at the zoom level', () => {
+    const { cache } = setUp();
+    const canvas = cache.get(100, 'waterPump', 'red', 10, 'full', 'body');
+    expect([canvas.width, canvas.height]).toEqual([100, 100]);
+  });
+
+  it('drops the old sprites when the zoom level changes', () => {
+    const { cache, drawn, canvases } = setUp();
+    const old = cache.get(100, 'barracks', 'blue', 10, 'full', 'body');
+    const fresh = cache.get(150, 'barracks', 'blue', 10, 'full', 'body');
+    expect(fresh).not.toBe(old);
+    expect(drawn).toHaveLength(2);
+    expect(canvases[0]?.canvas.width).toBe(0);
+  });
+});
+
+describe('a building that rises (AC-BLD-002.5)', () => {
+  const rising = (type: BuildingType, step: number, part: BuildingPart = 'body'): BuildingKey => ({
+    ...keyOf(type, part),
+    step,
+  });
+
+  function building(type: BuildingType, share: number, finished = false): Building {
+    const ticks = secondsToTicks(VALUES.buildings[type].buildTime);
+    return {
+      id: 1,
+      type,
+      faction: 'blue',
+      x: 0,
+      y: 0,
+      health: 1,
+      builtTicks: Math.round(share * ticks),
+      finished,
+    };
+  }
+
+  it('is drawn filling in from the ground, a little more at each step', () => {
+    for (const type of BUILDING_TYPES) {
+      const { height } = VALUES.buildings[type].size;
+      const heights = Array.from({ length: BUILDING_STEPS }, (_, step) => {
+        const [clip] = record(rising(type, step)).clips;
+        expect(clip, `${type} step ${step}`).toBeDefined();
+        // Grows from the bottom edge of its footprint.
+        expect((clip?.y ?? 0) + (clip?.height ?? 0)).toBeCloseTo(height / 2);
+        return clip?.height ?? 0;
+      });
+      for (let i = 1; i < heights.length; i++) {
+        expect(heights[i], `${type} step ${i}`).toBeGreaterThan(heights[i - 1] ?? 0);
+      }
+      expect(heights.at(-1)).toBeLessThan(height);
+      expect(heights[0]).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows a frame around its place, which a finished building has no use for', () => {
+    for (const type of BUILDING_TYPES) {
+      const finished = record(rising(type, BUILDING_STEPS));
+      const started = record(rising(type, 0));
+      expect(finished.clips, type).toEqual([]);
+      expect(started.colours, type).toContain(BUILDING_INK.scaffold);
+      expect(finished.colours, type).not.toContain(BUILDING_INK.scaffold);
+    }
+  });
+
+  it('draws the shadow of only the part that has risen', () => {
+    const low = record(rising('vehicleFactory', 1, 'shadow')).clips[0];
+    const high = record(rising('vehicleFactory', 8, 'shadow')).clips[0];
+    expect(high?.height).toBeGreaterThan(low?.height ?? 0);
+  });
+
+  it('puts no gun on a turret that is still rising', () => {
+    expect(record(rising('gunTurret', 4, 'gun')).fills).toBe(0);
+    expect(record(rising('gunTurret', BUILDING_STEPS, 'gun')).fills).toBeGreaterThan(0);
+  });
+
+  it('turns build progress into a step, rounded down so that few sprites are made', () => {
+    const type = 'fuelPlant';
+    expect(stepOf(building(type, 0))).toBe(0);
+    expect(stepOf(building(type, 0.05))).toBe(0);
+    expect(stepOf(building(type, 0.5))).toBe(5);
+    expect(stepOf(building(type, 0.54))).toBe(5);
+    expect(stepOf(building(type, 0.99))).toBe(BUILDING_STEPS - 1);
+    // Whatever the ticks say, a finished building is whole, and an unfinished one never is.
+    expect(stepOf(building(type, 1, true))).toBe(BUILDING_STEPS);
+    expect(stepOf(building(type, 1))).toBe(BUILDING_STEPS - 1);
+  });
+
+  it('draws a new sprite for each step, and none for a change within a step', () => {
+    const { cache, drawn } = setUpCache();
+    const get = (step: number) => cache.get(100, 'barracks', 'blue', step, 'full', 'body');
+    const steps = Array.from({ length: BUILDING_STEPS + 1 }, (_, step) => get(step));
+    expect(new Set(steps).size).toBe(BUILDING_STEPS + 1);
+    for (let step = 0; step <= BUILDING_STEPS; step++) get(step);
+    expect(drawn).toHaveLength(BUILDING_STEPS + 1);
+  });
+});
+
+function setUpCache() {
+  const drawn: BuildingKey[] = [];
+  const cache = new BuildingSpriteCache((width, height) => fakeCanvas(width, height).canvas, {
+    reach: () => 0.5,
+    draw: (_context, key) => drawn.push({ ...key }),
+  });
+  return { cache, drawn };
+}
+
+describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
+  const fuelled = (type: BuildingType, look: BuildingKey['look']): BuildingKey => ({
+    ...keyOf(type),
+    look,
+  });
+  const plants = (count: number) =>
+    Array.from({ length: count }, () => ({ type: 'fuelPlant', finished: true }) as const);
+  const consumers = [
+    { type: 'substrateRefinery', finished: true },
+    { type: 'waterPump', finished: true },
+    { type: 'barracks', finished: true },
+    { type: 'vehicleFactory', finished: true },
+    { type: 'gunTurret', finished: true },
+  ] as const;
+  // They need 130 fuel, and one plant makes 100.
+  const need = fuelBalance([...plants(0), ...consumers], 1);
+
+  it('looks normal at full fuel, whatever the building', () => {
+    const balance = fuelBalance([...plants(2), ...consumers], 1);
+    for (const type of BUILDING_TYPES) expect(fuelLookOf(type, balance), type).toBe('full');
+  });
+
+  it('looks dimmer when slowed, taking the look from the fuel balance', () => {
+    const balance = fuelBalance([...plants(1), ...consumers], 1);
+    expect(balance.efficiency).toBeCloseTo(100 / 130);
+    for (const type of ['substrateRefinery', 'waterPump', 'barracks', 'vehicleFactory'] as const) {
+      expect(fuelLookOf(type, balance), type).toBe('slowed');
+    }
+  });
+
+  it('looks dark when stopped', () => {
+    expect(need.efficiency).toBe(0);
+    for (const type of ['substrateRefinery', 'waterPump', 'barracks', 'vehicleFactory'] as const) {
+      expect(fuelLookOf(type, need), type).toBe('dark');
+    }
+  });
+
+  it('keeps a gun turret normal until it stops firing, which is below half the need', () => {
+    const factories = (count: number) =>
+      Array.from({ length: count }, () => ({ type: 'vehicleFactory', finished: true }) as const);
+    // One plant makes 100, and each factory needs 40: 5 of them need exactly twice that.
+    const exactlyHalf = fuelBalance([...plants(1), ...factories(5)], 1);
+    expect(exactlyHalf.production * 2).toBe(exactlyHalf.need);
+    expect(fuelLookOf('gunTurret', exactlyHalf)).toBe('full');
+    expect(fuelLookOf('gunTurret', fuelBalance([...plants(1), ...factories(6)], 1))).toBe('dark');
+    expect(fuelLookOf('gunTurret', need)).toBe('dark');
+    // Factories slow down in the same balance, as they should.
+    expect(fuelLookOf('vehicleFactory', exactlyHalf)).toBe('slowed');
+  });
+
+  it('looks normal for what needs no fuel, even with none', () => {
+    expect(fuelLookOf('fuelPlant', need)).toBe('full');
+    expect(fuelLookOf('campCentre', need)).toBe('full');
+  });
+
+  it('lays a dimming over the drawing, darker when stopped', () => {
+    const overlay = (look: BuildingKey['look']) => record(fuelled('barracks', look)).overlays;
+    expect(overlay('full')).toEqual([]);
+    const [slowed] = overlay('slowed');
+    const [dark] = overlay('dark');
+    expect(slowed).toMatchObject({ colour: BUILDING_INK.dim, operation: 'source-atop' });
+    expect(dark).toMatchObject({ colour: BUILDING_INK.dim, operation: 'source-atop' });
+    expect(slowed?.alpha).toBe(FUEL_DIMMING.slowed);
+    expect(dark?.alpha).toBe(FUEL_DIMMING.dark);
+    expect(FUEL_DIMMING.slowed).toBeGreaterThan(0);
+    expect(FUEL_DIMMING.dark).toBeGreaterThan(FUEL_DIMMING.slowed);
+  });
+
+  it('dims the lights too, and puts them out when stopped', () => {
+    const lamps = (look: BuildingKey['look']) => record(fuelled('vehicleFactory', look)).colours;
+    expect(lamps('full')).toContain(BUILDING_INK.lamp);
+    expect(lamps('slowed')).toContain(BUILDING_INK.lampDim);
+    expect(lamps('slowed')).not.toContain(BUILDING_INK.lamp);
+    expect(lamps('dark')).toContain(BUILDING_INK.lampOff);
+    expect(lamps('dark')).not.toContain(BUILDING_INK.lampDim);
+  });
+
+  it('does not dim a shadow or a mark, and draws a sprite for each look', () => {
+    for (const part of ['shadow', 'mark'] as const) {
+      expect(record({ ...fuelled('barracks', 'dark'), part }).overlays).toEqual([]);
+    }
+    const { cache, drawn } = setUpCache();
+    for (const look of ['full', 'slowed', 'dark'] as const) {
+      cache.get(100, 'barracks', 'blue', BUILDING_STEPS, look, 'body');
+    }
+    expect(drawn.map((key) => key.look)).toEqual(['full', 'slowed', 'dark']);
+  });
+
+  it('dims the gun of a turret as well as its base', () => {
+    expect(record({ ...fuelled('gunTurret', 'dark'), part: 'gun' }).overlays).toHaveLength(1);
+    expect(record(fuelled('gunTurret', 'dark')).overlays).toHaveLength(1);
+  });
+});

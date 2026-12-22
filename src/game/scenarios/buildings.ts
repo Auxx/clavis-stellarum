@@ -1,0 +1,70 @@
+import { FACTIONS } from '../faction';
+import type { MapDefinition } from '../map/load-map';
+import { BUILDING_TYPES, type BuildingType } from '../values';
+import type { Scenario, ScenarioBuilding } from './scenario';
+
+/** The map is 20 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
+const WIDTH = 20;
+const HEIGHT = 21;
+/** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 8 x 9 tiles. */
+const BLUE_COLUMN = 1;
+const RED_COLUMN = 11;
+/** The finished buildings of a faction are above its rising ones, with a row between. */
+const FINISHED_ROW = 1;
+const RISING_ROW = 11;
+/** Blue starts in the middle of its column, in the row between its groups. */
+const START = { x: 4, y: 10 };
+
+const MAP: MapDefinition = {
+  name: 'Buildings',
+  rows: Array.from({ length: HEIGHT }, (_, y) =>
+    Array.from({ length: WIDTH }, (_, x) => {
+      if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1) return '#';
+      if (x === START.x && y === START.y) return 'B';
+      if (x === RED_COLUMN + 3 && y === START.y) return 'R';
+      return '.';
+    }).join(''),
+  ),
+};
+
+/** Where each type stands in a group, from its top-left tile. The 2 x 2 and 3 x 3 ones leave a gap of one tile. */
+const PLACES: Record<BuildingType, { x: number; y: number }> = {
+  campCentre: { x: 0, y: 0 },
+  vehicleFactory: { x: 4, y: 0 },
+  substrateRefinery: { x: 0, y: 4 },
+  fuelPlant: { x: 4, y: 4 },
+  gunTurret: { x: 7, y: 4 },
+  waterPump: { x: 0, y: 7 },
+  barracks: { x: 4, y: 7 },
+};
+
+/**
+ * A development scenario that shows every building type of both factions, finished
+ * and rising, to check how they look (AC-APP-005.2). Blue is in the left column and
+ * red in the right one; in each, the finished buildings are above the rising ones,
+ * which are built to a different share each. Start it with `?scenario=buildings`.
+ * It isn't part of a player's path.
+ */
+export const BUILDINGS: Scenario = {
+  name: 'buildings',
+  map: MAP,
+  units: [],
+  buildings: FACTIONS.flatMap((faction, column): ScenarioBuilding[] => {
+    const left = column === 0 ? BLUE_COLUMN : RED_COLUMN;
+    return [FINISHED_ROW, RISING_ROW].flatMap((top) =>
+      BUILDING_TYPES.map((type, i) => {
+        const place = PLACES[type];
+        const building: ScenarioBuilding = {
+          type,
+          faction,
+          dx: left + place.x - START.x,
+          dy: top + place.y - START.y,
+        };
+        // From a little built to nearly done, in the order of the types.
+        return top === RISING_ROW
+          ? { ...building, built: (i + 1) / (BUILDING_TYPES.length + 1) }
+          : building;
+      }),
+    );
+  }),
+};

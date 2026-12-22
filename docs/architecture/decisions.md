@@ -174,15 +174,23 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.7** Substrate fields are a rust-coloured crust with orange crystals, and
   ice deposits are pale blue sheets. The art set doesn't show either. _(My
   call.)_
-- **D-9.8** An enemy unit has two chevrons above it that stay upright, so it can be
-  told apart without colour (AC-APP-005.3). _(My call.)_
+- **D-9.8** An enemy unit or building has two chevrons above it that stay upright, so
+  it can be told apart without colour (AC-APP-005.3). _(My call.)_
 - **D-9.9** The mobile camp is a long six-wheeled truck with a module and a dish on
   its bed. The art set doesn't show one. _(My call.)_
 - **D-9.10** Light and shade keep their direction on the screen when a unit turns.
   Sprites are drawn in layers that turn with the unit, but are moved apart in fixed
   directions, so nothing drawn on a unit may be lit on one side only. _(My call.)_
-- **D-9.11** Unit sprites are drawn at zoom levels about 40% apart and scaled in
-  between, so that a pinch doesn't redraw them in every frame. _(My call.)_
+- **D-9.11** Unit and building sprites are drawn at zoom levels about 40% apart and
+  scaled in between, so that a pinch doesn't redraw them in every frame. _(My call.)_
+- **D-9.12** A building rises in ten steps: it fills in from its bottom edge up inside
+  a frame that is there from the start. A turret gets its gun when it is finished.
+  _(My call.)_
+- **D-9.13** A building slowed by a fuel shortage is dimmed and its lamps are low. A
+  stopped one is much darker with its lamps out. A gun turret never slows, so it is
+  either normal or dark (AC-ECO-004.4). _(My call.)_
+- **D-9.14** Until gun turrets can aim, each one's gun points in a fixed direction that
+  differs from turret to turret. _(My call.)_
 
 ## D-10 Technology
 
@@ -296,6 +304,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   from there down. _(My call.)_
 - **D-15.3** The box selection button shows on any device that has a touchscreen,
   also a laptop. Pressing it again turns box selection off. _(My call.)_
+- **D-15.4** A selected building has a rounded frame just outside its footprint, and
+  its health bar is up to 72 CSS pixels wide, against 48 for a unit. _(My call.)_
 
 ## D-16 Attacking
 

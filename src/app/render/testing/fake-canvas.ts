@@ -66,6 +66,7 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     moveTo: step('moveTo'),
     lineTo: step('lineTo'),
     arc: step('arc'),
+    roundRect: step('roundRect'),
     closePath: step('closePath'),
     fill: paint,
     stroke: paint,
