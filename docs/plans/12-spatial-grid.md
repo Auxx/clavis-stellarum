@@ -16,16 +16,16 @@ the saved state.
 
 ## Tasks
 
-- [ ] **1. Building the grid.** Test that `rebuild(grid, items)` places each item
+- [x] **1. Building the grid.** Test that `rebuild(grid, items)` places each item
       in the cell under its position, and that rebuilding clears the old
       contents. Implement `SpatialGrid` with a cell size in tiles and the map
       size, reusing its arrays between rebuilds.
-- [ ] **2. Radius query.** Test that `queryRadius(grid, x, y, r, out)` returns
+- [x] **2. Radius query.** Test that `queryRadius(grid, x, y, r, out)` returns
       exactly the items within `r`, including items on cell borders and at the
       map edges, and none from outside. Implement it, writing ids into `out`
       to avoid allocating.
-- [ ] **3. Rectangle query.** Test `queryRect` the same way. Implement it.
-- [ ] **4. Benchmark.** Add a benchmark that rebuilds the grid with 80 units and
+- [x] **3. Rectangle query.** Test `queryRect` the same way. Implement it.
+- [x] **4. Benchmark.** Add a benchmark that rebuilds the grid with 80 units and
       runs 80 radius queries of 7 tiles.
 
 ## Notes
