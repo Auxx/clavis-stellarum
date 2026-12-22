@@ -15,6 +15,7 @@ import { VALUES, type WeaponType } from '../values';
 import { canSee } from './can-see';
 import { canTarget, chooseTarget } from './choose-target';
 import { fireAt } from './damage';
+import { reportDamage } from './under-attack';
 import { weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
@@ -163,4 +164,5 @@ function shoot(state: MissionState, shooter: Unit, target: Unit): void {
     toX: target.x,
     toY: target.y,
   });
+  reportDamage(state, target);
 }

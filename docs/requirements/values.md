@@ -64,6 +64,12 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 Damage per second is an average. Each shot does the damage that builds up in the
 time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 
+## Alerts
+
+| Value                                                | Amount |
+| ---------------------------------------------------- | ------ |
+| Time between "under attack" alerts for the same unit | 10     |
+
 ## Flares
 
 | Value                          | Amount     |

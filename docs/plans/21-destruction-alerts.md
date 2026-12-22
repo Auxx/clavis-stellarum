@@ -22,17 +22,17 @@ attacks on units that matter.
 
 ## Tasks
 
-- [ ] **1. Removal.** Test that a unit at zero health is removed at the end of
+- [x] **1. Removal.** Test that a unit at zero health is removed at the end of
       the tick, after all shots of the tick are counted, that the units aiming
       at it drop their attack, and that a "destroyed" event records where
       (AC-UNT-006.1). Implement it. Test that health never goes up
       (AC-UNT-006.2).
-- [ ] **2. Explosions.** Draw an explosion where a unit was destroyed, sized by
+- [x] **2. Explosions.** Draw an explosion where a unit was destroyed, sized by
       unit type. It is an effect in the renderer, not mission state.
-- [ ] **3. Under attack.** Test that damage to a harvester or mobile camp raises
+- [x] **3. Under attack.** Test that damage to a harvester or mobile camp raises
       an "under attack" event at most once every 10 seconds per unit
       (AC-UNT-006.3). Implement it, with the alerting unit types in one list.
-- [ ] **4. Alerts.** Component test: an alert names what is under attack and has
+- [x] **4. Alerts.** Component test: an alert names what is under attack and has
       a button that moves the camera there; it disappears after a few seconds.
       Implement it.
 

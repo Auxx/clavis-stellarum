@@ -1,5 +1,6 @@
 import type { Faction } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
+import { drawExplosions } from './effects';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import type { FrameInput, Renderer } from './renderer';
@@ -74,6 +75,7 @@ export class CanvasRenderer implements Renderer {
     // Under the units, like a shadow.
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
+    drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
     context.globalAlpha = 1;
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);

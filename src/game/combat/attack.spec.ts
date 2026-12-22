@@ -214,7 +214,8 @@ describe('firing', () => {
     const tank = add('mainTank', 'blue', 2.5);
     const target = add('mobileCamp', 'red', 6.5);
     attack(state, target, tank);
-    expect(state.events).toEqual([
+    // A mobile camp's damage is reported too.
+    expect(state.events.filter(({ type }) => type === 'fired')).toEqual([
       {
         type: 'fired',
         weapon: 'mainTank',
