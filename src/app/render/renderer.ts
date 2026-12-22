@@ -1,5 +1,6 @@
 import type { MissionState } from '../../game/mission';
 import type { Camera } from './camera';
+import type { Explosion } from './effects';
 import type { SelectionBox } from './selection-box';
 import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
@@ -14,6 +15,8 @@ export interface FrameInput {
   marks: readonly TargetMark[];
   /** The shots that are being shown. */
   shots: readonly Shot[];
+  /** The explosions that are being shown. */
+  explosions: readonly Explosion[];
   /** The selection box that is being drawn, if any. */
   box: SelectionBox | undefined;
   /** The ids of the selected units. */

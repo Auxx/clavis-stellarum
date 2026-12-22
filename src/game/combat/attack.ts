@@ -15,6 +15,7 @@ import { VALUES, type WeaponType } from '../values';
 import { canSee } from './can-see';
 import { canTarget, chooseTarget } from './choose-target';
 import { fireAt } from './damage';
+import { reportDamage } from './under-attack';
 import { weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
@@ -60,9 +61,6 @@ export function attackUnits(state: MissionState): void {
   }
   for (let i = 0; i < shooters.length; i++) {
     shoot(state, shooters[i] as Unit, targets[i] as Unit);
-  }
-  for (const unit of state.units) {
-    if (unit.health <= 0 && (unit.order || unit.travel)) settle(unit);
   }
 }
 
@@ -163,4 +161,5 @@ function shoot(state: MissionState, shooter: Unit, target: Unit): void {
     toX: target.x,
     toY: target.y,
   });
+  reportDamage(state, target);
 }

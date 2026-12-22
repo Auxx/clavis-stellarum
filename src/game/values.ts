@@ -166,6 +166,11 @@ export const VALUES = {
     range: 8,
   },
 
+  alerts: {
+    /** The least time between two "under attack" alerts for the same unit. */
+    underAttackInterval: 10,
+  },
+
   /**
    * Damage per second is an average. `damageMultiplier` is the share of that
    * damage that lands on each kind of target; 0 means none.
