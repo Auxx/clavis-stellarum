@@ -162,6 +162,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.4** Each faction uses three shades of one colour. _(My call.)_
 - **D-9.5** Units rotate smoothly, and turrets turn separately from hulls. _(My
   call.)_
+- **D-9.6** Terrain is drawn with at most 128 device pixels per tile, and scaled
+  up beyond that, to limit memory on phones. It gets slightly soft only at the
+  closest zooms on very sharp screens. _(My call.)_
+- **D-9.7** Substrate fields are a rust-coloured crust with orange crystals, and
+  ice deposits are pale blue sheets. The art set doesn't show either. _(My
+  call.)_
 
 ## D-10 Technology
 

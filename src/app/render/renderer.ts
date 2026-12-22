@@ -1,0 +1,25 @@
+import type { MissionState } from '../../game/mission';
+import type { Camera } from './camera';
+
+/** Everything needed to draw one frame. The renderer only reads it. */
+export interface FrameInput {
+  camera: Camera;
+  state: MissionState;
+  /** How far the frame is from the last tick to the next one, in [0, 1). */
+  alpha: number;
+}
+
+/**
+ * Draws the mission. Kept small, so that PixiJS could replace our own Canvas 2D
+ * code (A-1.4): nothing here is specific to Canvas 2D, and sprites are to be
+ * drawn to canvases first, which PixiJS can use as textures.
+ */
+export interface Renderer {
+  /**
+   * Sets the size of the drawing area in CSS pixels, and how many device pixels
+   * there are to one of them. Clears the screen, so follow with `render`.
+   */
+  resize(width: number, height: number, pixelRatio: number): void;
+  /** Draws one frame. The input may be reused for the next one. */
+  render(frame: FrameInput): void;
+}

@@ -1,0 +1,124 @@
+import { TestBed } from '@angular/core/testing';
+import type { FrameInput, Renderer } from '../render/renderer';
+import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
+
+describe('MissionScreen', () => {
+  let resizeTo: (width: number, height: number) => void;
+  let observing: boolean;
+  /** Waiting callbacks by handle. Angular may ask for frames of its own. */
+  let frames: Map<number, FrameRequestCallback>;
+  let lastHandle: number;
+  let rendered: FrameInput[];
+  let sizes: number[][];
+
+  beforeEach(() => {
+    frames = new Map();
+    lastHandle = 0;
+    rendered = [];
+    sizes = [];
+    observing = false;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: (entries: unknown[]) => void) {
+          resizeTo = (width, height) => callback([{ contentRect: { width, height } }]);
+        }
+        observe() {
+          observing = true;
+        }
+        disconnect() {
+          observing = false;
+        }
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++lastHandle, callback);
+      return lastHandle;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (handle: number) => frames.delete(handle));
+    vi.stubGlobal('devicePixelRatio', 2);
+    const renderer: Renderer = {
+      resize: (...size) => sizes.push(size),
+      render: (frame) => rendered.push({ ...frame }),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: RENDERER_FACTORY, useValue: () => renderer }],
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function open() {
+    const fixture = TestBed.createComponent(MissionScreen);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function nextFrame(timeMs: number) {
+    const due = [...frames.values()];
+    frames.clear();
+    due.forEach((callback) => callback(timeMs));
+  }
+
+  const lastCamera = () => rendered.at(-1)?.camera;
+
+  it("starts centred on blue's start, closer on a phone (AC-MAP-002.4)", async () => {
+    await open();
+    resizeTo(400, 800);
+    // `B` is at tile (8, 32).
+    expect(lastCamera()).toMatchObject({ centre: { x: 8.5, y: 32.5 }, zoom: 40 });
+  });
+
+  it("starts as near blue's start as the map's edge allows (AC-MAP-002.4)", async () => {
+    await open();
+    resizeTo(1200, 720);
+    expect(lastCamera()).toMatchObject({ centre: { x: 25, y: 32.5 }, zoom: 24 });
+  });
+
+  it('waits for the canvas to have a size', async () => {
+    await open();
+    resizeTo(0, 0);
+    expect(rendered).toEqual([]);
+    resizeTo(1200, 720);
+    expect(lastCamera()?.zoom).toBe(24);
+  });
+
+  it('keeps the mission and the view when the size changes (AC-APP-003.1)', async () => {
+    await open();
+    resizeTo(400, 800);
+    nextFrame(0);
+    nextFrame(100);
+    resizeTo(800, 400);
+    expect(sizes).toEqual([
+      [400, 800, 2],
+      [800, 400, 2],
+    ]);
+    expect(rendered.at(-1)?.state.tick).toBe(2);
+    // Clamped: 10 tiles from the left edge, now that 20 tiles fit across.
+    expect(lastCamera()).toMatchObject({
+      centre: { x: 10, y: 32.5 },
+      zoom: 40,
+      viewport: { width: 800, height: 400 },
+    });
+  });
+
+  it('follows a change of pixel ratio, as when the window moves to another screen', async () => {
+    await open();
+    resizeTo(400, 800);
+    nextFrame(0);
+    vi.stubGlobal('devicePixelRatio', 1);
+    nextFrame(16);
+    expect(sizes.at(-1)).toEqual([400, 800, 1]);
+  });
+
+  it('stops when it is destroyed', async () => {
+    const fixture = await open();
+    resizeTo(400, 800);
+    nextFrame(0);
+    fixture.destroy();
+    const count = rendered.length;
+    nextFrame(100);
+    expect(rendered).toHaveLength(count);
+    expect(observing).toBe(false);
+  });
+});
