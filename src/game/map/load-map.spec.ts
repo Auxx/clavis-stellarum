@@ -15,12 +15,13 @@ describe('loadMap format', () => {
 
   it('maps characters to tile kinds', () => {
     const map = loadMap(small, 100);
-    expect(tileAt(map, 0, 0)).toBe(TileKind.Ground);
-    expect(tileAt(map, 2, 0)).toBe(TileKind.Substrate);
-    expect(tileAt(map, 0, 1)).toBe(TileKind.Rock);
-    expect(tileAt(map, 1, 1)).toBe(TileKind.Ice);
-    expect(tileAt(map, 2, 1)).toBe(TileKind.Ground);
-    expect(tileAt(map, 3, 2)).toBe(TileKind.Ground);
+    const { Ground, Rock, Substrate, Ice } = TileKind;
+    // prettier-ignore
+    expect(map.tiles).toEqual([
+      Ground, Ground, Substrate, Ground,
+      Rock, Ice, Ground, Ground,
+      Ground, Ground, Ground, Ground,
+    ]);
   });
 
   it('records the starts and route markers', () => {
@@ -58,6 +59,7 @@ describe('loadMap errors', () => {
 
   it('rejects an empty map and a missing name', () => {
     expect(() => loadMap({ name: 'x', rows: [] }, 1)).toThrow();
+    expect(() => loadMap({ name: 'x', rows: [''] }, 1)).toThrow(/row 1 is empty/);
     expect(() => loadMap({ rows: ['BR'] }, 1)).toThrow();
   });
 });
@@ -96,6 +98,13 @@ describe('helpers', () => {
     expect(tileIndex(map, 3, 0)).toBe(3);
     expect(tileIndex(map, 0, 1)).toBe(4);
     expect(tileIndex(map, 3, 2)).toBe(11);
+  });
+
+  it('tileAt reads the tile at a position', () => {
+    expect(tileAt(map, 2, 0)).toBe(TileKind.Substrate);
+    expect(tileAt(map, 0, 1)).toBe(TileKind.Rock);
+    expect(tileAt(map, 1, 1)).toBe(TileKind.Ice);
+    expect(tileAt(map, 3, 2)).toBe(TileKind.Ground);
   });
 
   it('tileAt returns Rock outside the map', () => {
