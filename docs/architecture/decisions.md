@@ -205,6 +205,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   more content is made. Its requirements are in
   [docs/requirements](../requirements/README.md), and the plans to build it in
   [docs/plans](../plans/README.md).
+- **D-11.2** A branch named `plan-NN` on GitHub marks a plan as in progress. Every
+  agent can see it before anything is merged, and only one agent can create it.
+  The plan index records only which plans are done or skipped.
 
 ## D-12 Camera
 

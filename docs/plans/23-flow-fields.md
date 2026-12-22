@@ -2,7 +2,7 @@
 
 | Step | Depends on | Implementer | Covers              |
 | ---- | ---------- | ----------- | ------------------- |
-| 3    | #14        | Main        | A-1.9, AC-UNT-003.4 |
+| 3    | #14 #22    | Main        | A-1.9, AC-UNT-003.4 |
 
 Large groups follow one shared flow field to their target instead of each
 running A\*. **Only build this if** it is needed:

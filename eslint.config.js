@@ -87,6 +87,12 @@ module.exports = defineConfig([
     },
   },
   {
+    // Command-line tools for agents, plain JavaScript that runs in Node.
+    files: ['tools/**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},
