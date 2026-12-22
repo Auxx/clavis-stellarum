@@ -121,8 +121,10 @@ describe('destroying units (AC-UNT-006.1)', () => {
     const target = add('rifleInfantry', 'red', 6.5);
     tick(state, [{ type: 'move', faction: 'blue', unitIds: [tank.id], x: 2.5, y: 8.5 }]);
     expect(tank.targetId).toBe(target.id);
-    target.health = 0;
-    tick(state);
+    target.health = 1;
+    // Until the tank has loaded its next shot, which destroys the target.
+    for (let i = 0; i < 40 && state.units.includes(target); i++) tick(state);
+    expect(state.units).toEqual([tank]);
     expect(tank.targetId).toBeNull();
     expect(tank.order).toMatchObject({ type: 'move' });
   });

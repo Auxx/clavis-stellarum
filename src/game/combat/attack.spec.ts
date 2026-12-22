@@ -242,7 +242,7 @@ describe('firing', () => {
     expect([first.health, second.health]).toEqual([0, 0]);
   });
 
-  it('is not done by a destroyed unit, which stays where it is', () => {
+  it('is not done by a destroyed unit, whatever it is told', () => {
     const { state, add } = setUp();
     const tank = add('mainTank', 'blue', 2.5);
     const enemy = add('mobileCamp', 'red', 6.5);
@@ -250,11 +250,9 @@ describe('firing', () => {
     runTicks(state, 10);
     tank.health = 0;
     tick(state);
-    const { x, y } = tank;
     const health = enemy.health;
-    tick(state, [{ type: 'move', faction: 'blue', unitIds: [tank.id], x: 9.5, y: 8.5 }]);
+    tick(state, [{ type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: enemy.id }]);
     runTicks(state, 60);
-    expect(tank).toMatchObject({ x, y, order: null, travel: null, targetId: null });
     expect(enemy.health).toBe(health);
   });
 });

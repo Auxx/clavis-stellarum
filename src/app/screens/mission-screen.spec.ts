@@ -136,6 +136,9 @@ describe('MissionScreen', () => {
     nextFrame(160);
     expect(state.units).not.toContain(tank);
     expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([tank.id]);
+    // And it is over soon after.
+    for (let ms = 360; ms <= 960; ms += 200) nextFrame(ms);
+    expect(rendered.at(-1)?.explosions).toEqual([]);
   });
 
   it('raises an alert that takes the camera to the attack, for a few seconds (AC-UNT-006.3)', async () => {

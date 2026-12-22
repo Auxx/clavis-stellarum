@@ -314,8 +314,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   they have no order. _(My call.)_
 - **D-16.5** A weapon fires as soon as it is loaded, without waiting for the turret or
   the soldiers to turn to the target. _(My call.)_
-- **D-16.6** A destroyed unit stays where it fell until it is removed (#21), unless
-  another unit pushes it. It does nothing, and can't be selected or ordered. _(My call.)_
+- **D-16.6** A unit at zero health is removed at the end of that tick, after every shot
+  of the tick has counted. Orders to it or at it are ignored from then on. _(My call.)_
 
 ## D-17 Destruction and alerts
 

@@ -48,7 +48,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #18 | [Mission HUD](18-mission-hud.md)                                   | 2    | #5 #11 #17              | Sonnet      | Done   |
 | #19 | [Weapons and damage](19-weapons-damage.md)                         | 3    | #1 #10                  | Split       | Done   |
 | #20 | [Attacking](20-attacking.md)                                       | 3    | #14 #17 #19             | Sonnet      | Done   |
-| #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20                 | Sonnet      | -      |
+| #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20                 | Sonnet      | Done   |
 | #22 | [Stress scenario and performance budget](22-stress-performance.md) | 3    | #9 #20                  | Main        | -      |
 | #23 | [Flow fields](23-flow-fields.md) (only if needed)                  | 3    | #14 #22                 | Main        | -      |
 | #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Done   |

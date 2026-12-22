@@ -54,14 +54,17 @@ describe('a unit under attack (AC-UNT-006.3)', () => {
     },
   );
 
-  it('raises none for the other unit types', () => {
-    const { state, add } = setUp();
-    add('mainTank', 'blue', 2.5);
-    add('rifleInfantry', 'blue', 2.5, 6.5);
-    add('rocketInfantry', 'blue', 2.5, 2.5);
-    add('rifleInfantry', 'red', 5.5);
-    expect(alertsOver(state, 100)).toEqual([]);
-  });
+  it.each(['mainTank', 'rifleInfantry', 'rocketInfantry'] as const)(
+    'raises none when a %s is damaged',
+    (type) => {
+      const { state, add } = setUp();
+      const unit = add(type, 'blue', 2.5);
+      const { health } = unit;
+      add('rifleInfantry', 'red', 5.5);
+      expect(alertsOver(state, 20)).toEqual([]);
+      expect(unit.health).toBeLessThan(health);
+    },
+  );
 
   it('raises one at most every 10 seconds, however often the unit is hit', () => {
     const { state, add } = setUp();

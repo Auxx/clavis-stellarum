@@ -62,9 +62,6 @@ export function attackUnits(state: MissionState): void {
   for (let i = 0; i < shooters.length; i++) {
     shoot(state, shooters[i] as Unit, targets[i] as Unit);
   }
-  for (const unit of state.units) {
-    if (unit.health <= 0 && (unit.order || unit.travel)) settle(unit);
-  }
 }
 
 /** The enemy in range that a unit fires at now, if any. */
