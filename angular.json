@@ -29,6 +29,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/game/scenarios/dev-scenarios.ts",
+                  "with": "src/game/scenarios/dev-scenarios.production.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",

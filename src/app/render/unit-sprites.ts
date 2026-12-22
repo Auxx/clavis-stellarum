@@ -1,0 +1,350 @@
+import type { Faction } from '../../game/faction';
+import type { UnitType } from '../../game/values';
+import { FACTION_SHADES, SHADOW_INK, UNIT_INK } from './palette';
+import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
+
+/**
+ * Units are drawn after the art set (`prototypes/art-set/`) (D-9): flat shapes
+ * with no outlines, seen from above. They point right, and the renderer rotates
+ * the cached sprite. The sizes below are in tiles.
+ *
+ * Light comes from the upper left and shadows fall to the lower right (D-9.3),
+ * whichever way a unit faces. A sprite that turns would turn its light and shadow
+ * with it, so each sprite is split into layers that the renderer places on its own:
+ *
+ * - `shadow` is the silhouette in one colour. It is rotated with the unit, but
+ *   moved by a fixed offset on the screen.
+ * - `shade` holds the darkest shade, under a body of the same shape, and what is
+ *   lowest, such as tracks. It is moved a little towards the lower right, so that a
+ *   dark edge shows on the side away from the light.
+ * - `body` holds the middle shade and most neutral parts, and stays where the unit is.
+ * - `top` holds the lightest shade, the parts that catch the light. It is rotated
+ *   with the unit, but moved a little towards the upper left, as if raised.
+ *
+ * Nothing in the darkest or the lightest shade may lie on one side of a unit only,
+ * because that side would turn away from the light, or towards it.
+ *
+ * The tank's turret is a sprite of its own (D-9.5), so it can turn on its own, and
+ * it is raised higher.
+ */
+
+/** Where a layer is moved from the unit's place, in tiles on the screen. */
+export const SHADOW_OFFSET: Record<SpritePart, { x: number; y: number }> = {
+  hull: { x: 0.09, y: 0.11 },
+  turret: { x: 0.13, y: 0.16 },
+  mark: { x: 0, y: 0 },
+};
+export const SHADE_OFFSET: Record<SpritePart, { x: number; y: number }> = {
+  hull: { x: 0.03, y: 0.04 },
+  turret: { x: 0.03, y: 0.04 },
+  mark: { x: 0, y: 0 },
+};
+export const TOP_OFFSET: Record<SpritePart, { x: number; y: number }> = {
+  hull: { x: -0.03, y: -0.03 },
+  turret: { x: -0.05, y: -0.05 },
+  mark: { x: 0, y: 0 },
+};
+
+/** The parts of a unit, from the lowest. Only a tank has a turret. */
+export function unitParts(type: UnitType): readonly ('hull' | 'turret')[] {
+  return type === 'mainTank' ? HULL_AND_TURRET : HULL_ONLY;
+}
+// Shared, because the renderer asks for every unit in every frame.
+const HULL_ONLY = ['hull'] as const;
+const HULL_AND_TURRET = ['hull', 'turret'] as const;
+
+/** Whether the unit is a squad of soldiers, whose number shown varies. */
+export function isSquad(type: UnitType): boolean {
+  return type === 'rifleInfantry' || type === 'rocketInfantry';
+}
+
+/** How far a unit's own sprite reaches from its centre, in tiles. */
+const UNIT_REACH: Record<UnitType, number> = {
+  rifleInfantry: 0.9,
+  rocketInfantry: 0.9,
+  mainTank: 0.85,
+  harvester: 0.9,
+  mobileCamp: 1.2,
+};
+
+/** How high above a unit the mark of an enemy is, to its middle, in tiles. */
+export const MARK_HEIGHT: Record<UnitType, number> = {
+  rifleInfantry: 0.8,
+  rocketInfantry: 0.8,
+  mainTank: 0.9,
+  harvester: 1.05,
+  mobileCamp: 1.15,
+};
+const MARK_REACH = 0.3;
+
+/**
+ * How far from a unit's centre anything of it can show, in tiles: its sprite
+ * with its shadow, and the mark of an enemy. A unit farther than this from the
+ * screen can be skipped.
+ */
+export const UNIT_MARGIN: Record<UnitType, number> = Object.fromEntries(
+  (Object.keys(UNIT_REACH) as UnitType[]).map((type) => [
+    type,
+    Math.max(UNIT_REACH[type] + 0.2, MARK_HEIGHT[type] + MARK_REACH),
+  ]),
+) as Record<UnitType, number>;
+
+interface Slot {
+  x: number;
+  y: number;
+}
+
+/** Where each soldier of a squad stands, in tiles from the squad's centre, by the number shown. */
+const SLOTS: readonly (readonly Slot[])[] = [
+  [],
+  [{ x: 0, y: 0 }],
+  [
+    { x: 0.1, y: -0.22 },
+    { x: 0.1, y: 0.22 },
+  ],
+  [
+    { x: 0.22, y: 0 },
+    { x: -0.14, y: -0.28 },
+    { x: -0.14, y: 0.28 },
+  ],
+  [
+    { x: 0.3, y: 0 },
+    { x: -0.05, y: -0.3 },
+    { x: -0.05, y: 0.3 },
+    { x: -0.4, y: 0 },
+  ],
+];
+
+/** The places soldiers stand in, for a squad that shows this many (1 to 4). */
+export function soldierSlots(soldiers: number): readonly Slot[] {
+  return SLOTS[Math.min(Math.max(soldiers, 0), 4)] ?? [];
+}
+
+type ShapeLayer = Exclude<SpriteLayer, 'shadow'>;
+
+/**
+ * Draws shapes for one layer of a sprite. Shapes are written in the art set's
+ * units, which `scale` turns into tiles, and each says which layer it belongs to.
+ * The brush of the shadow layer draws all of them in one colour.
+ */
+class Brush {
+  constructor(
+    private readonly context: CanvasRenderingContext2D,
+    private readonly layer: SpriteLayer,
+    /** Tiles per unit of the art set. */
+    private readonly scale: number,
+    private x = 0,
+    private y = 0,
+  ) {}
+
+  /** A brush for the same layer that draws around a point, in tiles. */
+  at(x: number, y: number): Brush {
+    return new Brush(this.context, this.layer, this.scale, x, y);
+  }
+
+  rect(
+    layer: ShapeLayer,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    radius: number | number[],
+    colour: string,
+  ): void {
+    if (!this.paint(layer, colour)) return;
+    const { context, scale: k } = this;
+    context.beginPath();
+    const r = typeof radius === 'number' ? radius * k : radius.map((corner) => corner * k);
+    context.roundRect(this.x + x * k, this.y + y * k, w * k, h * k, r);
+    context.fill();
+  }
+
+  disc(layer: ShapeLayer, x: number, y: number, radius: number, colour: string): void {
+    if (!this.paint(layer, colour)) return;
+    const { context, scale: k } = this;
+    context.beginPath();
+    context.arc(this.x + x * k, this.y + y * k, radius * k, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  poly(layer: ShapeLayer, colour: string, ...points: [number, number][]): void {
+    if (!this.paint(layer, colour)) return;
+    const { context, scale: k } = this;
+    context.beginPath();
+    points.forEach(([x, y], i) => {
+      if (i) context.lineTo(this.x + x * k, this.y + y * k);
+      else context.moveTo(this.x + x * k, this.y + y * k);
+    });
+    context.closePath();
+    context.fill();
+  }
+
+  /** Sets the colour, and says whether a shape of this layer is drawn. */
+  private paint(layer: ShapeLayer, colour: string): boolean {
+    if (this.layer === 'shadow') {
+      this.context.fillStyle = SHADOW_INK;
+      return true;
+    }
+    if (this.layer !== layer) return false;
+    this.context.fillStyle = colour;
+    return true;
+  }
+}
+
+const INK = UNIT_INK;
+
+function tracks(g: Brush, x: number, width: number, top: number, gap: number): void {
+  for (const y of [top, gap]) {
+    g.rect('shade', x, y, width, 4.6, 1.8, INK.track);
+    for (let i = 0; i < width - 2; i += 3)
+      g.rect('shade', x + 0.8 + i, y + 0.7, 1, 3.2, 0.4, INK.tread);
+  }
+}
+
+function drawTankHull(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  tracks(g, -11.5, 23, -9, 4.4);
+  g.rect('shade', -10.5, -5.6, 20.5, 11.2, [2, 4, 4, 2], dark);
+  g.rect('body', -10.5, -5.6, 20.5, 11.2, [2, 4, 4, 2], mid);
+  g.rect('body', -10, -3.4, 3, 6.8, 1, INK.dark);
+  g.rect('top', 7, -3.6, 1.6, 7.2, 0.8, light);
+}
+
+function drawTankTurret(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  g.rect('body', 4, -1.1, 12, 2.2, 0.8, INK.stone);
+  g.rect('body', 13, -1.9, 3.4, 3.8, 1, INK.muzzle);
+  g.rect('shade', -6.5, -4.6, 12, 9.2, 3, dark);
+  g.rect('body', -6.5, -4.6, 12, 9.2, 3, mid);
+  g.disc('body', -2.6, 0, 1.8, INK.dark);
+  g.rect('top', 1.2, -3.2, 2.6, 6.4, 1.2, light);
+}
+
+function drawHarvester(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  tracks(g, -14.5, 28, -10, 5.4);
+  g.rect('shade', -14, -7.2, 25.4, 14.4, 2.5, dark);
+  g.rect('body', -14, -7.2, 24, 14.4, 2.5, INK.pale);
+  g.rect('body', -12.4, -5.6, 14.4, 11.2, 1.8, INK.mid);
+  g.rect('body', -11.4, -4.6, 12.4, 9.2, 1.4, INK.load);
+  for (const [x, y] of [
+    [-9, -2],
+    [-5, 1.8],
+    [-1.4, -2.2],
+    [-8.6, 2.4],
+    [-4.6, -2.4],
+  ] as const) {
+    g.poly('top', INK.loadLight, [x - 1.6, y], [x, y + 1.4], [x + 1.6, y], [x, y - 1.8]);
+  }
+  g.rect('body', 3.4, -7.2, 8, 14.4, 2, mid);
+  g.rect('top', 4.2, -5.6, 2.6, 11.2, 1.2, light);
+  g.rect('top', 7.6, -4.2, 2.4, 8.4, 1, INK.glass);
+  g.rect('body', 12.4, -8.6, 2.8, 17.2, 1.2, INK.stone);
+}
+
+/** The mobile camp: a long truck on wheels with a module on its bed and a dish. */
+function drawMobileCamp(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  for (const x of [-12, -4.5, 3]) {
+    g.rect('shade', x, -11, 6, 3.6, 1.4, INK.track);
+    g.rect('shade', x, 7.4, 6, 3.6, 1.4, INK.track);
+  }
+  g.rect('shade', -14.5, -8, 29, 16, 3, dark);
+  g.rect('body', -14.5, -8, 29, 16, 3, mid);
+  g.rect('top', -13, -6.2, 18, 12.4, 2, INK.light);
+  g.rect('top', -13, -1.2, 18, 2.4, 0.6, light);
+  g.rect('top', -4.6, -6.2, 0.9, 12.4, 0.4, INK.stone);
+  g.disc('top', -9, 0, 4.2, INK.stone);
+  g.disc('top', -9, 0, 3.2, INK.pale);
+  g.disc('top', -9, 0, 1.2, INK.dark);
+  g.rect('top', 6.8, -5.8, 3.2, 11.6, 1.4, light);
+  g.rect('top', 10.6, -4.4, 2.4, 8.8, 1, INK.glass);
+  g.disc('top', 8.4, 0, 1.3, INK.amber);
+}
+
+/** One soldier of a squad, in the art set's units, standing at the brush's place. */
+function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
+  const [light, mid, dark] = shades;
+  g.rect('shade', -1.4, -2.6, 3.4, 2, 0.9, INK.dark);
+  g.rect('shade', -1.4, 0.6, 3.4, 2, 0.9, INK.dark);
+  g.rect('shade', -3.6, -2, 2.6, 4, 1, INK.mid);
+  g.rect('shade', -1.8, -4, 3.4, 8, 1.7, dark);
+  g.rect('body', -1.8, -4, 3.4, 8, 1.7, mid);
+  g.rect('body', 0.6, -2.6, 2.6, 1.5, 0.7, INK.skin);
+  if (rocket) {
+    // A fat launcher on the shoulder, with a bright warhead.
+    g.rect('body', -6, 1.2, 13.5, 3.2, 1.2, INK.olive);
+    g.rect('body', 5.2, 0.8, 2.4, 4, 0.8, INK.dark);
+    g.poly('body', INK.amber, [7.6, 1.2], [10, 2.8], [7.6, 4.4]);
+  } else {
+    g.rect('body', 1, 2, 3.4, 1.5, 0.7, INK.skin);
+    g.rect('body', 0.4, 1.2, 7.4, 1.2, 0.5, INK.track);
+  }
+  g.disc('top', 0, 0, 2.3, dark);
+  g.disc('top', 0, 0, 1.9, light);
+}
+
+type Shades = (typeof FACTION_SHADES)[Faction];
+
+/** Tiles per unit of the art set, by unit type. Soldiers are drawn larger than the tank's scale. */
+const ART_SCALE: Record<UnitType, number> = {
+  rifleInfantry: 0.055,
+  rocketInfantry: 0.055,
+  mainTank: 0.05,
+  harvester: 0.05,
+  mobileCamp: 0.06,
+};
+
+/** The mark of an enemy: two chevrons, a shape that doesn't depend on colour (AC-APP-005.3). */
+function drawMark(context: CanvasRenderingContext2D, faction: Faction): void {
+  const chevron = (colour: string, dx: number, dy: number, y: number): void => {
+    context.fillStyle = colour;
+    context.beginPath();
+    context.moveTo(-0.2 + dx, y - 0.09 + dy);
+    context.lineTo(0 + dx, y + 0.07 + dy);
+    context.lineTo(0.2 + dx, y - 0.09 + dy);
+    context.lineTo(0.2 + dx, y + 0.02 + dy);
+    context.lineTo(0 + dx, y + 0.18 + dy);
+    context.lineTo(-0.2 + dx, y + 0.02 + dy);
+    context.closePath();
+    context.fill();
+  };
+  for (const y of [-0.14, 0.06]) {
+    chevron(INK.markUnder, 0.02, 0.03, y);
+    chevron(FACTION_SHADES[faction][1], 0, 0, y);
+  }
+}
+
+/** Draws one sprite of a unit. The context is in tiles, centred on the unit. */
+export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey): void {
+  const { type, faction, part, layer } = key;
+  if (part === 'mark') {
+    if (layer === 'body') drawMark(context, faction);
+    return;
+  }
+  const shades = FACTION_SHADES[faction];
+  const brush = new Brush(context, layer, ART_SCALE[type]);
+  switch (type) {
+    case 'mainTank':
+      if (part === 'turret') drawTankTurret(brush, shades);
+      else drawTankHull(brush, shades);
+      break;
+    case 'harvester':
+      drawHarvester(brush, shades);
+      break;
+    case 'mobileCamp':
+      drawMobileCamp(brush, shades);
+      break;
+    case 'rifleInfantry':
+    case 'rocketInfantry':
+      for (const slot of soldierSlots(key.soldiers)) {
+        drawSoldier(brush.at(slot.x, slot.y), shades, type === 'rocketInfantry');
+      }
+      break;
+  }
+}
+
+export const UNIT_ART: SpriteArt = {
+  draw: drawUnitSprite,
+  reach: ({ type, part }) => (part === 'mark' ? MARK_REACH : UNIT_REACH[type]),
+};

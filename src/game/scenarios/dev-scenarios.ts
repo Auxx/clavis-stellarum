@@ -1,0 +1,11 @@
+import type { Scenario } from './scenario';
+import { UNIT_GALLERY } from './unit-gallery';
+
+/**
+ * Scenarios for checking the game while building it, by name. They are started
+ * with `?scenario=name` in the development build only, and are not part of the
+ * production one.
+ */
+export const DEV_SCENARIOS: Record<string, Scenario> = {
+  [UNIT_GALLERY.name]: UNIT_GALLERY,
+};

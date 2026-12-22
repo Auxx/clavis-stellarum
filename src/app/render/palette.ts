@@ -34,3 +34,41 @@ export const PALETTE = {
   iceLight: '#e4f4fa',
   iceCrack: 'rgba(92,145,170,.55)',
 } as const;
+
+/**
+ * The colours of units, taken from the art set. Each faction has three shades
+ * (D-9.4): the lightest for what catches the light, the darkest for what is in
+ * its own shade.
+ */
+export const FACTION_SHADES = {
+  blue: ['#7db8f0', '#3a86d6', '#245c9c'],
+  red: ['#ff9c86', '#e2513f', '#a02f27'],
+} as const;
+
+/** The neutral parts of vehicles and soldiers. */
+export const UNIT_INK = {
+  dark: '#403a32',
+  stone: '#7d7568',
+  mid: '#6b6458',
+  light: '#e9e4d8',
+  pale: '#d8d1c3',
+  track: '#3b3731',
+  tread: '#6f685b',
+  muzzle: '#5a5348',
+  glass: '#d6eef8',
+  skin: '#e8b98d',
+  olive: '#5f6b4a',
+  amber: '#f0b93a',
+  load: '#c9561f',
+  loadLight: '#f79a4a',
+  /** Under the mark of an enemy. */
+  markUnder: '#33241a',
+} as const;
+
+/**
+ * Shadows are drawn as solid silhouettes and laid over the ground at this
+ * opacity, so that where a shadow overlaps itself it is no darker. It matches
+ * `PALETTE.shadow`.
+ */
+export const SHADOW_INK = '#3c200a';
+export const SHADOW_OPACITY = 0.28;

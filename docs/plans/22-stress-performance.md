@@ -49,3 +49,6 @@ measurements on the reference devices.
 - The total time dropped also counts time the page was hidden, until #39 pauses
   the mission then. Keep the page visible, or compare the totals at the start and
   end of the measurement.
+- Development scenarios are listed in `src/game/scenarios/dev-scenarios.ts`, and
+  the production build leaves them out (#11). To measure a production build, add a
+  build configuration without that file replacement.

@@ -81,6 +81,30 @@ describe('MissionScreen', () => {
     expect(lastCamera()).toMatchObject({ centre: { x: 25, y: 32.5 }, zoom: 24 });
   });
 
+  describe('the scenario', () => {
+    afterEach(() => history.replaceState(null, '', '/'));
+
+    async function unitsFor(search: string) {
+      history.replaceState(null, '', `/${search}`);
+      await open();
+      resizeTo(400, 800);
+      return rendered.at(-1)?.state.units.length;
+    }
+
+    it('is the test mission, unless the address names another', async () => {
+      expect(await unitsFor('')).toBe(4);
+    });
+
+    it('can be a development scenario, named in the address', async () => {
+      expect(await unitsFor('?scenario=unit-gallery')).toBe(10);
+    });
+
+    it('is the test mission when the name is not known', async () => {
+      expect(await unitsFor('?scenario=nothing')).toBe(4);
+      expect(await unitsFor('?scenario=constructor')).toBe(4);
+    });
+  });
+
   it('waits for the canvas to have a size', async () => {
     await open();
     resizeTo(0, 0);

@@ -19,8 +19,8 @@ export interface Scenario {
 }
 
 /**
- * Every scenario by name. Development scenarios are started from this list with
- * `?scenario=name`.
+ * The scenarios of the game, by name. Those only for development are in
+ * `dev-scenarios.ts`.
  */
 export const SCENARIOS: Record<string, Scenario> = {
   [TEST_MISSION.name]: TEST_MISSION,

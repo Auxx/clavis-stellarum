@@ -9,6 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { createMission } from '../../game/mission';
+import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
+import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { CameraInput } from '../input/camera-input';
@@ -23,6 +25,16 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
   'RENDERER_FACTORY',
   { providedIn: 'root', factory: () => (canvas) => new CanvasRenderer(canvas) },
 );
+
+/**
+ * The scenario named by `?scenario=name`, or the test mission. The production build
+ * replaces the development scenarios with none (see `angular.json`).
+ */
+function chooseScenario(search: string): Scenario {
+  const name = new URLSearchParams(search).get('scenario') ?? '';
+  const development = Object.hasOwn(DEV_SCENARIOS, name) ? DEV_SCENARIOS[name] : undefined;
+  return development ?? TEST_MISSION;
+}
 
 /** The canvas fills the window; the interface layer sits on top of it. */
 @Component({
@@ -76,7 +88,7 @@ export class MissionScreen {
   /** Starts the mission and shows it on the canvas until the screen is destroyed. */
   private run(canvas: HTMLCanvasElement): void {
     const state = createMission({
-      scenario: TEST_MISSION,
+      scenario: chooseScenario(window.location.search),
       seed: Math.floor(Math.random() * 2 ** 32),
     });
     const { map } = state;
