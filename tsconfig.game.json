@@ -1,0 +1,12 @@
+/*
+ * Game logic (A-1.3) is type-checked on its own, without the DOM types, so it
+ * can't depend on the browser. Tests and benchmarks import from 'vitest'.
+ */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/game/**/*.ts"]
+}

@@ -1,0 +1,50 @@
+{
+  "name": "clavis-stellarum",
+  "version": "0.0.0",
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false && vitest run --config vitest.game.config.mts",
+    "test:ui": "ng test",
+    "test:game": "vitest --config vitest.game.config.mts",
+    "bench": "vitest bench --run --reporter=verbose --config vitest.game.config.mts",
+    "e2e": "playwright test",
+    "lint": "ng lint && tsc -p tsconfig.game.json --noEmit && tsc -p tsconfig.e2e.json --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "ng": "ng"
+  },
+  "private": true,
+  "packageManager": "npm@11.19.1",
+  "dependencies": {
+    "@angular/aria": "22.3.4",
+    "@angular/cdk": "22.3.4",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@fontsource/saira": "5.3.1",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "angular-eslint": "22.9.0",
+    "eslint": "10.17.0",
+    "jsdom": "31.3.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

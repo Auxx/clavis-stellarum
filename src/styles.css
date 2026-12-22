@@ -1,0 +1,18 @@
+/* Fonts are served with the app, never from a CDN (A-1.19). */
+@import '@fontsource/saira/500.css';
+@import '@fontsource/saira/700.css';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font:
+    500 16px/1.5 Saira,
+    system-ui,
+    sans-serif;
+  /* Playing never scrolls or refreshes the page itself (AC-APP-003.5). */
+  overscroll-behavior: none;
+}
