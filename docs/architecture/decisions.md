@@ -150,6 +150,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-8.8** There are no aircraft.
 - **D-8.9** All factions share nine mission buildings, and each has one of its
   own that also unlocks its showpiece unit.
+- **D-8.10** Units don't cut corners. A diagonal step needs both tiles beside it
+  free, and a straight leg may not touch a blocked tile even at its corner. This
+  never makes a place unreachable. _(My call.)_
 
 ## D-9 Art
 

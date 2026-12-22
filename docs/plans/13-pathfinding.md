@@ -24,22 +24,30 @@ commits them to the branch. A Sonnet subagent then writes the code.
 
 ## Tasks
 
-- [ ] **1. Blocked grid.** Test that a grid made from the map blocks rock tiles,
+- [x] **1. Blocked grid.** Test that a grid made from the map blocks rock tiles,
       that blocking or freeing a rectangle of tiles changes them and raises the
       version, and that the version doesn't change when nothing does. The
       version tells moving units to look again for a path (AC-UNT-003.5).
-- [ ] **2. Finding a path.** Test: a straight path on open ground, a path round a
+- [x] **2. Finding a path.** Test: a straight path on open ground, a path round a
       wall, no diagonal step between two blocked tiles, and an empty path when
       start and target are the same tile.
-- [ ] **3. Unreachable targets.** Test that a target on rock, or on an island cut
+- [x] **3. Unreachable targets.** Test that a target on rock, or on an island cut
       off by rock, gives a path to the reachable tile nearest to the target,
       with ties broken by the shorter path (AC-UNT-003.2).
-- [ ] **4. Same answer every time.** Test that the same query always gives the
+- [x] **4. Same answer every time.** Test that the same query always gives the
       same path, so missions stay deterministic.
-- [ ] **5.** Implement the binary heap, the blocked grid and `findPath`, with
+- [x] **5.** Implement the binary heap, the blocked grid and `findPath`, with
       8-way moves and the octile distance as heuristic, reusing its arrays
       between searches.
-- [ ] **6. Straighter paths.** Test that a path across open ground is reduced to
+- [x] **6. Straighter paths.** Test that a path across open ground is reduced to
       its turning points by checking line of sight between them. Implement it.
-- [ ] **7. Benchmark.** Add a benchmark of the slowest path across the test map.
+- [x] **7. Benchmark.** Add a benchmark of the slowest path across the test map.
       It should take under 2 ms in Node on the reference desktop.
+
+## Notes
+
+- Units don't cut corners (D-8.10), which is stricter than task 2 asks.
+- `npm run bench` shows more than the real time, because Vitest adds overhead to
+  every call between modules. In a cloud container the slowest path took 3.6 ms
+  there and 1.3 ms in a bundled build, which is what the game runs. The 2 ms
+  target has not been checked on the reference desktop yet.
