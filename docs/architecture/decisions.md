@@ -335,7 +335,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-17.2** An "under attack" alert stays for 5 seconds of real time, and at most the
   3 newest are shown, above the action bar on the right. Its button moves the camera to
   where the unit was hit, not to where it has gone since. The shot that destroys a unit
-  raises an alert too. _(My call.)_
+  raises an alert too. On a narrow screen the alerts are one row higher, above the
+  deploy buttons. _(My call.)_
 
 ## D-18 Deploying the mobile camp
 

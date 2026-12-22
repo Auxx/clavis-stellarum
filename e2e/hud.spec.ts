@@ -182,3 +182,33 @@ test('a mobile camp is deployed after a preview, and the camp button then finds 
   await press('action-home');
   await expect.poll(() => pictureOf(page)).not.toBe(moved);
 });
+
+test('an alert leaves the deploy buttons free on the smallest screen (AC-APP-003.2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'The smallest screen is a phone');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await startMission(page);
+  const camp = campOnScreen(page, true);
+  await page.touchscreen.tap(camp.x, camp.y);
+  await page.getByTestId('deploy-start').tap();
+  const cancel = await boxOf(page.getByTestId('deploy-cancel'));
+
+  // No enemy attacks within the test, so put an alert in the place where they appear.
+  await page.locator('app-alerts > div').evaluate((log) => {
+    const alert = document.createElement('button');
+    // Angular scopes the styles of a component with an attribute.
+    for (const { name } of log.attributes) {
+      if (name.startsWith('_ngcontent')) alert.setAttribute(name, '');
+    }
+    alert.dataset['testid'] = 'alert';
+    alert.textContent = 'Mobile camp under attack Show';
+    log.append(alert);
+  });
+  const alert = await boxOf(page.getByTestId('alert'));
+  expect(alert.height).toBeGreaterThanOrEqual(44);
+  expect(alert.x).toBeGreaterThanOrEqual(0);
+  const apart = alert.x >= cancel.x + cancel.width || alert.y + alert.height <= cancel.y;
+  expect(apart, JSON.stringify({ alert, cancel })).toBe(true);
+});
