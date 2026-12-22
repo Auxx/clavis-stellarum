@@ -49,6 +49,15 @@ describe('DebugOverlay', () => {
     return { fixture, value, values, pass };
   }
 
+  it('shows how long the mission took to start, once it has (AC-APP-002.2)', () => {
+    const stats = new FrameStats();
+    const { value, pass } = open(stats);
+    expect(value('start')).toBe('-');
+    stats.recordStart(123.4);
+    pass(250);
+    expect(value('start')).toBe('123');
+  });
+
   it('shows the frame rate, tick time, time behind, time dropped and units (AC-APP-004.3)', () => {
     const stats = new FrameStats();
     stats.recordTick(960, 1.5);

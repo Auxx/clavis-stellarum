@@ -49,6 +49,9 @@
               ],
               "outputHashing": "all"
             },
+            "measure": {
+              "outputHashing": "all"
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -62,6 +65,9 @@
           "configurations": {
             "production": {
               "buildTarget": "clavis-stellarum:build:production"
+            },
+            "measure": {
+              "buildTarget": "clavis-stellarum:build:measure"
             },
             "development": {
               "buildTarget": "clavis-stellarum:build:development"

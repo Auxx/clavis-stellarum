@@ -200,6 +200,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   router adds nothing for two screens. _(My call.)_
 - **D-10.4** `?debug` in the address shows the debug overlay (AC-APP-004.3), with
   or without a value. It also works on a phone. _(My call.)_
+- **D-10.5** The preview of a pull request is optimised like the real site, but keeps the
+  development scenarios, so that they can be tried and measured on a phone. The real
+  site leaves them out. _(My call.)_
+- **D-10.6** A development scenario may have a script that adds units to the mission
+  between two ticks, which A-1.31 otherwise forbids. It uses only the mission state, so
+  the mission still repeats exactly when the script runs again. _(My call.)_
 
 ## D-11 Process
 

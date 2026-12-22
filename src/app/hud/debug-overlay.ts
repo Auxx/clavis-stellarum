@@ -53,6 +53,10 @@ const UPDATE_MS = 250;
         <dd>
           <span data-testid="debug-units">{{ now.units }}</span>
         </dd>
+        <dt>Start</dt>
+        <dd>
+          <span data-testid="debug-start">{{ now.startMs?.toFixed(0) ?? '-' }}</span> ms
+        </dd>
       </dl>
     }
   `,

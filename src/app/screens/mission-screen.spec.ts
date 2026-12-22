@@ -600,6 +600,48 @@ describe('MissionScreen', () => {
     fixture.destroy();
   });
 
+  it('measures the time from opening to the first drawing only (AC-APP-002.2)', async () => {
+    TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const fixture = await open();
+    now = 1300;
+    resizeTo(400, 800);
+    now = 5000;
+    resizeTo(800, 400);
+    vi.advanceTimersByTime(250);
+    fixture.detectChanges();
+    const start = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="debug-start"]',
+    );
+    expect(start?.textContent).toBe('300');
+    fixture.destroy();
+  });
+
+  it('runs the script of a scenario after every tick, and applies its commands', async () => {
+    history.replaceState(null, '', '/?scenario=stress');
+    try {
+      await open();
+      resizeTo(400, 800);
+      nextFrame(0);
+      nextFrame(100);
+      const state = rendered.at(-1)?.state;
+      expect(state?.tick).toBe(2);
+      // Its moving units have been ordered to the other end, which only the script does.
+      expect(state?.units.filter(({ order }) => order?.type === 'move')).toHaveLength(40);
+      // And it replaces units that fall later.
+      const fighter = state?.units[40];
+      if (!state || !fighter) throw new Error('no fighter');
+      fighter.health = 0;
+      nextFrame(200);
+      expect(state.units).not.toContain(fighter);
+      expect(state.units).toHaveLength(80);
+    } finally {
+      history.replaceState(null, '', '/');
+    }
+  });
+
   it('stops when it is destroyed', async () => {
     const fixture = await open();
     resizeTo(400, 800);

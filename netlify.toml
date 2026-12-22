@@ -3,6 +3,11 @@
   command = "npm run build"
   publish = "dist/clavis-stellarum/browser"
 
+# The preview of a pull request is optimised like the real site, but also has the
+# development scenarios, to try and measure them on a phone (A-1.29, A-1.30).
+[context.deploy-preview]
+  command = "npm run build -- --configuration measure"
+
 # Hashed bundles never change, so browsers can keep them.
 [[headers]]
   for = "/*.js"

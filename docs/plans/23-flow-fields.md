@@ -37,4 +37,7 @@ running A\*. **Only build this if** it is needed:
 
 ## Notes
 
-- The narrow gap test in #14 passes with A\*, so this waits for #22.
+- The narrow gap test in #14 passes with A\*, so this waited for #22.
+- **Skipped** after #22. With 80 units, 40 of them moving in groups of 20, a tick takes
+  0.15 ms on average and 1.8 ms at worst on the reference desktop, against a budget of
+  5 ms (NF-4.3). Shared flow fields would save too little to be worth building.
