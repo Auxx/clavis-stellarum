@@ -305,7 +305,7 @@ test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page
   await page.goto('/?debug');
   await page.getByRole('button').click();
   await expect.poll(async () => Number(await fps.textContent())).toBeGreaterThan(0);
-  for (const name of ['tick-average', 'tick-worst', 'behind', 'dropped', 'units']) {
+  for (const name of ['tick-average', 'tick-worst', 'behind', 'dropped', 'units', 'start']) {
     await expect(page.getByTestId(`debug-${name}`)).toHaveText(/^\d+(\.\d+)?$/);
   }
 });

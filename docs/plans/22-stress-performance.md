@@ -22,28 +22,31 @@ measurements on the reference devices.
 
 ## Tasks
 
-- [ ] **1. Stress scenario.** Test that `?scenario=stress` creates 80 units, and
+- [x] **1. Stress scenario.** Test that `?scenario=stress` creates 80 units, and
       that after a few seconds of ticks about 40 are moving and 20 are
       fighting (AC-APP-004.1, 004.4). Implement it: two groups that keep moving
       back and forth, and two that fight and are topped up when they die.
-- [ ] **2. Benchmark.** Add a benchmark of one tick in the stress scenario. Set a
+- [x] **2. Benchmark.** Add a benchmark of one tick in the stress scenario. Set a
       budget, for example a tick under 5 ms in Node on the reference desktop, so
       game logic never falls behind (AC-APP-004.2). Write the budget into NF-4.
-- [ ] **3. Browser check.** An e2e test, run with `npm run e2e -- --grep
+- [x] **3. Browser check.** An e2e test, run with `npm run e2e -- --grep
 @perf`, that runs the stress scenario for 20 seconds and reads the frame
       rate, time behind and total time dropped from the debug overlay. Keep it out of CI, where
       timings are unreliable.
-- [ ] **4. Measure on devices.** With the user, run the stress scenario on the
+- [x] **4. Measure on devices.** With the user, run the stress scenario on the
       Pixel 10 Pro through Chrome remote debugging (A-1.30) and on the Windows
       11 desktop. Record frames per second, tick time and the time from the
       start button to the first frame (AC-APP-002.2) in NF-4.1. Also run it on
       the desktop with Chrome's 4× CPU slowdown, as a rough guide to cheaper
       phones.
-- [ ] **5. Act on the results.** Fix what is cheap. For the rest, add plans to
+- [x] **5. Act on the results.** Fix what is cheap. For the rest, add plans to
       the index, for example #23 flow fields, or a move to PixiJS (A-1.4).
 
 ## Notes
 
+- The results are in NF-4.1. Nothing was slow enough to need a fix or a new plan, so #23
+  is skipped. Only the desktop with a CPU 4 times slower hasn't been
+  measured.
 - The review of #20 found that 80 units of one side ordered to attack one target don't
   settle: many keep moving, and some stay out of range. Groups of up to 60 do settle.
 

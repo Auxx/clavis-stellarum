@@ -1,5 +1,7 @@
+import type { Command } from '../commands';
 import type { Faction } from '../faction';
 import type { MapDefinition } from '../map/load-map';
+import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
 import { TEST_MISSION } from './test-mission';
 
@@ -33,6 +35,12 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Leave out for none. */
   buildings?: ScenarioBuilding[];
+  /**
+   * Keeps a development scenario going. Called before the first tick and after every
+   * one. It may add units, and returns the commands for the next tick. It works only
+   * from the state, so that the mission can still be repeated.
+   */
+  script?: (state: MissionState) => readonly Command[];
 }
 
 /**

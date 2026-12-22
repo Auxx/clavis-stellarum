@@ -46,10 +46,10 @@ tested by the first playable slice (D-11.1).
   over sprites as drawn canvases, which PixiJS can use as textures.
 - **A-1.17** Game objects are plain arrays of plain objects. There is no entity
   component system library.
-- **A-1.9** Pathfinding uses A\* on the tile grid, and flow fields for large
-  groups. Both are our own code, as are the spatial grid for finding nearby units
-  and the seeded random number generator (A-1.14), so that results are
-  deterministic.
+- **A-1.9** Pathfinding uses A\* on the tile grid. Shared flow fields for large groups
+  were planned, but the measurements in NF-4.1 show no need for them. The pathfinding
+  is our own code, as are the spatial grid for finding nearby units and the seeded
+  random number generator (A-1.14), so that results are deterministic.
 - **A-1.5** Menus, the hub and the in-mission interface are Angular components,
   placed over the canvas during missions.
 - **A-1.18** Interface components are built on Angular CDK and Angular Aria,
@@ -80,7 +80,7 @@ tested by the first playable slice (D-11.1).
   and Prettier formats code and documentation.
 - **A-1.26** Unit and component tests run on Vitest. Component tests run
   through `ng test`. Game logic tests run in Node with their own Vitest config,
-  `vitest.game.config.mts`. Vitest's benchmarks will measure the time of a game
+  `vitest.game.config.mts`. Vitest's benchmarks measure the time of a game
   tick under the load in AC-APP-004.1, as an early warning before testing on a
   phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
