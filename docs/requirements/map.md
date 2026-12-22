@@ -24,8 +24,9 @@ The player can move around the map and zoom.
 - **AC-MAP-002.2** Pinching or the mouse wheel zooms towards the point under the
   fingers or pointer.
 - **AC-MAP-002.3** The camera can't leave the map.
-- **AC-MAP-002.4** The mission starts centred on the player's units. Phones
-  start zoomed in closer than desktops (NF-1.4).
+- **AC-MAP-002.4** The mission starts centred on the player's units, as far as
+  the map's edges allow (AC-MAP-002.3) _(My call.)_. Phones start zoomed in
+  closer than desktops (NF-1.4).
 - **AC-MAP-002.5** A button returns the camera to the camp centre, or to the
   mobile camp if there is no camp centre.
 
