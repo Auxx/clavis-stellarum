@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
 
@@ -46,7 +47,11 @@ describe('MissionScreen', () => {
     });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   async function open() {
     const fixture = TestBed.createComponent(MissionScreen);
@@ -143,6 +148,35 @@ describe('MissionScreen', () => {
     resizeTo(1200, 720);
     const pixels = (lastCamera()?.zoom ?? 0) * 16 * 1.1;
     expect(pixels).toBeCloseTo(422, 9);
+  });
+
+  const overlay = (fixture: { nativeElement: HTMLElement }) =>
+    fixture.nativeElement.querySelector('.interface-layer app-debug-overlay');
+
+  it('has no debug overlay without ?debug (AC-APP-004.3)', async () => {
+    const fixture = await open();
+    expect(overlay(fixture)).toBeNull();
+  });
+
+  it('shows the debug overlay in the interface layer with ?debug (AC-APP-004.3)', async () => {
+    TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+    const fixture = await open();
+    expect(overlay(fixture)).not.toBeNull();
+  });
+
+  it('measures the mission for the debug overlay', async () => {
+    TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const fixture = await open();
+    resizeTo(400, 800);
+    for (now = 0; now <= 200; now += 20) nextFrame(now);
+    vi.advanceTimersByTime(250);
+    fixture.detectChanges();
+    const fps = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="debug-fps"]');
+    expect(fps?.textContent).toBe('50.0');
+    fixture.destroy();
   });
 
   it('stops when it is destroyed', async () => {

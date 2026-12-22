@@ -20,16 +20,16 @@ on a phone. _(My call.)_
 
 ## Tasks
 
-- [ ] **1. Statistics.** Test that `FrameStats` gives the average frames per
+- [x] **1. Statistics.** Test that `FrameStats` gives the average frames per
       second and the average and worst tick time over the last second, and how
       long the clock has been behind real time (#4). Also test that it adds up
       all the time the clock has dropped: the time behind returns to 0 after one
       good frame, so on its own it hides a mission that keeps slowing down.
       Implement it with a fixed ring buffer, so it allocates nothing per frame.
-- [ ] **2. Overlay.** Component test: the overlay is absent without `?debug`, and
+- [x] **2. Overlay.** Component test: the overlay is absent without `?debug`, and
       with it shows frames per second, tick time, time behind, total time dropped
       and unit count.
       Implement it, updating four times a second rather than every frame
       (A-1.11).
-- [ ] **3. Timing.** Record tick and frame times in the frame loop with
+- [x] **3. Timing.** Record tick and frame times in the frame loop with
       `performance.now()`. This is outside `src/game/`, so A-1.32 allows it.

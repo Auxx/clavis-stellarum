@@ -55,10 +55,8 @@ through a pointer tracker and gesture recogniser built on Pointer Events
   report one finger at a time, and taking each on its own changes the zoom at its
   limits when two fingers move in parallel.
 - After dragging or pinching past a limit, turning back moves the map at once,
-  rather than when the fingers are back where the limit was reached. Decide on the
-  phone whether that feels right.
-- Try it on the Pixel 10 Pro before calling the plan done. Pinch zoom should
-  feel locked to the fingers.
+  rather than when the fingers are back where the limit was reached. This felt right on the phone.
+- Tried on the reference phone on 2026-12-22, and it feels good.
 - At zooms that aren't whole numbers of pixels per tile, a terrain chunk was drawn
   a pixel wider or narrower than its cached canvas while panning, which did
   shimmer. `roundZoom` rounds a zoom 100 ms after its last change, so that chunks

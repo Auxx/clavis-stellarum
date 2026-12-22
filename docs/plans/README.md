@@ -26,8 +26,8 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -                       | Sonnet      | Done        |
 | #6  | [Camera model](06-camera-model.md)                                 | 1    | -                       | Sonnet      | Done        |
 | #7  | [Renderer and terrain](07-renderer-terrain.md)                     | 1    | #3 #4 #5 #6             | Main        | Done        |
-| #8  | [Camera controls](08-camera-controls.md)                           | 1    | #6 #7                   | Main        | In review   |
-| #9  | [Debug overlay](09-debug-overlay.md)                               | 1    | #7                      | Sonnet      | Not started |
+| #8  | [Camera controls](08-camera-controls.md)                           | 1    | #6 #7                   | Main        | Done        |
+| #9  | [Debug overlay](09-debug-overlay.md)                               | 1    | #7                      | Sonnet      | Done        |
 | #10 | [Units in the mission state](10-units.md)                          | 2    | #1 #4 #9                | Sonnet      | Not started |
 | #11 | [Unit sprites](11-unit-sprites.md)                                 | 2    | #7 #10                  | Sonnet      | Not started |
 | #12 | [Spatial grid](12-spatial-grid.md)                                 | 2    | -                       | Haiku       | Done        |
@@ -42,7 +42,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20                 | Sonnet      | Not started |
 | #22 | [Stress scenario and performance budget](22-stress-performance.md) | 3    | #9 #20                  | Main        | Not started |
 | #23 | [Flow fields](23-flow-fields.md) (only if needed)                  | 3    | #14                     | Main        | Not started |
-| #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Not started |
+| #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Done        |
 | #25 | [Buildings in the mission state](25-buildings.md)                  | 4    | #10 #13 #15 #19         | Sonnet      | Not started |
 | #26 | [Building sprites](26-building-sprites.md)                         | 4    | #7 #11 #24 #25          | Sonnet      | Not started |
 | #27 | [Deploying the mobile camp](27-deploy-camp.md)                     | 4    | #18 #25 #26             | Sonnet      | Not started |

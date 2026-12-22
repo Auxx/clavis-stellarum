@@ -134,6 +134,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-7.4** Armies are small, but there is no population to manage.
 - **D-7.5** Every mission building must stand near a deployed camp.
 - **D-7.6** Camps are permanent. New land needs another mobile camp.
+- **D-7.7** Buildings that are not finished neither produce nor need fuel.
+  _(My call.)_
 
 ## D-8 Units and mission buildings
 
@@ -179,6 +181,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-10.2** The rest of the stack is agreed in [overview.md](overview.md).
 - **D-10.3** The app switches between screens with a signal, not a router. A
   router adds nothing for two screens. _(My call.)_
+- **D-10.4** `?debug` in the address shows the debug overlay (AC-APP-004.3), with
+  or without a value. It also works on a phone. _(My call.)_
 
 ## D-11 Process
 

@@ -1,3 +1,5 @@
+import { type Resources, startingResources } from './economy/resources';
+import type { Faction } from './faction';
 import type { MapData } from './map/map-data';
 import { createRandom, type RandomState } from './random';
 
@@ -11,6 +13,8 @@ export interface MissionState {
   /** The one source of chance in the mission (A-1.14). */
   random: RandomState;
   map: MapData;
+  /** Each faction's stored substrate and water. Each faction has its own object. */
+  resources: Record<Faction, Resources>;
 }
 
 export interface MissionOptions {
@@ -25,6 +29,7 @@ export function createMission({ map, seed }: MissionOptions): MissionState {
     random: createRandom(seed),
     // Harvesting changes these two, so the mission needs its own copies.
     map: { ...map, tiles: [...map.tiles], substrate: [...map.substrate] },
+    resources: { blue: startingResources(), red: startingResources() },
   };
 }
 

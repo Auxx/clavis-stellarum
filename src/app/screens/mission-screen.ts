@@ -12,10 +12,12 @@ import { loadMap } from '../../game/map/load-map';
 import { TEST_MAP } from '../../game/map/test-map';
 import { createMission } from '../../game/mission';
 import { VALUES } from '../../game/values';
+import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { CameraInput } from '../input/camera-input';
 import { clampCamera, initialCamera, roundZoom, type Viewport } from '../render/camera';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { FrameLoop } from '../render/frame-loop';
+import { FrameStats } from '../render/frame-stats';
 import type { FrameInput, Renderer } from '../render/renderer';
 
 /** Creates what draws the mission, so that it can be replaced (A-1.4). */
@@ -28,9 +30,14 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
 @Component({
   selector: 'app-mission-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DebugOverlay],
   template: `
     <canvas #canvas></canvas>
-    <div class="interface-layer"></div>
+    <div class="interface-layer">
+      @if (stats) {
+        <app-debug-overlay [stats]="stats" />
+      }
+    </div>
   `,
   styles: `
     :host {
@@ -61,6 +68,8 @@ export class MissionScreen {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly destroyRef = inject(DestroyRef);
+  /** Measured only for the debug overlay. */
+  protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
 
   constructor() {
     afterNextRender(() => this.run(this.canvas().nativeElement));
@@ -93,14 +102,15 @@ export class MissionScreen {
       if (frame) frame.camera = change(frame.camera);
     });
 
-    const loop = new FrameLoop(state, (alpha, elapsedMs) => {
+    const draw = (alpha: number, elapsedMs: number) => {
       if (!frame) return;
       input.update(elapsedMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
       renderer.render(frame);
-    });
+    };
+    const loop = new FrameLoop(state, draw, undefined, this.stats);
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;

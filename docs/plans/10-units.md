@@ -14,7 +14,8 @@ scenarios. The test mission starts with blue's units.
 
 ## Files
 
-- `src/game/units/unit.ts` - `Unit`, `Faction`, `createUnit`, `soldiersShown`
+- `src/game/units/unit.ts` - `Unit`, `createUnit`, `soldiersShown`. `Faction` is
+  already in `src/game/faction.ts` (#24)
 - `src/game/scenarios/scenario.ts` - the `Scenario` type and the list of scenarios
 - `src/game/scenarios/test-mission.ts`
 - `src/game/mission.ts`
@@ -40,7 +41,8 @@ scenarios. The test mission starts with blue's units.
       infantry and one main tank, on free ground near `B` (AC-MIS-001.1).
       Implement the scenario list with the test mission, and use it in the
       mission screen.
-- [ ] **6.** Show the number of units in the debug overlay (#9).
+- [ ] **6.** Show the number of units in the debug overlay (#9): `FrameLoop`
+      passes a fixed 0 to `FrameStats.recordFrame` until then.
 
 ## Notes
 

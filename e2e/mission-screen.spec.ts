@@ -236,3 +236,17 @@ test('a finger or the middle mouse button drags the map, and keys move it (AC-MA
   await expect.poll(() => pictureOf(page)).not.toBe(dragged);
   await page.keyboard.up('s');
 });
+
+test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page }) => {
+  const fps = page.getByTestId('debug-fps');
+
+  await startMission(page);
+  await expect(page.locator('app-debug-overlay')).toHaveCount(0);
+
+  await page.goto('/?debug');
+  await page.getByRole('button').click();
+  await expect.poll(async () => Number(await fps.textContent())).toBeGreaterThan(0);
+  for (const name of ['tick-average', 'tick-worst', 'behind', 'dropped', 'units']) {
+    await expect(page.getByTestId(`debug-${name}`)).toHaveText(/^\d+(\.\d+)?$/);
+  }
+});
