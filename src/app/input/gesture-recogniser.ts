@@ -25,10 +25,10 @@ export type Intent =
 
 /** What tells gestures apart. Distances are in CSS pixels. */
 export const GESTURE_LIMITS = {
-  /** A finger that moves farther than this is dragging (AC-CTL-003.1). */
-  touchMovePx: 10,
-  /** A mouse that moves farther than this is dragging. */
-  mouseMovePx: 4,
+  /** A tap or click stays this close to its start. A finger past it is dragging. */
+  tapPx: 10,
+  /** A mouse past this shows a box, which is still a click if it stays within `tapPx`. */
+  mouseBoxPx: 4,
   /** A finger held still for this long starts a box. */
   longPressMs: 500,
   /** The most time between the end of one tap and the start of the next. */
@@ -77,6 +77,8 @@ interface Press {
   readonly pointer: TrackedPointer;
   /** `undecided` until it moves, is held for long enough or lifts. */
   mode: 'undecided' | 'pan' | 'box';
+  /** Whether it has ever been too far from its start for a tap. */
+  strayed: boolean;
   /** Whether it went down soon after a tap, in the same place. */
   readonly followsTap: boolean;
 }
@@ -90,7 +92,7 @@ interface Tap extends Point {
 export class GestureRecogniser {
   /**
    * Makes the next drag draw a box, without a long press. For the box selection
-   * button (AC-CTL-001.3). Turns itself off once a box starts.
+   * button (AC-CTL-001.3). Turns itself off once a box is finished.
    */
   boxNext = false;
 
@@ -102,7 +104,7 @@ export class GestureRecogniser {
   private lastTap: Tap | undefined;
 
   pointer(event: PointerInput): Intent[] {
-    const intents = event.kind === 'move' ? this.held(event.timeMs) : this.frame(event.timeMs);
+    const intents = event.kind !== 'move' && this.pinch ? this.pinched(this.pinch) : [];
     const pointer = this.tracker.handle(event);
     if (!pointer) return intents;
     switch (event.kind) {
@@ -110,11 +112,13 @@ export class GestureRecogniser {
         intents.push(...this.down(pointer));
         break;
       case 'move':
-        intents.push(...this.moved(pointer));
+        // Movement first: after a stall, a late event must not look like a long press.
+        intents.push(...this.moved(pointer), ...this.held(event.timeMs));
         break;
       case 'up':
         // The finger may lift somewhere no move was reported.
-        intents.push(...this.moved(pointer), ...this.lifted(pointer, event.timeMs));
+        intents.push(...this.moved(pointer), ...this.held(event.timeMs));
+        intents.push(...this.lifted(pointer, event.timeMs));
         break;
       case 'cancel':
         intents.push(...this.dropped(pointer));
@@ -147,17 +151,15 @@ export class GestureRecogniser {
     const { lastTap } = this;
     this.lastTap = undefined;
     if (pointer.pointerType === 'mouse') {
-      if (pointer.button === RIGHT_BUTTON) return [{ type: 'order', x: pointer.x, y: pointer.y }];
       // Fingers that are already down go first.
-      if (pointer.button !== LEFT_BUTTON || this.press || this.pinch) return [];
-      this.press = { pointer, mode: 'undecided', followsTap: follows(pointer, lastTap) };
+      if (this.press || this.pinch) return [];
+      if (pointer.button === RIGHT_BUTTON) return [{ type: 'order', x: pointer.x, y: pointer.y }];
+      if (pointer.button === LEFT_BUTTON) this.press = pressOf(pointer, lastTap);
       return [];
     }
     const cancelled = this.endPress();
     this.pinch = this.findPinch();
-    if (!this.pinch) {
-      this.press = { pointer, mode: 'undecided', followsTap: follows(pointer, lastTap) };
-    }
+    if (!this.pinch) this.press = pressOf(pointer, lastTap);
     return cancelled;
   }
 
@@ -168,14 +170,19 @@ export class GestureRecogniser {
     }
     const { press } = this;
     if (press?.pointer !== pointer) return [];
+    const moved = distance(pointer, pointer.start);
+    if (moved > GESTURE_LIMITS.tapPx) press.strayed = true;
     switch (press.mode) {
       case 'pan':
         return [panBy(pointer, pointer.previous)];
       case 'box':
         return [{ type: 'box', ...boxOf(pointer) }];
       case 'undecided':
-        if (isNearStart(pointer)) return [];
-        if (pointer.pointerType === 'mouse' || this.boxNext) return [this.startBox(press)];
+        if (pointer.pointerType === 'mouse') {
+          return moved > GESTURE_LIMITS.mouseBoxPx ? [startBox(press)] : [];
+        }
+        if (!press.strayed) return [];
+        if (this.boxNext) return [startBox(press)];
         press.mode = 'pan';
         // From the start, so that the map catches up with the finger.
         return [panBy(pointer, pointer.start)];
@@ -185,15 +192,21 @@ export class GestureRecogniser {
   private lifted(pointer: TrackedPointer, timeMs: number): Intent[] {
     const { press } = this;
     if (press?.pointer !== pointer || press.mode === 'pan') return this.dropped(pointer);
-    // Without a size it is no box, but a long press that the player gave up on.
-    if (press.mode === 'box' && isNearStart(pointer)) return this.dropped(pointer);
-    this.press = undefined;
-    if (press.mode === 'box') return [{ type: 'boxEnd', ...boxOf(pointer) }];
     const { pointerType } = pointer;
+    if (press.mode === 'box') {
+      if (distance(pointer, pointer.start) > GESTURE_LIMITS.tapPx) {
+        this.press = undefined;
+        this.boxNext = false;
+        return [{ type: 'boxEnd', ...boxOf(pointer) }];
+      }
+      // Too small for a box: the player gave up on it, or the mouse slipped in a click.
+      if (press.strayed || pointerType !== 'mouse') return this.endPress();
+    }
+    const intents = this.endPress();
     const { x, y } = pointer.start;
-    if (press.followsTap) return [{ type: 'doubleTap', x, y, pointerType }];
+    if (press.followsTap) return [...intents, { type: 'doubleTap', x, y, pointerType }];
     this.lastTap = { x, y, pointerType, timeMs };
-    return [{ type: 'tap', x, y, pointerType }];
+    return [...intents, { type: 'tap', x, y, pointerType }];
   }
 
   /** Forgets a pointer that is no longer down, without a tap or a finished box. */
@@ -203,7 +216,7 @@ export class GestureRecogniser {
       this.pinch = this.findPinch();
       const [left] = this.fingers();
       // The finger that is left was moving the map, so it goes on at once.
-      if (!this.pinch && left) this.press = { pointer: left, mode: 'pan', followsTap: false };
+      if (!this.pinch && left) this.press = { ...pressOf(left, undefined), mode: 'pan' };
     }
     return [];
   }
@@ -213,13 +226,7 @@ export class GestureRecogniser {
     const { press } = this;
     if (press?.mode !== 'undecided' || press.pointer.pointerType === 'mouse') return [];
     if (timeMs - press.pointer.start.timeMs < GESTURE_LIMITS.longPressMs) return [];
-    return [this.startBox(press)];
-  }
-
-  private startBox(press: Press): Intent {
-    press.mode = 'box';
-    this.boxNext = false;
-    return { type: 'box', ...boxOf(press.pointer) };
+    return [startBox(press)];
   }
 
   private endPress(): Intent[] {
@@ -256,11 +263,18 @@ function boxOf({ x, y, start }: TrackedPointer): { from: Point; to: Point } {
   return { from: { x: start.x, y: start.y }, to: { x, y } };
 }
 
-/** Whether a pointer has moved too little to be dragging. */
-function isNearStart(pointer: TrackedPointer): boolean {
-  const { touchMovePx, mouseMovePx } = GESTURE_LIMITS;
-  const limit = pointer.pointerType === 'mouse' ? mouseMovePx : touchMovePx;
-  return distance(pointer, pointer.start) <= limit;
+function pressOf(pointer: TrackedPointer, lastTap: Tap | undefined): Press {
+  return {
+    pointer,
+    mode: 'undecided',
+    strayed: false,
+    followsTap: follows(pointer, lastTap),
+  };
+}
+
+function startBox(press: Press): Intent {
+  press.mode = 'box';
+  return { type: 'box', ...boxOf(press.pointer) };
 }
 
 /** Whether a pointer went down soon enough and close enough to make a double tap. */

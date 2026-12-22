@@ -134,8 +134,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-7.4** Armies are small, but there is no population to manage.
 - **D-7.5** Every mission building must stand near a deployed camp.
 - **D-7.6** Camps are permanent. New land needs another mobile camp.
-- **D-7.7** Buildings that are not finished neither produce nor need fuel.
-  _(My call.)_
+- **D-7.7** Buildings that are not finished neither produce nor need fuel. _(My
+  call.)_
 
 ## D-8 Units and mission buildings
 
@@ -168,9 +168,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.5** Units rotate smoothly, and turrets turn separately from hulls. _(My
   call.)_
 - **D-9.6** Terrain is drawn with at most 128 device pixels per tile, and scaled
-  up beyond that, to limit memory on phones. On a screen with 3 device
-  pixels per CSS pixel, like the reference phone's, it gets softer from 43 CSS
-  pixels per tile up to the closest zoom of 64. _(My call.)_
+  up beyond that, to limit memory on phones. On a screen with 3 device pixels
+  per CSS pixel, like the reference phone's, it gets softer from 43 CSS pixels
+  per tile up to the closest zoom of 64. _(My call.)_
 - **D-9.7** Substrate fields are a rust-coloured crust with orange crystals, and
   ice deposits are pale blue sheets. The art set doesn't show either. _(My
   call.)_
@@ -181,19 +181,19 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-10.2** The rest of the stack is agreed in [overview.md](overview.md).
 - **D-10.3** The app switches between screens with a signal, not a router. A
   router adds nothing for two screens. _(My call.)_
-- **D-10.4** `?debug` in the address shows the debug overlay (AC-APP-004.3), with
-  or without a value. It also works on a phone. _(My call.)_
+- **D-10.4** `?debug` in the address shows the debug overlay (AC-APP-004.3),
+  with or without a value. It also works on a phone. _(My call.)_
 
 ## D-11 Process
 
-- **D-11.1** The first playable slice is one test mission, based on mission 3
-  of the Hartmann-Valois campaign. Blue builds a camp and fights a small,
-  scripted El Mandato camp, on desktop and phone. It has five units (rifle
-  infantry, rocket infantry, main tank, harvester, mobile camp), seven mission
-  buildings (camp centre, fuel plant, substrate refinery, water pump, barracks,
-  vehicle factory, gun turret), all three resources and flares. It should prove
-  the controls, pathfinding, performance and basic feel of the battles before
-  more content is made. Its requirements are in
+- **D-11.1** The first playable slice is one test mission, based on mission 3 of
+  the Hartmann-Valois campaign. Blue builds a camp and fights a small, scripted
+  El Mandato camp, on desktop and phone. It has five units (rifle infantry,
+  rocket infantry, main tank, harvester, mobile camp), seven mission buildings
+  (camp centre, fuel plant, substrate refinery, water pump, barracks, vehicle
+  factory, gun turret), all three resources and flares. It should prove the
+  controls, pathfinding, performance and basic feel of the battles before more
+  content is made. Its requirements are in
   [docs/requirements](../requirements/README.md), and the plans to build it in
   [docs/plans](../plans/README.md).
 
@@ -204,29 +204,29 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   phone. _(My call.)_
 - **D-12.2** The player can zoom from the whole map fitting on the screen to 64
   CSS pixels per tile. _(My call.)_
-- **D-12.3** Held arrow keys or WASD move the view by 900 CSS pixels per second at
-  every zoom. WASD means the keys in those places on the keyboard, whatever the
-  layout prints on them. _(My call.)_
-- **D-12.4** One notch of the mouse wheel zooms about 1.2 times. A touchpad pinch
-  follows the fingers, and scrolling with two fingers on a touchpad zooms too.
-  _(My call.)_
-- **D-12.5** Once a zoom settles, it is rounded so that a chunk of terrain (A-1.12)
-  is a whole number of device pixels wide. The change is too small to see, and
-  without it the terrain shimmers while the view moves. _(My call.)_
+- **D-12.3** Held arrow keys or WASD move the view by 900 CSS pixels per second
+  at every zoom. WASD means the keys in those places on the keyboard, whatever
+  the layout prints on them. _(My call.)_
+- **D-12.4** One notch of the mouse wheel zooms about 1.2 times. A touchpad
+  pinch follows the fingers, and scrolling with two fingers on a touchpad zooms
+  too. _(My call.)_
+- **D-12.5** Once a zoom settles, it is rounded so that a chunk of terrain
+  (A-1.12) is a whole number of device pixels wide. The change is too small to
+  see, and without it the terrain shimmers while the view moves. _(My call.)_
 
 ## D-13 Gestures
 
-- **D-13.1** The limits that tell gestures apart are 10 CSS pixels before a finger
-  drags, 4 before a mouse does, 500 ms for a long press, and 300 ms and 20 pixels
-  between two taps. _(My call.)_
-- **D-13.2** A first tap acts at once, without waiting for a second. Waiting would
-  delay every order (AC-CTL-002.4). _(My call.)_
-- **D-13.3** Once a finger has moved 10 pixels, the map catches up with it, so the
-  place that was touched stays under the finger. _(My call.)_
+- **D-13.1** The limits that tell gestures apart are 10 CSS pixels before a
+  finger drags, 4 before a mouse shows a box, 500 ms for a long press, and 300
+  ms and 20 pixels between two taps. _(My call.)_
+- **D-13.2** A first tap acts at once, without waiting for a second. Waiting
+  would delay every order (AC-CTL-002.4). _(My call.)_
+- **D-13.3** Once a finger has moved 10 pixels, the map catches up with it, so
+  the place that was touched stays under the finger. _(My call.)_
 - **D-13.4** A long press that ends where it started does nothing, and so does a
   box dragged back to its start. This is a way out for the player. _(My call.)_
-- **D-13.5** A left click counts however long the button is held, because a mouse
-  has no long press. A right click gives its order when the button goes down.
-  _(My call.)_
-- **D-13.6** The box selection button works for one drag. Taps and pinches before
-  that drag work as usual. _(My call.)_
+- **D-13.5** A left click counts however long the button is held, because a
+  mouse has no long press, and if the mouse slips by up to 10 pixels. A right
+  click gives its order when the button goes down. _(My call.)_
+- **D-13.6** The box selection button works for one finished box. Taps, pinches
+  and cancelled boxes before it leave the button on. _(My call.)_

@@ -127,6 +127,7 @@ export class CameraInput {
    * map. Leaves out those that aren't about the camera, which nothing uses yet.
    */
   private apply(all: readonly Intent[]): void {
+    if (all.length === 0) return;
     const intents = all.filter(isCameraIntent);
     if (intents.length === 0) return;
     if (intents.some(({ type }) => type === 'zoom')) this.zoomAgeMs = 0;

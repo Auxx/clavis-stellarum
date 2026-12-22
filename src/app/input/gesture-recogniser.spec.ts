@@ -270,9 +270,14 @@ describe('GestureRecogniser', () => {
       expect(play(pointer('move', 1, 0, 0, at(1900)))).toEqual([]);
     });
 
-    it('starts even when a slow frame hides that time has passed', () => {
+    it('does not start for a drag that a stalled page reports late (AC-CTL-003.1)', () => {
       play(pointer('down', 1, 100, 100));
-      expect(typesOf(play(pointer('move', 1, 150, 150, at(600))))).toEqual(['box', 'box']);
+      expect(typesOf(play(pointer('move', 1, 250, 100, at(520))))).toEqual(['pan']);
+    });
+
+    it('is not a tap when a stalled page reports a long press late', () => {
+      play(pointer('down', 1, 100, 100));
+      expect(typesOf(play(pointer('up', 1, 100, 100, at(520))))).toEqual(['box', 'boxCancel']);
     });
 
     it.each([
@@ -293,11 +298,18 @@ describe('GestureRecogniser', () => {
         expect(play(pointer('move', 1, 150, 130))).toEqual([
           { type: 'box', from, to: { x: 150, y: 130 } },
         ]);
-        expect(recogniser.boxNext).toBe(false);
         play(pointer('up', 1, 150, 130));
+        expect(recogniser.boxNext).toBe(false);
 
         play(pointer('down', 1, 100, 100));
         expect(typesOf(play(pointer('move', 1, 150, 130)))).toEqual(['pan']);
+      });
+
+      it('stays on when a second finger cancels the box', () => {
+        play(pointer('down', 1, 100, 100), pointer('move', 1, 150, 130));
+        play(pointer('down', 2, 300, 100), pointer('up', 2, 300, 100), pointer('up', 1, 150, 130));
+        play(pointer('down', 1, 100, 100));
+        expect(typesOf(play(pointer('move', 1, 150, 130)))).toEqual(['box']);
       });
 
       it('leaves taps and pinches alone, and waits for a drag', () => {
@@ -354,6 +366,27 @@ describe('GestureRecogniser', () => {
         { type: 'box', from, to: { x: 40, y: 30 } },
         { type: 'boxEnd', from, to: { x: 40, y: 30 } },
       ]);
+    });
+
+    it('still taps when the mouse slips by up to 10 pixels (AC-CTL-001.1)', () => {
+      play(pointer('down', 1, 100, 100, left()), pointer('move', 1, 110, 100, left()));
+      expect(play(pointer('up', 1, 110, 100, left()))).toEqual([
+        { type: 'boxCancel' },
+        { type: 'tap', x: 100, y: 100, pointerType: 'mouse' },
+      ]);
+    });
+
+    it('does nothing when a box is dragged back to its start', () => {
+      play(pointer('down', 1, 100, 100, left()), pointer('move', 1, 200, 200, left()));
+      play(pointer('move', 1, 102, 100, left()));
+      expect(play(pointer('up', 1, 102, 100, left()))).toEqual([{ type: 'boxCancel' }]);
+    });
+
+    it('does not order while a finger is down', () => {
+      play(pointer('down', 2, 200, 200), pointer('move', 2, 300, 200));
+      expect(play(pointer('down', 1, 0, 0, right), pointer('up', 1, 0, 0, right))).toEqual([]);
+      play(pointer('down', 3, 0, 0));
+      expect(play(pointer('down', 1, 0, 0, right))).toEqual([]);
     });
 
     it('orders with the right button, once, as soon as it goes down (AC-CTL-002.1)', () => {

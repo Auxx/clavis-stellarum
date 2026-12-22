@@ -53,6 +53,9 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
       height: 100%;
       /* The page's own touch-action doesn't stop panning inside this element. */
       touch-action: none;
+      /* A long press draws a box, and must not select text or open a menu. */
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
     /* Lets pointer events through to the canvas. styles.css excepts its buttons. */
