@@ -168,6 +168,11 @@ export const VALUES = {
     maxPocket: 16,
   },
 
+  production: {
+    /** The most units in the queue of one building (AC-BLD-003.2). */
+    queueLimit: 5,
+  },
+
   alerts: {
     /** The least time between two "under attack" alerts for the same unit. */
     underAttackInterval: 10,

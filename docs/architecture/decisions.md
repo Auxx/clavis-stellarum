@@ -378,3 +378,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-19.5** Only a building that is still rising can be cancelled, and not a camp centre
   (AC-BLD-001.3). _(My call.)_
+
+## D-20 Production
+
+- **D-20.1** A finished unit appears on a free tile touching its building, the nearest one
+  to the middle of the side below it. It never appears in a pocket that the building cuts
+  off, and waits instead if nothing else is free. _(My call.)_
+- **D-20.2** Until the player sets a gathering point, units gather just below the middle of
+  the building. A point on a tile units can't enter is accepted, and they go as near as they
+  can. _(My call.)_
+- **D-20.3** A unit that is finished but waiting at a blocked exit can still be cancelled
+  for its full cost. _(My call.)_
+- **D-20.4** Cancelling names the place in the queue and the type of unit there. If the
+  queue has moved on and another type is there, nothing is cancelled. _(My call.)_

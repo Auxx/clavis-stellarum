@@ -42,6 +42,7 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 - The camp centre's build time is the time a mobile camp takes to deploy.
 - Buildings can be constructed within 8 tiles of the edge of a camp centre.
 - A pocket that a building may cut off is at most 16 tiles (AC-BLD-002.10).
+- The queue of a production building holds at most 5 units (AC-BLD-003.2).
   _(My call.)_
 
 ## Units

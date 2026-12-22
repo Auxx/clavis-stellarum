@@ -9,9 +9,6 @@ import type { Building } from './building';
 import { createAtExit, defaultRally } from './exit';
 import { buildingsOf } from './queries';
 
-/** The most units a queue holds (AC-BLD-003.2). */
-export const QUEUE_LIMIT = 5;
-
 /** What each production building makes (REQ-UNT-001). */
 export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
   barracks: ['rifleInfantry', 'rocketInfantry'],
@@ -55,7 +52,7 @@ export function enqueueUnit(
 ): boolean {
   const building = productionBuilding(state, faction, buildingId);
   if (!building || !PRODUCES[building.type]?.includes(unitType)) return false;
-  if ((building.production?.queue.length ?? 0) >= QUEUE_LIMIT) return false;
+  if ((building.production?.queue.length ?? 0) >= VALUES.production.queueLimit) return false;
   if (missingFor(state.resources[faction], costOf(unitType)).length > 0) return false;
   spend(state.resources[faction], costOf(unitType));
   productionOf(building).queue.push(unitType);
@@ -64,27 +61,30 @@ export function enqueueUnit(
 
 /**
  * Removes the unit at a place in the queue and returns its full cost (AC-BLD-003.3). The
- * unit in progress is the first; the next one then starts from the beginning. Says whether
- * it removed one.
+ * unit in progress is the first; the next one then starts from the beginning. Does nothing
+ * if another type of unit is at that place, because the queue may have moved on since the
+ * player chose. Says whether it removed one.
  */
 export function dequeueUnit(
   state: MissionState,
   faction: Faction,
   buildingId: number,
   index: number,
+  unitType: UnitType,
 ): boolean {
   const building = productionBuilding(state, faction, buildingId);
   const queue = building?.production?.queue;
-  if (!building || !queue || !Number.isInteger(index) || index < 0 || index >= queue.length) {
-    return false;
-  }
-  const [unitType] = queue.splice(index, 1) as [UnitType];
+  if (!building || !queue || queue[index] !== unitType) return false;
+  queue.splice(index, 1);
   refund(state.resources[faction], costOf(unitType));
   if (index === 0) productionOf(building).progress = 0;
   return true;
 }
 
-/** Sets where the units a building makes gather, in tiles (AC-BLD-003.5). */
+/**
+ * Sets where the units a building makes gather, in tiles (AC-BLD-003.5). On a tile they
+ * can't enter they go as near as they can, as with a move order.
+ */
 export function setRally(
   state: MissionState,
   faction: Faction,

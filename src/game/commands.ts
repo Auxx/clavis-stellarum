@@ -42,8 +42,17 @@ export type Command =
   | { type: 'cancelConstruction'; faction: Faction; buildingId: number }
   /** Add a unit to a production building's queue, paying for it at once (AC-BLD-003.3). */
   | { type: 'enqueue'; faction: Faction; buildingId: number; unitType: UnitType }
-  /** Take the unit at a place in the queue out, the first being in progress, and get its cost back. */
-  | { type: 'dequeue'; faction: Faction; buildingId: number; index: number }
+  /**
+   * Take the unit at a place in the queue out, the first being in progress, and get its cost
+   * back. Ignored if the unit there is not of the type given, so an old command does no harm.
+   */
+  | {
+      type: 'dequeue';
+      faction: Faction;
+      buildingId: number;
+      index: number;
+      unitType: UnitType;
+    }
   /** Set where a production building's units gather, in tiles (AC-BLD-003.5). */
   | { type: 'setRally'; faction: Faction; buildingId: number; x: number; y: number };
 
@@ -66,7 +75,7 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
       continue;
     }
     if (command.type === 'dequeue') {
-      dequeueUnit(state, command.faction, command.buildingId, command.index);
+      dequeueUnit(state, command.faction, command.buildingId, command.index, command.unitType);
       continue;
     }
     if (command.type === 'setRally') {

@@ -5,6 +5,7 @@ import { createUnit, type Point, type Unit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 import type { UnitType } from '../values';
 import { type Building, footprintOf } from './building';
+import { mainPartBeside } from './push-aside';
 
 /** The ring of tiles at a distance from the edge of a building, from the row below it round to the left. */
 export function ringAround(building: Building, distance: number): TilePosition[] {
@@ -22,11 +23,13 @@ export function ringAround(building: Building, distance: number): TilePosition[]
 }
 
 /**
- * The tiles a finished unit can leave a building onto: the tiles touching it, the row
- * below first. Taken from the ring around the building so that raids can reuse them.
+ * The tiles a finished unit can leave a building onto: those touching it, the nearest to
+ * the default gathering point first, so units come out below the middle if they can (D-20.1).
  */
 export function exitTiles(building: Building): TilePosition[] {
-  return ringAround(building, 1);
+  const { x, y } = defaultRally(building);
+  const away = (tile: TilePosition) => Math.hypot(tile.x + 0.5 - x, tile.y + 0.5 - y);
+  return ringAround(building, 1).sort((a, b) => away(a) - away(b));
 }
 
 /** Where units gather when the player hasn't set a point: just outside the exit, below the building. */
@@ -45,15 +48,18 @@ function isClear(state: MissionState, type: UnitType, x: number, y: number): boo
 /**
  * Puts a new unit of the building's faction on the first free exit tile, in its middle,
  * and returns it. Returns undefined, and makes nothing, if every exit tile is rock, under
- * a building or crowded by units (AC-BLD-003.6).
+ * a building, crowded by units (AC-BLD-003.6) or in a pocket that the building cuts off.
  */
 export function createAtExit(
   state: MissionState,
   building: Building,
   type: UnitType,
 ): Unit | undefined {
-  const spot = exitTiles(building).find(
+  const clear = exitTiles(building).filter(
     ({ x, y }) => !isBlocked(state.blocked, x, y) && isClear(state, type, x + 0.5, y + 0.5),
   );
+  if (clear.length === 0) return undefined;
+  const isUsable = mainPartBeside(state.blocked, footprintOf(building));
+  const spot = clear.find(({ x, y }) => isUsable(x, y));
   return spot && createUnit(state, type, building.faction, spot.x + 0.5, spot.y + 0.5);
 }

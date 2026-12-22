@@ -289,15 +289,36 @@ export function cutsOffTooMuch(grid: BlockedGrid, rect: TileRect, maxPocket: num
   return result;
 }
 
+/** The answers of `mainPartBeside` for each grid, by rectangle, until its blocked tiles change. */
+const mainParts = new WeakMap<
+  BlockedGrid,
+  { version: number; byRect: Map<string, (x: number, y: number) => boolean> }
+>();
+
 /**
  * Says of each free tile whether it is in the part of the map that a building is on the
  * edge of, the largest one if the building separates several. That is the part `pushAside`
  * keeps units in. If the building has no free tile next to it, every free tile counts.
+ *
+ * The map is searched only once for a rectangle while the blocked tiles stay the same, so
+ * a unit waiting at a blocked exit can ask every tick.
  */
 export function mainPartBeside(
   grid: BlockedGrid,
   rect: TileRect,
 ): (x: number, y: number) => boolean {
+  let known = mainParts.get(grid);
+  if (known?.version !== grid.version) {
+    known = { version: grid.version, byRect: new Map() };
+    mainParts.set(grid, known);
+  }
+  const key = `${rect.x},${rect.y},${rect.width},${rect.height}`;
+  let isInPart = known.byRect.get(key);
+  if (!isInPart) known.byRect.set(key, (isInPart = findMainPart(grid, rect)));
+  return isInPart;
+}
+
+function findMainPart(grid: BlockedGrid, rect: TileRect): (x: number, y: number) => boolean {
   const isInRect = (x: number, y: number) =>
     x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
   const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRect(x, y));

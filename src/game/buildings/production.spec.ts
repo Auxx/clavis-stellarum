@@ -28,11 +28,12 @@ const enqueue = (building: Building, unitType: UnitType, faction = 'blue' as con
   buildingId: building.id,
   unitType,
 });
-const dequeue = (building: Building, index: number): Command => ({
+const dequeue = (building: Building, index: number, unitType: UnitType): Command => ({
   type: 'dequeue',
   faction: 'blue',
   buildingId: building.id,
   index,
+  unitType,
 });
 const setRally = (building: Building, x: number, y: number): Command => ({
   type: 'setRally',
@@ -120,7 +121,7 @@ describe('cancelling (AC-BLD-003.3)', () => {
   it('removes a waiting unit and returns its full cost', () => {
     const { state, factory } = setUp();
     tick(state, [enqueue(factory, 'mainTank'), enqueue(factory, 'harvester')]);
-    tick(state, [dequeue(factory, 1)]);
+    tick(state, [dequeue(factory, 1, 'harvester')]);
     expect(queueOf(factory)).toEqual(['mainTank']);
     expect(state.resources.blue.substrate).toBe(
       VALUES.start.substrate - VALUES.units.mainTank.substrate,
@@ -132,19 +133,32 @@ describe('cancelling (AC-BLD-003.3)', () => {
     const { state, factory } = setUp();
     tick(state, [enqueue(factory, 'mainTank'), enqueue(factory, 'harvester')]);
     run(state, 50);
-    tick(state, [dequeue(factory, 0)]);
+    tick(state, [dequeue(factory, 0, 'mainTank')]);
     expect(queueOf(factory)).toEqual(['harvester']);
     expect(factory.production?.progress).toBeLessThan(2);
     expect(state.resources.blue.substrate).toBe(
       VALUES.start.substrate - VALUES.units.harvester.substrate,
     );
+    expect(waterOf(state)).toBe(VALUES.start.water - VALUES.units.harvester.water);
   });
 
   it('ignores an index that is not in the queue', () => {
     const { state, barracks } = setUp();
     tick(state, [enqueue(barracks, 'rifleInfantry')]);
-    tick(state, [dequeue(barracks, 1), dequeue(barracks, -1), dequeue(barracks, 0.5)]);
+    tick(
+      state,
+      [1, -1, 0.5].map((index) => dequeue(barracks, index, 'rifleInfantry')),
+    );
     expect(queueOf(barracks)).toEqual(['rifleInfantry']);
+  });
+
+  it('ignores an old command when another type of unit has taken the place', () => {
+    const { state, barracks } = setUp();
+    tick(state, [enqueue(barracks, 'rocketInfantry')]);
+    const water = waterOf(state);
+    tick(state, [dequeue(barracks, 0, 'rifleInfantry')]);
+    expect(queueOf(barracks)).toEqual(['rocketInfantry']);
+    expect(waterOf(state)).toBe(water);
   });
 });
 
@@ -162,7 +176,7 @@ describe('progress (AC-ECO-004.3)', () => {
 
   it('builds more slowly when fuel falls short', () => {
     const { state, barracks, factory } = setUp();
-    // Barracks 20 + factory 40 = 60 needed; a 100 plant covers it. Add need to get 50%.
+    // The plant covers the barracks and the factory, but not four refineries too.
     for (let i = 0; i < 4; i++)
       placeBuilding(state, 'substrateRefinery', 'blue', 2 + i * 4, 14, { finished: true });
     const need = 20 + 40 + 4 * VALUES.buildings.substrateRefinery.fuelNeeded;
@@ -176,7 +190,7 @@ describe('progress (AC-ECO-004.3)', () => {
     expect(factory.production).toBeUndefined();
   });
 
-  it('makes nothing in an unfinished building, and an unfinished building adds no need', () => {
+  it('makes nothing in an unfinished building', () => {
     const { state, barracks } = setUp();
     tick(state, [enqueue(barracks, 'rifleInfantry')]);
     barracks.finished = false;
@@ -221,10 +235,25 @@ describe('leaving (AC-BLD-003.5)', () => {
     expect(Math.hypot(unit.x - 30.5, unit.y - 15.5)).toBeLessThan(1);
   });
 
-  it('ignores a gathering point from another faction or on rock', () => {
+  it('ignores a gathering point from another faction or off the map', () => {
     const { state, barracks } = setUp();
-    tick(state, [{ ...setRally(barracks, 30.5, 15.5), faction: 'red' }]);
+    tick(state, [
+      { ...setRally(barracks, 30.5, 15.5), faction: 'red' } as Command,
+      setRally(barracks, -1, 5),
+      setRally(barracks, 5, 24),
+      setRally(barracks, NaN, 5),
+    ]);
     expect(barracks.production?.rally ?? null).toBeNull();
+  });
+
+  it('goes as near as it can to a gathering point under a building', () => {
+    const { state, barracks, factory } = setUp();
+    tick(state, [setRally(barracks, 21.5, 9.5), enqueue(barracks, 'rifleInfantry')]);
+    run(state, ticksFor('rifleInfantry') + 400);
+    const unit = theUnit(state);
+    expect(unit.travel).toBeNull();
+    expect(Math.hypot(unit.x - 21.5, unit.y - 9.5)).toBeLessThan(3);
+    expect(state.buildings).toContain(factory);
   });
 });
 
@@ -257,21 +286,28 @@ describe('a blocked exit (AC-BLD-003.6)', () => {
     expect(barracks.production?.progress).toBeLessThan(2);
   });
 
-  it('waits when the tiles around are rock or buildings', () => {
+  it('waits when there are buildings all around, and leaves when one is gone', () => {
     const { state, barracks } = setUp();
     for (let x = 9; x <= 12; x++) {
       for (const y of [7, 10]) {
         if (!isBlocked(state.blocked, x, y))
-          placeBuilding(state, 'gunTurret', 'blue', x, y, { finished: true });
+          placeBuilding(state, 'gunTurret', 'red', x, y, { finished: true });
       }
     }
     for (const x of [9, 12]) {
-      for (const y of [8, 9]) placeBuilding(state, 'gunTurret', 'blue', x, y, { finished: true });
+      for (const y of [8, 9]) placeBuilding(state, 'gunTurret', 'red', x, y, { finished: true });
     }
     tick(state, [enqueue(barracks, 'rifleInfantry')]);
     run(state, ticksFor('rifleInfantry') + 20);
+    expect(barracks.production?.progress).toBe(ticksFor('rifleInfantry'));
     expect(state.units).toHaveLength(0);
     expect(queueOf(barracks)).toEqual(['rifleInfantry']);
+    const turret = buildingAt(state, { x: 12, y: 8 });
+    if (!turret) throw new Error('no turret');
+    turret.health = 0;
+    run(state, 2);
+    expect(state.units).toHaveLength(1);
+    expect(queueOf(barracks)).toEqual([]);
   });
 });
 
