@@ -87,8 +87,9 @@ tested by the first playable slice (D-11.1).
   only, as a desktop and as an emulated phone. CI also runs them on Firefox and
   WebKit.
 - **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
-  check and the build on every push to `master` and every pull request. Actions
-  are pinned to commit SHAs, not tags.
+  check and the build on every push to `master` and every pull request. When
+  only documentation changes (`docs/`, `prototypes/` and Markdown files), only
+  the formatting check runs. Actions are pinned to commit SHAs, not tags.
 - **A-1.29** The app is hosted on Netlify, which also gives each pull request a
   preview link to open on a phone.
 - **A-1.30** Performance is measured on a real Android phone through Chrome
