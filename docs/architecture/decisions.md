@@ -172,5 +172,5 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 - **D-11.1** The first playable slice is one map with a harvester, a refinery,
   one factory, one tank and a basic enemy, on desktop and phone. It should prove
-  the controls, pathfinding and performance before more content is made. _(My
-  call.)_
+  the controls, pathfinding and performance before more content is made. Its
+  requirements are in [docs/requirements](../requirements/README.md).

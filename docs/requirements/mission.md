@@ -1,0 +1,56 @@
+# Mission
+
+> Status: **Draft**
+
+## REQ-MIS-001 Start
+
+- **AC-MIS-001.1** The player starts with one mobile camp, two squads of rifle
+  infantry and one main tank.
+- **AC-MIS-001.2** Red starts with a finished camp: a camp centre, two fuel
+  plants, a barracks, a vehicle factory and three gun turrets.
+- **AC-MIS-001.3** Red's camp is guarded by two main tanks, two squads of rifle
+  infantry and two squads of rocket infantry.
+- **AC-MIS-001.4** A short text tells the player the goal: set up a camp,
+  survive red's raids and destroy its camp centre.
+
+## REQ-MIS-002 The enemy
+
+Red follows a simple script in this version. It doesn't harvest, expand or
+rebuild. _(My call.)_
+
+- **AC-MIS-002.1** Red sends raids at the times and with the units in values.md.
+- **AC-MIS-002.2** Infantry in a raid come from the barracks and tanks from the
+  vehicle factory, at no cost. If the building is gone, so are its units.
+- **AC-MIS-002.3** A raid heads for the player's nearest harvester or building,
+  and attacks what it meets on the way.
+- **AC-MIS-002.4** Raids alternate between the routes across the map.
+- **AC-MIS-002.5** Red's guards attack anyone who comes near the camp or attacks
+  it, and return to their place afterwards.
+
+## REQ-MIS-003 Winning and losing
+
+Both outcomes are _(My call.)_.
+
+- **AC-MIS-003.1** The player wins when red's camp centre is destroyed.
+- **AC-MIS-003.2** The player loses when they have neither a camp centre nor a
+  mobile camp, counting one that is being built.
+- **AC-MIS-003.3** The mission then stops and shows the result, the time taken,
+  and the units lost and destroyed.
+- **AC-MIS-003.4** From there, the player can play again or return to the start
+  screen.
+
+## REQ-MIS-004 Pausing
+
+- **AC-MIS-004.1** A button and the space bar pause and continue the mission.
+- **AC-MIS-004.2** While it is paused, the player can look around, select units
+  and give orders. Orders are carried out when the mission continues. _(My
+  call.)_
+- **AC-MIS-004.3** The mission pauses by itself when the page is hidden, for
+  example when the phone locks or the player switches tabs.
+- **AC-MIS-004.4** The pause menu offers to restart or leave the mission, and
+  asks for confirmation.
+
+## REQ-MIS-005 Length
+
+- **AC-MIS-005.1** A player who knows the game can win in 10 to 20 minutes. _(My
+  call.)_

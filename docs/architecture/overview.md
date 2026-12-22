@@ -54,3 +54,10 @@ proposal to test with the first playable slice (D-11.1).
   every frame. _(My call.)_
 - **A-1.12** Sprites are pre-rendered at the current zoom level and reused.
   Terrain is drawn once and cached. _(My call.)_
+- **A-1.13** The whole state of a mission is plain data, separate from drawing
+  and input, so that saving can be added later without rewriting the game logic.
+  _(My call.)_
+- **A-1.14** Random numbers in the game logic come from one seeded generator, so
+  a mission can be repeated exactly in a test. _(My call.)_
+- **A-1.15** Game logic has automated tests that run without a browser. _(My
+  call.)_

@@ -1,0 +1,77 @@
+# Buildings
+
+> Status: **Draft**
+
+Costs, build times and health are in [values.md](values.md).
+
+## REQ-BLD-001 Deploying a camp
+
+A mobile camp turns into a camp centre. Based on D-7.5 and D-7.6.
+
+- **AC-BLD-001.1** A selected mobile camp has a deploy button. Before
+  confirming, the player sees the space the camp centre will take and the area
+  where it allows construction.
+- **AC-BLD-001.2** It can't deploy where the camp centre doesn't fit, and the
+  game shows which tiles are in the way.
+- **AC-BLD-001.3** Deploying removes the mobile camp and can't be undone.
+- **AC-BLD-001.4** The player can own several camp centres.
+
+## REQ-BLD-002 Constructing buildings
+
+The player constructs buildings near a camp centre.
+
+- **AC-BLD-002.1** A construction menu lists every building in this version. It
+  shows the cost, and what is needed first if it isn't available yet.
+- **AC-BLD-002.2** Buildings become available as below, as long as the player
+  has the building they need.
+
+  | Building           | Needs first        |
+  | ------------------ | ------------------ |
+  | Fuel plant         | Camp centre        |
+  | Substrate refinery | Fuel plant         |
+  | Water pump         | Fuel plant         |
+  | Barracks           | Fuel plant         |
+  | Vehicle factory    | Substrate refinery |
+  | Gun turret         | Barracks           |
+
+- **AC-BLD-002.3** A building can only be placed within the area around a camp
+  centre, on free and revealed ground. A water pump can only be placed on an ice
+  deposit.
+- **AC-BLD-002.4** While placing, the player sees which tiles are allowed. On
+  touch, they can drag the building into position and then confirm or cancel.
+- **AC-BLD-002.5** After confirming, the building rises in place over its build
+  time. It can be attacked while it rises, and does nothing until it is
+  finished.
+- **AC-BLD-002.6** Each camp centre constructs one building at a time. _(My
+  call.)_
+- **AC-BLD-002.7** Cancelling an unfinished building returns its full cost. _(My
+  call.)_
+- **AC-BLD-002.8** A new building never traps a unit. Units in the way move
+  aside.
+- **AC-BLD-002.9** A finished refinery comes with one harvester.
+
+## REQ-BLD-003 Producing units
+
+Barracks hire infantry, and vehicle factories build vehicles.
+
+- **AC-BLD-003.1** Selecting a production building shows the units it can make,
+  with their cost.
+- **AC-BLD-003.2** Each production building has its own queue of up to five
+  units. _(My call.)_
+- **AC-BLD-003.3** The cost is taken when a unit is added to the queue, and
+  returned in full if it is cancelled.
+- **AC-BLD-003.4** The building shows progress on the unit it is making.
+- **AC-BLD-003.5** A finished unit leaves the building and goes to a gathering
+  point that the player can set.
+- **AC-BLD-003.6** If the way out is blocked, the unit waits and leaves as soon
+  as there is room.
+
+## REQ-BLD-004 Losing buildings
+
+- **AC-BLD-004.1** A building at zero health is destroyed and frees its tiles.
+- **AC-BLD-004.2** Units still in a destroyed building's queue are lost with
+  their cost. _(My call.)_
+- **AC-BLD-004.3** When a camp centre is destroyed, the other buildings of the
+  camp keep working, but nothing new can be constructed there. _(My call.)_
+- **AC-BLD-004.4** The player is told when a building is under attack, with a
+  way to jump to it.

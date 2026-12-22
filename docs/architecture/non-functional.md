@@ -19,9 +19,9 @@ confirmed; they can be revisited cheaply.
   scrolling. _(My call.)_
 - **NF-1.3** Proposed touch controls are tap to select, tap to order, drag to
   pan, and a button or long press for box selection. _(My call.)_
-- **NF-1.4** On phones, missions start zoomed in and infantry are selected as
-  squads, because a soldier is only a few pixels wide at full-map zoom. _(My
-  call.)_
+- **NF-1.4** On phones, missions start zoomed in, because a soldier is only a
+  few pixels wide at full-map zoom. For the same reason, infantry are controlled
+  as squads (REQ-UNT-002). _(My call.)_
 
 ## NF-2 Offline use
 
@@ -39,5 +39,8 @@ confirmed; they can be revisited cheaply.
 
 ## NF-4 Performance
 
-- **NF-4.1** Nothing has been measured on a real phone yet. Targets are set once
-  the first playable slice (D-11.1) runs on one. _(My call.)_
+- **NF-4.1** Nothing has been measured on a real phone yet. The first targets
+  are in REQ-APP-004. _(My call.)_
+- **NF-4.2** The reference phone is a mid-range Android phone about three years
+  old, and the reference desktop is a laptop with integrated graphics. The exact
+  models are written here once chosen. _(My call.)_

@@ -17,24 +17,33 @@ and the question is removed. Suggestions waiting for a yes or no are in
 ## Missions
 
 - Is there a skirmish mode as well as the campaigns?
-- How long should a mission last, especially on a phone?
-- What are the win and loss conditions?
-- Are maps made by hand, generated or both?
-- Is there one build queue, or one per building?
-- Is there fog of war?
+- What are the goals of missions other than destroying a camp or a city?
 
 ## Units
 
-- What are the exact costs and strengths? These need something playable to
-  balance.
-- Are infantry controlled one by one or as squads? See NF-1.4 for a proposal.
+- What are the exact costs and strengths? The first guess is in
+  [values.md](../requirements/values.md).
 
 ## Enemy AI
 
-- Does it play by the same rules as the player, or follow scripted waves?
+- In the full game, does the enemy play by the same rules as the player, or
+  follow scripted raids? The first playable version uses a script.
 - How do difficulty levels differ?
 
-## Controls and saving
+## Saving
 
-- Can the player pause and still give orders?
 - Are saves automatic, in manual slots or both?
+
+## Answered for the first playable version only
+
+These have an answer to try out. Playing it should tell us whether to keep it.
+
+| Question                                 | Answer to try                                  | Where       |
+| ---------------------------------------- | ---------------------------------------------- | ----------- |
+| How long is a mission?                   | 10 to 20 minutes                               | REQ-MIS-005 |
+| How does the player win or lose?         | By destroying or losing the camp centre        | REQ-MIS-003 |
+| Are maps made by hand or generated?      | By hand                                        | REQ-MAP-001 |
+| Is there fog of war?                     | Yes. Terrain stays revealed, enemy units don't | REQ-MAP-003 |
+| Is there one build queue or several?     | One per production building                    | REQ-BLD-003 |
+| Are infantry controlled one by one?      | No, as squads of four on every device          | REQ-UNT-002 |
+| Can the player give orders while paused? | Yes                                            | REQ-MIS-004 |

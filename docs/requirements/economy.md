@@ -1,0 +1,74 @@
+# Economy
+
+> Status: **Draft**
+
+All amounts are in [values.md](values.md).
+
+## REQ-ECO-001 Stored resources
+
+Substrate and water are stored and spent. Fuel is not stored (REQ-ECO-004).
+
+- **AC-ECO-001.1** The mission starts with the amounts in values.md.
+- **AC-ECO-001.2** The full cost is taken when production or construction
+  starts.
+- **AC-ECO-001.3** If the player can't afford something, its button says which
+  resource is missing, and nothing is taken.
+- **AC-ECO-001.4** There is no limit on storage and no limit on the number of
+  units (D-7.4). _(My call.)_
+
+## REQ-ECO-002 Substrate
+
+Harvesters gather substrate from open fields and bring it to a refinery. Based
+on D-7.3.
+
+- **AC-ECO-002.1** A harvester without an order goes to the nearest known field,
+  gathers until it is full, unloads at the nearest refinery and repeats.
+- **AC-ECO-002.2** Substrate counts only once it is unloaded.
+- **AC-ECO-002.3** Each field tile holds a limited amount, visibly shrinks as it
+  is used, and never regrows.
+- **AC-ECO-002.4** When a field is empty, the harvester moves to the next
+  nearest known field. If there is none, it waits, and the player is told.
+- **AC-ECO-002.5** Several harvesters share a field and a refinery without
+  getting stuck.
+- **AC-ECO-002.6** A destroyed harvester loses what it carries.
+
+## REQ-ECO-003 Water
+
+Water pumps on ice deposits produce water. Based on D-7.2.
+
+- **AC-ECO-003.1** A working pump adds water at a steady rate and never runs
+  out.
+- **AC-ECO-003.2** Destroying the pump stops its water. The deposit can then be
+  used again by either faction.
+
+## REQ-ECO-004 Fuel
+
+Fuel plants produce fuel, and fuelled buildings need it. Based on D-7.1.
+
+- **AC-ECO-004.1** The screen shows total production and total need, and warns
+  when need is higher.
+- **AC-ECO-004.2** When production covers the need, all buildings work at full
+  speed.
+- **AC-ECO-004.3** When it doesn't, refineries, pumps, barracks and vehicle
+  factories slow down to the share that is covered. With 60 fuel for a need of
+  100, they work at 60% speed. _(My call.)_
+- **AC-ECO-004.4** Gun turrets stop firing when less than half the need is
+  covered. _(My call.)_
+- **AC-ECO-004.5** Buildings that are slowed or stopped look different on the
+  map.
+- **AC-ECO-004.6** The rules apply to red in the same way.
+
+## REQ-ECO-005 Flares
+
+A flare from the star cuts fuel production for a while. Based on D-7.1. Fuel
+plants keep part of their production, so a player with spare plants suffers
+less. _(My call.)_
+
+- **AC-ECO-005.1** Flares come at the times in values.md, varied at random
+  within the range given there.
+- **AC-ECO-005.2** The player is warned before each flare, with a countdown. The
+  design gives this job to the radar, which is not in this version.
+- **AC-ECO-005.3** During a flare, the light on the map changes and fuel
+  production drops for both factions.
+- **AC-ECO-005.4** Afterwards, production returns to normal by itself.
+- **AC-ECO-005.5** Flares don't damage units or buildings.

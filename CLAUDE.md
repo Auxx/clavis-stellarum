@@ -34,9 +34,10 @@ When work changes or answers something in the documentation:
   agreed; "Proposed" is not, so don't build on it without asking.
 - Campaigns: `docs/product/campaigns/` - mission outlines, one file per faction.
 - Open questions: `docs/product/open-questions.md` - what is not decided yet.
-- Requirements: `docs/requirements/` - might have multiple files per area, IDs
-  REQ-<AREA>-NNN, acceptance criteria AC-<AREA>-NNN.N. These are the source of
-  truth for behavior.
+- Requirements: `docs/requirements/` - start with `README.md`, which says what
+  is in and out of the version being built. Might have multiple files per area,
+  IDs REQ-<AREA>-NNN, acceptance criteria AC-<AREA>-NNN.N. These are the source
+  of truth for behavior.
 - Architecture decisions: `docs/architecture/decisions.md` - product and
   technical decisions not yet written up as requirements (IDs D-x.y).
 - Non-functional requirements: `docs/architecture/non-functional.md` - scale,
