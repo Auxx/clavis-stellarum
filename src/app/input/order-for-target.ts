@@ -3,11 +3,10 @@ import type { Faction } from '../../game/faction';
 import type { TargetMarkKind } from '../render/target-marks';
 
 /** What the player points at when giving an order. Positions are in tiles. */
-export interface OrderTarget {
-  kind: 'ground';
-  x: number;
-  y: number;
-}
+export type OrderTarget =
+  | { kind: 'ground'; x: number; y: number }
+  /** An enemy unit that the player can see, and where it is drawn. */
+  | { kind: 'enemy'; id: number; x: number; y: number };
 
 /** What the rules need to know about a unit that gets the order. */
 export interface OrderedUnit {
@@ -21,17 +20,23 @@ export interface TargetOrder {
   commands: Command[];
 }
 
-type OrderRule = (
-  target: OrderTarget,
+type OrderRule<Target extends OrderTarget> = (
+  target: Target,
   faction: Faction,
   units: readonly OrderedUnit[],
 ) => TargetOrder;
 
 /** The table of REQ-CTL-002: the order that fits each kind of target. */
-const ORDERS: Record<OrderTarget['kind'], OrderRule> = {
+const ORDERS: {
+  [Kind in OrderTarget['kind']]: OrderRule<Extract<OrderTarget, { kind: Kind }>>;
+} = {
   ground: ({ x, y }, faction, units) => ({
     mark: 'move',
     commands: [{ type: 'move', faction, unitIds: units.map(({ id }) => id), x, y }],
+  }),
+  enemy: ({ id: targetId }, faction, units) => ({
+    mark: 'attack',
+    commands: [{ type: 'attack', faction, unitIds: units.map(({ id }) => id), targetId }],
   }),
 };
 
@@ -41,5 +46,8 @@ export function orderForTarget(
   faction: Faction,
   units: readonly OrderedUnit[],
 ): TargetOrder {
-  return ORDERS[target.kind](target, faction, units);
+  // The table's type says that each rule takes its own kind, which TypeScript can't
+  // follow through the lookup.
+  const rule = ORDERS[target.kind] as OrderRule<OrderTarget>;
+  return rule(target, faction, units);
 }

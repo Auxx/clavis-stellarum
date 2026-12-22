@@ -9,6 +9,8 @@ export interface ScenarioUnit {
   faction: Faction;
   dx: number;
   dy: number;
+  /** Which way it faces, as `Unit` angles are given. Right if not said. */
+  angle?: number;
 }
 
 /** How a mission starts: the map and who is on it. */

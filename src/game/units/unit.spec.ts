@@ -30,6 +30,7 @@ describe('createUnit', () => {
       health: VALUES.units.mainTank.health,
       nextShotTick: 0,
       order: null,
+      targetId: null,
       travel: null,
       hold: { x: 3.5, y: 4.5 },
     });

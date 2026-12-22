@@ -43,6 +43,7 @@ describe('CanvasRenderer', () => {
       marks: [],
       box: undefined,
       selected: new Set<number>(),
+      shots: [],
     });
     expect(images).toMatchObject([{ x: -80, y: -100, width: 320, height: 320 }]);
 
@@ -55,6 +56,7 @@ describe('CanvasRenderer', () => {
       marks: [],
       box: undefined,
       selected: new Set<number>(),
+      shots: [],
     });
     expect(images).toMatchObject([{ x: -240, y: -300, width: 960, height: 960 }]);
   });
@@ -80,7 +82,7 @@ describe('CanvasRenderer marks', () => {
       'blue',
     );
     renderer.resize(160, 120, pixelRatio);
-    renderer.render({ camera, state: noUnits(), alpha: 0, ...frame });
+    renderer.render({ camera, state: noUnits(), alpha: 0, shots: [], ...frame });
     return screen;
   }
 
@@ -93,6 +95,36 @@ describe('CanvasRenderer marks', () => {
     expect(shapes[0]?.transform).toEqual([1, 0, 0, 1, 100, 40]);
     const sharp = draw({ marks: [moveMark], box: undefined, selected: new Set<number>() }, 2);
     expect(sharp.shapes[0]?.transform).toEqual([2, 0, 0, 2, 200, 80]);
+  });
+
+  it('draws the shots over the map', () => {
+    const event = {
+      type: 'fired',
+      weapon: 'mainTank',
+      faction: 'blue',
+      shooterId: 1,
+      targetId: 2,
+      fromX: 23,
+      fromY: 24,
+      toX: 25,
+      toY: 24,
+    } as const;
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: () => undefined,
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: noUnits(),
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set<number>(),
+      shots: [{ event, ageMs: 0 }],
+    });
+    expect(screen.shapes.length).toBeGreaterThan(0);
   });
 
   it('draws different shapes for moving and attacking (AC-CTL-002.3)', () => {
@@ -165,6 +197,7 @@ describe('CanvasRenderer units', () => {
           marks: [],
           box: undefined,
           selected: new Set<number>(),
+          shots: [],
         });
         return screen.images
           .filter((image) => (image.source as HTMLCanvasElement).width < 100)
@@ -341,6 +374,7 @@ describe('CanvasRenderer units', () => {
       marks: [],
       box: undefined,
       selected: new Set<number>(),
+      shots: [],
     };
     renderer.render(frame);
     renderer.render(frame);
@@ -361,7 +395,7 @@ describe('CanvasRenderer selection', () => {
     const mission = noUnits();
     const tank = createUnit(mission, 'mainTank', 'blue', 24, 24);
     createUnit(mission, 'mainTank', 'blue', 25, 24);
-    const frame = { camera, state: mission, alpha: 0, marks: [], box: undefined };
+    const frame = { camera, state: mission, alpha: 0, marks: [], box: undefined, shots: [] };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
     expect(screen.rects).toHaveLength(1);

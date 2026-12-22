@@ -164,7 +164,7 @@ describe('crowds', () => {
         const ids = state.units.map(({ id }) => id).filter((id) => id % 2 === half);
         orderMove(state, ids, x, y);
       }
-      const goals = state.units.map(({ order }) => order);
+      const goals = state.units.map(({ order }) => (order?.type === 'move' ? order : null));
       runUntilStill(state, secondsToTicks(150));
       expect(deepestOverlap(state.units)).toBeLessThan(TOUCHING);
       const away = state.units.map((unit, i) => {
@@ -326,7 +326,7 @@ describe('narrow gaps', () => {
       23.5,
       9,
     );
-    const places = state.units.map(({ order }) => order);
+    const places = state.units.map(({ order }) => (order?.type === 'move' ? order : null));
     let ticks = 0;
     while (state.units.some((unit) => unit.order)) {
       tick(state);

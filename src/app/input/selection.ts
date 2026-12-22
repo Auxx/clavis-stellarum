@@ -49,6 +49,19 @@ export function pickAt<T extends Selectable>(
   camera: Camera,
   screen: Point,
 ): T | undefined {
+  const closest = closestAt(targets, camera, screen);
+  return closest?.faction === player ? closest : undefined;
+}
+
+/**
+ * What a tap at a screen position is meant for, of whichever faction: what is under it,
+ * or else the nearest within reach. Nothing if there is nothing there.
+ */
+export function closestAt<T extends Selectable>(
+  targets: Iterable<T>,
+  camera: Camera,
+  screen: Point,
+): T | undefined {
   const point = screenToWorld(camera, screen);
   let best: T | undefined;
   let bestIsUnder = false;
@@ -75,7 +88,7 @@ export function pickAt<T extends Selectable>(
       bestDistance = distance;
     }
   }
-  return best?.faction === player ? best : undefined;
+  return best;
 }
 
 /**

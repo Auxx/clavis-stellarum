@@ -25,27 +25,27 @@ range. A development scenario puts some red units on the map to fight.
 
 ## Tasks
 
-- [ ] **1. Attack order.** Test that a unit ordered to attack moves until the
+- [x] **1. Attack order.** Test that a unit ordered to attack moves until the
       target is in range, fires until the target is destroyed or out of sight,
       then stops, and follows the target if it moves away (AC-UNT-004.1).
       Implement the `attack` command and the attack system.
-- [ ] **2. On their own.** Test that a unit with no order fires at an enemy in
+- [x] **2. On their own.** Test that a unit with no order fires at an enemy in
       range and doesn't chase one that leaves range (AC-UNT-004.2). Implement
       it.
-- [ ] **3. Firing while moving.** Test that a main tank with a move order fires at
+- [x] **3. Firing while moving.** Test that a main tank with a move order fires at
       enemies in range, its turret turning while the hull drives on, and that
       infantry with a move order don't fire (AC-UNT-004.3). Implement it.
-- [ ] **4. Choosing a target.** Test that a unit choosing its own target picks
+- [x] **4. Choosing a target.** Test that a unit choosing its own target picks
       the one it does most damage to, and the nearest of those that are equal
       (AC-UNT-004.4). Implement `chooseTarget`, using the spatial grid.
-- [ ] **5. Ordering an attack.** Test that tapping or right-clicking an enemy
+- [x] **5. Ordering an attack.** Test that tapping or right-clicking an enemy
       unit with units selected sends an attack, with the attack mark
       (REQ-CTL-002). Add the row to `orderForTarget`.
-- [ ] **6. Shots.** Draw a short tracer for rifles and the tank, and a trail for
+- [x] **6. Shots.** Draw a short tracer for rifles and the tank, and a trail for
       rockets, so it is clear who is firing at whom. Shots are effects in the
       renderer, not part of the mission state; game logic only records a
       "fired" event each tick.
-- [ ] **7. Combat scenario.** Add `?scenario=combat`, with a few units of each
+- [x] **7. Combat scenario.** Add `?scenario=combat`, with a few units of each
       side facing each other, for trying combat by hand.
 
 ## Notes

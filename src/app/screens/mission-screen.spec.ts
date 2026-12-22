@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { createUnit } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
 import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
@@ -107,6 +108,20 @@ describe('MissionScreen', () => {
       expect(await unitsFor('?scenario=nothing')).toBe(4);
       expect(await unitsFor('?scenario=constructor')).toBe(4);
     });
+  });
+
+  it('shows the shots of every tick, also when a frame runs several', async () => {
+    await open();
+    resizeTo(400, 800);
+    const state = rendered.at(-1)?.state;
+    const tank = state?.units.find(({ type }) => type === 'mainTank');
+    if (!state || !tank) throw new Error('no tank');
+    createUnit(state, 'mobileCamp', 'red', tank.x + 3, tank.y);
+    nextFrame(0);
+    // The tank fires on the first tick of the three that are run now.
+    nextFrame(160);
+    expect(state.tick).toBe(3);
+    expect(rendered.at(-1)?.shots.map(({ event }) => event.shooterId)).toContain(tank.id);
   });
 
   it('waits for the canvas to have a size', async () => {

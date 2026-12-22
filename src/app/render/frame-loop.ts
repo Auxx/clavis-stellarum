@@ -35,6 +35,11 @@ export class FrameLoop {
     /** Where to record how the mission runs. Nothing is timed without it. */
     private readonly stats?: FrameStats,
     private readonly now: () => number = () => performance.now(),
+    /**
+     * Called after every tick, several times in some frames. The mission holds only the
+     * events of the last tick, so this is the place to take them.
+     */
+    private readonly afterTick?: () => void,
   ) {}
 
   start(): void {
@@ -60,6 +65,7 @@ export class FrameLoop {
     const { ticks, alpha, droppedMs } = this.clock.advance(nowMs);
     for (let i = 0; i < ticks; i++) {
       this.runTick();
+      this.afterTick?.();
     }
     this.stats?.recordFrame(nowMs, this.clock.behindMs, droppedMs, this.state.units.length);
     this.draw(alpha, elapsedMs);
