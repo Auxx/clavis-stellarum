@@ -10,3 +10,148 @@ this document is the source of truth for it.
 Decisions are numbered **D-x.y** so that requirements and the architecture can
 cite them. Decisions marked _(My call.)_ were proposed during discussion and not
 explicitly confirmed; they can be revisited cheaply.
+
+The full game design, with all tables of units, buildings and upgrades, is in
+[game-design.md](../product/game-design.md). This document numbers its agreed
+points and doesn't repeat the tables. Game ideas that are still only proposed
+stay in the game design under "Proposed" and have no number here. What nobody
+has decided yet is in [open-questions.md](../product/open-questions.md).
+
+## D-1 Product
+
+- **D-1.1** The game is called Clavis Stellarum, Latin for "a key to the stars".
+- **D-1.2** It is a real-time strategy game inspired by Dune 2, Command &
+  Conquer and StarCraft, with simple mechanics and simple graphics.
+- **D-1.3** It is single player.
+- **D-1.4** It runs in desktop and mobile browsers.
+- **D-1.5** There is no real backend. All state is saved in the browser.
+- **D-1.6** It is playable offline once loaded.
+- **D-1.7** Names, units, story and art are original, not copied from other
+  games. _(My call.)_
+
+## D-2 Setting and story
+
+- **D-2.1** The whole game takes place on one planet in the closest star system,
+  100–200 years from now, at humanity's first interstellar outpost.
+- **D-2.2** Earth is too far away to oversee the outpost or hold anyone to
+  account.
+- **D-2.3** Cyberpunk comes through the story, the dialogue and the hub's mini
+  games. Missions play as classic real-time strategy.
+- **D-2.4** The native life looks like ordinary animals but is one connected
+  ecosystem reacting to the war. Green discovers this over the story.
+- **D-2.5** Substrate is also the layer that living things grow on, which
+  players learn later.
+
+## D-3 Factions
+
+- **D-3.1** There are three playable factions: red (a totalitarian government),
+  green (a biotech corporation) and blue (an energy corporation).
+- **D-3.2** Factions follow the Command & Conquer model: a shared base of
+  technology with clearly different armies.
+- **D-3.3** Each faction has one unique rule: surveillance and propaganda for
+  red, mutation for green, overcharge for blue.
+- **D-3.4** Green units heal, and mutate as they survive. The player picks each
+  mutation from two options.
+- **D-3.5** Overcharging risks a blackout if a flare hits at the wrong moment.
+
+## D-4 Campaign
+
+- **D-4.1** Each faction has a campaign of 12 played missions: three tutorial
+  missions, eight chosen from pairs and a final mission.
+- **D-4.2** A mission the player turns down returns in the next choice, once and
+  harder. Each campaign therefore needs up to 16 missions made.
+- **D-4.3** The ultimate goal is to destroy the opponents' central cities.
+- **D-4.4** Each campaign tells one fixed story with two endings. How the player
+  plays the final mission decides whether they obey the system or turn on it.
+- **D-4.5** The player is the protagonist, who starts with a tiny recon squad
+  and rises in rank.
+- **D-4.6** The player's central city comes under attack in some later missions.
+
+## D-5 City hub
+
+- **D-5.1** The central city is a hub screen between missions, not a map.
+- **D-5.2** Each visit allows one build (a new building, an upgrade or a
+  rebuild) and one research.
+- **D-5.3** There is no currency in the hub.
+- **D-5.4** Research is specific to each faction and permanent.
+- **D-5.5** Each green research adds a mutation to the pool and gives all green
+  units a small stat increase, smaller than other factions get. Units still earn
+  mutations in combat.
+- **D-5.6** Work started in the hub is completed during the next mission.
+- **D-5.7** There are five hub buildings (bar, clinic, workshop, market and
+  faction landmark), each upgradable once.
+- **D-5.8** There are slightly more buildings and upgrades than chances to
+  build, so a player can't have everything in one campaign.
+- **D-5.9** Hub buildings damaged in a city attack stop working until rebuilt.
+  Hub characters are never killed permanently.
+- **D-5.10** The hub opens up during the tutorial: people after the first
+  mission, research after the second, build mode and the first mini game after
+  the third.
+
+## D-6 Mini games
+
+- **D-6.1** There are three mini games: supply hack (resource gathering),
+  implant tuning (units) and grid rerouting (buildings).
+- **D-6.2** The player can play one mini game before each mission. Winning gives
+  a small boost for that mission only.
+- **D-6.3** Supply hack is available from the start. The clinic unlocks implant
+  tuning, and the workshop unlocks grid rerouting.
+- **D-6.4** Puzzles are generated each time and checked to be solvable.
+- **D-6.5** Mechanics and the three sizes of each game are settled as in the
+  [prototype](../../prototypes/mini-games/).
+- **D-6.6** Implant tuning is a memory game. An earlier version with dials was
+  rejected: it is a less common kind of puzzle and got complex too fast to feel
+  like a quick break.
+
+## D-7 Resources and camps
+
+- **D-7.1** Fuel is a constant production level that powers buildings, like
+  power in Dune 2. Flares cut it for a while, and buildings then slow down or go
+  dark.
+- **D-7.2** Water comes from fixed points, never runs out, and pays for hiring
+  units and vehicle crews.
+- **D-7.3** Substrate is harvested from open fields that are limited and never
+  regrow. It pays for buildings and vehicles.
+- **D-7.4** Armies are small, but there is no population to manage.
+- **D-7.5** Every mission building must stand near a deployed camp.
+- **D-7.6** Camps are permanent. New land needs another mobile camp.
+
+## D-8 Units and mission buildings
+
+- **D-8.1** All factions share nine units, and each has three of its own: one
+  early, one mid-game and one showpiece.
+- **D-8.2** Few units are people on foot. The planet is harsh, so people shelter
+  in vehicles or send robots.
+- **D-8.3** Units have light or heavy armour.
+- **D-8.4** Mechs cost only substrate. They can deploy permanently into a
+  stronger turret, and are expensive and slow to build to stop swarms.
+- **D-8.5** Repair bots can hijack an enemy building and are used up doing it.
+- **D-8.6** No unit hacks on the battlefield.
+- **D-8.7** Each player can have one showpiece unit at a time.
+- **D-8.8** There are no aircraft.
+- **D-8.9** All factions share nine mission buildings, and each has one of its
+  own that also unlocks its showpiece unit.
+
+## D-9 Art
+
+- **D-9.1** The style is clean, flat vector art, chosen over pixel art. The
+  [art set](../../prototypes/art-set/) is the reference.
+- **D-9.2** Sprites are drawn by code with Canvas 2D, with no image files. _(My
+  call.)_
+- **D-9.3** The view is top-down, with light from the upper left, soft offset
+  shadows and no outlines. _(My call.)_
+- **D-9.4** Each faction uses three shades of one colour. _(My call.)_
+- **D-9.5** Units rotate smoothly, and turrets turn separately from hulls. _(My
+  call.)_
+
+## D-10 Technology
+
+- **D-10.1** Angular and TypeScript are the preferred stack.
+- **D-10.2** The rest of the stack is proposed in [overview.md](overview.md).
+
+## D-11 Process
+
+- **D-11.1** The first playable slice is one map with a harvester, a refinery,
+  one factory, one tank and a basic enemy, on desktop and phone. It should prove
+  the controls, pathfinding and performance before more content is made. _(My
+  call.)_

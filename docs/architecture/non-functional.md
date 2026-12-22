@@ -11,3 +11,33 @@ the architecture.
 Rules are numbered **NF-x.y** so that requirements and the architecture can cite
 them. Rules marked _(My call.)_ were decided during writing and not explicitly
 confirmed; they can be revisited cheaply.
+
+## NF-1 Browser support
+
+- **NF-1.1** The game works in desktop and mobile browsers.
+- **NF-1.2** Everything can be done by touch, without right-click, hover or edge
+  scrolling. _(My call.)_
+- **NF-1.3** Proposed touch controls are tap to select, tap to order, drag to
+  pan, and a button or long press for box selection. _(My call.)_
+- **NF-1.4** On phones, missions start zoomed in and infantry are selected as
+  squads, because a soldier is only a few pixels wide at full-map zoom. _(My
+  call.)_
+
+## NF-2 Offline use
+
+- **NF-2.1** The game is playable offline once its assets are loaded.
+- **NF-2.2** The game needs no backend to play.
+
+## NF-3 Storage and backup
+
+- **NF-3.1** All state is saved in the browser's storage.
+- **NF-3.2** Players can export saves to a file and import them again. _(My
+  call.)_
+- **NF-3.3** Safari can delete saves after seven days without a visit unless the
+  game is on the Home Screen, so the game prompts players to install it. _(My
+  call.)_
+
+## NF-4 Performance
+
+- **NF-4.1** Nothing has been measured on a real phone yet. Targets are set once
+  the first playable slice (D-11.1) runs on one. _(My call.)_

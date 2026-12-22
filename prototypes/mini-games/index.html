@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>City hub mini games</title>
+<meta name="claude:search" content="Playable prototype of three short puzzle games for a cyberpunk real-time strategy game. Players cross a trapped network as in Minesweeper, repeat a growing signal from memory, or rotate power lines like a pipe puzzle before a flare hits. Three sizes each, flat vector look, made for phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f3fbf4;--hot:#ff6f59;--sun:#ffd65c;--ok:#74e0b4;--bg:#0c4a4e;--deep:#083336;--tile:#17686b;--line:#2f8a8b}
+body[data-game=tune]{--bg:#57234c;--deep:#3b1533;--tile:#783769;--line:#9d5a8c}
+body[data-game=grid]{--bg:#6a3420;--deep:#482010;--tile:#8a4a2f;--line:#dd9a72}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 'Chakra Petch',system-ui,sans-serif;transition:background .3s}
+header{background:var(--deep);position:relative;overflow:hidden;padding:20px 16px 86px}
+header svg{position:absolute;inset:auto 0 0;width:100%;height:78px;fill:var(--bg)}
+header svg .w{fill:var(--sun);opacity:.55}
+h1{max-width:560px;margin:auto;font-size:clamp(28px,7vw,40px);line-height:1.05}
+main{max-width:592px;margin:auto;padding:0 16px 40px}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:8px;background:var(--tile);padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button[aria-pressed=true],.go{background:var(--ink);color:var(--deep);font-weight:700}
+.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1;padding:0 6px;line-height:1.15}
+h2{font-size:22px;line-height:1.1;margin:18px 0 4px}p{margin:0 0 10px}
+#frame{background:var(--deep);border-radius:16px;padding:14px;position:relative}
+#info{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:28px;margin-bottom:12px;font-weight:700}
+.pips{display:flex;gap:4px}.pips i{width:14px;height:20px;border-radius:3px;background:var(--tile)}.pips i.on{background:var(--hot)}
+.bar{flex:1;height:14px;border-radius:7px;background:var(--tile);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot)}
+.net,.pipes{position:relative;display:grid;gap:6px;margin:auto}
+.net svg{position:absolute;inset:0;width:100%;height:100%;stroke:var(--ok);stroke-width:8;pointer-events:none}
+.net button{position:relative;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;font-size:20px;font-weight:700;background:var(--tile);opacity:.55}
+.net button.next{opacity:1;box-shadow:inset 0 0 0 3px var(--line)}
+.net button.open{opacity:1;background:var(--ok);color:#083336}
+.net button.goal{opacity:1;border-radius:12px;background:var(--sun);color:#083336}
+.net button.mark{opacity:1;color:var(--hot);box-shadow:inset 0 0 0 3px var(--hot)}
+.net button.trap{opacity:1;background:var(--hot);color:#3a0f08}
+.net svg.ico,.net button svg{position:static;width:56%;height:56%;stroke:none;fill:currentColor;display:block;margin:auto}
+.pads{display:grid;gap:12px;margin:auto}
+.pads button{aspect-ratio:1;padding:0;border-radius:24%;box-shadow:inset 0 0 0 4px var(--line)}
+.pads svg{display:block;width:46%;margin:auto;fill:currentColor}
+.pads button:disabled{cursor:default}
+.pads .lit{background:var(--sun);color:#3b1533;box-shadow:0 0 0 5px var(--ink)}
+.pads .good{background:var(--ok);color:#3b1533}.pads .bad{background:var(--hot);color:#3b1533}
+.pipes{gap:4px}
+.pipes button{aspect-ratio:1;min-height:0;padding:0;overflow:hidden;border-radius:6px}
+.pipes svg{display:block;width:100%;height:100%}
+.pipes g{transition:transform .15s;transform-origin:50px 50px}
+.pipes path{stroke:var(--line);stroke-width:18;fill:none;stroke-linecap:butt}
+.pipes .on path{stroke:var(--sun)}
+.pipes .burnt{background:#2a1209}.pipes .none{background:var(--bg);opacity:.5}
+.pipes .hub{fill:var(--line)}.pipes .on .hub{fill:var(--sun)}.pipes .sym{fill:var(--deep)}
+#cover,#end{text-align:center}
+#cover{position:absolute;inset:0;border-radius:16px;background:var(--deep);display:grid;place-content:center;gap:12px;padding:24px}
+#end{margin:12px 0;padding:14px;border-radius:12px;background:var(--tile)}#end.won{background:var(--ok);color:#083336}
+#end strong{display:block;font-size:22px;line-height:1.2}#end p{margin:4px 0 0}
+[hidden]{display:none!important}
+.note{font-size:14px;margin-top:18px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body data-game="hack">
+<header><h1>City hub mini games</h1>
+<svg viewBox="0 0 600 78" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 78V50h40V30h36v24h30V16h14V4h6v12h16v44h34V38h46v18h28V24h40v34h30V44h52v14h26V12h12V0h5v12h21v42h36V34h44v22h30V46h52v32z"/><path class="w" d="M50 40h6v5h-6zM62 40h6v5h-6zM112 26h6v5h-6zM124 36h6v5h-6zM186 46h6v5h-6zM206 46h6v5h-6zM264 34h6v5h-6zM280 44h6v5h-6zM416 24h6v5h-6zM430 36h6v5h-6zM500 44h6v5h-6zM520 44h6v5h-6z"/></svg></header>
+<main>
+<div class="row" id="tabs"></div>
+<h2 id="name"></h2><p id="how"></p>
+<div id="frame"><div id="info" aria-live="off"></div><div id="board"></div>
+<div id="cover" hidden><strong id="ctitle"></strong><span id="secs"></span><button class="go" id="start">Start the clock</button></div></div>
+<div id="end" role="status" hidden></div>
+<div class="row" id="tools"><button id="mark" aria-pressed="false">Mark traps</button><button id="again">Try again</button><button id="fresh">New puzzle</button></div>
+<div class="row" id="sizes" aria-label="Puzzle size"></div>
+<p class="note">Prototype. In the real game you'd get one attempt before each mission, and a loss would only mean no boost. The boosts and sizes here are placeholders.</p>
+</main>
+<script src="puzzles.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), P = Puzzles;
+const GAMES = {
+  hack: { name: 'Supply hack', boost: 'resource gathering', make: P.makeHack,
+    how: 'Open a path from the bottom to the yellow supply store. Each number counts the traps touching that node, diagonals included. The third trap sets off the alarm.' },
+  tune: { name: 'Implant tuning', boost: 'units', make: P.makeTune,
+    how: 'Watch the implants light up, then tap them in the same order. The signal gets one pulse longer each round. Finish three rounds to win. The third mistake burns out the implant.' },
+  grid: { name: 'Grid rerouting', boost: 'buildings', make: P.makeGrid,
+    how: 'Tap tiles to rotate them, and connect the reactor to every system before the flare hits. Dark, burnt-out tiles can’t turn.' }
+};
+const SIZES = ['Small', 'Medium', 'Large'];
+const SYSTEMS = [ // symbol drawn on each camp system
+  ['Radar', 'M34 34a24 24 0 0 0 32 32zM56 36l10-10 8 8-10 10z'], ['Turret', 'M34 46h20v24H34zM46 50h32v10H46zM28 70h32v6H28z'],
+  ['Water pump', 'M50 24c12 16 18 24 18 32a18 18 0 0 1-36 0c0-8 6-16 18-32z'], ['Barracks', 'M26 50l24-20 24 20v24H58V58H42v16H26z'],
+  ['Factory', 'M26 74V46l16 10V46l16 10V30h14v44z']];
+const PADS = ['M12 2l10 18H2z', 'M4 4h16v16H4z', 'M12 2a10 10 0 1 0 .01 0z', 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z', 'M12 1l11 11-11 11L1 12z', 'M7 3h10l5 9-5 9H7l-5-9z', 'M2 5h20v5H2zM2 14h20v5H2z', 'M13 1L4 14h6l-1 9 10-13h-7z', 'M12 6a10 10 0 0 0 8 14A10 10 0 1 1 12 2a5 5 0 0 0 0 4z']; // symbol on each implant
+const TRAP = '<svg viewBox="0 0 24 24"><path d="M12 1l3 6 7-2-3 6 4 5-7 1-1 6-5-4-6 3 1-7-5-4 7-2z"/></svg>', FLAG = '<svg viewBox="0 0 24 24"><path d="M5 2h3v20H5zM9 3l12 5-12 6z"/></svg>', STORE = '<svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5v2H2zM3 11h18v11H3z"/></svg>';
+
+// All state is plain data, so a page update can restore it.
+let S = { game: 'hack', size: { hack: 0, tune: 0, grid: 0 }, play: {} };
+const cur = () => S.play[S.game];
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function begin(p) {
+  const g = { p: clone(p), end: null };
+  if (S.game === 'hack') { g.open = p.trap.map(() => false); g.marks = p.trap.map(() => false); g.hit = p.trap.map(() => false); g.marking = false; P.openNode(p, g.open, p.start); }
+  if (S.game === 'tune') { g.round = 0; g.miss = 0; g.at = 0; g.phase = 'idle'; showing++; }
+  if (S.game === 'grid') { g.rot = [...p.rot]; g.left = p.time; g.running = false; }
+  S.play[S.game] = g;
+  build();
+}
+const fresh = () => begin(GAMES[S.game].make(S.size[S.game]));
+
+function build() {
+  const G = GAMES[S.game], g = cur(), p = g.p;
+  document.body.dataset.game = S.game;
+  $('name').textContent = G.name; $('how').textContent = G.how;
+  $('tabs').innerHTML = Object.entries(GAMES).map(([k, v]) => `<button id="tab-${k}" data-k="${k}" aria-pressed="${k === S.game}">${v.name}</button>`).join('');
+  $('sizes').innerHTML = SIZES.map((n, i) => `<button id="size-${i}" data-i="${i}" aria-pressed="${i === S.size[S.game]}">${n}</button>`).join('');
+  $('mark').hidden = S.game !== 'hack';
+  $('again').hidden = S.game === 'tune'; // you would already know the signal
+  const b = $('board');
+  if (S.game === 'hack') {
+    b.innerHTML = `<div class="net" style="grid-template-columns:repeat(${p.w},minmax(0,1fr));max-width:${p.w * 66}px"><svg id="wires" viewBox="0 0 ${p.w * 100} ${p.h * 100}" preserveAspectRatio="none"></svg>${p.trap.map((_, i) => `<button data-i="${i}"></button>`).join('')}</div>`;
+  } else if (S.game === 'tune') {
+    b.innerHTML = `<div class="pads" style="grid-template-columns:repeat(${p.w},minmax(0,1fr));max-width:${p.w * 130}px">${Array.from({ length: p.w * p.h }, (_, i) => `<button data-i="${i}" aria-label="Implant ${i + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PADS[i]}"/></svg></button>`).join('')}</div>`;
+  } else {
+    b.innerHTML = `<div class="pipes" style="grid-template-columns:repeat(${p.w},minmax(0,1fr));max-width:${p.w * 76}px">${p.mask.map((m, i) => {
+      const s = p.systems.indexOf(i), arms = [0, 1, 2, 3].filter(k => m >> k & 1).map(k => ['M50 59V-2', 'M41 50H102', 'M50 41V102', 'M59 50H-2'][k]).join('');
+      const top = i === p.reactor ? '<circle class="hub" cx="50" cy="50" r="36"/><path class="sym" style="stroke:none" d="M56 22L32 54h16l-6 26 26-34H52z"/>' : s >= 0 ? `<rect class="hub" x="16" y="16" width="68" height="68" rx="12"/><path class="sym" style="stroke:none" d="${SYSTEMS[s][1]}"/>` : '';
+      return `<button data-i="${i}" class="${!m ? 'none' : p.burnt.includes(i) ? 'burnt' : ''}" ${!m || p.fixed.includes(i) ? 'disabled' : ''}><svg viewBox="0 0 100 100" aria-hidden="true"><g><path d="${arms}"/></g>${top}</svg></button>`;
+    }).join('')}</div>`;
+  }
+  paint();
+}
+
+function paint() {
+  const g = cur(), p = g.p, info = $('info');
+  if (S.game === 'hack') {
+    const hits = g.hit.filter(Boolean).length;
+    info.innerHTML = `<span>Traps hit: ${hits} of 3</span><span class="pips" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i < hits ? 'on' : ''}"></i>`).join('')}</span>`;
+    let d = '';
+    const at = i => `${i % p.w * 100 + 50} ${Math.floor(i / p.w) * 100 + 50}`;
+    g.open.forEach((o, i) => { if (o) { if (i % p.w < p.w - 1 && g.open[i + 1]) d += `M${at(i)}L${at(i + 1)}`; if (g.open[i + p.w]) d += `M${at(i)}L${at(i + p.w)}`; } });
+    $('wires').innerHTML = `<path d="${d}"/>`;
+    document.querySelectorAll('.net button').forEach((b, i) => {
+      const n = P.count(p, i), shown = g.hit[i] || g.end && p.trap[i], next = P.reachable(p, g.open, i);
+      b.className = shown ? 'trap' : i === p.goal ? 'goal' : g.open[i] ? 'open' : g.marks[i] ? 'mark' : next ? 'next' : '';
+      const html = shown ? TRAP : i === p.goal ? STORE : g.open[i] ? String(n || '') : g.marks[i] ? FLAG : '';
+      if (b._h !== html) b.innerHTML = b._h = html;
+      b.setAttribute('aria-label', `Row ${Math.floor(i / p.w) + 1}, column ${i % p.w + 1}: ` + (shown ? 'trap' : i === p.goal ? 'supply store' : g.open[i] ? `safe, ${n} traps nearby` : (g.marks[i] ? 'marked as a trap' : 'hidden') + (next ? ', in reach' : '')));
+    });
+    $('mark').setAttribute('aria-pressed', g.marking);
+  } else if (S.game === 'tune') {
+    const say = g.end ? 'Finished' : g.phase === 'show' ? 'Watch' : g.phase === 'input' ? `Your turn: ${g.at} of ${p.from + g.round}` : 'Ready';
+    info.innerHTML = `<span>Round ${Math.min(g.round + 1, p.rounds)} of ${p.rounds}</span><span>${say}</span><span class="pips" role="img" aria-label="${g.miss} of 3 mistakes">${[0, 1, 2].map(i => `<i class="${i < g.miss ? 'on' : ''}"></i>`).join('')}</span>`;
+    document.querySelectorAll('.pads button').forEach(b => b.disabled = g.phase !== 'input');
+  } else {
+    const on = P.powered(p, g.rot), lit = p.systems.filter(i => on[i]).length;
+    info.innerHTML = `<span>${lit} of ${p.systems.length} powered</span><span class="bar" role="img" aria-label="Time left"><i id="time"></i></span><span id="clock"></span>`;
+    document.querySelectorAll('.pipes button').forEach((b, i) => {
+      b.classList.toggle('on', on[i]);
+      b.querySelector('g').style.transform = `rotate(${g.rot[i] * 90}deg)`;
+      const s = p.systems.indexOf(i), dirs = ['up', 'right', 'down', 'left'].filter((_, k) => P.rotate(p.mask[i], g.rot[i]) >> k & 1).join(' and ');
+      b.setAttribute('aria-label', i === p.reactor ? 'Reactor' : !p.mask[i] ? 'Empty tile' : `${s >= 0 ? SYSTEMS[s][0] : p.burnt.includes(i) ? 'Burnt-out line' : 'Line'} pointing ${dirs}, ${on[i] ? 'powered' : 'no power'}`);
+    });
+    tick();
+  }
+  $('cover').hidden = !!g.end || !(S.game === 'grid' ? !g.running : S.game === 'tune' && g.phase === 'idle');
+  $('ctitle').textContent = S.game === 'tune' ? 'Signal ready' : 'The flare is on its way';
+  $('start').textContent = S.game === 'tune' ? 'Play the signal' : 'Start the clock';
+  $('secs').textContent = S.game === 'grid' ? (g.left < p.time ? `Paused with ${Math.ceil(g.left)} seconds left.` : `You have ${p.time} seconds to connect ${p.systems.length} systems.`) : S.game === 'tune' ? `This round has ${p.from + g.round} pulses.` : '';
+  const e = $('end');
+  e.hidden = !g.end; e.className = g.end === 'won' ? 'won' : '';
+  if (g.end) e.innerHTML = g.end === 'won' ? `<strong>Boost earned</strong><p>Better ${GAMES[S.game].boost} in the next mission.</p>` : `<strong>${{ hack: 'Alarm raised', tune: 'Implant burnt out', grid: 'The flare hit first' }[S.game]}</strong><p>No boost this time. Nothing else is lost.</p>`;
+}
+function tick() {
+  const g = cur();
+  if (S.game !== 'grid' || !$('time')) return;
+  $('time').style.width = g.left / g.p.time * 100 + '%'; $('clock').textContent = Math.ceil(g.left) + 's';
+}
+// Lights the signal one implant at a time. A new signal, a tab change or a pause cancels the old one.
+let showing = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function flash(i, kind, ms) { const b = document.querySelectorAll('.pads button')[i]; if (!b) return; b.classList.add(kind); setTimeout(() => b.classList.remove(kind), ms); }
+async function playSignal(delay) {
+  const g = cur(), id = ++showing;
+  g.phase = 'show'; g.at = 0; paint();
+  await wait(delay);
+  for (const i of g.p.seq.slice(0, g.p.from + g.round)) {
+    if (id !== showing) return;
+    flash(i, 'lit', 480);
+    await wait(680);
+  }
+  if (id !== showing) return;
+  g.phase = 'input'; paint();
+}
+function finish(how) { const g = cur(); g.end = how; g.running = false; paint(); $('end').scrollIntoView({ block: 'nearest' }); }
+
+$('board').addEventListener('click', ev => {
+  const b = ev.target.closest('button'), g = cur(), p = g.p;
+  if (!b || b.disabled || g.end) return;
+  const i = +b.dataset.i;
+  if (S.game === 'hack') {
+    if (g.open[i] || g.hit[i]) return;
+    if (g.marking) { if (i !== p.goal) g.marks[i] = !g.marks[i]; return paint(); }
+    if (g.marks[i] || !P.reachable(p, g.open, i)) return;
+    if (p.trap[i]) { g.hit[i] = true; if (g.hit.filter(Boolean).length === 3) return finish('lost'); }
+    else { P.openNode(p, g.open, i); if (g.open[p.goal]) return finish('won'); }
+  } else if (S.game === 'tune') {
+    if (g.phase !== 'input') return;
+    const good = i === p.seq[g.at];
+    flash(i, good ? 'good' : 'bad', good ? 220 : 600);
+    if (!good) { if (++g.miss === 3) return finish('lost'); return void playSignal(1000); }
+    if (++g.at === p.from + g.round) { if (++g.round === p.rounds) return finish('won'); return void playSignal(900); }
+  } else {
+    if (!g.running) return;
+    g.rot[i]++;
+    if (P.gridWon(p, g.rot)) return finish('won');
+  }
+  paint();
+});
+const pause = () => { const g = S.play.grid, t = S.play.tune; if (g) g.running = false; if (t && !t.end) { showing++; t.phase = 'idle'; t.at = 0; } };
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pause(); S.game = b.dataset.k; cur() ? build() : fresh(); $('tab-' + S.game).focus({ preventScroll: true }); });
+$('sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.size[S.game] = +b.dataset.i; fresh(); $('size-' + b.dataset.i).focus({ preventScroll: true }); });
+$('mark').onclick = () => { cur().marking = !cur().marking; paint(); };
+$('again').onclick = () => begin(cur().p);
+$('fresh').onclick = fresh;
+$('start').onclick = () => { if (S.game === 'tune') return void playSignal(400); cur().running = true; paint(); };
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = (now - last) / 1000, g = cur(); last = now;
+  if (S.game !== 'grid' || !g?.running) return;
+  g.left = Math.max(0, g.left - dt);
+  g.left ? tick() : finish('lost');
+}, 100);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (S.game !== 'hack') paint(); } });
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+const boot = d => {
+  if (d?.play?.tune?.bars) delete d.play.tune; // saved from the old dial puzzle
+  if (d?.play?.[d.game]) { S = d; pause(); build(); } else fresh(); };
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script></body></html>
