@@ -10,7 +10,14 @@ import type { SelectionBox } from '../render/selection-box';
 import { TargetMarks } from '../render/target-marks';
 import type { MissionIntent } from './camera-input';
 import { orderForTarget } from './order-for-target';
-import { boxSelect, pickAt, selectSameType, type Selectable, Selection } from './selection';
+import {
+  boxSelect,
+  buildingTarget,
+  pickAt,
+  selectSameType,
+  type Selectable,
+  Selection,
+} from './selection';
 
 /** What the player sees: the frame that was drawn last. */
 type View = Pick<FrameInput, 'camera' | 'state' | 'alpha'>;
@@ -71,7 +78,7 @@ export class MissionInput {
   update(elapsedMs: number): void {
     this.marks.update(elapsedMs);
     const view = this.view();
-    if (view) this.selection.dropMissing(view.state.units);
+    if (view) this.selection.dropMissing(view.state.units, view.state.buildings);
   }
 
   clearSelection(): void {
@@ -146,9 +153,9 @@ export class MissionInput {
   }
 }
 
-/** All units where they are drawn, so that a tap hits what the player sees. */
+/** All buildings, and all units where they are drawn, so that a tap hits what the player sees. */
 function selectablesOf({ state, alpha }: View): Selectable[] {
-  return state.units.map(({ id, type, faction, x, y, prevX, prevY }) => ({
+  const units = state.units.map(({ id, type, faction, x, y, prevX, prevY }): Selectable => ({
     kind: 'unit',
     id,
     type,
@@ -158,4 +165,5 @@ function selectablesOf({ state, alpha }: View): Selectable[] {
     width: 2 * UNIT_RADIUS[type],
     height: 2 * UNIT_RADIUS[type],
   }));
+  return [...units, ...state.buildings.map(buildingTarget)];
 }

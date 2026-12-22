@@ -1,4 +1,5 @@
 import { TICK_RATE } from '../clock';
+import type { Building } from '../buildings/building';
 import type { Faction } from '../faction';
 import type { Unit } from '../units/unit';
 import { type UnitType, VALUES, type WeaponType } from '../values';
@@ -37,6 +38,19 @@ export function damagePerShot(weapon: WeaponType, targetKind: TargetKind): numbe
 export function damageToUnit(weapon: WeaponType, shooterFaction: Faction, target: Unit): number {
   if (target.faction === shooterFaction) return 0;
   return damagePerShot(weapon, armourOf(target.type));
+}
+
+/**
+ * Takes the damage of one shot off a building's health: none from the building's own
+ * faction (AC-UNT-004.5). At zero health it is removed at the end of the tick.
+ */
+export function damageBuilding(
+  weapon: WeaponType,
+  shooterFaction: Faction,
+  target: Building,
+): void {
+  if (target.faction === shooterFaction) return;
+  target.health = Math.max(0, target.health - damagePerShot(weapon, 'building'));
 }
 
 /**

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
+import { type Building, placeBuilding } from '../buildings/building';
+import { missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { UNIT_TYPES, type UnitType, VALUES, WEAPON_TYPES } from '../values';
-import { armourOf, damagePerShot, damageToUnit, fireAt } from './damage';
+import { armourOf, damageBuilding, damagePerShot, damageToUnit, fireAt } from './damage';
 import { ticksBetweenShots } from './weapons';
 
 function unit(type: UnitType, faction: Faction): Unit {
-  return createUnit({ units: [], nextUnitId: 1 }, type, faction, 5, 5);
+  return createUnit({ units: [], nextId: 1 }, type, faction, 5, 5);
 }
 
 /** The health the target loses while the shooter fires at it on every tick for some seconds. */
@@ -70,6 +72,37 @@ describe('damageToUnit', () => {
         }
       }
     }
+  });
+});
+
+describe('damageBuilding', () => {
+  function barracks(faction: Faction): Building {
+    const state = missionOn('B...', '....', '...R');
+    return placeBuilding(state, 'barracks', faction, 1, 0, { finished: true });
+  }
+
+  it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
+    const full = VALUES.buildings.barracks.health;
+    // 6 a shot at 25%, 36 at 100%, 30 at 100%, and nothing from a gun turret.
+    const damage = { rifleInfantry: 1.5, rocketInfantry: 36, mainTank: 30, gunTurret: 0 };
+    for (const weapon of WEAPON_TYPES) {
+      const target = barracks('red');
+      damageBuilding(weapon, 'blue', target);
+      expect(full - target.health, weapon).toBeCloseTo(damage[weapon], 8);
+    }
+  });
+
+  it("does nothing to the shooter's own faction (AC-UNT-004.5)", () => {
+    const target = barracks('blue');
+    damageBuilding('mainTank', 'blue', target);
+    expect(target.health).toBe(VALUES.buildings.barracks.health);
+  });
+
+  it('never takes health below 0', () => {
+    const target = barracks('red');
+    target.health = 1;
+    damageBuilding('mainTank', 'blue', target);
+    expect(target.health).toBe(0);
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { createMission, type MissionState, tick } from '../mission';
+import { distanceToBuilding, placeBuilding } from '../buildings/building';
 import { blockRect, freeRect, isBlocked } from '../path/blocked-grid';
 import { createRandom, nextInt } from '../random';
 import { TEST_MISSION } from '../scenarios/test-mission';
@@ -394,6 +395,46 @@ describe('changed routes (AC-UNT-003.5)', () => {
     }
     expect(highest).toBeLessThan(1);
     expect(unit).toMatchObject({ x: 10.5, y: 2.5, order: null });
+  });
+
+  it('goes round a building placed in front of it', () => {
+    const { state, unit } = crossing();
+    orderMove(state, [unit.id], 10.5, 2.5);
+    runTicks(state, 20);
+    const factory = placeBuilding(state, 'vehicleFactory', 'blue', 6, 1, { finished: false });
+    runTicks(state, 5);
+    // It turns off at once, well before the building.
+    expect(unit.x).toBeLessThan(4.5);
+    expect(Math.abs(unit.y - 2.5)).toBeGreaterThan(0.05);
+    for (let i = 0; i < 300; i++) {
+      tick(state);
+      expect(distanceToBuilding(factory, unit)).toBeGreaterThan(0);
+    }
+    expect(unit).toMatchObject({ x: 10.5, y: 2.5, order: null });
+  });
+
+  it('takes the shorter way that opens when a building is destroyed', () => {
+    // The turret fills a door near the top. The only other way is far below.
+    const state = missionOn(
+      'B.....#......',
+      '.............',
+      ...Array<string>(11).fill('......#......'),
+      '.............',
+      '............R',
+    );
+    const turret = placeBuilding(state, 'gunTurret', 'red', 6, 1, { finished: true });
+    const unit = createUnit(state, 'mainTank', 'blue', 2.5, 5.5);
+    orderMove(state, [unit.id], 10.5, 5.5);
+    runTicks(state, 20);
+    expect(unit.y).toBeGreaterThan(5.6);
+    turret.health = 0;
+    let lowest = unit.y;
+    for (let i = 0; i < 400; i++) {
+      tick(state);
+      lowest = Math.max(lowest, unit.y);
+    }
+    expect(lowest).toBeLessThan(9);
+    expect(unit).toMatchObject({ x: 10.5, y: 5.5, order: null });
   });
 
   it('takes a shorter way that opens up, even when it is out of sight', () => {
