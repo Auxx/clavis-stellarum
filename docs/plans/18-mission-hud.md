@@ -40,3 +40,9 @@ show what is selected and how healthy it is.
       dragging from, a button over the map doesn't pan, select or order
       (AC-CTL-003.3). Make sure interface elements stop the events reaching the
       canvas.
+
+## Notes
+
+- The box selection button sets `boxNext` on the recogniser (#16), which is
+  private in `CameraInput` so far. The recogniser clears it when a box is
+  finished, so a button that shows whether it is on has to read it again then.

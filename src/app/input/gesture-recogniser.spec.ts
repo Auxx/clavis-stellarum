@@ -9,7 +9,7 @@ describe('GestureRecogniser', () => {
   /** The intents of events that all come within one frame. */
   const play = (...events: PointerInput[]): Intent[] => [
     ...events.flatMap((event) => recogniser.pointer(event)),
-    ...recogniser.frame(),
+    ...recogniser.frame(events.at(-1)?.timeMs ?? 0),
   ];
 
   describe('one finger (AC-MAP-002.1)', () => {
@@ -17,12 +17,12 @@ describe('GestureRecogniser', () => {
       expect(
         play(
           pointer('down', 1, 100, 100),
-          pointer('move', 1, 110, 95),
-          pointer('move', 1, 130, 95),
-          pointer('up', 1, 130, 95),
+          pointer('move', 1, 120, 95),
+          pointer('move', 1, 140, 95),
+          pointer('up', 1, 140, 95),
         ),
       ).toEqual([
-        { type: 'pan', dx: 10, dy: -5 },
+        { type: 'pan', dx: 20, dy: -5 },
         { type: 'pan', dx: 20, dy: 0 },
       ]);
     });
@@ -34,8 +34,8 @@ describe('GestureRecogniser', () => {
 
     it('treats a pen like a finger', () => {
       const pen = { pointerType: 'pen' };
-      expect(play(pointer('down', 1, 0, 0, pen), pointer('move', 1, 4, 0, pen))).toEqual([
-        { type: 'pan', dx: 4, dy: 0 },
+      expect(play(pointer('down', 1, 0, 0, pen), pointer('move', 1, 14, 0, pen))).toEqual([
+        { type: 'pan', dx: 14, dy: 0 },
       ]);
     });
   });
@@ -137,14 +137,281 @@ describe('GestureRecogniser', () => {
     });
 
     it.each([0, 2])('does not pan with button %d', (button) => {
-      expect(
-        play(pointer('down', 1, 0, 0, mouse(button)), pointer('move', 1, 80, 60, mouse(-1))),
-      ).toEqual([]);
+      const intents = play(
+        pointer('down', 1, 0, 0, mouse(button)),
+        pointer('move', 1, 80, 60, mouse(-1)),
+      );
+      expect(intents.filter(({ type }) => type === 'pan')).toEqual([]);
     });
 
     it('does not pinch together with a finger', () => {
       play(pointer('down', 1, 0, 0, mouse(1)), pointer('down', 2, 100, 0));
-      expect(play(pointer('move', 2, 110, 0))).toEqual([{ type: 'pan', dx: 10, dy: 0 }]);
+      expect(play(pointer('move', 2, 120, 0))).toEqual([{ type: 'pan', dx: 20, dy: 0 }]);
+    });
+  });
+
+  /** Lets time pass without any event. */
+  const wait = (untilMs: number) => recogniser.frame(untilMs);
+  const at = (timeMs: number) => ({ timeMs });
+  const typesOf = (intents: Intent[]) => intents.map(({ type }) => type);
+
+  describe('tap (AC-CTL-001.1)', () => {
+    it('is a finger that lifts soon, close to where it went down', () => {
+      expect(play(pointer('down', 1, 100, 100))).toEqual([]);
+      expect(play(pointer('move', 1, 106, 108, at(50)))).toEqual([]);
+      expect(play(pointer('up', 1, 106, 108, at(100)))).toEqual([
+        { type: 'tap', x: 100, y: 100, pointerType: 'touch' },
+      ]);
+    });
+
+    it('is not a finger that was taken away by the browser', () => {
+      play(pointer('down', 1, 100, 100));
+      expect(play(pointer('cancel', 1, 100, 100, at(100)))).toEqual([]);
+    });
+
+    it('is not a finger that lifts too far away, even if no move was reported', () => {
+      play(pointer('down', 1, 100, 100));
+      expect(play(pointer('up', 1, 130, 100, at(100)))).toEqual([{ type: 'pan', dx: 30, dy: 0 }]);
+    });
+
+    it('is not one of two fingers', () => {
+      expect(
+        play(
+          pointer('down', 1, 100, 100),
+          pointer('down', 2, 200, 100, at(10)),
+          pointer('up', 2, 200, 100, at(50)),
+          pointer('up', 1, 100, 100, at(60)),
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  describe('double tap (AC-CTL-001.5)', () => {
+    const tapAt = (x: number, y: number, timeMs: number, extra: Partial<PointerInput> = {}) =>
+      typesOf(
+        play(
+          pointer('down', 1, x, y, { timeMs, ...extra }),
+          pointer('up', 1, x, y, { timeMs: timeMs + 50, ...extra }),
+        ),
+      );
+
+    it('is a second tap within 300 ms and 20 pixels', () => {
+      expect(tapAt(100, 100, 0)).toEqual(['tap']);
+      expect(tapAt(112, 116, 350)).toEqual(['doubleTap']);
+    });
+
+    it('is two taps when the second comes later', () => {
+      tapAt(100, 100, 0);
+      expect(tapAt(100, 100, 351)).toEqual(['tap']);
+    });
+
+    it('is two taps when the second is farther away', () => {
+      tapAt(100, 100, 0);
+      expect(tapAt(121, 100, 100)).toEqual(['tap']);
+    });
+
+    it('starts over after two taps', () => {
+      const taps = [0, 100, 200, 300].flatMap((timeMs) => tapAt(100, 100, timeMs));
+      expect(taps).toEqual(['tap', 'doubleTap', 'tap', 'doubleTap']);
+    });
+
+    it('is not two taps with something else in between', () => {
+      tapAt(100, 100, 0);
+      play(
+        pointer('down', 1, 100, 100, at(60)),
+        pointer('move', 1, 150, 100, at(70)),
+        pointer('up', 1, 150, 100, at(80)),
+      );
+      expect(tapAt(100, 100, 100)).toEqual(['tap']);
+    });
+
+    it('works with the left mouse button', () => {
+      const mouse = { pointerType: 'mouse' };
+      expect(tapAt(100, 100, 0, mouse)).toEqual(['tap']);
+      expect(tapAt(100, 100, 100, mouse)).toEqual(['doubleTap']);
+    });
+
+    it('is not a finger and a mouse together', () => {
+      tapAt(100, 100, 0);
+      expect(tapAt(100, 100, 100, { pointerType: 'mouse' })).toEqual(['tap']);
+    });
+  });
+
+  describe('moving the map (AC-CTL-003.1)', () => {
+    it('starts past 10 pixels, with the map catching up with the finger', () => {
+      play(pointer('down', 1, 100, 100));
+      expect(play(pointer('move', 1, 110, 100))).toEqual([]);
+      expect(play(pointer('move', 1, 111, 100))).toEqual([{ type: 'pan', dx: 11, dy: 0 }]);
+    });
+
+    it('goes on until the finger lifts, wherever it goes and however long it rests', () => {
+      play(pointer('down', 1, 100, 100), pointer('move', 1, 130, 100, at(100)));
+      expect(wait(5000)).toEqual([]);
+      expect(
+        typesOf(play(pointer('move', 1, 100, 100, at(5000)), pointer('up', 1, 100, 100, at(5010)))),
+      ).toEqual(['pan']);
+    });
+  });
+
+  describe('box on touch (AC-CTL-001.3)', () => {
+    const from = { x: 100, y: 100 };
+
+    it('starts after holding still for 500 ms, and follows the finger until it lifts', () => {
+      play(pointer('down', 1, 100, 100, at(1000)), pointer('move', 1, 103, 100, at(1100)));
+      expect(wait(1499)).toEqual([]);
+      expect(wait(1500)).toEqual([{ type: 'box', from, to: { x: 103, y: 100 } }]);
+      expect(wait(1600)).toEqual([]);
+      expect(play(pointer('move', 1, 60, 180, at(1700)))).toEqual([
+        { type: 'box', from, to: { x: 60, y: 180 } },
+      ]);
+      expect(play(pointer('up', 1, 60, 180, at(1800)))).toEqual([
+        { type: 'boxEnd', from, to: { x: 60, y: 180 } },
+      ]);
+      expect(play(pointer('move', 1, 0, 0, at(1900)))).toEqual([]);
+    });
+
+    it('does not start for a drag that a stalled page reports late (AC-CTL-003.1)', () => {
+      play(pointer('down', 1, 100, 100));
+      expect(typesOf(play(pointer('move', 1, 250, 100, at(520))))).toEqual(['pan']);
+    });
+
+    it('is not a tap when a stalled page reports a long press late', () => {
+      play(pointer('down', 1, 100, 100));
+      expect(typesOf(play(pointer('up', 1, 100, 100, at(520))))).toEqual(['box', 'boxCancel']);
+    });
+
+    it.each([
+      ['lifts without drawing one', 'up', 105],
+      ['is taken away by the browser', 'cancel', 200],
+    ] as const)('is cancelled when the finger %s', (_name, kind, x) => {
+      play(pointer('down', 1, 100, 100));
+      wait(500);
+      play(pointer('move', 1, x, 100, at(600)));
+      expect(play(pointer(kind, 1, x, 100, at(700)))).toEqual([{ type: 'boxCancel' }]);
+    });
+
+    describe('after the box selection button', () => {
+      beforeEach(() => (recogniser.boxNext = true));
+
+      it('starts with the next drag, and only that one', () => {
+        play(pointer('down', 1, 100, 100));
+        expect(play(pointer('move', 1, 150, 130))).toEqual([
+          { type: 'box', from, to: { x: 150, y: 130 } },
+        ]);
+        play(pointer('up', 1, 150, 130));
+        expect(recogniser.boxNext).toBe(false);
+
+        play(pointer('down', 1, 100, 100));
+        expect(typesOf(play(pointer('move', 1, 150, 130)))).toEqual(['pan']);
+      });
+
+      it('stays on when a second finger cancels the box', () => {
+        play(pointer('down', 1, 100, 100), pointer('move', 1, 150, 130));
+        play(pointer('down', 2, 300, 100), pointer('up', 2, 300, 100), pointer('up', 1, 150, 130));
+        play(pointer('down', 1, 100, 100));
+        expect(typesOf(play(pointer('move', 1, 150, 130)))).toEqual(['box']);
+      });
+
+      it('leaves taps and pinches alone, and waits for a drag', () => {
+        expect(typesOf(play(pointer('down', 1, 0, 0), pointer('up', 1, 0, 0)))).toEqual(['tap']);
+        play(pointer('down', 1, 0, 0), pointer('down', 2, 100, 0));
+        expect(typesOf(play(pointer('move', 2, 150, 0)))).toEqual(['pan', 'zoom']);
+        play(pointer('up', 1, 0, 0), pointer('up', 2, 150, 0));
+        expect(recogniser.boxNext).toBe(true);
+      });
+    });
+  });
+
+  describe('a second finger (AC-CTL-003.2)', () => {
+    it('cancels a box and starts a pinch', () => {
+      play(pointer('down', 1, 100, 100));
+      wait(500);
+      play(pointer('move', 1, 200, 100, at(600)));
+      expect(play(pointer('down', 2, 300, 100, at(700)))).toEqual([{ type: 'boxCancel' }]);
+      expect(play(pointer('move', 2, 400, 100, at(800)))).toEqual([
+        { type: 'pan', dx: 50, dy: 0 },
+        { type: 'zoom', factor: 2, x: 300, y: 100 },
+      ]);
+    });
+
+    it('stops a long press, also once it has lifted', () => {
+      play(pointer('down', 1, 100, 100), pointer('down', 2, 300, 100, at(100)));
+      expect(wait(600)).toEqual([]);
+      play(pointer('up', 2, 300, 100, at(700)));
+      expect(wait(1300)).toEqual([]);
+      expect(play(pointer('up', 1, 100, 100, at(1400)))).toEqual([]);
+    });
+  });
+
+  describe('mouse clicks and boxes', () => {
+    const left = (timeMs = 0) => ({ pointerType: 'mouse', timeMs });
+    const right = { pointerType: 'mouse', button: 2 };
+
+    it('taps with the left button, however long it is held (AC-CTL-001.1)', () => {
+      play(pointer('down', 1, 100, 100, left()));
+      expect(wait(2000)).toEqual([]);
+      expect(play(pointer('up', 1, 104, 100, left(2000)))).toEqual([
+        { type: 'tap', x: 100, y: 100, pointerType: 'mouse' },
+      ]);
+    });
+
+    it('draws a box with the left button past 4 pixels (AC-CTL-001.2)', () => {
+      const from = { x: 100, y: 100 };
+      play(pointer('down', 1, 100, 100, left()));
+      expect(play(pointer('move', 1, 104, 100, left()))).toEqual([]);
+      expect(play(pointer('move', 1, 100, 95, left()))).toEqual([
+        { type: 'box', from, to: { x: 100, y: 95 } },
+      ]);
+      expect(play(pointer('up', 1, 40, 30, left()))).toEqual([
+        { type: 'box', from, to: { x: 40, y: 30 } },
+        { type: 'boxEnd', from, to: { x: 40, y: 30 } },
+      ]);
+    });
+
+    it('still taps when the mouse slips by up to 10 pixels (AC-CTL-001.1)', () => {
+      play(pointer('down', 1, 100, 100, left()), pointer('move', 1, 110, 100, left()));
+      expect(play(pointer('up', 1, 110, 100, left()))).toEqual([
+        { type: 'boxCancel' },
+        { type: 'tap', x: 100, y: 100, pointerType: 'mouse' },
+      ]);
+    });
+
+    it('does nothing when a box is dragged back to its start', () => {
+      play(pointer('down', 1, 100, 100, left()), pointer('move', 1, 200, 200, left()));
+      play(pointer('move', 1, 102, 100, left()));
+      expect(play(pointer('up', 1, 102, 100, left()))).toEqual([{ type: 'boxCancel' }]);
+    });
+
+    it('does not order while a finger is down', () => {
+      play(pointer('down', 2, 200, 200), pointer('move', 2, 300, 200));
+      expect(play(pointer('down', 1, 0, 0, right), pointer('up', 1, 0, 0, right))).toEqual([]);
+      play(pointer('down', 3, 0, 0));
+      expect(play(pointer('down', 1, 0, 0, right))).toEqual([]);
+    });
+
+    it('orders with the right button, once, as soon as it goes down (AC-CTL-002.1)', () => {
+      expect(
+        play(
+          pointer('down', 1, 30, 40, right),
+          pointer('move', 1, 90, 90, { ...right, button: -1 }),
+          pointer('up', 1, 90, 90, right),
+        ),
+      ).toEqual([{ type: 'order', x: 30, y: 40 }]);
+    });
+
+    it('does not order while a box is being drawn', () => {
+      play(pointer('down', 1, 0, 0, left()), pointer('move', 1, 50, 50, left()));
+      expect(play(pointer('down', 1, 50, 50, right), pointer('up', 1, 50, 50, right))).toEqual([]);
+      expect(typesOf(play(pointer('up', 1, 50, 50, left())))).toEqual(['boxEnd']);
+    });
+
+    it('never draws two boxes at once with a finger', () => {
+      play(pointer('down', 1, 0, 0, left()), pointer('move', 1, 50, 50, left()));
+      expect(play(pointer('down', 2, 200, 200))).toEqual([{ type: 'boxCancel' }]);
+      expect(play(pointer('move', 1, 60, 60, left()), pointer('up', 1, 60, 60, left()))).toEqual(
+        [],
+      );
+      expect(typesOf(play(pointer('up', 2, 200, 200)))).toEqual(['tap']);
     });
   });
 

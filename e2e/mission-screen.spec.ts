@@ -237,6 +237,37 @@ test('a finger or the middle mouse button drags the map, and keys move it (AC-MA
   await page.keyboard.up('s');
 });
 
+test('dragging after a long press does not move the map (AC-CTL-001.3)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
+  await startMission(page);
+  const start = await pictureOf(page);
+  const [from, to] = [
+    { x: 300, y: 500 },
+    { x: 100, y: 400 },
+  ];
+  await drag(page, from, to, 700);
+  expect(await pictureOf(page)).toBe(start);
+  // The same drag without the wait does move it.
+  await drag(page, from, to);
+  await expect.poll(() => pictureOf(page)).not.toBe(start);
+});
+
+test('a right click on the map does not open a menu', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones have no right button');
+  await startMission(page);
+  await page.evaluate(() => {
+    window.addEventListener('contextmenu', (event) => {
+      document.documentElement.dataset['prevented'] = String(event.defaultPrevented);
+    });
+  });
+  await page.mouse.click(300, 300, { button: 'right' });
+  await expect(page.locator('html')).toHaveAttribute('data-prevented', 'true');
+});
+
 test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page }) => {
   const fps = page.getByTestId('debug-fps');
 

@@ -213,3 +213,20 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-12.5** Once a zoom settles, it is rounded so that a chunk of terrain (A-1.12)
   is a whole number of device pixels wide. The change is too small to see, and
   without it the terrain shimmers while the view moves. _(My call.)_
+
+## D-13 Gestures
+
+- **D-13.1** The limits that tell gestures apart are 10 CSS pixels before a finger
+  drags, 4 before a mouse shows a box, 500 ms for a long press, and 300 ms and 20
+  pixels between two taps. _(My call.)_
+- **D-13.2** A first tap acts at once, without waiting for a second. Waiting would
+  delay every order (AC-CTL-002.4). _(My call.)_
+- **D-13.3** Once a finger has moved 10 pixels, the map catches up with it, so the
+  place that was touched stays under the finger. _(My call.)_
+- **D-13.4** A long press that ends where it started does nothing, and so does a
+  box dragged back to its start. This is a way out for the player. _(My call.)_
+- **D-13.5** A left click counts however long the button is held, because a mouse
+  has no long press, and also if the mouse slips by up to 10 pixels. A right
+  click gives its order when the button goes down. _(My call.)_
+- **D-13.6** The box selection button works for one finished box. Taps, pinches
+  and cancelled boxes before it leave the button on. _(My call.)_
