@@ -1,0 +1,15 @@
+# Generated
+/dist
+/coverage
+/.angular
+/test-results
+/playwright-report
+/blob-report
+package-lock.json
+
+# Reference pages, not production code
+/prototypes
+
+# Copies of the design document, overwritten by the design project
+/docs/product/game-design.md
+/docs/product/campaigns

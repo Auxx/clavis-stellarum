@@ -28,6 +28,15 @@ When work changes or answers something in the documentation:
   change in `docs/architecture/decisions.md`, and a design question in
   `docs/product/open-questions.md`. The design project will pick it up there.
 
+## Commands
+
+- `npm start` runs the development server. `npm run build` builds for production.
+- `npm test` runs all unit tests. `npm run lint` runs ESLint and the type checks
+  that keep `src/game/` free of Angular and the DOM. `npm run e2e` runs
+  Playwright. `npm run format` formats with Prettier.
+- Install dependencies with an exact version, such as `npm install zod@4.6.7`.
+  `.npmrc` sets `save-exact`, but check `package.json` has no `^` or `~`.
+
 ## Knowledge base (read when relevant)
 
 - Game design: `docs/product/game-design.md` - the full design. "Settled" is

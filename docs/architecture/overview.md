@@ -74,16 +74,21 @@ tested by the first playable slice (D-11.1).
 - **A-1.23** The package manager is npm. Every dependency in `package.json` has
   an exact version, with no `^` or `~` ranges, and `.npmrc` sets
   `save-exact=true`.
-- **A-1.24** Trivy checks the dependencies for known vulnerabilities in CI.
+- **A-1.24** Trivy checks `package-lock.json` for known vulnerabilities in CI.
+  The build fails on a high or critical vulnerability that has a fix.
 - **A-1.25** ESLint, with angular-eslint and typescript-eslint, checks the code,
   and Prettier formats code and documentation.
-- **A-1.26** Unit and component tests run on Vitest. Vitest's benchmarks measure
-  the time of a game tick under the load in AC-APP-004.1, as an early warning
-  before testing on a phone.
+- **A-1.26** Unit and component tests run on Vitest. Component tests run
+  through `ng test`. Game logic tests run in Node with their own Vitest config,
+  `vitest.game.config.mts`. Vitest's benchmarks will measure the time of a game
+  tick under the load in AC-APP-004.1, as an early warning before testing on a
+  phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
-  only. CI also runs them on Firefox and WebKit.
-- **A-1.28** GitHub Actions runs linting, tests, the Trivy check and the build on
-  every push.
+  only, as a desktop and as an emulated phone. CI also runs them on Firefox and
+  WebKit.
+- **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
+  check and the build on every push to `master` and every pull request. Actions
+  are pinned to commit SHAs, not tags.
 - **A-1.29** The app is hosted on Netlify, which also gives each pull request a
   preview link to open on a phone.
 - **A-1.30** Performance is measured on a real Android phone through Chrome
