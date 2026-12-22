@@ -36,12 +36,26 @@ describe('CanvasRenderer', () => {
   it('scales drawing by the device pixel ratio', () => {
     const { images, renderer } = setUp();
     renderer.resize(160, 120, 1);
-    renderer.render({ camera, state: noUnits(), alpha: 0, marks: [], box: undefined });
+    renderer.render({
+      camera,
+      state: noUnits(),
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set<number>(),
+    });
     expect(images).toMatchObject([{ x: -80, y: -100, width: 320, height: 320 }]);
 
     images.length = 0;
     renderer.resize(160, 120, 3);
-    renderer.render({ camera, state: noUnits(), alpha: 0, marks: [], box: undefined });
+    renderer.render({
+      camera,
+      state: noUnits(),
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set<number>(),
+    });
     expect(images).toMatchObject([{ x: -240, y: -300, width: 960, height: 960 }]);
   });
 });
@@ -55,7 +69,7 @@ function noUnits(): MissionState {
 describe('CanvasRenderer marks', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
-  function draw(frame: Pick<FrameInput, 'marks' | 'box'>, pixelRatio = 1) {
+  function draw(frame: Pick<FrameInput, 'marks' | 'box' | 'selected'>, pixelRatio = 1) {
     const screen = fakeCanvas();
     const art = { draw: () => undefined, reach: () => 0.5 };
     const renderer = new CanvasRenderer(
@@ -73,24 +87,29 @@ describe('CanvasRenderer marks', () => {
   const moveMark = { kind: 'move', x: 25, y: 23, ageMs: 0 } as const;
 
   it('draws a mark where the order goes, at the same size on every screen (AC-CTL-002.3)', () => {
-    const { shapes } = draw({ marks: [moveMark], box: undefined });
+    const { shapes } = draw({ marks: [moveMark], box: undefined, selected: new Set<number>() });
     expect(shapes.length).toBeGreaterThan(0);
     // One tile right of and above the middle of the screen.
     expect(shapes[0]?.transform).toEqual([1, 0, 0, 1, 100, 40]);
-    const sharp = draw({ marks: [moveMark], box: undefined }, 2);
+    const sharp = draw({ marks: [moveMark], box: undefined, selected: new Set<number>() }, 2);
     expect(sharp.shapes[0]?.transform).toEqual([2, 0, 0, 2, 200, 80]);
   });
 
   it('draws different shapes for moving and attacking (AC-CTL-002.3)', () => {
     const steps = (kind: 'move' | 'attack') =>
-      draw({ marks: [{ ...moveMark, kind }], box: undefined }).shapes.map((shape) => shape.steps);
+      draw({
+        marks: [{ ...moveMark, kind }],
+        box: undefined,
+        selected: new Set<number>(),
+      }).shapes.map((shape) => shape.steps);
     expect(steps('attack').length).toBeGreaterThan(0);
     expect(steps('move')).not.toEqual(steps('attack'));
   });
 
   it('fades a mark as it gets older (AC-CTL-002.3)', () => {
     const opacity = (ageMs: number) =>
-      draw({ marks: [{ ...moveMark, ageMs }], box: undefined }).shapes[0]?.alpha;
+      draw({ marks: [{ ...moveMark, ageMs }], box: undefined, selected: new Set<number>() })
+        .shapes[0]?.alpha;
     expect(opacity(0)).toBe(1);
     expect(opacity(250)).toBeCloseTo(0.5);
     expect(opacity(499)).toBeLessThan(0.01);
@@ -98,7 +117,7 @@ describe('CanvasRenderer marks', () => {
 
   it('draws the selection box between its corners, whichever way it was drawn (AC-CTL-001.2)', () => {
     const box = { from: { x: 90, y: 20 }, to: { x: 30, y: 70 } };
-    const { rects } = draw({ marks: [], box }, 2);
+    const { rects } = draw({ marks: [], box, selected: new Set<number>() }, 2);
     expect(rects.at(-1)).toMatchObject({
       x: 30,
       y: 20,
@@ -106,7 +125,7 @@ describe('CanvasRenderer marks', () => {
       height: 50,
       transform: [2, 0, 0, 2, 0, 0],
     });
-    expect(draw({ marks: [], box: undefined }).rects).toHaveLength(1);
+    expect(draw({ marks: [], box: undefined, selected: new Set<number>() }).rects).toHaveLength(1);
   });
 });
 
@@ -139,7 +158,14 @@ describe('CanvasRenderer units', () => {
       /** The sprites drawn in a frame, in order. */
       sprites(alpha = 0) {
         screen.images.length = 0;
-        renderer.render({ camera, state: mission, alpha, marks: [], box: undefined });
+        renderer.render({
+          camera,
+          state: mission,
+          alpha,
+          marks: [],
+          box: undefined,
+          selected: new Set<number>(),
+        });
         return screen.images
           .filter((image) => (image.source as HTMLCanvasElement).width < 100)
           .map(({ transform: [a = 0, b = 0, , , e = 0, f = 0], alpha: opacity }) => ({
@@ -308,11 +334,41 @@ describe('CanvasRenderer units', () => {
     renderer.resize(160, 120, 1);
     const mission = noUnits();
     const unit = createUnit(mission, 'rifleInfantry', 'blue', 22, 21);
-    const frame = { camera, state: mission, alpha: 0, marks: [], box: undefined };
+    const frame = {
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set<number>(),
+    };
     renderer.render(frame);
     renderer.render(frame);
     unit.health = 1;
     renderer.render(frame);
     expect(drawn).toEqual([4, 1]);
+  });
+});
+
+describe('CanvasRenderer selection', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  it('marks the selected units with a ring under them and a health bar over them (AC-CTL-001.7)', () => {
+    const screen = fakeCanvas();
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, art);
+    renderer.resize(160, 120, 1);
+    const mission = noUnits();
+    const tank = createUnit(mission, 'mainTank', 'blue', 24, 24);
+    createUnit(mission, 'mainTank', 'blue', 25, 24);
+    const frame = { camera, state: mission, alpha: 0, marks: [], box: undefined };
+    renderer.render({ ...frame, selected: new Set<number>() });
+    expect(screen.shapes).toEqual([]);
+    expect(screen.rects).toHaveLength(1);
+
+    renderer.render({ ...frame, selected: new Set([tank.id]) });
+    expect(screen.shapes).not.toEqual([]);
+    // The terrain's background, and the health bar's two parts.
+    expect(screen.rects).toHaveLength(1 + 1 + 2);
   });
 });

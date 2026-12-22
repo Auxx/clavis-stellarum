@@ -13,6 +13,8 @@ export interface FrameInput {
   marks: readonly TargetMark[];
   /** The selection box that is being drawn, if any. */
   box: SelectionBox | undefined;
+  /** The ids of the selected units. */
+  selected: ReadonlySet<number>;
 }
 
 /**

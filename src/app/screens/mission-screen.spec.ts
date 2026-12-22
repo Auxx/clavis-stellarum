@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { TOUCH_DEVICE } from '../hud/action-bar';
 import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
@@ -44,7 +45,10 @@ describe('MissionScreen', () => {
       render: (frame) => rendered.push({ ...frame }),
     };
     TestBed.configureTestingModule({
-      providers: [{ provide: RENDERER_FACTORY, useValue: () => renderer }],
+      providers: [
+        { provide: RENDERER_FACTORY, useValue: () => renderer },
+        { provide: TOUCH_DEVICE, useValue: true },
+      ],
     });
   });
 
@@ -218,6 +222,156 @@ describe('MissionScreen', () => {
       send('pointerup', 150, 160);
       nextFrame(30);
       expect(rendered.at(-1)?.box).toBeUndefined();
+    });
+  });
+
+  describe('the action bar', () => {
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      nextFrame(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const send = (type: string, x: number, y: number) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'touch',
+            clientX: x,
+            clientY: y,
+            button: type === 'pointermove' ? -1 : 0,
+          }),
+        );
+      const tap = (x: number, y: number) =>
+        ['pointerdown', 'pointerup'].forEach((t) => send(t, x, y));
+      const button = (name: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="action-${name}"]`);
+      /** Lets the interface follow the mission, which it does a few times a second. */
+      const settle = (timeMs: number) => {
+        nextFrame(timeMs);
+        fixture.detectChanges();
+      };
+      // The middle of the screen is (8.5, 32.5), and the tank two tiles below it.
+      const selectTank = () => {
+        tap(200, 480);
+        settle(300);
+      };
+      return { fixture, send, tap, button, settle, selectTank };
+    }
+
+    it('is in the interface layer', async () => {
+      const { fixture } = await openMission();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.interface-layer app-action-bar'),
+      ).not.toBeNull();
+    });
+
+    it('has its selection buttons disabled until something is selected, a few times a second', async () => {
+      const { button, tap, settle, fixture } = await openMission();
+      fixture.detectChanges();
+      expect(button('stop')?.disabled).toBe(true);
+      tap(200, 480);
+      // The mission knows, but the interface looks again only every quarter second.
+      settle(100);
+      expect(button('stop')?.disabled).toBe(true);
+      settle(300);
+      expect(button('stop')?.disabled).toBe(false);
+      expect(button('clear')?.disabled).toBe(false);
+    });
+
+    it('clears the selection with its button (AC-CTL-001.6)', async () => {
+      const { button, selectTank, settle } = await openMission();
+      selectTank();
+      expect(rendered.at(-1)?.selected.size).toBe(1);
+      button('clear')?.click();
+      settle(310);
+      expect(rendered.at(-1)?.selected.size).toBe(0);
+      // At once, without waiting for the next look.
+      expect(button('clear')?.disabled).toBe(true);
+    });
+
+    it('stops the selected units with its button, and keeps them selected (AC-CTL-002.5)', async () => {
+      const { button, tap, selectTank, settle } = await openMission();
+      const tank = rendered.at(-1)?.state.units.find(({ type }) => type === 'mainTank');
+      selectTank();
+      tap(320, 600);
+      settle(340);
+      settle(420);
+      expect(tank?.order).not.toBeNull();
+      button('stop')?.click();
+      settle(500);
+      settle(580);
+      expect(tank?.order).toBeNull();
+      expect(rendered.at(-1)?.selected.size).toBe(1);
+    });
+
+    it('draws a box at once after the box button, and turns it off when the box is done (AC-CTL-001.3)', async () => {
+      const { button, send, settle } = await openMission();
+      expect(button('box')?.getAttribute('aria-pressed')).toBe('false');
+      button('box')?.click();
+      settle(310);
+      expect(button('box')?.getAttribute('aria-pressed')).toBe('true');
+      send('pointerdown', 100, 100);
+      send('pointermove', 150, 160);
+      settle(330);
+      expect(rendered.at(-1)?.box).toEqual({ from: { x: 100, y: 100 }, to: { x: 150, y: 160 } });
+      send('pointerup', 150, 160);
+      settle(660);
+      expect(button('box')?.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('turns box selection off when its button is pressed again', async () => {
+      const { button, settle } = await openMission();
+      button('box')?.click();
+      button('box')?.click();
+      settle(310);
+      expect(button('box')?.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('takes the camera home, to the mobile camp (AC-MAP-002.5)', async () => {
+      const { button, settle } = await openMission();
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      settle(300);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+      expect(lastCamera()?.centre.x).toBeGreaterThan(9);
+      button('home')?.click();
+      settle(310);
+      expect(lastCamera()?.centre).toEqual({ x: 8.5, y: 32.5 });
+    });
+
+    it('takes the camera to the camp where it is now', async () => {
+      const { button, settle } = await openMission();
+      const camp = rendered.at(-1)?.state.units.find(({ type }) => type === 'mobileCamp');
+      if (!camp) throw new Error('no camp');
+      camp.x = 12.5;
+      camp.y = 30.5;
+      button('home')?.click();
+      settle(310);
+      expect(lastCamera()?.centre).toEqual({ x: 12.5, y: 30.5 });
+    });
+
+    it('leaves the camera alone when there is no camp (AC-MAP-002.5)', async () => {
+      const { button, settle } = await openMission();
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      state.units = state.units.filter(({ type }) => type !== 'mobileCamp');
+      const before = lastCamera()?.centre;
+      button('home')?.click();
+      settle(310);
+      expect(lastCamera()?.centre).toEqual(before);
+    });
+
+    it('does not go past the edge of the map', async () => {
+      const { button, settle } = await openMission();
+      const camp = rendered.at(-1)?.state.units.find(({ type }) => type === 'mobileCamp');
+      if (!camp) throw new Error('no camp');
+      camp.x = 0.5;
+      button('home')?.click();
+      settle(310);
+      // 5 tiles from the left edge, at 40 pixels a tile on a screen 400 wide.
+      expect(lastCamera()?.centre.x).toBe(5);
     });
   });
 
