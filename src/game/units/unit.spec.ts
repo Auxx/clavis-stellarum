@@ -11,7 +11,7 @@ function emptyStore(): UnitStore {
 }
 
 describe('createUnit', () => {
-  it('gives the next id, full health from VALUES and no order, and adds the unit', () => {
+  it('gives the next id, full health from VALUES, a loaded weapon and no order, and adds the unit', () => {
     const state = emptyStore();
     const first = createUnit(state, 'mainTank', 'blue', 3.5, 4.5);
     const second = createUnit(state, 'harvester', 'red', 10.5, 11.5);
@@ -28,6 +28,7 @@ describe('createUnit', () => {
       prevHullAngle: 0,
       prevTurretAngle: 0,
       health: VALUES.units.mainTank.health,
+      nextShotTick: 0,
       order: null,
     });
     expect(second.id).toBe(2);
