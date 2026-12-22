@@ -2,6 +2,7 @@ import { loadMap } from '../../game/map/load-map';
 import { TEST_MAP } from '../../game/map/test-map';
 import { createMission } from '../../game/mission';
 import { FrameLoop, type FrameScheduler } from './frame-loop';
+import { FrameStats } from './frame-stats';
 
 /** A `requestAnimationFrame` whose frames come when the test says so. */
 function fakeScheduler() {
@@ -73,5 +74,47 @@ describe('FrameLoop', () => {
     loop.start();
     loop.start();
     expect(waiting.size).toBe(1);
+  });
+
+  /** A loop that measures, with a `performance.now` that returns `times` in order. */
+  function setUpMeasured(times: number[]) {
+    const { state } = setUp();
+    const fake = fakeScheduler();
+    const stats = new FrameStats();
+    const now = vi.fn(() => times.shift() ?? 0);
+    const loop = new FrameLoop(state, () => undefined, fake.scheduler, stats, now);
+    loop.start();
+    return { ...fake, stats, now };
+  }
+
+  it('times each tick on its own', () => {
+    const { stats, frame } = setUpMeasured([101, 103, 104, 110]);
+    frame(0);
+    frame(100);
+    expect(stats.read(110)).toMatchObject({ tickAverageMs: 4, tickWorstMs: 6 });
+  });
+
+  it('records each frame, with how far the clock is behind and what it dropped', () => {
+    const { stats, frame } = setUpMeasured([]);
+    frame(0);
+    frame(20);
+    expect(stats.read(20)).toMatchObject({ fps: 50, behindMs: 0, droppedMs: 0, units: 0 });
+    // Both are more than the 250 ms that one frame can catch up. 20 ms were waiting
+    // already, so 70 and 50 ms are dropped.
+    frame(320);
+    frame(620);
+    expect(stats.read(620)).toMatchObject({ behindMs: 300, droppedMs: 120 });
+  });
+
+  it('does not time anything without statistics', () => {
+    const { state } = setUp();
+    const fake = fakeScheduler();
+    const now = vi.fn(() => 0);
+    const loop = new FrameLoop(state, () => undefined, fake.scheduler, undefined, now);
+    loop.start();
+    fake.frame(0);
+    fake.frame(100);
+    expect(state.tick).toBe(2);
+    expect(now).not.toHaveBeenCalled();
   });
 });

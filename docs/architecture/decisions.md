@@ -181,6 +181,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-10.2** The rest of the stack is agreed in [overview.md](overview.md).
 - **D-10.3** The app switches between screens with a signal, not a router. A
   router adds nothing for two screens. _(My call.)_
+- **D-10.4** `?debug` in the address shows the debug overlay (AC-APP-004.3), with
+  or without a value. It also works on a phone. _(My call.)_
 
 ## D-11 Process
 

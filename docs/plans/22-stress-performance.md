@@ -41,3 +41,11 @@ measurements on the reference devices.
       phones.
 - [ ] **5. Act on the results.** Fix what is cheap. For the rest, add plans to
       the index, for example #23 flow fields, or a move to PixiJS (A-1.4).
+
+## Notes
+
+- The overlay's numbers have a `data-testid` each, such as `debug-fps`,
+  `debug-behind` and `debug-dropped` (#9).
+- The total time dropped also counts time the page was hidden, until #39 pauses
+  the mission then. Keep the page visible, or compare the totals at the start and
+  end of the measurement.
