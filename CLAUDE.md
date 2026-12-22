@@ -2,6 +2,32 @@
 
 @docs/product/glossary.md
 
+## Keeping documentation in sync
+
+Design is discussed in a separate Claude project, which pushes documentation
+changes straight to `master`. The documentation in this repository is how that
+project and Claude Code communicate, so both sides must keep it up to date.
+
+Before starting any new work:
+
+1. Run `git fetch origin`, then check for documentation changes with
+   `git log --stat HEAD..origin/master -- CLAUDE.md docs prototypes`.
+2. If there are any, read them with
+   `git diff HEAD...origin/master -- CLAUDE.md docs prototypes`, bring them into
+   the current branch, and briefly tell the user what changed.
+3. If uncommitted work or a conflict is in the way, ask the user what to do.
+   Never discard work to get up to date.
+4. If a change affects work already done, tell the user before continuing.
+
+When work changes or answers something in the documentation:
+
+- Update the documentation in the same commit as the code, and get it to
+  `master` as soon as the user agrees. The design project only sees `master`.
+- Don't edit `docs/product/game-design.md` or `docs/product/campaigns/`. They
+  are copies of the design document and will be overwritten. Record a design
+  change in `docs/architecture/decisions.md`, and a design question in
+  `docs/product/open-questions.md`. The design project will pick it up there.
+
 ## Knowledge base (read when relevant)
 
 - Game design: `docs/product/game-design.md` - the full design. "Settled" is
