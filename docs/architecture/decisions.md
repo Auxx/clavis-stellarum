@@ -167,6 +167,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 - **D-10.1** Angular and TypeScript are the preferred stack.
 - **D-10.2** The rest of the stack is agreed in [overview.md](overview.md).
+- **D-10.3** The app switches between screens with a signal, not a router. A
+  router adds nothing for two screens. _(My call.)_
 
 ## D-11 Process
 

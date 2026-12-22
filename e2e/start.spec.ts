@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boxOf } from './helpers';
+import { boxOf, setSafeAreaInsets } from './helpers';
 
 test('shows the game name and a start button', async ({ page }) => {
   await page.goto('/');
@@ -17,6 +17,17 @@ test('loads nothing from other sites (AC-APP-001.2)', async ({ page, baseURL }) 
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   expect(foreign).toEqual([]);
+});
+
+test('starting the mission makes no network requests (AC-APP-001.2)', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.getByRole('button').click();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(requests).toEqual([]);
 });
 
 test('the start button is fully visible and at least 44 x 44 on a small screen, in portrait and landscape (AC-APP-003.2, 003.4)', async ({
@@ -46,4 +57,18 @@ test('the viewport allows drawing under the notch (AC-APP-003.4)', async ({ page
     'content',
     /viewport-fit=cover/,
   );
+});
+
+test('the start button stays clear of the notch (AC-APP-003.4)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  // Insets this large leave only the lower right corner free.
+  await setSafeAreaInsets(page, { top: 400, right: 0, bottom: 0, left: 120 });
+  await expect
+    .poll(async () => {
+      const box = await boxOf(page.getByRole('button'));
+      return box.x >= 120 && box.y >= 400 && box.x + box.width <= 360 && box.y + box.height <= 640;
+    })
+    .toBe(true);
 });

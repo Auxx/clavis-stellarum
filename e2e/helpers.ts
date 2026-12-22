@@ -12,3 +12,33 @@ export function viewportOf(page: Page) {
   if (!size) throw new Error('The page has no viewport size');
   return size;
 }
+
+export function zoomOf(page: Page) {
+  return page.evaluate(() => window.visualViewport?.scale);
+}
+
+/** Spreads two fingers with real touch input. Chromium only. */
+export async function pinchOut(page: Page) {
+  const { width, height } = viewportOf(page);
+  const cdp = await page.context().newCDPSession(page);
+  const fingers = (gap: number) => [
+    { x: width / 2 - gap, y: height / 4, id: 0 },
+    { x: width / 2 + gap, y: height / 4, id: 1 },
+  ];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) });
+  for (let gap = 30; gap <= 150; gap += 10) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(gap) });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+/** Pretends the screen has a notch and system bars. Chromium only. */
+export async function setSafeAreaInsets(
+  page: Page,
+  insets: { top: number; right: number; bottom: number; left: number },
+) {
+  const cdp = await page.context().newCDPSession(page);
+  // Not detached: the override ends with the session.
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+}

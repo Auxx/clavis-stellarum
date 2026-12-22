@@ -18,7 +18,7 @@ screen: a canvas that fills the window, with a layer for the interface on top.
 - `src/app/screens/start-screen.ts` (with template and styles)
 - `src/app/screens/mission-screen.ts` (with template and styles)
 - `src/index.html`, `src/styles.css`
-- `e2e/start.spec.ts`, `e2e/mission-screen.spec.ts`
+- `e2e/start.spec.ts`, `e2e/mission-screen.spec.ts`, `e2e/helpers.ts`
 
 ## Tasks
 
