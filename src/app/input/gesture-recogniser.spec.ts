@@ -6,9 +6,11 @@ describe('GestureRecogniser', () => {
   let recogniser: GestureRecogniser;
   beforeEach(() => (recogniser = new GestureRecogniser()));
 
-  /** The intents of all the events together. */
-  const play = (...events: PointerInput[]): Intent[] =>
-    events.flatMap((event) => recogniser.pointer(event));
+  /** The intents of events that all come within one frame. */
+  const play = (...events: PointerInput[]): Intent[] => [
+    ...events.flatMap((event) => recogniser.pointer(event)),
+    ...recogniser.frame(),
+  ];
 
   describe('one finger (AC-MAP-002.1)', () => {
     it('pans by the movement of the finger', () => {
@@ -78,6 +80,21 @@ describe('GestureRecogniser', () => {
       expect(play(pointer('up', 1, 100, 100), pointer('down', 3, 400, 400))).toEqual([]);
     });
 
+    it('takes the movement of both fingers in a frame together', () => {
+      expect(play(pointer('move', 1, 130, 90), pointer('move', 2, 230, 90))).toEqual([
+        { type: 'pan', dx: 30, dy: -10 },
+        { type: 'zoom', factor: 1, x: 180, y: 90 },
+      ]);
+      expect(play()).toEqual([]);
+    });
+
+    it('does not lose the last movement before a finger lifts', () => {
+      expect(play(pointer('move', 2, 300, 100), pointer('up', 2, 300, 100))).toEqual([
+        { type: 'pan', dx: 50, dy: 0 },
+        { type: 'zoom', factor: 2, x: 200, y: 100 },
+      ]);
+    });
+
     it('leaves a third finger out, until one of the first two lifts', () => {
       expect(play(pointer('down', 3, 500, 500), pointer('move', 3, 600, 500))).toEqual([]);
       expect(play(pointer('move', 1, 0, 100))).toContainEqual({
@@ -94,14 +111,10 @@ describe('GestureRecogniser', () => {
     });
 
     it('always zooms by a sane number, even when both fingers are at one point', () => {
-      const zooms = play(
-        pointer('move', 2, 100, 100),
-        pointer('move', 2, 100, 100),
-        pointer('move', 2, 101, 100),
-        pointer('move', 2, 100, 100),
-        pointer('move', 2, 200, 100),
-      ).flatMap((intent) => (intent.type === 'zoom' ? [intent.factor] : []));
-      expect(zooms).toHaveLength(5);
+      const zooms = [100, 101, 100, 200]
+        .flatMap((x) => play(pointer('move', 2, x, 100)))
+        .flatMap((intent) => (intent.type === 'zoom' ? [intent.factor] : []));
+      expect(zooms).toHaveLength(4);
       for (const factor of zooms) {
         expect(factor).toBeGreaterThanOrEqual(0.1);
         expect(factor).toBeLessThanOrEqual(10);

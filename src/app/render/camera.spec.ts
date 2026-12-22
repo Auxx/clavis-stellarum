@@ -105,6 +105,13 @@ describe('roundZoom', () => {
     expect(rounded.centre).toEqual(camera.centre);
   });
 
+  it.each([0.9, 1.7, 2.2])('never rounds up past the closest zoom, ratio %d', (ratio) => {
+    const { zoom } = clampCamera(roundZoom({ ...camera, zoom: MAX_ZOOM }, ratio), map);
+    const pixels = zoom * 16 * ratio;
+    expect(pixels).toBeCloseTo(Math.round(pixels), 9);
+    expect(zoom).toBeGreaterThan(MAX_ZOOM - 1 / 8);
+  });
+
   it('leaves a round zoom alone', () => {
     expect(roundZoom({ ...camera, zoom: 40 }, 2.625).zoom).toBe(40);
   });

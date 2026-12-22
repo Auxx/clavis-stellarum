@@ -51,6 +51,12 @@ through a pointer tracker and gesture recogniser built on Pointer Events
 - `pan` moves the camera, so pass the pointer's movement negated. Never pass
   `zoomAt` a factor that isn't a number, such as 0 / 0 when both fingers report
   the same point: the camera can't recover from it.
+- Pinches are worked out once per frame, from both fingers together. Browsers
+  report one finger at a time, and taking each on its own changes the zoom at its
+  limits when two fingers move in parallel.
+- After dragging or pinching past a limit, turning back moves the map at once,
+  rather than when the fingers are back where the limit was reached. Decide on the
+  phone whether that feels right.
 - Try it on the Pixel 10 Pro before calling the plan done. Pinch zoom should
   feel locked to the fingers.
 - At zooms that aren't whole numbers of pixels per tile, a terrain chunk was drawn

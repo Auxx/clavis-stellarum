@@ -100,7 +100,10 @@ export function zoomAt(camera: Camera, factor: number, point: Point, map: MapSiz
  */
 export function roundZoom(camera: Camera, pixelRatio: number): Camera {
   const pixelsPerZoom = CHUNK_TILES * pixelRatio;
-  return { ...camera, zoom: Math.round(camera.zoom * pixelsPerZoom) / pixelsPerZoom };
+  const rounded = Math.round(camera.zoom * pixelsPerZoom);
+  // Rounding up past the limit would only be undone by `clampCamera`.
+  const closest = Math.floor(MAX_ZOOM * pixelsPerZoom);
+  return { ...camera, zoom: Math.min(rounded, closest) / pixelsPerZoom };
 }
 
 /** Keeps the view within one axis of the map, or centres a map that is smaller. */

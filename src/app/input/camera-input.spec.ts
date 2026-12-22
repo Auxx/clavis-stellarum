@@ -72,6 +72,7 @@ describe('CameraInput', () => {
     // Twice as far apart, in the same direction, and moved.
     send('pointermove', 90, 60, { pointerId: 1 });
     send('pointermove', 290, 160, { pointerId: 2 });
+    input.update(16);
     expect(camera.zoom).toBeCloseTo(40);
     const nowLeft = screenToWorld(camera, { x: 90, y: 60 });
     const nowRight = screenToWorld(camera, { x: 290, y: 160 });
@@ -79,6 +80,40 @@ describe('CameraInput', () => {
     expect(nowLeft.y).toBeCloseTo(underLeft.y);
     expect(nowRight.x).toBeCloseTo(underRight.x);
     expect(nowRight.y).toBeCloseTo(underRight.y);
+  });
+
+  it.each([
+    ['closest', 64, -30],
+    ['closest', 64, 30],
+    ['farthest', 300 / 64, -30],
+    ['farthest', 300 / 64, 30],
+  ])('keeps the %s zoom (%d) when two fingers move together by %d', (_name, zoom, dx) => {
+    camera = { ...camera, zoom };
+    send('pointerdown', 150, 100, { pointerId: 1 });
+    send('pointerdown', 250, 100, { pointerId: 2 });
+    for (let i = 1; i <= 3; i++) {
+      send('pointermove', 150 + i * dx, 100, { pointerId: 1 });
+      send('pointermove', 250 + i * dx, 100, { pointerId: 2 });
+      input.update(16);
+    }
+    expect(camera.zoom).toBeCloseTo(zoom);
+  });
+
+  it('zooms as far in a browser that counts in lines when asked for the unit first', () => {
+    // Firefox: a notch is 3 lines, but fewer pixels than elsewhere.
+    let askedForUnit = false;
+    const event = new WheelEvent('wheel', { cancelable: true });
+    Object.defineProperties(event, {
+      deltaMode: {
+        get: () => {
+          askedForUnit = true;
+          return 1;
+        },
+      },
+      deltaY: { get: () => (askedForUnit ? -3 : -48) },
+    });
+    element.dispatchEvent(event);
+    expect(camera.zoom).toBeCloseTo(20 * Math.exp(0.2));
   });
 
   it('zooms with the wheel at the pointer, and keeps the page still (AC-MAP-002.2)', () => {

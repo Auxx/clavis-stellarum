@@ -42,8 +42,9 @@ export class CameraInput {
     window.addEventListener('blur', () => this.keys.releaseAll(), { signal });
   }
 
-  /** Moves the camera by the keys that are held, and settles the zoom. Call it once per frame. */
+  /** Applies pinches and held keys, and settles the zoom. Call it once per frame. */
   update(elapsedMs: number): void {
+    this.apply(this.recogniser.frame());
     if (this.zoomAgeMs !== undefined) {
       this.zoomAgeMs += elapsedMs;
       if (this.zoomAgeMs >= ZOOM_SETTLE_MS) {
@@ -96,7 +97,9 @@ export class CameraInput {
 
   private readonly onWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    const { clientX: x, clientY: y, deltaY, deltaMode, ctrlKey } = event;
+    // The unit first: Firefox otherwise gives pixels, and fewer than other browsers.
+    const { deltaMode } = event;
+    const { clientX: x, clientY: y, deltaY, ctrlKey } = event;
     this.apply(this.recogniser.wheel({ x, y, deltaY, deltaMode, ctrlKey }));
   };
 
