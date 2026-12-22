@@ -1,3 +1,4 @@
+import { deployCamp } from './buildings/deploy';
 import { orderAttack } from './combat/attack';
 import { canSee } from './combat/can-see';
 import { weaponOf } from './combat/weapons';
@@ -22,7 +23,9 @@ export type Command =
   /** Fire at an enemy unit, going after it (AC-UNT-004.1). Units without a weapon ignore it. */
   | (UnitCommand & { type: 'attack'; targetId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
-  | (UnitCommand & { type: 'stop' });
+  | (UnitCommand & { type: 'stop' })
+  /** Turn mobile camps into camp centres where they fit (AC-BLD-001.3). Other units ignore it. */
+  | (UnitCommand & { type: 'deploy' });
 
 /**
  * Applies commands in the order they were sent. A command may be older than the state,
@@ -48,6 +51,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
         break;
       case 'stop':
         units.forEach(settle);
+        break;
+      case 'deploy':
+        // An earlier camp in the list may have moved a later one, or taken its place.
+        units.forEach((unit) => unit.type === 'mobileCamp' && deployCamp(state, unit));
         break;
     }
   }

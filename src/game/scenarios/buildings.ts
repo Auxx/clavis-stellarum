@@ -42,7 +42,8 @@ const PLACES: Record<BuildingType, { x: number; y: number }> = {
  * A development scenario that shows every building type of both factions, finished
  * and rising, to check how they look (AC-APP-005.2). Blue is in the left column and
  * red in the right one; in each, the finished buildings are above the rising ones,
- * which are built to a different share each. Start it with `?scenario=buildings`.
+ * which start built to a different share each and finish within their build time, so
+ * reload to see them rise again. Start it with `?scenario=buildings`.
  * It isn't part of a player's path.
  */
 export const BUILDINGS: Scenario = {
