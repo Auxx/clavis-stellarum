@@ -4,14 +4,14 @@ import { loadMap } from './map/load-map';
 import type { MapData } from './map/map-data';
 import { createRandom, type RandomState } from './random';
 import type { Scenario } from './scenarios/scenario';
-import { createUnit, type Unit } from './units/unit';
+import { createUnit, type UnitStore } from './units/unit';
 import { VALUES } from './values';
 
 /**
  * The whole state of a mission. Plain data, so it can be copied with
  * `structuredClone` and saved later (A-1.13).
  */
-export interface MissionState {
+export interface MissionState extends UnitStore {
   /** How many ticks have been run. The only measure of time in game logic (A-1.32). */
   tick: number;
   /** The one source of chance in the mission (A-1.14). */
@@ -19,9 +19,6 @@ export interface MissionState {
   map: MapData;
   /** Each faction's stored substrate and water. Each faction has its own object. */
   resources: Record<Faction, Resources>;
-  units: Unit[];
-  /** The id the next unit gets. */
-  nextUnitId: number;
 }
 
 export interface MissionOptions {

@@ -8,9 +8,11 @@ import { type UnitType, VALUES } from '../values';
 export type Order = never;
 
 /**
- * A unit in the mission. Plain data (A-1.13). Positions are in tiles and angles
- * in radians. The previous position and angles are those of the tick before, so
- * the renderer can blend between ticks (A-1.10).
+ * A unit in the mission. Plain data (A-1.13). Positions are in tiles. Angles are
+ * in radians, as `Math.atan2(dy, dx)` gives them: 0 points right and they grow
+ * clockwise on the screen. The turret's angle is its own direction on the map, not
+ * relative to the hull. The previous position and angles are those of the tick
+ * before, so the renderer can blend between ticks (A-1.10).
  */
 export interface Unit {
   id: number;

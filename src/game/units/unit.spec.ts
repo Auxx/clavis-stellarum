@@ -73,8 +73,8 @@ describe('soldiersShown', () => {
 
   it('counts a squad as one unit with one health value (AC-UNT-002.1)', () => {
     const state = emptyStore();
-    const unit = createUnit(state, 'rifleInfantry', 'blue', 0, 0);
+    createUnit(state, 'rifleInfantry', 'blue', 0, 0);
     expect(state.units).toHaveLength(1);
-    expect(typeof unit.health).toBe('number');
+    expect(state.units[0]?.health).toBe(full);
   });
 });

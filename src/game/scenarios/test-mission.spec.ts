@@ -14,7 +14,6 @@ describe('the test mission', () => {
 
   it('starts blue with one mobile camp, two squads of rifle infantry and one main tank (AC-MIS-001.1)', () => {
     const count = (type: string) => blue.filter((unit) => unit.type === type).length;
-    expect(state.units).toHaveLength(4);
     expect(blue).toHaveLength(4);
     expect(count('mobileCamp')).toBe(1);
     expect(count('rifleInfantry')).toBe(2);

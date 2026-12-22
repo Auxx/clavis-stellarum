@@ -46,4 +46,6 @@ between ticks.
 
 ## Notes
 
+- An angle of 0 points right and angles grow clockwise. The turret's angle is not
+  relative to the hull (see `Unit`), so don't draw it inside the hull's rotation.
 - Rotate cached sprites when drawing, rather than caching every angle.

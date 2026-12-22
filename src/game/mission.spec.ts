@@ -96,7 +96,7 @@ describe('units in the mission', () => {
     expect(state.units[0]).toMatchObject({ type: 'mainTank', faction: 'blue', x: 1.5, y: 0.5 });
   });
 
-  it('copies each unit position and angles to the previous ones first in every tick, for blending (A-1.10)', () => {
+  it("copies each unit's position and angles to the previous ones in every tick, for blending (A-1.10)", () => {
     const state = createMission({ scenario: smallScenario(), seed: 42 });
     const [unit] = state.units;
     if (!unit) throw new Error('no unit');

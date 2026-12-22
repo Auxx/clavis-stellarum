@@ -113,7 +113,7 @@ describe('FrameLoop', () => {
     const { stats, frame } = setUpMeasured([]);
     frame(0);
     frame(20);
-    expect(stats.read(20)).toMatchObject({ fps: 50, behindMs: 0, droppedMs: 0, units: 4 });
+    expect(stats.read(20)).toMatchObject({ fps: 50, behindMs: 0, droppedMs: 0 });
     // Both are more than the 250 ms that one frame can catch up. 20 ms were waiting
     // already, so 70 and 50 ms are dropped.
     frame(320);
@@ -124,10 +124,11 @@ describe('FrameLoop', () => {
   it('records the number of units as it is in each frame', () => {
     const { stats, frame, state } = setUpMeasured([]);
     frame(0);
-    expect(stats.read(0).units).toBe(state.units.length);
+    const atStart = state.units.length;
+    expect(stats.read(0).units).toBe(atStart);
     state.units.pop();
     frame(20);
-    expect(stats.read(20).units).toBe(3);
+    expect(stats.read(20).units).toBe(atStart - 1);
   });
 
   it('does not time anything without statistics', () => {

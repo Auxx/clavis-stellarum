@@ -35,3 +35,8 @@ return to their places afterwards.
       Record both distances in values.md.
 - [ ] **5. Fuel.** Test that red's two fuel plants cover its buildings, and that
       the fuel rules apply to red as to blue (AC-ECO-004.6).
+
+## Notes
+
+- A scenario places every unit relative to `B`, also red's (#10). Decide here how
+  to place red's units relative to `R`.
