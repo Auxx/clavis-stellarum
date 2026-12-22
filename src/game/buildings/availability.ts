@@ -1,0 +1,48 @@
+import type { Faction } from '../faction';
+import type { BuildingType } from '../values';
+import { type Building } from './building';
+import { buildingsOf } from './queries';
+
+/** What can be constructed. The camp centre comes from deploying a mobile camp instead. */
+export type ConstructibleType = Exclude<BuildingType, 'campCentre'>;
+
+/** The finished building each one needs first (AC-BLD-002.2). */
+export const NEEDS: Record<ConstructibleType, BuildingType> = {
+  fuelPlant: 'campCentre',
+  substrateRefinery: 'fuelPlant',
+  waterPump: 'fuelPlant',
+  barracks: 'fuelPlant',
+  vehicleFactory: 'substrateRefinery',
+  gunTurret: 'barracks',
+};
+
+/** In the order the construction menu lists them. */
+export const CONSTRUCTIBLE_TYPES = Object.keys(NEEDS) as ConstructibleType[];
+
+/** Whether a building can be constructed, and if not, what is missing. */
+export interface Availability {
+  available: boolean;
+  /** The building the player needs first, or null if it is available. */
+  missing: BuildingType | null;
+}
+
+/** Whether a faction owns a finished building of the type. */
+export function ownsFinished(
+  state: { buildings: readonly Building[] },
+  faction: Faction,
+  type: BuildingType,
+): boolean {
+  return buildingsOf(state, faction, type).some(({ finished }) => finished);
+}
+
+/** Whether a faction has the finished building that a type needs, and what it lacks if not. */
+export function availability(
+  state: { buildings: readonly Building[] },
+  faction: Faction,
+  type: ConstructibleType,
+): Availability {
+  const needs = NEEDS[type];
+  return ownsFinished(state, faction, needs)
+    ? { available: true, missing: null }
+    : { available: false, missing: needs };
+}

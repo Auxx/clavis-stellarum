@@ -365,3 +365,22 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the map, unless every part it cuts off is a pocket of at most 16 tiles (AC-BLD-002.10).
   Otherwise D-18.3 would move whole armies across at once. The size of a pocket is
   _(My call.)_ Built in #28, for deploying a mobile camp too.
+
+## D-19 Construction rules
+
+- **D-19.1** A building belongs to the nearest finished camp centre whose area holds all of
+  its tiles, and a tie goes to the older one. The area is the tiles within 8 of the edge of
+  the camp centre, counted in diagonal steps. A camp centre that is still rising has no
+  area. _(My call.)_
+- **D-19.2** A building rising for a camp centre remembers it. When that camp centre is
+  destroyed, the building stops rising and stays unfinished, and doesn't stop another camp
+  centre from constructing. The player can still cancel it and get its cost back
+  (AC-BLD-004.3). _(My call.)_
+- **D-19.3** Only open ground takes a building, and only ice takes a water pump. Substrate
+  fields are not built on. A 2 × 2 of ice tiles is always one deposit. _(My call.)_
+- **D-19.4** A finished substrate refinery brings its harvester on the nearest free tile
+  next to it, starting below the building and going round, and on one that no unit stands
+  on if there is one. It never appears in a pocket that the refinery cuts off.
+  _(My call.)_
+- **D-19.5** Only a building that is still rising can be cancelled, and not a camp centre
+  (AC-BLD-001.3). _(My call.)_

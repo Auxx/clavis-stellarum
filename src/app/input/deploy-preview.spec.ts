@@ -32,6 +32,17 @@ describe('deployPreviewOf', () => {
     ]);
   });
 
+  it('marks every tile where the camp centre would cut the map in two (AC-BLD-002.10)', () => {
+    // The only way between the two halves is 3 tiles wide.
+    const wall = '#'.repeat(18) + '...' + '#'.repeat(19);
+    const state = missionOn(...OPEN.map((row, y) => (y === 20 ? wall : row)));
+    const camp = createUnit(state, 'mobileCamp', 'blue', 19.5, 20.5);
+    const preview = deployPreviewOf(state, camp.id);
+    expect(preview?.fits).toBe(false);
+    expect(preview?.overlay.tiles).toHaveLength(9);
+    expect(preview?.overlay.tiles.some(({ allowed }) => allowed)).toBe(false);
+  });
+
   it('marks tiles off the map, and keeps the area on it', () => {
     const { state, camp } = setUp(0.5, 0.5);
     const preview = deployPreviewOf(state, camp.id);

@@ -1,5 +1,5 @@
 import { type BuildingStore, placeBuilding } from './buildings/building';
-import { riseBuildings } from './buildings/deploy';
+import { riseBuildings } from './buildings/construction';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { secondsToTicks } from './clock';
 import { attackUnits } from './combat/attack';
