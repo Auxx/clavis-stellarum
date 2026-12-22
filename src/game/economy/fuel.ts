@@ -15,8 +15,8 @@ export interface FuelBalance {
 }
 
 /**
- * The fuel balance of one faction's buildings. The production factor is 1 until
- * flares (#35) cut it, and it scales production only.
+ * The fuel balance of one faction's buildings. The production factor is 1 except
+ * during a flare (REQ-ECO-005), and it scales production only.
  */
 export function fuelBalance(
   buildings: readonly FuelBuilding[],

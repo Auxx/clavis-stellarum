@@ -19,6 +19,22 @@ describe('fuelBalance', () => {
     expect(balance.need).toBe(60);
   });
 
+  it('counts the need of every fuelled building type, gun turrets included', () => {
+    const fuelled = [
+      'substrateRefinery',
+      'waterPump',
+      'barracks',
+      'vehicleFactory',
+      'gunTurret',
+    ] as const;
+    const balance = fuelBalance(
+      fuelled.map((type) => building(type)),
+      1,
+    );
+    // 30 + 20 + 20 + 40 + 20, as in values.md.
+    expect(balance).toEqual({ production: 0, need: 130, efficiency: 0 });
+  });
+
   it('ignores buildings that are not finished, both for production and for need', () => {
     const balance = fuelBalance(
       [building('fuelPlant', false), building('vehicleFactory', false)],
@@ -111,17 +127,5 @@ describe('both factions', () => {
     ];
     expect(fuelBalance(blue, 1)).toEqual({ production: 100, need: 20, efficiency: 1 });
     expect(fuelBalance(red, 1)).toEqual({ production: 100, need: 200, efficiency: 0.5 });
-  });
-
-  it('applies the same rules to red as to blue', () => {
-    const buildings = [
-      building('fuelPlant'),
-      building('vehicleFactory'),
-      building('vehicleFactory'),
-    ];
-    const blueBalance = fuelBalance(buildings, 0.25);
-    const redBalance = fuelBalance([...buildings], 0.25);
-    expect(redBalance).toEqual(blueBalance);
-    expect(turretsActive(redBalance)).toBe(turretsActive(blueBalance));
   });
 });

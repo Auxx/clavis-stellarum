@@ -4,7 +4,7 @@ import { missingFor, refund, spend, startingResources } from './resources';
 
 describe('startingResources', () => {
   it('gives the substrate and water from VALUES', () => {
-    expect(startingResources()).toEqual({ substrate: 1000, water: 200 });
+    expect(startingResources()).toEqual(VALUES.start);
   });
 
   it('gives a new object each time', () => {
@@ -47,13 +47,13 @@ describe('missingFor', () => {
 describe('spend', () => {
   it('takes the full cost and returns true when nothing is missing', () => {
     const resources = { substrate: 1000, water: 200 };
-    expect(spend(resources, VALUES.units.mainTank)).toBe(true);
+    expect(spend(resources, { substrate: 200, water: 20 })).toBe(true);
     expect(resources).toEqual({ substrate: 800, water: 180 });
   });
 
   it('takes nothing and returns false when anything is missing', () => {
     const resources = { substrate: 1000, water: 10 };
-    expect(spend(resources, VALUES.units.mainTank)).toBe(false);
+    expect(spend(resources, { substrate: 200, water: 20 })).toBe(false);
     expect(resources).toEqual({ substrate: 1000, water: 10 });
   });
 
@@ -67,20 +67,21 @@ describe('spend', () => {
 describe('refund', () => {
   it('gives the cost back', () => {
     const resources = { substrate: 800, water: 180 };
-    refund(resources, VALUES.units.mainTank);
+    refund(resources, { substrate: 200, water: 20 });
     expect(resources).toEqual({ substrate: 1000, water: 200 });
   });
 
   it('undoes a spend', () => {
     const resources = { substrate: 1000, water: 200 };
-    spend(resources, VALUES.buildings.substrateRefinery);
-    refund(resources, VALUES.buildings.substrateRefinery);
+    const cost = { substrate: 300 };
+    spend(resources, cost);
+    refund(resources, cost);
     expect(resources).toEqual({ substrate: 1000, water: 200 });
   });
 
   it('has no upper limit on storage', () => {
     const resources = { substrate: 1000, water: 200 };
-    refund(resources, { substrate: 1_000_000_000 });
-    expect(resources.substrate).toBe(1_000_001_000);
+    refund(resources, { substrate: 1_000_000_000, water: 1_000_000_000 });
+    expect(resources).toEqual({ substrate: 1_000_001_000, water: 1_000_000_200 });
   });
 });

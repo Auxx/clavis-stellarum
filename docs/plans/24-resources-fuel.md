@@ -42,4 +42,8 @@ list of what a faction owns.
 ## Notes
 
 - Buildings that are not finished neither produce nor need fuel. _(My call.)_
-  Record it in decisions.md.
+  Recorded as D-7.7.
+- `Faction` is in `src/game/faction.ts`, because the mission state needs it before
+  units exist (#10).
+- The balance takes one faction's buildings and doesn't know whose they are.
+  AC-ECO-004.6 is only fully tested on real buildings, in #37.
