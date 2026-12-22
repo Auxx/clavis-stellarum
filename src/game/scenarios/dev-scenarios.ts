@@ -6,8 +6,8 @@ import { UNIT_GALLERY } from './unit-gallery';
 
 /**
  * Scenarios for checking the game while building it, by name. They are started
- * with `?scenario=name` in the development build only, and are not part of the
- * production one.
+ * with `?scenario=name` in the development build and in previews of pull requests
+ * (D-10.5), and are not part of the production build.
  */
 export const DEV_SCENARIOS: Record<string, Scenario> = {
   [BUILDINGS.name]: BUILDINGS,

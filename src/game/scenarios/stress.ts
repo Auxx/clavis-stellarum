@@ -135,17 +135,19 @@ function turnMovers(state: MissionState): Command[] {
 
 /** Puts a new unit in the place of each fighter that fell. */
 function replaceFallen(state: MissionState): void {
-  // Checked first because it is so in nearly every tick. It also keeps the load the same
-  // when fighters are ordered away by hand.
+  // Checked first because it is so in nearly every tick.
   if (state.units.length >= units.length) return;
   for (const { type, faction, dx, dy, angle = 0 } of fighters) {
+    // A fighter may only have been ordered away by hand, and then nobody is missing.
+    const same = (unit: { type: UnitType; faction: Faction }) =>
+      unit.type === type && unit.faction === faction;
+    if (state.units.filter(same).length >= units.filter(same).length) continue;
     const x = state.map.blueStart.x + dx + 0.5;
     const y = state.map.blueStart.y + dy + 0.5;
     if (state.units.some((unit) => Math.hypot(unit.x - x, unit.y - y) < 0.5)) continue;
     const unit = createUnit(state, type, faction, x, y);
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
-    if (state.units.length >= units.length) return;
   }
 }
 

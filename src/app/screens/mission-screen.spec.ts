@@ -506,6 +506,13 @@ describe('MissionScreen', () => {
       expect(state?.tick).toBe(2);
       // Its moving units have been ordered to the other end, which only the script does.
       expect(state?.units.filter(({ order }) => order?.type === 'move')).toHaveLength(40);
+      // And it replaces units that fall later.
+      const fighter = state?.units[40];
+      if (!state || !fighter) throw new Error('no fighter');
+      fighter.health = 0;
+      nextFrame(200);
+      expect(state.units).not.toContain(fighter);
+      expect(state.units).toHaveLength(80);
     } finally {
       history.replaceState(null, '', '/');
     }

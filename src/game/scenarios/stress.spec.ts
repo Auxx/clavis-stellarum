@@ -42,14 +42,19 @@ describe('the stress scenario (AC-APP-004.1, AC-APP-004.4)', () => {
     let moving = 0;
     let fighting = 0;
     let destroyed = 0;
+    const window = { moving: 0, fighting: 0 };
     runScenario(state, STRESS, 6000, () => {
       ticks++;
       moving += count(state, isMoving);
       fighting += count(state, isFighting);
       destroyed += state.events.filter(({ type }) => type === 'destroyed').length;
-      // A turn at one end stops the group for a moment, but never for long.
+      window.moving += count(state, isMoving);
+      window.fighting += count(state, isFighting);
+      // Turning round and replacing units lower the load for a moment, but never for long.
       if (ticks % 100 === 0) {
-        expect(count(state, isFighting)).toBeGreaterThanOrEqual(18);
+        expect(window.moving / 100).toBeGreaterThan(25);
+        expect(window.fighting / 100).toBeGreaterThan(17);
+        window.moving = window.fighting = 0;
       }
     });
     expect(moving / ticks).toBeGreaterThan(37);
@@ -69,6 +74,18 @@ describe('the stress scenario (AC-APP-004.1, AC-APP-004.4)', () => {
     }
     expect(state.units.map(({ type, faction }) => `${faction} ${type}`).sort()).toEqual(start);
     expect(deepestOverlap(state.units)).toBeLessThan(0.5);
+  });
+
+  it('replaces the side and type that fell, also when others have left their place', () => {
+    const state = create();
+    const away = state.units.filter((unit) => unit.faction === 'blue' && unit.id > 40).slice(0, 10);
+    for (const unit of away) unit.y += 5;
+    const fallen = state.units.find((unit) => unit.faction === 'red' && unit.id > 50);
+    if (!fallen) throw new Error('no red fighter');
+    state.units.splice(state.units.indexOf(fallen), 1);
+    STRESS.script?.(state);
+    expect(state.units).toHaveLength(80);
+    expect(state.units.at(-1)).toMatchObject({ type: fallen.type, faction: 'red' });
   });
 
   it('sends both moving groups all the way there and back', () => {

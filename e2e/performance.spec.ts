@@ -1,9 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { viewportOf } from './helpers';
 
 /** What `docs/requirements/app.md` asks for with 80 units (AC-APP-004.1). */
 const LEAST_FPS = { phone: 30, desktop: 60 };
 /** A 60 Hz screen measures a little under 60 when nothing is wrong. */
 const FPS_TOLERANCE = 1;
+/**
+ * Less than the second in AC-APP-004.2, because the overlay is only updated and read a
+ * few times a second, and so can miss the end of a spell.
+ */
+const MOST_BEHIND_MS = 500;
 const MEASURE_MS = 20_000;
 const READ_EVERY_MS = 250;
 
@@ -31,6 +37,10 @@ async function measure(page: Page, slowdown: number) {
   await page.goto('/?scenario=stress&debug');
   await page.getByRole('button').click();
   await expect(page.getByTestId('debug-units')).toHaveText('80');
+  // Out to the whole map, because only units on the screen are drawn.
+  const { width, height } = viewportOf(page);
+  await page.mouse.move(width / 2, height / 2);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100);
   // The first seconds draw every sprite for the first time.
   await page.waitForTimeout(3000);
 
@@ -68,7 +78,7 @@ test.describe('the stress scenario', { tag: '@perf' }, () => {
     const { fps, behindMs, startMs } = await measure(page, 1);
     const least = isMobile ? LEAST_FPS.phone : LEAST_FPS.desktop;
     expect.soft(fps).toBeGreaterThanOrEqual(least - FPS_TOLERANCE);
-    expect.soft(behindMs).toBeLessThanOrEqual(1000);
+    expect.soft(behindMs).toBeLessThanOrEqual(MOST_BEHIND_MS);
     expect.soft(startMs).toBeLessThan(5000);
   });
 
