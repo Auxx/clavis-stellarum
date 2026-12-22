@@ -30,17 +30,22 @@ function read(page: Page): Promise<Reading> {
   );
 }
 
+/** Few units drawn large, or all of them drawn small. Either can be the slower one. */
+const VIEWS = ['starting view', 'whole map'] as const;
+type View = (typeof VIEWS)[number];
+
 /** Runs the stress scenario with the CPU slowed down, and returns what the overlay showed. */
-async function measure(page: Page, slowdown: number) {
+async function measure(page: Page, view: View, slowdown: number) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
   await page.goto('/?scenario=stress&debug');
   await page.getByRole('button').click();
   await expect(page.getByTestId('debug-units')).toHaveText('80');
-  // Out to the whole map, because only units on the screen are drawn.
-  const { width, height } = viewportOf(page);
-  await page.mouse.move(width / 2, height / 2);
-  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100);
+  if (view === 'whole map') {
+    const { width, height } = viewportOf(page);
+    await page.mouse.move(width / 2, height / 2);
+    for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 100);
+  }
   // The first seconds draw every sprite for the first time.
   await page.waitForTimeout(3000);
 
@@ -63,7 +68,7 @@ async function measure(page: Page, slowdown: number) {
     startMs: before.start,
   };
   console.log(
-    `${test.info().project.name}, CPU ${slowdown}x slower: ` +
+    `${test.info().project.name}, ${view}, CPU ${slowdown}x slower: ` +
       Object.entries(result)
         .map(([name, value]) => `${name} ${value.toFixed(1)}`)
         .join(', '),
@@ -74,16 +79,21 @@ async function measure(page: Page, slowdown: number) {
 test.describe('the stress scenario', { tag: '@perf' }, () => {
   test.setTimeout(90_000);
 
-  test('keeps up (AC-APP-004.1, AC-APP-004.2, AC-APP-002.2)', async ({ page, isMobile }) => {
-    const { fps, behindMs, startMs } = await measure(page, 1);
-    const least = isMobile ? LEAST_FPS.phone : LEAST_FPS.desktop;
-    expect.soft(fps).toBeGreaterThanOrEqual(least - FPS_TOLERANCE);
-    expect.soft(behindMs).toBeLessThanOrEqual(MOST_BEHIND_MS);
-    expect.soft(startMs).toBeLessThan(5000);
-  });
+  for (const view of VIEWS) {
+    test(`keeps up, ${view} (AC-APP-004.1, AC-APP-004.2, AC-APP-002.2)`, async ({
+      page,
+      isMobile,
+    }) => {
+      const { fps, behindMs, startMs } = await measure(page, view, 1);
+      const least = isMobile ? LEAST_FPS.phone : LEAST_FPS.desktop;
+      expect.soft(fps).toBeGreaterThanOrEqual(least - FPS_TOLERANCE);
+      expect.soft(behindMs).toBeLessThanOrEqual(MOST_BEHIND_MS);
+      expect.soft(startMs).toBeLessThan(5000);
+    });
 
-  // Only a rough guide to cheaper phones, so nothing is expected of it.
-  test('is measured with a CPU 4 times slower', async ({ page }) => {
-    await measure(page, 4);
-  });
+    // Only a rough guide to cheaper phones, so nothing is expected of it.
+    test(`is measured with a CPU 4 times slower, ${view}`, async ({ page }) => {
+      await measure(page, view, 4);
+    });
+  }
 });

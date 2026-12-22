@@ -43,19 +43,22 @@ confirmed; they can be revisited cheaply.
 ## NF-4 Performance
 
 - **NF-4.1** Nothing has been measured on a real phone yet. The first targets
-  are in REQ-APP-004. _(My call.)_
+  are in REQ-APP-004. On the reference desktop, a tick of the stress scenario takes
+  0.15 ms on average and 1.8 ms at worst, measured in the Claude app's browser on
+  2026-12-22. Its frame rate and start time still have to be measured in a visible
+  window. _(My call.)_
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a
   cheaper phone keeps up.
 - **NF-4.3** A tick of the stress scenario (`?scenario=stress`, AC-APP-004.4) takes
   under 5 ms in Node on the reference desktop, in 99 of 100 ticks. So does a typical
-  tick in which a group of 20 is ordered to turn round, which is the slowest kind. That is a tenth
-  of the 50 ms between ticks, which leaves room for slower phones and for drawing.
-  `npm run bench` fails above it. _(My call.)_
-- **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium for
-  20 seconds, zoomed out, at full speed and with a CPU 4 times slower. It uses an optimised build
-  and stays out of CI, where timings are unreliable. Add `--headed` on a computer with
-  a graphics card, and keep the window visible. On a phone, open
-  `?scenario=stress&debug` on a pull request's preview (D-10.5), zoom out to the
-  whole map so that all 80 units are drawn, and read the overlay.
+  tick in which a group of 20 is ordered to turn round, which is the slowest kind.
+  That is a tenth of the 50 ms between ticks, which leaves room for slower phones
+  and for drawing. `npm run bench` fails above it. _(My call.)_
+- **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
+  for 20 seconds each in the starting view and zoomed out to the whole map, at full
+  speed and with a CPU 4 times slower. It uses an optimised build and stays out of
+  CI, where timings are unreliable. Add `--headed` on a computer with a graphics
+  card, and keep the window visible. On a phone, open `?scenario=stress&debug` on a
+  pull request's preview (D-10.5), and read the overlay in both views.
