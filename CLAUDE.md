@@ -55,6 +55,9 @@ When work changes or answers something in the documentation:
   architecture documents (IDs A-x.y, each document owns one range).
 - Prototypes: `prototypes/` - the approved mini games and the art style
   reference. Not production code.
+- Plans: `docs/plans/` - small implementation plans for the first playable
+  version. `README.md` is the index: it tracks which plans are done, how they
+  depend on each other, who implements each one and how it is reviewed.
 
 Rules marked _(My call.)_ were decided without explicit confirmation and can be
 revisited cheaply.

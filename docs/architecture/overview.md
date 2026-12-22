@@ -110,3 +110,23 @@ tested by the first playable slice (D-11.1).
   a mission can be repeated exactly in a test. _(My call.)_
 - **A-1.15** Game logic has automated tests that run without a browser. _(My
   call.)_
+- **A-1.31** The interface never changes the mission state directly. It sends
+  commands, which are plain data, and game logic applies them at the start of
+  the next tick. This keeps missions deterministic, lets orders be given while
+  paused, and lets a recorded list of commands replay a mission in a test. _(My
+  call.)_
+- **A-1.32** Game logic never reads the clock or `Math.random`. Time comes
+  from the tick count, and chance from the seeded generator (A-1.14). ESLint
+  enforces this in `src/game/`. _(My call.)_
+
+### Code layout
+
+- **A-1.33** The code is split by what it may depend on. _(My call.)_
+
+  | Folder             | Holds                                                | May use          |
+  | ------------------ | ---------------------------------------------------- | ---------------- |
+  | `src/game/`        | Mission state, rules, pathfinding, scenarios         | Nothing else     |
+  | `src/app/render/`  | The `Renderer`, sprites, terrain and the camera      | `src/game/`      |
+  | `src/app/input/`   | Pointer, keyboard and gesture recognition            | `src/game/`      |
+  | `src/app/hud/`     | Angular components over the canvas during a mission  | All of the above |
+  | `src/app/screens/` | The start screen, the mission screen and the results | All of the above |

@@ -170,7 +170,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-11 Process
 
-- **D-11.1** The first playable slice is one map with a harvester, a refinery,
-  one factory, one tank and a basic enemy, on desktop and phone. It should prove
-  the controls, pathfinding and performance before more content is made. Its
-  requirements are in [docs/requirements](../requirements/README.md).
+- **D-11.1** The first playable slice is one test mission, based on mission 3
+  of the Hartmann-Valois campaign. Blue builds a camp and fights a small,
+  scripted El Mandato camp, on desktop and phone. It has five units (rifle
+  infantry, rocket infantry, main tank, harvester, mobile camp), seven mission
+  buildings (camp centre, fuel plant, substrate refinery, water pump, barracks,
+  vehicle factory, gun turret), all three resources and flares. It should prove
+  the controls, pathfinding, performance and basic feel of the battles before
+  more content is made. Its requirements are in
+  [docs/requirements](../requirements/README.md), and the plans to build it in
+  [docs/plans](../plans/README.md).

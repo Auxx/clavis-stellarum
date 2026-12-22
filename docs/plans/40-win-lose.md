@@ -1,0 +1,39 @@
+# Plan #40: Mission goal, winning and losing
+
+| Step | Depends on | Implementer | Covers                                 |
+| ---- | ---------- | ----------- | -------------------------------------- |
+| 6    | #37 #39    | Sonnet      | AC-MIS-001.4, REQ-MIS-003, REQ-MIS-005 |
+
+The mission opens with its goal and ends with a result screen when the player
+wins or loses.
+
+## Files
+
+- `src/game/mission-result.ts` - the outcome and the statistics
+- `src/app/hud/mission-goal.ts` (with template and styles)
+- `src/app/screens/result-screen.ts` (with template and styles)
+- tests next to each file, and `e2e/result.spec.ts`
+
+## Tasks
+
+- [ ] **1. Goal.** Component test: the mission starts paused with a short text:
+      set up a camp, survive red's raids and destroy its camp centre
+      (AC-MIS-001.4). Closing it starts the mission. _(My call: paused, so the
+      player can read it.)_
+- [ ] **2. Winning.** Test that the mission is won on the tick red's last camp
+      centre is destroyed (AC-MIS-003.1).
+- [ ] **3. Losing.** Test that the mission is lost when blue has no camp centre,
+      finished or rising, no mobile camp, and no mobile camp in production
+      (AC-MIS-003.2). Test that a mobile camp waiting in a queue but not started
+      doesn't count. _(My call.)_ Record it in decisions.md.
+- [ ] **4. Statistics.** Test that the mission counts the time taken and, for
+      blue, units lost and enemy units destroyed (AC-MIS-003.3). Implement the
+      counters in the mission state.
+- [ ] **5. Result screen.** Component test: when the mission ends it stops and
+      shows the result, the time and the counts, with buttons to play again or
+      return to the start screen (AC-MIS-003.3, 003.4). Implement it.
+- [ ] **6. Playtest.** With the user, play the whole mission on the Pixel 10 Pro
+      and the desktop, and check a player who knows it can win in 10 to 20
+      minutes (AC-MIS-005.1). Record the times and what felt wrong, and answer
+      the questions in the [requirements](../requirements/README.md#questions-this-version-should-answer)
+      that playing can answer.
