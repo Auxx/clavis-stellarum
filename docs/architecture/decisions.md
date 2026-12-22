@@ -280,3 +280,6 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-14.6** A unit turns as it goes: it moves slower while it faces another way, and
   waits while it faces backwards. _(My call.)_
+- **D-14.7** A unit ordered to a place it can't reach is sent to the nearest one it can,
+  and forgets the first. If a building in the way is destroyed later, it needs a new
+  order to go on. _(My call.)_

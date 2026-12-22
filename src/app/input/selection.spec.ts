@@ -123,6 +123,14 @@ describe('pickAt', () => {
     }
   });
 
+  it('reaches a unit only from its middle, however near its edge is (D-13.7)', () => {
+    const view = { ...camera, zoom: 64 };
+    const tank = unit(32, 32);
+    // The edge is 28.8 pixels from the middle.
+    expect(pickAt([tank], 'blue', view, near(view, tank, 28))).toBe(tank);
+    expect(pickAt([tank], 'blue', view, near(view, tank, 30))).toBeUndefined();
+  });
+
   it('picks a building that looks small up to 22 CSS pixels from its middle (AC-CTL-001.8)', () => {
     const view = { ...camera, zoom: 6 };
     const turret = unit(32, 32, { kind: 'building', type: 'gunTurret', width: 1, height: 1 });

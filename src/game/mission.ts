@@ -63,6 +63,7 @@ const SYSTEMS: readonly System[] = [
   forgetEvents,
   rememberPrevious,
   moveUnits,
+  // Last, so that every shot of the tick counts before anything is removed.
   removeDestroyedBuildings,
 ];
 
