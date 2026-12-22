@@ -1,0 +1,50 @@
+# Plan #8: Camera controls
+
+| Step | Depends on | Implementer | Covers                            |
+| ---- | ---------- | ----------- | --------------------------------- |
+| 1    | #6 #7      | Main        | AC-MAP-002.1, AC-MAP-002.2, A-1.6 |
+
+The player moves and zooms the map with touch, mouse and keyboard. Input goes
+through a pointer tracker and gesture recogniser built on Pointer Events
+(A-1.6), designed so #16 can add taps, long presses and boxes without a rewrite.
+
+## Out of scope
+
+- Taps, long presses, boxes and right clicks (#16).
+
+## Files
+
+- `src/app/input/pointer-tracker.ts` - the active pointers and their history
+- `src/app/input/gesture-recogniser.ts` - turns pointer events into intents
+- `src/app/input/keyboard-pan.ts`
+- `src/app/input/camera-input.ts` - applies intents to the camera
+- tests next to each file
+
+## Tasks
+
+- [ ] **1. Pointer tracker.** Test that it follows several pointers by id,
+      through down, move, up and cancel, and forgets them afterwards.
+      Implement it over plain event objects (`id`, `kind`, `x`, `y`,
+      `button`, `pointerType`, `timeMs`), so tests don't need a browser.
+- [ ] **2. Drag and pinch on touch.** Test, with event sequences, that one finger
+      dragging produces pan intents, and two fingers produce zoom intents
+      around their midpoint, with panning as the midpoint moves. Lifting one
+      finger goes back to panning without a jump. Implement it.
+- [ ] **3. Mouse.** Test that dragging with the middle button pans and the wheel
+      zooms at the pointer, including Ctrl + wheel from a touchpad pinch.
+      Implement it.
+- [ ] **4. Keyboard.** Test that holding the arrow keys or WASD pans at a speed
+      in screen pixels per second, so the speed feels the same at every zoom,
+      and that letting go stops. Implement `KeyboardPan`, applied in the frame
+      loop.
+- [ ] **5. Wiring.** Connect pointer, wheel and key events on the mission screen
+      to the recogniser and the camera, clamping after each change. Capture the
+      pointer on down. e2e test: the wheel over the canvas doesn't scroll the
+      page.
+
+## Notes
+
+- Keep the recogniser a pure state machine that takes events and returns
+  intents. #16 adds states to it.
+- Try it on the Pixel 10 Pro before calling the plan done. Pinch zoom should
+  feel locked to the fingers.

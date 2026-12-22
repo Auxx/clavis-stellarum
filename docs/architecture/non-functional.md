@@ -44,6 +44,7 @@ confirmed; they can be revisited cheaply.
 
 - **NF-4.1** Nothing has been measured on a real phone yet. The first targets
   are in REQ-APP-004. _(My call.)_
-- **NF-4.2** The reference phone is a mid-range Android phone about three years
-  old, and the reference desktop is a laptop with integrated graphics. The exact
-  models are written here once chosen. _(My call.)_
+- **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
+  desktop is a Windows 11 desktop computer. Both are faster than the devices
+  many players will have, so meeting a target on them is not proof that a
+  cheaper phone keeps up.
