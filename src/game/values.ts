@@ -1,0 +1,215 @@
+/**
+ * The starting values from docs/requirements/values.md, in one typed module, so
+ * that changing a number never means changing game logic. Distances are in
+ * tiles, times in seconds of mission time, and percentages are written as
+ * fractions (0.25 is 25%). A "None" cost is 0.
+ */
+
+/** The units in REQ-UNT-001. Every faction has the same ones. */
+export const UNIT_TYPES = [
+  'rifleInfantry',
+  'rocketInfantry',
+  'mainTank',
+  'harvester',
+  'mobileCamp',
+] as const;
+export type UnitType = (typeof UNIT_TYPES)[number];
+
+/** The buildings a camp can hold in this version (REQ-BLD-002). */
+export const BUILDING_TYPES = [
+  'campCentre',
+  'fuelPlant',
+  'substrateRefinery',
+  'waterPump',
+  'barracks',
+  'vehicleFactory',
+  'gunTurret',
+] as const;
+export type BuildingType = (typeof BUILDING_TYPES)[number];
+
+/** The weapons in values.md. Each one belongs to the unit or building of the same name. */
+export const WEAPON_TYPES = ['rifleInfantry', 'rocketInfantry', 'mainTank', 'gunTurret'] as const;
+export type WeaponType = (typeof WEAPON_TYPES)[number];
+
+/** The footprint of a building, in tiles. */
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** How many units of each kind one raid sends. */
+export type RaidForce = Record<'rifleInfantry' | 'rocketInfantry' | 'mainTank', number>;
+
+/** The values of one unit type. Costs of 0 mean "None". */
+export interface UnitValues {
+  substrate: number;
+  water: number;
+  buildTime: number;
+  health: number;
+  speed: number;
+  vision: number;
+}
+
+/** The values of one building type. Fuel is 0 where the table says "None". */
+export interface BuildingValues {
+  substrate: number;
+  buildTime: number;
+  health: number;
+  fuelProduced: number;
+  fuelNeeded: number;
+  size: Size;
+  vision: number;
+}
+
+/** The values of one weapon. Each multiplier is between 0 and 1. */
+export interface WeaponValues {
+  damagePerSecond: number;
+  range: number;
+  damageMultiplier: Record<'light' | 'heavy' | 'building', number>;
+}
+
+/** The starting values. Read them from here, never from literals in game logic. */
+export const VALUES = {
+  start: {
+    substrate: 1000,
+    water: 200,
+  },
+
+  economy: {
+    substratePerFieldTile: 200,
+    nearFieldTiles: 25,
+    middleFieldTiles: 40,
+    harvesterLoad: 100,
+    gatherTime: 10,
+    unloadTime: 3,
+    waterPerPumpPerSecond: 1,
+  },
+
+  units: {
+    rifleInfantry: { substrate: 0, water: 40, buildTime: 10, health: 120, speed: 1.5, vision: 7 },
+    rocketInfantry: { substrate: 0, water: 70, buildTime: 14, health: 100, speed: 1.4, vision: 7 },
+    mainTank: { substrate: 200, water: 20, buildTime: 20, health: 400, speed: 2, vision: 7 },
+    harvester: { substrate: 200, water: 10, buildTime: 20, health: 500, speed: 1.5, vision: 4 },
+    mobileCamp: { substrate: 500, water: 50, buildTime: 40, health: 600, speed: 1, vision: 5 },
+  } satisfies Record<UnitType, UnitValues>,
+
+  buildings: {
+    campCentre: {
+      substrate: 0,
+      buildTime: 5,
+      health: 1500,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 3, height: 3 },
+      vision: 8,
+    },
+    fuelPlant: {
+      substrate: 100,
+      buildTime: 10,
+      health: 600,
+      fuelProduced: 100,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 4,
+    },
+    substrateRefinery: {
+      substrate: 300,
+      buildTime: 20,
+      health: 900,
+      fuelProduced: 0,
+      fuelNeeded: 30,
+      size: { width: 3, height: 2 },
+      vision: 4,
+    },
+    waterPump: {
+      substrate: 150,
+      buildTime: 15,
+      health: 500,
+      fuelProduced: 0,
+      fuelNeeded: 20,
+      size: { width: 2, height: 2 },
+      vision: 4,
+    },
+    barracks: {
+      substrate: 150,
+      buildTime: 15,
+      health: 700,
+      fuelProduced: 0,
+      fuelNeeded: 20,
+      size: { width: 2, height: 2 },
+      vision: 5,
+    },
+    vehicleFactory: {
+      substrate: 300,
+      buildTime: 25,
+      health: 1000,
+      fuelProduced: 0,
+      fuelNeeded: 40,
+      size: { width: 3, height: 3 },
+      vision: 5,
+    },
+    gunTurret: {
+      substrate: 120,
+      buildTime: 12,
+      health: 400,
+      fuelProduced: 0,
+      fuelNeeded: 20,
+      size: { width: 1, height: 1 },
+      vision: 8,
+    },
+  } satisfies Record<BuildingType, BuildingValues>,
+
+  /**
+   * Damage per second is an average. `damageMultiplier` is the share of that
+   * damage that lands on each kind of target; 0 means none.
+   */
+  weapons: {
+    rifleInfantry: {
+      damagePerSecond: 12,
+      range: 5,
+      damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
+    },
+    rocketInfantry: {
+      damagePerSecond: 24,
+      range: 6,
+      damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
+    },
+    mainTank: {
+      damagePerSecond: 30,
+      range: 5.5,
+      damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
+    },
+    gunTurret: {
+      damagePerSecond: 25,
+      range: 7,
+      damageMultiplier: { light: 1, heavy: 1, building: 0 },
+    },
+  } satisfies Record<WeaponType, WeaponValues>,
+
+  flares: {
+    /** Seconds of mission time before the first flare. */
+    first: 300,
+    /** The gap between flares is a random time in this range. */
+    intervalMin: 180,
+    intervalMax: 240,
+    warning: 20,
+    length: 30,
+    /** The share of fuel production that is kept during a flare. */
+    fuelFraction: 0.5,
+  },
+
+  raids: {
+    /** Raids 1 to 4, at fixed times in seconds of mission time. */
+    scheduled: [
+      { time: 240, units: { rifleInfantry: 2, rocketInfantry: 0, mainTank: 0 } },
+      { time: 390, units: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 0 } },
+      { time: 540, units: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 1 } },
+      { time: 690, units: { rifleInfantry: 3, rocketInfantry: 2, mainTank: 1 } },
+    ] satisfies { time: number; units: RaidForce }[],
+    /** Raid 5 and later: each comes this many seconds after the previous one. */
+    repeating: {
+      interval: 150,
+      units: { rifleInfantry: 3, rocketInfantry: 2, mainTank: 2 } satisfies RaidForce,
+    },
+  },
+};

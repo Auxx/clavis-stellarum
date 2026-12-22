@@ -19,20 +19,20 @@ module, so changing a number never means changing game logic.
 
 ## Tasks
 
-- [ ] **1. Types.** Test that the unit types are exactly rifle infantry, rocket
+- [x] **1. Types.** Test that the unit types are exactly rifle infantry, rocket
       infantry, main tank, harvester and mobile camp, and the building types
       exactly the seven in REQ-BLD-002. Implement the string unions
       `UnitType`, `BuildingType` and `WeaponType`, and arrays listing them.
-- [ ] **2. Tables.** Test a few values from each table in values.md, for example
+- [x] **2. Tables.** Test a few values from each table in values.md, for example
       main tank health 400, gun turret range 7, refinery size 3 × 2, first flare
       at 300 seconds and raid 3 at 540 seconds. Implement one exported `VALUES`
       object with `start`, `economy`, `units`, `buildings`, `weapons`, `flares`
       and `raids`, typed so every unit and building type must have an entry.
-- [ ] **3. Consistency.** Test that the starting substrate pays for exactly one
+- [x] **3. Consistency.** Test that the starting substrate pays for exactly one
       fuel plant, refinery, water pump, barracks and vehicle factory, as
       values.md says. Test that every damage multiplier is between 0 and 1, and
       that raid times increase.
-- [ ] **4. Names.** Check the names against the
+- [x] **4. Names.** Check the names against the
       [glossary](../product/glossary.md), for example `fuelPlant`, not
       `powerPlant`.
 
