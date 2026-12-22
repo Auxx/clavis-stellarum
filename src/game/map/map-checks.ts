@@ -20,11 +20,6 @@ export function distance(a: TilePosition, b: TilePosition): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** Distance in tiles counting a diagonal step as one step. */
-export function chebyshev(a: TilePosition, b: TilePosition): number {
-  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-}
-
 /** Distance in tiles, in diagonal steps, from a tile to the nearest tile of a rectangle. */
 export function distanceToRect(tile: TilePosition, rect: TileRect): number {
   const dx = Math.max(rect.x - tile.x, 0, tile.x - (rect.x + rect.width - 1));

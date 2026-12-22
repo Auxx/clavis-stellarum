@@ -21,7 +21,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | --- | ------------------------------------------------------------------ | ---- | ----------------------- | ----------- | ----------- |
 | #1  | [Game values](01-game-values.md)                                   | 1    | -                       | Haiku       | Done        |
 | #2  | [Map format and loader](02-map-format.md)                          | 1    | -                       | Sonnet      | Done        |
-| #3  | [The test map](03-test-map.md)                                     | 1    | #2                      | Sonnet      | In review   |
+| #3  | [The test map](03-test-map.md)                                     | 1    | #2                      | Sonnet      | Done        |
 | #4  | [Mission state and fixed-tick loop](04-mission-loop.md)            | 1    | -                       | Main        | Not started |
 | #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -                       | Sonnet      | Not started |
 | #6  | [Camera model](06-camera-model.md)                                 | 1    | -                       | Sonnet      | Not started |

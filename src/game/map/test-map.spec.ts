@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { VALUES } from '../values';
 import {
   boundingRect,
-  chebyshev,
   connectedRegions,
   distance,
   distanceToRect,
@@ -12,7 +11,7 @@ import {
   rectCentredOn,
   tilesOfRect,
 } from './map-checks';
-import { type MapData, type TilePosition, TileKind, tileAt } from './map-data';
+import { type MapData, type TilePosition, TileKind, isPassableTerrain } from './map-data';
 import { loadMap } from './load-map';
 import { TEST_MAP } from './test-map';
 
@@ -22,13 +21,17 @@ const map: MapData = loadMap(TEST_MAP, VALUES.economy.substratePerFieldTile);
 const NEAR = 12;
 /** Routes must stay this far from the other route's marker (tiles). */
 const LANE_GAP = 6;
+/** Half the height of the band that keeps the two routes apart (tiles). */
+const RIDGE = 4;
+/** How long the lanes run side by side without joining (tiles). */
+const LANE_LENGTH = 20;
 const CAMP = VALUES.buildings.campCentre.size;
 const PUMP = VALUES.buildings.waterPump.size;
 const BUILD_RANGE = VALUES.construction.range;
 
 const centre: TilePosition = { x: map.width / 2, y: map.height / 2 };
 
-const byX = (tiles: TilePosition[]) => tiles.reduce((s, t) => s + t.x, 0) / tiles.length;
+const meanX = (tiles: TilePosition[]) => tiles.reduce((s, t) => s + t.x, 0) / tiles.length;
 
 describe('test map: size and starts (AC-MAP-001.1, .2)', () => {
   it('is 64 x 64', () => {
@@ -51,28 +54,30 @@ describe('test map: size and starts (AC-MAP-001.1, .2)', () => {
 describe('test map: routes (AC-MAP-001.3)', () => {
   const [one] = map.routeMarkers1 as [TilePosition];
   const [two] = map.routeMarkers2 as [TilePosition];
-  // Staying away from a marker is not enough to stay out of its lane: a lane can
-  // be wider than that. So the lane is also closed off at the marker's column.
-  const northClosed = (x: number, y: number) =>
-    distance({ x, y }, one) <= LANE_GAP || (x === one.x && y < centre.y);
-  const southClosed = (x: number, y: number) =>
-    distance({ x, y }, two) <= LANE_GAP || (x === two.x && y >= centre.y);
+  const nearStart = (tile: TilePosition) =>
+    distance(tile, map.blueStart) <= LANE_GAP || distance(tile, map.redStart) <= LANE_GAP;
+  // Away from the starts, each route keeps to its own side of a band along the
+  // middle of the map. So the two can't share a tile or a choke point there.
+  const outsideNorth = (x: number, y: number) =>
+    distance({ x, y }, two) <= LANE_GAP || (y >= centre.y - RIDGE && !nearStart({ x, y }));
+  const outsideSouth = (x: number, y: number) =>
+    distance({ x, y }, one) <= LANE_GAP || (y < centre.y + RIDGE && !nearStart({ x, y }));
 
-  it('has a route from B to R through marker 1, away from marker 2', () => {
-    const reached = floodFill(map, map.blueStart, southClosed);
+  it('has a northern route from B to R through marker 1, away from marker 2', () => {
+    const reached = floodFill(map, map.blueStart, outsideNorth);
     expect(isReached(map, reached, one)).toBe(true);
     expect(isReached(map, reached, map.redStart)).toBe(true);
   });
 
-  it('has a route from B to R through marker 2, away from marker 1', () => {
-    const reached = floodFill(map, map.blueStart, northClosed);
+  it('has a southern route from B to R through marker 2, away from marker 1', () => {
+    const reached = floodFill(map, map.blueStart, outsideSouth);
     expect(isReached(map, reached, two)).toBe(true);
     expect(isReached(map, reached, map.redStart)).toBe(true);
   });
 
-  it('has no third route when both lanes are closed', () => {
-    const reached = floodFill(map, map.blueStart, (x, y) => northClosed(x, y) || southClosed(x, y));
-    expect(isReached(map, reached, map.redStart)).toBe(false);
+  it('keeps the lanes separate along the middle of the map', () => {
+    const reached = floodFill(map, one, (x) => Math.abs(x + 0.5 - centre.x) > LANE_LENGTH / 2);
+    expect(isReached(map, reached, two)).toBe(false);
   });
 
   it('keeps the two markers apart, one in each half of the map', () => {
@@ -81,32 +86,27 @@ describe('test map: routes (AC-MAP-001.3)', () => {
     expect(distance(one, two)).toBeGreaterThan(2 * LANE_GAP);
   });
 
-  it('has rock between the lanes, along the middle of the map', () => {
-    const column = Array.from({ length: map.height }, (_, y) => tileAt(map, centre.x, y));
-    expect(column[centre.y]).toBe(TileKind.Rock);
-    expect(column[centre.y - 1]).toBe(TileKind.Rock);
-  });
-
-  it('has narrow passages two tiles wide to try movement through gaps', () => {
-    let gaps = 0;
-    for (let x = 0; x < map.width; x++) {
-      let open = 0;
-      for (let y = 0; y <= map.height; y++) {
-        if (y < map.height && tileAt(map, x, y) !== TileKind.Rock) {
-          open++;
-          continue;
-        }
-        // An opening of exactly two tiles with rock on both sides, in a column.
-        if (open === 2) gaps++;
-        open = 0;
+  it('has a few passages two tiles wide to try movement through gaps', () => {
+    const open = (x: number, y: number) => isPassableTerrain(map, x, y);
+    const isGap = (x: number, y: number) =>
+      !open(x, y - 1) && open(x, y) && open(x, y + 1) && !open(x, y + 2);
+    let passages = 0;
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (!isGap(x, y) || isGap(x - 1, y)) continue;
+        let end = x;
+        while (isGap(end + 1, y)) end++;
+        // A passage is open at both ends; otherwise it is a dead end.
+        const openAt = (column: number) => open(column, y) || open(column, y + 1);
+        if (openAt(x - 1) && openAt(end + 1)) passages++;
       }
     }
-    expect(gaps).toBeGreaterThanOrEqual(2);
+    expect(passages).toBeGreaterThanOrEqual(3);
   });
 });
 
 describe('test map: substrate fields (AC-MAP-001.4)', () => {
-  const fields = connectedRegions(map, TileKind.Substrate).sort((a, b) => byX(a) - byX(b));
+  const fields = connectedRegions(map, TileKind.Substrate).sort((a, b) => meanX(a) - meanX(b));
   const [west, middle, east] = fields as [TilePosition[], TilePosition[], TilePosition[]];
 
   it('has exactly three connected fields', () => {
@@ -115,20 +115,20 @@ describe('test map: substrate fields (AC-MAP-001.4)', () => {
 
   it('has a near field of 25 tiles within 12 tiles of B', () => {
     expect(west).toHaveLength(VALUES.economy.nearFieldTiles);
-    expect(west.every((t) => chebyshev(t, map.blueStart) <= NEAR)).toBe(true);
+    expect(west.every((t) => distance(t, map.blueStart) <= NEAR)).toBe(true);
   });
 
   it('has a near field of 25 tiles within 12 tiles of R', () => {
     expect(east).toHaveLength(VALUES.economy.nearFieldTiles);
-    expect(east.every((t) => chebyshev(t, map.redStart) <= NEAR)).toBe(true);
+    expect(east.every((t) => distance(t, map.redStart) <= NEAR)).toBe(true);
   });
 
   it('has a middle field of 40 tiles nearer the middle than either start', () => {
     expect(middle).toHaveLength(VALUES.economy.middleFieldTiles);
     const away = Math.min(
-      ...middle.map((t) => Math.min(chebyshev(t, map.blueStart), chebyshev(t, map.redStart))),
+      ...middle.map((t) => Math.min(distance(t, map.blueStart), distance(t, map.redStart))),
     );
-    const toMiddle = Math.max(...middle.map((t) => chebyshev(t, centre)));
+    const toMiddle = Math.max(...middle.map((t) => distance(t, centre)));
     expect(toMiddle).toBeLessThan(away);
   });
 
@@ -145,7 +145,7 @@ describe('test map: substrate fields (AC-MAP-001.4)', () => {
 });
 
 describe('test map: ice deposits (AC-MAP-001.5)', () => {
-  const deposits = connectedRegions(map, TileKind.Ice).sort((a, b) => byX(a) - byX(b));
+  const deposits = connectedRegions(map, TileKind.Ice).sort((a, b) => meanX(a) - meanX(b));
   const [west, middle, east] = deposits as [TilePosition[], TilePosition[], TilePosition[]];
 
   it('has exactly three deposits, each a block that fits a water pump', () => {
@@ -159,12 +159,12 @@ describe('test map: ice deposits (AC-MAP-001.5)', () => {
   });
 
   it('has one within 12 tiles of B and one within 12 tiles of R', () => {
-    expect(west.every((t) => chebyshev(t, map.blueStart) <= NEAR)).toBe(true);
-    expect(east.every((t) => chebyshev(t, map.redStart) <= NEAR)).toBe(true);
+    expect(west.every((t) => distance(t, map.blueStart) <= NEAR)).toBe(true);
+    expect(east.every((t) => distance(t, map.redStart) <= NEAR)).toBe(true);
   });
 
   it('has one in the middle', () => {
-    expect(middle.every((t) => chebyshev(t, centre) <= NEAR)).toBe(true);
+    expect(middle.every((t) => distance(t, centre) <= NEAR)).toBe(true);
   });
 
   it('puts the one near B within build range of a camp centre centred on B', () => {

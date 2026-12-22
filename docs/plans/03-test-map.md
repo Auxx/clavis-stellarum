@@ -44,3 +44,6 @@ the shape the requirements ask for, however often it is edited.
   values.md and switch to `VALUES` when it is.
 - Keep a few narrow passages two tiles wide, so movement through gaps
   (AC-UNT-003.4) can be tried on the real map.
+- The map checks measure distances in a straight line, except the 8 tiles from
+  the camp centre's edge, where a diagonal step counts as one. #28 settles how
+  the game itself measures that range. _(My call.)_
