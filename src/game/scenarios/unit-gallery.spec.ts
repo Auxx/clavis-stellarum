@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FACTIONS } from '../faction';
-import { loadMap } from '../map/load-map';
 import { TileKind, tileAt } from '../map/map-data';
+import { TEST_MAP } from '../map/test-map';
 import { createMission } from '../mission';
 import { UNIT_TYPES } from '../values';
 import { DEV_SCENARIOS } from './dev-scenarios';
@@ -20,15 +20,18 @@ describe('the unit gallery', () => {
     expect(pairs).toEqual(expected.sort());
   });
 
-  it('stands them on free ground, two tiles apart', () => {
+  it('stands them on free ground, at least two tiles apart', () => {
     for (const unit of state.units) {
       expect(tileAt(state.map, Math.floor(unit.x), Math.floor(unit.y))).toBe(TileKind.Ground);
     }
-    const places = new Set(state.units.map((unit) => `${unit.x},${unit.y}`));
-    expect(places.size).toBe(state.units.length);
+    for (const a of state.units) {
+      for (const b of state.units) {
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(2);
+      }
+    }
   });
 
   it('uses the test map', () => {
-    expect(loadMap(UNIT_GALLERY.map, 0).width).toBe(state.map.width);
+    expect(UNIT_GALLERY.map).toBe(TEST_MAP);
   });
 });

@@ -67,7 +67,7 @@ export const UNIT_INK = {
 
 /**
  * Shadows are drawn as solid silhouettes and laid over the ground at this
- * opacity, so that where a shadow overlaps itself it is no darker. It matches
+ * opacity, so that shapes overlapping within one shadow don't make it darker. It matches
  * `PALETTE.shadow`.
  */
 export const SHADOW_INK = '#3c200a';

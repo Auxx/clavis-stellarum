@@ -60,19 +60,20 @@ export class CanvasRenderer implements Renderer {
     this.canvas.height = Math.round(height * pixelRatio);
   }
 
-  render({ camera, state, alpha }: FrameInput): void {
+  render(frame: FrameInput): void {
     const { canvas, context } = this;
+    const { camera, state } = frame;
     // The map doesn't cover the whole screen when it is zoomed out.
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
     this.terrain.draw(context, state.map, camera, this.pixelRatio);
-    this.drawUnits({ camera, state, alpha }, camera.zoom * this.pixelRatio);
+    this.drawUnits(frame, camera.zoom * this.pixelRatio);
   }
 
   /**
-   * Draws the units on screen in three passes, so that no shadow lies over a unit:
-   * shadows, then the other layers, then the marks of enemies. Nothing is allocated for
-   * each unit, because this runs in every frame.
+   * Draws the units on screen in three passes, so that no shadow on the ground lies
+   * over a unit: shadows, then the other layers, then the marks of enemies. Nothing is
+   * allocated for each unit, because this runs in every frame.
    */
   private drawUnits({ camera, state, alpha }: FrameInput, scale: number): void {
     const { context, visible } = this;
@@ -126,7 +127,7 @@ export class CanvasRenderer implements Renderer {
     for (const unit of visible) {
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
-      for (const part of unitParts(unit.type)) place(unit, part, 'shadow', x, y);
+      place(unit, 'hull', 'shadow', x, y);
     }
     context.globalAlpha = 1;
     // A part is finished before the next one, so that a turret covers its hull's light.
@@ -134,6 +135,12 @@ export class CanvasRenderer implements Renderer {
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
       for (const part of unitParts(unit.type)) {
+        if (part === 'turret') {
+          // Falls on the hull, so it can't be drawn with the shadows on the ground.
+          context.globalAlpha = SHADOW_OPACITY;
+          place(unit, part, 'shadow', x, y);
+          context.globalAlpha = 1;
+        }
         place(unit, part, 'shade', x, y);
         place(unit, part, 'body', x, y);
         place(unit, part, 'top', x, y);

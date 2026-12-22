@@ -2,7 +2,15 @@ import { FACTIONS } from '../../game/faction';
 import { UNIT_TYPES } from '../../game/values';
 import { FACTION_SHADES, SHADOW_INK } from './palette';
 import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
-import { drawUnitSprite, MARK_HEIGHT, soldierSlots, UNIT_ART, unitParts } from './unit-sprites';
+import {
+  drawUnitSprite,
+  MARK_HEIGHT,
+  SHADE_OFFSET,
+  soldierSlots,
+  TOP_OFFSET,
+  UNIT_ART,
+  unitParts,
+} from './unit-sprites';
 
 /** A context that remembers the colours and the corners of everything drawn. */
 function record(key: SpriteKey) {
@@ -134,13 +142,15 @@ describe('drawUnitSprite', () => {
   });
 
   it('puts the mark of an enemy clear of a vehicle that faces up or down', () => {
+    // Layers are moved a little from the unit's place.
+    const moved = Math.max(Math.abs(TOP_OFFSET.hull.y), SHADE_OFFSET.hull.y);
     const lowest = Math.max(...record(keyOf('mainTank', 'body', 'mark')).points.map(([, y]) => y));
     for (const type of ['mainTank', 'harvester', 'mobileCamp'] as const) {
       const hull = (['shade', 'body', 'top'] as const).flatMap(
         (layer) => record(keyOf(type, layer)).points,
       );
       const length = Math.max(...hull.map(([x]) => Math.abs(x)));
-      expect(MARK_HEIGHT[type] - lowest, type).toBeGreaterThanOrEqual(length);
+      expect(MARK_HEIGHT[type] - lowest, type).toBeGreaterThanOrEqual(length + moved);
     }
   });
 

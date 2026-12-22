@@ -5,7 +5,7 @@ import { createUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
 import { CanvasRenderer } from './canvas-renderer';
 import { SHADOW_OPACITY } from './palette';
-import { SHADE_OFFSET, SHADOW_OFFSET, TOP_OFFSET } from './unit-sprites';
+import { MARK_HEIGHT, SHADE_OFFSET, SHADOW_OFFSET, TOP_OFFSET } from './unit-sprites';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
 describe('CanvasRenderer', () => {
@@ -122,8 +122,8 @@ describe('CanvasRenderer units', () => {
         turretAngle: 1,
       },
     ]);
-    // Shadows come first: hull, then turret. Then the hull's shade, body and top, then the turret's.
-    const [, , , hull, , , turret] = sprites(0.5);
+    // The shadow, shade, body and top of the hull, then those of the turret.
+    const [, , hull, , , , turret] = sprites(0.5);
     expect(hull?.x).toBeCloseTo(30);
     expect(hull?.y).toBeCloseTo(60);
     // From 342° to 18° is through 0°, so halfway is 0°. Not 180°.
@@ -166,10 +166,30 @@ describe('CanvasRenderer units', () => {
         prevTurretAngle: 2,
       },
     ]).sprites();
-    // Two shadows, then each part's shade, body and top.
+    // The shadow, shade, body and top of the hull, then those of the turret.
     expect(turned.map(({ angle }) => Math.round(angle * 10) / 10)).toEqual([
-      0.3, 2, 0.3, 0.3, 0.3, 2, 2, 2,
+      0.3, 0.3, 0.3, 0.3, 2, 2, 2, 2,
     ]);
+  });
+
+  it('lets the shadow of a turret fall on its hull', () => {
+    const { sprites } = setUp([{ type: 'mainTank', faction: 'blue', x: 22, y: 21 }]);
+    const opacities = sprites().map(({ opacity }) => opacity);
+    expect(opacities).toEqual([SHADOW_OPACITY, 1, 1, 1, SHADOW_OPACITY, 1, 1, 1]);
+  });
+
+  it('draws no shadow on the ground over another unit, and no unit over a mark', () => {
+    const { sprites } = setUp([
+      { type: 'rifleInfantry', faction: 'red', x: 25, y: 25 },
+      { ...rifle, x: 25, y: 24 },
+    ]);
+    const drawn = sprites();
+    const opacities = drawn.map(({ opacity }) => opacity);
+    expect(opacities).toEqual([SHADOW_OPACITY, SHADOW_OPACITY, 1, 1, 1, 1, 1, 1, 1]);
+    // The red squad's mark comes after the blue squad, which is drawn later than its own.
+    const mark = drawn[8];
+    expect(mark?.x).toBeCloseTo(100);
+    expect(mark?.y).toBeCloseTo((25 - MARK_HEIGHT.rifleInfantry - 21) * 20);
   });
 
   it('marks enemies with a mark that stays upright, and friends with none', () => {

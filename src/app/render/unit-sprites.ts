@@ -67,13 +67,17 @@ const UNIT_REACH: Record<UnitType, number> = {
   mobileCamp: 1.2,
 };
 
-/** How high above a unit the mark of an enemy is, to its middle, in tiles. */
+/**
+ * How high above a unit the mark of an enemy is, to its middle, in tiles. It clears a
+ * vehicle's hull whichever way that faces. A weapon that points up may reach under it:
+ * any higher, and the mark would seem to belong to another unit.
+ */
 export const MARK_HEIGHT: Record<UnitType, number> = {
   rifleInfantry: 0.8,
   rocketInfantry: 0.8,
   mainTank: 0.9,
-  harvester: 1.05,
-  mobileCamp: 1.15,
+  harvester: 1.1,
+  mobileCamp: 1.2,
 };
 const MARK_REACH = 0.3;
 
