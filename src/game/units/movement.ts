@@ -1,0 +1,256 @@
+import { TICK_RATE } from '../clock';
+import { inBounds, type TilePosition } from '../map/map-data';
+import type { MissionState } from '../mission';
+import { isClearWalk } from '../path/clear-walk';
+import { findPath } from '../path/find-path';
+import { queryRadius } from '../spatial-grid';
+import { VALUES } from '../values';
+import { clearanceOf, keepOffRock } from './rock-clearance';
+import { separateUnits } from './separation';
+import { isUnderway, startTravel, type Travel, type Unit } from './unit';
+import { indexUnits, type UnitIndex } from './unit-index';
+import { MAX_UNIT_RADIUS, TURN_RATE, UNIT_RADIUS } from './unit-sizes';
+
+/** How many paths are searched in one tick. The other units wait for the next ones. */
+const SEARCHES_PER_TICK = 4;
+/** What counts as coming nearer to a point, in tiles. Less than any unit moves in a tick. */
+const PROGRESS = 0.02;
+/** After this many ticks without coming nearer, a unit looks for a new path. */
+const STUCK_TICKS = 2 * TICK_RATE;
+/** This near its target, a unit that can't come nearer stops after a shorter time. */
+const CLOSE_ENOUGH = 1.5;
+const CLOSE_STUCK_TICKS = TICK_RATE;
+/** A unit that hasn't got a tile farther in this many ticks gives up. */
+const GIVE_UP_TICKS = 30 * TICK_RATE;
+/** The same for a unit going back to its place, which matters less than an order. */
+const RETURN_GIVE_UP_TICKS = 5 * TICK_RATE;
+/** A unit this near its place is in it, in tiles. */
+const IN_PLACE = 0.02;
+/**
+ * A unit pushed less than this from its place stays there, in tiles. In a tight crowd,
+ * units that all went back exactly would push each other for ever.
+ */
+const NUDGE = 0.1;
+/**
+ * A unit that made way waits until nobody is on their way within this many tiles. More
+ * than it takes to touch, because a push is passed on through a crowd.
+ */
+const WAY_CLEAR = 3;
+
+const nearby: number[] = [];
+
+/**
+ * Moves every unit that is going somewhere, turns it, and keeps units apart.
+ * Must run after the previous positions have been remembered.
+ */
+export function moveUnits(state: MissionState): void {
+  const index = indexUnits(state);
+  for (const unit of state.units) {
+    if (!isUnderway(unit)) goBackToPlace(state, index, unit);
+  }
+  searchPaths(state);
+  for (const unit of state.units) {
+    if (unit.travel?.path) follow(state, unit, unit.travel, unit.travel.path);
+  }
+  separateUnits(state, index);
+}
+
+/** Starts, or puts off, the way back of a unit that made way for another (AC-UNT-003.6). */
+function goBackToPlace(state: MissionState, index: UnitIndex, unit: Unit): void {
+  const { hold } = unit;
+  const pushed = Math.hypot(unit.x - hold.x, unit.y - hold.y);
+  if (pushed <= IN_PLACE) {
+    unit.travel = null;
+    return;
+  }
+  if (hasTrafficNear(index, unit, unit.x, unit.y) || hasTrafficNear(index, unit, hold.x, hold.y)) {
+    unit.travel = null;
+    return;
+  }
+  if ((!unit.travel && pushed < NUDGE) || isTaken(index, unit)) {
+    settle(unit);
+    return;
+  }
+  if (!unit.travel) startTravel(unit, hold.x, hold.y, true);
+}
+
+function hasTrafficNear(index: UnitIndex, unit: Unit, x: number, y: number): boolean {
+  queryRadius(index.grid, x, y, WAY_CLEAR, nearby);
+  return nearby.some((id) => id !== unit.id && isUnderway(index.byId.get(id) as Unit));
+}
+
+/**
+ * Whether another unit has taken the place of this one: it stands there and means to
+ * stay. One that only made way itself will leave again.
+ */
+function isTaken(index: UnitIndex, unit: Unit): boolean {
+  const { hold } = unit;
+  const radius = UNIT_RADIUS[unit.type];
+  queryRadius(index.grid, hold.x, hold.y, radius + MAX_UNIT_RADIUS, nearby);
+  return nearby.some((id) => {
+    if (id === unit.id) return false;
+    const other = index.byId.get(id) as Unit;
+    const apart = radius + UNIT_RADIUS[other.type] - IN_PLACE;
+    return (
+      Math.hypot(other.x - hold.x, other.y - hold.y) < apart &&
+      Math.hypot(other.hold.x - hold.x, other.hold.y - hold.y) < apart
+    );
+  });
+}
+
+/** Stops a unit and makes where it stands its place. */
+function settle(unit: Unit): void {
+  unit.order = null;
+  unit.travel = null;
+  unit.hold = { x: unit.x, y: unit.y };
+}
+
+/** Finds the way for units that have none, or whose way may have changed (AC-UNT-003.5). */
+function searchPaths(state: MissionState): void {
+  let left = SEARCHES_PER_TICK;
+  // Those that stand waiting go first. The others follow their old path until then.
+  for (const waiting of [true, false]) {
+    for (const unit of state.units) {
+      if (left === 0) return;
+      const { travel } = unit;
+      if (!travel || (travel.path === null) !== waiting) continue;
+      if (travel.pathVersion === state.blocked.version) continue;
+      search(state, unit, travel);
+      left--;
+    }
+  }
+}
+
+function search(state: MissionState, unit: Unit, travel: Travel): void {
+  const start = tileOf(unit);
+  if (!inBounds(state.blocked, start.x, start.y)) {
+    settle(unit);
+    return;
+  }
+  const target = tileOf(travel);
+  const tiles = findPath(state.blocked, start, target);
+  const end = tiles.at(-1) ?? start;
+  const path = tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
+  if (end.x === target.x && end.y === target.y) {
+    // The way ends at the exact place, and not in the middle of its tile.
+    const place = { x: travel.x, y: travel.y };
+    keepOffRock(state.blocked, place, clearanceOf(unit));
+    if (isClearWalk(state.blocked, path.at(-2) ?? unit, place)) path.pop();
+    path.push(place);
+  } else if (path.length === 0) {
+    settle(unit);
+    return;
+  }
+  // The path starts in the middle of the tile. From elsewhere in it, the way to the first
+  // point can lead through a corner.
+  const [first] = path;
+  if (first && !isClearWalk(state.blocked, unit, first)) {
+    path.unshift({ x: start.x + 0.5, y: start.y + 0.5 });
+  }
+  travel.path = path;
+  travel.pathVersion = state.blocked.version;
+  goToPoint(travel, 0);
+}
+
+function goToPoint(travel: Travel, next: number): void {
+  travel.next = next;
+  travel.nearest = Infinity;
+  travel.stuckTicks = 0;
+}
+
+function tileOf({ x, y }: { x: number; y: number }): TilePosition {
+  return { x: Math.floor(x), y: Math.floor(y) };
+}
+
+/** Moves a unit one tick along its path. */
+function follow(
+  state: MissionState,
+  unit: Unit,
+  travel: Travel,
+  path: NonNullable<Travel['path']>,
+): void {
+  skipPoints(state, unit, travel, path);
+  const point = path[travel.next];
+  if (!point) return;
+  const dx = point.x - unit.x;
+  const dy = point.y - unit.y;
+  const distance = Math.hypot(dx, dy);
+  const step = VALUES.units[unit.type].speed / TICK_RATE;
+  const isLast = travel.next === path.length - 1;
+
+  if (distance > 0) {
+    const direction = Math.atan2(dy, dx);
+    const turn = TURN_RATE[unit.type] / TICK_RATE;
+    unit.hullAngle = turnTowards(unit.hullAngle, direction, turn);
+    unit.turretAngle = turnTowards(unit.turretAngle, unit.hullAngle, turn);
+    // Slower while it still has to turn, and not at all while it faces away.
+    const facing = Math.max(0, Math.cos(direction - unit.hullAngle));
+    const moved = Math.min(step * facing, distance);
+    unit.x += (dx / distance) * moved;
+    unit.y += (dy / distance) * moved;
+    if (facing < 0.5) return;
+  }
+  if (isLast && distance <= step) {
+    settle(unit);
+    return;
+  }
+  checkProgress(unit, travel, distance, isLast);
+}
+
+/** Goes for the farthest next point in sight, so a crowd doesn't queue for the same corner. */
+function skipPoints(
+  state: MissionState,
+  unit: Unit,
+  travel: Travel,
+  path: NonNullable<Travel['path']>,
+): void {
+  for (;;) {
+    const point = path[travel.next];
+    const after = path[travel.next + 1];
+    if (!point || !after) return;
+    const isThere = Math.hypot(point.x - unit.x, point.y - unit.y) <= IN_PLACE;
+    if (!isThere && !isClearWalk(state.blocked, unit, after)) return;
+    goToPoint(travel, travel.next + 1);
+  }
+}
+
+/** Notices when a unit isn't getting anywhere, and does something about it. */
+function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boolean): void {
+  if (Math.hypot(unit.x - travel.anchorX, unit.y - travel.anchorY) >= 1) {
+    travel.anchorX = unit.x;
+    travel.anchorY = unit.y;
+    travel.anchorTicks = 0;
+  } else if (++travel.anchorTicks >= (travel.returning ? RETURN_GIVE_UP_TICKS : GIVE_UP_TICKS)) {
+    settle(unit);
+    return;
+  }
+  if (distance <= travel.nearest - PROGRESS) {
+    travel.nearest = distance;
+    travel.stuckTicks = 0;
+    return;
+  }
+  travel.stuckTicks++;
+  // One that goes back waits longer, because others in its way may be going back too.
+  const isClose = isLast && !travel.returning && distance < CLOSE_ENOUGH;
+  if (isClose && travel.stuckTicks >= CLOSE_STUCK_TICKS) {
+    settle(unit);
+  } else if (travel.stuckTicks >= STUCK_TICKS) {
+    travel.pathVersion = -1;
+    travel.stuckTicks = 0;
+  }
+}
+
+/** An angle turned towards another by at most `most`, the shorter way, within half a turn of 0. */
+function turnTowards(angle: number, target: number, most: number): number {
+  const difference = normalise(target - angle);
+  if (Math.abs(difference) <= most) return normalise(target);
+  return normalise(angle + Math.sign(difference) * most);
+}
+
+function normalise(angle: number): number {
+  const turn = 2 * Math.PI;
+  const rest = angle % turn;
+  if (rest > Math.PI) return rest - turn;
+  if (rest <= -Math.PI) return rest + turn;
+  return rest;
+}

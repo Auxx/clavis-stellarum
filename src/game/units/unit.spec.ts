@@ -30,6 +30,8 @@ describe('createUnit', () => {
       health: VALUES.units.mainTank.health,
       nextShotTick: 0,
       order: null,
+      travel: null,
+      hold: { x: 3.5, y: 4.5 },
     });
     expect(second.id).toBe(2);
     expect(second.health).toBe(VALUES.units.harvester.health);

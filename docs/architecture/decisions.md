@@ -249,3 +249,22 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-13.9** A box selects the units whose middle is inside it. _(My call.)_
 - **D-13.10** A double tap also selects units that are only partly on the screen.
   _(My call.)_
+
+## D-14 Movement
+
+- **D-14.1** A unit takes up a circle: 0.4 tiles in radius for infantry squads, 0.45
+  for the main tank, 0.5 for the harvester and 0.6 for the mobile camp. _(My call.)_
+- **D-14.2** Units on their way may overlap each other by a fifth, so that a crowd
+  gets through a gap. They never do once they stand still (AC-UNT-003.3). _(My
+  call.)_
+- **D-14.3** The middle of a unit keeps up to 0.4 tiles from rock and buildings, so
+  larger units overlap the edges a little. Any unit fits through a gap of one tile.
+  _(My call.)_
+- **D-14.4** A unit that made way goes back once nobody is on their way within 3
+  tiles, unless another unit has taken its place. If it gets stuck on the way back
+  for 5 seconds, it stays where it is. _(My call.)_
+- **D-14.5** Units don't make way for enemies, and enemies aren't part of path
+  finding. A unit that can't get a tile farther for 30 seconds gives up its order.
+  _(My call.)_
+- **D-14.6** A unit turns as it goes: it moves slower while it faces another way, and
+  waits while it faces backwards. _(My call.)_

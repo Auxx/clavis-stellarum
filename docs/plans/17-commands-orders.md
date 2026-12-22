@@ -64,3 +64,6 @@ and stop orders, and the target is marked straight away.
 - `selectSameType` gives nothing for a building, so treat a `doubleTap` on one as a
   tap.
 - Call `Selection.dropMissing` when units may have been destroyed.
+- `orderMove` (#14) already ignores units that are gone, but not units of the other
+  faction. Stopping a unit also means clearing its `travel` and setting its `hold` to
+  where it is, or it walks back to its old place.

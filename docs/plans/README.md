@@ -32,7 +32,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #11 | [Unit sprites](11-unit-sprites.md)                                 | 2    | #7 #10                  | Sonnet      | Done        |
 | #12 | [Spatial grid](12-spatial-grid.md)                                 | 2    | -                       | Haiku       | Done        |
 | #13 | [Pathfinding](13-pathfinding.md)                                   | 2    | #3                      | Split       | Done        |
-| #14 | [Moving units](14-movement.md)                                     | 2    | #10 #12 #13             | Main        | Not started |
+| #14 | [Moving units](14-movement.md)                                     | 2    | #10 #12 #13             | Main        | Done        |
 | #15 | [Selection rules](15-selection-rules.md)                           | 2    | #6 #10                  | Sonnet      | Done        |
 | #16 | [Pointer gestures](16-pointer-gestures.md)                         | 2    | #8                      | Main        | Done        |
 | #17 | [Commands and move orders](17-commands-orders.md)                  | 2    | #14 #15 #16             | Main        | Not started |
