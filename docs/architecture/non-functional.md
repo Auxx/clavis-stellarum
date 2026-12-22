@@ -42,11 +42,18 @@ confirmed; they can be revisited cheaply.
 
 ## NF-4 Performance
 
-- **NF-4.1** Nothing has been measured on a real phone yet. The first targets
-  are in REQ-APP-004. On the reference desktop, a tick of the stress scenario takes
-  0.15 ms on average and 1.8 ms at worst, measured in the Claude app's browser on
-  2026-12-22. Its frame rate and start time still have to be measured in a visible
-  window. _(My call.)_
+- **NF-4.1** The targets are in REQ-APP-004. The stress scenario (NF-4.3) was measured
+  on 2026-12-22, by reading the debug overlay:
+
+  | Device            | Frames per second                             | Tick                          |
+  | ----------------- | --------------------------------------------- | ----------------------------- |
+  | Reference desktop | About 160, and 137 at worst during fast zooms | 0.15 ms average, 1.8 ms worst |
+  | Reference phone   | 60 without touching it, up to 112 while doing | Not noted                     |
+
+  The phone probably lowers its own refresh rate when nobody touches it, because the
+  normal mission with 4 units showed the same 60. The time to start (AC-APP-002.2) on
+  the phone and the desktop with a CPU 4 times slower aren't noted yet.
+
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a

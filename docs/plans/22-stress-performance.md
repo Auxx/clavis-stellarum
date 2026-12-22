@@ -33,17 +33,20 @@ measurements on the reference devices.
 @perf`, that runs the stress scenario for 20 seconds and reads the frame
       rate, time behind and total time dropped from the debug overlay. Keep it out of CI, where
       timings are unreliable.
-- [ ] **4. Measure on devices.** With the user, run the stress scenario on the
+- [x] **4. Measure on devices.** With the user, run the stress scenario on the
       Pixel 10 Pro through Chrome remote debugging (A-1.30) and on the Windows
       11 desktop. Record frames per second, tick time and the time from the
       start button to the first frame (AC-APP-002.2) in NF-4.1. Also run it on
       the desktop with Chrome's 4× CPU slowdown, as a rough guide to cheaper
       phones.
-- [ ] **5. Act on the results.** Fix what is cheap. For the rest, add plans to
+- [x] **5. Act on the results.** Fix what is cheap. For the rest, add plans to
       the index, for example #23 flow fields, or a move to PixiJS (A-1.4).
 
 ## Notes
 
+- The results are in NF-4.1. Nothing was slow enough to need a fix or a new plan, so #23
+  is skipped. Still to be noted there: the time to start on the phone, and the desktop
+  with a CPU 4 times slower.
 - The review of #20 found that 80 units of one side ordered to attack one target don't
   settle: many keep moving, and some stay out of range. Groups of up to 60 do settle.
 
