@@ -20,20 +20,20 @@ gathering point.
 
 ## Tasks
 
-- [ ] **1. Queueing.** Test that the `enqueue` command adds a unit the building
+- [x] **1. Queueing.** Test that the `enqueue` command adds a unit the building
       can make, takes its full cost at once, and is refused when the queue
       holds five or the player can't afford it (AC-BLD-003.2, 003.3,
       AC-ECO-001.3). Barracks make infantry; vehicle factories make main tanks,
       harvesters and mobile camps (REQ-UNT-001). Implement it.
-- [ ] **2. Cancelling.** Test that the `dequeue` command removes a unit and
+- [x] **2. Cancelling.** Test that the `dequeue` command removes a unit and
       returns its full cost, also for the unit in progress (AC-BLD-003.3).
-- [ ] **3. Progress.** Test that the first unit in the queue progresses by its
+- [x] **3. Progress.** Test that the first unit in the queue progresses by its
       build time, scaled by the fuel efficiency (AC-ECO-004.3), and that an
       unfinished building makes nothing. Implement it.
-- [ ] **4. Leaving.** Test that a finished unit appears at the building's exit
+- [x] **4. Leaving.** Test that a finished unit appears at the building's exit
       and moves to the gathering point, which starts just outside the exit
       (AC-BLD-003.5). Implement `exit.ts` and the `setRally` command.
-- [ ] **5. Blocked exit.** Test that when the exit tiles are full the finished
+- [x] **5. Blocked exit.** Test that when the exit tiles are full the finished
       unit waits, and the queue doesn't advance until it leaves (AC-BLD-003.6).
-- [ ] **6. Losing the building.** Test that the queue is lost with no refund when
+- [x] **6. Losing the building.** Test that the queue is lost with no refund when
       the building is destroyed (AC-BLD-004.2).

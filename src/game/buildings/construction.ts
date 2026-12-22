@@ -1,7 +1,6 @@
 import { secondsToTicks } from '../clock';
 import { missingFor, refund, spend } from '../economy/resources';
 import type { Faction } from '../faction';
-import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { freeRect } from '../path/blocked-grid';
 import { createUnit } from '../units/unit';
@@ -9,6 +8,7 @@ import { UNIT_RADIUS } from '../units/unit-sizes';
 import { VALUES } from '../values';
 import { availability, type ConstructibleType, NEEDS } from './availability';
 import { type Building, footprintOf, placeBuilding } from './building';
+import { ringAround } from './exit';
 import { canPlace } from './placement';
 import { mainPartBeside, pushAside } from './push-aside';
 
@@ -90,21 +90,6 @@ export function riseBuildings(state: MissionState): void {
     building.finished = true;
     if (building.type === 'substrateRefinery') addHarvester(state, building);
   }
-}
-
-/** The ring of tiles at a distance from the edge of a building, from the row below it round to the left. */
-function ringAround(building: Building, distance: number): TilePosition[] {
-  const { x, y, width, height } = footprintOf(building);
-  const left = x - distance;
-  const top = y - distance;
-  const right = x + width - 1 + distance;
-  const bottom = y + height - 1 + distance;
-  const tiles: TilePosition[] = [];
-  for (let tx = left; tx <= right; tx++) tiles.push({ x: tx, y: bottom });
-  for (let ty = bottom - 1; ty >= top; ty--) tiles.push({ x: right, y: ty });
-  for (let tx = right - 1; tx >= left; tx--) tiles.push({ x: tx, y: top });
-  for (let ty = top + 1; ty < bottom; ty++) tiles.push({ x: left, y: ty });
-  return tiles;
 }
 
 /**

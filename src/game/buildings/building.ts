@@ -3,7 +3,17 @@ import type { Faction } from '../faction';
 import { type TileRect, tilesOfRect } from '../map/map-checks';
 import { type BlockedGrid, blockRect, isBlocked } from '../path/blocked-grid';
 import type { Point } from '../units/unit';
-import { type BuildingType, VALUES } from '../values';
+import { type BuildingType, type UnitType, VALUES } from '../values';
+
+/** What a barracks or vehicle factory is making (REQ-BLD-003). */
+export interface Production {
+  /** The units to make, the one in progress first. Lost with the building. */
+  queue: UnitType[];
+  /** How far along the first unit is, in ticks at full speed. */
+  progress: number;
+  /** Where finished units gather, in tiles, or null for just outside the exit. */
+  rally: Point | null;
+}
 
 /** A mission building. Plain data (A-1.13). */
 export interface Building {
@@ -24,6 +34,8 @@ export interface Building {
    * construction, such as the camp centre itself. It stops rising when the camp centre is gone.
    */
   campId?: number;
+  /** The queue of a production building. Made when the first unit is queued. */
+  production?: Production;
 }
 
 /** The part of the mission state that placing a building changes. */
