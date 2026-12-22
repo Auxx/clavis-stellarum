@@ -12,6 +12,9 @@ import {
 } from './blocked-grid';
 import { findPath } from './find-path';
 
+// Not in the ES2023 types, and the game logic is checked without DOM or Node types.
+declare function structuredClone<T>(value: T): T;
+
 /** A grid from text, `#` for rock. */
 function gridOf(...rows: string[]): BlockedGrid {
   const width = rows[0]?.length ?? 0;
@@ -242,6 +245,46 @@ describe('finding a path (AC-UNT-003.1)', () => {
     expect(() => findPath(grid, at(0, 2), at(1, 1))).toThrow(RangeError);
     expect(() => findPath(grid, at(0.5, 0), at(1, 1))).toThrow(RangeError);
     expect(() => findPath(grid, at(0, 0), at(1, NaN))).toThrow(RangeError);
+  });
+});
+
+describe('straighter paths', () => {
+  it('gives just the target across open ground at any angle', () => {
+    const grid = gridOf(...new Array<string>(9).fill('............'));
+    for (const target of [at(11, 3), at(2, 8), at(7, 5), at(11, 8)]) {
+      expect(findPath(grid, at(1, 1), target)).toEqual([target]);
+      expect(findPath(grid, target, at(1, 1))).toEqual([at(1, 1)]);
+    }
+  });
+
+  it('has only a few points on a way round a wall', () => {
+    const grid = gridOf(...new Array<string>(20).fill('....................'));
+    blockRect(grid, { x: 10, y: 0, width: 1, height: 16 });
+    const start = at(1, 2);
+    const path = findPath(grid, start, at(18, 3));
+    expect(path.at(-1)).toEqual(at(18, 3));
+    expect(path.length).toBeLessThanOrEqual(4);
+    expectWalkable(grid, start, path);
+  });
+
+  it('does not let a leg pass through a corner beside a blocked tile', () => {
+    // The straight line from the start to the target runs exactly through corners.
+    const grid = gridOf('....', '....', '..#.', '....');
+    const path = findPath(grid, at(0, 0), at(3, 3));
+    expect(path.length).toBeGreaterThan(1);
+    expectWalkable(grid, at(0, 0), path);
+  });
+
+  it('gives only clear legs on the test map', () => {
+    const map = loadMap(TEST_MAP, 1);
+    const grid = createBlockedGrid(map);
+    const random = createRandom(6);
+    for (let round = 0; round < 200; round++) {
+      const start = at(randomInt(random, map.width), randomInt(random, map.height));
+      const target = at(randomInt(random, map.width), randomInt(random, map.height));
+      if (isBlocked(grid, start.x, start.y)) continue;
+      expectWalkable(grid, start, findPath(grid, start, target));
+    }
   });
 });
 

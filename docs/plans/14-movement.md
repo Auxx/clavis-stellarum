@@ -60,3 +60,13 @@ x, y)`, which gives each unit its own target on free tiles round the
   for each neighbour.
 - Spread path searches over several ticks if a large group asks for paths at
   once.
+- `findPath` (#13) works in whole tiles and gives only the turning points,
+  without the start. It returns an empty path when there is nowhere nearer to
+  go.
+- Paths are made for a point, not for a unit's size. A leg can pass closer to a
+  corner than the unit's radius, and a mobile camp (0.6) is wider than a gap of
+  one tile. Decide whether units may overlap rock a little or are pushed away
+  from it.
+- A unit standing on a blocked tile can walk off it if a tile next to it is free.
+- The slowest searches are those for unreachable targets, which visit every tile
+  that can be reached. A group sent to one gives several in the same tick.
