@@ -85,7 +85,9 @@ tested by the first playable slice (D-11.1).
   phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
   only, as a desktop and as an emulated phone. CI also runs them on Firefox and
-  WebKit.
+  WebKit, inside Playwright's own Docker image, which has the browsers and their
+  system packages. Upgrading `@playwright/test` means updating the image's
+  version and digest in `ci.yml` too.
 - **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
   check and the build on every push to `master` and every pull request. When
   only documentation changes (`docs/`, `prototypes/` and Markdown files), only
