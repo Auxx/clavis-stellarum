@@ -166,6 +166,32 @@ describe('CameraInput', () => {
     });
   });
 
+  describe('gestures that do not move the map', () => {
+    it('leaves the camera alone when a finger draws a box after a long press (AC-CTL-001.3)', () => {
+      const pressed = send('pointerdown', 100, 100);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(pressed.timeStamp + 500);
+      input.update(16);
+      now.mockRestore();
+      const before = camera;
+      send('pointermove', 200, 200);
+      expect(camera).toBe(before);
+    });
+
+    it.each(['tap', 'right click'])('leaves the camera alone on a %s', (name) => {
+      const before = camera;
+      const button = name === 'tap' ? {} : { pointerType: 'mouse', button: 2 };
+      send('pointerdown', 100, 100, button);
+      send('pointerup', 100, 100, button);
+      expect(camera).toBe(before);
+    });
+
+    it("stops the browser's context menu", () => {
+      const menu = new MouseEvent('contextmenu', { cancelable: true, bubbles: true });
+      element.dispatchEvent(menu);
+      expect(menu.defaultPrevented).toBe(true);
+    });
+  });
+
   describe('mouse buttons', () => {
     const mouse = { pointerType: 'mouse' };
 

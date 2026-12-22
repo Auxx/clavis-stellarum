@@ -1,12 +1,41 @@
 import type { Point } from '../render/camera';
 import { type PointerInput, PointerTracker, type TrackedPointer } from './pointer-tracker';
 
-/** What the player means by a gesture. Positions and distances are in CSS pixels. */
+/**
+ * What the player means by a gesture. Positions and distances are in CSS pixels.
+ * A tap or a box starts where the pointer went down, not where it was recognised.
+ */
 export type Intent =
   /** Move the map along with the pointer, by this much. */
   | { type: 'pan'; dx: number; dy: number }
   /** Multiply the zoom, keeping what is under the point where it is. */
-  | { type: 'zoom'; factor: number; x: number; y: number };
+  | { type: 'zoom'; factor: number; x: number; y: number }
+  /** A tap or a left click. Orders by touch are taps too, but not by mouse. */
+  | { type: 'tap'; x: number; y: number; pointerType: string }
+  /** Comes instead of the second tap. The first was already reported as a tap. */
+  | { type: 'doubleTap'; x: number; y: number; pointerType: string }
+  /** A right click. */
+  | { type: 'order'; x: number; y: number }
+  /** A box is being drawn between these corners. Comes again whenever it changes. */
+  | { type: 'box'; from: Point; to: Point }
+  /** The box is finished. */
+  | { type: 'boxEnd'; from: Point; to: Point }
+  /** The box is gone, and selects nothing. */
+  | { type: 'boxCancel' };
+
+/** What tells gestures apart. Distances are in CSS pixels. */
+export const GESTURE_LIMITS = {
+  /** A finger that moves farther than this is dragging (AC-CTL-003.1). */
+  touchMovePx: 10,
+  /** A mouse that moves farther than this is dragging. */
+  mouseMovePx: 4,
+  /** A finger held still for this long starts a box. */
+  longPressMs: 500,
+  /** The most time between the end of one tap and the start of the next. */
+  doubleTapMs: 300,
+  /** The most distance between two taps. */
+  doubleTapPx: 20,
+};
 
 /** What a `WheelEvent` says, as plain data. */
 export interface WheelInput extends Point {
@@ -16,7 +45,9 @@ export interface WheelInput extends Point {
   ctrlKey: boolean;
 }
 
+const LEFT_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
+const RIGHT_BUTTON = 2;
 
 /**
  * Fingers closer together than this, in CSS pixels, count as this far apart. The
@@ -41,43 +72,66 @@ interface Pinch {
   secondFrom: Point;
 }
 
+/** What one finger, or the left mouse button, is doing. */
+interface Press {
+  readonly pointer: TrackedPointer;
+  /** `undecided` until it moves, is held for long enough or lifts. */
+  mode: 'undecided' | 'pan' | 'box';
+  /** Whether it went down soon after a tap, in the same place. */
+  readonly followsTap: boolean;
+}
+
+interface Tap extends Point {
+  pointerType: string;
+  timeMs: number;
+}
+
 /** Turns pointer and wheel events into intents. Knows nothing of the camera. */
 export class GestureRecogniser {
+  /**
+   * Makes the next drag draw a box, without a long press. For the box selection
+   * button (AC-CTL-001.3). Turns itself off once a box starts.
+   */
+  boxNext = false;
+
   private readonly tracker = new PointerTracker();
   private pinch: Pinch | undefined;
+  /** Never there during a pinch. */
+  private press: Press | undefined;
+  /** The last tap, if nothing was pressed since. */
+  private lastTap: Tap | undefined;
 
   pointer(event: PointerInput): Intent[] {
-    if (event.kind === 'move') {
-      const pointer = this.tracker.handle(event);
-      if (!pointer) return [];
-      const pans = pointer.pointerType === 'mouse' ? pointer.button === MIDDLE_BUTTON : !this.pinch;
-      return pans ? [panBy(pointer)] : [];
+    const intents = event.kind === 'move' ? this.held(event.timeMs) : this.frame(event.timeMs);
+    const pointer = this.tracker.handle(event);
+    if (!pointer) return intents;
+    switch (event.kind) {
+      case 'down':
+        intents.push(...this.down(pointer));
+        break;
+      case 'move':
+        intents.push(...this.moved(pointer));
+        break;
+      case 'up':
+        // The finger may lift somewhere no move was reported.
+        intents.push(...this.moved(pointer), ...this.lifted(pointer, event.timeMs));
+        break;
+      case 'cancel':
+        intents.push(...this.dropped(pointer));
+        break;
     }
-    const intents = this.frame();
-    this.tracker.handle(event);
-    // Two fingers make a gesture. More are left out until one of the two lifts.
-    const [first, second] = [...this.tracker.active].filter((p) => p.pointerType !== 'mouse');
-    this.pinch = first && second ? pinchFrom(first, second) : undefined;
     return intents;
   }
 
   /**
-   * What two fingers did since the last call. Call it once per frame. Browsers
-   * report one finger at a time, so in between, fingers that move together seem to
-   * spread and close, which changes the zoom when it is at a limit.
+   * What happened since the last call without an event: a long press, or two fingers
+   * that moved. Call it once per frame, with the time on the clock of the events.
+   *
+   * Browsers report one finger at a time, so in between, fingers that move together
+   * seem to spread and close, which changes the zoom when it is at a limit.
    */
-  frame(): Intent[] {
-    if (!this.pinch) return [];
-    const { first, second, firstFrom, secondFrom } = this.pinch;
-    if (isAt(first, firstFrom) && isAt(second, secondFrom)) return [];
-    this.pinch = pinchFrom(first, second);
-    const from = midpoint(firstFrom, secondFrom);
-    const to = midpoint(first, second);
-    const factor = fingerDistance(first, second) / fingerDistance(firstFrom, secondFrom);
-    return [
-      { type: 'pan', dx: to.x - from.x, dy: to.y - from.y },
-      { type: 'zoom', factor, ...to },
-    ];
+  frame(timeMs: number): Intent[] {
+    return this.pinch ? this.pinched(this.pinch) : this.held(timeMs);
   }
 
   wheel({ x, y, deltaY, deltaMode, ctrlKey }: WheelInput): Intent[] {
@@ -88,10 +142,134 @@ export class GestureRecogniser {
       : pixels * WHEEL_ZOOM;
     return [{ type: 'zoom', factor: Math.exp(-step), x, y }];
   }
+
+  private down(pointer: TrackedPointer): Intent[] {
+    const { lastTap } = this;
+    this.lastTap = undefined;
+    if (pointer.pointerType === 'mouse') {
+      if (pointer.button === RIGHT_BUTTON) return [{ type: 'order', x: pointer.x, y: pointer.y }];
+      // Fingers that are already down go first.
+      if (pointer.button !== LEFT_BUTTON || this.press || this.pinch) return [];
+      this.press = { pointer, mode: 'undecided', followsTap: follows(pointer, lastTap) };
+      return [];
+    }
+    const cancelled = this.endPress();
+    this.pinch = this.findPinch();
+    if (!this.pinch) {
+      this.press = { pointer, mode: 'undecided', followsTap: follows(pointer, lastTap) };
+    }
+    return cancelled;
+  }
+
+  private moved(pointer: TrackedPointer): Intent[] {
+    if (isAt(pointer, pointer.previous)) return [];
+    if (pointer.pointerType === 'mouse' && pointer.button === MIDDLE_BUTTON) {
+      return [panBy(pointer, pointer.previous)];
+    }
+    const { press } = this;
+    if (press?.pointer !== pointer) return [];
+    switch (press.mode) {
+      case 'pan':
+        return [panBy(pointer, pointer.previous)];
+      case 'box':
+        return [{ type: 'box', ...boxOf(pointer) }];
+      case 'undecided':
+        if (isNearStart(pointer)) return [];
+        if (pointer.pointerType === 'mouse' || this.boxNext) return [this.startBox(press)];
+        press.mode = 'pan';
+        // From the start, so that the map catches up with the finger.
+        return [panBy(pointer, pointer.start)];
+    }
+  }
+
+  private lifted(pointer: TrackedPointer, timeMs: number): Intent[] {
+    const { press } = this;
+    if (press?.pointer !== pointer || press.mode === 'pan') return this.dropped(pointer);
+    // Without a size it is no box, but a long press that the player gave up on.
+    if (press.mode === 'box' && isNearStart(pointer)) return this.dropped(pointer);
+    this.press = undefined;
+    if (press.mode === 'box') return [{ type: 'boxEnd', ...boxOf(pointer) }];
+    const { pointerType } = pointer;
+    const { x, y } = pointer.start;
+    if (press.followsTap) return [{ type: 'doubleTap', x, y, pointerType }];
+    this.lastTap = { x, y, pointerType, timeMs };
+    return [{ type: 'tap', x, y, pointerType }];
+  }
+
+  /** Forgets a pointer that is no longer down, without a tap or a finished box. */
+  private dropped(pointer: TrackedPointer): Intent[] {
+    if (this.press?.pointer === pointer) return this.endPress();
+    if (this.pinch && pointer.pointerType !== 'mouse') {
+      this.pinch = this.findPinch();
+      const [left] = this.fingers();
+      // The finger that is left was moving the map, so it goes on at once.
+      if (!this.pinch && left) this.press = { pointer: left, mode: 'pan', followsTap: false };
+    }
+    return [];
+  }
+
+  /** Starts a box once a finger has been held still for long enough. */
+  private held(timeMs: number): Intent[] {
+    const { press } = this;
+    if (press?.mode !== 'undecided' || press.pointer.pointerType === 'mouse') return [];
+    if (timeMs - press.pointer.start.timeMs < GESTURE_LIMITS.longPressMs) return [];
+    return [this.startBox(press)];
+  }
+
+  private startBox(press: Press): Intent {
+    press.mode = 'box';
+    this.boxNext = false;
+    return { type: 'box', ...boxOf(press.pointer) };
+  }
+
+  private endPress(): Intent[] {
+    const wasBox = this.press?.mode === 'box';
+    this.press = undefined;
+    return wasBox ? [{ type: 'boxCancel' }] : [];
+  }
+
+  private pinched({ first, second, firstFrom, secondFrom }: Pinch): Intent[] {
+    if (isAt(first, firstFrom) && isAt(second, secondFrom)) return [];
+    this.pinch = pinchFrom(first, second);
+    const from = midpoint(firstFrom, secondFrom);
+    const to = midpoint(first, second);
+    const factor = fingerDistance(first, second) / fingerDistance(firstFrom, secondFrom);
+    return [panBy(to, from), { type: 'zoom', factor, ...to }];
+  }
+
+  /** Two fingers make a pinch. More are left out until one of the two lifts. */
+  private findPinch(): Pinch | undefined {
+    const [first, second] = this.fingers();
+    return first && second ? pinchFrom(first, second) : undefined;
+  }
+
+  private fingers(): TrackedPointer[] {
+    return [...this.tracker.active].filter(({ pointerType }) => pointerType !== 'mouse');
+  }
 }
 
-function panBy({ x, y, previous }: TrackedPointer): Intent {
-  return { type: 'pan', dx: x - previous.x, dy: y - previous.y };
+function panBy(to: Point, from: Point): Intent {
+  return { type: 'pan', dx: to.x - from.x, dy: to.y - from.y };
+}
+
+function boxOf({ x, y, start }: TrackedPointer): { from: Point; to: Point } {
+  return { from: { x: start.x, y: start.y }, to: { x, y } };
+}
+
+/** Whether a pointer has moved too little to be dragging. */
+function isNearStart(pointer: TrackedPointer): boolean {
+  const { touchMovePx, mouseMovePx } = GESTURE_LIMITS;
+  const limit = pointer.pointerType === 'mouse' ? mouseMovePx : touchMovePx;
+  return distance(pointer, pointer.start) <= limit;
+}
+
+/** Whether a pointer went down soon enough and close enough to make a double tap. */
+function follows({ pointerType, start }: TrackedPointer, tap: Tap | undefined): boolean {
+  return (
+    tap?.pointerType === pointerType &&
+    start.timeMs - tap.timeMs <= GESTURE_LIMITS.doubleTapMs &&
+    distance(start, tap) <= GESTURE_LIMITS.doubleTapPx
+  );
 }
 
 function pinchFrom(first: TrackedPointer, second: TrackedPointer): Pinch {
@@ -112,5 +290,9 @@ function midpoint(a: Point, b: Point): Point {
 }
 
 function fingerDistance(a: Point, b: Point): number {
-  return Math.max(Math.hypot(a.x - b.x, a.y - b.y), MIN_FINGER_DISTANCE);
+  return Math.max(distance(a, b), MIN_FINGER_DISTANCE);
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }

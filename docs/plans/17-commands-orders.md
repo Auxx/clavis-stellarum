@@ -47,3 +47,13 @@ and stop orders, and the target is marked straight away.
       second (AC-CTL-002.3). Draw the marks in the renderer in the same frame
       as the order, so the game reacts within 100 ms (AC-CTL-002.4).
 - [ ] **6. Escape.** Test that Escape clears the selection (AC-CTL-001.6).
+
+## Notes
+
+- The intents come from the recogniser in `CameraInput` (#16), which so far drops
+  all but `pan` and `zoom`.
+- A `tap` says whether it came from a mouse, because a left click never gives an
+  order (AC-CTL-002.1), but a tap by touch does.
+- The first tap of a double tap is reported at once, and `doubleTap` comes
+  instead of the second. Treat a `doubleTap` that isn't on a unit as a tap, or
+  tapping quickly loses orders.

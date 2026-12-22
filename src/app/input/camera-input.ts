@@ -9,6 +9,8 @@ const BUTTON_BITS = [1, 4, 2, 8, 16];
 /** A zoom counts as settled after this long without a change. */
 const ZOOM_SETTLE_MS = 100;
 
+type CameraIntent = Extract<Intent, { type: 'pan' | 'zoom' }>;
+
 /**
  * Moves the camera when the player drags, pinches, turns the wheel or holds keys
  * (REQ-MAP-002). The element must start at the window's upper left corner, so that
@@ -36,15 +38,20 @@ export class CameraInput {
       element.addEventListener(type, (event) => this.onPointer('cancel', event), { signal });
     }
     element.addEventListener('mousedown', this.onMouseDown, { signal });
+    // The right button gives orders, and a long press draws a box.
+    element.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     element.addEventListener('wheel', this.onWheel, { signal, passive: false });
     window.addEventListener('keydown', this.onKeyDown, { signal });
     window.addEventListener('keyup', this.onKeyUp, { signal });
     window.addEventListener('blur', () => this.keys.releaseAll(), { signal });
   }
 
-  /** Applies pinches and held keys, and settles the zoom. Call it once per frame. */
+  /**
+   * Applies pinches and held keys, notices long presses and settles the zoom. Call
+   * it once per frame.
+   */
   update(elapsedMs: number): void {
-    this.apply(this.recogniser.frame());
+    this.apply(this.recogniser.frame(performance.now()));
     if (this.zoomAgeMs !== undefined) {
       this.zoomAgeMs += elapsedMs;
       if (this.zoomAgeMs >= ZOOM_SETTLE_MS) {
@@ -115,8 +122,12 @@ export class CameraInput {
     else this.keys.release(event.code);
   };
 
-  /** Applies the intents of one event together, then brings the view back onto the map. */
-  private apply(intents: readonly Intent[]): void {
+  /**
+   * Applies the intents of one event together, then brings the view back onto the
+   * map. Leaves out those that aren't about the camera, which nothing uses yet.
+   */
+  private apply(all: readonly Intent[]): void {
+    const intents = all.filter(isCameraIntent);
     if (intents.length === 0) return;
     if (intents.some(({ type }) => type === 'zoom')) this.zoomAgeMs = 0;
     this.changeCamera((camera) => {
@@ -125,7 +136,7 @@ export class CameraInput {
     });
   }
 
-  private applyOne(camera: Camera, intent: Intent): Camera {
+  private applyOne(camera: Camera, intent: CameraIntent): Camera {
     switch (intent.type) {
       case 'pan':
         // The view moves the other way, so that the map follows the pointer.
@@ -134,4 +145,8 @@ export class CameraInput {
         return zoomAt(camera, intent.factor, intent, this.map);
     }
   }
+}
+
+function isCameraIntent(intent: Intent): intent is CameraIntent {
+  return intent.type === 'pan' || intent.type === 'zoom';
 }
