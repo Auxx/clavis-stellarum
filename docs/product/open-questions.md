@@ -34,6 +34,12 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 - Are saves automatic, in manual slots or both?
 
+## Testing
+
+- How is the game tested on iOS, with nobody on the team owning an Apple
+  device? Options are a device cloud such as BrowserStack, or players who test
+  preview builds (NF-1.5).
+
 ## Answered for the first playable version only
 
 These have an answer to try out. Playing it should tell us whether to keep it.

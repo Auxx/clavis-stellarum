@@ -17,13 +17,13 @@ revisited cheaply.
 new document is split out of this one. -->
 
 | File                       | Range | Covers                                                 |
-|----------------------------|-------|--------------------------------------------------------|
+| -------------------------- | ----- | ------------------------------------------------------ |
 | [overview.md](overview.md) | A-1   | Context, technology stack, runtime view, configuration |
 
 ## A-1 Context, technology stack and runtime view
 
-No game code exists yet. Apart from Angular and TypeScript, everything here is a
-proposal to test with the first playable slice (D-11.1).
+No game code exists yet. The stack below is agreed, but each choice is still
+tested by the first playable slice (D-11.1).
 
 ### Context
 
@@ -32,19 +32,63 @@ proposal to test with the first playable slice (D-11.1).
 
 ### Technology stack
 
-- **A-1.2** The app is written in TypeScript with Angular (D-10.1).
+- **A-1.2** The app is written in TypeScript with Angular (D-10.1). Angular runs
+  without Zone.js and uses signals and standalone components. There is no
+  separate state management library such as NgRx.
 - **A-1.3** Game logic is plain TypeScript with no Angular imports, so it can be
-  tested and run on its own. _(My call.)_
-- **A-1.4** Rendering uses Canvas 2D behind a small `Renderer` interface. PixiJS
-  is the fallback if that is too slow. _(My call.)_
+  tested and run on its own. It lives in `src/game/`. An ESLint
+  `no-restricted-imports` rule stops it importing Angular, and its own
+  `tsconfig` leaves out the DOM types.
+- **A-1.16** The TypeScript compiler runs in `strict` mode, with
+  `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
+- **A-1.4** Rendering is our own Canvas 2D code behind a small `Renderer`
+  interface. PixiJS is the fallback if that is too slow, so the interface hands
+  over sprites as drawn canvases, which PixiJS can use as textures.
+- **A-1.17** Game objects are plain arrays of plain objects. There is no entity
+  component system library.
+- **A-1.9** Pathfinding uses A\* on the tile grid, and flow fields for large
+  groups. Both are our own code, as are the spatial grid for finding nearby units
+  and the seeded random number generator (A-1.14), so that results are
+  deterministic.
 - **A-1.5** Menus, the hub and the in-mission interface are Angular components,
-  placed over the canvas during missions. _(My call.)_
-- **A-1.6** Input uses Pointer Events, for both mouse and touch. _(My call.)_
-- **A-1.7** Saves use IndexedDB (NF-3). _(My call.)_
+  placed over the canvas during missions.
+- **A-1.18** Interface components are built on Angular CDK and Angular Aria,
+  which provide accessible behaviour without a visual style. Angular Material is
+  not used.
+- **A-1.19** Fonts are served with the app, for example Saira from
+  `@fontsource/saira`, never from a font CDN (AC-APP-001.2).
+- **A-1.6** Input uses Pointer Events, for both mouse and touch, with our own
+  gesture recognition for REQ-CTL-003.
+- **A-1.20** Map data, and later imported saves, are checked with Zod when they
+  are loaded.
+- **A-1.21** Maps start as text grids stored in the code. The Tiled editor is
+  the option if hand-made maps grow beyond that. _(My call.)_
+- **A-1.22** A development-only panel, for example Tweakpane, can tune the
+  values in [values.md](../requirements/values.md) while playing. _(My call.)_
+- **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3). _(My call.)_
 - **A-1.8** Offline use relies on the Angular service worker, `@angular/pwa`.
   _(My call.)_
-- **A-1.9** Pathfinding uses A\* on the tile grid, and flow fields for large
-  groups. _(My call.)_
+
+### Tooling
+
+- **A-1.23** The package manager is npm. Every dependency in `package.json` has
+  an exact version, with no `^` or `~` ranges, and `.npmrc` sets
+  `save-exact=true`.
+- **A-1.24** Trivy checks the dependencies for known vulnerabilities in CI.
+- **A-1.25** ESLint, with angular-eslint and typescript-eslint, checks the code,
+  and Prettier formats code and documentation.
+- **A-1.26** Unit and component tests run on Vitest. Vitest's benchmarks measure
+  the time of a game tick under the load in AC-APP-004.1, as an early warning
+  before testing on a phone.
+- **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
+  only. CI also runs them on Firefox and WebKit.
+- **A-1.28** GitHub Actions runs linting, tests, the Trivy check and the build on
+  every push.
+- **A-1.29** The app is hosted on Netlify, which also gives each pull request a
+  preview link to open on a phone.
+- **A-1.30** Performance is measured on a real Android phone through Chrome
+  remote debugging. Nobody on the team has an Apple device, so iOS is not tested
+  yet (NF-1.5).
 
 ### Runtime view
 

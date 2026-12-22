@@ -22,6 +22,9 @@ confirmed; they can be revisited cheaply.
 - **NF-1.4** On phones, missions start zoomed in, because a soldier is only a
   few pixels wide at full-map zoom. For the same reason, infantry are controlled
   as squads (REQ-UNT-002). _(My call.)_
+- **NF-1.5** Nobody on the team has an Apple device. Safari on desktop is
+  approximated by Playwright's WebKit in CI, but Safari on iOS, required by
+  AC-APP-001.1, is not tested until a device or a device cloud is found.
 
 ## NF-2 Offline use
 
