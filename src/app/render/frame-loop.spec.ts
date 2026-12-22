@@ -104,6 +104,25 @@ describe('FrameLoop', () => {
     expect(fake.waiting.size).toBe(0);
   });
 
+  it('reports every tick, also when a frame runs several, so no event is missed', () => {
+    const { state } = setUp();
+    const fake = fakeScheduler();
+    const ticks: number[] = [];
+    const loop = new FrameLoop(
+      state,
+      () => undefined,
+      fake.scheduler,
+      undefined,
+      undefined,
+      () => ticks.push(state.tick),
+    );
+    loop.start();
+    fake.frame(0);
+    fake.frame(160);
+    fake.frame(165);
+    expect(ticks).toEqual([1, 2, 3]);
+  });
+
   it('does not run twice when started twice', () => {
     const { loop, waiting } = setUp();
     loop.start();

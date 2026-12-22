@@ -1,3 +1,4 @@
+import { COMBAT } from './combat';
 import type { Scenario } from './scenario';
 import { UNIT_GALLERY } from './unit-gallery';
 
@@ -8,4 +9,5 @@ import { UNIT_GALLERY } from './unit-gallery';
  */
 export const DEV_SCENARIOS: Record<string, Scenario> = {
   [UNIT_GALLERY.name]: UNIT_GALLERY,
+  [COMBAT.name]: COMBAT,
 };

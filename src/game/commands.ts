@@ -1,7 +1,10 @@
+import { orderAttack } from './combat/attack';
+import { canSee } from './combat/can-see';
+import { weaponOf } from './combat/weapons';
 import type { Faction } from './faction';
 import type { MissionState } from './mission';
 import { orderMove } from './units/order-move';
-import { settle } from './units/unit';
+import { settle, type Unit } from './units/unit';
 
 /** What every command says: who gives it, and to which units. */
 interface UnitCommand {
@@ -16,18 +19,20 @@ interface UnitCommand {
 export type Command =
   /** Go to a point, in tiles, or as near as possible. */
   | (UnitCommand & { type: 'move'; x: number; y: number })
+  /** Fire at an enemy unit, going after it (AC-UNT-004.1). Units without a weapon ignore it. */
+  | (UnitCommand & { type: 'attack'; targetId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
   | (UnitCommand & { type: 'stop' });
 
 /**
  * Applies commands in the order they were sent. A command may be older than the state,
- * so units that are gone are left out, and so are those of another faction.
+ * so units that are gone or destroyed are left out, and so are those of another faction.
  */
 export function applyCommands(state: MissionState, commands: readonly Command[]): void {
   for (const command of commands) {
     const ids = new Set(command.unitIds);
     const units = state.units.filter(
-      ({ id, faction }) => ids.has(id) && faction === command.faction,
+      ({ id, faction, health }) => ids.has(id) && faction === command.faction && health > 0,
     );
     switch (command.type) {
       case 'move':
@@ -38,9 +43,27 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
           command.y,
         );
         break;
+      case 'attack':
+        attack(state, command.faction, units, command.targetId);
+        break;
       case 'stop':
         units.forEach(settle);
         break;
     }
+  }
+}
+
+/** Orders the units that have a weapon to attack, if the target is an enemy they can see. */
+function attack(
+  state: MissionState,
+  faction: Faction,
+  units: readonly Unit[],
+  targetId: number,
+): void {
+  const target = state.units.find(({ id }) => id === targetId);
+  if (!target || target.faction === faction || target.health <= 0) return;
+  if (!canSee(state, faction, target)) return;
+  for (const unit of units) {
+    if (weaponOf(unit.type) !== null) orderAttack(state, unit, target);
   }
 }

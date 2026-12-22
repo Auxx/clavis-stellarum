@@ -1,6 +1,7 @@
 import type { MissionState } from '../../game/mission';
 import type { Camera } from './camera';
 import type { SelectionBox } from './selection-box';
+import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
 
 /** Everything needed to draw one frame. The renderer only reads it. */
@@ -11,6 +12,8 @@ export interface FrameInput {
   alpha: number;
   /** The targets of the latest orders. */
   marks: readonly TargetMark[];
+  /** The shots that are being shown. */
+  shots: readonly Shot[];
   /** The selection box that is being drawn, if any. */
   box: SelectionBox | undefined;
   /** The ids of the selected units. */

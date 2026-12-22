@@ -22,6 +22,7 @@ import { CanvasRenderer } from '../render/canvas-renderer';
 import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
 import type { FrameInput, Renderer } from '../render/renderer';
+import { Shots } from '../render/shots';
 
 /** Creates what draws the mission, so that it can be replaced (A-1.4). */
 export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) => Renderer>(
@@ -114,6 +115,7 @@ export class MissionScreen {
     });
     const { map } = state;
     const renderer = this.createRenderer(canvas);
+    const shots = new Shots();
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
     let pixelRatio = 0;
@@ -133,6 +135,7 @@ export class MissionScreen {
         state,
         alpha: 0,
         marks: missionInput.marks.current,
+        shots: shots.current,
         box: undefined,
         selected: missionInput.selection.ids(),
       };
@@ -182,6 +185,7 @@ export class MissionScreen {
       if (!frame) return;
       input.update(elapsedMs);
       missionInput.update(elapsedMs);
+      shots.update(elapsedMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
@@ -190,7 +194,9 @@ export class MissionScreen {
       this.hud.update(elapsedMs);
       renderer.render(frame);
     };
-    const loop = new FrameLoop(state, draw, undefined, this.stats);
+    const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () =>
+      shots.record(state.events),
+    );
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
