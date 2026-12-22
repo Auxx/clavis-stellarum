@@ -1,8 +1,8 @@
 # Plan #28: Construction rules
 
-| Step | Depends on | Implementer | Covers                                                          |
-| ---- | ---------- | ----------- | --------------------------------------------------------------- |
-| 4    | #24 #27    | Sonnet      | AC-BLD-002.2, 002.3, 002.5 to 002.9, AC-BLD-004.3, AC-ECO-001.2 |
+| Step | Depends on | Implementer | Covers                                                           |
+| ---- | ---------- | ----------- | ---------------------------------------------------------------- |
+| 4    | #24 #27    | Sonnet      | AC-BLD-002.2, 002.3, 002.5 to 002.10, AC-BLD-004.3, AC-ECO-001.2 |
 
 The rules for constructing buildings near a camp centre: what is available,
 where it may go, how it rises, and what cancelling returns.
@@ -30,14 +30,16 @@ where it may go, how it rises, and what cancelling returns.
       centres, and a water pump only where all four tiles are one ice deposit
       (AC-BLD-002.3). Implement it, returning the blocked tiles for the
       preview.
+      Test that it also refuses a place that closes the last way between two
+      parts of the map, unless every part cut off is a pocket of at most 16
+      tiles (AC-BLD-002.10, D-18.7), and that `checkDeploy` (#27) refuses the
+      same. `push-aside.ts` already finds the parts before and after a building.
+      Its preview asks every frame, so don't search the map again unless the
+      place or the blocked tiles have changed.
 - [ ] **3. Starting.** Test that the `construct` command takes the full cost
       at once (AC-ECO-001.2), places an unfinished building, moves units aside
       (AC-BLD-002.8), and is refused if the player can't afford it, the
       building isn't available, or the place isn't allowed. Implement it.
-      `pushAside` (#27) moves every unit that a building cuts off to the largest
-      part of the map (D-18.3), at once and whatever its faction. Closing the
-      last gap in a pass would move whole armies, so settle the open question on
-      this first.
 - [ ] **4. One at a time.** Test that each camp centre constructs one building at
       a time, and that a second order near the same camp centre is refused
       while the first rises (AC-BLD-002.6). The building belongs to the nearest

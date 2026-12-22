@@ -355,3 +355,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-18.6** Buildings that are rising in the `buildings` development scenario finish as
   in a mission. Reloading shows them rising again. _(My call.)_
+- **D-18.7** A building is refused where it would close the last way between two parts of
+  the map, unless every part it cuts off is a pocket of at most 16 tiles (AC-BLD-002.10).
+  Otherwise D-18.3 would move whole armies across at once. The size of a pocket is
+  _(My call.)_ Built in #28, for deploying a mobile camp too.
