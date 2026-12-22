@@ -52,4 +52,6 @@ tileY, { finished })` adds a building with its size and health from
 - `nearestBuilding` takes a list, so that the caller can leave out unfinished ones.
 - `MissionState.events` holds what happened in the last tick only. One frame can run
   several ticks, so whoever shows events has to collect them after each tick (#21).
+- `MissionInput` (#17) passes buildings to the selection rules too, so a tap selects one.
+  Nothing shows that yet (#26).
 - `buildingTarget` makes the `Selectable` of a building for `pickAt`.

@@ -1,6 +1,6 @@
-import { applyCommands, type Command } from './commands';
 import type { BuildingStore } from './buildings/building';
 import { removeDestroyedBuildings } from './buildings/destruction';
+import { applyCommands, type Command } from './commands';
 import { type Resources, startingResources } from './economy/resources';
 import type { MissionEvent } from './events';
 import type { Faction } from './faction';
@@ -60,17 +60,11 @@ type System = (state: MissionState) => void;
 
 /** Everything that happens in a tick, in this order. */
 const SYSTEMS: readonly System[] = [
-  forgetEvents,
   rememberPrevious,
   moveUnits,
   // Last, so that every shot of the tick counts before anything is removed.
   removeDestroyedBuildings,
 ];
-
-/** Must run before anything records an event. */
-function forgetEvents(state: MissionState): void {
-  state.events = [];
-}
 
 /**
  * Keeps where each unit was before this tick, so the renderer can blend from
@@ -92,6 +86,8 @@ function rememberPrevious(state: MissionState): void {
  */
 export function tick(state: MissionState, commands: readonly Command[] = []): void {
   state.tick++;
+  // Before the commands, so that they can record events too.
+  state.events = [];
   applyCommands(state, commands);
   for (const system of SYSTEMS) {
     system(state);

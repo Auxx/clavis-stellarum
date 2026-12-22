@@ -125,7 +125,7 @@ export function selectSameType<T extends Selectable>(
 }
 
 /**
- * The ids of the selected units. It belongs to the interface and isn't part of the
+ * The ids of the selected units, or of the selected building. It belongs to the interface and isn't part of the
  * mission state.
  */
 export class Selection {
@@ -133,8 +133,8 @@ export class Selection {
   readonly ids = this.current.asReadonly();
 
   /** Selects these and deselects everything else. */
-  replace(units: readonly { id: number }[]): void {
-    this.current.set(new Set(units.map(({ id }) => id)));
+  replace(selected: readonly { id: number }[]): void {
+    this.current.set(new Set(selected.map(({ id }) => id)));
   }
 
   clear(): void {
@@ -142,14 +142,16 @@ export class Selection {
   }
 
   /**
-   * Deselects units that are no longer among `existing`. Cheap enough for every
+   * Deselects what is no longer in any of the lists. Cheap enough for every
    * frame, and only changes the signal if something is dropped.
    */
-  dropMissing(existing: readonly { id: number }[]): void {
+  dropMissing(...existing: (readonly { id: number }[])[]): void {
     const ids = this.current();
     if (ids.size === 0) return;
     let found = 0;
-    for (const { id } of existing) if (ids.has(id)) found++;
-    if (found < ids.size) this.replace(existing.filter(({ id }) => ids.has(id)));
+    for (const list of existing) {
+      for (const { id } of list) if (ids.has(id)) found++;
+    }
+    if (found < ids.size) this.replace(existing.flat().filter(({ id }) => ids.has(id)));
   }
 }
