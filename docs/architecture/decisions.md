@@ -180,3 +180,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   more content is made. Its requirements are in
   [docs/requirements](../requirements/README.md), and the plans to build it in
   [docs/plans](../plans/README.md).
+
+## D-12 Camera
+
+- **D-12.1** Missions start at 40 CSS pixels per tile on phones and 24 on
+  desktops. A viewport whose shorter side is under 600 CSS pixels counts as a
+  phone. _(My call.)_
+- **D-12.2** The player can zoom from the whole map fitting on the screen to 64
+  CSS pixels per tile. _(My call.)_

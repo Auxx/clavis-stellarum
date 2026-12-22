@@ -46,5 +46,8 @@ through a pointer tracker and gesture recogniser built on Pointer Events
 
 - Keep the recogniser a pure state machine that takes events and returns
   intents. #16 adds states to it.
+- `pan` moves the camera, so pass the pointer's movement negated. Never pass
+  `zoomAt` a factor that isn't a number, such as 0 / 0 when both fingers report
+  the same point: the camera can't recover from it.
 - Try it on the Pixel 10 Pro before calling the plan done. Pinch zoom should
   feel locked to the fingers.

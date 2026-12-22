@@ -169,6 +169,16 @@ describe('initialCamera (AC-MAP-002.4, NF-1.4)', () => {
     expect(view.viewport).toEqual({ width: 1920, height: 1080 });
   });
 
+  it("keeps its own copy of the caller's position and viewport", () => {
+    const position = { ...centre };
+    const viewport = { width: 1920, height: 1080 };
+    const view = initialCamera(viewport, position);
+    position.x = 0;
+    viewport.width = 0;
+    expect(view.centre).toEqual(centre);
+    expect(view.viewport).toEqual({ width: 1920, height: 1080 });
+  });
+
   it('starts phones, held either way, closer than desktops', () => {
     expect(start(1920, 1080).zoom).toBe(24);
     expect(start(412, 915).zoom).toBe(40);

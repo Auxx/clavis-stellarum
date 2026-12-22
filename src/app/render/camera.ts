@@ -10,7 +10,11 @@ const PHONE_SHORT_SIDE = 600;
 const PHONE_START_ZOOM = 40;
 const DESKTOP_START_ZOOM = 24;
 
-/** A position, either in map coordinates (tiles) or on the screen (CSS pixels). */
+/**
+ * A position, either in map coordinates (tiles) or on the screen (CSS pixels).
+ * Tile (x, y) covers map coordinates x to x + 1 and y to y + 1, so its middle is
+ * at (x + 0.5, y + 0.5).
+ */
 export interface Point {
   x: number;
   y: number;
@@ -116,7 +120,11 @@ export function clampCamera(camera: Camera, map: MapSize): Camera {
  */
 export function initialCamera(viewport: Viewport, centre: Point): Camera {
   const isPhone = Math.min(viewport.width, viewport.height) < PHONE_SHORT_SIDE;
-  return { centre, viewport, zoom: isPhone ? PHONE_START_ZOOM : DESKTOP_START_ZOOM };
+  return {
+    centre: { ...centre },
+    viewport: { ...viewport },
+    zoom: isPhone ? PHONE_START_ZOOM : DESKTOP_START_ZOOM,
+  };
 }
 
 /** A rectangle of tiles. Both ends are included. */
