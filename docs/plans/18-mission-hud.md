@@ -48,3 +48,5 @@ show what is selected and how healthy it is.
 - The box selection button sets `boxNext` on the recogniser (#16), which is
   private in `CameraInput` so far. The recogniser clears it when a box is
   finished, so a button that shows whether it is on has to read it again then.
+- There are no camp centres before #25, so the camp button only finds the mobile
+  camp. #27 adds the camp centre (AC-MAP-002.5).

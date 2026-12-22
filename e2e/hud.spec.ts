@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, pictureOf, viewportOf } from './helpers';
+import { boxOf, drag, pictureOf, setSafeAreaInsets, viewportOf } from './helpers';
 
 async function startMission(page: Page) {
   await page.goto('/');
@@ -66,10 +66,27 @@ test('the buttons are at least 44 × 44 CSS pixels and inside the screen (AC-APP
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
     expect(box.y + box.height).toBeLessThanOrEqual(size.height);
   }
   // Only touch screens need a button for box selection.
   if (!isMobile) await expect(page.getByTestId('action-box')).toHaveCount(0);
+});
+
+test('the buttons keep clear of the notch and the system bars (AC-APP-003.4)', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
+  await setSafeAreaInsets(page, { top: 50, right: 30, bottom: 20, left: 40 });
+  await startMission(page);
+  const size = viewportOf(page);
+  for (const button of await page.locator('app-action-bar button').all()) {
+    const box = await boxOf(button);
+    expect(box.x).toBeGreaterThanOrEqual(40);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width - 30);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height - 20);
+  }
 });
 
 test('a button over the map does not pan, select or order (AC-CTL-003.3)', async ({

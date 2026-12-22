@@ -2,6 +2,7 @@ import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
+import { INTERFACE_INK } from './palette';
 import { drawHealthBars, drawSelectionRings, RING_RADIUS } from './selection-marks';
 import { fakeCanvas } from './testing/fake-canvas';
 
@@ -111,6 +112,16 @@ describe('selection marks', () => {
       const [back, fill] = bar(VALUES.units.mainTank.health / 2);
       expect(fill?.x).toBe(back?.x);
       expect(fill?.width).toBeCloseTo((back?.width ?? 0) / 2);
+    });
+
+    it.each([
+      [1, INTERFACE_INK.healthGood],
+      [0.5, INTERFACE_INK.healthHurt],
+      [0.25, INTERFACE_INK.healthBad],
+    ])('colours a bar at a share of %s', (share, ink) => {
+      const units = unitsAt({ type: 'mainTank', x: 24, y: 24 });
+      if (units[0]) units[0].health = VALUES.units.mainTank.health * share;
+      expect(draw(units, [1], drawHealthBars).rectInks[1]).toBe(ink);
     });
 
     it('never shows an empty or negative bar as more than nothing', () => {

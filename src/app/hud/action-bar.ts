@@ -21,6 +21,8 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
 @Component({
   selector: 'app-action-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The right button gives orders on the map, so it opens no menu over it either.
+  host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
     <button
       type="button"
@@ -52,7 +54,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
       </button>
     }
     <button type="button" data-testid="action-home" aria-label="Go to camp" (click)="home.emit()">
-      Home
+      Camp
     </button>
   `,
   styles: `

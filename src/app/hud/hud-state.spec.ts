@@ -1,5 +1,6 @@
 import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { createUnit } from '../../game/units/unit';
 import { HudState, type HudSnapshot, homeOf } from './hud-state';
 
 describe('HudState', () => {
@@ -70,10 +71,11 @@ describe('homeOf', () => {
     expect(homeOf(state, 'blue')).toBeUndefined();
   });
 
-  it('follows the camp as it moves, and takes the first one by id', () => {
+  it('follows the camp as it moves, and takes the first one', () => {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });
     const [camp] = state.units.filter(({ type }) => type === 'mobileCamp');
     if (!camp) throw new Error('no camp');
+    createUnit(state, 'mobileCamp', 'blue', 30, 30);
     camp.x = 12;
     camp.y = 20;
     expect(homeOf(state, 'blue')).toEqual({ x: 12, y: 20 });

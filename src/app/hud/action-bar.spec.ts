@@ -69,16 +69,11 @@ describe('ActionBar', () => {
     for (const name of ['clear', 'stop', 'home']) expect(button(name)).not.toBeNull();
   });
 
-  it('keeps every button at least 44 × 44 CSS pixels (AC-APP-003.4)', () => {
-    const { fixture } = open();
-    const root = fixture.nativeElement as HTMLElement;
-    // jsdom has no layout, so the rule is read from the styles.
-    const css = Array.from(document.head.querySelectorAll('style'))
-      .map((style) => style.textContent)
-      .join('');
-    expect(css).toMatch(/min-width:\s*44px/);
-    expect(css).toMatch(/min-height:\s*44px/);
-    expect(root.querySelectorAll('button').length).toBeGreaterThan(0);
+  it('does not open a menu on a right click or a long press', () => {
+    const { button } = open();
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    button('home')?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 });
 

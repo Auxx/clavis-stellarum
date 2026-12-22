@@ -318,7 +318,8 @@ describe('MissionScreen', () => {
       settle(330);
       expect(rendered.at(-1)?.box).toEqual({ from: { x: 100, y: 100 }, to: { x: 150, y: 160 } });
       send('pointerup', 150, 160);
-      settle(660);
+      // At once, without waiting for the next look.
+      settle(340);
       expect(button('box')?.getAttribute('aria-pressed')).toBe('false');
     });
 

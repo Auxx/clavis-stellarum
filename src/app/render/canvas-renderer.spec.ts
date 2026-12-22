@@ -366,9 +366,17 @@ describe('CanvasRenderer selection', () => {
     expect(screen.shapes).toEqual([]);
     expect(screen.rects).toHaveLength(1);
 
+    screen.order.length = 0;
     renderer.render({ ...frame, selected: new Set([tank.id]) });
     expect(screen.shapes).not.toEqual([]);
     // The terrain's background, and the health bar's two parts.
     expect(screen.rects).toHaveLength(1 + 1 + 2);
+    // The ring's two lines, then the images of the units, then the bar.
+    const ring = screen.order.indexOf('shape');
+    const units = screen.order.slice(ring + 2, -2);
+    expect(screen.order.slice(ring, ring + 2)).toEqual(['shape', 'shape']);
+    expect(units.length).toBeGreaterThan(0);
+    expect(new Set(units)).toEqual(new Set(['image']));
+    expect(screen.order.slice(-2)).toEqual(['rect', 'rect']);
   });
 });

@@ -146,7 +146,11 @@ export class MissionScreen {
       (change) => {
         if (frame) frame.camera = change(frame.camera);
       },
-      (intent) => missionInput.handle(intent),
+      (intent) => {
+        missionInput.handle(intent);
+        // Turns the box button off at once, so that a press does what the button shows.
+        if (intent.type === 'boxEnd') this.hud.refresh();
+      },
     );
 
     this.readHud = () => ({

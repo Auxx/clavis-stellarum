@@ -276,3 +276,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-14.6** A unit turns as it goes: it moves slower while it faces another way, and
   waits while it faces backwards. _(My call.)_
+
+## D-15 Mission HUD
+
+- **D-15.1** The mark under a selected unit is a round ring that clears its hull
+  whichever way it faces: 0.65 tiles in radius for infantry squads, 0.8 for the main
+  tank, 0.95 for the harvester and 1.1 for the mobile camp. _(My call.)_
+- **D-15.2** A health bar is green above half health, amber above a quarter and red
+  from there down. _(My call.)_
+- **D-15.3** The box selection button shows on any device that has a touchscreen,
+  also a laptop. Pressing it again turns box selection off. _(My call.)_
