@@ -1,4 +1,4 @@
-import { TICK_RATE } from '../clock';
+import { secondsToTicks, TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { turnTowards } from '../units/movement';
 import {
@@ -19,6 +19,12 @@ import { weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
 const REAIM = 1;
+
+/**
+ * How long an attacker that could get no nearer waits before it tries again. What stopped
+ * it may have been other units, or a path that was never searched.
+ */
+const RETRY_TICKS = secondsToTicks(5);
 
 // Scratch space, not mission state: who fires at whom in this tick.
 const shooters: Unit[] = [];
@@ -108,13 +114,16 @@ function pursue(
     travel.x = target.x;
     travel.y = target.y;
     travel.pathVersion = -1;
-  } else if (moved || chase.version !== state.blocked.version) {
-    startTravel(unit, target.x, target.y);
   } else {
-    // It has come as near as it can to where the target still is.
-    return false;
+    if (!moved && chase.version === state.blocked.version) {
+      // It got as near as it could to where the target still is. While it has another
+      // enemy to fire at, that goes before trying again, and may be what is in the way.
+      if (unit.targetId === null) chase.waitedTicks++;
+      if (chase.waitedTicks < RETRY_TICKS) return false;
+    }
+    startTravel(unit, target.x, target.y);
   }
-  order.chase = { x: target.x, y: target.y, version: state.blocked.version };
+  order.chase = { x: target.x, y: target.y, version: state.blocked.version, waitedTicks: 0 };
   return false;
 }
 

@@ -14,9 +14,10 @@ export interface AttackOrder {
   targetId: number;
   /**
    * Where the chase of the target is heading, or was when it ended out of range, and
-   * the version of the blocked grid then. Null when the target has been in range since.
+   * the version of the blocked grid then. Also for how many ticks the unit has waited
+   * since it ended. Null when the target has been in range since.
    */
-  chase: { x: number; y: number; version: number } | null;
+  chase: { x: number; y: number; version: number; waitedTicks: number } | null;
 }
 
 /** What a unit has been told to do. */

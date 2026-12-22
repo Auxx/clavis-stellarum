@@ -303,14 +303,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   were doing. _(My call.)_
 - **D-16.2** An attacker that can get no nearer to its target keeps the order and waits
   where it is. It goes after the target again once that has moved more than a tile, or
-  once a building appears or is destroyed. So D-14.5 and D-14.7 don't end an attack
-  order. _(My call.)_
+  once a building appears or is destroyed. It also tries again after every 5 seconds
+  with nothing to fire at, because units that were in the way may have left. So D-14.5
+  and D-14.7 don't end an attack order. _(My call.)_
 - **D-16.3** A main tank that is going after a target fires at other enemies in range on
   the way. A unit that stands with an order to attack fires only at its target while
-  that is in range. _(My call.)_
+  that is in range. A unit that chooses for itself stays with its target until its
+  weapon is loaded again, and then chooses anew. _(My call.)_
 - **D-16.4** Infantry that are only going back to their place after making way fire, as
   they have no order. _(My call.)_
 - **D-16.5** A weapon fires as soon as it is loaded, without waiting for the turret or
   the soldiers to turn to the target. _(My call.)_
-- **D-16.6** A destroyed unit stays where it fell until it is removed (#21). It does
-  nothing, and can't be selected or ordered. _(My call.)_
+- **D-16.6** A destroyed unit stays where it fell until it is removed (#21), unless
+  another unit pushes it. It does nothing, and can't be selected or ordered. _(My call.)_

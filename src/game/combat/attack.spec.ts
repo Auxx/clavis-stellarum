@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { secondsToTicks } from '../clock';
 import type { Command } from '../commands';
 import type { Faction } from '../faction';
 import { type MissionState, tick } from '../mission';
@@ -379,5 +380,96 @@ describe('firing on the move (AC-UNT-004.3)', () => {
     runTicks(state, 40);
     expect(near.health).toBe(full(near));
     expect(ordered.health).toBeLessThan(full(ordered));
+  });
+});
+
+describe('an attacker that waits because it can get no nearer', () => {
+  /** A wall with a gap of one tile, at (12, 4), and room on both sides. */
+  const GAP = OPEN.map((row, y) => (y === 4 ? row : `${row.slice(0, 12)}#${row.slice(13)}`));
+  const WALL = OPEN.map((row) => `${row.slice(0, 12)}#${row.slice(13)}`);
+
+  it('goes on once a unit that stood in the way is gone', () => {
+    const { state, add } = setUp(GAP);
+    const squad = add('rifleInfantry', 'blue', 9.5);
+    const blocker = add('harvester', 'red', 12.5);
+    const target = add('mobileCamp', 'red', 25.5);
+    // It would shoot its way through on its own.
+    vi.mocked(canSee).mockImplementation((_, __, unit) => unit.id !== blocker.id);
+    attack(state, target, squad);
+    runTicks(state, secondsToTicks(40));
+    expect(squad).toMatchObject({ order: { type: 'attack' } });
+    expect(squad.x).toBeLessThan(12);
+    state.units = state.units.filter((unit) => unit !== blocker);
+    runTicks(state, secondsToTicks(20));
+    expect(apart(squad, target)).toBeLessThanOrEqual(RIFLE_RANGE);
+    expect(target.health).toBeLessThan(full(target));
+  });
+
+  it('does not leave a fight on the way to try again', () => {
+    const { state, add } = setUp(WALL);
+    const squad = add('rifleInfantry', 'blue', 9.5);
+    const target = add('mobileCamp', 'red', 30.5);
+    attack(state, target, squad);
+    runTicks(state, secondsToTicks(5));
+    const other = add('mobileCamp', 'red', squad.x - 3);
+    tick(state);
+    const { x, y } = squad;
+    for (let i = 0; i < secondsToTicks(15); i++) {
+      tick(state);
+      expect(squad).toMatchObject({ x, y, targetId: other.id, travel: null });
+    }
+  });
+
+  it('tries again when the blocked tiles change (D-16.2)', () => {
+    const { state, add } = setUp(WALL);
+    const squad = add('rifleInfantry', 'blue', 9.5);
+    const target = add('mobileCamp', 'red', 30.5);
+    attack(state, target, squad);
+    while (squad.travel) tick(state);
+    tick(state);
+    expect(squad.travel).toBeNull();
+    state.blocked.version++;
+    tick(state);
+    expect(squad.travel).not.toBeNull();
+  });
+});
+
+describe('choosing again (AC-UNT-004.4)', () => {
+  it('switches to a better target that comes into range, once the weapon is loaded', () => {
+    const { state, add } = setUp();
+    const squad = add('rocketInfantry', 'blue', 5.5);
+    const first = add('rifleInfantry', 'red', 8.5);
+    tick(state);
+    expect(squad.targetId).toBe(first.id);
+    const better = add('mobileCamp', 'red', 5.5, 7.5);
+    tick(state);
+    expect(squad.targetId).toBe(first.id);
+    const loaded = squad.nextShotTick;
+    while (state.tick < loaded - 1) tick(state);
+    expect(squad.targetId).toBe(first.id);
+    tick(state);
+    expect(squad.targetId).toBe(better.id);
+  });
+});
+
+describe('sight', () => {
+  it('keeps a unit from firing on its own at an enemy it cannot see', () => {
+    const { state, add } = setUp();
+    const squad = add('rifleInfantry', 'blue', 5.5);
+    const target = add('mobileCamp', 'red', 7.5);
+    vi.mocked(canSee).mockImplementation(() => false);
+    runTicks(state, 20);
+    expect(squad.targetId).toBeNull();
+    expect(target.health).toBe(full(target));
+  });
+
+  it('keeps the order a unit has when it is told to attack an enemy it cannot see', () => {
+    const { state, add } = setUp();
+    const squad = add('rifleInfantry', 'blue', 2.5);
+    const target = add('mobileCamp', 'red', 30.5);
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [squad.id], x: 5.5, y: 4.5 }]);
+    vi.mocked(canSee).mockImplementation(() => false);
+    attack(state, target, squad);
+    expect(squad.order).toMatchObject({ type: 'move' });
   });
 });
