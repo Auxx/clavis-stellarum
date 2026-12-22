@@ -2,8 +2,10 @@ import { type Resources, startingResources } from './economy/resources';
 import type { Faction } from './faction';
 import { loadMap } from './map/load-map';
 import type { MapData } from './map/map-data';
+import { type BlockedGrid, createBlockedGrid } from './path/blocked-grid';
 import { createRandom, type RandomState } from './random';
 import type { Scenario } from './scenarios/scenario';
+import { moveUnits } from './units/movement';
 import { createUnit, type UnitStore } from './units/unit';
 import { VALUES } from './values';
 
@@ -17,6 +19,8 @@ export interface MissionState extends UnitStore {
   /** The one source of chance in the mission (A-1.14). */
   random: RandomState;
   map: MapData;
+  /** The tiles units can't enter. */
+  blocked: BlockedGrid;
   /** Each faction's stored substrate and water. Each faction has its own object. */
   resources: Record<Faction, Resources>;
 }
@@ -33,6 +37,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     tick: 0,
     random: createRandom(seed),
     map,
+    blocked: createBlockedGrid(map),
     resources: { blue: startingResources(), red: startingResources() },
     units: [],
     nextUnitId: 1,
@@ -48,7 +53,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
 type System = (state: MissionState) => void;
 
 /** Everything that happens in a tick, in this order. */
-const SYSTEMS: readonly System[] = [rememberPrevious];
+const SYSTEMS: readonly System[] = [rememberPrevious, moveUnits];
 
 /**
  * Keeps where each unit was before this tick, so the renderer can blend from

@@ -57,3 +57,6 @@ and stop orders, and the target is marked straight away.
 - The first tap of a double tap is reported at once, and `doubleTap` comes
   instead of the second. Treat a `doubleTap` that isn't on a unit as a tap, or
   tapping quickly loses orders.
+- `orderMove` (#14) already ignores units that are gone, but not units of the other
+  faction. Stopping a unit also means clearing its `travel` and setting its `hold` to
+  where it is, or it walks back to its old place.

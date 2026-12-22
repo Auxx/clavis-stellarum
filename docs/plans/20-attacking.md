@@ -52,3 +52,11 @@ range. A development scenario puts some red units on the map to fight.
 
 - The spatial grid (#12) returns ids in cell order. Break exact ties between
   targets by id, so the choice doesn't depend on the grid's layout.
+- `indexUnits(state)` in `src/game/units/unit-index.ts` gives the spatial grid and a
+  map from id to unit. Call it once at the start of the system, because movement has
+  changed the positions since it called it (#14).
+- `startTravel` sends a unit somewhere without touching its order. `Order` has only
+  `move` so far, and a unit's order is cleared when its travel ends, so the attack
+  order needs a rule of its own there (`settle` in `movement.ts`).
+- Movement turns the turret to where the hull points. Take that over for units that
+  have a target.

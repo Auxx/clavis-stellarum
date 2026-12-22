@@ -34,3 +34,7 @@ running A\*. **Only build this if** it is needed:
       its expected failure mark if #14 left one.
 - [ ] **4. Measure.** Run the benchmarks from #13 and #14, and #22 if it is
       done, again and record the difference.
+
+## Notes
+
+- The narrow gap test in #14 passes with A\*, so this waits for #22.
