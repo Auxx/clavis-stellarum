@@ -20,10 +20,10 @@ const STUCK_TICKS = 2 * TICK_RATE;
 /** This near its target, a unit that can't come nearer stops after a shorter time. */
 const CLOSE_ENOUGH = 1.5;
 const CLOSE_STUCK_TICKS = TICK_RATE;
-/** On the way back to its place it waits longer, because others in its way may be going back too. */
-const RETURN_STUCK_TICKS = 5 * TICK_RATE;
 /** A unit that hasn't got a tile farther in this many ticks gives up. */
 const GIVE_UP_TICKS = 30 * TICK_RATE;
+/** The same for a unit going back to its place, which matters less than an order. */
+const RETURN_GIVE_UP_TICKS = 5 * TICK_RATE;
 /** A unit this near its place is in it, in tiles. */
 const IN_PLACE = 0.02;
 /**
@@ -220,7 +220,7 @@ function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boo
     travel.anchorX = unit.x;
     travel.anchorY = unit.y;
     travel.anchorTicks = 0;
-  } else if (++travel.anchorTicks >= GIVE_UP_TICKS) {
+  } else if (++travel.anchorTicks >= (travel.returning ? RETURN_GIVE_UP_TICKS : GIVE_UP_TICKS)) {
     settle(unit);
     return;
   }
@@ -230,10 +230,10 @@ function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boo
     return;
   }
   travel.stuckTicks++;
-  if (isLast && distance < CLOSE_ENOUGH) {
-    if (travel.stuckTicks >= (travel.returning ? RETURN_STUCK_TICKS : CLOSE_STUCK_TICKS)) {
-      settle(unit);
-    }
+  // One that goes back waits longer, because others in its way may be going back too.
+  const isClose = isLast && !travel.returning && distance < CLOSE_ENOUGH;
+  if (isClose && travel.stuckTicks >= CLOSE_STUCK_TICKS) {
+    settle(unit);
   } else if (travel.stuckTicks >= STUCK_TICKS) {
     travel.pathVersion = -1;
     travel.stuckTicks = 0;

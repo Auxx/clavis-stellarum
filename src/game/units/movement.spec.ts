@@ -166,11 +166,14 @@ describe('crowds', () => {
       const goals = state.units.map(({ order }) => order);
       runUntilStill(state, secondsToTicks(150));
       expect(deepestOverlap(state.units)).toBeLessThan(TOUCHING);
-      state.units.forEach((unit, i) => {
+      const away = state.units.map((unit, i) => {
         const goal = goals[i];
         if (!goal) throw new Error('no order');
-        expect(distanceTo(unit, goal.x, goal.y), `round ${round}, unit ${unit.id}`).toBeLessThan(3);
+        return distanceTo(unit, goal.x, goal.y);
       });
+      // A few in the thick of a crowd can't get to their exact place.
+      expect(Math.max(...away), `round ${round}`).toBeLessThan(4);
+      expect(away.filter((distance) => distance < 1).length).toBeGreaterThan(30);
     }
   });
 });
@@ -261,6 +264,36 @@ describe('making way (AC-UNT-003.6)', () => {
     expect(distanceTo(squad, 6, 3)).toBeLessThan(0.1);
   });
 
+  it('lets itself be pushed along where there is no room to step aside', () => {
+    const state = missionOn('B##########R', '############', '............', '############');
+    const tank = createUnit(state, 'mainTank', 'blue', 1.5, 2.5);
+    const squad = createUnit(state, 'rifleInfantry', 'blue', 5.5, 2.5);
+    orderMove(state, [tank.id], 8.5, 2.5);
+    runUntilStill(state, 400);
+    expect(distanceTo(tank, 8.5, 2.5)).toBeLessThan(0.1);
+    expect(squad.x).toBeGreaterThan(9);
+  });
+
+  it('goes back round a friend that stands in between', () => {
+    const state = missionOn(...OPEN);
+    const tank = createUnit(state, 'mainTank', 'blue', 12.5, 6.5);
+    const friend = createUnit(state, 'mainTank', 'blue', 10.5, 6.5);
+    tank.hold = { x: 7.5, y: 6.5 };
+    runUntilStill(state, 200);
+    expect(distanceTo(tank, 7.5, 6.5)).toBeLessThan(0.1);
+    expect(distanceTo(friend, 10.5, 6.5)).toBeLessThan(0.1);
+  });
+
+  it('stays where it is after a few seconds if it cannot get back', () => {
+    const state = missionOn('B##########R', '############', '............', '############');
+    const tank = createUnit(state, 'mainTank', 'blue', 8.5, 2.5);
+    createUnit(state, 'mainTank', 'blue', 5.5, 2.5);
+    tank.hold = { x: 1.5, y: 2.5 };
+    runUntilStill(state, secondsToTicks(8));
+    expect(distanceTo(tank, tank.hold.x, tank.hold.y)).toBeLessThan(0.01);
+    expect(tank.x).toBeGreaterThan(6);
+  });
+
   it('stays where it was pushed if another unit has taken its place', () => {
     const state = missionOn(...OPEN);
     const squad = createUnit(state, 'rifleInfantry', 'blue', 9.5, 6.5);
@@ -292,10 +325,21 @@ describe('narrow gaps', () => {
       23.5,
       9,
     );
-    // The slowest unit needs about 15 seconds alone.
-    runUntilStill(state, secondsToTicks(40));
+    const places = state.units.map(({ order }) => order);
+    let ticks = 0;
+    while (state.units.some((unit) => unit.order)) {
+      tick(state);
+      // The slowest unit needs about 15 seconds alone.
+      expect(++ticks).toBeLessThan(secondsToTicks(35));
+    }
+    runUntilStill(state, secondsToTicks(30));
     expect(deepestOverlap(state.units)).toBeLessThan(TOUCHING);
-    for (const unit of state.units) expect(unit.x).toBeGreaterThan(15);
+    state.units.forEach((unit, i) => {
+      const place = places[i];
+      if (!place) throw new Error('no order');
+      expect(unit.x).toBeGreaterThan(15);
+      expect(distanceTo(unit, place.x, place.y), `unit ${unit.id}`).toBeLessThan(2.5);
+    });
   });
 
   it('lets two groups through the same gap in opposite directions', () => {
@@ -338,6 +382,10 @@ describe('changed routes (AC-UNT-003.5)', () => {
     orderMove(state, [unit.id], 10.5, 2.5);
     runTicks(state, 20);
     blockRect(state.blocked, { x: 6, y: 1, width: 1, height: 4 });
+    runTicks(state, 5);
+    // It turns off at once, well before the wall.
+    expect(unit.x).toBeLessThan(4.5);
+    expect(Math.abs(unit.y - 2.5)).toBeGreaterThan(0.05);
     let highest = unit.y;
     for (let i = 0; i < 300; i++) {
       tick(state);
@@ -348,19 +396,27 @@ describe('changed routes (AC-UNT-003.5)', () => {
     expect(unit).toMatchObject({ x: 10.5, y: 2.5, order: null });
   });
 
-  it('takes the shorter way when something in its way is removed', () => {
-    const wall = { x: 6, y: 1, width: 1, height: 4 };
-    const time = (removed: boolean) => {
-      const { state, unit } = crossing();
-      blockRect(state.blocked, wall);
-      orderMove(state, [unit.id], 10.5, 2.5);
-      runTicks(state, 10);
-      if (removed) freeRect(state.blocked, wall);
-      const ticks = runUntilStill(state, 600);
-      expect(unit).toMatchObject({ x: 10.5, y: 2.5 });
-      return ticks;
-    };
-    expect(time(true)).toBeLessThan(time(false) - 5);
+  it('takes a shorter way that opens up, even when it is out of sight', () => {
+    // A wall with a door near the top, and the only other way round it far below.
+    const state = missionOn(
+      'B.....#......',
+      '.............',
+      ...Array<string>(11).fill('......#......'),
+      '.............',
+      '............R',
+    );
+    const door = { x: 6, y: 1, width: 1, height: 1 };
+    blockRect(state.blocked, door);
+    const unit = createUnit(state, 'mainTank', 'blue', 2.5, 5.5);
+    orderMove(state, [unit.id], 10.5, 5.5);
+    runTicks(state, 20);
+    expect(unit.y).toBeGreaterThan(5.6);
+    const { y } = unit;
+    freeRect(state.blocked, door);
+    runTicks(state, 15);
+    expect(unit.y).toBeLessThan(y);
+    runUntilStill(state, 400);
+    expect(unit).toMatchObject({ x: 10.5, y: 5.5 });
   });
 
   it('still goes to the place it was sent to when that is walled off for a while', () => {

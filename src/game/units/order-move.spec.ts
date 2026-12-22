@@ -56,13 +56,29 @@ describe('orderMove', () => {
     }
   });
 
+  it('sends each unit as near as it can get, whatever the others can reach', () => {
+    const state = missionOn(
+      'B..................R',
+      '..........###.......',
+      '..........#.#.......',
+      '..........###.......',
+      '....................',
+    );
+    const walledIn = createUnit(state, 'mainTank', 'blue', 11.5, 2.5);
+    const free = [2.5, 4.5].map((y) => createUnit(state, 'mainTank', 'blue', 2.5, y));
+    orderMove(state, [walledIn.id, ...free.map(({ id }) => id)], 16.5, 2.5);
+    runUntilStill(state, 400);
+    expect(walledIn).toMatchObject({ x: 11.5, y: 2.5 });
+    for (const unit of free) expect(Math.hypot(unit.x - 16.5, unit.y - 2.5)).toBeLessThan(1.1);
+  });
+
   it('keeps clear of units that already stand there', () => {
     const state = missionOn(...OPEN);
     const standing = createUnit(state, 'harvester', 'blue', 10.5, 8.5);
     const tank = createUnit(state, 'mainTank', 'blue', 3.5, 8.5);
     orderMove(state, [tank.id], 10.5, 8.5);
     runUntilStill(state, 400);
-    expect(standing).toMatchObject({ x: 10.5, y: 8.5 });
+    expect(Math.hypot(standing.x - 10.5, standing.y - 8.5)).toBeLessThan(0.1);
     expect(deepestOverlap(state.units)).toBeLessThan(0.01);
   });
 

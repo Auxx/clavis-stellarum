@@ -251,7 +251,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   larger units overlap the edges a little. Any unit fits through a gap of one tile.
   _(My call.)_
 - **D-14.4** A unit that made way goes back once nobody is on their way within 3
-  tiles, unless another unit has taken its place. _(My call.)_
+  tiles, unless another unit has taken its place. If it gets stuck on the way back
+  for 5 seconds, it stays where it is. _(My call.)_
 - **D-14.5** Units don't make way for enemies, and enemies aren't part of path
   finding. A unit that can't get a tile farther for 30 seconds gives up its order.
   _(My call.)_

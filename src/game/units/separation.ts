@@ -74,23 +74,23 @@ function pushApart(state: MissionState, a: Unit, b: Unit): void {
   // Without a step to the side, two units that meet head-on would stop each other.
   const friends = a.faction === b.faction;
   const aside = overlap * SIDESTEP;
-  if (aUnderway) {
+  if (a.travel) {
     const side = sideToPass(a, dx, dy);
     if (side !== undefined) {
       ax += side.x * aside;
       ay += side.y * aside;
-      if (friends && !bUnderway) {
+      if (friends && aUnderway && !bUnderway) {
         bx -= side.x * aside;
         by -= side.y * aside;
       }
     }
   }
-  if (bUnderway) {
+  if (b.travel) {
     const side = sideToPass(b, -dx, -dy);
     if (side !== undefined) {
       bx += side.x * aside;
       by += side.y * aside;
-      if (friends && !aUnderway) {
+      if (friends && bUnderway && !aUnderway) {
         ax -= side.x * aside;
         ay -= side.y * aside;
       }

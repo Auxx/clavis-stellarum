@@ -1,4 +1,4 @@
-import type { TilePosition } from '../map/map-data';
+import { type TilePosition, tileIndex } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
@@ -36,19 +36,46 @@ export function orderMove(
   const units = state.units.filter((unit) => ids.has(unit.id));
   const away = (unit: Unit) => Math.hypot(unit.x - x, unit.y - y);
   units.sort((a, b) => away(a) - away(b) || a.id - b.id);
-  const [first] = units;
-  if (!first) return;
-
-  const centre = reachablePoint(state, first, x, y);
   const taken = state.units.filter((unit) => !ids.has(unit.id)).map(placeOf);
-  const spots = spotsRound(state, centre, 4 * (units.length + taken.length) + 32);
-  for (const unit of units) {
-    const radius = UNIT_RADIUS[unit.type];
-    const spot = findSpot(state, unit, spots, taken) ?? centre;
-    taken.push({ x: spot.x, y: spot.y, radius });
-    unit.order = { type: 'move', x: spot.x, y: spot.y };
-    startTravel(unit, spot.x, spot.y);
+
+  // Units that are walled off from each other can get to different places.
+  let left = units;
+  for (let [first] = left; first; [first] = left) {
+    const area = areaRound(state, first);
+    const together = left.filter((unit) => unit === first || area.has(tileOf(state, unit)));
+    left = left.filter((unit) => !together.includes(unit));
+
+    const centre = reachablePoint(state, first, x, y);
+    const spots = spotsRound(state, centre, 4 * state.units.length + 32);
+    for (const unit of together) {
+      const spot = findSpot(state, unit, spots, taken) ?? centre;
+      taken.push({ x: spot.x, y: spot.y, radius: UNIT_RADIUS[unit.type] });
+      unit.order = { type: 'move', x: spot.x, y: spot.y };
+      startTravel(unit, spot.x, spot.y);
+    }
   }
+}
+
+function tileOf(state: MissionState, { x, y }: Point): number {
+  return tileIndex(state.blocked, Math.floor(x), Math.floor(y));
+}
+
+/** The indexes of all tiles a unit can walk to. */
+function areaRound(state: MissionState, unit: Unit): Set<number> {
+  const area = new Set<number>([tileOf(state, unit)]);
+  const queue: TilePosition[] = [{ x: Math.floor(unit.x), y: Math.floor(unit.y) }];
+  // A for-of over an array also visits the items pushed while looping.
+  for (const tile of queue) {
+    for (const step of STEPS) {
+      const x = tile.x + step.x;
+      const y = tile.y + step.y;
+      const index = tileIndex(state.blocked, x, y);
+      if (isBlocked(state.blocked, x, y) || area.has(index)) continue;
+      area.add(index);
+      queue.push({ x, y });
+    }
+  }
+  return area;
 }
 
 /** Where a unit will stand once it is where it is going. */
