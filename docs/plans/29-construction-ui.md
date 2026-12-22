@@ -33,6 +33,8 @@ with a mouse or by touch.
       middle of the screen, dragging it moves it instead of the map, and
       confirm and cancel buttons finish (AC-BLD-002.4). Implement it.
 - [ ] **4. Rising building.** Component test: selecting an unfinished building
-      shows its progress and a cancel button, which sends the cancel command.
+      shows its progress and a cancel button, which sends the cancel command. A
+      camp centre that is still deploying shows its progress but no cancel
+      button (AC-BLD-001.3).
 - [ ] **5. e2e.** On the phone: deploy, open the menu, place a fuel plant and see
       it rise.

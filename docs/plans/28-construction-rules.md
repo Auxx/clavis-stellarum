@@ -41,7 +41,9 @@ where it may go, how it rises, and what cancelling returns.
 - [ ] **5. Rising.** Test that the building finishes after its build time, does
       nothing until then, and can be damaged while it rises (AC-BLD-002.5).
 - [ ] **6. Cancelling.** Test that cancelling an unfinished building removes it,
-      frees its tiles and returns its full cost (AC-BLD-002.7).
+      frees its tiles and returns its full cost (AC-BLD-002.7). Test that the
+      command is refused for a camp centre that is still deploying, because
+      deploying can't be undone (AC-BLD-001.3).
 - [ ] **7. Refinery.** Test that a finished refinery comes with one harvester,
       placed next to it (AC-BLD-002.9).
 - [ ] **8. Losing the camp centre.** Test that, after a camp centre is

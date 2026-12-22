@@ -2,7 +2,7 @@
 
 | Step | Depends on | Implementer | Covers                                 |
 | ---- | ---------- | ----------- | -------------------------------------- |
-| 2    | #1 #4      | Sonnet      | REQ-UNT-001, REQ-UNT-002, AC-MIS-001.1 |
+| 2    | #1 #4 #9   | Sonnet      | REQ-UNT-001, REQ-UNT-002, AC-MIS-001.1 |
 
 Units become part of the mission state, and missions are created from
 scenarios. The test mission starts with blue's units.

@@ -22,9 +22,12 @@ player's nearest harvester or building.
       and tanks leave its vehicle factory at no cost, and that a raid has no
       infantry if the barracks is gone, and no tanks if the factory is gone
       (AC-MIS-002.2). Use the exits from #30.
-- [ ] **3. Target.** Test that a raid heads for the player's harvester or building
-      nearest to red's camp when it sets out, and picks the next one when that
-      target is destroyed (AC-MIS-002.3).
+- [ ] **3. Target.** Test that a raid heads for the player's harvester or
+      building nearest to red's camp when it sets out, and picks the next one
+      when that target is destroyed (AC-MIS-002.3). Raiders move to the target's
+      position and attack once they can see it: an attack order on a target out
+      of sight would end at once (AC-UNT-004.1). Test a raid whose target starts
+      out of red's sight, with `canSee` replaced by a fake if #36 isn't done.
 - [ ] **4. Routes.** Test that raids alternate between map markers `1` and `2`,
       passing through the marker on the way (AC-MIS-002.4).
 - [ ] **5. On the way.** Test that raiders attack blue units and buildings they

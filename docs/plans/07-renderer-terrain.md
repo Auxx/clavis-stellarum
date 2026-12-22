@@ -26,10 +26,11 @@ draws. Terrain is drawn once per zoom level into cached chunks (A-1.12).
 
 ## Tasks
 
-- [ ] **1. Interface.** Define `Renderer` with `resize(width, height,
-devicePixelRatio)` and `render(frame)`, where the frame holds the camera,
-      the previous and current mission state and `alpha`. Sprites are handed
-      over as drawn canvases, so PixiJS could replace the renderer (A-1.4).
+- [ ] **1. Interface.** Define `Renderer` with `resize` (width, height and
+      device pixel ratio) and `render(frame)`, where the frame holds the camera,
+      the mission state and `alpha`. There is no copy of the previous state:
+      units carry their own previous positions (#10). Sprites are handed over as
+      drawn canvases, so PixiJS could replace the renderer (A-1.4).
 - [ ] **2. Terrain chunks.** Test, with a fake canvas factory, that the terrain
       cache draws 16 × 16-tile chunks only when they are first visible, reuses
       them on the next frame, and redraws them when the zoom moves to another

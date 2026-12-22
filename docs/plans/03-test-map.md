@@ -29,9 +29,11 @@ the shape the requirements ask for, however often it is edited.
       substrate fields: one of 25 tiles within 12 tiles of `B`, one of 25 tiles
       within 12 tiles of `R`, and one of 40 tiles nearer the middle
       (values.md). Add them.
-- [ ] **4. Ice deposits.** Test that there are exactly three ice deposits, each a
-      2 × 2 block so a water pump fits (values.md), placed like the fields
-      (AC-MAP-001.5). Add them.
+- [ ] **4. Ice deposits.** Test that there are exactly three ice deposits, each
+      a 2 × 2 block so a water pump fits (values.md), one near `B`, one near `R`
+      and one in the middle (AC-MAP-001.5). Test that the one near `B` lies
+      entirely within 8 tiles of the edge of a camp centre centred on `B`, so a
+      camp deployed at the start can always build a pump. Add them.
 - [ ] **5. Room to build.** Test that a 3 × 3 camp centre fits on free ground
       within 4 tiles of `B`, and that there is an open area of at least 14 × 14
       tiles around `R` for red's camp. Adjust the map.

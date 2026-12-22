@@ -1,8 +1,8 @@
 # Plan #18: Mission HUD
 
-| Step | Depends on | Implementer | Covers                                                               |
-| ---- | ---------- | ----------- | -------------------------------------------------------------------- |
-| 2    | #5 #11 #17 | Sonnet      | AC-CTL-001.3, 001.6, 001.7, AC-CTL-002.5, AC-MAP-002.5, AC-APP-003.4 |
+| Step | Depends on | Implementer | Covers                                                                             |
+| ---- | ---------- | ----------- | ---------------------------------------------------------------------------------- |
+| 2    | #5 #11 #17 | Sonnet      | AC-CTL-001.3, 001.6, 001.7, AC-CTL-002.5, AC-CTL-003.3, AC-MAP-002.5, AC-APP-003.4 |
 
 The first interface over the map: buttons for touch players, and marks that
 show what is selected and how healthy it is.
@@ -36,3 +36,7 @@ show what is selected and how healthy it is.
       bar above it (AC-CTL-001.7). Check by eye at phone and desktop zoom.
 - [ ] **5. e2e.** On the phone, select a unit, press stop, and check the unit is
       still selected and hasn't moved; press clear, and check it is not.
+- [ ] **6. Buttons and the map.** e2e test, on desktop and phone: pressing, or
+      dragging from, a button over the map doesn't pan, select or order
+      (AC-CTL-003.3). Make sure interface elements stop the events reaching the
+      canvas.

@@ -1,8 +1,8 @@
 # Plan #40: Mission goal, winning and losing
 
-| Step | Depends on | Implementer | Covers                                 |
-| ---- | ---------- | ----------- | -------------------------------------- |
-| 6    | #37 #39    | Sonnet      | AC-MIS-001.4, REQ-MIS-003, REQ-MIS-005 |
+| Step | Depends on              | Implementer | Covers                                               |
+| ---- | ----------------------- | ----------- | ---------------------------------------------------- |
+| 6    | #31 #32 #35 #36 #38 #39 | Sonnet      | AC-MIS-001.4, REQ-MIS-003, REQ-MIS-005, AC-APP-004.1 |
 
 The mission opens with its goal and ends with a result screen when the player
 wins or loses.
@@ -12,6 +12,7 @@ wins or loses.
 - `src/game/mission-result.ts` - the outcome and the statistics
 - `src/app/hud/mission-goal.ts` (with template and styles)
 - `src/app/screens/result-screen.ts` (with template and styles)
+- `src/game/scenarios/stress.ts`, `docs/architecture/non-functional.md`
 - tests next to each file, and `e2e/result.spec.ts`
 
 ## Tasks
@@ -32,8 +33,14 @@ wins or loses.
 - [ ] **5. Result screen.** Component test: when the mission ends it stops and
       shows the result, the time and the counts, with buttons to play again or
       return to the start screen (AC-MIS-003.3, 003.4). Implement it.
-- [ ] **6. Playtest.** With the user, play the whole mission on the Pixel 10 Pro
+- [ ] **6. Measure again.** Add buildings, harvesters, fog and a flare to the
+      stress scenario from #22, keeping its 80 units. With the user, repeat the
+      measurements from #22 on the Pixel 10 Pro and the desktop, since buildings
+      and fog didn't exist then (AC-APP-004.1, 004.2, AC-APP-002.2). Record them
+      in NF-4.1, and fix or plan what misses its target.
+- [ ] **7. Playtest.** With the user, play the whole mission on the Pixel 10 Pro
       and the desktop, and check a player who knows it can win in 10 to 20
       minutes (AC-MIS-005.1). Record the times and what felt wrong, and answer
-      the questions in the [requirements](../requirements/README.md#questions-this-version-should-answer)
+      the questions in the
+      [requirements](../requirements/README.md#questions-this-version-should-answer)
       that playing can answer.

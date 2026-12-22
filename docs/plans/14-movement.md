@@ -37,9 +37,11 @@ x, y)`, which gives each unit its own target on free tiles round the
 - [ ] **4. Making way.** Test that a standing unit in a corridor moves aside for
       a moving unit of its own faction, and goes back afterwards if it had a
       place to hold (AC-UNT-003.6). Implement it.
-- [ ] **5. Narrow gaps.** Test that 20 units sent through a gap two tiles wide all
-      arrive within a set time (AC-UNT-003.4). Implement whatever it needs, for
-      example waiting and a check for units stuck too long.
+- [ ] **5. Narrow gaps.** Test that 20 units sent through a gap two tiles wide
+      all arrive within a set time (AC-UNT-003.4). Implement whatever it needs,
+      for example waiting and a check for units stuck too long. If A\* can't do
+      it, mark this test as an expected failure that names #23, finish this
+      plan, and build #23 before #17.
 - [ ] **6. Changed routes.** Test that a unit whose path is blocked by a new
       obstacle, or that could take a shorter way after one is removed, finds a
       new path when the blocked grid's version changes (AC-UNT-003.5).

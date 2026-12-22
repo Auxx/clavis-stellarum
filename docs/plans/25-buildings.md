@@ -1,8 +1,8 @@
 # Plan #25: Buildings in the mission state
 
-| Step | Depends on  | Implementer | Covers                                 |
-| ---- | ----------- | ----------- | -------------------------------------- |
-| 4    | #10 #13 #19 | Sonnet      | AC-BLD-004.1, AC-UNT-003.5 (buildings) |
+| Step | Depends on      | Implementer | Covers                                 |
+| ---- | --------------- | ----------- | -------------------------------------- |
+| 4    | #10 #13 #15 #19 | Sonnet      | AC-BLD-004.1, AC-UNT-003.5 (buildings) |
 
 Buildings become part of the mission state. They take up tiles, which blocks
 movement and makes moving units look for a new route, take damage, and free

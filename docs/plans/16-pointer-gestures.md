@@ -1,8 +1,8 @@
 # Plan #16: Pointer gestures
 
-| Step | Depends on | Implementer | Covers                                                  |
-| ---- | ---------- | ----------- | ------------------------------------------------------- |
-| 2    | #8         | Main        | AC-CTL-001.2, 001.3, 001.5, REQ-CTL-003, NF-1.2, NF-1.3 |
+| Step | Depends on | Implementer | Covers                                                          |
+| ---- | ---------- | ----------- | --------------------------------------------------------------- |
+| 2    | #8         | Main        | AC-CTL-001.2, 001.3, 001.5, AC-CTL-003.1, 003.2, NF-1.2, NF-1.3 |
 
 The gesture recogniser from #8 learns taps, double taps, long presses, boxes
 and right clicks, and tells them apart from moving the map, so the player never
@@ -11,6 +11,7 @@ gives an order by accident.
 ## Out of scope
 
 - What a tap selects or orders (#15, #17). This plan only produces intents.
+- Buttons over the map (AC-CTL-003.3), which are tested in #18.
 
 ## Files
 
@@ -34,9 +35,6 @@ gives an order by accident.
 - [ ] **5. Mouse.** Test that dragging with the left button more than 4 pixels
       draws a box (AC-CTL-001.2) and a right click is an order intent. Stop the
       browser's context menu on the canvas. Implement it.
-- [ ] **6. Buttons.** e2e test: pressing a button over the map doesn't pan,
-      select or order (AC-CTL-003.3). Make sure interface elements stop the
-      events reaching the canvas.
 
 ## Notes
 

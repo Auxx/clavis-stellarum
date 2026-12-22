@@ -1,8 +1,8 @@
 # Plan #33: Harvesting
 
-| Step | Depends on | Implementer | Covers                                             |
-| ---- | ---------- | ----------- | -------------------------------------------------- |
-| 4    | #14 #28    | Main        | REQ-ECO-002, AC-CTL-002.1 (gather and return rows) |
+| Step | Depends on  | Implementer | Covers                                             |
+| ---- | ----------- | ----------- | -------------------------------------------------- |
+| 4    | #14 #21 #28 | Main        | REQ-ECO-002, AC-CTL-002.1 (gather and return rows) |
 
 Harvesters gather substrate from fields on their own and bring it to a
 refinery. Fields shrink as they are used and never regrow.

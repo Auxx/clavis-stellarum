@@ -1,8 +1,8 @@
 # Plan #36: Vision and fog
 
-| Step | Depends on  | Implementer | Covers                                                            |
-| ---- | ----------- | ----------- | ----------------------------------------------------------------- |
-| 5    | #11 #20 #25 | Main        | REQ-MAP-003, AC-UNT-004.1 (out of sight), AC-BLD-002.3 (revealed) |
+| Step | Depends on              | Implementer | Covers                                                            |
+| ---- | ----------------------- | ----------- | ----------------------------------------------------------------- |
+| 5    | #11 #20 #22 #25 #28 #33 | Main        | REQ-MAP-003, AC-UNT-004.1 (out of sight), AC-BLD-002.3 (revealed) |
 
 Each faction sees only what its units and buildings can see. Terrain stays
 revealed once seen, enemy units show only while in sight, and enemy buildings
@@ -10,10 +10,10 @@ are remembered as they last looked.
 
 ## Files
 
-- `src/game/vision.ts` - what each faction sees now and has seen before
+- `src/game/vision.ts` - what each faction sees now, has seen before and remembers
 - `src/game/combat/attack.ts`, `src/game/buildings/placement.ts`, `src/game/economy/harvesting.ts`
 - `src/app/render/fog.ts`
-- `src/app/render/remembered-buildings.ts`
+- `src/app/render/remembered-buildings.ts` - draws what `vision.ts` remembers
 - tests next to each file, and `src/game/vision.bench.ts`
 
 ## Tasks
@@ -32,10 +32,11 @@ are remembered as they last looked.
 - [ ] **4. Revealed ground.** Test that buildings can be placed only on revealed
       ground (AC-BLD-002.3), and harvesters know only revealed fields
       (AC-ECO-002.1). Replace the placeholder `isRevealed` from #28.
-- [ ] **5. Remembered buildings.** Test that an enemy building that has been seen
-      stays drawn as it last looked, including when it was destroyed out of
-      sight, until the player sees that place again (AC-MAP-003.3). Implement
-      it in the renderer, from what blue's vision recorded.
+- [ ] **5. Remembered buildings.** Test that an enemy building that has been
+      seen stays drawn as it last looked, including when it was destroyed out of
+      sight, until the player sees that place again (AC-MAP-003.3). Keep each
+      faction's remembered buildings in the mission state as plain data, so a
+      saved mission keeps them (A-1.13). The renderer only draws them.
 - [ ] **6. Fog.** Draw unrevealed tiles dark and revealed tiles out of sight
       dimmed, with soft edges, using a small mask canvas scaled up. Hide enemy
       units out of sight.

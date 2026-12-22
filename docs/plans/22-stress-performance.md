@@ -36,8 +36,8 @@ measurements on the reference devices.
 - [ ] **4. Measure on devices.** With the user, run the stress scenario on the
       Pixel 10 Pro through Chrome remote debugging (A-1.30) and on the Windows
       11 desktop. Record frames per second, tick time and the time from the
-      start button to the first frame (AC-APP-002.2) in NF-4.1. Also try the
-      phone with Chrome's 4× CPU slowdown on the desktop, as a rough guide to
-      cheaper phones.
+      start button to the first frame (AC-APP-002.2) in NF-4.1. Also run it on
+      the desktop with Chrome's 4× CPU slowdown, as a rough guide to cheaper
+      phones.
 - [ ] **5. Act on the results.** Fix what is cheap. For the rest, add plans to
       the index, for example #23 flow fields, or a move to PixiJS (A-1.4).

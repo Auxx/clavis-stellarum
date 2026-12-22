@@ -17,48 +17,48 @@ deleted.
 Status is one of **Not started**, **In progress**, **In review**, **Done** or
 **Skipped**. Update it in the same commit as the work.
 
-| ID  | Plan                                                               | Step | Depends on  | Implementer | Status      |
-| --- | ------------------------------------------------------------------ | ---- | ----------- | ----------- | ----------- |
-| #1  | [Game values](01-game-values.md)                                   | 1    | -           | Haiku       | Not started |
-| #2  | [Map format and loader](02-map-format.md)                          | 1    | -           | Sonnet      | Not started |
-| #3  | [The test map](03-test-map.md)                                     | 1    | #2          | Sonnet      | Not started |
-| #4  | [Mission state and fixed-tick loop](04-mission-loop.md)            | 1    | -           | Main        | Not started |
-| #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -           | Sonnet      | Not started |
-| #6  | [Camera model](06-camera-model.md)                                 | 1    | -           | Sonnet      | Not started |
-| #7  | [Renderer and terrain](07-renderer-terrain.md)                     | 1    | #3 #4 #5 #6 | Main        | Not started |
-| #8  | [Camera controls](08-camera-controls.md)                           | 1    | #6 #7       | Main        | Not started |
-| #9  | [Debug overlay](09-debug-overlay.md)                               | 1    | #7          | Sonnet      | Not started |
-| #10 | [Units in the mission state](10-units.md)                          | 2    | #1 #4       | Sonnet      | Not started |
-| #11 | [Unit sprites](11-unit-sprites.md)                                 | 2    | #7 #10      | Sonnet      | Not started |
-| #12 | [Spatial grid](12-spatial-grid.md)                                 | 2    | -           | Haiku       | Not started |
-| #13 | [Pathfinding](13-pathfinding.md)                                   | 2    | #3          | Split       | Not started |
-| #14 | [Moving units](14-movement.md)                                     | 2    | #10 #12 #13 | Main        | Not started |
-| #15 | [Selection rules](15-selection-rules.md)                           | 2    | #6 #10      | Sonnet      | Not started |
-| #16 | [Pointer gestures](16-pointer-gestures.md)                         | 2    | #8          | Main        | Not started |
-| #17 | [Commands and move orders](17-commands-orders.md)                  | 2    | #14 #15 #16 | Main        | Not started |
-| #18 | [Mission HUD](18-mission-hud.md)                                   | 2    | #5 #11 #17  | Sonnet      | Not started |
-| #19 | [Weapons and damage](19-weapons-damage.md)                         | 3    | #1 #10      | Split       | Not started |
-| #20 | [Attacking](20-attacking.md)                                       | 3    | #14 #17 #19 | Sonnet      | Not started |
-| #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20     | Sonnet      | Not started |
-| #22 | [Stress scenario and performance budget](22-stress-performance.md) | 3    | #9 #20      | Main        | Not started |
-| #23 | [Flow fields](23-flow-fields.md) (only if needed)                  | 3    | #22         | Main        | Not started |
-| #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4       | Haiku       | Not started |
-| #25 | [Buildings in the mission state](25-buildings.md)                  | 4    | #10 #13 #19 | Sonnet      | Not started |
-| #26 | [Building sprites](26-building-sprites.md)                         | 4    | #7 #25      | Sonnet      | Not started |
-| #27 | [Deploying the mobile camp](27-deploy-camp.md)                     | 4    | #18 #25 #26 | Sonnet      | Not started |
-| #28 | [Construction rules](28-construction-rules.md)                     | 4    | #24 #27     | Sonnet      | Not started |
-| #29 | [Construction menu and placement](29-construction-ui.md)           | 4    | #16 #28     | Sonnet      | Not started |
-| #30 | [Production queues](30-production-queues.md)                       | 4    | #24 #25     | Sonnet      | Not started |
-| #31 | [Production panel and gathering points](31-production-ui.md)       | 4    | #29 #30     | Sonnet      | Not started |
-| #32 | [Water pumps and the resource bar](32-water-resource-bar.md)       | 4    | #18 #28     | Sonnet      | Not started |
-| #33 | [Harvesting](33-harvesting.md)                                     | 4    | #14 #28     | Main        | Not started |
-| #34 | [Gun turrets and attacking buildings](34-turrets-buildings.md)     | 4    | #21 #24 #25 | Sonnet      | Not started |
-| #35 | [Flares](35-flares.md)                                             | 5    | #7 #18 #24  | Sonnet      | Not started |
-| #36 | [Vision and fog](36-vision-fog.md)                                 | 5    | #11 #20 #25 | Main        | Not started |
-| #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34     | Sonnet      | Not started |
-| #38 | [Raids](38-raids.md)                                               | 6    | #30 #37     | Sonnet      | Not started |
-| #39 | [Pausing](39-pausing.md)                                           | 6    | #17 #18     | Sonnet      | Not started |
-| #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #37 #39     | Sonnet      | Not started |
+| ID  | Plan                                                               | Step | Depends on              | Implementer | Status      |
+| --- | ------------------------------------------------------------------ | ---- | ----------------------- | ----------- | ----------- |
+| #1  | [Game values](01-game-values.md)                                   | 1    | -                       | Haiku       | Not started |
+| #2  | [Map format and loader](02-map-format.md)                          | 1    | -                       | Sonnet      | Not started |
+| #3  | [The test map](03-test-map.md)                                     | 1    | #2                      | Sonnet      | Not started |
+| #4  | [Mission state and fixed-tick loop](04-mission-loop.md)            | 1    | -                       | Main        | Not started |
+| #5  | [Start screen and mission screen](05-screens.md)                   | 1    | -                       | Sonnet      | Not started |
+| #6  | [Camera model](06-camera-model.md)                                 | 1    | -                       | Sonnet      | Not started |
+| #7  | [Renderer and terrain](07-renderer-terrain.md)                     | 1    | #3 #4 #5 #6             | Main        | Not started |
+| #8  | [Camera controls](08-camera-controls.md)                           | 1    | #6 #7                   | Main        | Not started |
+| #9  | [Debug overlay](09-debug-overlay.md)                               | 1    | #7                      | Sonnet      | Not started |
+| #10 | [Units in the mission state](10-units.md)                          | 2    | #1 #4 #9                | Sonnet      | Not started |
+| #11 | [Unit sprites](11-unit-sprites.md)                                 | 2    | #7 #10                  | Sonnet      | Not started |
+| #12 | [Spatial grid](12-spatial-grid.md)                                 | 2    | -                       | Haiku       | Not started |
+| #13 | [Pathfinding](13-pathfinding.md)                                   | 2    | #3                      | Split       | Not started |
+| #14 | [Moving units](14-movement.md)                                     | 2    | #10 #12 #13             | Main        | Not started |
+| #15 | [Selection rules](15-selection-rules.md)                           | 2    | #6 #10                  | Sonnet      | Not started |
+| #16 | [Pointer gestures](16-pointer-gestures.md)                         | 2    | #8                      | Main        | Not started |
+| #17 | [Commands and move orders](17-commands-orders.md)                  | 2    | #14 #15 #16             | Main        | Not started |
+| #18 | [Mission HUD](18-mission-hud.md)                                   | 2    | #5 #11 #17              | Sonnet      | Not started |
+| #19 | [Weapons and damage](19-weapons-damage.md)                         | 3    | #1 #10                  | Split       | Not started |
+| #20 | [Attacking](20-attacking.md)                                       | 3    | #14 #17 #19             | Sonnet      | Not started |
+| #21 | [Destruction, effects and alerts](21-destruction-alerts.md)        | 3    | #18 #20                 | Sonnet      | Not started |
+| #22 | [Stress scenario and performance budget](22-stress-performance.md) | 3    | #9 #20                  | Main        | Not started |
+| #23 | [Flow fields](23-flow-fields.md) (only if needed)                  | 3    | #14                     | Main        | Not started |
+| #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Not started |
+| #25 | [Buildings in the mission state](25-buildings.md)                  | 4    | #10 #13 #15 #19         | Sonnet      | Not started |
+| #26 | [Building sprites](26-building-sprites.md)                         | 4    | #7 #11 #24 #25          | Sonnet      | Not started |
+| #27 | [Deploying the mobile camp](27-deploy-camp.md)                     | 4    | #18 #25 #26             | Sonnet      | Not started |
+| #28 | [Construction rules](28-construction-rules.md)                     | 4    | #24 #27                 | Sonnet      | Not started |
+| #29 | [Construction menu and placement](29-construction-ui.md)           | 4    | #16 #28                 | Sonnet      | Not started |
+| #30 | [Production queues](30-production-queues.md)                       | 4    | #24 #25                 | Sonnet      | Not started |
+| #31 | [Production panel and gathering points](31-production-ui.md)       | 4    | #29 #30                 | Sonnet      | Not started |
+| #32 | [Water pumps and the resource bar](32-water-resource-bar.md)       | 4    | #18 #28                 | Sonnet      | Not started |
+| #33 | [Harvesting](33-harvesting.md)                                     | 4    | #14 #21 #28             | Main        | Not started |
+| #34 | [Gun turrets and attacking buildings](34-turrets-buildings.md)     | 4    | #21 #24 #25             | Sonnet      | Not started |
+| #35 | [Flares](35-flares.md)                                             | 5    | #7 #18 #24              | Sonnet      | Not started |
+| #36 | [Vision and fog](36-vision-fog.md)                                 | 5    | #11 #20 #22 #25 #28 #33 | Main        | Not started |
+| #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34                 | Sonnet      | Not started |
+| #38 | [Raids](38-raids.md)                                               | 6    | #30 #37                 | Sonnet      | Not started |
+| #39 | [Pausing](39-pausing.md)                                           | 6    | #17 #18                 | Sonnet      | Not started |
+| #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #31 #32 #35 #36 #38 #39 | Sonnet      | Not started |
 
 The **Step** column matches the build order in the
 [requirements](../requirements/README.md#suggested-build-order). Try each step
@@ -127,7 +127,7 @@ graph LR
   P3 & P4 & P5 & P6 --> P7
   P6 & P7 --> P8
   P7 --> P9
-  P1 & P4 --> P10
+  P1 & P4 & P9 --> P10
   P7 & P10 --> P11
   P3 --> P13
   P10 & P12 & P13 --> P14
@@ -139,24 +139,24 @@ graph LR
   P14 & P17 & P19 --> P20
   P18 & P20 --> P21
   P9 & P20 --> P22
-  P22 --> P23
+  P14 --> P23
   P1 & P4 --> P24
-  P10 & P13 & P19 --> P25
-  P7 & P25 --> P26
+  P10 & P13 & P15 & P19 --> P25
+  P7 & P11 & P24 & P25 --> P26
   P18 & P25 & P26 --> P27
   P24 & P27 --> P28
   P16 & P28 --> P29
   P24 & P25 --> P30
   P29 & P30 --> P31
   P18 & P28 --> P32
-  P14 & P28 --> P33
+  P14 & P21 & P28 --> P33
   P21 & P24 & P25 --> P34
   P7 & P18 & P24 --> P35
-  P11 & P20 & P25 --> P36
+  P11 & P20 & P22 & P25 & P28 & P33 --> P36
   P26 & P34 --> P37
   P30 & P37 --> P38
   P17 & P18 --> P39
-  P37 & P39 --> P40
+  P31 & P32 & P35 & P36 & P38 & P39 --> P40
 ```
 
 ## Who implements a plan
@@ -193,25 +193,30 @@ different folders. A subagent gets this prompt, with the plan filled in:
    the code that makes them pass. Run `npm run e2e` too when the plan touches
    the screen.
 4. Run `npm run lint`, `npm test` and `npm run format:check`.
-5. Set the plan to **In review** and start the review (below).
+5. Set the plan to **In review** and commit everything to the branch, so the
+   review sees new files too. Then start the review (below).
 6. Fix what the review finds, or note why a finding is not fixed.
 7. Update the documentation the plan changed: a new value in
    [values.md](../requirements/values.md), a _(My call.)_ in
    [decisions.md](../architecture/decisions.md), an answered question.
-8. Set the plan to **Done**, commit, and open a pull request.
+8. Set the plan to **Done**, commit the fixes and documentation, and open a pull
+   request.
 9. When a step's last plan is done, try the step on the reference phone and
    desktop and write down anything that feels wrong as a new plan or an open
    question.
 
 ## Review
 
-Every plan, whoever implemented it, is reviewed by a dedicated subagent on
-Opus (`model: opus` in the Agent tool) before it is marked **Done**. The
-reviewer gets this prompt, with the plan filled in:
+Every plan, whoever implemented it, is reviewed by a dedicated subagent on Opus
+5.6 (`claude-opus-5-6`) before it is marked **Done**. The Agent tool only takes
+the alias `opus`, so the reviewer says which model it runs on. If that isn't
+Opus 5.6, set the full model ID in an agent definition in `.claude/agents/` and
+review again. The reviewer gets this prompt, with the plan filled in:
 
 > Review the implementation of plan #N in `docs/plans/NN-name.md`. Read
 > `CLAUDE.md`, the plan, and the requirements and decisions it cites, then the
-> changes with `git diff master...HEAD` and any uncommitted changes. Check that:
+> changes with `git diff origin/master...HEAD`. Run `git status` too, and read
+> any uncommitted or untracked files. Check that:
 >
 > - every task in the plan is done, and nothing outside the plan was built;
 > - every acceptance criterion the plan covers has a test that would fail if the
@@ -226,5 +231,6 @@ reviewer gets this prompt, with the plan filled in:
 >   glossary;
 > - the documentation the plan changed is updated.
 >
-> Report findings ranked by severity, each with the file, line, what is wrong
-> and how it fails. Don't change any files.
+> Start the report with the exact ID of the model you run on. Then list findings
+> ranked by severity, each with the file, line, what is wrong and how it fails.
+> Don't change any files.
