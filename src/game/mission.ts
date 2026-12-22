@@ -1,13 +1,17 @@
 import { type Resources, startingResources } from './economy/resources';
 import type { Faction } from './faction';
+import { loadMap } from './map/load-map';
 import type { MapData } from './map/map-data';
 import { createRandom, type RandomState } from './random';
+import type { Scenario } from './scenarios/scenario';
+import { createUnit, type UnitStore } from './units/unit';
+import { VALUES } from './values';
 
 /**
  * The whole state of a mission. Plain data, so it can be copied with
  * `structuredClone` and saved later (A-1.13).
  */
-export interface MissionState {
+export interface MissionState extends UnitStore {
   /** How many ticks have been run. The only measure of time in game logic (A-1.32). */
   tick: number;
   /** The one source of chance in the mission (A-1.14). */
@@ -18,26 +22,46 @@ export interface MissionState {
 }
 
 export interface MissionOptions {
-  map: MapData;
+  scenario: Scenario;
   /** A 32-bit seed. The same seed repeats the mission exactly. */
   seed: number;
 }
 
-export function createMission({ map, seed }: MissionOptions): MissionState {
-  return {
+export function createMission({ scenario, seed }: MissionOptions): MissionState {
+  const map = loadMap(scenario.map, VALUES.economy.substratePerFieldTile);
+  const state: MissionState = {
     tick: 0,
     random: createRandom(seed),
-    // Harvesting changes these two, so the mission needs its own copies.
-    map: { ...map, tiles: [...map.tiles], substrate: [...map.substrate] },
+    map,
     resources: { blue: startingResources(), red: startingResources() },
+    units: [],
+    nextUnitId: 1,
   };
+  // Units stand in the middle of their tile.
+  for (const { type, faction, dx, dy } of scenario.units) {
+    createUnit(state, type, faction, map.blueStart.x + dx + 0.5, map.blueStart.y + dy + 0.5);
+  }
+  return state;
 }
 
 /** One part of the game logic. Changes the state in place. */
 type System = (state: MissionState) => void;
 
 /** Everything that happens in a tick, in this order. */
-const SYSTEMS: readonly System[] = [];
+const SYSTEMS: readonly System[] = [rememberPrevious];
+
+/**
+ * Keeps where each unit was before this tick, so the renderer can blend from
+ * there to where it is now (A-1.10). Must run before anything moves a unit.
+ */
+function rememberPrevious(state: MissionState): void {
+  for (const unit of state.units) {
+    unit.prevX = unit.x;
+    unit.prevY = unit.y;
+    unit.prevHullAngle = unit.hullAngle;
+    unit.prevTurretAngle = unit.turretAngle;
+  }
+}
 
 /**
  * Advances the mission by one tick, in place. The count goes up first, so the

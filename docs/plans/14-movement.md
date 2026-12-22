@@ -50,6 +50,11 @@ x, y)`, which gives each unit its own target on free tiles round the
 
 ## Notes
 
+- `tick` remembers every unit's previous position before anything else (#10).
+  Movement must come after that. Test that after a tick that moves a unit, its
+  previous position is where it was before the move.
+- Angles are as `Math.atan2(dy, dx)` gives them, and the turret's angle is not
+  relative to the hull (see `Unit`).
 - Radius in tiles: infantry squad 0.4, main tank 0.45, harvester 0.5, mobile
   camp 0.6. _(My call.)_ Record them in values.md if they turn out to matter
   for balance.

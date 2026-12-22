@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadMap } from './map/load-map';
 import { type MapData, TileKind } from './map/map-data';
+import type { Scenario } from './scenarios/scenario';
 import { createMission, tick } from './mission';
 import { createRandom } from './random';
 import { runTicks } from './testing/run-ticks';
@@ -10,28 +11,39 @@ import { VALUES } from './values';
 // logic leaves out (A-1.3).
 declare function structuredClone<T>(value: T): T;
 
+const SMALL_MAP = { name: 'Small', rows: ['B.s', '.#.', 'i.R'] };
+
 function smallMap(): MapData {
-  return loadMap({ name: 'Small', rows: ['B.s', '.#.', 'i.R'] }, 200);
+  return loadMap(SMALL_MAP, VALUES.economy.substratePerFieldTile);
+}
+
+/** One blue tank, one tile to the right of B. */
+function smallScenario(): Scenario {
+  return {
+    name: 'small',
+    map: SMALL_MAP,
+    units: [{ type: 'mainTank', faction: 'blue', dx: 1, dy: 0 }],
+  };
 }
 
 describe('createMission', () => {
   it('starts at tick 0 on the given map, with chance coming from the seed', () => {
     const map = smallMap();
-    const state = createMission({ map, seed: 42 });
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
     expect(state.tick).toBe(0);
     expect(state.map).toEqual(map);
     expect(state.random).toEqual(createRandom(42));
-    expect(state.random).not.toEqual(createMission({ map, seed: 43 }).random);
+    expect(state.random).not.toEqual(createMission({ scenario: smallScenario(), seed: 43 }).random);
   });
 
   it('is plain data that can be cloned', () => {
-    const state = createMission({ map: smallMap(), seed: 42 });
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
     // toStrictEqual also compares types, so a class instance would fail.
     expect(structuredClone(state)).toStrictEqual(state);
   });
 
   it('gives each faction the starting substrate and water from VALUES', () => {
-    const state = createMission({ map: smallMap(), seed: 42 });
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
     expect(state.resources).toEqual({
       blue: { substrate: VALUES.start.substrate, water: VALUES.start.water },
       red: { substrate: VALUES.start.substrate, water: VALUES.start.water },
@@ -39,24 +51,26 @@ describe('createMission', () => {
   });
 
   it('gives each faction its own resources, so spending for one leaves the other alone', () => {
-    const state = createMission({ map: smallMap(), seed: 42 });
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
     expect(state.resources.blue).not.toBe(state.resources.red);
     state.resources.blue.substrate = 0;
     expect(state.resources.red.substrate).toBe(VALUES.start.substrate);
   });
 
-  it('keeps its own tiles and substrate, so harvesting leaves the given map as it was', () => {
-    const map = smallMap();
-    const state = createMission({ map, seed: 42 });
+  it('has its own tiles and substrate, so harvesting leaves other missions as they were', () => {
+    const scenario = smallScenario();
+    const state = createMission({ scenario, seed: 42 });
+    const other = createMission({ scenario, seed: 42 });
     state.map.substrate[2] = 0;
     state.map.tiles[2] = TileKind.Ground;
-    expect(map).toEqual(smallMap());
+    expect(other.map).toEqual(smallMap());
+    expect(createMission({ scenario, seed: 42 }).map).toEqual(smallMap());
   });
 });
 
 describe('tick', () => {
   it('advances the tick count by one', () => {
-    const state = createMission({ map: smallMap(), seed: 42 });
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
     tick(state);
     expect(state.tick).toBe(1);
     tick(state);
@@ -64,11 +78,41 @@ describe('tick', () => {
   });
 
   it('gives the same mission for the same seed', () => {
-    const first = createMission({ map: smallMap(), seed: 42 });
-    const second = createMission({ map: smallMap(), seed: 42 });
+    const first = createMission({ scenario: smallScenario(), seed: 42 });
+    const second = createMission({ scenario: smallScenario(), seed: 42 });
     runTicks(first, 1000);
     runTicks(second, 1000);
     expect(first.tick).toBe(1000);
     expect(first).toEqual(second);
+  });
+});
+
+describe('units in the mission', () => {
+  it('starts with the units of the scenario, with ids from 1', () => {
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
+    expect(state.units.map((unit) => unit.id)).toEqual([1]);
+    expect(state.nextUnitId).toBe(2);
+    // B is the tile (0, 0), and a unit stands in the middle of its tile.
+    expect(state.units[0]).toMatchObject({ type: 'mainTank', faction: 'blue', x: 1.5, y: 0.5 });
+  });
+
+  it("copies each unit's position and angles to the previous ones in every tick, for blending (A-1.10)", () => {
+    const state = createMission({ scenario: smallScenario(), seed: 42 });
+    const [unit] = state.units;
+    if (!unit) throw new Error('no unit');
+    unit.x = 5;
+    unit.y = 6;
+    unit.hullAngle = 1;
+    unit.turretAngle = 2;
+    tick(state);
+    expect(unit).toMatchObject({
+      prevX: 5,
+      prevY: 6,
+      prevHullAngle: 1,
+      prevTurretAngle: 2,
+    });
+    unit.x = 7;
+    tick(state);
+    expect(unit.prevX).toBe(7);
   });
 });

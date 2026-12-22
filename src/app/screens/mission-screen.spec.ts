@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
@@ -176,6 +177,10 @@ describe('MissionScreen', () => {
     fixture.detectChanges();
     const fps = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="debug-fps"]');
     expect(fps?.textContent).toBe('50.0');
+    const units = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="debug-units"]',
+    );
+    expect(units?.textContent).toBe(String(TEST_MISSION.units.length));
     fixture.destroy();
   });
 

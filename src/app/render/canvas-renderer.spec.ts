@@ -1,11 +1,10 @@
-import { loadMap } from '../../game/map/load-map';
-import { TEST_MAP } from '../../game/map/test-map';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { createMission } from '../../game/mission';
 import { CanvasRenderer } from './canvas-renderer';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
 describe('CanvasRenderer', () => {
-  const state = createMission({ map: loadMap(TEST_MAP, 1), seed: 1 });
+  const state = createMission({ scenario: TEST_MISSION, seed: 1 });
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
   function setUp() {

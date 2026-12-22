@@ -51,8 +51,7 @@ export class FrameLoop {
     for (let i = 0; i < ticks; i++) {
       this.runTick();
     }
-    // The mission state has no units until plan #10.
-    this.stats?.recordFrame(nowMs, this.clock.behindMs, droppedMs, 0);
+    this.stats?.recordFrame(nowMs, this.clock.behindMs, droppedMs, this.state.units.length);
     this.draw(alpha, elapsedMs);
   };
 
