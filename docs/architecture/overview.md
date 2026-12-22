@@ -107,7 +107,7 @@ tested by the first playable slice (D-11.1).
   drops none. _(My call.)_
 - **A-1.11** The interface over the canvas updates a few times per second, not
   every frame. _(My call.)_
-- **A-1.12** Sprites are pre-rendered at the current zoom level and reused.
+- **A-1.12** Sprites are pre-rendered at the current zoom level (D-9.11) and reused.
   Terrain is drawn once per zoom level, in chunks of 16 × 16 tiles, and cached.
   Chunks that haven't been on screen for long can be dropped to save memory. _(My call.)_
 - **A-1.13** The whole state of a mission is plain data, separate from drawing
