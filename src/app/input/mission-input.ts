@@ -9,10 +9,11 @@ import type { FrameInput } from '../render/renderer';
 import type { SelectionBox } from '../render/selection-box';
 import { TargetMarks } from '../render/target-marks';
 import type { MissionIntent } from './camera-input';
-import { orderForTarget } from './order-for-target';
+import { orderForTarget, type OrderTarget } from './order-for-target';
 import {
   boxSelect,
   buildingTarget,
+  closestAt,
   pickAt,
   selectSameType,
   type Selectable,
@@ -129,9 +130,19 @@ export class MissionInput {
     const { x, y } = screenToWorld(view.camera, screen);
     // Zoomed out, the map doesn't fill the screen.
     if (!inBounds(view.state.map, Math.floor(x), Math.floor(y))) return;
-    const { mark, commands } = orderForTarget({ kind: 'ground', x, y }, this.player, units);
+    const target = this.targetAt(view, screen) ?? { kind: 'ground', x, y };
+    const { mark, commands } = orderForTarget(target, this.player, units);
     commands.forEach(this.send);
-    this.marks.add(mark, x, y);
+    this.marks.add(mark, target.x, target.y);
+  }
+
+  /** The enemy unit that an order at a place on the screen is meant for, if any. */
+  private targetAt(view: View, screen: Point): OrderTarget | undefined {
+    const closest = closestAt(selectablesOf(view), view.camera, screen);
+    // Buildings can't be attacked yet (#34).
+    if (closest?.kind !== 'unit' || closest.faction === this.player) return undefined;
+    const { id, x, y } = closest;
+    return { kind: 'enemy', id, x, y };
   }
 
   /** An empty box changes nothing: only Escape and the button clear the selection. */
@@ -153,17 +164,22 @@ export class MissionInput {
   }
 }
 
-/** All buildings, and all units where they are drawn, so that a tap hits what the player sees. */
+/**
+ * All buildings, and all units that still stand where they are drawn, so that a tap hits
+ * what the player sees.
+ */
 function selectablesOf({ state, alpha }: View): Selectable[] {
-  const units = state.units.map(({ id, type, faction, x, y, prevX, prevY }): Selectable => ({
-    kind: 'unit',
-    id,
-    type,
-    faction,
-    x: blend(prevX, x, alpha),
-    y: blend(prevY, y, alpha),
-    width: 2 * UNIT_RADIUS[type],
-    height: 2 * UNIT_RADIUS[type],
-  }));
+  const units = state.units
+    .filter(({ health }) => health > 0)
+    .map(({ id, type, faction, x, y, prevX, prevY }): Selectable => ({
+      kind: 'unit',
+      id,
+      type,
+      faction,
+      x: blend(prevX, x, alpha),
+      y: blend(prevY, y, alpha),
+      width: 2 * UNIT_RADIUS[type],
+      height: 2 * UNIT_RADIUS[type],
+    }));
   return [...units, ...state.buildings.map(buildingTarget)];
 }

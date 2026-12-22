@@ -44,6 +44,9 @@ measurements on the reference devices.
 
 ## Notes
 
+- The review of #20 found that 80 units of one side ordered to attack one target don't
+  settle: many keep moving, and some stay out of range. Groups of up to 60 do settle.
+
 - The overlay's numbers have a `data-testid` each, such as `debug-fps`,
   `debug-behind` and `debug-dropped` (#9).
 - The total time dropped also counts time the page was hidden, until #39 pauses

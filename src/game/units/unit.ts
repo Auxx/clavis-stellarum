@@ -1,12 +1,27 @@
 import type { Faction } from '../faction';
 import { type UnitType, VALUES } from '../values';
 
-/** What a unit has been told to do: go to a place, in tiles. */
-export interface Order {
+/** Go to a place, in tiles. */
+export interface MoveOrder {
   type: 'move';
   x: number;
   y: number;
 }
+
+/** Fire at one enemy unit until it is destroyed or out of sight (AC-UNT-004.1). */
+export interface AttackOrder {
+  type: 'attack';
+  targetId: number;
+  /**
+   * Where the chase of the target is heading, or was when it ended out of range, and
+   * the version of the blocked grid then. Also for how many ticks the unit has waited
+   * since it ended. Null when the target has been in range since.
+   */
+  chase: { x: number; y: number; version: number; waitedTicks: number } | null;
+}
+
+/** What a unit has been told to do. */
+export type Order = MoveOrder | AttackOrder;
 
 /** A position on the map in tiles. Fractional, unlike a `TilePosition`. */
 export interface Point {
@@ -64,6 +79,8 @@ export interface Unit {
   nextShotTick: number;
   /** The current order, or null for none. */
   order: Order | null;
+  /** The enemy in range that it is firing at, which it is turned towards, or null. */
+  targetId: number | null;
   /** Where the unit is going, or null when it stands still. */
   travel: Travel | null;
   /**
@@ -103,6 +120,7 @@ export function createUnit(
     health: VALUES.units[type].health,
     nextShotTick: 0,
     order: null,
+    targetId: null,
     travel: null,
     hold: { x, y },
   };
@@ -125,6 +143,13 @@ export function startTravel(unit: Unit, x: number, y: number, returning = false)
     anchorY: unit.y,
     anchorTicks: 0,
   };
+}
+
+/** Ends a unit's travel and makes where it stands its place. Keeps its order. */
+export function stopHere(unit: Unit): void {
+  unit.travel = null;
+  unit.hold.x = unit.x;
+  unit.hold.y = unit.y;
 }
 
 /** Stops a unit, drops its order and makes where it stands its place. */

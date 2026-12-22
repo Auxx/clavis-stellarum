@@ -110,3 +110,12 @@ export const INTERFACE_INK = {
   healthHurt: '#f0b93a',
   healthBad: '#ff6a4d',
 } as const;
+
+/** Shots in flight: the tracer of a gun, and a rocket with its trail of smoke. */
+export const SHOT_INK = {
+  tracer: '#fff1b8',
+  rocket: '#f79a4a',
+  trail: '#e9e4d8',
+  /** Under each, so that it shows on light ground too. */
+  under: 'rgba(51,36,26,.6)',
+} as const;

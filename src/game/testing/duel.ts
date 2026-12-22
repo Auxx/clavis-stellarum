@@ -1,6 +1,4 @@
 import { secondsToTicks } from '../clock';
-import { damageToUnit, fireAt } from '../combat/damage';
-import { weaponOf } from '../combat/weapons';
 import type { Faction } from '../faction';
 import { TEST_MAP } from '../map/test-map';
 import { createMission, tick } from '../mission';
@@ -25,9 +23,8 @@ export interface DuelResult {
 
 /**
  * Runs a fight between two small groups that stand in range and don't move
- * (AC-UNT-005.2 to 005.4). Each unit fires at the enemy it does most damage to.
- * Everyone alive at the start of a tick fires on it, so the order of the units
- * never decides a fight.
+ * (AC-UNT-005.2 to 005.4). Who fires at whom is decided by the attack system, as in
+ * a mission.
  */
 export function duel(blue: UnitType[], red: UnitType[]): DuelResult {
   const group = (types: UnitType[], faction: Faction, dx: number): ScenarioUnit[] =>
@@ -47,11 +44,6 @@ export function duel(blue: UnitType[], red: UnitType[]): DuelResult {
 
   while (state.tick < MAX_DUEL_TICKS) {
     tick(state);
-    const alive = units.filter((unit) => unit.health > 0);
-    for (const shooter of alive) {
-      const target = bestTarget(shooter, alive);
-      if (target) fireAt(state.tick, shooter, target);
-    }
     const blueStands = standing('blue');
     const redStands = standing('red');
     if (!blueStands || !redStands) {
@@ -60,20 +52,4 @@ export function duel(blue: UnitType[], red: UnitType[]): DuelResult {
     }
   }
   throw new Error(`Neither side can win: ${blue.join(', ')} against ${red.join(', ')}`);
-}
-
-/** The enemy the shooter does most damage to, the first of them if several are equal. */
-function bestTarget(shooter: Unit, units: Unit[]): Unit | undefined {
-  const weapon = weaponOf(shooter.type);
-  if (weapon === null) return undefined;
-  let best: Unit | undefined;
-  let bestDamage = 0;
-  for (const unit of units) {
-    const damage = damageToUnit(weapon, shooter.faction, unit);
-    if (damage > bestDamage) {
-      best = unit;
-      bestDamage = damage;
-    }
-  }
-  return best;
 }

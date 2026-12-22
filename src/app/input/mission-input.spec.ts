@@ -41,6 +41,7 @@ describe('MissionInput', () => {
       marks: input.marks.current,
       box: undefined,
       selected: input.selection.ids(),
+      shots: [],
     };
   });
 
@@ -205,6 +206,52 @@ describe('MissionInput', () => {
     input.update(16);
     input.update(500);
     expect(input.marks.current).toEqual([]);
+  });
+
+  describe('at an enemy unit (REQ-CTL-002)', () => {
+    const attack = () => ({
+      type: 'attack',
+      faction: 'blue',
+      unitIds: [tank.id],
+      targetId: enemy.id,
+    });
+
+    it.each([
+      ['a tap', () => tap(enemy)],
+      ['a right click', () => rightClick(enemy)],
+    ])('orders an attack by %s, with the attack mark (AC-CTL-002.1, 002.3)', (_, order) => {
+      tap(tank);
+      order();
+      expect(sent).toEqual([attack()]);
+      expect(input.marks.current).toEqual([{ kind: 'attack', x: 34, y: 33, ageMs: 0 }]);
+      expect(selected()).toEqual([tank.id]);
+    });
+
+    it('takes the enemy when it is closer than a unit of the player, and not else', () => {
+      tap(tank);
+      Object.assign(enemy, { x: 31, prevX: 31, y: 30, prevY: 30 });
+      tap({ x: 30.7, y: 30 });
+      expect(sent).toEqual([attack()]);
+      rightClick({ x: 30.2, y: 30 });
+      expect(sent.at(-1)).toMatchObject({ type: 'move' });
+    });
+
+    it('attacks the enemy within reach of the tap, and marks where it is drawn', () => {
+      tap(tank);
+      Object.assign(enemy, { prevX: 36 });
+      if (!frame) throw new Error('no frame');
+      frame.alpha = 0.5;
+      tap({ x: 35.8, y: 33 });
+      expect(sent).toEqual([attack()]);
+      expect(input.marks.current).toMatchObject([{ x: 35, y: 33 }]);
+    });
+
+    it('moves there when the enemy is destroyed', () => {
+      tap(tank);
+      enemy.health = 0;
+      tap(enemy);
+      expect(sent).toEqual([moveTo(34, 33, tank.id)]);
+    });
   });
 
   it('stops the selected units, which stay selected (AC-CTL-002.5)', () => {

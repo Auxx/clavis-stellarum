@@ -24,6 +24,7 @@ import {
   drawHealthBars,
   drawSelectionRings,
 } from './selection-marks';
+import { drawShots } from './shots';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
 import { VALUES } from '../../game/values';
@@ -92,7 +93,7 @@ export class CanvasRenderer implements Renderer {
 
   render(frame: FrameInput): void {
     const { canvas, context } = this;
-    const { camera, state, marks, box, selected } = frame;
+    const { camera, state, marks, shots, box, selected } = frame;
     // The map doesn't cover the whole screen when it is zoomed out.
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -102,6 +103,8 @@ export class CanvasRenderer implements Renderer {
     drawBuildingRings(context, state.buildings, selected, camera, this.pixelRatio);
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
+    drawShots(context, shots, camera, this.pixelRatio);
+    context.globalAlpha = 1;
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);

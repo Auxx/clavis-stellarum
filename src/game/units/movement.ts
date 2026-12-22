@@ -7,7 +7,7 @@ import { queryRadius } from '../spatial-grid';
 import { VALUES } from '../values';
 import { clearanceOf, keepOffRock } from './rock-clearance';
 import { separateUnits } from './separation';
-import { isUnderway, settle, startTravel, type Travel, type Unit } from './unit';
+import { isUnderway, settle, startTravel, stopHere, type Travel, type Unit } from './unit';
 import { indexUnits, type UnitIndex } from './unit-index';
 import { MAX_UNIT_RADIUS, TURN_RATE, UNIT_RADIUS } from './unit-sizes';
 
@@ -46,7 +46,8 @@ const nearby: number[] = [];
 export function moveUnits(state: MissionState): void {
   const index = indexUnits(state);
   for (const unit of state.units) {
-    if (!isUnderway(unit)) goBackToPlace(state, index, unit);
+    // A destroyed unit goes nowhere.
+    if (unit.health > 0 && !isUnderway(unit)) goBackToPlace(state, index, unit);
   }
   searchPaths(state);
   for (const unit of state.units) {
@@ -68,7 +69,7 @@ function goBackToPlace(state: MissionState, index: UnitIndex, unit: Unit): void 
     return;
   }
   if ((!unit.travel && pushed < NUDGE) || isTaken(index, unit)) {
-    settle(unit);
+    endTravel(unit);
     return;
   }
   if (!unit.travel) startTravel(unit, hold.x, hold.y, true);
@@ -117,7 +118,7 @@ function searchPaths(state: MissionState): void {
 function search(state: MissionState, unit: Unit, travel: Travel): void {
   const start = tileOf(unit);
   if (!inBounds(state.blocked, start.x, start.y)) {
-    settle(unit);
+    endTravel(unit);
     return;
   }
   const target = tileOf(travel);
@@ -131,7 +132,7 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
     if (isClearWalk(state.blocked, path.at(-2) ?? unit, place)) path.pop();
     path.push(place);
   } else if (path.length === 0) {
-    settle(unit);
+    endTravel(unit);
     return;
   }
   // The path starts in the middle of the tile. From elsewhere in it, the way to the first
@@ -175,7 +176,10 @@ function follow(
     const direction = Math.atan2(dy, dx);
     const turn = TURN_RATE[unit.type] / TICK_RATE;
     unit.hullAngle = turnTowards(unit.hullAngle, direction, turn);
-    unit.turretAngle = turnTowards(unit.turretAngle, unit.hullAngle, turn);
+    // With a target, the attack system turns the turret instead.
+    if (unit.targetId === null) {
+      unit.turretAngle = turnTowards(unit.turretAngle, unit.hullAngle, turn);
+    }
     // Slower while it still has to turn, and not at all while it faces away.
     const facing = Math.max(0, Math.cos(direction - unit.hullAngle));
     const moved = Math.min(step * facing, distance);
@@ -184,7 +188,7 @@ function follow(
     if (facing < 0.5) return;
   }
   if (isLast && distance <= step) {
-    settle(unit);
+    endTravel(unit);
     return;
   }
   checkProgress(unit, travel, distance, isLast);
@@ -214,7 +218,7 @@ function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boo
     travel.anchorY = unit.y;
     travel.anchorTicks = 0;
   } else if (++travel.anchorTicks >= (travel.returning ? RETURN_GIVE_UP_TICKS : GIVE_UP_TICKS)) {
-    settle(unit);
+    endTravel(unit);
     return;
   }
   if (distance <= travel.nearest - PROGRESS) {
@@ -226,15 +230,24 @@ function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boo
   // One that goes back waits longer, because others in its way may be going back too.
   const isClose = isLast && !travel.returning && distance < CLOSE_ENOUGH;
   if (isClose && travel.stuckTicks >= CLOSE_STUCK_TICKS) {
-    settle(unit);
+    endTravel(unit);
   } else if (travel.stuckTicks >= STUCK_TICKS) {
     travel.pathVersion = -1;
     travel.stuckTicks = 0;
   }
 }
 
+/**
+ * Ends a unit's travel, because it has arrived or can't get nearer. A move order is
+ * done with that. An attack order lasts as long as its target.
+ */
+function endTravel(unit: Unit): void {
+  if (unit.order?.type === 'attack') stopHere(unit);
+  else settle(unit);
+}
+
 /** An angle turned towards another by at most `most`, the shorter way, within half a turn of 0. */
-function turnTowards(angle: number, target: number, most: number): number {
+export function turnTowards(angle: number, target: number, most: number): number {
   const difference = normalise(target - angle);
   if (Math.abs(difference) <= most) return normalise(target);
   return normalise(angle + Math.sign(difference) * most);

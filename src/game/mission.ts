@@ -1,6 +1,7 @@
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { secondsToTicks } from './clock';
+import { attackUnits } from './combat/attack';
 import { applyCommands, type Command } from './commands';
 import { type Resources, startingResources } from './economy/resources';
 import type { MissionEvent } from './events';
@@ -50,8 +51,12 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     events: [],
   };
   // Units stand in the middle of their tile.
-  for (const { type, faction, dx, dy } of scenario.units) {
-    createUnit(state, type, faction, map.blueStart.x + dx + 0.5, map.blueStart.y + dy + 0.5);
+  for (const { type, faction, dx, dy, angle = 0 } of scenario.units) {
+    const x = map.blueStart.x + dx + 0.5;
+    const y = map.blueStart.y + dy + 0.5;
+    const unit = createUnit(state, type, faction, x, y);
+    unit.hullAngle = unit.prevHullAngle = angle;
+    unit.turretAngle = unit.prevTurretAngle = angle;
   }
   for (const { type, faction, dx, dy, built } of scenario.buildings ?? []) {
     const building = placeBuilding(
@@ -78,6 +83,8 @@ type System = (state: MissionState) => void;
 const SYSTEMS: readonly System[] = [
   rememberPrevious,
   moveUnits,
+  // After movement, so that ranges are judged from where the units are now.
+  attackUnits,
   // Last, so that every shot of the tick counts before anything is removed.
   removeDestroyedBuildings,
 ];
