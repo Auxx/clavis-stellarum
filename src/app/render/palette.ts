@@ -65,6 +65,29 @@ export const UNIT_INK = {
   markUnder: '#33241a',
 } as const;
 
+/** The neutral parts of buildings, from the art set. */
+export const BUILDING_INK = {
+  padEdge: '#b9b1a3',
+  pad: '#cac2b5',
+  wall: '#d3ccbe',
+  roof: '#e9e4d8',
+  side: '#7d7568',
+  window: '#bfe0ee',
+  dark: '#403a32',
+  mid: '#6b6458',
+  pale: '#cfc8ba',
+  hazard: '#f0b93a',
+  load: '#c9561f',
+  loadLight: '#f79a4a',
+  scaffold: '#8f877a',
+  /** The lights of a building, by how much fuel it gets. */
+  lamp: '#ffdf87',
+  lampDim: '#b08a3c',
+  lampOff: '#3a352e',
+  /** Laid over a building that is slowed or stopped. */
+  dim: '#2a2018',
+} as const;
+
 /**
  * Shadows are drawn as solid silhouettes and laid over the ground at this
  * opacity, so that shapes overlapping within one shadow don't make it darker. It matches

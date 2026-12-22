@@ -1,6 +1,6 @@
 import type { Faction } from '../faction';
 import type { MapDefinition } from '../map/load-map';
-import type { UnitType } from '../values';
+import type { BuildingType, UnitType } from '../values';
 import { TEST_MISSION } from './test-mission';
 
 /** A unit a scenario starts with, a whole number of tiles from the start of blue (`B`). */
@@ -11,11 +11,26 @@ export interface ScenarioUnit {
   dy: number;
 }
 
+/**
+ * A building a scenario starts with. Its top-left tile is a whole number of tiles
+ * from the start of blue (`B`).
+ */
+export interface ScenarioBuilding {
+  type: BuildingType;
+  faction: Faction;
+  dx: number;
+  dy: number;
+  /** For a building that is still rising, how much of it is built, above 0 and below 1. Leave out when it is finished. */
+  built?: number;
+}
+
 /** How a mission starts: the map and who is on it. */
 export interface Scenario {
   name: string;
   map: MapDefinition;
   units: ScenarioUnit[];
+  /** Leave out for none. */
+  buildings?: ScenarioBuilding[];
 }
 
 /**

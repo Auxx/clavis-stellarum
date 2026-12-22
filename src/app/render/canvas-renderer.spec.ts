@@ -1,8 +1,11 @@
+import { placeBuilding } from '../../game/buildings/building';
+import { secondsToTicks } from '../../game/clock';
 import { createMission, type MissionState } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
 import { createUnit, type Unit } from '../../game/units/unit';
-import type { UnitType } from '../../game/values';
+import { type BuildingType, VALUES, type UnitType } from '../../game/values';
+import { BUILDING_STEPS, type BuildingKey } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
@@ -378,5 +381,266 @@ describe('CanvasRenderer selection', () => {
     expect(units.length).toBeGreaterThan(0);
     expect(new Set(units)).toEqual(new Set(['image']));
     expect(screen.order.slice(-2)).toEqual(['rect', 'rect']);
+  });
+});
+
+describe('CanvasRenderer buildings', () => {
+  // Shows x from 20 to 28 and y from 21 to 27, at 20 pixels per tile.
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+  /** With a stub that reaches half a tile, sprites are 23 pixels wide at this zoom. */
+  const SCALE = 20 / 23;
+
+  interface Placed {
+    type: BuildingType;
+    faction?: Faction;
+    x: number;
+    y: number;
+    /** The share built, from 0 up to but not including 1. Leave out for a finished building. */
+    built?: number | undefined;
+  }
+
+  function setUp(placed: Placed[], playerFaction: Faction = 'blue', selected: number[] = []) {
+    const mission = noUnits();
+    const buildings = placed.map(({ type, faction = 'blue', x, y, built }) => {
+      const building = placeBuilding(mission, type, faction, x, y, {
+        finished: built === undefined,
+      });
+      if (built !== undefined) {
+        building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
+      }
+      return building;
+    });
+    /** The key each sprite was drawn for, found from its canvas. */
+    const keys = new WeakMap<object, BuildingKey>();
+    let drawn = 0;
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      { draw: () => undefined, reach: () => 0.5 },
+      playerFaction,
+      {
+        draw: (context, key) => {
+          drawn++;
+          keys.set(context.canvas, { ...key });
+        },
+        reach: () => 0.5,
+      },
+    );
+    renderer.resize(camera.viewport.width, camera.viewport.height, 1);
+    return {
+      mission,
+      buildings,
+      /** The number of sprites drawn so far, not drawn again from the cache. */
+      get made() {
+        return drawn;
+      },
+      /** The sprites in a frame, in order, with the key of each. */
+      sprites() {
+        screen.images.length = 0;
+        renderer.render({
+          camera,
+          state: mission,
+          alpha: 0,
+          marks: [],
+          box: undefined,
+          selected: new Set(selected),
+        });
+        return screen.images
+          .filter((image) => (image.source as HTMLCanvasElement).width < 100)
+          .map(({ source, transform: [a = 0, b = 0, , , e = 0, f = 0], alpha: opacity }) => ({
+            key: keys.get(source as object),
+            angle: Math.atan2(b, a),
+            scale: Math.hypot(a, b),
+            x: e,
+            y: f,
+            opacity,
+          }));
+      },
+    };
+  }
+
+  const barracks = { type: 'barracks', x: 26, y: 24 } as const;
+
+  /** The fuel look of the building of a type, as drawn. */
+  function bodyLook(drawn: { key?: BuildingKey | undefined }[], type: BuildingType) {
+    return drawn.find(({ key }) => key?.part === 'body' && key.type === type)?.key?.look;
+  }
+
+  it('draws a building at the middle of its footprint, with its shadow first', () => {
+    const [shadow, body] = setUp([barracks]).sprites();
+    expect(shadow?.key?.part).toBe('shadow');
+    expect(shadow?.opacity).toBe(SHADOW_OPACITY);
+    expect(body?.key).toMatchObject({ type: 'barracks', faction: 'blue', part: 'body' });
+    expect(body?.opacity).toBe(1);
+    // A 2 x 2 building at (26, 24) has its middle at (27, 25).
+    expect(body).toMatchObject({ x: 140, y: 80, angle: 0 });
+    expect(body?.scale).toBeCloseTo(SCALE);
+    expect(shadow).toMatchObject({ x: 140, y: 80 });
+  });
+
+  it('draws every shadow before any building, so that no shadow lies over a roof', () => {
+    const drawn = setUp([barracks, { type: 'fuelPlant', x: 22, y: 22 }]).sprites();
+    expect(drawn.map(({ key }) => key?.part)).toEqual(['shadow', 'shadow', 'body', 'body']);
+  });
+
+  it('draws buildings under units', () => {
+    const { mission, sprites } = setUp([barracks]);
+    createUnit(mission, 'rifleInfantry', 'blue', 26.5, 23.5);
+    const drawn = sprites();
+    const body = drawn.findIndex(({ key }) => key?.part === 'body');
+    // Unit sprites have no building key.
+    const unit = drawn.findIndex(({ key }) => key === undefined);
+    expect(body).toBeGreaterThanOrEqual(0);
+    expect(unit).toBeGreaterThan(body);
+  });
+
+  it('turns the gun of a turret on its own, and keeps it still from frame to frame', () => {
+    const { sprites } = setUp([
+      { type: 'gunTurret', x: 21, y: 22 },
+      { type: 'gunTurret', x: 25, y: 25 },
+    ]);
+    const first = sprites();
+    const guns = first.filter(({ key }) => key?.part === 'gun');
+    const bodies = first.filter(({ key }) => key?.part === 'body');
+    expect(guns).toHaveLength(2);
+    for (const body of bodies) expect(body.angle).toBe(0);
+    expect(guns[0]?.angle).not.toBeCloseTo(guns[1]?.angle ?? 0);
+    expect(sprites().filter(({ key }) => key?.part === 'gun')).toEqual(guns);
+    // The gun's shadow falls on the base, after the base.
+    const parts = first.map(({ key }) => key?.part);
+    expect(parts.indexOf('gunShadow')).toBeGreaterThan(parts.indexOf('body'));
+    expect(parts.indexOf('gun')).toBeGreaterThan(parts.indexOf('gunShadow'));
+    expect(first.find(({ key }) => key?.part === 'gunShadow')?.opacity).toBe(SHADOW_OPACITY);
+  });
+
+  it('draws a building by how far it has risen, and a finished one whole (AC-BLD-002.5)', () => {
+    const steps = (built?: number) =>
+      setUp([{ ...barracks, built }])
+        .sprites()
+        .map(({ key }) => key?.step);
+    expect(steps()).toEqual([BUILDING_STEPS, BUILDING_STEPS]);
+    expect(steps(0)).toEqual([0, 0]);
+    expect(steps(0.5)).toEqual([5, 5]);
+    expect(steps(0.99)).toEqual([BUILDING_STEPS - 1, BUILDING_STEPS - 1]);
+  });
+
+  it('draws no gun on a turret that is rising, and no sprite again within a step', () => {
+    const scene = setUp([{ type: 'gunTurret', x: 25, y: 25, built: 0.52 }]);
+    expect(scene.sprites().map(({ key }) => key?.part)).toEqual(['shadow', 'body']);
+    const before = scene.made;
+    const [turret] = scene.buildings;
+    if (turret) turret.builtTicks += 1;
+    scene.sprites();
+    expect(scene.made).toBe(before);
+    if (turret) turret.builtTicks += secondsToTicks(VALUES.buildings.gunTurret.buildTime) / 5;
+    scene.sprites();
+    expect(scene.made).toBeGreaterThan(before);
+  });
+
+  it('shows the fuel the faction gets on its buildings that need it (AC-ECO-004.5)', () => {
+    const looks = (placed: Placed[]) =>
+      setUp(placed)
+        .sprites()
+        .filter(({ key }) => key?.part === 'body')
+        .map(({ key }) => `${key?.type} ${key?.look}`);
+    const plant = { type: 'fuelPlant', x: 22, y: 22 } as const;
+    // Nothing makes fuel, so the barracks is stopped, and the plant doesn't care.
+    expect(looks([barracks])).toEqual(['barracks dark']);
+    // One plant makes 100 for a need of 20.
+    expect(looks([barracks, plant])).toEqual(['barracks full', 'fuelPlant full']);
+    // Two factories need 80 and a plant makes 100, so give the barracks more to share it with.
+    const hungry = [
+      { type: 'vehicleFactory', x: 2, y: 34 },
+      { type: 'vehicleFactory', x: 6, y: 34 },
+      { type: 'vehicleFactory', x: 10, y: 34 },
+      { type: 'vehicleFactory', x: 14, y: 34 },
+    ] as const;
+    expect(looks([barracks, plant, ...hungry])).toEqual(['barracks slowed', 'fuelPlant full']);
+  });
+
+  it('counts the fuel of a faction on its own buildings, and not that of the other', () => {
+    const { sprites } = setUp([
+      barracks,
+      { type: 'fuelPlant', faction: 'red', x: 22, y: 22 },
+      { type: 'barracks', faction: 'red', x: 24, y: 22 },
+    ]);
+    const looks = sprites()
+      .filter(({ key }) => key?.part === 'body')
+      .map(({ key }) => `${key?.faction} ${key?.type} ${key?.look}`);
+    expect(looks).toEqual(['blue barracks dark', 'red fuelPlant full', 'red barracks full']);
+  });
+
+  it('does not count a fuel plant that is still rising', () => {
+    const { sprites } = setUp([barracks, { type: 'fuelPlant', x: 22, y: 22, built: 0.9 }]);
+    expect(bodyLook(sprites(), 'barracks')).toBe('dark');
+  });
+
+  it('counts the fuel of buildings that are off the screen', () => {
+    const { sprites } = setUp([barracks, { type: 'fuelPlant', x: 3, y: 29 }]);
+    expect(bodyLook(sprites(), 'barracks')).toBe('full');
+  });
+
+  it('marks the buildings of enemies with a mark that stays upright (AC-APP-005.3)', () => {
+    const enemy = { ...barracks, faction: 'red' } as const;
+    const drawn = setUp([enemy]).sprites();
+    const mark = drawn.at(-1);
+    expect(mark?.key).toMatchObject({ part: 'mark', faction: 'red' });
+    expect(mark?.angle).toBe(0);
+    expect(mark?.x).toBeCloseTo(140);
+    // Above the top edge of the footprint, which is at y = 60.
+    expect(mark?.y).toBeLessThan(60);
+    expect(drawn.filter(({ key }) => key?.part === 'mark')).toHaveLength(1);
+    expect(
+      setUp([barracks])
+        .sprites()
+        .filter(({ key }) => key?.part === 'mark'),
+    ).toHaveLength(0);
+    expect(
+      setUp([enemy], 'red')
+        .sprites()
+        .filter(({ key }) => key?.part === 'mark'),
+    ).toHaveLength(0);
+  });
+
+  it('skips buildings that are off the screen, and draws those that reach in', () => {
+    const count = (placed: Placed) => setUp([placed]).sprites().length;
+    expect(count({ type: 'barracks', x: 36, y: 24 })).toBe(0);
+    expect(count({ type: 'barracks', x: 18, y: 35 })).toBe(0);
+    // A building whose footprint is just off the screen shows if its shadow or mark reaches in.
+    expect(count({ type: 'vehicleFactory', x: 15, y: 22 })).toBe(0);
+    expect(count({ type: 'vehicleFactory', x: 17, y: 22 })).toBeGreaterThan(0);
+    expect(count({ type: 'vehicleFactory', x: 28, y: 22 })).toBeGreaterThan(0);
+  });
+
+  it('marks a selected building with a ring and a health bar (AC-CTL-001.7)', () => {
+    const screen = fakeCanvas();
+    const mission = noUnits();
+    const building = placeBuilding(mission, 'barracks', 'blue', 26, 24, { finished: true });
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    const frame = { camera, state: mission, alpha: 0, marks: [], box: undefined };
+    renderer.render({ ...frame, selected: new Set<number>() });
+    expect(screen.shapes).toEqual([]);
+    expect(screen.rects).toHaveLength(1);
+
+    screen.order.length = 0;
+    renderer.render({ ...frame, selected: new Set([building.id]) });
+    expect(screen.shapes).toHaveLength(2);
+    // The building's sprites, then its ring round them, then the bar.
+    expect(screen.rects).toHaveLength(1 + 1 + 2);
+    const ring = screen.order.indexOf('shape');
+    expect(screen.order.slice(ring, ring + 2)).toEqual(['shape', 'shape']);
+    expect(screen.order.slice(-2)).toEqual(['rect', 'rect']);
+    expect(screen.order.slice(0, ring)).toContain('image');
   });
 });

@@ -1,3 +1,4 @@
+import { BUILDINGS } from './buildings';
 import type { Scenario } from './scenario';
 import { UNIT_GALLERY } from './unit-gallery';
 
@@ -7,5 +8,6 @@ import { UNIT_GALLERY } from './unit-gallery';
  * production one.
  */
 export const DEV_SCENARIOS: Record<string, Scenario> = {
+  [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,
 };

@@ -1,3 +1,4 @@
+import { type Building, footprintOf, middleOf } from '../../game/buildings/building';
 import type { Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
 import { type UnitType, VALUES } from '../../game/values';
@@ -21,9 +22,11 @@ export const RING_RADIUS: Record<UnitType, number> = {
 const BAR_MIN_WIDTH = 20;
 const BAR_MAX_WIDTH = 48;
 const BAR_HEIGHT = 4;
+/** A building's bar may be wider than a unit's, because its footprint is. */
+const BUILDING_BAR_MAX_WIDTH = 72;
 /** The gap between the top of a unit and its bar. */
 const BAR_GAP = 4;
-/** A unit this far outside the screen, in tiles, can't have a mark that reaches in. */
+/** A unit or building this far outside the screen, in tiles, can't have a mark that reaches in. */
 const REACH = 2.5;
 
 /**
@@ -110,4 +113,77 @@ function isNear({ centre, zoom, viewport }: Camera, x: number, y: number): boole
     Math.abs(x - centre.x) <= viewport.width / 2 / zoom + REACH &&
     Math.abs(y - centre.y) <= viewport.height / 2 / zoom + REACH
   );
+}
+
+/** How far a building's ring stands off its footprint, in tiles. */
+const BUILDING_RING_GAP = 0.12;
+
+/** Draws a ring round each selected building (AC-CTL-001.7). Leaves the transform changed. */
+export function drawBuildingRings(
+  context: CanvasRenderingContext2D,
+  buildings: readonly Building[],
+  selected: ReadonlySet<number>,
+  camera: Camera,
+  pixelRatio: number,
+): void {
+  if (selected.size === 0) return;
+  const { centre, zoom, viewport } = camera;
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  for (const building of buildings) {
+    if (!selected.has(building.id)) continue;
+    const middle = middleOf(building);
+    if (!isNear(camera, middle.x, middle.y)) continue;
+    const { width, height } = footprintOf(building);
+    const gap = BUILDING_RING_GAP * zoom;
+    context.beginPath();
+    context.roundRect(
+      (middle.x - width / 2 - centre.x) * zoom + viewport.width / 2 - gap,
+      (middle.y - height / 2 - centre.y) * zoom + viewport.height / 2 - gap,
+      width * zoom + gap * 2,
+      height * zoom + gap * 2,
+      gap * 2,
+    );
+    // Dark under light, so that it shows on light ground and dark ground alike.
+    context.strokeStyle = INTERFACE_INK.under;
+    context.lineWidth = 4;
+    context.stroke();
+    context.strokeStyle = INTERFACE_INK.select;
+    context.lineWidth = 2;
+    context.stroke();
+  }
+}
+
+/** Draws the health of each selected building above it (AC-CTL-001.7). Leaves the transform changed. */
+export function drawBuildingHealthBars(
+  context: CanvasRenderingContext2D,
+  buildings: readonly Building[],
+  selected: ReadonlySet<number>,
+  camera: Camera,
+  pixelRatio: number,
+): void {
+  if (selected.size === 0) return;
+  const { centre, zoom, viewport } = camera;
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  for (const building of buildings) {
+    if (!selected.has(building.id)) continue;
+    const middle = middleOf(building);
+    if (!isNear(camera, middle.x, middle.y)) continue;
+    const { width: tiles, height: rows } = footprintOf(building);
+    const width = Math.min(Math.max(tiles * zoom, BAR_MIN_WIDTH), BUILDING_BAR_MAX_WIDTH);
+    const left = (middle.x - centre.x) * zoom + viewport.width / 2 - width / 2;
+    const top =
+      (middle.y - rows / 2 - centre.y) * zoom +
+      viewport.height / 2 -
+      BUILDING_RING_GAP * zoom -
+      BAR_GAP -
+      BAR_HEIGHT;
+    const share = Math.min(
+      Math.max(building.health / VALUES.buildings[building.type].health, 0),
+      1,
+    );
+    context.fillStyle = INTERFACE_INK.under;
+    context.fillRect(left, top, width, BAR_HEIGHT);
+    context.fillStyle = healthInk(share);
+    context.fillRect(left, top, width * share, BAR_HEIGHT);
+  }
 }

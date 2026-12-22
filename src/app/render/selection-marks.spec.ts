@@ -1,9 +1,16 @@
+import { type Building, placeBuilding } from '../../game/buildings/building';
 import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import { INTERFACE_INK } from './palette';
-import { drawHealthBars, drawSelectionRings, RING_RADIUS } from './selection-marks';
+import {
+  drawBuildingHealthBars,
+  drawBuildingRings,
+  drawHealthBars,
+  drawSelectionRings,
+  RING_RADIUS,
+} from './selection-marks';
 import { fakeCanvas } from './testing/fake-canvas';
 
 describe('selection marks', () => {
@@ -144,6 +151,110 @@ describe('selection marks', () => {
       const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
       drawHealthBars(context, units, new Set([1]), { ...camera, zoom: 4 }, 0, 1);
       expect(screen.rects[0]?.width).toBeGreaterThanOrEqual(20);
+    });
+  });
+});
+
+describe('selection marks of buildings (AC-CTL-001.7)', () => {
+  // The middle of the screen is tile (24, 24), 20 pixels to a tile.
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  /** A barracks (2 x 2 tiles) at tile (26, 24) and a fuel plant at (30, 24), which is off the screen. */
+  function buildings(): Building[] {
+    const mission = createMission({ scenario: TEST_MISSION, seed: 1 });
+    placeBuilding(mission, 'barracks', 'blue', 26, 24, { finished: true });
+    placeBuilding(mission, 'fuelPlant', 'blue', 30, 24, { finished: true });
+    return mission.buildings;
+  }
+
+  function draw(
+    mark: typeof drawBuildingRings,
+    list: readonly Building[],
+    selected: number[],
+    pixelRatio = 1,
+  ) {
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    mark(context, list, new Set(selected), camera, pixelRatio);
+    return screen;
+  }
+
+  describe('ring', () => {
+    it('draws one round the footprint of each selected building and none for the others', () => {
+      const list = buildings();
+      expect(draw(drawBuildingRings, list, []).shapes).toEqual([]);
+      const { shapes } = draw(drawBuildingRings, list, [list[0]?.id ?? 0]);
+      // A dark line below a light one.
+      expect(shapes).toHaveLength(2);
+      expect(shapes.map((shape) => shape.steps.length)).toEqual([1, 1]);
+    });
+
+    it('is a rectangle a little larger than the footprint, which is 2 tiles at 20 pixels', () => {
+      const list = buildings();
+      const { shapes } = draw(drawBuildingRings, list, [list[0]?.id ?? 0]);
+      const [, x = 0, y = 0, w = 0, h = 0] = (shapes[0]?.steps[0] ?? '').split(' ').map(Number);
+      // The footprint is from x = 120 to 160 and y = 60 to 100.
+      expect(x).toBeLessThan(120);
+      expect(y).toBeLessThan(60);
+      expect(x + w).toBeGreaterThan(160);
+      expect(y + h).toBeGreaterThan(100);
+      expect(x + w / 2).toBeCloseTo(140);
+      expect(y + h / 2).toBeCloseTo(80);
+    });
+
+    it('scales with the device pixel ratio, and skips buildings off the screen', () => {
+      const list = buildings();
+      const sharp = draw(drawBuildingRings, list, [list[0]?.id ?? 0], 2).shapes[0];
+      expect(sharp?.transform).toEqual([2, 0, 0, 2, 0, 0]);
+      expect(draw(drawBuildingRings, list, [list[1]?.id ?? 0]).shapes).toEqual([]);
+      const far = buildings();
+      const [building] = far;
+      if (building) building.x = 60;
+      expect(draw(drawBuildingRings, far, [building?.id ?? 0]).shapes).toEqual([]);
+    });
+  });
+
+  describe('health bar', () => {
+    it('is drawn above each selected building, as wide as it is, in two parts', () => {
+      const list = buildings();
+      expect(draw(drawBuildingHealthBars, list, []).rects).toEqual([]);
+      const { rects, rectInks } = draw(drawBuildingHealthBars, list, [list[0]?.id ?? 0]);
+      expect(rects).toHaveLength(2);
+      const [back, front] = rects;
+      expect(back?.y).toBeLessThan(60);
+      expect(back?.x).toBeCloseTo(140 - (back?.width ?? 0) / 2);
+      expect(back?.width).toBeGreaterThanOrEqual(40 - 1);
+      expect(front).toMatchObject({ x: back?.x, y: back?.y, height: back?.height });
+      expect(front?.width).toBe(back?.width);
+      expect(rectInks[1]).toBe(INTERFACE_INK.healthGood);
+    });
+
+    it('shows the share of health left, in the colour for it', () => {
+      const list = buildings();
+      const [barracks] = list;
+      if (!barracks) throw new Error('no building');
+      const full = VALUES.buildings.barracks.health;
+      for (const [share, ink] of [
+        [0.6, INTERFACE_INK.healthGood],
+        [0.3, INTERFACE_INK.healthHurt],
+        [0.1, INTERFACE_INK.healthBad],
+      ] as const) {
+        barracks.health = full * share;
+        const { rects, rectInks } = draw(drawBuildingHealthBars, list, [barracks.id]);
+        expect((rects[1]?.width ?? 0) / (rects[0]?.width ?? 1)).toBeCloseTo(share);
+        expect(rectInks[1]).toBe(ink);
+      }
+      barracks.health = full * 2;
+      const over = draw(drawBuildingHealthBars, list, [barracks.id]);
+      expect(over.rects[1]?.width).toBe(over.rects[0]?.width);
+    });
+
+    it('is the same size in CSS pixels whatever the pixel ratio', () => {
+      const list = buildings();
+      const one = draw(drawBuildingHealthBars, list, [list[0]?.id ?? 0]);
+      const two = draw(drawBuildingHealthBars, list, [list[0]?.id ?? 0], 2);
+      expect(two.rects[0]?.transform).toEqual([2, 0, 0, 2, 0, 0]);
+      expect(two.rects[0]?.width).toBe(one.rects[0]?.width);
     });
   });
 });
