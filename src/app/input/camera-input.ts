@@ -1,0 +1,134 @@
+import { type Camera, clampCamera, type MapSize, pan, roundZoom, zoomAt } from '../render/camera';
+import { GestureRecogniser, type Intent } from './gesture-recogniser';
+import { KeyboardPan } from './keyboard-pan';
+import type { PointerKind } from './pointer-tracker';
+
+/** The bit in `PointerEvent.buttons` for each value of `PointerEvent.button`. */
+const BUTTON_BITS = [1, 4, 2, 8, 16];
+
+/** A zoom counts as settled after this long without a change. */
+const ZOOM_SETTLE_MS = 100;
+
+/**
+ * Moves the camera when the player drags, pinches, turns the wheel or holds keys
+ * (REQ-MAP-002). The element must start at the window's upper left corner, so that
+ * the browser's positions are also positions on the element.
+ */
+export class CameraInput {
+  private readonly recogniser = new GestureRecogniser();
+  private readonly keys = new KeyboardPan();
+  private readonly listeners = new AbortController();
+  /** Time since the last zoom, until it has settled. */
+  private zoomAgeMs: number | undefined;
+
+  constructor(
+    private readonly element: HTMLElement,
+    private readonly map: MapSize,
+    /** Replaces the camera with what the function makes of it, once there is a camera. */
+    private readonly changeCamera: (change: (camera: Camera) => Camera) => void,
+  ) {
+    const { signal } = this.listeners;
+    element.addEventListener('pointerdown', this.onPointerDown, { signal });
+    element.addEventListener('pointermove', this.onPointerMove, { signal });
+    element.addEventListener('pointerup', (event) => this.onPointer('up', event), { signal });
+    // The capture also ends after every up. Then the pointer is already forgotten.
+    for (const type of ['pointercancel', 'lostpointercapture'] as const) {
+      element.addEventListener(type, (event) => this.onPointer('cancel', event), { signal });
+    }
+    element.addEventListener('mousedown', this.onMouseDown, { signal });
+    element.addEventListener('wheel', this.onWheel, { signal, passive: false });
+    window.addEventListener('keydown', this.onKeyDown, { signal });
+    window.addEventListener('keyup', this.onKeyUp, { signal });
+    window.addEventListener('blur', () => this.keys.releaseAll(), { signal });
+  }
+
+  /** Moves the camera by the keys that are held, and settles the zoom. Call it once per frame. */
+  update(elapsedMs: number): void {
+    if (this.zoomAgeMs !== undefined) {
+      this.zoomAgeMs += elapsedMs;
+      if (this.zoomAgeMs >= ZOOM_SETTLE_MS) {
+        this.zoomAgeMs = undefined;
+        this.changeCamera((camera) =>
+          clampCamera(roundZoom(camera, window.devicePixelRatio), this.map),
+        );
+      }
+    }
+    const distance = this.keys.distance(elapsedMs);
+    if (!distance) return;
+    this.changeCamera((camera) => clampCamera(pan(camera, distance.dx, distance.dy), this.map));
+  }
+
+  disconnect(): void {
+    this.listeners.abort();
+    this.keys.releaseAll();
+  }
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    this.element.setPointerCapture(event.pointerId);
+    this.onPointer('down', event);
+  };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    // While one mouse button is held, others go down and up as moves.
+    const bit = event.button < 0 ? undefined : BUTTON_BITS[event.button];
+    if (bit === undefined) this.onPointer('move', event);
+    else this.onPointer(event.buttons & bit ? 'down' : 'up', event);
+  };
+
+  private onPointer(kind: PointerKind, event: PointerEvent): void {
+    this.apply(
+      this.recogniser.pointer({
+        kind,
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        button: event.button,
+        pointerType: event.pointerType,
+        timeMs: event.timeStamp,
+      }),
+    );
+  }
+
+  /** Stops the middle button from starting the browser's own scrolling. */
+  private readonly onMouseDown = (event: MouseEvent): void => {
+    if (event.button === 1) event.preventDefault();
+  };
+
+  private readonly onWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    const { clientX: x, clientY: y, deltaY, deltaMode, ctrlKey } = event;
+    this.apply(this.recogniser.wheel({ x, y, deltaY, deltaMode, ctrlKey }));
+  };
+
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    // Ctrl + S and the like belong to the browser.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    this.keys.press(event.code);
+  };
+
+  private readonly onKeyUp = (event: KeyboardEvent): void => {
+    // macOS doesn't report other keys going up while Command is held.
+    if (event.code.startsWith('Meta')) this.keys.releaseAll();
+    else this.keys.release(event.code);
+  };
+
+  /** Applies the intents of one event together, then brings the view back onto the map. */
+  private apply(intents: readonly Intent[]): void {
+    if (intents.length === 0) return;
+    if (intents.some(({ type }) => type === 'zoom')) this.zoomAgeMs = 0;
+    this.changeCamera((camera) => {
+      const moved = intents.reduce((view, intent) => this.applyOne(view, intent), camera);
+      return clampCamera(moved, this.map);
+    });
+  }
+
+  private applyOne(camera: Camera, intent: Intent): Camera {
+    switch (intent.type) {
+      case 'pan':
+        // The view moves the other way, so that the map follows the pointer.
+        return pan(camera, -intent.dx, -intent.dy);
+      case 'zoom':
+        return zoomAt(camera, intent.factor, intent, this.map);
+    }
+  }
+}

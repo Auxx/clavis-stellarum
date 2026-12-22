@@ -4,6 +4,7 @@ import {
   initialCamera,
   MAX_ZOOM,
   pan,
+  roundZoom,
   screenToWorld,
   visibleTileRange,
   worldToScreen,
@@ -90,6 +91,22 @@ describe('zoomAt (AC-MAP-002.2)', () => {
 
   it('never goes past the maximum, even if the whole map would fit closer', () => {
     expect(zoomAt(camera, 0.5, point, { width: 4, height: 4 }).zoom).toBe(64);
+  });
+});
+
+describe('roundZoom', () => {
+  it.each([1, 1.1, 1.5, 2.625, 3])('makes 16 tiles a whole number of pixels, ratio %d', (ratio) => {
+    const zoom = 37.3137;
+    const rounded = roundZoom({ ...camera, zoom }, ratio);
+    const pixels = rounded.zoom * 16 * ratio;
+    expect(pixels).toBeCloseTo(Math.round(pixels), 9);
+    // Too little to see: less than a pixel across half a map.
+    expect(Math.abs(rounded.zoom - zoom)).toBeLessThanOrEqual(1 / 32);
+    expect(rounded.centre).toEqual(camera.centre);
+  });
+
+  it('leaves a round zoom alone', () => {
+    expect(roundZoom({ ...camera, zoom: 40 }, 2.625).zoom).toBe(40);
   });
 });
 

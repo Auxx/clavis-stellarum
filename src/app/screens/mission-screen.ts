@@ -12,7 +12,8 @@ import { loadMap } from '../../game/map/load-map';
 import { TEST_MAP } from '../../game/map/test-map';
 import { createMission } from '../../game/mission';
 import { VALUES } from '../../game/values';
-import { clampCamera, initialCamera, type Viewport } from '../render/camera';
+import { CameraInput } from '../input/camera-input';
+import { clampCamera, initialCamera, roundZoom, type Viewport } from '../render/camera';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
@@ -84,12 +85,17 @@ export class MissionScreen {
         ? { ...frame.camera, viewport }
         : initialCamera(viewport, { x: map.blueStart.x + 0.5, y: map.blueStart.y + 0.5 });
       frame ??= { camera, state, alpha: 0 };
-      frame.camera = clampCamera(camera, map);
+      frame.camera = clampCamera(roundZoom(camera, pixelRatio), map);
       return frame;
     };
 
-    const loop = new FrameLoop(state, (alpha) => {
+    const input = new CameraInput(canvas, map, (change) => {
+      if (frame) frame.camera = change(frame.camera);
+    });
+
+    const loop = new FrameLoop(state, (alpha, elapsedMs) => {
       if (!frame) return;
+      input.update(elapsedMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
@@ -109,6 +115,7 @@ export class MissionScreen {
     loop.start();
     this.destroyRef.onDestroy(() => {
       loop.stop();
+      input.disconnect();
       observer.disconnect();
     });
   }

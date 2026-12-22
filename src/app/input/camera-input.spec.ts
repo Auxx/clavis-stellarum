@@ -1,0 +1,215 @@
+import { type Camera, screenToWorld } from '../render/camera';
+import { CameraInput } from './camera-input';
+import { KEYBOARD_PAN_SPEED } from './keyboard-pan';
+
+const map = { width: 64, height: 64 };
+
+describe('CameraInput', () => {
+  let camera: Camera;
+  let element: HTMLElement;
+  let capture: ReturnType<typeof vi.fn>;
+  let input: CameraInput;
+
+  beforeEach(() => {
+    camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
+    element = document.createElement('div');
+    // jsdom doesn't have it.
+    capture = vi.fn();
+    element.setPointerCapture = capture as (id: number) => void;
+    document.body.append(element);
+    input = new CameraInput(element, map, (change) => (camera = change(camera)));
+  });
+
+  afterEach(() => {
+    input.disconnect();
+    element.remove();
+  });
+
+  function send(type: string, x: number, y: number, init: PointerEventInit = {}) {
+    const event = new PointerEvent(type, {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: x,
+      clientY: y,
+      button: type === 'pointermove' ? -1 : 0,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    element.dispatchEvent(event);
+    return event;
+  }
+
+  function wheel(deltaY: number, init: WheelEventInit = {}) {
+    const event = new WheelEvent('wheel', { deltaY, cancelable: true, bubbles: true, ...init });
+    element.dispatchEvent(event);
+    return event;
+  }
+
+  const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) =>
+    window.dispatchEvent(new KeyboardEvent(type, { code, ...init }));
+
+  it('moves the map along with a finger (AC-MAP-002.1)', () => {
+    const grabbed = screenToWorld(camera, { x: 100, y: 100 });
+    send('pointerdown', 100, 100);
+    send('pointermove', 140, 80);
+    expect(camera.centre).toEqual({ x: 30, y: 33 });
+    expect(screenToWorld(camera, { x: 140, y: 80 })).toEqual(grabbed);
+  });
+
+  it('keeps following a pointer that leaves the canvas', () => {
+    send('pointerdown', 100, 100, { pointerId: 5 });
+    expect(capture).toHaveBeenCalledWith(5);
+  });
+
+  it('keeps both fingers of a pinch on their places on the map (AC-MAP-002.2)', () => {
+    const left = { x: 100, y: 100 };
+    const right = { x: 200, y: 150 };
+    const underLeft = screenToWorld(camera, left);
+    const underRight = screenToWorld(camera, right);
+    send('pointerdown', left.x, left.y, { pointerId: 1 });
+    send('pointerdown', right.x, right.y, { pointerId: 2 });
+    // Twice as far apart, in the same direction, and moved.
+    send('pointermove', 90, 60, { pointerId: 1 });
+    send('pointermove', 290, 160, { pointerId: 2 });
+    expect(camera.zoom).toBeCloseTo(40);
+    const nowLeft = screenToWorld(camera, { x: 90, y: 60 });
+    const nowRight = screenToWorld(camera, { x: 290, y: 160 });
+    expect(nowLeft.x).toBeCloseTo(underLeft.x);
+    expect(nowLeft.y).toBeCloseTo(underLeft.y);
+    expect(nowRight.x).toBeCloseTo(underRight.x);
+    expect(nowRight.y).toBeCloseTo(underRight.y);
+  });
+
+  it('zooms with the wheel at the pointer, and keeps the page still (AC-MAP-002.2)', () => {
+    const at = { x: 330, y: 40 };
+    const before = screenToWorld(camera, at);
+    const event = wheel(-100, { clientX: at.x, clientY: at.y });
+    expect(event.defaultPrevented).toBe(true);
+    expect(camera.zoom).toBeGreaterThan(20);
+    const after = screenToWorld(camera, at);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+  });
+
+  it('never leaves the map (AC-MAP-002.3)', () => {
+    send('pointerdown', 0, 0);
+    send('pointermove', 5000, 5000);
+    expect(camera.centre).toEqual({ x: 10, y: 7.5 });
+    for (let i = 0; i < 20; i++) wheel(100);
+    // The whole map fits in the height of 300 pixels.
+    expect(camera.zoom).toBe(300 / 64);
+    expect(camera.centre).toEqual({ x: 32, y: 32 });
+  });
+
+  describe('once a zoom has settled', () => {
+    const chunkPixels = () => camera.zoom * 16;
+
+    it('rounds it, so that the terrain does not shimmer', () => {
+      wheel(-37);
+      const { zoom } = camera;
+      expect(chunkPixels() % 1).not.toBeCloseTo(0);
+      input.update(60);
+      expect(camera.zoom).toBe(zoom);
+      input.update(60);
+      expect(chunkPixels() % 1).toBeCloseTo(0);
+    });
+
+    it('waits for the last of a series of small steps, and loses none of them', () => {
+      for (let i = 0; i < 100; i++) {
+        wheel(-1);
+        input.update(60);
+      }
+      expect(camera.zoom).toBeCloseTo(20 * Math.exp(0.2));
+    });
+
+    it('stays on the map (AC-MAP-002.3)', () => {
+      camera = { ...camera, viewport: { width: 401, height: 301 } };
+      for (let i = 0; i < 20; i++) wheel(100);
+      input.update(200);
+      expect(camera.zoom).toBe(301 / 64);
+    });
+  });
+
+  describe('mouse buttons', () => {
+    const mouse = { pointerType: 'mouse' };
+
+    it('moves the map with the middle one, without the browser scrolling (AC-MAP-002.1)', () => {
+      send('pointerdown', 0, 0, { ...mouse, button: 1, buttons: 4 });
+      send('pointermove', -20, 0, { ...mouse, buttons: 4 });
+      expect(camera.centre).toEqual({ x: 33, y: 32 });
+
+      const press = new MouseEvent('mousedown', { button: 1, cancelable: true });
+      element.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(true);
+    });
+
+    it('stops when the middle one is released while another is still held', () => {
+      // The browser reports buttons after the first as moves.
+      send('pointerdown', 0, 0, { ...mouse, button: 1, buttons: 4 });
+      send('pointermove', 0, 0, { ...mouse, button: 0, buttons: 5 });
+      send('pointermove', 0, 0, { ...mouse, button: 1, buttons: 1 });
+      send('pointermove', 100, 0, { ...mouse, buttons: 1 });
+      expect(camera.centre).toEqual({ x: 32, y: 32 });
+    });
+  });
+
+  it.each(['pointerup', 'pointercancel', 'lostpointercapture'])('stops after %s', (type) => {
+    send('pointerdown', 0, 0);
+    send(type, 0, 0);
+    send('pointermove', 100, 0);
+    expect(camera.centre).toEqual({ x: 32, y: 32 });
+  });
+
+  describe('keyboard (AC-MAP-002.1)', () => {
+    it.each([10, 40])('moves by the same screen distance at zoom %d', (zoom) => {
+      camera = { ...camera, zoom };
+      key('keydown', 'KeyD');
+      input.update(50);
+      expect((camera.centre.x - 32) * zoom).toBeCloseTo(KEYBOARD_PAN_SPEED / 20);
+      key('keyup', 'KeyD');
+      const { centre } = camera;
+      input.update(50);
+      expect(camera.centre).toEqual(centre);
+    });
+
+    it('stays on the map (AC-MAP-002.3)', () => {
+      key('keydown', 'ArrowUp');
+      for (let i = 0; i < 100; i++) input.update(50);
+      expect(camera.centre.y).toBe(7.5);
+    });
+
+    it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves shortcuts with %s alone', (modifier) => {
+      key('keydown', 'KeyS', { [modifier]: true });
+      input.update(50);
+      expect(camera.centre.y).toBe(32);
+    });
+
+    it('lets go when the window loses focus, because the key up goes elsewhere', () => {
+      key('keydown', 'KeyS');
+      window.dispatchEvent(new Event('blur'));
+      input.update(50);
+      expect(camera.centre.y).toBe(32);
+    });
+
+    it('lets go after Command, because macOS hides key ups while it is held', () => {
+      key('keydown', 'KeyS');
+      key('keydown', 'MetaLeft', { metaKey: true });
+      key('keyup', 'MetaLeft');
+      input.update(50);
+      expect(camera.centre.y).toBe(32);
+    });
+  });
+
+  it('stops listening when it is disconnected', () => {
+    key('keydown', 'KeyD');
+    input.disconnect();
+    input.update(50);
+    key('keydown', 'KeyD');
+    input.update(50);
+    send('pointerdown', 0, 0);
+    send('pointermove', 100, 0);
+    expect(wheel(100).defaultPrevented).toBe(false);
+    expect(camera).toMatchObject({ centre: { x: 32, y: 32 }, zoom: 20 });
+  });
+});

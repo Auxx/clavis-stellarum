@@ -1,6 +1,6 @@
 import { loadMap } from '../../game/map/load-map';
 import type { MapData } from '../../game/map/map-data';
-import { type Camera, type TileRange } from './camera';
+import { type Camera, roundZoom, type TileRange } from './camera';
 import { MAX_CACHED_PIXELS, SETTLE_FRAMES, TerrainCache } from './terrain-cache';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
@@ -95,6 +95,21 @@ describe('TerrainCache', () => {
       if (next) expect(next.x).toBe(image.x + image.width);
     });
   });
+
+  it.each([1, 1.5, 2.625])(
+    'never stretches a chunk at a rounded zoom, so that it does not shimmer, ratio %d',
+    (ratio) => {
+      const { frame, images } = setUp();
+      const viewport = { width: 500, height: 300 };
+      for (let i = 0; i < 50; i++) {
+        const centre = { x: 30 + i * 0.0137, y: 30 + i * 0.0071 };
+        frame(roundZoom({ centre, zoom: 23.456, viewport }, ratio), ratio);
+        for (const { width, height, source } of images) {
+          expect(source).toMatchObject({ width, height });
+        }
+      }
+    },
+  );
 
   it('scales chunks during a zoom and redraws them once it settles', () => {
     const { frame, drawn, images } = setUp();
