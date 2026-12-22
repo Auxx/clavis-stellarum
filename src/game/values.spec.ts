@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { secondsToTicks, TICK_RATE } from './clock';
 import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
 
 describe('value types', () => {
@@ -79,21 +80,25 @@ describe('value tables', () => {
     expect(VALUES.weapons).toEqual({
       rifleInfantry: {
         damagePerSecond: 12,
+        timeBetweenShots: 0.5,
         range: 5,
         damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
       },
       rocketInfantry: {
         damagePerSecond: 24,
+        timeBetweenShots: 1.5,
         range: 6,
         damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
       },
       mainTank: {
         damagePerSecond: 30,
+        timeBetweenShots: 1,
         range: 5.5,
         damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
       },
       gunTurret: {
         damagePerSecond: 25,
+        timeBetweenShots: 0.8,
         range: 7,
         damageMultiplier: { light: 1, heavy: 1, building: 0 },
       },
@@ -149,6 +154,14 @@ describe('value consistency', () => {
         expect(multiplier).toBeGreaterThanOrEqual(0);
         expect(multiplier).toBeLessThanOrEqual(1);
       }
+    }
+  });
+
+  it('makes the time between shots a whole number of ticks, so it is not rounded', () => {
+    for (const weapon of WEAPON_TYPES) {
+      const { timeBetweenShots } = VALUES.weapons[weapon];
+      expect(timeBetweenShots).toBeGreaterThan(0);
+      expect(secondsToTicks(timeBetweenShots) / TICK_RATE).toBeCloseTo(timeBetweenShots, 8);
     }
   });
 
