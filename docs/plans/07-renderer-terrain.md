@@ -48,12 +48,17 @@ draws. Terrain is drawn once per zoom level into cached chunks (A-1.12).
       renders once per frame and stops when the mission screen is destroyed.
       Implement `FrameLoop`.
 - [ ] **6. Starting view.** e2e test: after pressing start, the canvas is not
-      blank (sampled pixels differ). The camera starts centred on `B`, closer
-      on the phone than on the desktop (AC-MAP-002.4).
+      blank (sampled pixels differ). The camera starts centred on `B`, as far as
+      the map's edges allow, closer on the phone than on the desktop
+      (AC-MAP-002.4).
 
 ## Notes
 
 - Use the test map from #3 and `createMission` from #4 directly for now. A
   scenario list comes in #10.
+- Create the camera with `initialCamera` once the canvas has its real size,
+  because an empty viewport counts as a phone's. Pass the middle of the start
+  tile (x + 0.5, y + 0.5), then call `clampCamera`. On a wide desktop the whole
+  width of the map is on screen, so `B` is left of the middle.
 - Keep every allocation out of the per-frame path where it is easy to: reuse
   objects for the frame input.
