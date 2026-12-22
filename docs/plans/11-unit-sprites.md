@@ -39,7 +39,7 @@ between ticks.
       (AC-APP-005.3).
 - [x] **5. Culling.** Test that units outside the visible tiles are not drawn.
       Implement it in the renderer.
-- [ ] **6. Check.** Take screenshots at the phone's default zoom, in a
+- [x] **6. Check.** Take screenshots at the phone's default zoom, in a
       development scenario with every unit type of both factions, and confirm
       each type can be told apart (AC-APP-005.2). Ask the user to confirm on the
       Pixel 10 Pro.
