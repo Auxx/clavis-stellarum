@@ -1,0 +1,148 @@
+import type { MapData } from '../../game/map/map-data';
+
+type MapSize = Pick<MapData, 'width' | 'height'>;
+
+/** The closest zoom, in CSS pixels per tile. The farthest shows the whole map. */
+export const MAX_ZOOM = 64;
+
+/** A viewport whose shorter side is under this many CSS pixels is a phone's. */
+const PHONE_SHORT_SIDE = 600;
+const PHONE_START_ZOOM = 40;
+const DESKTOP_START_ZOOM = 24;
+
+/** A position, either in map coordinates (tiles) or on the screen (CSS pixels). */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** The size of the drawing area in CSS pixels. */
+export interface Viewport {
+  width: number;
+  height: number;
+}
+
+/**
+ * What part of the map is on screen. Plain data: the functions here return a new
+ * camera and never change the one they are given.
+ */
+export interface Camera {
+  /** The map coordinates shown in the middle of the viewport. */
+  centre: Point;
+  /** CSS pixels per tile. */
+  zoom: number;
+  viewport: Viewport;
+}
+
+/** Where a map position is drawn. Pass `out` to reuse a point in per-frame code. */
+export function worldToScreen(camera: Camera, world: Point, out: Point = { x: 0, y: 0 }): Point {
+  out.x = (world.x - camera.centre.x) * camera.zoom + camera.viewport.width / 2;
+  out.y = (world.y - camera.centre.y) * camera.zoom + camera.viewport.height / 2;
+  return out;
+}
+
+/** The map position under a screen position, such as the pointer. */
+export function screenToWorld(camera: Camera, screen: Point): Point {
+  return {
+    x: camera.centre.x + (screen.x - camera.viewport.width / 2) / camera.zoom,
+    y: camera.centre.y + (screen.y - camera.viewport.height / 2) / camera.zoom,
+  };
+}
+
+/**
+ * Moves the camera by a distance in CSS pixels. To drag the map with a finger or
+ * the mouse, pass the pointer's movement negated. Doesn't keep the view on the
+ * map; follow with `clampCamera`.
+ */
+export function pan(camera: Camera, dx: number, dy: number): Camera {
+  return {
+    ...camera,
+    centre: { x: camera.centre.x + dx / camera.zoom, y: camera.centre.y + dy / camera.zoom },
+  };
+}
+
+/** Keeps a zoom between "the whole map fits" and `MAX_ZOOM`. */
+function limitZoom(zoom: number, viewport: Viewport, map: MapSize): number {
+  const wholeMap = Math.min(viewport.width / map.width, viewport.height / map.height);
+  return Math.min(Math.max(zoom, wholeMap), MAX_ZOOM);
+}
+
+/**
+ * Multiplies the zoom by `factor`, within its limits, keeping the map position
+ * under the screen position `point` where it is (AC-MAP-002.2). Doesn't keep
+ * the view on the map; follow with `clampCamera`.
+ */
+export function zoomAt(camera: Camera, factor: number, point: Point, map: MapSize): Camera {
+  const zoom = limitZoom(camera.zoom * factor, camera.viewport, map);
+  const anchor = screenToWorld(camera, point);
+  return {
+    ...camera,
+    zoom,
+    centre: {
+      x: anchor.x - (point.x - camera.viewport.width / 2) / zoom,
+      y: anchor.y - (point.y - camera.viewport.height / 2) / zoom,
+    },
+  };
+}
+
+/** Keeps the view within one axis of the map, or centres a map that is smaller. */
+function clampAxis(centre: number, viewTiles: number, mapTiles: number): number {
+  if (viewTiles >= mapTiles) {
+    return mapTiles / 2;
+  }
+  return Math.min(Math.max(centre, viewTiles / 2), mapTiles - viewTiles / 2);
+}
+
+/**
+ * Brings the camera back onto the map (AC-MAP-002.3), with the zoom within its
+ * limits. Call it after `pan`, `zoomAt` or a change of viewport.
+ */
+export function clampCamera(camera: Camera, map: MapSize): Camera {
+  const { viewport } = camera;
+  const zoom = limitZoom(camera.zoom, viewport, map);
+  return {
+    viewport,
+    zoom,
+    centre: {
+      x: clampAxis(camera.centre.x, viewport.width / zoom, map.width),
+      y: clampAxis(camera.centre.y, viewport.height / zoom, map.height),
+    },
+  };
+}
+
+/**
+ * The camera a mission starts with, zoomed in closer on phones (AC-MAP-002.4,
+ * NF-1.4). It doesn't know the map, so follow with `clampCamera`.
+ */
+export function initialCamera(viewport: Viewport, centre: Point): Camera {
+  const isPhone = Math.min(viewport.width, viewport.height) < PHONE_SHORT_SIDE;
+  return { centre, viewport, zoom: isPhone ? PHONE_START_ZOOM : DESKTOP_START_ZOOM };
+}
+
+/** A rectangle of tiles. Both ends are included. */
+export interface TileRange {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/**
+ * The tiles on screen and a margin of one around them, clipped to the map, for
+ * culling. Pass `out` to reuse a range in per-frame code.
+ */
+export function visibleTileRange(
+  camera: Camera,
+  map: MapSize,
+  out: TileRange = { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+): TileRange {
+  const { centre, zoom, viewport } = camera;
+  const halfWidth = viewport.width / 2 / zoom;
+  const halfHeight = viewport.height / 2 / zoom;
+  // Tile x covers x to x + 1, so the last tile on screen is ceil(edge) - 1.
+  out.minX = Math.max(Math.floor(centre.x - halfWidth) - 1, 0);
+  out.minY = Math.max(Math.floor(centre.y - halfHeight) - 1, 0);
+  out.maxX = Math.min(Math.ceil(centre.x + halfWidth), map.width - 1);
+  out.maxY = Math.min(Math.ceil(centre.y + halfHeight), map.height - 1);
+  return out;
+}
