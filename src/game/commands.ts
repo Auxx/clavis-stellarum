@@ -1,6 +1,7 @@
 import type { ConstructibleType } from './buildings/availability';
 import { cancelConstruction, constructBuilding } from './buildings/construction';
 import { deployCamp } from './buildings/deploy';
+import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
 import { orderAttack } from './combat/attack';
 import { canSee } from './combat/can-see';
 import { weaponOf } from './combat/weapons';
@@ -8,6 +9,7 @@ import type { Faction } from './faction';
 import type { MissionState } from './mission';
 import { orderMove } from './units/order-move';
 import { settle, type Unit } from './units/unit';
+import type { UnitType } from './values';
 
 /** What every command says: who gives it, and to which units. */
 interface UnitCommand {
@@ -37,7 +39,22 @@ export type Command =
       y: number;
     }
   /** Cancel an unfinished building and get its cost back (AC-BLD-002.7). */
-  | { type: 'cancelConstruction'; faction: Faction; buildingId: number };
+  | { type: 'cancelConstruction'; faction: Faction; buildingId: number }
+  /** Add a unit to a production building's queue, paying for it at once (AC-BLD-003.3). */
+  | { type: 'enqueue'; faction: Faction; buildingId: number; unitType: UnitType }
+  /**
+   * Take the unit at a place in the queue out, the first being in progress, and get its cost
+   * back. Ignored if the unit there is not of the type given, so an old command does no harm.
+   */
+  | {
+      type: 'dequeue';
+      faction: Faction;
+      buildingId: number;
+      index: number;
+      unitType: UnitType;
+    }
+  /** Set where a production building's units gather, in tiles (AC-BLD-003.5). */
+  | { type: 'setRally'; faction: Faction; buildingId: number; x: number; y: number };
 
 /**
  * Applies commands in the order they were sent. A command may be older than the state,
@@ -51,6 +68,18 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     }
     if (command.type === 'cancelConstruction') {
       cancelConstruction(state, command.faction, command.buildingId);
+      continue;
+    }
+    if (command.type === 'enqueue') {
+      enqueueUnit(state, command.faction, command.buildingId, command.unitType);
+      continue;
+    }
+    if (command.type === 'dequeue') {
+      dequeueUnit(state, command.faction, command.buildingId, command.index, command.unitType);
+      continue;
+    }
+    if (command.type === 'setRally') {
+      setRally(state, command.faction, command.buildingId, command.x, command.y);
       continue;
     }
     const ids = new Set(command.unitIds);
