@@ -34,7 +34,8 @@ refinery. Fields shrink as they are used and never regrow.
 - [ ] **3. Fields shrink.** Test that each tile loses what is gathered from it,
       and that an empty tile becomes ground for good (AC-ECO-002.3). Draw the
       substrate on a tile smaller as it empties, by redrawing that tile's
-      terrain chunk when its amount crosses a step.
+      terrain chunk when its amount crosses a step. What a tile draws reaches up
+      to 2 tiles into the next chunk (#7), so near an edge redraw that one too.
 - [ ] **4. Empty fields.** Test that a harvester whose field runs out moves to the
       next nearest known field, and that with none left it waits and the
       player gets an alert (AC-ECO-002.4).

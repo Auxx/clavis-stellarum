@@ -146,3 +146,40 @@ test('the interface layer keeps its content clear of the notch (AC-APP-003.4)', 
   const size = viewportOf(page);
   expect(box).toEqual({ x: 40, y: 50, width: size.width - 70, height: size.height - 70 });
 });
+
+test("the mission starts at blue's start, closer on a phone (AC-MAP-002.4)", async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  const { width, height } = viewportOf(page);
+  const zoom = isMobile ? 40 : 24;
+  // Centred on the middle of `B`, at (8.5, 32.5), but never past the left edge.
+  const left = Math.max(8.5 - width / 2 / zoom, 0);
+  const top = 32.5 - height / 2 / zoom;
+
+  /** Whether the canvas is blue at a map position, as only ice is. */
+  const isIceAt = (x: number, y: number) =>
+    page.locator('canvas').evaluate(
+      (el, at) => {
+        const canvas = el as HTMLCanvasElement;
+        const ratio = canvas.width / canvas.clientWidth;
+        const pixel = canvas
+          .getContext('2d')
+          ?.getImageData(Math.round(at.x * ratio), Math.round(at.y * ratio), 1, 1).data;
+        const [red = 0, , blue = 0] = pixel ?? [];
+        return blue > red;
+      },
+      { x: (x - left) * zoom, y: (y - top) * zoom },
+    );
+
+  // The western ice deposit covers x from 10 to 12 and y from 24 to 26. A wrong
+  // zoom or centre would move its edges.
+  await expect.poll(() => isIceAt(11, 25)).toBe(true);
+  expect(await isIceAt(10.3, 24.3)).toBe(true);
+  expect(await isIceAt(11.7, 25.7)).toBe(true);
+  expect(await isIceAt(9.7, 25)).toBe(false);
+  expect(await isIceAt(12.3, 25)).toBe(false);
+  expect(await isIceAt(11, 23.7)).toBe(false);
+  expect(await isIceAt(11, 26.3)).toBe(false);
+});
