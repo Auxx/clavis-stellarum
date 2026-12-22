@@ -10,8 +10,8 @@ that never intends to let them go. They cross the belt around El Mandato,
 destroy Shinsei Biotech, then attack El Mandato's city, where they obey the
 corporation or turn on it.
 
-Everything in this document is **proposed**. It builds on the settled 12-mission
-split and on the proposed blue ending in the game design.
+This outline is **settled**. It builds on the 12-mission split in the game
+design, and settles blue's two endings.
 
 ## The story in four steps
 

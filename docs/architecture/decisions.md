@@ -83,6 +83,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   player leaves becomes the final mission, harder.
 - **D-4.12** The way around red is a choice between the hot edge (more fuel,
   worse flares) and the dark edge (ice for water, more wildlife).
+- **D-4.13** Blue's missions, city attacks, unit unlocks and endings are settled
+  in the [Hartmann-Valois campaign](../product/campaigns/hartmann-valois.md).
 
 ## D-5 City hub
 

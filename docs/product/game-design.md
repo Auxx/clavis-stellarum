@@ -185,13 +185,15 @@ around red.
 - **The detour offers two routes.** The hot edge has more fuel and worse flares.
   The dark edge has ice for water and more wildlife.
 
-The first full outline is the
+The first full outline is settled: the
 [Hartmann-Valois campaign](campaigns/hartmann-valois.md).
 
 ### Proposed: the endings
 
-Neither ending is the good one. Obeying wins the war but costs the protagonist
-themselves, while rebelling keeps them human at everyone else's expense.
+Blue's endings are settled in its campaign outline. Red's and green's are still
+proposed. Neither ending is the good one. Obeying wins the war but costs the
+protagonist themselves, while rebelling keeps them human at everyone else's
+expense.
 
 | Faction | Obey                                                                                      | Turn on it                                                                            |
 | ------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -476,4 +478,5 @@ ecosystem reacting to the war.
 
 ## Open questions
 
-- In which missions is the player's city attacked?
+- In which missions is the player's city attacked in the red and green
+  campaigns?
