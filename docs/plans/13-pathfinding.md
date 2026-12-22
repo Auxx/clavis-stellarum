@@ -46,9 +46,7 @@ commits them to the branch. A Sonnet subagent then writes the code.
 
 ## Notes
 
-- A diagonal step needs both tiles beside it free, not just one of them, and a
-  straightened leg follows the same rule. Otherwise a unit's centre would touch
-  the corner of a rock. _(My call.)_ It never makes a tile unreachable.
+- Units don't cut corners (D-8.10), which is stricter than task 2 asks.
 - `npm run bench` shows more than the real time, because Vitest adds overhead to
   every call between modules. In a cloud container the slowest path took 3.6 ms
   there and 1.3 ms in a bundled build, which is what the game runs. The 2 ms

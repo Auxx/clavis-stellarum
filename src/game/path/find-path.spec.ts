@@ -66,18 +66,22 @@ function touches(from: TilePosition, to: TilePosition, x: number, y: number): bo
   );
 }
 
-/** Fails if a leg of the path touches a blocked tile, even at a corner. */
+/** Whether the straight line between two tile centres touches no blocked tile, even at a corner. */
+function isClear(grid: BlockedGrid, from: TilePosition, to: TilePosition): boolean {
+  for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++) {
+    for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++) {
+      if (isBlocked(grid, x, y) && touches(from, to, x, y)) return false;
+    }
+  }
+  return true;
+}
+
+/** Fails if a leg of the path touches a blocked tile. The start must be free. */
 function expectWalkable(grid: BlockedGrid, start: TilePosition, path: TilePosition[]): void {
   let from = start;
   for (const to of path) {
     expect(to).not.toEqual(from);
-    for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++) {
-      for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++) {
-        if (isBlocked(grid, x, y) && touches(from, to, x, y)) {
-          expect.fail(`${JSON.stringify([start, ...path])} touches the blocked tile ${x}, ${y}`);
-        }
-      }
-    }
+    expect(isClear(grid, from, to), `leg ${JSON.stringify([from, to])} is clear`).toBe(true);
     from = to;
   }
 }
@@ -267,6 +271,28 @@ describe('straighter paths', () => {
     expectWalkable(grid, start, path);
   });
 
+  it('goes straight when the way is clear, although the tile path bends round rock', () => {
+    const map = loadMap(TEST_MAP, 1);
+    const path = findPath(createBlockedGrid(map), at(50, 58), at(61, 31));
+    expect(path).toEqual([at(61, 31)]);
+  });
+
+  it('never gives a point that could be skipped', () => {
+    const map = loadMap(TEST_MAP, 1);
+    const grid = createBlockedGrid(map);
+    const random = createRandom(8);
+    for (let round = 0; round < 300; round++) {
+      const start = at(randomInt(random, map.width), randomInt(random, map.height));
+      const target = at(randomInt(random, map.width), randomInt(random, map.height));
+      if (isBlocked(grid, start.x, start.y)) continue;
+      const points = [start, ...findPath(grid, start, target)];
+      for (let i = 2; i < points.length; i++) {
+        const [from, to] = [points[i - 2], points[i]] as [TilePosition, TilePosition];
+        expect(isClear(grid, from, to), JSON.stringify([from, to])).toBe(false);
+      }
+    }
+  });
+
   it('does not let a leg pass through a corner beside a blocked tile', () => {
     // The straight line from the start to the target runs exactly through corners.
     const grid = gridOf('....', '....', '..#.', '....');
@@ -347,6 +373,14 @@ describe('unreachable targets (AC-UNT-003.2)', () => {
     const grid = gridOf('....', '....', '....');
     expect(findPath(grid, at(0, 0), at(9, 1)).at(-1)).toEqual(at(3, 1));
     expect(findPath(grid, at(3, 2), at(-2, -5)).at(-1)).toEqual(at(0, 0));
+  });
+
+  it('leaves a blocked start, even when it is the tile nearest to the target', () => {
+    const grid = gridOf('.....', '.....', '.....', '.....', '.....');
+    blockRect(grid, { x: 1, y: 1, width: 3, height: 3 });
+    expect(findPath(grid, at(1, 2), at(2, 2))).toEqual([at(0, 2)]);
+    // The middle has no free tile beside it, so there is no way out.
+    expect(findPath(grid, at(2, 2), at(4, 4))).toEqual([]);
   });
 
   it('stays put when there is nowhere to go', () => {

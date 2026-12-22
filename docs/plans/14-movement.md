@@ -67,6 +67,9 @@ x, y)`, which gives each unit its own target on free tiles round the
   corner than the unit's radius, and a mobile camp (0.6) is wider than a gap of
   one tile. Decide whether units may overlap rock a little or are pushed away
   from it.
-- A unit standing on a blocked tile can walk off it if a tile next to it is free.
+- Legs are checked from tile centre to tile centre. A unit that looks for a new
+  path between two tiles starts off-centre, so its first leg can clip a corner.
+- A unit standing on a blocked tile walks off it if a tile next to it is free. If
+  none is, the path is empty, the same as when it has arrived.
 - The slowest searches are those for unreachable targets, which visit every tile
   that can be reached. A group sent to one gives several in the same tick.

@@ -33,7 +33,7 @@ const open = createHeap();
  *
  * If the target can't be reached, the path ends in the reachable tile nearest to
  * it in a straight line, the shortest walk among equals (AC-UNT-003.2). The path
- * is empty if that is the start. Throws if the start is off the grid or a
+ * is empty if that is the start, or if there is no way off a blocked start. Throws if the start is off the grid or a
  * position is not a whole tile.
  */
 export function findPath(
@@ -65,7 +65,8 @@ function searchPath(grid: BlockedGrid, startIndex: number, target: TilePosition)
   costs[startIndex] = 0;
   pushHeap(open, 0, 0, startIndex);
 
-  // The closed tile nearest to the target, in case the target can't be reached.
+  // The closed tile nearest to the target, in case the target can't be reached. A
+  // blocked start doesn't compete, so that a unit there leaves it if it can.
   let best = startIndex;
   let bestDistance = Infinity;
   let bestCost = Infinity;
@@ -80,8 +81,9 @@ function searchPath(grid: BlockedGrid, startIndex: number, target: TilePosition)
 
     const distance = (x - target.x) ** 2 + (y - target.y) ** 2;
     if (
-      distance < bestDistance ||
-      (distance === bestDistance && (cost < bestCost || (cost === bestCost && index < best)))
+      !isBlocked(grid, x, y) &&
+      (distance < bestDistance ||
+        (distance === bestDistance && (cost < bestCost || (cost === bestCost && index < best))))
     ) {
       best = index;
       bestDistance = distance;
@@ -165,7 +167,7 @@ function tracePath(grid: BlockedGrid, startIndex: number, end: number): TilePosi
 
 /**
  * Drops the steps a unit can skip by going straight: each point kept is the last
- * one in sight of the point before, going along the path.
+ * one along the path with a clear line from the point before.
  */
 function turningPoints(
   grid: BlockedGrid,
@@ -174,16 +176,16 @@ function turningPoints(
 ): TilePosition[] {
   const points: TilePosition[] = [];
   let from = start;
-  let previous = start;
-  for (const step of steps) {
-    // A single step is always clear, so `previous` is never `from` here.
-    if (previous !== from && !isClearLine(grid, from, step)) {
-      points.push(previous);
-      from = previous;
-    }
-    previous = step;
+  let next = 0;
+  while (next < steps.length) {
+    // Look back from the end, because a later step can be in sight again after a
+    // hidden one. A single step is always clear.
+    let last = steps.length - 1;
+    while (last > next && !isClearLine(grid, from, steps[last] as TilePosition)) last--;
+    from = steps[last] as TilePosition;
+    points.push(from);
+    next = last + 1;
   }
-  if (previous !== from) points.push(previous);
   return points;
 }
 
