@@ -1,5 +1,5 @@
 import { type Camera, screenToWorld } from '../render/camera';
-import { CameraInput } from './camera-input';
+import { CameraInput, type MissionIntent } from './camera-input';
 import { KEYBOARD_PAN_SPEED } from './keyboard-pan';
 
 const map = { width: 64, height: 64 };
@@ -48,6 +48,32 @@ describe('CameraInput', () => {
 
   const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) =>
     window.dispatchEvent(new KeyboardEvent(type, { code, ...init }));
+
+  it('passes on what is not about the camera, and nothing else', () => {
+    const passedOn: MissionIntent[] = [];
+    input.disconnect();
+    input = new CameraInput(
+      element,
+      map,
+      (change) => (camera = change(camera)),
+      (intent) => passedOn.push(intent),
+    );
+    const before = camera;
+    send('pointerdown', 100, 100);
+    send('pointerup', 100, 100);
+    send('pointerdown', 50, 60, { pointerType: 'mouse', button: 2 });
+    expect(camera).toBe(before);
+    expect(passedOn).toEqual([
+      { type: 'tap', x: 100, y: 100, pointerType: 'touch' },
+      { type: 'order', x: 50, y: 60 },
+    ]);
+    send('pointerup', 50, 60, { pointerType: 'mouse', button: 2 });
+    send('pointerdown', 200, 100);
+    send('pointermove', 240, 80);
+    send('pointerup', 240, 80);
+    wheel(-100);
+    expect(passedOn).toHaveLength(2);
+  });
 
   it('moves the map along with a finger (AC-MAP-002.1)', () => {
     const grabbed = screenToWorld(camera, { x: 100, y: 100 });

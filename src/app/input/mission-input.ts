@@ -1,0 +1,161 @@
+import type { Command } from '../../game/commands';
+import type { Faction } from '../../game/faction';
+import { inBounds } from '../../game/map/map-data';
+import type { Unit } from '../../game/units/unit';
+import { UNIT_RADIUS } from '../../game/units/unit-sizes';
+import { type Point, screenToWorld } from '../render/camera';
+import { blend } from '../render/interpolate';
+import type { FrameInput } from '../render/renderer';
+import type { SelectionBox } from '../render/selection-box';
+import { TargetMarks } from '../render/target-marks';
+import type { MissionIntent } from './camera-input';
+import { orderForTarget } from './order-for-target';
+import { boxSelect, pickAt, selectSameType, type Selectable, Selection } from './selection';
+
+/** What the player sees: the frame that was drawn last. */
+type View = Pick<FrameInput, 'camera' | 'state' | 'alpha'>;
+
+/**
+ * Turns what the player means into a selection and commands (REQ-CTL-001, 002). Only
+ * reads the mission; the commands change it (A-1.31).
+ */
+export class MissionInput {
+  readonly selection = new Selection();
+  /** The targets of the latest orders. */
+  readonly marks = new TargetMarks();
+  private drawnBox: SelectionBox | undefined;
+  /** What the last tap selected, if anything. */
+  private tappedId: number | undefined;
+  private readonly listeners = new AbortController();
+
+  constructor(
+    /** Gives nothing until the mission has been drawn. */
+    private readonly view: () => View | undefined,
+    private readonly send: (command: Command) => void,
+    /** The player is blue for now. */
+    private readonly player: Faction = 'blue',
+  ) {
+    window.addEventListener('keydown', this.onKeyDown, { signal: this.listeners.signal });
+  }
+
+  /** The box that is being drawn, if any. */
+  get box(): SelectionBox | undefined {
+    return this.drawnBox;
+  }
+
+  handle(intent: MissionIntent): void {
+    switch (intent.type) {
+      case 'tap':
+        this.tap(intent, intent.pointerType);
+        break;
+      case 'doubleTap':
+        this.doubleTap(intent, intent.pointerType);
+        break;
+      case 'order':
+        this.order(intent);
+        break;
+      case 'box':
+        this.drawnBox = { from: intent.from, to: intent.to };
+        break;
+      case 'boxEnd':
+        this.drawnBox = undefined;
+        this.selectBox(intent);
+        break;
+      case 'boxCancel':
+        this.drawnBox = undefined;
+        break;
+    }
+  }
+
+  /** Call once per frame, before drawing. */
+  update(elapsedMs: number): void {
+    this.marks.update(elapsedMs);
+    const view = this.view();
+    if (view) this.selection.dropMissing(view.state.units);
+  }
+
+  clearSelection(): void {
+    this.selection.clear();
+  }
+
+  /** Makes the selected units drop their order (AC-CTL-002.5). */
+  stop(): void {
+    const units = this.selectedUnits();
+    if (units.length === 0) return;
+    this.send({ type: 'stop', faction: this.player, unitIds: units.map(({ id }) => id) });
+  }
+
+  disconnect(): void {
+    this.listeners.abort();
+  }
+
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === 'Escape') this.clearSelection();
+  };
+
+  private tap(screen: Point, pointerType: string): void {
+    const picked = this.pick(screen);
+    this.tappedId = picked?.id;
+    if (picked) this.selection.replace([picked]);
+    // The mouse gives orders with its right button only (AC-CTL-002.1).
+    else if (pointerType !== 'mouse') this.order(screen);
+  }
+
+  private doubleTap(screen: Point, pointerType: string): void {
+    const view = this.view();
+    const targets = view ? selectablesOf(view) : [];
+    // A moving unit may have left the place since the first tap, which was meant for it.
+    const tapped = targets.find(({ id }) => id === this.tappedId) ?? this.pick(screen);
+    if (view && tapped?.kind === 'unit') {
+      this.selection.replace(selectSameType(targets, this.player, view.camera, tapped));
+    } else {
+      // Two quick taps in one place are then two orders.
+      this.tap(screen, pointerType);
+    }
+  }
+
+  /** Gives the selected units the order that fits what is at a place on the screen. */
+  private order(screen: Point): void {
+    const view = this.view();
+    const units = this.selectedUnits();
+    if (!view || units.length === 0) return;
+    const { x, y } = screenToWorld(view.camera, screen);
+    // Zoomed out, the map doesn't fill the screen.
+    if (!inBounds(view.state.map, Math.floor(x), Math.floor(y))) return;
+    const { mark, commands } = orderForTarget({ kind: 'ground', x, y }, this.player, units);
+    commands.forEach(this.send);
+    this.marks.add(mark, x, y);
+  }
+
+  /** An empty box changes nothing: only Escape and the button clear the selection. */
+  private selectBox({ from, to }: SelectionBox): void {
+    const view = this.view();
+    if (!view) return;
+    const units = boxSelect(selectablesOf(view), this.player, view.camera, from, to);
+    if (units.length > 0) this.selection.replace(units);
+  }
+
+  private pick(screen: Point): Selectable | undefined {
+    const view = this.view();
+    return view && pickAt(selectablesOf(view), this.player, view.camera, screen);
+  }
+
+  private selectedUnits(): Unit[] {
+    const ids = this.selection.ids();
+    return this.view()?.state.units.filter(({ id }) => ids.has(id)) ?? [];
+  }
+}
+
+/** All units where they are drawn, so that a tap hits what the player sees. */
+function selectablesOf({ state, alpha }: View): Selectable[] {
+  return state.units.map(({ id, type, faction, x, y, prevX, prevY }) => ({
+    kind: 'unit',
+    id,
+    type,
+    faction,
+    x: blend(prevX, x, alpha),
+    y: blend(prevY, y, alpha),
+    width: 2 * UNIT_RADIUS[type],
+    height: 2 * UNIT_RADIUS[type],
+  }));
+}

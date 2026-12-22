@@ -249,6 +249,14 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-13.9** A box selects the units whose middle is inside it. _(My call.)_
 - **D-13.10** A double tap also selects units that are only partly on the screen.
   _(My call.)_
+- **D-13.11** Only Escape and the button clear the selection (AC-CTL-001.6). A left
+  click on the ground and an empty box leave it as it is. _(My call.)_
+- **D-13.12** A tap or right click outside the map, which shows when zoomed out, gives
+  no order. One on rock sends the units as near as they can get. _(My call.)_
+- **D-13.13** A right click on one of the player's own units moves the selected units
+  there, like one on the ground. _(My call.)_
+- **D-13.14** A double tap is about the unit that its first tap selected, even if that
+  has moved on since. _(My call.)_
 
 ## D-14 Movement
 

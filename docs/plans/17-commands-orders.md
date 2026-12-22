@@ -22,31 +22,33 @@ and stop orders, and the target is marked straight away.
 - `src/app/input/order-for-target.ts` - which order a tap gives
 - `src/app/input/mission-input.ts` - turns intents into selection and commands
 - `src/app/render/target-marks.ts`
+- `src/app/render/selection-box.ts` - the box while it is dragged (AC-CTL-001.2), which
+  no other plan drew
 - tests next to each file
 
 ## Tasks
 
-- [ ] **1. Commands.** Test that `move` and `stop` commands are applied at the
+- [x] **1. Commands.** Test that `move` and `stop` commands are applied at the
       start of the next tick, in the order they were sent, that a new order
       replaces the old one (AC-CTL-002.6), that stop drops it (AC-CTL-002.5),
       and that commands naming units that are gone or not the player's are
       ignored. Implement `Command` and `applyCommands`.
-- [ ] **2. Replay.** Test that running a mission twice with the same seed and
+- [x] **2. Replay.** Test that running a mission twice with the same seed and
       the same list of commands at the same ticks gives the same state.
       Extend `runTicks` to take such a list.
-- [ ] **3. Order table.** Test that `orderForTarget` returns a move order for
+- [x] **3. Order table.** Test that `orderForTarget` returns a move order for
       free ground. Implement it as a table that later plans extend
       (REQ-CTL-002).
-- [ ] **4. Selecting and ordering.** Test, by feeding intents, that a tap on the
+- [x] **4. Selecting and ordering.** Test, by feeding intents, that a tap on the
       player's unit selects it, also on touch with units already selected
       (AC-CTL-002.2); a tap or right click on ground with units selected sends
       a move; a box selects; a double tap selects the type; and a tap on empty
       ground with nothing selected does nothing. Implement `MissionInput`.
-- [ ] **5. Target marks.** Test that sending an order adds a mark at once, with
+- [x] **5. Target marks.** Test that sending an order adds a mark at once, with
       a different shape for moving and attacking, that fades after half a
       second (AC-CTL-002.3). Draw the marks in the renderer in the same frame
       as the order, so the game reacts within 100 ms (AC-CTL-002.4).
-- [ ] **6. Escape.** Test that Escape clears the selection (AC-CTL-001.6).
+- [x] **6. Escape.** Test that Escape clears the selection (AC-CTL-001.6).
 
 ## Notes
 

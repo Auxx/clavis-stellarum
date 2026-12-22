@@ -10,6 +10,8 @@ const BUTTON_BITS = [1, 4, 2, 8, 16];
 const ZOOM_SETTLE_MS = 100;
 
 type CameraIntent = Extract<Intent, { type: 'pan' | 'zoom' }>;
+/** An intent that is about the mission and not about the camera. */
+export type MissionIntent = Exclude<Intent, CameraIntent>;
 
 /**
  * Moves the camera when the player drags, pinches, turns the wheel or holds keys
@@ -28,6 +30,8 @@ export class CameraInput {
     private readonly map: MapSize,
     /** Replaces the camera with what the function makes of it, once there is a camera. */
     private readonly changeCamera: (change: (camera: Camera) => Camera) => void,
+    /** Gets the intents that aren't about the camera, such as taps. */
+    private readonly onMissionIntent: (intent: MissionIntent) => void = () => undefined,
   ) {
     const { signal } = this.listeners;
     element.addEventListener('pointerdown', this.onPointerDown, { signal });
@@ -124,11 +128,15 @@ export class CameraInput {
 
   /**
    * Applies the intents of one event together, then brings the view back onto the
-   * map. Leaves out those that aren't about the camera, which nothing uses yet.
+   * map. Passes on those that aren't about the camera.
    */
   private apply(all: readonly Intent[]): void {
     if (all.length === 0) return;
-    const intents = all.filter(isCameraIntent);
+    this.moveCamera(all.filter(isCameraIntent));
+    for (const intent of all) if (!isCameraIntent(intent)) this.onMissionIntent(intent);
+  }
+
+  private moveCamera(intents: readonly CameraIntent[]): void {
     if (intents.length === 0) return;
     if (intents.some(({ type }) => type === 'zoom')) this.zoomAgeMs = 0;
     this.changeCamera((camera) => {

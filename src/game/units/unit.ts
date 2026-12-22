@@ -127,6 +127,13 @@ export function startTravel(unit: Unit, x: number, y: number, returning = false)
   };
 }
 
+/** Stops a unit, drops its order and makes where it stands its place. */
+export function settle(unit: Unit): void {
+  unit.order = null;
+  unit.travel = null;
+  unit.hold = { x: unit.x, y: unit.y };
+}
+
 /** Whether a unit is on its way somewhere, and not only going back to its place. */
 export function isUnderway(unit: Unit): boolean {
   return unit.travel !== null && !unit.travel.returning;

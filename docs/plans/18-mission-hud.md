@@ -43,6 +43,8 @@ show what is selected and how healthy it is.
 
 ## Notes
 
+- `MissionInput` (#17) has the actions for the buttons, `clearSelection()` and
+  `stop()`, and holds the `selection`. It is made in `mission-screen.ts`.
 - The box selection button sets `boxNext` on the recogniser (#16), which is
   private in `CameraInput` so far. The recogniser clears it when a box is
   finished, so a button that shows whether it is on has to read it again then.

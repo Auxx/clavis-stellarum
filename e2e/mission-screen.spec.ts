@@ -256,6 +256,40 @@ test('dragging after a long press does not move the map (AC-CTL-001.3)', async (
   await expect.poll(() => pictureOf(page)).not.toBe(start);
 });
 
+test('a unit is selected and sent somewhere, by touch or mouse (AC-CTL-001.1, AC-CTL-002.1)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  const { width, height } = viewportOf(page);
+  const zoom = isMobile ? 40 : 24;
+  // The tank stands two tiles below the middle of `B`, at (8.5, 32.5).
+  const tank = {
+    x: isMobile ? width / 2 : 8.5 * zoom,
+    y: height / 2 + 2 * zoom,
+  };
+  const target = { x: tank.x + 3 * zoom, y: tank.y + 2 * zoom };
+  const order = () =>
+    isMobile
+      ? page.touchscreen.tap(target.x, target.y)
+      : page.mouse.click(target.x, target.y, { button: 'right' });
+
+  const start = await pictureOf(page);
+  await order();
+  // Nothing is selected yet.
+  expect(await pictureOf(page)).toBe(start);
+
+  // Not so soon that it makes a double tap.
+  await page.waitForTimeout(400);
+  if (isMobile) await page.touchscreen.tap(tank.x, tank.y);
+  else await page.mouse.click(tank.x, tank.y);
+  await order();
+  await expect.poll(() => pictureOf(page)).not.toBe(start);
+  // Once the mark has faded, only the tank's new place is left.
+  await page.waitForTimeout(3000);
+  expect(await pictureOf(page)).not.toBe(start);
+});
+
 test('a right click on the map does not open a menu', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones have no right button');
   await startMission(page);

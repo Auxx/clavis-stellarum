@@ -1,4 +1,5 @@
 import { Clock } from '../../game/clock';
+import type { Command } from '../../game/commands';
 import { type MissionState, tick } from '../../game/mission';
 import type { FrameStats } from './frame-stats';
 
@@ -13,11 +14,15 @@ const browserScheduler: FrameScheduler = {
   cancel: (handle) => cancelAnimationFrame(handle),
 };
 
+const NO_COMMANDS: readonly Command[] = [];
+
 /** Runs a mission in real time: in each frame the ticks that are due, then one drawing. */
 export class FrameLoop {
   private readonly clock = new Clock();
   private handle: number | undefined;
   private lastMs: number | undefined;
+  /** Commands that wait for the next tick. */
+  private waiting = NO_COMMANDS;
 
   constructor(
     private readonly state: MissionState,
@@ -42,6 +47,11 @@ export class FrameLoop {
     this.lastMs = undefined;
   }
 
+  /** Has the next tick apply a command (A-1.31), after those that wait already. */
+  send(command: Command): void {
+    this.waiting = [...this.waiting, command];
+  }
+
   private readonly onFrame = (nowMs: number): void => {
     // Requested first, so that `stop` can still cancel it while drawing.
     this.handle = this.scheduler.request(this.onFrame);
@@ -56,12 +66,14 @@ export class FrameLoop {
   };
 
   private runTick(): void {
+    const commands = this.waiting;
+    this.waiting = NO_COMMANDS;
     if (!this.stats) {
-      tick(this.state);
+      tick(this.state, commands);
       return;
     }
     const startMs = this.now();
-    tick(this.state);
+    tick(this.state, commands);
     const endMs = this.now();
     this.stats.recordTick(endMs, endMs - startMs);
   }

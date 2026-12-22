@@ -7,7 +7,7 @@ import { queryRadius } from '../spatial-grid';
 import { VALUES } from '../values';
 import { clearanceOf, keepOffRock } from './rock-clearance';
 import { separateUnits } from './separation';
-import { isUnderway, startTravel, type Travel, type Unit } from './unit';
+import { isUnderway, settle, startTravel, type Travel, type Unit } from './unit';
 import { indexUnits, type UnitIndex } from './unit-index';
 import { MAX_UNIT_RADIUS, TURN_RATE, UNIT_RADIUS } from './unit-sizes';
 
@@ -96,13 +96,6 @@ function isTaken(index: UnitIndex, unit: Unit): boolean {
       Math.hypot(other.hold.x - hold.x, other.hold.y - hold.y) < apart
     );
   });
-}
-
-/** Stops a unit and makes where it stands its place. */
-function settle(unit: Unit): void {
-  unit.order = null;
-  unit.travel = null;
-  unit.hold = { x: unit.x, y: unit.y };
 }
 
 /** Finds the way for units that have none, or whose way may have changed (AC-UNT-003.5). */

@@ -1,0 +1,243 @@
+import type { Command } from '../../game/commands';
+import type { Faction } from '../../game/faction';
+import { createMission } from '../../game/mission';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { createUnit, type Unit } from '../../game/units/unit';
+import type { UnitType } from '../../game/values';
+import { type Point, worldToScreen } from '../render/camera';
+import type { FrameInput } from '../render/renderer';
+import { MissionInput } from './mission-input';
+
+describe('MissionInput', () => {
+  let frame: FrameInput | undefined;
+  let sent: Command[];
+  let input: MissionInput;
+  let tank: Unit;
+  let otherTank: Unit;
+  let squad: Unit;
+  let enemy: Unit;
+
+  beforeEach(() => {
+    const state = createMission({ scenario: { ...TEST_MISSION, units: [] }, seed: 1 });
+    const add = (type: UnitType, faction: Faction, x: number, y: number) =>
+      createUnit(state, type, faction, x, y);
+    tank = add('mainTank', 'blue', 30, 30);
+    otherTank = add('mainTank', 'blue', 34, 30);
+    squad = add('rifleInfantry', 'blue', 30, 33);
+    enemy = add('mainTank', 'red', 34, 33);
+    // Shows x from 22 to 42 and y from 24.5 to 39.5.
+    const camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
+    sent = [];
+    input = new MissionInput(
+      () => frame,
+      (command) => sent.push(command),
+    );
+    frame = { camera, state, alpha: 0, marks: input.marks.current, box: undefined };
+  });
+
+  afterEach(() => input.disconnect());
+
+  const at = (place: Point) => {
+    if (!frame) throw new Error('no frame');
+    return worldToScreen(frame.camera, place);
+  };
+  const tap = (place: Point, pointerType = 'touch') =>
+    input.handle({ type: 'tap', ...at(place), pointerType });
+  const doubleTap = (place: Point, pointerType = 'touch') =>
+    input.handle({ type: 'doubleTap', ...at(place), pointerType });
+  const rightClick = (place: Point) => input.handle({ type: 'order', ...at(place) });
+  const selected = () => [...input.selection.ids()];
+  const moveTo = (x: number, y: number, ...unitIds: number[]) => ({
+    type: 'move',
+    faction: 'blue',
+    unitIds,
+    x,
+    y,
+  });
+  const ground = { x: 26, y: 36 };
+
+  it.each(['touch', 'mouse', 'pen'])(
+    "selects the player's unit by a tap with %s, and nothing else (AC-CTL-001.1)",
+    (pointerType) => {
+      tap(tank, pointerType);
+      expect(selected()).toEqual([tank.id]);
+      tap(squad, pointerType);
+      expect(selected()).toEqual([squad.id]);
+      expect(sent).toEqual([]);
+    },
+  );
+
+  it('selects instead of ordering when another of the units is tapped (AC-CTL-002.2)', () => {
+    tap(tank);
+    tap(otherTank);
+    expect(selected()).toEqual([otherTank.id]);
+    expect(sent).toEqual([]);
+    expect(input.marks.current).toEqual([]);
+  });
+
+  it('orders the selected units by a tap on the ground by touch (AC-CTL-002.1)', () => {
+    tap(tank);
+    tap(ground);
+    expect(sent).toEqual([moveTo(26, 36, tank.id)]);
+    expect(selected()).toEqual([tank.id]);
+  });
+
+  it('orders by a right click, also on one of the units, but not by a left one (AC-CTL-002.1)', () => {
+    tap(tank, 'mouse');
+    tap(ground, 'mouse');
+    doubleTap(ground, 'mouse');
+    expect(sent).toEqual([]);
+    expect(selected()).toEqual([tank.id]);
+    rightClick(ground);
+    rightClick(squad);
+    expect(sent).toEqual([moveTo(26, 36, tank.id), moveTo(30, 33, tank.id)]);
+    expect(selected()).toEqual([tank.id]);
+  });
+
+  it('does nothing on the ground with nothing selected', () => {
+    tap(ground);
+    doubleTap(ground);
+    rightClick(ground);
+    input.stop();
+    expect(sent).toEqual([]);
+    expect(input.marks.current).toEqual([]);
+    expect(selected()).toEqual([]);
+  });
+
+  it('gives no order outside the map', () => {
+    tap(tank);
+    tap({ x: -1, y: 30 });
+    rightClick({ x: 30, y: 64.5 });
+    expect(sent).toEqual([]);
+    expect(input.marks.current).toEqual([]);
+  });
+
+  it("selects the player's units in a box, and keeps the selection if there are none (AC-CTL-001.2)", () => {
+    const box = (from: Point, to: Point) =>
+      input.handle({ type: 'boxEnd', from: at(from), to: at(to) });
+    box({ x: 35, y: 34 }, { x: 29, y: 29 });
+    expect(selected()).toEqual([tank.id, otherTank.id, squad.id]);
+    box({ x: 29, y: 32 }, { x: 35, y: 34 });
+    expect(selected()).toEqual([squad.id]);
+    box({ x: 24, y: 34 }, { x: 28, y: 38 });
+    expect(selected()).toEqual([squad.id]);
+  });
+
+  it('has a box to draw until it is finished or cancelled', () => {
+    const corners = { from: { x: 10, y: 10 }, to: { x: 50, y: 40 } };
+    expect(input.box).toBeUndefined();
+    input.handle({ type: 'box', ...corners });
+    expect(input.box).toMatchObject(corners);
+    input.handle({ type: 'boxCancel' });
+    expect(input.box).toBeUndefined();
+    input.handle({ type: 'box', ...corners });
+    input.handle({ type: 'boxEnd', ...corners });
+    expect(input.box).toBeUndefined();
+  });
+
+  it('selects all units of the type by a double tap (AC-CTL-001.5)', () => {
+    tap(tank);
+    doubleTap(tank);
+    expect(selected()).toEqual([tank.id, otherTank.id]);
+    expect(sent).toEqual([]);
+  });
+
+  it.each(['touch', 'mouse'])(
+    'selects the type by a double tap with %s on a unit that drives on in between (AC-CTL-001.5)',
+    (pointerType) => {
+      const place = { x: tank.x, y: tank.y };
+      tap(place, pointerType);
+      Object.assign(tank, { x: 28, prevX: 28 });
+      doubleTap(place, pointerType);
+      expect(selected()).toEqual([tank.id, otherTank.id]);
+      expect(sent).toEqual([]);
+    },
+  );
+
+  it('forgets the unit of an earlier tap once the ground is tapped', () => {
+    tap(tank);
+    tap(ground);
+    doubleTap(ground);
+    expect(selected()).toEqual([tank.id]);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('counts a double tap that is not on a unit as a tap, so quick orders are not lost', () => {
+    tap(tank);
+    tap(ground);
+    doubleTap({ x: 27, y: 36 });
+    expect(sent).toEqual([moveTo(26, 36, tank.id), moveTo(27, 36, tank.id)]);
+  });
+
+  it('finds a unit where it is drawn, between two ticks', () => {
+    if (!frame) throw new Error('no frame');
+    Object.assign(tank, { prevX: 26, prevY: 30 });
+    frame.alpha = 0.25;
+    tap({ x: 27, y: 30 });
+    expect(selected()).toEqual([tank.id]);
+    input.clearSelection();
+    tap({ x: 30, y: 30 });
+    expect(selected()).toEqual([]);
+  });
+
+  it('never selects an enemy, also when it is closer than a unit (D-13.8)', () => {
+    tap(enemy);
+    expect(selected()).toEqual([]);
+    Object.assign(enemy, { x: 31, prevX: 31, y: 30, prevY: 30 });
+    tap({ x: 30.7, y: 30 });
+    expect(selected()).toEqual([]);
+  });
+
+  it('marks the target of an order at once (AC-CTL-002.3, 002.4)', () => {
+    tap(tank);
+    expect(input.marks.current).toEqual([]);
+    tap(ground);
+    expect(input.marks.current).toEqual([{ kind: 'move', ...ground, ageMs: 0 }]);
+    input.update(16);
+    input.update(500);
+    expect(input.marks.current).toEqual([]);
+  });
+
+  it('stops the selected units, which stay selected (AC-CTL-002.5)', () => {
+    tap(tank);
+    input.stop();
+    expect(sent).toEqual([{ type: 'stop', faction: 'blue', unitIds: [tank.id] }]);
+    expect(selected()).toEqual([tank.id]);
+  });
+
+  it('clears the selection on Escape, until it is disconnected (AC-CTL-001.6)', () => {
+    const press = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    tap(tank);
+    press('KeyE');
+    expect(selected()).toEqual([tank.id]);
+    press('Escape');
+    expect(selected()).toEqual([]);
+    tap(tank);
+    input.disconnect();
+    press('Escape');
+    expect(selected()).toEqual([tank.id]);
+  });
+
+  it('forgets units that are gone, and gives them no orders', () => {
+    tap(tank);
+    if (!frame) throw new Error('no frame');
+    frame.state.units = frame.state.units.filter((unit) => unit !== tank);
+    rightClick(ground);
+    input.stop();
+    expect(sent).toEqual([]);
+    expect(input.marks.current).toEqual([]);
+    input.update(16);
+    expect(selected()).toEqual([]);
+  });
+
+  it('does nothing before there is a view', () => {
+    frame = undefined;
+    input.handle({ type: 'tap', x: 10, y: 10, pointerType: 'touch' });
+    input.handle({ type: 'order', x: 10, y: 10 });
+    input.handle({ type: 'boxEnd', from: { x: 0, y: 0 }, to: { x: 400, y: 300 } });
+    input.stop();
+    input.update(16);
+    expect(selected()).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+});

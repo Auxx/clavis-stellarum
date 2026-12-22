@@ -35,7 +35,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #14 | [Moving units](14-movement.md)                                     | 2    | #10 #12 #13             | Main        | Done        |
 | #15 | [Selection rules](15-selection-rules.md)                           | 2    | #6 #10                  | Sonnet      | Done        |
 | #16 | [Pointer gestures](16-pointer-gestures.md)                         | 2    | #8                      | Main        | Done        |
-| #17 | [Commands and move orders](17-commands-orders.md)                  | 2    | #14 #15 #16             | Main        | Not started |
+| #17 | [Commands and move orders](17-commands-orders.md)                  | 2    | #14 #15 #16             | Main        | Done        |
 | #18 | [Mission HUD](18-mission-hud.md)                                   | 2    | #5 #11 #17              | Sonnet      | Not started |
 | #19 | [Weapons and damage](19-weapons-damage.md)                         | 3    | #1 #10                  | Split       | Done        |
 | #20 | [Attacking](20-attacking.md)                                       | 3    | #14 #17 #19             | Sonnet      | Not started |
