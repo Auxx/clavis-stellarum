@@ -1,5 +1,4 @@
 import type { Building } from '../../game/buildings/building';
-import { middleOf } from '../../game/buildings/building';
 import { fuelBalance } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
@@ -11,6 +10,7 @@ import {
   BuildingSpriteCache,
   buildingMargin,
   fuelLookOf,
+  GUN_SHADOW_OFFSET,
   idleGunAngle,
   stepOf,
 } from './building-sprites';
@@ -126,16 +126,17 @@ export class CanvasRenderer implements Renderer {
     const halfHeight = viewport.height / 2 / zoom;
     for (const building of state.buildings) {
       fuelled[building.faction].push(building);
-      const middle = middleOf(building);
+      const { width, height } = VALUES.buildings[building.type].size;
       const margin = buildingMargin(building.type);
       if (
-        Math.abs(middle.x - centre.x) <= halfWidth + margin &&
-        Math.abs(middle.y - centre.y) <= halfHeight + margin
+        Math.abs(building.x + width / 2 - centre.x) <= halfWidth + margin &&
+        Math.abs(building.y + height / 2 - centre.y) <= halfHeight + margin
       ) {
         visible.push(building);
       }
     }
     if (visible.length === 0) return;
+    // Flares (#35) will lower the production factor, which is 1 until then (AC-ECO-005.3).
     const balances = {
       blue: fuelBalance(fuelled.blue, 1),
       red: fuelBalance(fuelled.red, 1),
@@ -149,16 +150,16 @@ export class CanvasRenderer implements Renderer {
     context.globalAlpha = SHADOW_OPACITY;
     for (const building of visible) {
       const { type, faction } = building;
+      const { width, height } = VALUES.buildings[type].size;
       const step = stepOf(building);
-      const middle = middleOf(building);
       const sprite = sprites.get(level, type, faction, step, 'full', 'shadow');
       context.setTransform(
         ratio,
         0,
         0,
         ratio,
-        (middle.x - centre.x) * scale + originX,
-        (middle.y - centre.y) * scale + originY,
+        (building.x + width / 2 - centre.x) * scale + originX,
+        (building.y + height / 2 - centre.y) * scale + originY,
       );
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
     }
@@ -168,9 +169,9 @@ export class CanvasRenderer implements Renderer {
       const step = stepOf(building);
       // A building that is rising does nothing, so it needs no fuel and shows none.
       const look = step < BUILDING_STEPS ? 'full' : fuelLookOf(type, balances[faction]);
-      const middle = middleOf(building);
-      const x = (middle.x - centre.x) * scale + originX;
-      const y = (middle.y - centre.y) * scale + originY;
+      const { width, height } = VALUES.buildings[type].size;
+      const x = (building.x + width / 2 - centre.x) * scale + originX;
+      const y = (building.y + height / 2 - centre.y) * scale + originY;
       const sprite = sprites.get(level, type, faction, step, look, 'body');
       context.setTransform(ratio, 0, 0, ratio, x, y);
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
@@ -181,9 +182,17 @@ export class CanvasRenderer implements Renderer {
       const sin = Math.sin(angle) * ratio;
       const shadow = sprites.get(level, type, faction, step, 'full', 'gunShadow');
       context.globalAlpha = SHADOW_OPACITY;
-      context.setTransform(cos, sin, -sin, cos, x, y);
+      context.setTransform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        x + GUN_SHADOW_OFFSET.x * scale,
+        y + GUN_SHADOW_OFFSET.y * scale,
+      );
       context.drawImage(shadow, -shadow.width / 2, -shadow.height / 2);
       context.globalAlpha = 1;
+      context.setTransform(cos, sin, -sin, cos, x, y);
       const gun = sprites.get(level, type, faction, step, look, 'gun');
       context.drawImage(gun, -gun.width / 2, -gun.height / 2);
     }
@@ -201,8 +210,7 @@ export class CanvasRenderer implements Renderer {
     const originY = (viewport.height / 2) * this.pixelRatio;
     for (const building of visible) {
       if (building.faction === this.playerFaction) continue;
-      const middle = middleOf(building);
-      const height = VALUES.buildings[building.type].size.height;
+      const { width } = VALUES.buildings[building.type].size;
       const mark = this.buildingSprites.get(
         level,
         building.type,
@@ -216,8 +224,8 @@ export class CanvasRenderer implements Renderer {
         0,
         0,
         ratio,
-        (middle.x - centre.x) * scale + originX,
-        (middle.y - height / 2 - BUILDING_MARK_GAP - centre.y) * scale + originY,
+        (building.x + width / 2 - centre.x) * scale + originX,
+        (building.y - BUILDING_MARK_GAP - centre.y) * scale + originY,
       );
       context.drawImage(mark, -mark.width / 2, -mark.height / 2);
     }

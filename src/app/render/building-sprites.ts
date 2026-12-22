@@ -83,6 +83,13 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   gunTurret: 0.1,
 };
 
+/**
+ * Where the shadow of a turret's gun falls, in tiles. The renderer moves the sprite by
+ * this after turning it, so that the light keeps its direction (D-9.10).
+ */
+export const GUN_SHADOW_OFFSET = { x: 0.08, y: 0.1 } as const;
+const NO_OFFSET = { x: 0, y: 0 } as const;
+
 /** How far a sprite reaches from the middle of its footprint, beyond half its longer side. */
 const REACH_BEYOND = 0.7;
 const GUN_REACH = 0.8;
@@ -309,12 +316,11 @@ function drawTurretBase(g: Painter, [light, mid, dark]: Shades): void {
 }
 
 /** The gun of the turret, pointing right. Nothing in it is lit on one side only. */
-function drawTurretGun(g: Painter, [light, mid, dark]: Shades): void {
+function drawTurretGun(g: Painter, [light, mid]: Shades): void {
   g.rect(0.05, -0.2, 0.62, 0.09, 0.04, INK.mid);
   g.rect(0.05, 0.11, 0.62, 0.09, 0.04, INK.mid);
   g.rect(0.55, -0.23, 0.14, 0.15, 0.04, INK.dark);
   g.rect(0.55, 0.08, 0.14, 0.15, 0.04, INK.dark);
-  g.rect(-0.28, -0.28, 0.56, 0.56, 0.14, dark);
   g.rect(-0.28, -0.28, 0.56, 0.56, 0.14, mid);
   g.disc(0, 0, 0.12, light);
 }
@@ -360,7 +366,10 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
   const shades = FACTION_SHADES[faction];
   const isShadow = part === 'shadow' || part === 'gunShadow';
   const length = SHADOW_LENGTH[type];
-  const shadow = isShadow ? { x: length * 0.8, y: length } : undefined;
+  let shadow: { x: number; y: number } | undefined;
+  if (part === 'shadow') shadow = { x: length * 0.8, y: length };
+  // It turns with the gun, so the renderer moves it (see `GUN_SHADOW_OFFSET`).
+  if (part === 'gunShadow') shadow = NO_OFFSET;
   const g = new Painter(context, shadow, look);
   const rising = key.step < BUILDING_STEPS;
   if (part === 'gun' || part === 'gunShadow') {

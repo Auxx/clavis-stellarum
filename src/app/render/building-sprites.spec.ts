@@ -266,8 +266,8 @@ describe('a building that rises (AC-BLD-002.5)', () => {
       const finished = record(rising(type, BUILDING_STEPS));
       const started = record(rising(type, 0));
       expect(finished.clips, type).toEqual([]);
-      expect(started.colours, type).toContain('#8f877a');
-      expect(finished.colours, type).not.toContain('#8f877a');
+      expect(started.colours, type).toContain(BUILDING_INK.scaffold);
+      expect(finished.colours, type).not.toContain(BUILDING_INK.scaffold);
     }
   });
 

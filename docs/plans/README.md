@@ -53,7 +53,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #23 | [Flow fields](23-flow-fields.md) (only if needed)                  | 3    | #14 #22                 | Main        | -      |
 | #24 | [Resources and fuel balance](24-resources-fuel.md)                 | 4    | #1 #4                   | Haiku       | Done   |
 | #25 | [Buildings in the mission state](25-buildings.md)                  | 4    | #10 #13 #15 #19         | Sonnet      | Done   |
-| #26 | [Building sprites](26-building-sprites.md)                         | 4    | #7 #11 #24 #25          | Sonnet      | -      |
+| #26 | [Building sprites](26-building-sprites.md)                         | 4    | #7 #11 #24 #25          | Sonnet      | Done   |
 | #27 | [Deploying the mobile camp](27-deploy-camp.md)                     | 4    | #18 #25 #26             | Sonnet      | -      |
 | #28 | [Construction rules](28-construction-rules.md)                     | 4    | #24 #27                 | Sonnet      | -      |
 | #29 | [Construction menu and placement](29-construction-ui.md)           | 4    | #16 #28                 | Sonnet      | -      |

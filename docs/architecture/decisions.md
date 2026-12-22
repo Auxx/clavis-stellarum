@@ -174,15 +174,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.7** Substrate fields are a rust-coloured crust with orange crystals, and
   ice deposits are pale blue sheets. The art set doesn't show either. _(My
   call.)_
-- **D-9.8** An enemy unit has two chevrons above it that stay upright, so it can be
-  told apart without colour (AC-APP-005.3). _(My call.)_
+- **D-9.8** An enemy unit or building has two chevrons above it that stay upright, so
+  it can be told apart without colour (AC-APP-005.3). _(My call.)_
 - **D-9.9** The mobile camp is a long six-wheeled truck with a module and a dish on
   its bed. The art set doesn't show one. _(My call.)_
 - **D-9.10** Light and shade keep their direction on the screen when a unit turns.
   Sprites are drawn in layers that turn with the unit, but are moved apart in fixed
   directions, so nothing drawn on a unit may be lit on one side only. _(My call.)_
-- **D-9.11** Unit sprites are drawn at zoom levels about 40% apart and scaled in
-  between, so that a pinch doesn't redraw them in every frame. _(My call.)_
+- **D-9.11** Unit and building sprites are drawn at zoom levels about 40% apart and
+  scaled in between, so that a pinch doesn't redraw them in every frame. _(My call.)_
 - **D-9.12** A building rises in ten steps: it fills in from its bottom edge up inside
   a frame that is there from the start. A turret gets its gun when it is finished.
   _(My call.)_

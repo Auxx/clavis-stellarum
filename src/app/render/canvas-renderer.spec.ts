@@ -5,7 +5,7 @@ import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
 import { createUnit, type Unit } from '../../game/units/unit';
 import { type BuildingType, VALUES, type UnitType } from '../../game/values';
-import { BUILDING_STEPS, type BuildingKey } from './building-sprites';
+import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
@@ -515,6 +515,25 @@ describe('CanvasRenderer buildings', () => {
     expect(first.find(({ key }) => key?.part === 'gunShadow')?.opacity).toBe(SHADOW_OPACITY);
   });
 
+  it('drops the shadow of a gun the same way whichever way the gun points (D-9.3)', () => {
+    const drawn = setUp([
+      { type: 'gunTurret', x: 21, y: 22 },
+      { type: 'gunTurret', x: 25, y: 25 },
+    ]).sprites();
+    const guns = drawn.filter(({ key }) => key?.part === 'gun');
+    const shadows = drawn.filter(({ key }) => key?.part === 'gunShadow');
+    expect(guns).toHaveLength(2);
+    expect(guns[0]?.angle).not.toBeCloseTo(guns[1]?.angle ?? 0);
+    guns.forEach((gun, i) => {
+      expect(shadows[i]?.angle).toBeCloseTo(gun.angle);
+      // Down and to the right, because the light comes from the upper left.
+      expect(GUN_SHADOW_OFFSET.x).toBeGreaterThan(0);
+      expect(GUN_SHADOW_OFFSET.y).toBeGreaterThan(0);
+      expect((shadows[i]?.x ?? 0) - gun.x).toBeCloseTo(GUN_SHADOW_OFFSET.x * camera.zoom);
+      expect((shadows[i]?.y ?? 0) - gun.y).toBeCloseTo(GUN_SHADOW_OFFSET.y * camera.zoom);
+    });
+  });
+
   it('draws a building by how far it has risen, and a finished one whole (AC-BLD-002.5)', () => {
     const steps = (built?: number) =>
       setUp([{ ...barracks, built }])
@@ -550,7 +569,7 @@ describe('CanvasRenderer buildings', () => {
     expect(looks([barracks])).toEqual(['barracks dark']);
     // One plant makes 100 for a need of 20.
     expect(looks([barracks, plant])).toEqual(['barracks full', 'fuelPlant full']);
-    // Two factories need 80 and a plant makes 100, so give the barracks more to share it with.
+    // Four factories and the barracks need more than the 100 that one plant makes.
     const hungry = [
       { type: 'vehicleFactory', x: 2, y: 34 },
       { type: 'vehicleFactory', x: 6, y: 34 },
@@ -570,6 +589,16 @@ describe('CanvasRenderer buildings', () => {
       .filter(({ key }) => key?.part === 'body')
       .map(({ key }) => `${key?.faction} ${key?.type} ${key?.look}`);
     expect(looks).toEqual(['blue barracks dark', 'red fuelPlant full', 'red barracks full']);
+  });
+
+  it('shows no lack of fuel on a building that is rising, which needs none', () => {
+    const { sprites } = setUp([
+      { ...barracks, built: 0.5 },
+      { type: 'waterPump', x: 22, y: 22 },
+    ]);
+    const drawn = sprites();
+    expect(bodyLook(drawn, 'waterPump')).toBe('dark');
+    expect(bodyLook(drawn, 'barracks')).toBe('full');
   });
 
   it('does not count a fuel plant that is still rising', () => {
