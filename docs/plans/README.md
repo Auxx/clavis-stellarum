@@ -31,7 +31,7 @@ Status is one of **Not started**, **In progress**, **In review**, **Done** or
 | #10 | [Units in the mission state](10-units.md)                          | 2    | #1 #4 #9                | Sonnet      | Not started |
 | #11 | [Unit sprites](11-unit-sprites.md)                                 | 2    | #7 #10                  | Sonnet      | Not started |
 | #12 | [Spatial grid](12-spatial-grid.md)                                 | 2    | -                       | Haiku       | Done        |
-| #13 | [Pathfinding](13-pathfinding.md)                                   | 2    | #3                      | Split       | Not started |
+| #13 | [Pathfinding](13-pathfinding.md)                                   | 2    | #3                      | Split       | In progress |
 | #14 | [Moving units](14-movement.md)                                     | 2    | #10 #12 #13             | Main        | Not started |
 | #15 | [Selection rules](15-selection-rules.md)                           | 2    | #6 #10                  | Sonnet      | Not started |
 | #16 | [Pointer gestures](16-pointer-gestures.md)                         | 2    | #8                      | Main        | Not started |
