@@ -1,5 +1,6 @@
 import { Clock } from '../../game/clock';
 import { type MissionState, tick } from '../../game/mission';
+import type { FrameStats } from './frame-stats';
 
 /** Asks for the next frame, or takes that back. */
 export interface FrameScheduler {
@@ -22,6 +23,9 @@ export class FrameLoop {
     /** Draws a frame, `alpha` of the way from the last tick to the next one. */
     private readonly draw: (alpha: number) => void,
     private readonly scheduler: FrameScheduler = browserScheduler,
+    /** Where to record how the mission runs. Nothing is timed without it. */
+    private readonly stats?: FrameStats,
+    private readonly now: () => number = () => performance.now(),
   ) {}
 
   start(): void {
@@ -36,10 +40,23 @@ export class FrameLoop {
   private readonly onFrame = (nowMs: number): void => {
     // Requested first, so that `stop` can still cancel it while drawing.
     this.handle = this.scheduler.request(this.onFrame);
-    const { ticks, alpha } = this.clock.advance(nowMs);
+    const { ticks, alpha, droppedMs } = this.clock.advance(nowMs);
     for (let i = 0; i < ticks; i++) {
-      tick(this.state);
+      this.runTick();
     }
+    // The mission state has no units until plan #10.
+    this.stats?.recordFrame(nowMs, this.clock.behindMs, droppedMs, 0);
     this.draw(alpha);
   };
+
+  private runTick(): void {
+    if (!this.stats) {
+      tick(this.state);
+      return;
+    }
+    const startMs = this.now();
+    tick(this.state);
+    const endMs = this.now();
+    this.stats.recordTick(endMs, endMs - startMs);
+  }
 }
