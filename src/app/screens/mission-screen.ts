@@ -372,7 +372,7 @@ export class MissionScreen {
         state,
         'blue',
         missionInput.selection.ids(),
-        missionInput.pendingConstruction(),
+        placement.pending(),
       ),
     });
     const goTo = (place: Point) => {

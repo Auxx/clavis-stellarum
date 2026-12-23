@@ -729,6 +729,30 @@ describe('MissionScreen', () => {
       expect(find('build-barracks')?.disabled).toBe(false);
     });
 
+    it('disables the menu for a building confirmed while paused (D-22.7)', async () => {
+      const { state, send, tap, choose, press, settle, at, find, root } = await openMission();
+      press('pause-toggle');
+      // The first frame after pausing counts no time, so the HUD would not be read in it.
+      settle();
+      choose('fuelPlant', 'mouse');
+      const { x, y } = at(11, 31);
+      send('pointermove', x, y, 'mouse');
+      settle(20);
+      tap(x, y, 'mouse');
+      settle();
+      settle(1000);
+      expect(state.buildings).toHaveLength(1);
+      expect(find('build-fuelPlant')?.disabled).toBe(true);
+      expect(root.querySelector('app-construction-menu .busy')?.textContent).toBe(
+        'Constructing: fuel plant',
+      );
+      press('pause-toggle');
+      settle();
+      settle();
+      expect(state.buildings).toHaveLength(2);
+      expect(find('build-fuelPlant')?.disabled).toBe(true);
+    });
+
     it('lists the buildings from what the mission has now (AC-BLD-002.1, AC-ECO-001.3)', async () => {
       const { state, selectCentre, settle, find } = await openMission();
       selectCentre();

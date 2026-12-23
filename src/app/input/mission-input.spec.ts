@@ -963,49 +963,6 @@ describe('MissionInput while a building is placed', () => {
     expect(input.marks.current).toEqual([]);
   });
 
-  describe('a building that was confirmed (D-22.7, D-29.4)', () => {
-    const place = () => {
-      input.startPlacing('fuelPlant', false, { x: 0, y: 0 });
-      input.placement.follow(at({ x: 15, y: 9 }));
-      input.handle({ type: 'tap', ...at({ x: 15, y: 9 }), pointerType: 'mouse' });
-    };
-
-    it('counts for its camp centre from the moment it is confirmed, until the next tick', () => {
-      if (!frame) throw new Error('no frame');
-      const [centre] = frame.state.buildings;
-      expect(input.pendingConstruction()).toBeUndefined();
-      place();
-      expect(input.pendingConstruction()).toEqual({ campId: centre?.id, type: 'fuelPlant' });
-      // Paused, no tick comes, and it still counts.
-      input.update(1000);
-      expect(input.pendingConstruction()).toEqual({ campId: centre?.id, type: 'fuelPlant' });
-    });
-
-    it('is left to the mission once the tick has run', () => {
-      if (!frame) throw new Error('no frame');
-      place();
-      tick(frame.state, sent);
-      expect(input.pendingConstruction()).toBeUndefined();
-      expect(frame.state.buildings.some(({ finished }) => !finished)).toBe(true);
-    });
-
-    it('is free again if the command is dropped', () => {
-      if (!frame) throw new Error('no frame');
-      place();
-      // Earlier orders used up the substrate before the command ran.
-      frame.state.resources.blue.substrate = 0;
-      tick(frame.state, sent);
-      expect(frame.state.buildings.some(({ finished }) => !finished)).toBe(false);
-      expect(input.pendingConstruction()).toBeUndefined();
-    });
-
-    it('is nothing when nothing was confirmed', () => {
-      input.startPlacing('fuelPlant', false, { x: 0, y: 0 });
-      input.placement.cancel();
-      expect(input.pendingConstruction()).toBeUndefined();
-    });
-  });
-
   it('does not select with the second click of a double click that placed it', () => {
     if (!frame) throw new Error('no frame');
     const { state } = frame;

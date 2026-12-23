@@ -1,5 +1,4 @@
 import type { ConstructibleType } from '../../game/buildings/availability';
-import { checkConstruction } from '../../game/buildings/construction';
 import { middleOf } from '../../game/buildings/building';
 import { buildingAt } from '../../game/buildings/queries';
 import type { Command } from '../../game/commands';
@@ -19,7 +18,7 @@ import { TargetMarks } from '../render/target-marks';
 import type { MissionIntent } from './camera-input';
 import { type DeployStage, deployPreviewOf } from './deploy-preview';
 import { orderForTarget, type OrderTarget } from './order-for-target';
-import { type PendingConstruction, PlacementMode } from './placement-mode';
+import { PlacementMode } from './placement-mode';
 import { RallyMode } from './rally-mode';
 import {
   boxSelect,
@@ -53,8 +52,6 @@ export class MissionInput {
   private deployingId: number | undefined;
   /** The mobile camp that was last told to deploy, and the tick the mission was at then. */
   private confirmed: { id: number; tick: number } | undefined;
-  /** The building that was last confirmed, and the tick the mission was at then (D-22.7). */
-  private ordered: (PendingConstruction & { tick: number }) | undefined;
   /** What the last tap selected, if anything. */
   private tappedId: number | undefined;
   /** The places in queues that the next tick empties, as the player sees the queues until then. */
@@ -68,14 +65,7 @@ export class MissionInput {
     /** The player is blue for now. */
     private readonly player: Faction = 'blue',
   ) {
-    this.placement = new PlacementMode(
-      view,
-      (command) => {
-        this.remember(command);
-        send(command);
-      },
-      player,
-    );
+    this.placement = new PlacementMode(view, send, player);
     this.rally = new RallyMode(view, send, () => this.selection.ids(), player);
     window.addEventListener('keydown', this.onKeyDown, { signal: this.listeners.signal });
   }
@@ -218,26 +208,6 @@ export class MissionInput {
   /** Whether the camp centre fits where the shown mobile camp stands. */
   deployFits(): boolean {
     return this.preview()?.fits ?? false;
-  }
-
-  /**
-   * The building that was confirmed and that the mission has not started yet: the command runs
-   * in the next tick, which while paused comes only when the mission continues. Nothing once
-   * a tick has run, which either started the building or dropped the command (D-29.4).
-   */
-  pendingConstruction(): PendingConstruction | undefined {
-    if (!this.ordered || this.view()?.state.tick !== this.ordered.tick) return undefined;
-    const { campId, type } = this.ordered;
-    return { campId, type };
-  }
-
-  /** Notes a command to construct a building, with the camp centre it would belong to. */
-  private remember(command: Command): void {
-    const state = this.view()?.state;
-    if (command.type !== 'construct' || !state) return;
-    const { x, y, buildingType } = command;
-    const { campId } = checkConstruction(state, this.player, buildingType, x, y).place;
-    this.ordered = campId === null ? undefined : { campId, type: buildingType, tick: state.tick };
   }
 
   /** The tiles to draw over the map for what is being placed or deployed. */

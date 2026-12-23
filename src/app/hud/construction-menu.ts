@@ -75,7 +75,7 @@ const SETTLE_MS = 400;
         <section tabindex="-1" [attr.aria-label]="names.campCentre">
           <h2>{{ names.campCentre }}</h2>
           @if (constructing(); as type) {
-            <p class="busy">Constructing: {{ names[type].toLowerCase() }}</p>
+            <p class="busy" aria-hidden="true">Constructing: {{ names[type].toLowerCase() }}</p>
           }
           <ul aria-label="Buildings">
             @for (item of items(); track item.type) {

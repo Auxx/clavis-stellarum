@@ -189,14 +189,14 @@ export function constructingOf(
   state: { buildings: readonly Building[] },
   faction: Faction,
   selected: ReadonlySet<number>,
-  pending?: PendingConstruction,
+  pending: readonly PendingConstruction[] = [],
 ): ConstructibleType | undefined {
   if (!buildMenuOf(state, faction, selected)) return undefined;
   const [id] = selected;
   if (id === undefined) return undefined;
   const type = constructionOf(state, id)?.type;
   if (type !== undefined) return type as ConstructibleType;
-  return pending?.campId === id ? pending.type : undefined;
+  return pending.find(({ campId }) => campId === id)?.type;
 }
 
 /** Whether two plain objects have the same values, so that a signal isn't changed for nothing. */

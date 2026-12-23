@@ -489,7 +489,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-22.7** The construction menu is about the camp centre that is selected, so only that
   one being busy disables it (AC-BLD-002.11). With several camp centres, another one that
   isn't busy can still construct. A building that was confirmed while the mission is paused
-  counts already. _(My call.)_
+  counts already, for the menu and for the places that belong to its camp centre (D-22.4).
+  _(My call.)_
 
 ## D-23 Red's guards
 

@@ -469,7 +469,7 @@ describe('constructingOf (AC-BLD-002.11, D-22.7)', () => {
   const of = (
     state: ReturnType<typeof setUp>['state'],
     ids: number[],
-    pending?: { campId: number; type: 'fuelPlant' },
+    pending: { campId: number; type: 'fuelPlant' }[] = [],
   ) => constructingOf(state, 'blue', new Set(ids), pending);
 
   it('says what the selected camp centre is constructing', () => {
@@ -510,7 +510,7 @@ describe('constructingOf (AC-BLD-002.11, D-22.7)', () => {
   it('counts a building that was confirmed and not yet started (D-22.7)', () => {
     const { state, centre } = setUp();
     const second = placeBuilding(state, 'campCentre', 'blue', 30, 37, { finished: true });
-    const pending = { campId: centre.id, type: 'fuelPlant' } as const;
+    const pending = [{ campId: centre.id, type: 'fuelPlant' as const }];
     expect(of(state, [centre.id], pending)).toBe('fuelPlant');
     expect(of(state, [second.id], pending)).toBeUndefined();
   });
