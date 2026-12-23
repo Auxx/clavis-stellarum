@@ -5,6 +5,7 @@ import { createMission, type MissionState } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { VALUES } from '../../game/values';
 import { busySignAngle, busySignSize, drawBusySigns, isBusy, SIGN_SIZE } from './busy-signs';
+import { INTERFACE_INK } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
 
 describe('busy signs (REQ-BLD-005)', () => {
@@ -170,8 +171,25 @@ describe('busy signs (REQ-BLD-005)', () => {
     it('is drawn only for a building that reaches the screen', () => {
       const state = fresh();
       const building = busyBarracks(state);
-      building.x = 100;
-      expect(draw(state).shapes.length).toBe(0);
+      // The screen shows tiles 20 to 28 across and 21 to 27 down.
+      for (const [x, y] of [
+        [29, 24],
+        [17, 24],
+        [24, 28],
+        [24, 18],
+      ] as const) {
+        Object.assign(building, { x, y });
+        expect(draw(state).shapes.length, `off at ${x}, ${y}`).toBe(0);
+      }
+      for (const [x, y] of [
+        [27, 24],
+        [19, 24],
+        [24, 26],
+        [24, 20],
+      ] as const) {
+        Object.assign(building, { x, y });
+        expect(draw(state).shapes.length, `partly on at ${x}, ${y}`).toBe(2);
+      }
     });
 
     it('is a light arc on a dark disc, the disc first', () => {
@@ -180,6 +198,25 @@ describe('busy signs (REQ-BLD-005)', () => {
       const { shapes } = draw(state);
       expect(shapes[0]?.steps[0]).toMatch(/^arc 0 0 [\d.]+ 0 6\.28/);
       expect(shapes[1]?.steps[0]).not.toMatch(/^arc 0 0 [\d.]+ 0 6\.28/);
+
+      const context = fakeCanvas().canvas.getContext('2d') as CanvasRenderingContext2D;
+      const inks: unknown[] = [];
+      context.fill = () => void inks.push(['fill', context.fillStyle]);
+      context.stroke = () => void inks.push(['stroke', context.strokeStyle]);
+      drawBusySigns(context, state, 'blue', camera, 0, 1);
+      expect(inks).toEqual([
+        ['fill', INTERFACE_INK.busyDisc],
+        ['stroke', INTERFACE_INK.busyArc],
+      ]);
+    });
+
+    it('leaves the ends of lines as they were, for what is drawn after it', () => {
+      const state = fresh();
+      busyBarracks(state);
+      const context = fakeCanvas().canvas.getContext('2d') as CanvasRenderingContext2D;
+      context.lineCap = 'butt';
+      drawBusySigns(context, state, 'blue', camera, 0, 1);
+      expect(context.lineCap).toBe('butt');
     });
   });
 

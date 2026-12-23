@@ -173,8 +173,9 @@ export async function press(page: Page, isMobile: boolean, place: { x: number; y
 export async function emptyQueue(page: Page) {
   const queued = page.getByTestId(/^queued-\d+$/);
   await expect(queued.first()).toBeVisible();
-  for (let left = await queued.count(); left > 0; left--) {
+  // The mission runs on, so a unit can also leave the queue by being finished.
+  for (let left = await queued.count(); left > 0; left = await queued.count()) {
     await queued.last().click();
-    await expect(queued).toHaveCount(left - 1);
+    await expect.poll(() => queued.count()).toBeLessThan(left);
   }
 }

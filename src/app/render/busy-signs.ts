@@ -1,8 +1,9 @@
-import { type Building, footprintOf } from '../../game/buildings/building';
+import type { Building } from '../../game/buildings/building';
 import { constructionOf } from '../../game/buildings/construction';
 import { TICK_RATE } from '../../game/clock';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
+import { VALUES } from '../../game/values';
 import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
 
@@ -52,9 +53,10 @@ export function drawBusySigns(
   const angle = busySignAngle(state.tick, alpha);
   for (const building of state.buildings) {
     if (building.faction !== faction || !isBusy(state, building)) continue;
-    const { x, y, width, height } = footprintOf(building);
-    const left = (x - centre.x) * zoom + viewport.width / 2;
-    const top = (y - centre.y) * zoom + viewport.height / 2;
+    // Not through `footprintOf`, which allocates.
+    const { width, height } = VALUES.buildings[building.type].size;
+    const left = (building.x - centre.x) * zoom + viewport.width / 2;
+    const top = (building.y - centre.y) * zoom + viewport.height / 2;
     const right = left + width * zoom;
     const bottom = top + height * zoom;
     if (right < 0 || left > viewport.width || bottom < 0 || top > viewport.height) continue;
@@ -76,7 +78,6 @@ export function drawBusySigns(
     context.arc(0, 0, radius * 0.62, angle, angle + ARC_LENGTH);
     context.strokeStyle = INTERFACE_INK.busyArc;
     context.lineWidth = Math.max(radius * 0.3, 1);
-    context.lineCap = 'round';
     context.stroke();
   }
 }
