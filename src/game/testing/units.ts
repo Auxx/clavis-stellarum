@@ -3,8 +3,19 @@ import { isBlocked } from '../path/blocked-grid';
 import type { Unit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 
-/** A mission without units on a map drawn as text, for tests. The map needs a `B` and an `R`. */
+/**
+ * A mission without units on a map drawn as text, for tests. The map needs a `B` and an `R`.
+ * Everyone sees all of it, so that tests of other rules needn't think of vision.
+ */
 export function missionOn(...rows: string[]): MissionState {
+  return createMission({
+    scenario: { name: 'test', map: { name: 'test', rows }, units: [], uncovered: true },
+    seed: 1,
+  });
+}
+
+/** The same, but each faction sees only what its units and buildings can see. */
+export function coveredMissionOn(...rows: string[]): MissionState {
   return createMission({
     scenario: { name: 'test', map: { name: 'test', rows }, units: [] },
     seed: 1,

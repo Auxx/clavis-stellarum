@@ -1,5 +1,4 @@
 import type { Building } from '../buildings/building';
-import { isRevealed } from '../buildings/placement';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
@@ -9,6 +8,7 @@ import { findPath } from '../path/find-path';
 import { nearestTile } from '../path/nearest-tile';
 import { isUnderway, type Point, startTravel, stopHere, type Unit } from '../units/unit';
 import { VALUES } from '../values';
+import { isRevealed } from '../vision';
 import { flareFactor } from './flares';
 import { fuelBalance } from './fuel';
 import { dockTiles, isAtRefinery, refineryOf, unloadingTurns } from './refinery-dock';

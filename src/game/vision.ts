@@ -1,0 +1,218 @@
+import { type Building, footprintOf } from './buildings/building';
+import { buildingsOf } from './buildings/queries';
+import { flareFactor } from './economy/flares';
+import { type FuelBalance, fuelBalance } from './economy/fuel';
+import { type Faction, FACTIONS } from './faction';
+import type { TileRect } from './map/map-checks';
+import { inBounds, type TilePosition, tileIndex } from './map/map-data';
+import type { MissionState } from './mission';
+import { isUnit, type Unit } from './units/unit';
+import { VALUES } from './values';
+
+/** An enemy building as a faction last saw it (AC-MAP-003.3). Plain data (A-1.13). */
+export interface RememberedBuilding extends Pick<
+  Building,
+  'id' | 'type' | 'faction' | 'x' | 'y' | 'builtTicks' | 'finished'
+> {
+  /** The fuel its faction had then, which shows in how it looks (AC-ECO-004.5). */
+  fuel: FuelBalance;
+}
+
+/** What one faction sees, has seen and remembers. Plain data (A-1.13). */
+export interface Vision {
+  /** How many of its units and buildings see each tile now, indexed by `tileIndex`. */
+  watchers: number[];
+  /** Whether each tile has ever been seen (AC-MAP-003.1), indexed by `tileIndex`. */
+  revealed: boolean[];
+  /** Goes up whenever `watchers` or `revealed` changes, so the renderer knows to draw anew. */
+  version: number;
+  /**
+   * The enemy buildings it knows, those in sight included. Up to date with what is in
+   * sight at the end of each tick.
+   */
+  remembered: RememberedBuilding[];
+}
+
+/** The tiles that a unit or building is counted on in `watchers`: those round a rectangle. */
+interface Watcher extends TileRect {
+  faction: Faction;
+  vision: number;
+}
+
+/** The part of the mission state that this module keeps. */
+export interface VisionStore {
+  vision: Record<Faction, Vision>;
+  /** Where each unit and building was when it last looked, by id. */
+  watching: Record<number, Watcher>;
+}
+
+/** What nobody has looked at yet. With `uncovered`, every faction always sees the whole map. */
+export function createVision(
+  { width, height }: { width: number; height: number },
+  uncovered = false,
+): VisionStore {
+  const vision = (): Vision => ({
+    // One that never leaves, for a map that is uncovered.
+    watchers: new Array<number>(width * height).fill(uncovered ? 1 : 0),
+    revealed: new Array<boolean>(width * height).fill(uncovered),
+    version: 0,
+    remembered: [],
+  });
+  return { vision: { blue: vision(), red: vision() }, watching: {} };
+}
+
+/** Whether a tile is within the vision of any of a faction's units and buildings now. */
+export function isTileInSight(state: MissionState, faction: Faction, x: number, y: number) {
+  if (!inBounds(state.map, x, y)) return false;
+  return (state.vision[faction].watchers[tileIndex(state.map, x, y)] as number) > 0;
+}
+
+/** Whether a faction has ever seen a tile (AC-MAP-003.1). */
+export function isRevealed(state: MissionState, faction: Faction, { x, y }: TilePosition): boolean {
+  if (!inBounds(state.map, x, y)) return false;
+  return state.vision[faction].revealed[tileIndex(state.map, x, y)] as boolean;
+}
+
+/** Whether any part of a building, or of where one stood, is in sight. */
+export function isPlaceInSight(
+  state: MissionState,
+  faction: Faction,
+  building: Pick<Building, 'type' | 'x' | 'y'>,
+): boolean {
+  // Without `tilesOfRect`, because every frame and every choice of a target asks.
+  const { width, height } = VALUES.buildings[building.type].size;
+  for (let y = building.y; y < building.y + height; y++) {
+    for (let x = building.x; x < building.x + width; x++) {
+      if (isTileInSight(state, faction, x, y)) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a faction can see a unit or building now (AC-MAP-003.2). It always sees its own. */
+export function canSee(state: MissionState, faction: Faction, target: Unit | Building): boolean {
+  if (target.faction === faction) return true;
+  if (!isUnit(target)) return isPlaceInSight(state, faction, target);
+  return isTileInSight(state, faction, Math.floor(target.x), Math.floor(target.y));
+}
+
+/**
+ * Brings what each faction sees up to date with where its units and buildings are. Only
+ * those that have crossed into another tile, are new or are gone cost more than a look.
+ * Must run after movement and before anything that asks what is in sight.
+ */
+export function look(state: MissionState): void {
+  let present = 0;
+  for (const { id, type, faction, x, y } of state.units) {
+    present++;
+    const tileX = Math.floor(x);
+    const tileY = Math.floor(y);
+    const watcher = state.watching[id];
+    if (watcher?.x === tileX && watcher.y === tileY) continue;
+    if (watcher) watch(state, watcher, -1);
+    const { vision } = VALUES.units[type];
+    const next = { faction, vision, x: tileX, y: tileY, width: 1, height: 1 };
+    state.watching[id] = next;
+    watch(state, next, 1);
+  }
+  // Buildings never move. One that is still rising sees too.
+  for (const building of state.buildings) {
+    present++;
+    if (state.watching[building.id]) continue;
+    const { faction, type } = building;
+    const next = { faction, vision: VALUES.buildings[type].vision, ...footprintOf(building) };
+    state.watching[building.id] = next;
+    watch(state, next, 1);
+  }
+  const known = Object.entries(state.watching);
+  // Everyone present is known by now, so any more are gone.
+  if (known.length === present) return;
+  const ids = new Set([...state.units, ...state.buildings].map(({ id }) => String(id)));
+  for (const [id, watcher] of known) if (!ids.has(id)) watch(state, watcher, -1);
+  state.watching = Object.fromEntries(known.filter(([id]) => ids.has(id)));
+}
+
+/**
+ * Adds a watcher to every tile in its vision, or takes it away: the tiles whose middle is
+ * within its vision and half a tile of the middle of its nearest tile. The half tile makes
+ * up for where in their tiles two units stand, so that no weapon reaches farther than its
+ * owner sees.
+ */
+function watch(state: MissionState, watcher: Watcher, change: 1 | -1): void {
+  const { map } = state;
+  const { watchers, revealed } = state.vision[watcher.faction];
+  const { vision, x: left, y: top } = watcher;
+  const right = left + watcher.width - 1;
+  const bottom = top + watcher.height - 1;
+  const reach = vision + 0.5;
+  for (let y = Math.max(top - vision, 0); y <= Math.min(bottom + vision, map.height - 1); y++) {
+    const dy = Math.max(top - y, 0, y - bottom);
+    const across = Math.floor(Math.sqrt(reach * reach - dy * dy));
+    const last = tileIndex(map, Math.min(right + across, map.width - 1), y);
+    for (let index = tileIndex(map, Math.max(left - across, 0), y); index <= last; index++) {
+      watchers[index] = (watchers[index] as number) + change;
+      // What it no longer sees was revealed before.
+      if (change === 1) revealed[index] = true;
+    }
+  }
+  state.vision[watcher.faction].version++;
+}
+
+/**
+ * Has each faction remember how the enemy buildings in sight look, and forget those that it
+ * sees are gone (AC-MAP-003.3). Must run at the end of the tick, after what was destroyed is
+ * removed. What was in sight during the tick still counts, so a faction knows of a building
+ * whose end was the last thing it saw.
+ */
+export function rememberBuildings(state: MissionState): void {
+  for (const viewer of FACTIONS) {
+    const vision = state.vision[viewer];
+    if (vision.remembered.length > 0) forget(state, viewer, vision);
+    for (const faction of FACTIONS) {
+      if (faction !== viewer) remember(state, viewer, vision, faction);
+    }
+  }
+}
+
+/** Drops the buildings that are gone from places in sight. */
+function forget(state: MissionState, viewer: Faction, vision: Vision): void {
+  vision.remembered = vision.remembered.filter(
+    (known) =>
+      !isPlaceInSight(state, viewer, known) || state.buildings.some(({ id }) => id === known.id),
+  );
+}
+
+/** Notes how the buildings of one enemy look that are in sight. */
+function remember(state: MissionState, viewer: Faction, vision: Vision, enemy: Faction): void {
+  let fuel: FuelBalance | undefined;
+  for (const building of state.buildings) {
+    if (building.faction !== enemy || !isPlaceInSight(state, viewer, building)) continue;
+    fuel ??= fuelBalance(buildingsOf(state, enemy), flareFactor(state));
+    const { id, type, faction, x, y, builtTicks, finished } = building;
+    const known = vision.remembered.find((other) => other.id === id);
+    if (known) {
+      known.builtTicks = builtTicks;
+      known.finished = finished;
+      known.fuel = { ...fuel };
+      continue;
+    }
+    // Whatever was remembered in its place must be gone.
+    vision.remembered = vision.remembered.filter(
+      (other) => !overlaps(footprintOf(other), footprintOf(building)),
+    );
+    vision.remembered.push({
+      id,
+      type,
+      faction,
+      x,
+      y,
+      builtTicks,
+      finished,
+      fuel: { ...fuel },
+    });
+  }
+}
+
+function overlaps(a: TileRect, b: TileRect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}

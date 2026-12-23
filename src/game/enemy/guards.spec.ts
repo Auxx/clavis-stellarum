@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { orderAttack } from '../combat/attack';
-import { createMission, type MissionState, tick } from '../mission';
+import { type MissionState, tick } from '../mission';
+import { blockRect } from '../path/blocked-grid';
 import { runTicks } from '../testing/run-ticks';
+import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
+import { canSee } from '../vision';
 
 /** 60 x 20 tiles of open ground. Blue starts on the left and red's camp is on the right. */
 const ROWS = Array.from({ length: 20 }, (_, y) =>
@@ -23,12 +26,12 @@ interface Setup {
   guards: Unit[];
 }
 
-/** Red's camp centre on `R` and two guards that stand near it. */
-function setup(): Setup {
-  const state = createMission({
-    scenario: { name: 'test', map: { name: 'test', rows: ROWS }, units: [] },
-    seed: 1,
-  });
+/**
+ * Red's camp centre on `R` and two guards that stand near it. Everything is in sight, unless
+ * the map is covered.
+ */
+function setup({ covered = false } = {}): Setup {
+  const state = covered ? coveredMissionOn(...ROWS) : missionOn(...ROWS);
   placeBuilding(state, 'campCentre', 'red', 45, 10, { finished: true });
   const guards = [
     createUnit(state, 'mainTank', 'red', 42.5, 9.5),
@@ -83,9 +86,9 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
 
   it('attack a blue unit that damages one of red buildings, from further than 10 tiles', () => {
     const { state, guards } = setup();
-    const plant = placeBuilding(state, 'fuelPlant', 'red', 54, 10, { finished: true });
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 50, 10, { finished: true });
     const range = VALUES.weapons.mainTank.range;
-    const shooter = createUnit(state, 'mainTank', 'blue', 55 + range - 0.5, 11);
+    const shooter = createUnit(state, 'mainTank', 'blue', 52 + range - 0.5, 11);
     expect(away(shooter)).toBeGreaterThan(VALUES.guards.alertRange);
     expect(away(shooter)).toBeLessThan(VALUES.guards.chaseLimit);
     runTicks(state, 1);
@@ -238,5 +241,61 @@ describe("red's guards giving up (not too far)", () => {
         expect(away(guard)).toBeLessThanOrEqual(VALUES.guards.chaseLimit + 1);
       }
     }
+  });
+});
+
+describe("red's guards and an enemy that red can't see (AC-MIS-002.5, AC-MAP-003.4)", () => {
+  /** A blue tank that fires at a fuel plant from beyond what red sees. */
+  function snipe() {
+    const { state, guards } = setup({ covered: true });
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 53, 10, { finished: true });
+    const shooter = createUnit(state, 'mainTank', 'blue', 57, 15.5);
+    tick(state);
+    orderAttack(state, shooter, plant);
+    for (let i = 0; i < 60 && state.guardTargets.length === 0; i++) tick(state);
+    expect(state.guardTargets).toEqual([shooter.id]);
+    expect(canSee(state, 'red', shooter)).toBe(false);
+    return { state, guards, shooter };
+  }
+
+  it('go to where it is, and attack once they see it', () => {
+    const { state, guards, shooter } = snipe();
+    const [tank] = guards as [Unit];
+    runTicks(state, 20);
+    expect(tank.order).toMatchObject({ type: 'move', x: shooter.x, y: shooter.y });
+    for (let i = 0; i < 400 && tank.order?.type !== 'attack'; i++) {
+      shooter.health = VALUES.units.mainTank.health;
+      tick(state);
+    }
+    expect(tank.order).toMatchObject({ type: 'attack', targetId: shooter.id });
+    expect(canSee(state, 'red', shooter)).toBe(true);
+  });
+
+  it('go back to their posts when it leaves before they have seen it', () => {
+    const { state, guards, shooter } = snipe();
+    runTicks(state, 40);
+    shooter.order = null;
+    putAt(shooter, 5);
+    runTicks(state, 400);
+    for (const guard of guards) {
+      expect(fromPost(guard)).toBeLessThan(0.5);
+      expect(guard.travel).toBeNull();
+    }
+  });
+
+  it('do not set out more than once a second', () => {
+    const { state, guards, shooter } = snipe();
+    const [tank] = guards as [Unit];
+    // Walled in, so that no guard gets near.
+    blockRect(state.blocked, { x: 50, y: 1, width: 1, height: 18 });
+    let trips = 0;
+    let last = tank.travel;
+    for (let i = 0; i < 200; i++) {
+      shooter.health = VALUES.units.mainTank.health;
+      tick(state);
+      if (tank.travel && tank.travel !== last) trips++;
+      last = tank.travel;
+    }
+    expect(trips).toBeLessThanOrEqual(10);
   });
 });

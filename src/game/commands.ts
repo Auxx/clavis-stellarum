@@ -4,7 +4,6 @@ import { cancelConstruction, constructBuilding } from './buildings/construction'
 import { deployCamp } from './buildings/deploy';
 import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
 import { orderAttack } from './combat/attack';
-import { canSee } from './combat/can-see';
 import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
 import type { Faction } from './faction';
@@ -12,6 +11,7 @@ import type { MissionState } from './mission';
 import { orderMove } from './units/order-move';
 import { settle, type Unit } from './units/unit';
 import type { UnitType } from './values';
+import { canSee } from './vision';
 
 /** What every command says: who gives it, and to which units. */
 interface UnitCommand {

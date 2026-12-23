@@ -1,9 +1,10 @@
 import type { Faction } from '../faction';
 import { distanceToRect, tilesOfRect } from '../map/map-checks';
-import { type TilePosition, tileAt, TileKind } from '../map/map-data';
+import { inBounds, type TilePosition, tileAt, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { type BuildingType, VALUES } from '../values';
+import { isRevealed } from '../vision';
 import { footprintOf } from './building';
 import { buildingsOf } from './queries';
 import { cutsOffTooMuch } from './push-aside';
@@ -31,16 +32,6 @@ export interface PlaceCheck {
 }
 
 /**
- * Whether a tile is revealed to a faction. Every tile is, until vision exists (#36),
- * which replaces this.
- */
-// The parameters are for the version that looks at vision.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function isRevealed(_state: MissionState, _faction: Faction, _tile: TilePosition): boolean {
-  return true;
-}
-
-/**
  * Whether a faction may place a building with its top-left tile at a position: on free,
  * revealed ground within 8 tiles of the edge of one of its finished camp centres, a water
  * pump on ice only, and not where it would close the last way between two parts of the
@@ -65,13 +56,15 @@ export function canPlace(
 
   const reasons = new Map<TilePosition, PlaceReason>();
   for (const tile of tiles) {
-    if (isBlocked(state.blocked, tile.x, tile.y)) reasons.set(tile, 'occupied');
+    // First, so that the reason doesn't tell what stands where the player hasn't looked.
+    if (inBounds(state.map, tile.x, tile.y) && !isRevealed(state, faction, tile)) {
+      reasons.set(tile, 'notRevealed');
+    } else if (isBlocked(state.blocked, tile.x, tile.y)) reasons.set(tile, 'occupied');
     else if (tileAt(state.map, tile.x, tile.y) !== wanted) reasons.set(tile, 'terrain');
-    else if (!isRevealed(state, faction, tile)) reasons.set(tile, 'notRevealed');
     else if (!camps.some((camp) => inArea(tile, camp))) reasons.set(tile, 'outOfArea');
   }
   if (reasons.size > 0) {
-    const worst = (['occupied', 'terrain', 'notRevealed', 'outOfArea'] as const).find((reason) =>
+    const worst = (['notRevealed', 'occupied', 'terrain', 'outOfArea'] as const).find((reason) =>
       [...reasons.values()].includes(reason),
     ) as PlaceReason;
     return { allowed: false, blocked: [...reasons.keys()], reason: worst, campId: null };

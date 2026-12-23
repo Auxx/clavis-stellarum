@@ -1,6 +1,5 @@
 import type { ConstructibleType } from '../../game/buildings/availability';
 import { middleOf } from '../../game/buildings/building';
-import { isRevealed } from '../../game/buildings/placement';
 import { buildingAt } from '../../game/buildings/queries';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
@@ -8,6 +7,7 @@ import { refineryOf } from '../../game/economy/refinery-dock';
 import { inBounds, tileIndex } from '../../game/map/map-data';
 import type { Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
+import { canSee, isRevealed } from '../../game/vision';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
 import { type Point, screenToWorld } from '../render/camera';
 import { blend } from '../render/interpolate';
@@ -258,7 +258,7 @@ export class MissionInput {
 
   private doubleTap(screen: Point, pointerType: string): void {
     const view = this.view();
-    const targets = view ? selectablesOf(view) : [];
+    const targets = view ? selectablesOf(view, this.player) : [];
     // A moving unit may have left the place since the first tap, which was meant for it.
     const tapped = targets.find(({ id }) => id === this.tappedId) ?? this.pick(screen);
     if (view && tapped?.kind === 'unit') {
@@ -285,7 +285,7 @@ export class MissionInput {
 
   /** The enemy unit or building that an order at a place on the screen is meant for, if any. */
   private enemyAt(view: View, screen: Point): OrderTarget | undefined {
-    const closest = closestAt(selectablesOf(view), view.camera, screen);
+    const closest = closestAt(selectablesOf(view, this.player), view.camera, screen);
     if (!closest || closest.faction === this.player) return undefined;
     const { id, x, y } = closest;
     return { kind: 'enemy', id, x, y };
@@ -318,13 +318,13 @@ export class MissionInput {
   private selectBox({ from, to }: SelectionBox): void {
     const view = this.view();
     if (!view) return;
-    const units = boxSelect(selectablesOf(view), this.player, view.camera, from, to);
+    const units = boxSelect(selectablesOf(view, this.player), this.player, view.camera, from, to);
     if (units.length > 0) this.selection.replace(units);
   }
 
   private pick(screen: Point): Selectable | undefined {
     const view = this.view();
-    return view && pickAt(selectablesOf(view), this.player, view.camera, screen);
+    return view && pickAt(selectablesOf(view, this.player), this.player, view.camera, screen);
   }
 
   private selectedUnits(): Unit[] {
@@ -334,12 +334,13 @@ export class MissionInput {
 }
 
 /**
- * All buildings, and all units that still stand where they are drawn, so that a tap hits
- * what the player sees.
+ * The buildings that the player sees, and the units that still stand, where they are drawn,
+ * so that a tap hits what the player sees. A remembered building is not among them: a tap
+ * there is meant for the ground, which is where units have to go to find out more (D-27.4).
  */
-function selectablesOf({ state, alpha }: View): Selectable[] {
+function selectablesOf({ state, alpha }: View, player: Faction): Selectable[] {
   const units = state.units
-    .filter(({ health }) => health > 0)
+    .filter((unit) => unit.health > 0 && canSee(state, player, unit))
     .map(({ id, type, faction, x, y, prevX, prevY }): Selectable => ({
       kind: 'unit',
       id,
@@ -350,5 +351,6 @@ function selectablesOf({ state, alpha }: View): Selectable[] {
       width: 2 * UNIT_RADIUS[type],
       height: 2 * UNIT_RADIUS[type],
     }));
-  return [...units, ...state.buildings.map(buildingTarget)];
+  const buildings = state.buildings.filter((building) => canSee(state, player, building));
+  return [...units, ...buildings.map(buildingTarget)];
 }
