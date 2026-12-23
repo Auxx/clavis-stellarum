@@ -77,6 +77,8 @@ export interface HudSnapshot {
   site: Site | undefined;
   /** The selected production building, if any. */
   production: Production | undefined;
+  /** Whether the construction menu shows (AC-BLD-002.1). */
+  buildMenu: boolean;
 }
 
 /** Four times a second, not every frame (A-1.11). */
@@ -155,6 +157,26 @@ export function productionOf(
   };
 }
 
+/**
+ * Whether the construction menu shows: only when a single finished camp centre of the
+ * faction is selected (AC-BLD-002.1).
+ */
+export function buildMenuOf(
+  state: { buildings: readonly Building[] },
+  faction: Faction,
+  selected: ReadonlySet<number>,
+): boolean {
+  if (selected.size !== 1) return false;
+  return state.buildings.some(
+    (building) =>
+      selected.has(building.id) &&
+      building.faction === faction &&
+      building.type === 'campCentre' &&
+      building.finished &&
+      building.health > 0,
+  );
+}
+
 /** Whether two plain objects have the same values, so that a signal isn't changed for nothing. */
 const same: ValueEqualityFn<object | undefined> = (a, b) =>
   a === b ||
@@ -190,6 +212,7 @@ export class HudState {
   readonly placing = signal<PlacingStatus | undefined>(undefined, { equal: same });
   readonly site = signal<Site | undefined>(undefined, { equal: same });
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
+  readonly buildMenu = signal(false);
   /** Time until the next reading. Zero until the first one. */
   private waitMs = 0;
 
@@ -219,5 +242,6 @@ export class HudState {
     this.placing.set(snapshot.placing);
     this.site.set(snapshot.site);
     this.production.set(snapshot.production);
+    this.buildMenu.set(snapshot.buildMenu);
   }
 }

@@ -1,5 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, pictureOf, pinchOut, setSafeAreaInsets, viewportOf, zoomOf } from './helpers';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import {
+  boxOf,
+  drag,
+  goHome,
+  pictureOf,
+  pinchOut,
+  press,
+  setSafeAreaInsets,
+  viewportOf,
+  zoomOf,
+} from './helpers';
 
 async function startMission(page: Page) {
   await page.goto('/');
@@ -315,6 +325,47 @@ test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page
     await expect(page.getByTestId(`debug-${name}`)).toHaveText(/^\d+(\.\d+)?$/);
   }
 });
+
+for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height: 640 }]) {
+  const name = size ? `at ${size.width} pixels wide` : 'at the size of the device';
+  test(`the debug overlay is in the upper right corner, clear of the panels, ${name} (AC-APP-004.3)`, async ({
+    page,
+    isMobile,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
+    test.skip(!!size && !isMobile, 'The narrow screens are phones');
+    if (size) await page.setViewportSize(size);
+    const insets = { top: 24, right: 8, bottom: 16, left: 0 };
+    await setSafeAreaInsets(page, insets);
+    await page.goto('/?scenario=buildings&debug');
+    await page.getByRole('button').click();
+    const overlay = page.locator('app-debug-overlay dl');
+    await expect(overlay).toBeVisible();
+
+    /** The overlay is in its corner, and leaves the panel free. */
+    async function expectClearOf(panel: Locator) {
+      await expect(panel).toBeVisible();
+      const box = await boxOf(overlay);
+      const bar = await boxOf(page.locator('app-resource-bar dl'));
+      const right = viewportOf(page).width - insets.right;
+      expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(right);
+      expect(box.x + box.width).toBeGreaterThan(right - 12);
+      const other = await boxOf(panel);
+      expect(box.x, JSON.stringify({ box, other })).toBeGreaterThanOrEqual(other.x + other.width);
+    }
+
+    const at = await goHome(page);
+    await press(page, isMobile, at(2.5, 2.5));
+    await expectClearOf(page.locator('app-construction-menu section'));
+
+    // The finished barracks of blue stands on 5..6 x 8..9.
+    await page.getByTestId('action-clear').click();
+    await press(page, isMobile, at(6, 9));
+    await expectClearOf(page.locator('app-production-panel section'));
+  });
+}
 
 test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page, isMobile }) => {
   await startMission(page);

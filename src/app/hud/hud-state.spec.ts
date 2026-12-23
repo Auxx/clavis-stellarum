@@ -4,6 +4,7 @@ import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
 import {
   fuelOf,
+  buildMenuOf,
   HudState,
   type HudSnapshot,
   homeOf,
@@ -25,6 +26,7 @@ const NO_DEPLOY = {
   placing: undefined,
   site: undefined,
   production: undefined,
+  buildMenu: false,
 } as const;
 
 describe('HudState', () => {
@@ -73,6 +75,12 @@ describe('HudState', () => {
     hud.update(16);
     expect(hud.deploy()).toBe('previewing');
     expect(hud.deployFits()).toBe(true);
+  });
+
+  it('follows whether the construction menu shows', () => {
+    snapshot = { ...snapshot, buildMenu: true };
+    hud.update(16);
+    expect(hud.buildMenu()).toBe(true);
   });
 
   it('keeps showing the last reading between reads', () => {
@@ -389,5 +397,56 @@ describe('productionOf', () => {
     expect(productionOf(state, 'blue', new Set(), false)).toBeUndefined();
     const unfinished = placeBuilding(state, 'barracks', 'blue', 10, 37, { finished: false });
     expect(productionOf(state, 'blue', new Set([unfinished.id]), false)).toBeUndefined();
+  });
+});
+
+describe('buildMenuOf', () => {
+  function setUp() {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    state.buildings = [];
+    const centre = placeBuilding(state, 'campCentre', 'blue', 3, 37, { finished: true });
+    return { state, centre };
+  }
+  const shows = (state: ReturnType<typeof setUp>['state'], ...ids: number[]) =>
+    buildMenuOf(state, 'blue', new Set(ids));
+
+  it('shows with a finished camp centre of the player selected (AC-BLD-002.1)', () => {
+    const { state, centre } = setUp();
+    expect(shows(state, centre.id)).toBe(true);
+  });
+
+  it('does not show unless the camp centre is the only thing selected', () => {
+    const { state, centre } = setUp();
+    const second = placeBuilding(state, 'campCentre', 'blue', 10, 37, { finished: true });
+    expect(shows(state)).toBe(false);
+    expect(shows(state, centre.id, second.id)).toBe(false);
+    expect(shows(state, centre.id, state.units[0]?.id ?? -1)).toBe(false);
+  });
+
+  it('does not show for a camp centre that is still rising, which shows its progress', () => {
+    const { state } = setUp();
+    const rising = placeBuilding(state, 'campCentre', 'blue', 10, 37, { finished: false });
+    expect(shows(state, rising.id)).toBe(false);
+    expect(siteOf(state, 'blue', new Set([rising.id]))).toBeDefined();
+  });
+
+  it("does not show for red's camp centre", () => {
+    const { state } = setUp();
+    const enemy = placeBuilding(state, 'campCentre', 'red', 50, 40, { finished: true });
+    expect(shows(state, enemy.id)).toBe(false);
+  });
+
+  it('does not show for a camp centre that has been destroyed', () => {
+    const { state, centre } = setUp();
+    centre.health = 0;
+    expect(shows(state, centre.id)).toBe(false);
+    state.buildings = [];
+    expect(shows(state, centre.id)).toBe(false);
+  });
+
+  it('does not show for any other building', () => {
+    const { state } = setUp();
+    const barracks = placeBuilding(state, 'barracks', 'blue', 10, 37, { finished: true });
+    expect(shows(state, barracks.id)).toBe(false);
   });
 });

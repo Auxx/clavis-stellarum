@@ -61,10 +61,12 @@ const UPDATE_MS = 250;
     }
   `,
   styles: `
-    /* Stays in the flow, so the interface layer's safe area padding applies. */
+    /* In the upper right corner. Stays in the flow, so the interface layer's safe area
+       padding applies, which keeps it below the resource bar too. */
     :host {
       display: block;
       width: fit-content;
+      margin-left: auto;
     }
 
     /* Light on dark, to stay readable over any terrain. */
@@ -84,6 +86,16 @@ const UPDATE_MS = 250;
     dd {
       margin: 0;
       text-align: right;
+    }
+
+    /* The panels on the left take most of a narrow phone. */
+    @media (max-width: 25rem) {
+      dl {
+        column-gap: 0.375rem;
+        margin: 0.25rem;
+        padding: 0.125rem 0.375rem;
+        font-size: 0.6875rem;
+      }
     }
   `,
 })

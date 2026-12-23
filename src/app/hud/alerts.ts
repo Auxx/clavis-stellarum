@@ -121,8 +121,8 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
     </div>
   `,
   styles: `
-    /* Above the action bar, on the other side from the debug overlay. Placed by hand
-       because an absolute box ignores the interface layer's padding. */
+    /* Above the action bar, on the same side as the debug overlay, which is at the top.
+       Placed by hand because an absolute box ignores the interface layer's padding. */
     :host {
       position: absolute;
       right: var(--safe-right);
