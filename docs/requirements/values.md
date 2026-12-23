@@ -85,7 +85,8 @@ time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 
 ## Red's guards
 
-Both distances are measured from the middle of red's camp centre.
+Both distances are measured in tiles from the middle of red's camp centre (D-23.1).
+_(My call.)_
 
 | Value                                         | Amount |
 | --------------------------------------------- | ------ |

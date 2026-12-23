@@ -64,7 +64,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #34 | [Gun turrets and attacking buildings](34-turrets-buildings.md)     | 4    | #21 #24 #25             | Sonnet      | Done    |
 | #35 | [Flares](35-flares.md)                                             | 5    | #7 #18 #24              | Sonnet      | -       |
 | #36 | [Vision and fog](36-vision-fog.md)                                 | 5    | #11 #20 #22 #25 #28 #33 | Main        | -       |
-| #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34                 | Sonnet      | -       |
+| #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34                 | Sonnet      | Done    |
 | #38 | [Raids](38-raids.md)                                               | 6    | #30 #37                 | Sonnet      | -       |
 | #39 | [Pausing](39-pausing.md)                                           | 6    | #17 #18                 | Sonnet      | -       |
 | #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #31 #32 #35 #36 #38 #39 | Sonnet      | -       |

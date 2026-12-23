@@ -126,6 +126,8 @@ describe('needsOf', () => {
       barracks: 'fuelPlant',
       gunTurret: 'barracks',
     });
+    // Each faction has needs of its own.
+    state.buildings = state.buildings.filter(({ faction }) => faction === 'blue');
     expect(needsOf(state, 'red').fuelPlant).toBe('campCentre');
   });
 });

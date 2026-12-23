@@ -458,3 +458,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   or the confirm button then does nothing. _(My call.)_
 - **D-22.5** Escape cancels placing or closes the menu, and leaves the selection alone.
   _(My call.)_
+
+## D-23 Red's guards
+
+- **D-23.1** Guards go after a blue unit that comes within 10 tiles of the middle of red's
+  camp centre, or that damages a red building or guard. They keep after it until it is
+  destroyed or more than 15 tiles from there, and a guard that gets that far itself turns
+  back. Units that fire from further away are not chased. _(My call.)_
+- **D-23.2** All guards go after an intruder together, each after the nearest one. A guard
+  stays with its target while others come nearer, as a unit with an attack order does. _(My call.)_
+- **D-23.3** Guards don't go after blue buildings, not even a gun turret that fires at them,
+  but fire at those in range as any unit does. _(My call.)_
+- **D-23.4** When red's camp centre is destroyed, guards go back to their posts and only fire
+  at what is in range. _(My call.)_

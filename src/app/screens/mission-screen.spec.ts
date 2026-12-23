@@ -592,6 +592,8 @@ describe('MissionScreen', () => {
       if (!state) throw new Error('no state');
       // Out of the way, so that a tap on the camp centre selects it.
       state.units = [];
+      // Only blue's buildings matter here.
+      state.buildings = [];
       // On 6..8 x 30..32, left of and above the middle of the screen, (8.5, 32.5).
       placeBuilding(state, 'campCentre', 'blue', 6, 30, { finished: true });
       /** Where a place on the map is on the screen. */

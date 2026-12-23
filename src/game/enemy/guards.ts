@@ -2,12 +2,19 @@ import { middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
+import { TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { type Point, startTravel, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
 const AT_POST = 1;
+
+/**
+ * How often a guard that stands away from its post sets out for it. Something may stand
+ * on the post, and a search for a path every tick would keep other units waiting.
+ */
+const RETURN_TICKS = TICK_RATE;
 
 /**
  * Red's guards defend its camp (AC-MIS-002.5). They attack a blue unit that comes near
@@ -17,60 +24,50 @@ const AT_POST = 1;
  * after `attack`, which records who fired at whom.
  */
 export function defend(state: MissionState): void {
-  const guards = state.units.filter((unit) => unit.guardPost && unit.health > 0);
+  // Also those destroyed in this tick, so that the others go after who did it.
+  const guards = state.units.filter((unit) => unit.guardPost);
   const camp = buildingsOf(state, 'red', 'campCentre')[0];
-  if (!camp || guards.length === 0) {
-    state.guardTargets.length = 0;
-    return;
-  }
-  const centre = middleOf(camp);
-  findTargets(state, centre);
+  const centre = camp && middleOf(camp);
+  const targets = centre ? findTargets(state, guards, centre) : [];
+  state.guardTargets = targets.map(({ id }) => id);
   for (const guard of guards) {
-    if (distance(guard, centre) > VALUES.guards.chaseLimit) goBack(guard);
-    else if (state.guardTargets.length > 0) engage(state, guard);
-    else if (guard.order?.type === 'attack' || (!guard.travel && !isAtPost(guard))) goBack(guard);
+    if (guard.health <= 0) continue;
+    if (centre && distance(guard, centre) > VALUES.guards.chaseLimit) goBack(guard);
+    else if (targets.length > 0) engage(state, guard, targets);
+    else if (guard.order?.type === 'attack') goBack(guard);
+    else if (!guard.travel && !isAtPost(guard) && state.tick % RETURN_TICKS === 0) goBack(guard);
   }
 }
 
-/** Updates the blue units that the guards are after. */
-function findTargets(state: MissionState, centre: Point): void {
+/** The blue units that the guards are after now. */
+function findTargets(state: MissionState, guards: readonly Unit[], centre: Point): Unit[] {
   const { alertRange, chaseLimit } = VALUES.guards;
   const wanted = new Set(state.guardTargets);
-  for (const unit of state.units) {
-    if (unit.faction === 'blue' && distance(unit, centre) <= alertRange) wanted.add(unit.id);
-  }
   for (const event of state.events) {
-    if (event.type !== 'fired' || event.faction !== 'blue') continue;
-    if (isRedGuardOrBuilding(state, event.targetId)) wanted.add(event.shooterId);
+    if (event.type !== 'fired' || event.faction !== 'blue' || wanted.has(event.shooterId)) continue;
+    const { targetId } = event;
+    if (
+      guards.some(({ id }) => id === targetId) ||
+      state.buildings.some(({ id, faction }) => id === targetId && faction === 'red')
+    ) {
+      wanted.add(event.shooterId);
+    }
   }
-  // Buildings fire too, but a building is no unit to chase.
-  state.guardTargets = state.units
-    .filter(
-      (unit) =>
-        wanted.has(unit.id) &&
-        unit.faction === 'blue' &&
-        unit.health > 0 &&
-        distance(unit, centre) <= chaseLimit,
-    )
-    .map(({ id }) => id);
+  return state.units.filter((unit) => {
+    if (unit.faction !== 'blue' || unit.health <= 0) return false;
+    const apart = distance(unit, centre);
+    return apart <= alertRange || (apart <= chaseLimit && wanted.has(unit.id));
+  });
 }
 
-function isRedGuardOrBuilding(state: MissionState, id: number): boolean {
-  return (
-    state.buildings.some((building) => building.id === id && building.faction === 'red') ||
-    state.units.some((unit) => unit.id === id && unit.faction === 'red' && unit.guardPost)
-  );
-}
-
-/** Has a guard attack the nearest unit that the guards are after, unless it already attacks one. */
-function engage(state: MissionState, guard: Unit): void {
+/** Has a guard attack the nearest of the targets, unless it already attacks one. */
+function engage(state: MissionState, guard: Unit, targets: readonly Unit[]): void {
   const { order } = guard;
-  if (order?.type === 'attack' && state.guardTargets.includes(order.targetId)) return;
+  if (order?.type === 'attack' && targets.some(({ id }) => id === order.targetId)) return;
   let nearest: Unit | undefined;
   let nearestDistance = Infinity;
-  for (const id of state.guardTargets) {
-    const target = state.units.find((unit) => unit.id === id);
-    if (!target || !canTarget(state, guard, target)) continue;
+  for (const target of targets) {
+    if (!canTarget(state, guard, target)) continue;
     const apart = distance(guard, target);
     if (apart < nearestDistance) {
       nearest = target;

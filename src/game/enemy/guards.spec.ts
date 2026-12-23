@@ -45,6 +45,14 @@ function blueAt(state: MissionState, distance: number): Unit {
 
 const away = (unit: Unit, from = CENTRE) => Math.hypot(unit.x - from.x, unit.y - from.y);
 
+/** Puts a unit elsewhere on its row, and makes that the place it keeps to. */
+function putAt(unit: Unit, x: number): void {
+  unit.x = unit.prevX = unit.hold.x = x;
+}
+
+/** How far a guard is from its post. */
+const fromPost = (guard: Unit) => away(guard, guard.guardPost);
+
 describe("red's guards defending (AC-MIS-002.5)", () => {
   it('stay at their posts while no enemy is near', () => {
     const { state, guards } = setup();
@@ -93,7 +101,7 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
     const { state, guards } = setup();
     const [tank, other] = guards as [Unit, Unit];
     // The tank has gone out, and a rifleman in range of it is far from the camp centre.
-    tank.x = tank.prevX = 36;
+    putAt(tank, 36);
     tank.y = tank.prevY = 9.5;
     const shooter = createUnit(state, 'rifleInfantry', 'blue', 32, 9.5);
     expect(away(shooter)).toBeGreaterThan(VALUES.guards.alertRange);
@@ -104,23 +112,65 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
     expect(other.order).toMatchObject({ type: 'attack', targetId: shooter.id });
   });
 
-  it('go back to their posts when no such enemy is left', () => {
-    const { state, guards } = setup();
+  /** Lures the guards at least 3 tiles from their posts, with a unit too tough to destroy. */
+  function lureOut({ state, guards }: Setup): Unit {
     const intruder = blueAt(state, VALUES.guards.alertRange - 1);
     runTicks(state, 2);
-    expect(guards.every((guard) => guard.order?.type === 'attack')).toBe(true);
-    intruder.health = 0;
-    runTicks(state, 2);
-    for (const guard of guards) {
-      // Away from the post they walk back; nothing keeps them on the enemy.
-      expect(guard.order?.type).not.toBe('attack');
+    putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit + 0.5);
+    for (let i = 0; i < 200 && guards.some((guard) => fromPost(guard) < 3); i++) {
+      intruder.health = VALUES.units.mainTank.health;
+      for (const guard of guards) guard.health = VALUES.units[guard.type].health;
+      tick(state);
     }
-    runTicks(state, 400);
+    for (const guard of guards) expect(fromPost(guard)).toBeGreaterThanOrEqual(3);
+    return intruder;
+  }
+
+  function expectAtPosts(guards: Unit[]): void {
     for (const guard of guards) {
-      const post = guard.guardPost as { x: number; y: number };
-      expect(Math.hypot(guard.x - post.x, guard.y - post.y)).toBeLessThan(0.5);
+      expect(fromPost(guard)).toBeLessThan(0.5);
       expect(guard.travel).toBeNull();
     }
+  }
+
+  it('go back to their posts when the enemy is destroyed', () => {
+    const { state, guards } = setup();
+    lureOut({ state, guards }).health = 0;
+    runTicks(state, 400);
+    expectAtPosts(guards);
+  });
+
+  it('go back to their posts when the enemy gets away', () => {
+    const { state, guards } = setup();
+    const intruder = lureOut({ state, guards });
+    putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit - 8);
+    runTicks(state, 400);
+    expectAtPosts(guards);
+  });
+
+  it('go back to their posts when the camp centre is destroyed during a chase', () => {
+    const { state, guards } = setup();
+    const intruder = lureOut({ state, guards });
+    state.buildings = [];
+    putAt(intruder, 4);
+    runTicks(state, 400);
+    expectAtPosts(guards);
+  });
+
+  it('do not set out for a post that is built over more than once a second', () => {
+    const { state, guards } = setup();
+    const [tank] = guards as [Unit];
+    placeBuilding(state, 'campCentre', 'blue', 41, 8, { finished: true });
+    putAt(tank, 36.5);
+    let trips = 0;
+    let last = tank.travel;
+    for (let i = 0; i < 600; i++) {
+      tick(state);
+      if (tank.travel && tank.travel !== last) trips++;
+      last = tank.travel;
+    }
+    expect(trips).toBeGreaterThan(0);
+    expect(trips).toBeLessThanOrEqual(30);
   });
 
   it('leave units of other factions alone, and units that have no post stand still', () => {
@@ -148,7 +198,7 @@ describe("red's guards giving up (not too far)", () => {
     runTicks(state, 2);
     expect(guards.every((guard) => guard.order?.type === 'attack')).toBe(true);
     // The intruder keeps its distance and is dragged out of the chase limit.
-    intruder.x = intruder.prevX = CENTRE.x - VALUES.guards.chaseLimit - 1;
+    putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit - 1);
     runTicks(state, 2);
     for (const guard of guards) expect(guard.order?.type).not.toBe('attack');
     expect(state.guardTargets).not.toContain(intruder.id);
@@ -158,11 +208,22 @@ describe("red's guards giving up (not too far)", () => {
     const { state, guards } = setup();
     const intruder = blueAt(state, VALUES.guards.alertRange - 1);
     runTicks(state, 2);
-    intruder.x = intruder.prevX = CENTRE.x - VALUES.guards.chaseLimit + 1;
+    putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit + 1);
     runTicks(state, 2);
     for (const guard of guards) {
       expect(guard.order).toMatchObject({ type: 'attack', targetId: intruder.id });
     }
+  });
+
+  it('turn back when they are themselves more than 15 tiles away, although the enemy is not', () => {
+    const { state, guards } = setup();
+    const [tank] = guards as [Unit];
+    const intruder = blueAt(state, VALUES.guards.alertRange - 1);
+    runTicks(state, 2);
+    putAt(tank, CENTRE.x - VALUES.guards.chaseLimit - 2);
+    runTicks(state, 1);
+    expect(state.guardTargets).toContain(intruder.id);
+    expect(tank.order).toMatchObject({ type: 'move', ...tank.guardPost });
   });
 
   it('never get more than 15 tiles from the camp centre', () => {

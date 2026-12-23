@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { type Building, footprintOf } from '../buildings/building';
+import { type Building, distanceToBuilding, footprintOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
-import { aimTurrets } from '../combat/turrets';
 import { fuelBalance } from '../economy/fuel';
 import { createMission } from '../mission';
-import { indexUnits } from '../units/unit-index';
 import { createUnit } from '../units/unit';
 import { tilesOfRect } from '../map/map-checks';
-import { TileKind, tileAt } from '../map/map-data';
+import { TileKind, tileAt, type TilePosition } from '../map/map-data';
+import { findPath } from '../path/find-path';
+import { runTicks } from '../testing/run-ticks';
+import { VALUES } from '../values';
 import { SCENARIOS } from './scenario';
 import { TEST_MISSION } from './test-mission';
 
@@ -68,11 +69,34 @@ describe('the test mission', () => {
       }
     });
 
-    it('has a gun turret in the way of each route in, north and south of the camp', () => {
-      const { redStart } = state.map;
-      const turrets = buildingsOf(state, 'red', 'gunTurret');
-      expect(turrets.some(({ y }) => y < redStart.y - 4)).toBe(true);
-      expect(turrets.some(({ y }) => y > redStart.y + 4)).toBe(true);
+    it.each([
+      ['north', () => state.map.routeMarkers1[0]],
+      ['south', () => state.map.routeMarkers2[0]],
+    ])('covers the way in from the %s before a tank there can fire at the camp', (_, marker) => {
+      const from = marker() as TilePosition;
+      const [centre] = buildingsOf(state, 'red', 'campCentre') as [Building];
+      const corners = [
+        from,
+        ...findPath(state.blocked, from, state.map.redStart, footprintOf(centre)),
+      ];
+      const others = red.filter(({ type }) => type !== 'gunTurret');
+      const reach = (type: 'mainTank' | 'gunTurret') => VALUES.weapons[type].range;
+      // Along the shortest way, in small steps, to where the first building is in range.
+      const steps = corners.slice(1).flatMap((to, i) => {
+        const start = corners[i] as TilePosition;
+        return Array.from({ length: 50 }, (_, n) => ({
+          x: start.x + 0.5 + ((to.x - start.x) * n) / 50,
+          y: start.y + 0.5 + ((to.y - start.y) * n) / 50,
+        }));
+      });
+      const first = steps.find((point) =>
+        others.some((building) => distanceToBuilding(building, point) <= reach('mainTank')),
+      );
+      if (!first) throw new Error('the way in never gets near the camp');
+      const covering = buildingsOf(state, 'red', 'gunTurret').filter(
+        ({ x, y }) => Math.hypot(x + 0.5 - first.x, y + 0.5 - first.y) <= reach('gunTurret'),
+      );
+      expect(covering.length).toBeGreaterThan(0);
     });
 
     it('has two fuel plants that cover all its buildings (AC-ECO-004.6)', () => {
@@ -83,12 +107,18 @@ describe('the test mission', () => {
     });
 
     it('fires its gun turrets while the fuel plants stand, and stops without them, as blue does', () => {
-      const fresh = createMission({ scenario: TEST_MISSION, seed: 1 });
-      const turret = buildingsOf(fresh, 'red', 'gunTurret')[0] as Building;
-      const intruder = createUnit(fresh, 'rifleInfantry', 'blue', turret.x + 0.5, turret.y + 3);
-      expect(aimTurrets(fresh, indexUnits(fresh)).map((shot) => shot.target)).toContain(intruder);
-      fresh.buildings = fresh.buildings.filter(({ type }) => type !== 'fuelPlant');
-      expect(aimTurrets(fresh, indexUnits(fresh))).toEqual([]);
+      const damageTaken = (powered: boolean) => {
+        const fresh = createMission({ scenario: TEST_MISSION, seed: 1 });
+        // Without the guards, only the turrets can do damage.
+        fresh.units = [];
+        if (!powered) fresh.buildings = fresh.buildings.filter(({ type }) => type !== 'fuelPlant');
+        const [turret] = buildingsOf(fresh, 'red', 'gunTurret') as [Building];
+        const intruder = createUnit(fresh, 'mainTank', 'blue', turret.x + 0.5, turret.y - 3);
+        runTicks(fresh, 20);
+        return VALUES.units.mainTank.health - intruder.health;
+      };
+      expect(damageTaken(true)).toBeGreaterThan(0);
+      expect(damageTaken(false)).toBe(0);
     });
   });
 
