@@ -33,6 +33,12 @@ export const PALETTE = {
   ice: '#bfe0ee',
   iceLight: '#e4f4fa',
   iceCrack: 'rgba(92,145,170,.55)',
+
+  /** What vehicles leave on the ground. Tyre marks get their opacity as they are drawn. */
+  tyreMark: '#5e3a1a',
+  scorchPatch: 'rgba(66,42,24,.13)',
+  scorch: 'rgba(56,36,22,.24)',
+  scorchCore: 'rgba(34,24,17,.32)',
 } as const;
 
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */

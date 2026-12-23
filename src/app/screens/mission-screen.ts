@@ -53,6 +53,7 @@ import { CanvasRenderer } from '../render/canvas-renderer';
 import { Explosions } from '../render/effects';
 import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
+import { GroundMarks } from '../render/ground-marks';
 import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
@@ -324,6 +325,7 @@ export class MissionScreen {
     const explosions = new Explosions();
     const motion = new UnitMotion();
     const recoil = new Recoil();
+    const groundMarks = new GroundMarks();
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
     let pixelRatio = 0;
@@ -348,6 +350,7 @@ export class MissionScreen {
         explosions: explosions.current,
         motion,
         recoil,
+        groundMarks,
         box: undefined,
         selected: missionInput.selection.ids(),
       };
@@ -535,7 +538,11 @@ export class MissionScreen {
       recoil.record(state.events);
       explosions.record(state.events);
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
-      if (!this.result()) motion.record(state.units);
+      if (!this.result()) {
+        motion.record(state.units);
+        // The player is blue for now.
+        groundMarks.record(state, motion, 'blue');
+      }
       this.alerts.record(state.events);
       runScript();
       // The mission is over: it stops, and the last frames still show what happened.
