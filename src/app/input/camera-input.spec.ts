@@ -301,6 +301,39 @@ describe('CameraInput', () => {
       heading.remove();
     });
 
+    it.each(['input', 'textarea'])('leaves the arrow keys of a focused %s to it', (tag) => {
+      const field = document.body.appendChild(document.createElement(tag));
+      const press = (type: string, code: string) =>
+        field.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+      for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+        press('keydown', code);
+        input.update(50);
+        expect(camera.centre).toEqual({ x: 32, y: 32 });
+        press('keyup', code);
+      }
+      press('keydown', 'KeyS');
+      input.update(50);
+      expect(camera.centre.y).toBeGreaterThan(32);
+      field.remove();
+    });
+
+    it('lets go of an arrow key that goes up in a field', () => {
+      const field = document.body.appendChild(document.createElement('input'));
+      key('keydown', 'ArrowDown');
+      field.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowDown', bubbles: true }));
+      input.update(50);
+      expect(camera.centre.y).toBe(32);
+      field.remove();
+    });
+
+    it('moves the view by the arrow keys on a button, as elsewhere', () => {
+      const button = document.body.appendChild(document.createElement('button'));
+      button.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));
+      input.update(50);
+      expect(camera.centre.y).toBeGreaterThan(32);
+      button.remove();
+    });
+
     it('lets go when the window loses focus, because the key up goes elsewhere', () => {
       key('keydown', 'KeyS');
       window.dispatchEvent(new Event('blur'));

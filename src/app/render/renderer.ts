@@ -1,3 +1,4 @@
+import type { WeaponRanges } from '../../game/combat/weapons';
 import type { MissionState } from '../../game/mission';
 import type { Camera, Point } from './camera';
 import type { Explosion } from './effects';
@@ -31,6 +32,11 @@ export interface FrameInput {
   rally?: Readonly<Point> | undefined;
   /** Whether to outline how far what is selected sees and reaches, as the debug panel asks. */
   ranges?: boolean | undefined;
+  /**
+   * How far to outline the weapons, as the sliders of the debug panel say, which the mission
+   * may not have been told yet (AC-APP-006.7). Without it, as far as they reach in the mission.
+   */
+  weaponRanges?: Readonly<WeaponRanges> | undefined;
   /**
    * Whether to draw all that is on the map as it is now, without fog, as the debug panel asks
    * (AC-APP-006.4). Changes only what is drawn.

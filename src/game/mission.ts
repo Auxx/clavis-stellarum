@@ -7,6 +7,7 @@ import { attack } from './combat/attack';
 import { defend } from './enemy/guards';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
+import { startingRanges, type WeaponRanges } from './combat/weapons';
 import { applyCommands, type Command } from './commands';
 import { advanceFlares, firstFlare, type FlareSchedule } from './economy/flares';
 import { harvest } from './economy/harvesting';
@@ -54,6 +55,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   raids: RaidState;
   /** The flare that is under way, or else the next one (REQ-ECO-005). */
   flare: FlareSchedule;
+  /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
+  ranges: WeaponRanges;
   /** What happened in the last tick. */
   events: MissionEvent[];
 }
@@ -79,6 +82,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     guardTargets: [],
     raids: createRaidState(scenario.raidTargets),
     flare: firstFlare(),
+    ranges: startingRanges(),
     events: [],
     ...createVision(map, scenario.uncovered),
     ...createResultStore(),

@@ -1,3 +1,4 @@
+import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { createMission, type MissionState, tick } from '../../game/mission';
@@ -1098,8 +1099,12 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
 describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
+  let mission: MissionState;
+  /** The radii of the circles of the last frame that was drawn. */
+  const radii: number[] = [];
+
   function setUp() {
-    const mission = noUnits({ covered: true });
+    mission = noUnits({ covered: true });
     mission.buildings = [];
     const tank = createUnit(mission, 'mainTank', 'blue', 24.5, 24.5);
     look(mission);
@@ -1123,6 +1128,11 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
       painted.push(rect[3] === 4 ? 'bar' : 'rect');
       fillRect(...rect);
     };
+    const arc = context.arc.bind(context);
+    context.arc = (...args) => {
+      radii.push(args[2]);
+      arc(...args);
+    };
     context.stroke = () => {
       const isRange =
         context.strokeStyle === RANGE_INK.sight || context.strokeStyle === RANGE_INK.reach;
@@ -1139,8 +1149,9 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
       art,
     );
     renderer.resize(160, 120, 1);
-    return (ranges?: boolean) => {
+    return (ranges?: boolean, weaponRanges?: WeaponRanges) => {
       painted.length = 0;
+      radii.length = 0;
       renderer.render({
         camera,
         state: mission,
@@ -1152,10 +1163,22 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
         shots: [],
         explosions: [],
         ranges,
+        weaponRanges,
       });
       return painted;
     };
   }
+
+  it('reaches as far as the ranges of the frame, or else of the mission (AC-APP-006.7)', () => {
+    const drawn = setUp();
+    drawn(true);
+    expect(radii).toContain(VALUES.weapons.mainTank.range * 20 - 2);
+    drawn(true, { ...startingRanges(), mainTank: 9 });
+    expect(radii).toContain(9 * 20 - 2);
+    mission.ranges.mainTank = 3;
+    drawn(true);
+    expect(radii).toContain(3 * 20 - 2);
+  });
 
   it('draws them only when asked to', () => {
     const drawn = setUp();

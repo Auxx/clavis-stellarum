@@ -1,12 +1,11 @@
 import { findTarget, isWithin, orderAttack } from '../combat/attack';
 import { canTarget, chooseTarget } from '../combat/choose-target';
-import { weaponOf } from '../combat/weapons';
+import { rangeOf, weaponOf } from '../combat/weapons';
 import { TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { isUnit, type Point, settle, startTravel, type Unit } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { middleOf } from '../buildings/building';
-import { VALUES } from '../values';
 import { markerOf, type Raid } from './raids';
 
 /** How near a raider has to get to the route marker to have passed it, in tiles. */
@@ -60,7 +59,7 @@ function march(
   const isFiring =
     attacked !== undefined &&
     canTarget(state, raider, attacked) &&
-    isWithin(raider, attacked, VALUES.weapons[weapon].range);
+    isWithin(raider, attacked, rangeOf(state, weapon));
   // It stays with a unit until that is gone, but leaves a building for a unit in range.
   if (isFiring && isUnit(attacked)) return;
   // Also while it is after a target it isn't in range of yet, or it would walk past them.

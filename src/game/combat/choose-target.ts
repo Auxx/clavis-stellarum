@@ -3,9 +3,10 @@ import type { MissionState } from '../mission';
 import { queryRadius } from '../spatial-grid';
 import type { Unit } from '../units/unit';
 import type { UnitIndex } from '../units/unit-index';
-import { VALUES, type WeaponType } from '../values';
+import type { WeaponType } from '../values';
 import { canSee } from '../vision';
 import { damagePerShot, damageToUnit } from './damage';
+import { rangeOf } from './weapons';
 
 // Scratch space, not mission state.
 const nearby: number[] = [];
@@ -36,7 +37,7 @@ export function chooseTarget(
   shooter: Shooter,
   weapon: WeaponType,
 ): Unit | Building | undefined {
-  const { range } = VALUES.weapons[weapon];
+  const range = rangeOf(state, weapon);
   queryRadius(index.grid, shooter.x, shooter.y, range, nearby);
   let best: Unit | undefined;
   let bestDamage = 0;

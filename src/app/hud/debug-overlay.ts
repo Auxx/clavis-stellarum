@@ -18,9 +18,11 @@ import {
 import type { DebugCommand } from '../../game/debug/debug-commands';
 import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
+import type { WeaponType } from '../../game/values';
 import type { FrameStats, FrameStatsReading } from '../render/frame-stats';
 import { DebugSettings } from './debug-settings';
 import { type RaidReading, RaidTimers } from './raid-timers';
+import { WeaponRangesPanel } from './weapon-ranges';
 
 /** Whether the address has `?debug`, with or without a value. It also works on a phone. */
 export const DEBUG_MODE = new InjectionToken<boolean>('DEBUG_MODE', {
@@ -42,7 +44,14 @@ const ADDED = 1000;
 @Component({
   selector: 'app-debug-overlay',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger, RaidTimers],
+  imports: [
+    AccordionContent,
+    AccordionGroup,
+    AccordionPanel,
+    AccordionTrigger,
+    RaidTimers,
+    WeaponRangesPanel,
+  ],
   // The right button gives orders on the map, so it opens no menu over it either.
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
@@ -148,6 +157,22 @@ const ADDED = 1000;
               Hide fog
             </button>
           </div>
+        </ng-template>
+      </div>
+      <h2>
+        <button
+          type="button"
+          ngAccordionTrigger
+          data-testid="debug-section-weapon-ranges"
+          [panel]="weaponRangesPanel"
+          [(expanded)]="sections.weaponRanges"
+        >
+          Weapon ranges
+        </button>
+      </h2>
+      <div ngAccordionPanel #weaponRangesPanel="ngAccordionPanel">
+        <ng-template ngAccordionContent>
+          <app-weapon-ranges [read]="readWeapons()" />
         </ng-template>
       </div>
       <h2>
@@ -294,6 +319,8 @@ export class DebugOverlay implements OnInit {
   readonly player = input.required<Faction>();
   /** Reads the raids of the mission, or undefined before it has started. */
   readonly readRaids = input.required<() => RaidReading | undefined>();
+  /** Reads the kinds of weapon among what is selected. */
+  readonly readWeapons = input.required<() => readonly WeaponType[]>();
   /** A tool that changes the mission was used. */
   readonly send = output<DebugCommand>();
   private readonly settings = inject(DebugSettings);

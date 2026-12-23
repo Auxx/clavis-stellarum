@@ -5,7 +5,11 @@ import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { VALUES } from '../../game/values';
 import { createUnit, startTravel } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
+import type { Command } from '../../game/commands';
+import { startingRanges } from '../../game/combat/weapons';
 import { DEBUG_MODE } from '../hud/debug-overlay';
+import { DebugSettings } from '../hud/debug-settings';
+import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
 import { PRESS_DELAY_MS } from './result-screen';
@@ -1243,6 +1247,135 @@ describe('MissionScreen', () => {
       first.fixture.destroy();
       const { nextFogHidden } = await openMission();
       expect(nextFogHidden()).toBe(true);
+    });
+  });
+
+  describe('the weapon ranges (AC-APP-006.7)', () => {
+    beforeEach(() => {
+      TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+    });
+
+    async function openMission() {
+      const send = vi.spyOn(FrameLoop.prototype, 'send');
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      const next = () => {
+        nextFrame((time += 100));
+        const frame = rendered.at(-1);
+        if (!frame) throw new Error('no frame');
+        return frame;
+      };
+      const press = (testId: string) => {
+        (fixture.nativeElement as HTMLElement)
+          .querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+          ?.click();
+        fixture.detectChanges();
+      };
+      /** What a slider does. */
+      const set = (ranges: Partial<ReturnType<typeof startingRanges>>) =>
+        TestBed.inject(DebugSettings).weaponRanges.update((now) => ({ ...now, ...ranges }));
+      const sent = (): Command[] =>
+        send.mock.calls.map(([command]) => command).filter(({ type }) => type === 'debugSetRange');
+      return { fixture, next, press, set, sent };
+    }
+
+    it('are outlined at once while paused, when the command still waits for a tick', async () => {
+      const { next, press, set } = await openMission();
+      next();
+      press('pause-toggle');
+      const before = next();
+      const { tick } = before.state;
+      expect(before.weaponRanges).toEqual(startingRanges());
+      set({ mainTank: 9 });
+      const { weaponRanges, state } = next();
+      expect(weaponRanges).toEqual({ ...startingRanges(), mainTank: 9 });
+      expect(state.tick).toBe(tick);
+      expect(state.ranges).toEqual(startingRanges());
+
+      press('pause-toggle');
+      next();
+      expect(next().state.ranges).toEqual({ ...startingRanges(), mainTank: 9 });
+    });
+
+    it('are sent once a frame while dragging, and only the latest', async () => {
+      const { next, set, sent } = await openMission();
+      next();
+      next();
+      expect(sent()).toEqual([]);
+      for (const mainTank of [6, 6.5, 7, 7.5]) set({ mainTank });
+      next();
+      expect(sent()).toEqual([{ type: 'debugSetRange', weapon: 'mainTank', range: 7.5 }]);
+      next();
+      next();
+      expect(sent()).toHaveLength(1);
+      set({ mainTank: 8 });
+      next();
+      expect(sent()).toHaveLength(2);
+      expect(next().state.ranges.mainTank).toBe(8);
+    });
+
+    it('are kept by a restart, and in the mission before its first tick (D-31.4)', async () => {
+      const first = await openMission();
+      first.set({ mainTank: 9, gunTurret: 3 });
+      first.next();
+      first.fixture.destroy();
+      const { next } = await openMission();
+      const { state } = next();
+      // The first frame only starts the clock.
+      expect(state.tick).toBe(0);
+      const ranges = { ...startingRanges(), mainTank: 9, gunTurret: 3 };
+      nextFrame(151);
+      expect(state.tick).toBe(1);
+      expect(state.ranges).toEqual(ranges);
+    });
+
+    it('follow the slider of the selected unit, outline first and then the mission', async () => {
+      const { fixture, next, press } = await openMission();
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const { state } = next();
+      // In the middle of the screen, on blue's start.
+      state.units = [];
+      // Without the other units the mission would be over, and nothing would advance.
+      state.judged = { win: false, lose: false };
+      createUnit(state, 'mainTank', 'blue', 8.5, 32.5);
+      for (const type of ['pointerdown', 'pointerup']) {
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'touch',
+            clientX: 200,
+            clientY: 400,
+          }),
+        );
+      }
+      next();
+      press('debug-section-weapon-ranges');
+      const slider = root.querySelector<HTMLInputElement>('[data-testid="debug-range-mainTank"]');
+      if (!slider) throw new Error('no slider');
+      press('pause-toggle');
+      next();
+      slider.value = '9';
+      slider.dispatchEvent(new Event('input'));
+      const paused = next();
+      expect(paused.weaponRanges?.mainTank).toBe(9);
+      expect(paused.state.ranges.mainTank).toBe(VALUES.weapons.mainTank.range);
+      press('pause-toggle');
+      next();
+      expect(next().state.ranges.mainTank).toBe(9);
+    });
+
+    it('go back to the starting values in the mission too', async () => {
+      const { next, set } = await openMission();
+      set({ mainTank: 9 });
+      next();
+      expect(next().state.ranges.mainTank).toBe(9);
+      TestBed.inject(DebugSettings).weaponRanges.set(startingRanges());
+      next();
+      expect(next().state.ranges).toEqual(startingRanges());
     });
   });
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from '../clock';
+import { missionOn } from '../testing/units';
 import { UNIT_TYPES, VALUES, WEAPON_TYPES } from '../values';
-import { ticksBetweenShots, weaponOf } from './weapons';
+import { rangeOf, startingRanges, ticksBetweenShots, weaponOf } from './weapons';
 
 describe('weaponOf', () => {
   it('gives each fighting unit its own weapon, and the others none (REQ-UNT-001)', () => {
@@ -23,5 +24,28 @@ describe('ticksBetweenShots', () => {
       expect(ticksBetweenShots(weapon)).toBe(ticks);
     }
     expect(ticksBetweenShots('mainTank')).toBe(TICK_RATE);
+  });
+});
+
+describe('rangeOf', () => {
+  const newMission = () => missionOn('B...........', '...........R');
+
+  it('is the range from VALUES in a new mission', () => {
+    const state = newMission();
+    for (const weapon of WEAPON_TYPES) {
+      expect(rangeOf(state, weapon)).toBe(VALUES.weapons[weapon].range);
+    }
+    expect(state.ranges).toEqual(startingRanges());
+  });
+
+  it('can change in one mission without changing VALUES or another mission', () => {
+    const before = JSON.parse(JSON.stringify(VALUES.weapons)) as typeof VALUES.weapons;
+    const state = newMission();
+    const other = newMission();
+    state.ranges.mainTank = 9;
+    expect(rangeOf(state, 'mainTank')).toBe(9);
+    expect(rangeOf(other, 'mainTank')).toBe(before.mainTank.range);
+    expect(rangeOf(newMission(), 'mainTank')).toBe(before.mainTank.range);
+    expect(VALUES.weapons).toEqual(before);
   });
 });
