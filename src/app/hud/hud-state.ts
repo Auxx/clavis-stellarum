@@ -10,9 +10,11 @@ import { secondsToTicks } from '../../game/clock';
 import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
-import { type BuildingType, VALUES } from '../../game/values';
+import { PRODUCES } from '../../game/buildings/production';
+import { type BuildingType, type UnitType, VALUES } from '../../game/values';
 import type { DeployStage } from '../input/deploy-preview';
 import type { PlacingStatus } from '../input/placement-mode';
+import { selectedProduction } from '../input/rally-mode';
 import type { Point } from '../render/camera';
 
 /** The building each one still needs, or null if it is available (AC-BLD-002.1). */
@@ -26,6 +28,20 @@ export interface Site {
   percent: number;
   /** A camp centre comes from deploying, which can't be undone (AC-BLD-001.3). */
   cancellable: boolean;
+}
+
+/** The selected barracks or vehicle factory, with what it makes and has queued. */
+export interface Production {
+  id: number;
+  type: BuildingType;
+  /** What it can make. */
+  options: readonly UnitType[];
+  /** What is queued, the unit in progress first. */
+  queue: readonly UnitType[];
+  /** How far the first unit has come, in whole percent. */
+  percent: number;
+  /** Whether the next tap on the map sets its gathering point. */
+  settingPoint: boolean;
 }
 
 /** What the interface shows of the mission. */
@@ -47,6 +63,8 @@ export interface HudSnapshot {
   placing: PlacingStatus | undefined;
   /** The unfinished building that is selected, if any. */
   site: Site | undefined;
+  /** The selected production building, if any. */
+  production: Production | undefined;
 }
 
 /** Four times a second, not every frame (A-1.11). */
@@ -87,6 +105,35 @@ export function siteOf(
   return { id, type, percent, cancellable: type !== 'campCentre' };
 }
 
+/**
+ * What the production panel shows for the only selected building, if it is a finished
+ * building of the faction that makes units (AC-BLD-003.1, 003.4).
+ */
+export function productionOf(
+  state: { buildings: readonly Building[] },
+  faction: Faction,
+  selected: ReadonlySet<number>,
+  settingPoint: boolean,
+): Production | undefined {
+  const building = selectedProduction(state, faction, selected);
+  if (!building) return undefined;
+  const { id, type } = building;
+  // A copy, because the mission changes its own.
+  const queue = [...(building.production?.queue ?? [])];
+  const [first] = queue;
+  const needed = first === undefined ? 0 : secondsToTicks(VALUES.units[first].buildTime);
+  const percent =
+    needed === 0 ? 0 : Math.floor((100 * (building.production?.progress ?? 0)) / needed);
+  return {
+    id,
+    type,
+    options: PRODUCES[type] ?? [],
+    queue,
+    percent: Math.min(percent, 100),
+    settingPoint,
+  };
+}
+
 /** Whether two plain objects have the same values, so that a signal isn't changed for nothing. */
 const same: ValueEqualityFn<object | undefined> = (a, b) =>
   a === b ||
@@ -94,6 +141,16 @@ const same: ValueEqualityFn<object | undefined> = (a, b) =>
     b !== undefined &&
     Object.keys(a).length === Object.keys(b).length &&
     Object.entries(a).every(([key, value]) => (b as Record<string, unknown>)[key] === value));
+
+const sameProduction: ValueEqualityFn<Production | undefined> = (a, b) =>
+  a === b ||
+  (a !== undefined &&
+    b !== undefined &&
+    a.id === b.id &&
+    a.percent === b.percent &&
+    a.settingPoint === b.settingPoint &&
+    a.options.join() === b.options.join() &&
+    a.queue.join() === b.queue.join());
 
 /**
  * A copy of the mission for the interface, as signals. The mission and the selection
@@ -109,6 +166,7 @@ export class HudState {
   readonly resources = signal<Resources>({ substrate: 0, water: 0 }, { equal: same });
   readonly placing = signal<PlacingStatus | undefined>(undefined, { equal: same });
   readonly site = signal<Site | undefined>(undefined, { equal: same });
+  readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
   /** Time until the next reading. Zero until the first one. */
   private waitMs = 0;
 
@@ -135,5 +193,6 @@ export class HudState {
     this.resources.set({ ...snapshot.resources });
     this.placing.set(snapshot.placing);
     this.site.set(snapshot.site);
+    this.production.set(snapshot.production);
   }
 }

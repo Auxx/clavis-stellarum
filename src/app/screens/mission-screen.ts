@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { createMission } from '../../game/mission';
+import type { UnitType } from '../../game/values';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
@@ -18,7 +19,15 @@ import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
 import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
-import { type HudSnapshot, HudState, homeOf, needsOf, siteOf } from '../hud/hud-state';
+import { ProductionPanel, type Unmake } from '../hud/production-panel';
+import {
+  type HudSnapshot,
+  HudState,
+  homeOf,
+  needsOf,
+  productionOf,
+  siteOf,
+} from '../hud/hud-state';
 import { CameraInput } from '../input/camera-input';
 import { MissionInput } from '../input/mission-input';
 import { clampCamera, initialCamera, type Point, roundZoom, type Viewport } from '../render/camera';
@@ -55,13 +64,22 @@ const EMPTY_HUD: HudSnapshot = {
   resources: { substrate: 0, water: 0 },
   placing: undefined,
   site: undefined,
+  production: undefined,
 };
 
 /** The canvas fills the window; the interface layer sits on top of it. */
 @Component({
   selector: 'app-mission-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionBar, Alerts, ConstructionMenu, ConstructionProgress, DebugOverlay, DeployBar],
+  imports: [
+    ActionBar,
+    Alerts,
+    ConstructionMenu,
+    ConstructionProgress,
+    DebugOverlay,
+    DeployBar,
+    ProductionPanel,
+  ],
   template: `
     <canvas #canvas></canvas>
     <div class="interface-layer">
@@ -78,6 +96,13 @@ const EMPTY_HUD: HudSnapshot = {
       <app-construction-progress
         [site]="hud.placing() ? undefined : hud.site()"
         (cancelSite)="actions?.cancelConstruction($event)"
+      />
+      <app-production-panel
+        [production]="hud.placing() ? undefined : hud.production()"
+        [resources]="hud.resources()"
+        (make)="actions?.make($event)"
+        (unmake)="actions?.unmake($event)"
+        (setPoint)="actions?.setPoint()"
       />
       <app-construction-menu
         [needs]="hud.needs()"
@@ -154,6 +179,9 @@ export class MissionScreen {
         confirmBuilding(): void;
         cancelPlacing(): void;
         cancelConstruction(buildingId: number): void;
+        make(type: UnitType): void;
+        unmake(choice: Unmake): void;
+        setPoint(): void;
       }
     | undefined;
   private readHud: (() => HudSnapshot) | undefined;
@@ -228,6 +256,12 @@ export class MissionScreen {
       resources: state.resources.blue,
       placing: placement.status(),
       site: siteOf(state, 'blue', missionInput.selection.ids()),
+      production: productionOf(
+        state,
+        'blue',
+        missionInput.selection.ids(),
+        missionInput.rally.active,
+      ),
     });
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
@@ -269,6 +303,20 @@ export class MissionScreen {
         this.hud.refresh();
       },
       cancelConstruction: (buildingId: number) => missionInput.cancelConstruction(buildingId),
+      make: (type: UnitType) => {
+        const id = this.hud.production()?.id;
+        if (id !== undefined) missionInput.enqueue(id, type);
+      },
+      unmake: ({ index, unitType }: Unmake) => {
+        const id = this.hud.production()?.id;
+        if (id !== undefined) missionInput.dequeue(id, index, unitType);
+      },
+      setPoint: () => {
+        // Pressing it again changes the mind.
+        if (missionInput.rally.active) missionInput.rally.cancel();
+        else missionInput.startRally();
+        this.hud.refresh();
+      },
       home: () => {
         // The camp may have moved since the last reading.
         this.hud.refresh();
@@ -278,6 +326,7 @@ export class MissionScreen {
     };
 
     let wasPlacing = false;
+    let wasSettingPoint = false;
     const draw = (alpha: number, elapsedMs: number) => {
       if (!frame) return;
       input.update(elapsedMs);
@@ -290,9 +339,15 @@ export class MissionScreen {
       frame.box = missionInput.box;
       frame.selected = missionInput.selection.ids();
       frame.footprint = missionInput.footprint();
+      frame.rally = missionInput.rallyPoint();
       // Placing ends by a click, a key or what happens in the mission, and shows at once.
       if (wasPlacing !== placement.active) {
         wasPlacing = placement.active;
+        this.hud.refresh();
+      }
+      // The same for the gathering point, which a tap on the map sets.
+      if (wasSettingPoint !== missionInput.rally.active) {
+        wasSettingPoint = missionInput.rally.active;
         this.hud.refresh();
       }
       this.hud.update(elapsedMs);

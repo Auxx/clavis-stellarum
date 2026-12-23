@@ -77,7 +77,8 @@ describe('CanvasRenderer marks', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
   function draw(
-    frame: Pick<FrameInput, 'marks' | 'box' | 'selected'> & Partial<Pick<FrameInput, 'footprint'>>,
+    frame: Pick<FrameInput, 'marks' | 'box' | 'selected'> &
+      Partial<Pick<FrameInput, 'footprint' | 'rally'>>,
     pixelRatio = 1,
   ) {
     const screen = fakeCanvas();
@@ -117,6 +118,14 @@ describe('CanvasRenderer marks', () => {
     expect(rects).toHaveLength(plain + 3);
     expect(rects.at(-1)).toMatchObject({ x: 80, y: 60, width: 20, height: 20 });
     expect(rectInks.at(-1)).toBe(INTERFACE_INK.blocked);
+  });
+
+  it('draws the gathering point of the selected building, and nothing without one', () => {
+    const base = { marks: [], box: undefined, selected: new Set<number>() };
+    const plain = draw(base).shapes.length;
+    const { shapes } = draw({ ...base, rally: { x: 25, y: 23 } });
+    expect(shapes.length).toBeGreaterThan(plain);
+    expect(shapes.at(-1)?.transform).toEqual([1, 0, 0, 1, 100, 40]);
   });
 
   it('draws the shots over the map', () => {
