@@ -6,7 +6,7 @@ requirements are in [docs](docs/), and the architecture starts at
 
 ## Getting started
 
-You need Node.js 24 (see `.nvmrc`).
+You need Node.js 26.15.1 (see `mise.toml` or `.nvmrc`).
 
 ```sh
 npm ci

@@ -1,6 +1,6 @@
 {
   "name": "clavis-stellarum",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
@@ -36,7 +36,7 @@
     "@angular/compiler-cli": "22.3.4",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "angular-eslint": "22.9.0",
     "eslint": "10.17.0",
     "jsdom": "31.3.0",
@@ -46,6 +46,6 @@
     "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26.15.1"
   }
 }
