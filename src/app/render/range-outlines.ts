@@ -71,7 +71,7 @@ export function drawRangeOutlines(
   }
 }
 
-/** The radius of the red outline, in CSS pixels. The one place where a range is read. */
+/** The radius of the red outline, in CSS pixels. The one place where the outlines read a range. */
 function reachOf(weapon: WeaponType, zoom: number): number {
   return Math.max(VALUES.weapons[weapon].range * zoom - REACH_INSET, 0);
 }

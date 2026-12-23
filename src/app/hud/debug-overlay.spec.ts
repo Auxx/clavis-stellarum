@@ -168,7 +168,7 @@ describe('DebugOverlay', () => {
   });
 
   describe('the View section (AC-APP-006.3)', () => {
-    it('is closed at first, below the others', () => {
+    it('is closed at first', () => {
       const { heading, isOpen, find } = open(new FrameStats());
       expect(heading('view')?.textContent.trim()).toBe('View');
       expect(isOpen('view')).toBe(false);

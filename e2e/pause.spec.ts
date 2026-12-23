@@ -304,8 +304,9 @@ for (const { width, height } of PHONE_SIZES) {
     await page.setViewportSize({ width, height });
     await startMission(page, '/?scenario=buildings&debug');
     await page.getByTestId('debug-section-resources').tap();
+    await page.getByTestId('debug-section-view').tap();
     await page.getByTestId('pause-toggle').tap();
-    const last = page.getByTestId('debug-add-water');
+    const last = page.getByTestId('debug-show-ranges');
     await expect(last).toBeAttached();
     const before = await pictureOf(page);
     const panel = await boxOf(page.locator('app-debug-overlay .panel'));
