@@ -10,7 +10,7 @@ import { createUnit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { availability, type ConstructibleType } from './availability';
 import { placeBuilding } from './building';
-import { checkConstruction } from './construction';
+import { checkConstruction, constructionOf } from './construction';
 import { buildingAt, buildingsOf } from './queries';
 
 const WIDE = Array.from({ length: 24 }, (_, y) =>
@@ -450,5 +450,47 @@ describe('checking a construction before it is ordered', () => {
     state.resources.blue.substrate = 1000;
     tick(state, [construct('barracks', 14, 11)]);
     expect(refusalAt(state, 'barracks', 17, 11)).toBe('busy');
+  });
+});
+
+describe('what a camp centre is constructing (AC-BLD-002.11)', () => {
+  it('is the unfinished building that belongs to it, or nothing', () => {
+    const { state, centre } = setUp();
+    expect(constructionOf(state, centre.id)).toBeUndefined();
+    tick(state, [construct('barracks', 14, 11)]);
+    const [barracks] = buildingsOf(state, 'blue', 'barracks');
+    expect(constructionOf(state, centre.id)).toBe(barracks);
+  });
+
+  it('is nothing for another camp centre', () => {
+    const { state } = setUp();
+    const other = placeBuilding(state, 'campCentre', 'blue', 30, 8, { finished: true });
+    tick(state, [construct('barracks', 14, 11)]);
+    expect(constructionOf(state, other.id)).toBeUndefined();
+  });
+
+  it('is nothing once the building is finished, cancelled or destroyed', () => {
+    const { state, centre } = setUp();
+    tick(state, [construct('barracks', 14, 11)]);
+    const [barracks] = buildingsOf(state, 'blue', 'barracks');
+    if (!barracks) throw new Error('no barracks');
+    barracks.health = 0;
+    expect(constructionOf(state, centre.id)).toBeUndefined();
+    barracks.health = 1;
+    tick(state, [cancel(barracks.id)]);
+    expect(constructionOf(state, centre.id)).toBeUndefined();
+    tick(state, [construct('fuelPlant', 18, 8)]);
+    ticksOf(state, buildTicks('fuelPlant'));
+    expect(constructionOf(state, centre.id)).toBeUndefined();
+  });
+
+  it('agrees with the refusal that the camp centre is busy, also with two camp centres', () => {
+    const { state, centre } = setUp();
+    const other = placeBuilding(state, 'campCentre', 'blue', 30, 8, { finished: true });
+    tick(state, [construct('barracks', 14, 11)]);
+    expect(constructionOf(state, centre.id)).toBeDefined();
+    expect(checkConstruction(state, 'blue', 'fuelPlant', 18, 8).refusal).toBe('busy');
+    expect(constructionOf(state, other.id)).toBeUndefined();
+    expect(checkConstruction(state, 'blue', 'fuelPlant', 31, 12).refusal).toBeNull();
   });
 });

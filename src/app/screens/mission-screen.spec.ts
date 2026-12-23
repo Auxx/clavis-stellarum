@@ -706,6 +706,29 @@ describe('MissionScreen', () => {
       expect(find('action-clear')?.disabled).toBe(false);
     });
 
+    it('disables the menu once a building is confirmed, and frees it when it is finished (AC-BLD-002.11)', async () => {
+      const { state, send, tap, choose, settle, at, find, root } = await openMission();
+      choose('fuelPlant', 'mouse');
+      const { x, y } = at(11, 31);
+      send('pointermove', x, y, 'mouse');
+      settle(20);
+      tap(x, y, 'mouse');
+      settle(60);
+      settle(300);
+      expect(state.buildings).toHaveLength(2);
+      expect(find('build-barracks')?.disabled).toBe(true);
+      expect(find('build-fuelPlant')?.disabled).toBe(true);
+      expect(root.querySelector('app-construction-menu .busy')?.textContent?.trim()).toBe(
+        'Constructing: fuel plant',
+      );
+      for (const building of state.buildings) building.finished = true;
+      settle();
+      expect(
+        root.querySelector('app-construction-menu .busy')?.textContent?.trim(),
+      ).toBeUndefined();
+      expect(find('build-barracks')?.disabled).toBe(false);
+    });
+
     it('lists the buildings from what the mission has now (AC-BLD-002.1, AC-ECO-001.3)', async () => {
       const { state, selectCentre, settle, find } = await openMission();
       selectCentre();

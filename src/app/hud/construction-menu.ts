@@ -66,11 +66,17 @@ const SETTLE_MS = 400;
               <span class="why">{{ why }}</span>
             }
           </p>
+        } @else if (shown() && constructing()) {
+          <!-- The menu comes back with its line already in it, which would not be announced. -->
+          <span class="announcement">Constructing: {{ names[constructing()!].toLowerCase() }}</span>
         }
       </div>
       @if (shown() && !placing()) {
         <section tabindex="-1" [attr.aria-label]="names.campCentre">
           <h2>{{ names.campCentre }}</h2>
+          @if (constructing(); as type) {
+            <p class="busy">Constructing: {{ names[type].toLowerCase() }}</p>
+          }
           <ul aria-label="Buildings">
             @for (item of items(); track item.type) {
               <li>
@@ -154,6 +160,21 @@ const SETTLE_MS = 400;
       font-size: 0.875rem;
     }
 
+    .busy {
+      padding: 0.25rem 0;
+      background: none;
+    }
+
+    /* For screen readers only. */
+    .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .why,
     .needs {
       display: block;
@@ -172,6 +193,8 @@ export class ConstructionMenu {
   readonly resources = input.required<Resources>();
   /** What is being placed, if anything. */
   readonly placing = input.required<PlacingStatus | undefined>();
+  /** What the camp centre is constructing, which disables every building (AC-BLD-002.11). */
+  readonly constructing = input.required<ConstructibleType | undefined>();
   readonly choose = output<BuildChoice>();
   readonly confirm = output();
   readonly dismiss = output();
@@ -232,11 +255,12 @@ export class ConstructionMenu {
 
   protected readonly items = computed(() => {
     const needs = this.needs();
+    const busy = this.constructing() !== undefined;
     const resources = this.resources();
     return CONSTRUCTIBLE_TYPES.map((type) => {
       const cost = costOf(type);
       const missing = needs[type];
-      const disabled = missing !== null || missingFor(resources, cost).length > 0;
+      const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
       return { type, cost, needs: missing, disabled };
     });
   });

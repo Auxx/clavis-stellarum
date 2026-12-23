@@ -23,6 +23,13 @@ export interface PlacingStatus {
   refusal: ConstructionRefusal | null;
 }
 
+/** A building that was confirmed, and that the mission has not started yet (D-22.7). */
+export interface PendingConstruction {
+  /** The camp centre it will belong to. */
+  campId: number;
+  type: ConstructibleType;
+}
+
 /** What the player sees: the frame that was drawn last. */
 type View = Pick<FrameInput, 'camera' | 'state'>;
 
