@@ -231,7 +231,7 @@ export const VALUES = {
   },
 
   raids: {
-    /** Raids 1 to 4, at fixed times in seconds of mission time. */
+    /** Raids 1 to 4, at times in seconds from when the player first has a target for them. */
     scheduled: [
       { time: 240, units: { rifleInfantry: 2, rocketInfantry: 0, mainTank: 0 } },
       { time: 390, units: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 0 } },

@@ -96,6 +96,9 @@ _(My call.)_
 
 ## Red's raids
 
+Times count from when the player first has a target for the raids
+(AC-MIS-002.6).
+
 | Raid        | Time | Rifle infantry | Rocket infantry | Main tanks |
 | ----------- | ---- | -------------- | --------------- | ---------- |
 | 1           | 240  | 2              | None            | None       |

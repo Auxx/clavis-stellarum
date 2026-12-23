@@ -539,6 +539,30 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
   In this version red doesn't harvest, so there is nothing to give away. _(My call.)_
 
+## D-28 Raids
+
+- **D-28.1** A raid is made when its time comes, with the units in values.md. Each unit
+  appears on the exit of red's barracks or vehicle factory (D-20.1) and waits there for a free
+  tile if the exit is crowded. If the building is gone, so are its units. _(My call.)_
+- **D-28.2** A mission's scenario lists what its raids head for: units or buildings of one type,
+  or of any type. The test mission lists the substrate refinery. Raids and their timer only run
+  while the player has such a target, so that a new player who takes long to set up a camp isn't
+  overwhelmed. A scenario without targets has no raids. A raid keeps the target it set out for
+  until that is destroyed, and then takes the one nearest to the middle of red's camp centre.
+- **D-28.3** Raid 1 takes the route through the first marker `1`, raid 2 the first marker `2`,
+  and so on. A raider has passed a marker when it is within 2 tiles of it. A map without that
+  marker sends the raid straight to its target. _(My call.)_
+- **D-28.4** A raider that has an enemy in range stops to attack it, and carries on when it is
+  destroyed, out of sight or out of range, so that a fast unit can't pull a raid across the
+  map. It leaves a building for a unit that comes in range, as in AC-UNT-004.4. This applies to
+  raiders only. Raiders go to where an unseen target is, and attack once red sees it
+  (D-27.6). _(My call.)_
+- **D-28.5** When a target enters the game again after the last one was destroyed, the raids go on
+  from where they were: the next raid has the units it would have had, and comes after its full
+  wait, 150 seconds for raid 2 and later. Units that were still waiting for a free exit don't
+  come any more. Raiders already out when the last target goes stand
+  still, fire at what comes in range, and go on when there is a new target.
+
 ## D-29 Pausing
 
 - **D-29.1** The pause button is in the upper right corner, below the resource bar and above

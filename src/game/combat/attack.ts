@@ -36,7 +36,11 @@ const shooters: Unit[] = [];
 const targets: (Unit | Building)[] = [];
 
 /** The unit or building with the id, if it is there. */
-function find(state: MissionState, index: UnitIndex, id: number): Unit | Building | undefined {
+export function findTarget(
+  state: MissionState,
+  index: UnitIndex,
+  id: number,
+): Unit | Building | undefined {
   return index.byId.get(id) ?? state.buildings.find((building) => building.id === id);
 }
 
@@ -86,14 +90,14 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
   if (weapon === null) return undefined;
   const { order } = unit;
   if (order?.type === 'attack') {
-    const target = find(state, index, order.targetId);
+    const target = findTarget(state, index, order.targetId);
     if (!target || target.health <= 0 || !canSee(state, unit.faction, target)) settle(unit);
     else if (pursue(state, unit, order, target, weapon)) return target;
   }
   // Infantry have to stop to fire (AC-UNT-004.3).
   if (isUnderway(unit) && !firesOnTheMove(unit)) return undefined;
   // It stays with its target until the weapon is loaded again, and then chooses anew.
-  const current = unit.targetId === null ? undefined : find(state, index, unit.targetId);
+  const current = unit.targetId === null ? undefined : findTarget(state, index, unit.targetId);
   if (current && unit.nextShotTick > state.tick) {
     const { range } = VALUES.weapons[weapon];
     if (canTarget(state, unit, current) && isWithin(unit, current, range)) return current;
@@ -147,7 +151,7 @@ function pursue(
 }
 
 /** Whether a point is within a distance of a unit, or of the nearest edge of a building. */
-function isWithin(from: Point, to: Unit | Building, distance: number): boolean {
+export function isWithin(from: Point, to: Unit | Building, distance: number): boolean {
   if (!isUnit(to)) return distanceToBuilding(to, from) <= distance;
   return (from.x - to.x) ** 2 + (from.y - to.y) ** 2 <= distance * distance;
 }

@@ -40,6 +40,12 @@ export interface ScenarioBuilding {
   built?: number;
 }
 
+/**
+ * What red's raids head for: the player's finished buildings or units of a type, or of
+ * any type (AC-MIS-002.3).
+ */
+export type RaidTarget = { building: BuildingType | 'any' } | { unit: UnitType | 'any' };
+
 /** How a mission starts: the map and who is on it. */
 export interface Scenario {
   name: string;
@@ -47,6 +53,11 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Leave out for none. */
   buildings?: ScenarioBuilding[];
+  /**
+   * What red's raids head for: whatever matches one of these. Raids only come while the
+   * player has such a target (AC-MIS-002.6). Leave out for no raids.
+   */
+  raidTargets?: readonly RaidTarget[];
   /**
    * Lets every faction see the whole map all the time, for a development scenario that
    * shows how things look, and for tests.
