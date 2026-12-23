@@ -8,6 +8,7 @@ import { TOUCH_DEVICE } from '../hud/action-bar';
 import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
+import { PRESS_DELAY_MS } from './result-screen';
 
 describe('MissionScreen', () => {
   let resizeTo: (width: number, height: number) => void;
@@ -1382,9 +1383,37 @@ describe('MissionScreen', () => {
     });
 
     it('can still be looked around in, and given orders in, like any pause (AC-MIS-004.2)', async () => {
-      const { state, find } = await openGoal();
-      expect(find('action-home')).not.toBeNull();
+      const { root, state, settle, find } = await openGoal();
+      const before = lastCamera()?.centre.x ?? 0;
+      const canvas = root.querySelector('canvas');
+      const tank = state.units.find(({ type }) => type === 'mainTank');
+      if (!canvas || !tank) throw new Error('no canvas or tank');
+      canvas.setPointerCapture = () => undefined;
+      const tap = (clientX: number, clientY: number) => {
+        for (const type of ['pointerdown', 'pointerup']) {
+          canvas.dispatchEvent(
+            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX, clientY }),
+          );
+        }
+      };
+      tap(200, 480);
+      settle(400);
+      expect(rendered.at(-1)?.selected).toEqual(new Set([tank.id]));
+      tap(320, 600);
+      settle();
+      expect(rendered.at(-1)?.marks).toMatchObject([{ kind: 'move' }]);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      settle();
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+      expect(lastCamera()?.centre.x).toBeGreaterThan(before);
+      expect(find('goal-start')).not.toBeNull();
       expect(state.tick).toBe(0);
+    });
+
+    it('has the focus on its button, so that Enter starts the mission', async () => {
+      const { find } = await openGoal();
+      expect(find('goal-start')).not.toBeNull();
+      expect(document.activeElement).toBe(find('goal-start'));
     });
   });
 
@@ -1461,14 +1490,29 @@ describe('MissionScreen', () => {
       settle(0);
     });
 
+    it('makes the interface behind it inert', async () => {
+      const { root, state, settle } = await openMission();
+      const layer = root.querySelector('.interface-layer');
+      settle();
+      expect(layer?.hasAttribute('inert')).toBe(false);
+      redCamp(state).health = 0;
+      settle();
+      expect(layer?.hasAttribute('inert')).toBe(true);
+      expect(layer?.querySelector('app-result-screen')).toBeNull();
+    });
+
     it('offers to play again or return to the start screen, without asking again', async () => {
       for (const [choice, event] of [
         ['again', 'restarted'],
         ['leave', 'left'],
       ] as const) {
         const { fixture, state, settle, find } = await openMission();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         redCamp(state).health = 0;
         settle();
+        vi.advanceTimersByTime(PRESS_DELAY_MS);
+        fixture.detectChanges();
+        vi.useRealTimers();
         const events: string[] = [];
         fixture.componentInstance[event].subscribe(() => events.push(event));
         find(`result-${choice}`)?.click();

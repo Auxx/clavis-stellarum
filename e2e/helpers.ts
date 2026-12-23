@@ -88,6 +88,14 @@ export async function startMission(page: Page, address = '/') {
   }
 }
 
+/** The smallest and the largest phone, in both orientations (AC-APP-003.2). */
+export const PHONE_SIZES = [
+  { width: 360, height: 640 },
+  { width: 412, height: 915 },
+  { width: 640, height: 360 },
+  { width: 915, height: 412 },
+];
+
 /** The size of the buildings scenario's map, in tiles. */
 const BUILDINGS_MAP = { width: 20, height: 21 };
 

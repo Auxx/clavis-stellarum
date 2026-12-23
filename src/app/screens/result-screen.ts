@@ -3,12 +3,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   type ElementRef,
+  inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { type MissionResult, resultTime } from '../../game/mission-result';
+
+/** How long the buttons take no press, so that one meant for the battle does nothing. */
+export const PRESS_DELAY_MS = 600;
 
 /** The time as minutes and seconds, with hours only when there are some. */
 function formatTime(totalSeconds: number): string {
@@ -30,7 +36,7 @@ function formatTime(totalSeconds: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
-    <section role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <section #dialog role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="result-title">
       <h2 id="result-title" data-testid="result-outcome" [class.lost]="result().outcome === 'lost'">
         {{ result().outcome === 'won' ? 'Mission won' : 'Mission lost' }}
       </h2>
@@ -43,10 +49,20 @@ function formatTime(totalSeconds: number): string {
         <dd data-testid="result-destroyed">{{ result().enemiesDestroyed }}</dd>
       </dl>
       <div class="choices">
-        <button #againButton type="button" data-testid="result-again" (click)="again.emit()">
+        <button
+          type="button"
+          data-testid="result-again"
+          [disabled]="!ready()"
+          (click)="again.emit()"
+        >
           Play again
         </button>
-        <button type="button" data-testid="result-leave" (click)="leave.emit()">
+        <button
+          type="button"
+          data-testid="result-leave"
+          [disabled]="!ready()"
+          (click)="leave.emit()"
+        >
           Start screen
         </button>
       </div>
@@ -77,6 +93,8 @@ function formatTime(totalSeconds: number): string {
       color: #fff;
       font-size: 1rem;
       text-align: center;
+      /* It only has the focus so that it is read out, and takes no keys. */
+      outline: none;
     }
 
     h2 {
@@ -125,6 +143,10 @@ function formatTime(totalSeconds: number): string {
       color: #fff;
       font: inherit;
     }
+
+    button:disabled {
+      opacity: 0.5;
+    }
   `,
 })
 export class ResultScreen {
@@ -135,9 +157,14 @@ export class ResultScreen {
   readonly leave = output();
 
   protected readonly time = computed(() => formatTime(resultTime(this.result())));
-  private readonly againButton = viewChild.required<ElementRef<HTMLButtonElement>>('againButton');
+  /** Whether the buttons can be pressed yet. */
+  protected readonly ready = signal(false);
+  private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
   constructor() {
-    afterNextRender(() => this.againButton().nativeElement.focus());
+    // It comes in the middle of play. A button with the focus would take the next key.
+    afterNextRender(() => this.dialog().nativeElement.focus());
+    const timer = setTimeout(() => this.ready.set(true), PRESS_DELAY_MS);
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
   }
 }

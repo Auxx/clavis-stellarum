@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goHome, pictureOf, press, startMission, viewportOf } from './helpers';
+import { goHome, PHONE_SIZES, pictureOf, press, startMission, viewportOf } from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
 function tankOnScreen(page: Page, isMobile: boolean) {
@@ -193,14 +193,7 @@ async function addAlerts(page: Page) {
   });
 }
 
-const SIZES = [
-  { width: 360, height: 640 },
-  { width: 412, height: 915 },
-  { width: 640, height: 360 },
-  { width: 915, height: 412 },
-];
-
-for (const { width, height } of SIZES) {
+for (const { width, height } of PHONE_SIZES) {
   test(`the pause menu is clear of the rest of the interface at ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
     page,
     isMobile,

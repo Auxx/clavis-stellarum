@@ -38,9 +38,28 @@ describe('MissionGoal', () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBeTruthy();
   });
 
-  it('keeps the focus on the button, so that Enter starts the mission', () => {
-    const { fixture, button } = open('Goal');
+  it('puts the focus on the button when the goal comes, so that Enter starts the mission', () => {
+    // The mission screen is there before it knows the goal.
+    const { fixture, button } = open(undefined);
+    fixture.componentRef.setInput('text', 'Goal');
     fixture.detectChanges();
+    expect(button()).not.toBeNull();
     expect(document.activeElement).toBe(button());
+  });
+
+  it('is not closed by the Enter that opened the mission, while it is held down', () => {
+    const { button } = open('Goal');
+    const press = (repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      });
+      button()?.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(press(true)).toBe(true);
+    expect(press(false)).toBe(false);
   });
 });

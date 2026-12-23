@@ -1,5 +1,5 @@
 import {
-  afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   type ElementRef,
@@ -19,7 +19,12 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (text(); as goal) {
-      <section role="dialog" aria-labelledby="goal-title" aria-describedby="goal-text">
+      <section
+        role="dialog"
+        aria-labelledby="goal-title"
+        aria-describedby="goal-text"
+        (keydown.enter)="ignoreHeld($event)"
+      >
         <h2 id="goal-title">Goal</h2>
         <p id="goal-text">{{ goal }}</p>
         <button #startButton type="button" data-testid="goal-start" (click)="start.emit()">
@@ -29,7 +34,7 @@ import {
     }
   `,
   styles: `
-    /* In the middle, clear of the corners where the pause menu and the panels hang. Placed by
+    /* In the middle, clear of the pause menu in the upper right corner. Placed by
        hand, because an absolute box ignores the interface layer's padding. */
     :host {
       position: absolute;
@@ -40,6 +45,14 @@ import {
       justify-content: center;
       transform: translateY(-50%);
       pointer-events: none;
+    }
+
+    /* A phone in landscape is too low to have it under the pause menu, which is up to 18rem
+       wide there, so it goes beside it. */
+    @media (orientation: landscape) and (max-height: 30rem) {
+      :host {
+        right: calc(18.5rem + var(--safe-right));
+      }
     }
 
     section {
@@ -90,7 +103,12 @@ export class MissionGoal {
   private readonly startButton = viewChild<ElementRef<HTMLButtonElement>>('startButton');
 
   constructor() {
-    // So that Enter starts the mission.
-    afterNextRender(() => this.startButton()?.nativeElement.focus());
+    // So that Enter starts the mission. The goal comes after the first render, with the mission.
+    afterRenderEffect(() => this.startButton()?.nativeElement.focus());
+  }
+
+  /** The Enter that opened the mission would close the goal unread if it is held down. */
+  protected ignoreHeld(event: Event): void {
+    if ((event as KeyboardEvent).repeat) event.preventDefault();
   }
 }

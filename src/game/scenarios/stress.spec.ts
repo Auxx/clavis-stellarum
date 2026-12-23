@@ -193,5 +193,7 @@ describe('the buildings, harvesters, fog and flare of the stress scenario (AC-AP
       runScenario(state, STRESS, 1);
       expect(state.units).toHaveLength(80);
     }
+    // After a result nothing would advance, and there would be nothing to measure.
+    expect(state.result).toBeUndefined();
   });
 });

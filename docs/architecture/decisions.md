@@ -586,7 +586,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   (AC-MIS-001.4). It is the same pause as the pause menu's, not a second one: the menu says
   "Continue" while the goal shows, and continuing by the button, the space bar or Start closes
   the goal and starts the mission. The goal is not shown again after a pause, but restarting
-  the mission shows it again. A development scenario has no goal text and runs at once.
+  the mission shows it again. On a phone in landscape it goes beside the pause menu. A development scenario has no goal text and runs at once.
   _(My call.)_
 - **D-30.2** A mobile camp in production, for AC-MIS-003.2, is one that is first in the queue
   of a finished vehicle factory that still stands. One that waits behind another unit hasn't
@@ -607,7 +607,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   shows the time taken as minutes and seconds, from the number of ticks. _(My call.)_
 - **D-30.6** When the mission ends it stops, and the result screen covers the interface. It
   offers Play again, which starts the same scenario with a new seed as restarting does
-  (D-29.5), and Start screen, without asking, because nothing is left to lose. The last
+  (D-29.5), and Start screen, without asking, because nothing is left to lose. The buttons
+  take no press for the first 0.6 seconds, and neither has the focus, so that a tap or a key
+  meant for the battle doesn't dismiss the result unread. The last
   frames still show the shots and explosions of the deciding tick. _(My call.)_
 - **D-30.7** The stress scenario (NF-4.3) has a finished camp for each side with fuel plants,
   a refinery, a barracks and a gun turret, harvesters at work, fog, and a flare 10 seconds

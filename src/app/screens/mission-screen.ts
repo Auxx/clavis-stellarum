@@ -101,7 +101,8 @@ const EMPTY_HUD: HudSnapshot = {
   ],
   template: `
     <canvas #canvas></canvas>
-    <div class="interface-layer">
+    <!-- Out of reach of the keyboard too, once the result covers it. -->
+    <div class="interface-layer" [attr.inert]="result() ? '' : null">
       <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
       <app-flare-warning [status]="hud.flare()" />
       <div class="upper-right">

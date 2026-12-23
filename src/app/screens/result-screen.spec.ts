@@ -1,8 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import type { MissionResult } from '../../game/mission-result';
-import { ResultScreen } from './result-screen';
+import { PRESS_DELAY_MS, ResultScreen } from './result-screen';
 
 describe('ResultScreen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function open(result: MissionResult) {
     const fixture = TestBed.createComponent(ResultScreen);
     fixture.componentRef.setInput('result', result);
@@ -44,17 +52,27 @@ describe('ResultScreen', () => {
   });
 
   it('plays again or returns to the start screen (AC-MIS-003.4)', () => {
-    const { root, pressed } = open(WON);
+    const { fixture, root, pressed } = open(WON);
+    vi.advanceTimersByTime(PRESS_DELAY_MS);
+    fixture.detectChanges();
     root.querySelector<HTMLButtonElement>('[data-testid="result-again"]')?.click();
     root.querySelector<HTMLButtonElement>('[data-testid="result-leave"]')?.click();
     expect(pressed).toEqual(['again', 'leave']);
   });
 
-  it('is a modal dialog, with the focus on playing again', () => {
-    const { fixture, root } = open(WON);
+  it('takes no press meant for the battle that just ended', () => {
+    const { fixture, root, pressed } = open(WON);
+    vi.advanceTimersByTime(PRESS_DELAY_MS - 1);
     fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[data-testid="result-again"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="result-leave"]')?.click();
+    expect(pressed).toEqual([]);
+  });
+
+  it('is a modal dialog that takes the focus itself, so that no key presses a button unseen', () => {
+    const { root } = open(WON);
     const dialog = root.querySelector('[role="dialog"]');
     expect(dialog?.getAttribute('aria-modal')).toBe('true');
-    expect(document.activeElement).toBe(root.querySelector('[data-testid="result-again"]'));
+    expect(document.activeElement).toBe(dialog);
   });
 });
