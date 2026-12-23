@@ -40,6 +40,9 @@ Water pumps on ice deposits produce water. Based on D-7.2.
   out.
 - **AC-ECO-003.2** Destroying the pump stops its water. The deposit can then be
   used again by either faction.
+- **AC-ECO-003.3** With enough fuel, two pumps give twice as much water as one. The
+  screen shows how much water the player's pumps add per second at the moment, so
+  that a shortage of fuel or a flare can be seen to slow them.
 
 ## REQ-ECO-004 Fuel
 

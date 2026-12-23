@@ -31,14 +31,14 @@ When work changes or answers something in the documentation:
 ## Picking a plan
 
 When the user asks to implement the next plan, or asks what can be worked on,
-use the `plans` tool from the `ai-tools` skill. Don't pick from the index alone,
+use the `plans` tool from the `ai-tools` skill. Don't pick from an index alone,
 because it doesn't show the plans other agents are working on.
 
 - `node tools/ai-tools/src/bin/plans.mjs list` shows the plans in progress, ready
   and waiting.
-- `node tools/ai-tools/src/bin/plans.mjs claim [NN]` claims a plan and switches to
-  its branch, `plan-NN`. Do this before any other work on a plan, and push the
-  work to that branch, in cloud sessions too.
+- `node tools/ai-tools/src/bin/plans.mjs claim [0.2.0-01]` claims a plan and
+  switches to its branch, `plan-0.2.0-01`. Do this before any other work on a
+  plan, and push the work to that branch, in cloud sessions too.
 
 Then follow "How a plan is done" in `docs/plans/README.md`.
 
@@ -72,9 +72,10 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
   architecture documents (IDs A-x.y, each document owns one range).
 - Prototypes: `prototypes/` - the approved mini games and the art style
   reference. Not production code.
-- Plans: `docs/plans/` - small implementation plans for the first playable
-  version. `README.md` is the index: it tracks which plans are done, how they
-  depend on each other, who implements each one and how it is reviewed.
+- Plans: `docs/plans/` - small implementation plans. Each version or milestone
+  has an index, `<date>-<milestone>-index.md`, that tracks which of its plans are
+  done and how they depend on each other. `README.md` says how files are named, who
+  implements a plan and how it is reviewed.
 
 Rules marked _(My call.)_ were decided without explicit confirmation and can be
 revisited cheaply.

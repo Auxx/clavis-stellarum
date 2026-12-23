@@ -46,7 +46,8 @@ Units find their own way around obstacles.
 ## REQ-UNT-004 Attacking
 
 - **AC-UNT-004.1** A unit ordered to attack moves until the target is in range,
-  then fires until the target is destroyed or out of sight.
+  then fires until the target is destroyed or out of sight. A building that goes
+  out of sight is remembered, so the order stands (AC-CTL-002.7).
 - **AC-UNT-004.2** A unit with no order fires at enemies in range and doesn't
   chase them.
 - **AC-UNT-004.3** Main tanks can fire while moving. Infantry must stop, so

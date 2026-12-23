@@ -62,3 +62,11 @@ The game follows the vector art style in D-9 and the
   zoom on a phone.
 - **AC-APP-005.3** Friend and enemy can be told apart without relying on colour
   alone, for example by the shape of the health bar or a marker.
+- **AC-APP-005.4** Units are animated while they move: soldiers walk, and tracks and
+  wheels turn at the speed of the vehicle. Units that stand still don't move their
+  legs, tracks or wheels.
+- **AC-APP-005.5** Firing shows on the unit that fires: its weapon flashes, and a
+  tank's gun recoils.
+- **AC-APP-005.6** Vehicles leave tyre marks on the ground, and destroyed vehicles leave
+  scorch marks. Both fade, and neither tells where an enemy is that the player hasn't
+  seen.
