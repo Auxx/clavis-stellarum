@@ -606,28 +606,87 @@ describe('MissionScreen', () => {
         find(testId)?.dispatchEvent(new PointerEvent('click', { pointerType, bubbles: true }));
         fixture.detectChanges();
       };
+      /** Taps the camp centre, which opens the construction menu. */
+      const selectCentre = () => {
+        const { x, y } = at(7.5, 31.5);
+        tap(x, y);
+        settle();
+      };
       const choose = (type: string, pointerType = 'touch') => {
-        press('build-menu');
+        if (!find(`build-${type}`)) selectCentre();
         press(`build-${type}`, pointerType);
         settle();
       };
+      const menu = () => root.querySelector('app-construction-menu section');
+      const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
       const corner = () => {
         const [first] = rendered.at(-1)?.footprint?.tiles ?? [];
         return first && { x: first.x, y: first.y };
       };
-      return { fixture, root, state, send, tap, find, press, settle, choose, corner, at };
+      return {
+        fixture,
+        root,
+        state,
+        send,
+        tap,
+        find,
+        press,
+        settle,
+        choose,
+        corner,
+        at,
+        selectCentre,
+        menu,
+        escape,
+      };
     }
 
+    it('opens the menu when the camp centre is selected, and closes it when cleared (AC-BLD-002.1)', async () => {
+      const { selectCentre, menu, press, settle, find } = await openMission();
+      expect(menu()).toBeNull();
+      selectCentre();
+      expect(menu()?.querySelector('h2')?.textContent).toBe('Camp centre');
+      expect(find('build-fuelPlant')).not.toBeNull();
+      press('action-clear');
+      settle();
+      expect(menu()).toBeNull();
+    });
+
     it('lists the buildings from what the mission has now (AC-BLD-002.1, AC-ECO-001.3)', async () => {
-      const { state, press, find } = await openMission();
-      press('build-menu');
+      const { state, selectCentre, settle, find } = await openMission();
+      selectCentre();
       expect(find('build-fuelPlant')?.disabled).toBe(false);
       expect(find('build-barracks')?.disabled).toBe(true);
       state.resources.blue.substrate = 0;
-      press('build-menu');
-      press('build-menu');
+      settle();
       expect(find('build-fuelPlant')?.disabled).toBe(true);
       expect(find('build-fuelPlant')?.textContent).toContain('Not enough substrate');
+    });
+
+    it('shows no menu for a camp centre that is still rising', async () => {
+      const { state, tap, at, settle, menu, root } = await openMission();
+      placeBuilding(state, 'campCentre', 'blue', 10, 30, { finished: false });
+      const { x, y } = at(11.5, 31.5);
+      tap(x, y);
+      settle();
+      expect(menu()).toBeNull();
+      expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
+    });
+
+    it('narrows the alerts beside the menu, as beside the production panel', async () => {
+      const { root, choose, selectCentre, press, settle } = await openMission();
+      const narrowed = () => root.querySelector('app-alerts')?.classList.contains('beside-panel');
+      expect(narrowed()).toBe(false);
+      selectCentre();
+      expect(narrowed()).toBe(true);
+      // While placing there is no menu to make room for.
+      choose('fuelPlant');
+      expect(narrowed()).toBe(false);
+      press('build-cancel');
+      expect(narrowed()).toBe(true);
+      press('action-clear');
+      settle();
+      expect(narrowed()).toBe(false);
     });
 
     it("shows the player's resources and fuel in the bar (AC-APP-003.3, AC-ECO-004.1)", async () => {
@@ -683,16 +742,50 @@ describe('MissionScreen', () => {
       expect(rendered.at(-1)?.footprint).toBeUndefined();
       settle();
       expect(find('build-cancel')).toBeNull();
-      expect(find('build-menu')).not.toBeNull();
+      expect(find('build-fuelPlant')).not.toBeNull();
     });
 
-    it('cancels with Escape, and shows the build button at once', async () => {
-      const { choose, settle, find } = await openMission();
+    it('hides the menu while a building is placed, and brings it back after confirming', async () => {
+      const { choose, menu, press, settle, send, at } = await openMission();
+      choose('fuelPlant');
+      expect(menu()).toBeNull();
+      const from = at(9, 33);
+      const to = at(11, 31);
+      send('pointerdown', from.x, from.y);
+      send('pointermove', to.x, to.y);
+      send('pointerup', to.x, to.y);
+      settle();
+      press('build-confirm');
+      settle(60);
+      expect(menu()).not.toBeNull();
+    });
+
+    it('cancels placing with Escape first, and closes the menu with the second press', async () => {
+      const { choose, settle, find, menu, escape } = await openMission();
       choose('fuelPlant', 'mouse');
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+      expect(menu()).toBeNull();
+      escape();
       settle(20);
       expect(find('build-cancel')).toBeNull();
       expect(rendered.at(-1)?.footprint).toBeUndefined();
+      expect(menu()).not.toBeNull();
+      escape();
+      settle();
+      expect(menu()).toBeNull();
+      expect(rendered.at(-1)?.selected?.size).toBe(0);
+    });
+
+    it('closes the menu when the camp centre is destroyed', async () => {
+      const { state, selectCentre, menu, settle } = await openMission();
+      selectCentre();
+      expect(menu()).not.toBeNull();
+      const [centre] = state.buildings;
+      if (!centre) throw new Error('no camp centre');
+      centre.health = 0;
+      settle(60);
+      settle();
+      expect(state.buildings).not.toContain(centre);
+      expect(menu()).toBeNull();
     });
 
     it('places by touch: dragging moves the building and not the map, and confirming builds it (AC-BLD-002.4)', async () => {
@@ -727,6 +820,7 @@ describe('MissionScreen', () => {
       expect(state.buildings).toHaveLength(1);
       expect(rendered.at(-1)?.footprint).toBeUndefined();
       expect(find('build-cancel')).toBeNull();
+      expect(find('build-fuelPlant')).not.toBeNull();
     });
 
     it('turns off box selection, which a drag would otherwise do', async () => {

@@ -41,7 +41,9 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   await expect(page.locator('canvas')).toBeVisible();
 
   // Built by hand on 3..4 x 8..9, between the water pump and the barracks that are there.
-  await page.getByTestId('build-menu').tap();
+  // The finished camp centre of blue stands on 1..3 x 1..3.
+  const centre = onScreen(page, 2.5, 2.5);
+  await page.touchscreen.tap(centre.x, centre.y);
   await page.getByTestId('build-barracks').tap();
   const barracks = onScreen(page, 4, 9);
   const confirm = page.getByTestId('build-confirm');
@@ -51,6 +53,9 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   await expect(confirm).toBeEnabled();
   await confirm.tap();
   await expect(confirm).toHaveCount(0);
+  // The menu is back, and covers the barracks until the selection is cleared.
+  await page.getByTestId('action-clear').tap();
+  await expect(page.getByTestId('build-barracks')).toHaveCount(0);
   await page.touchscreen.tap(barracks.x, barracks.y);
   await expect(page.locator('app-construction-progress progress')).toBeVisible();
 
