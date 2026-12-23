@@ -17,7 +17,6 @@ import type { DeployStage } from '../input/deploy-preview';
 import type { PlacingStatus } from '../input/placement-mode';
 import { selectedProduction } from '../input/rally-mode';
 import type { Point } from '../render/camera';
-import type { FuelLevel } from './resource-bar';
 
 /** The building each one still needs, or null if it is available (AC-BLD-002.1). */
 export type Needs = Readonly<Record<ConstructibleType, BuildingType | null>>;
@@ -44,6 +43,12 @@ export interface Production {
   percent: number;
   /** Whether the next tap on the map sets its gathering point. */
   settingPoint: boolean;
+}
+
+/** The fuel level as the interface shows it: what the buildings produce against what they need. */
+export interface FuelLevel {
+  production: number;
+  need: number;
 }
 
 /** What the interface shows of the mission. */

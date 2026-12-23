@@ -40,12 +40,20 @@ for (const [orientation, size] of [
     await expect(page.getByTestId('resource-fuel')).toHaveText(/^\s*\d+ \/ \d+/);
 
     // Long amounts and the fuel warning, as late in a mission. No test scenario reaches
-    // them, so they are written in.
+    // them, so they are written in, in the same elements the bar uses for them.
     await page.getByTestId('resource-substrate').evaluate((term) => (term.textContent = '88888'));
     await page.getByTestId('resource-water').evaluate((term) => (term.textContent = '8888'));
-    await page
-      .getByTestId('resource-fuel')
-      .evaluate((term) => (term.textContent = '1880 / 1880 Low'));
+    await page.getByTestId('resource-fuel').evaluate((term) => {
+      term.textContent = '1880 / 1880 ';
+      const warning = document.createElement('strong');
+      warning.textContent = 'Low';
+      // The attribute that the component's own styles select by.
+      for (const { name } of term.attributes) {
+        if (name.startsWith('_ngcontent')) warning.setAttribute(name, '');
+      }
+      term.append(warning);
+      term.parentElement?.classList.add('short');
+    });
 
     // Inside the safe area, and all of it shown on one line.
     const box = await boxOf(bar);

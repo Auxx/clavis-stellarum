@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { Resources } from '../../game/economy/resources';
-import { type FuelLevel, ResourceBar } from './resource-bar';
+import type { FuelLevel } from './hud-state';
+import { ResourceBar } from './resource-bar';
 
 describe('ResourceBar', () => {
   function open(resources: Resources, fuel: FuelLevel) {

@@ -1,11 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { Resources } from '../../game/economy/resources';
-
-/** The fuel level as the bar shows it: what the buildings produce against what they need. */
-export interface FuelLevel {
-  production: number;
-  need: number;
-}
+import type { FuelLevel } from './hud-state';
 
 /**
  * The player's substrate and water, and fuel as production against need, always in view
@@ -25,7 +20,7 @@ export interface FuelLevel {
         <dt>Water</dt>
         <dd data-testid="resource-water">{{ water() }}</dd>
       </div>
-      <div [class.short]="short()">
+      <div [class.short]="short()" title="Fuel production / need">
         <dt>Fuel</dt>
         <dd data-testid="resource-fuel">
           {{ production() }} / {{ need() }}
