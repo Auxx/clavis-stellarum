@@ -78,7 +78,8 @@ function subjectOf(
   return event.kind === 'unit' ? event.unitType : event.buildingType;
 }
 
-const NAMES: Record<UnitType | BuildingType, string> = {
+/** What units and buildings are called in the interface. */
+export const NAMES: Record<UnitType | BuildingType, string> = {
   rifleInfantry: 'Rifle infantry',
   rocketInfantry: 'Rocket infantry',
   mainTank: 'Main tank',

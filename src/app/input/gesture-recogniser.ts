@@ -21,7 +21,13 @@ export type Intent =
   /** The box is finished. */
   | { type: 'boxEnd'; from: Point; to: Point }
   /** The box is gone, and selects nothing. */
-  | { type: 'boxCancel' };
+  | { type: 'boxCancel' }
+  /** A finger went down on something that it drags instead of the map. */
+  | { type: 'grab'; x: number; y: number }
+  /** What was grabbed is dragged to here. */
+  | { type: 'drag'; x: number; y: number }
+  /** It was let go of, wherever it was dragged to last. */
+  | { type: 'drop' };
 
 /** What tells gestures apart. Distances are in CSS pixels. */
 export const GESTURE_LIMITS = {
@@ -76,7 +82,7 @@ interface Pinch {
 interface Press {
   readonly pointer: TrackedPointer;
   /** `undecided` until it moves, is held for long enough or lifts. */
-  mode: 'undecided' | 'pan' | 'box';
+  mode: 'undecided' | 'pan' | 'box' | 'drag';
   /** Whether it has ever been too far from its start for a tap. */
   strayed: boolean;
   /** Whether it went down soon after a tap, in the same place. */
@@ -95,6 +101,11 @@ export class GestureRecogniser {
    * button (AC-CTL-001.3). Turns itself off once a box is finished.
    */
   boxNext = false;
+
+  /** Whether a finger that goes down here drags something, instead of the map or a box. */
+  grabs: ((point: Point) => boolean) | undefined;
+  /** Turned off where a box would be no use, so that a long press goes on to move the map. */
+  boxes = true;
 
   private readonly tracker = new PointerTracker();
   private pinch: Pinch | undefined;
@@ -159,8 +170,11 @@ export class GestureRecogniser {
     }
     const cancelled = this.endPress();
     this.pinch = this.findPinch();
-    if (!this.pinch) this.press = pressOf(pointer, lastTap);
-    return cancelled;
+    if (this.pinch) return cancelled;
+    this.press = pressOf(pointer, lastTap);
+    if (!this.grabs?.(pointer)) return cancelled;
+    this.press.mode = 'drag';
+    return [...cancelled, { type: 'grab', x: pointer.x, y: pointer.y }];
   }
 
   private moved(pointer: TrackedPointer): Intent[] {
@@ -177,12 +191,14 @@ export class GestureRecogniser {
         return [panBy(pointer, pointer.previous)];
       case 'box':
         return [{ type: 'box', ...boxOf(pointer) }];
+      case 'drag':
+        return [{ type: 'drag', x: pointer.x, y: pointer.y }];
       case 'undecided':
         if (pointer.pointerType === 'mouse') {
           return moved > GESTURE_LIMITS.mouseBoxPx ? [startBox(press)] : [];
         }
         if (!press.strayed) return [];
-        if (this.boxNext) return [startBox(press)];
+        if (this.boxNext && this.boxes) return [startBox(press)];
         press.mode = 'pan';
         // From the start, so that the map catches up with the finger.
         return [panBy(pointer, pointer.start)];
@@ -191,7 +207,9 @@ export class GestureRecogniser {
 
   private lifted(pointer: TrackedPointer, timeMs: number): Intent[] {
     const { press } = this;
-    if (press?.pointer !== pointer || press.mode === 'pan') return this.dropped(pointer);
+    if (press?.pointer !== pointer || press.mode === 'pan' || press.mode === 'drag') {
+      return this.dropped(pointer);
+    }
     const { pointerType } = pointer;
     if (press.mode === 'box') {
       if (distance(pointer, pointer.start) > GESTURE_LIMITS.tapPx) {
@@ -224,15 +242,18 @@ export class GestureRecogniser {
   /** Starts a box once a finger has been held still for long enough. */
   private held(timeMs: number): Intent[] {
     const { press } = this;
-    if (press?.mode !== 'undecided' || press.pointer.pointerType === 'mouse') return [];
+    if (!this.boxes || press?.mode !== 'undecided' || press.pointer.pointerType === 'mouse') {
+      return [];
+    }
     if (timeMs - press.pointer.start.timeMs < GESTURE_LIMITS.longPressMs) return [];
     return [startBox(press)];
   }
 
   private endPress(): Intent[] {
-    const wasBox = this.press?.mode === 'box';
+    const mode = this.press?.mode;
     this.press = undefined;
-    return wasBox ? [{ type: 'boxCancel' }] : [];
+    if (mode === 'drag') return [{ type: 'drop' }];
+    return mode === 'box' ? [{ type: 'boxCancel' }] : [];
   }
 
   private pinched({ first, second, firstFrom, secondFrom }: Pinch): Intent[] {

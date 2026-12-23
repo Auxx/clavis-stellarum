@@ -1,4 +1,12 @@
-import { type Camera, clampCamera, type MapSize, pan, roundZoom, zoomAt } from '../render/camera';
+import {
+  type Camera,
+  clampCamera,
+  type MapSize,
+  pan,
+  type Point,
+  roundZoom,
+  zoomAt,
+} from '../render/camera';
 import { GestureRecogniser, type Intent } from './gesture-recogniser';
 import { KeyboardPan } from './keyboard-pan';
 import type { PointerKind } from './pointer-tracker';
@@ -12,6 +20,18 @@ const ZOOM_SETTLE_MS = 100;
 type CameraIntent = Extract<Intent, { type: 'pan' | 'zoom' }>;
 /** An intent that is about the mission and not about the camera. */
 export type MissionIntent = Exclude<Intent, CameraIntent>;
+
+/** A building that is being placed, which the pointer moves instead of the map. */
+export interface PlacingPointer {
+  /** Whether one is being placed. Boxes are then no use, so none are drawn. */
+  readonly active: boolean;
+  /** Whether a finger that goes down here drags the building. */
+  grabs(screen: Point): boolean;
+  /** The mouse is here. */
+  follow(screen: Point): void;
+  /** A finger went down, anywhere on the map. */
+  touch(): void;
+}
 
 /**
  * Moves the camera when the player drags, pinches, turns the wheel or holds keys
@@ -32,8 +52,10 @@ export class CameraInput {
     private readonly changeCamera: (change: (camera: Camera) => Camera) => void,
     /** Gets the intents that aren't about the camera, such as taps. */
     private readonly onMissionIntent: (intent: MissionIntent) => void = () => undefined,
+    private readonly placing?: PlacingPointer,
   ) {
     const { signal } = this.listeners;
+    if (placing) this.recogniser.grabs = (point) => placing.grabs(point);
     element.addEventListener('pointerdown', this.onPointerDown, { signal });
     element.addEventListener('pointermove', this.onPointerMove, { signal });
     element.addEventListener('pointerup', (event) => this.onPointer('up', event), { signal });
@@ -67,6 +89,7 @@ export class CameraInput {
    * it once per frame.
    */
   update(elapsedMs: number): void {
+    this.allowBoxes();
     this.apply(this.recogniser.frame(performance.now()));
     if (this.zoomAgeMs !== undefined) {
       this.zoomAgeMs += elapsedMs;
@@ -88,18 +111,30 @@ export class CameraInput {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') this.follow(event);
+    else this.placing?.touch();
     this.element.setPointerCapture(event.pointerId);
     this.onPointer('down', event);
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
+    this.follow(event);
     // While one mouse button is held, others go down and up as moves.
     const bit = event.button < 0 ? undefined : BUTTON_BITS[event.button];
     if (bit === undefined) this.onPointer('move', event);
     else this.onPointer(event.buttons & bit ? 'down' : 'up', event);
   };
 
+  private follow({ pointerType, clientX, clientY }: PointerEvent): void {
+    if (pointerType === 'mouse') this.placing?.follow({ x: clientX, y: clientY });
+  }
+
+  private allowBoxes(): void {
+    this.recogniser.boxes = !this.placing?.active;
+  }
+
   private onPointer(kind: PointerKind, event: PointerEvent): void {
+    this.allowBoxes();
     this.apply(
       this.recogniser.pointer({
         kind,

@@ -647,3 +647,116 @@ describe('MissionInput', () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe('MissionInput while a building is placed', () => {
+  let frame: FrameInput | undefined;
+  let sent: Command[];
+  let input: MissionInput;
+  let tank: Unit;
+
+  beforeEach(() => {
+    const row = '.'.repeat(39);
+    const state = missionOn(`B${row}`, ...Array<string>(22).fill(`.${row}`), `${row}R`);
+    placeBuilding(state, 'campCentre', 'blue', 10, 8, { finished: true });
+    tank = createUnit(state, 'mainTank', 'blue', 20, 15);
+    const camera = { centre: { x: 16, y: 12 }, zoom: 20, viewport: { width: 400, height: 300 } };
+    sent = [];
+    input = new MissionInput(
+      () => frame,
+      (command) => sent.push(command),
+    );
+    frame = {
+      camera,
+      state,
+      alpha: 0,
+      marks: input.marks.current,
+      box: undefined,
+      selected: input.selection.ids(),
+      shots: [],
+      explosions: [],
+    };
+    input.handle({ type: 'tap', ...at(tank), pointerType: 'touch' });
+  });
+
+  afterEach(() => input.disconnect());
+
+  function at(place: Point) {
+    if (!frame) throw new Error('no frame');
+    return worldToScreen(frame.camera, place);
+  }
+  const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+
+  it('places with a click, and neither selects nor orders (AC-BLD-002.4)', () => {
+    expect(input.startPlacing('fuelPlant', false, { x: 0, y: 0 })).toBe(true);
+    input.placement.follow(at({ x: 15, y: 9 }));
+    input.handle({ type: 'tap', ...at({ x: 15, y: 9 }), pointerType: 'mouse' });
+    expect(sent).toMatchObject([{ type: 'construct', buildingType: 'fuelPlant', x: 14, y: 8 }]);
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+    expect(input.marks.current).toEqual([]);
+  });
+
+  it('does not select with the second click of a double click that placed it', () => {
+    if (!frame) throw new Error('no frame');
+    const { state } = frame;
+    const other = createUnit(state, 'rifleInfantry', 'blue', 15, 9);
+    const place = { ...at(other), pointerType: 'mouse' };
+    input.startPlacing('fuelPlant', false, { x: 0, y: 0 });
+    input.placement.follow(place);
+    input.handle({ type: 'tap', ...place });
+    expect(input.placement.active).toBe(false);
+    input.handle({ type: 'doubleTap', ...place });
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+    input.handle({ type: 'tap', ...place });
+    input.handle({ type: 'doubleTap', ...place });
+    expect([...input.selection.ids()]).toEqual([other.id]);
+  });
+
+  it('keeps the selection while Escape is held down', () => {
+    input.startPlacing('fuelPlant', false);
+    escape();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', repeat: true }));
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+  });
+
+  it('cancels with a right click without giving an order', () => {
+    input.startPlacing('fuelPlant', false);
+    input.handle({ type: 'order', ...at({ x: 15, y: 15 }) });
+    expect(input.placement.active).toBe(false);
+    expect(sent).toEqual([]);
+    expect(input.marks.current).toEqual([]);
+  });
+
+  it('cancels with Escape and keeps the selection, which the next Escape clears', () => {
+    input.startPlacing('fuelPlant', false);
+    escape();
+    expect(input.placement.active).toBe(false);
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+    escape();
+    expect(input.selection.ids().size).toBe(0);
+  });
+
+  it('draws the footprint of the building, and no box', () => {
+    input.handle({ type: 'box', from: { x: 0, y: 0 }, to: { x: 50, y: 50 } });
+    input.startPlacing('fuelPlant', false);
+    expect(input.box).toBeUndefined();
+    expect(input.footprint()?.tiles).toHaveLength(4);
+    input.handle({ type: 'box', from: { x: 0, y: 0 }, to: { x: 50, y: 50 } });
+    expect(input.box).toBeUndefined();
+  });
+
+  it('offers no deployment meanwhile, and stops showing one', () => {
+    if (!frame) throw new Error('no frame');
+    const camp = createUnit(frame.state, 'mobileCamp', 'blue', 24, 15);
+    input.handle({ type: 'tap', ...at(camp), pointerType: 'touch' });
+    input.startDeploy();
+    input.startPlacing('fuelPlant', false);
+    expect(input.deployStage()).toBe('none');
+    input.placement.cancel();
+    expect(input.deployStage()).toBe('available');
+  });
+
+  it('sends the cancel command of an unfinished building', () => {
+    input.cancelConstruction(7);
+    expect(sent).toEqual([{ type: 'cancelConstruction', faction: 'blue', buildingId: 7 }]);
+  });
+});
