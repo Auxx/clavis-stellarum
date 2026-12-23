@@ -29,36 +29,40 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * move, is in the hull's.
  *
  * The tank's turret is a sprite of its own (D-9.5), so it can turn on its own, and
- * it is raised higher.
+ * it is raised higher. Its gun is one too, drawn under it and turned with it, so that the
+ * renderer can move it back when it fires.
  */
 
 /** Where a layer is moved from the unit's place, in tiles on the screen. */
 export const SHADOW_OFFSET: Record<SpritePart, { x: number; y: number }> = {
   gear: { x: 0.09, y: 0.11 },
   hull: { x: 0.09, y: 0.11 },
+  gun: { x: 0.13, y: 0.16 },
   turret: { x: 0.13, y: 0.16 },
   mark: { x: 0, y: 0 },
 };
 export const SHADE_OFFSET: Record<SpritePart, { x: number; y: number }> = {
   gear: { x: 0.03, y: 0.04 },
   hull: { x: 0.03, y: 0.04 },
+  gun: { x: 0.03, y: 0.04 },
   turret: { x: 0.03, y: 0.04 },
   mark: { x: 0, y: 0 },
 };
 export const TOP_OFFSET: Record<SpritePart, { x: number; y: number }> = {
   gear: { x: -0.03, y: -0.03 },
   hull: { x: -0.03, y: -0.03 },
+  gun: { x: -0.05, y: -0.05 },
   turret: { x: -0.05, y: -0.05 },
   mark: { x: 0, y: 0 },
 };
 
-/** The parts of a unit over its gear, from the lowest. Only a tank has a turret. */
-export function unitParts(type: UnitType): readonly ('hull' | 'turret')[] {
-  return type === 'mainTank' ? HULL_AND_TURRET : HULL_ONLY;
+/** The parts of a unit over its gear, from the lowest. Only a tank has a turret and a gun. */
+export function unitParts(type: UnitType): readonly ('hull' | 'gun' | 'turret')[] {
+  return type === 'mainTank' ? TANK_PARTS : HULL_ONLY;
 }
 // Shared, because the renderer asks for every unit in every frame.
 const HULL_ONLY = ['hull'] as const;
-const HULL_AND_TURRET = ['hull', 'turret'] as const;
+const TANK_PARTS = ['hull', 'gun', 'turret'] as const;
 
 /** Whether the unit is a squad of soldiers, whose number shown varies. */
 export function isSquad(type: UnitType): boolean {
@@ -148,6 +152,16 @@ const SLOTS: readonly (readonly Slot[])[] = [
 export function soldierSlots(soldiers: number): readonly Slot[] {
   return SLOTS[Math.min(Math.max(soldiers, 0), 4)] ?? [];
 }
+
+/**
+ * Where each weapon's muzzle is from the middle of the tank, or of a soldier, in the art
+ * set's units. The weapons are drawn to end here.
+ */
+const MUZZLE_ART = {
+  rifleInfantry: { x: 7.8, y: 1.8 },
+  rocketInfantry: { x: 10, y: 2.8 },
+  mainTank: { x: 16.4, y: 0 },
+} as const;
 
 type ShapeLayer = Exclude<SpriteLayer, 'shadow'>;
 
@@ -324,10 +338,26 @@ function drawTankHull(g: Brush, shades: Shades): void {
   g.rect('top', 7, -3.6, 1.6, 7.2, 0.8, light);
 }
 
+/** Where the front of the tank's turret is, in the art set's units. */
+const TURRET_FRONT = 5.5;
+
+/**
+ * The gun, whose barrel starts under the turret, so that no gap shows as it moves back. Its
+ * shadow starts where the turret's ends, because two shadows over each other are darker.
+ * Only while the gun is back do the two still overlap, by as much as it is back.
+ */
+function drawTankGun(g: Brush, layer: SpriteLayer): void {
+  const end = MUZZLE_ART.mainTank.x;
+  if (layer === 'shadow') {
+    g.rect('body', TURRET_FRONT, -1.1, 16 - TURRET_FRONT, 2.2, [0, 0.8, 0.8, 0], INK.stone);
+  } else {
+    g.rect('body', 4, -1.1, 12, 2.2, 0.8, INK.stone);
+  }
+  g.rect('body', 13, -1.9, end - 13, 3.8, 1, INK.muzzle);
+}
+
 function drawTankTurret(g: Brush, shades: Shades): void {
   const [light, mid, dark] = shades;
-  g.rect('body', 4, -1.1, 12, 2.2, 0.8, INK.stone);
-  g.rect('body', 13, -1.9, 3.4, 3.8, 1, INK.muzzle);
   g.rect('shade', -6.5, -4.6, 12, 9.2, 3, dark);
   g.rect('body', -6.5, -4.6, 12, 9.2, 3, mid);
   g.disc('body', -2.6, 0, 1.8, INK.dark);
@@ -382,10 +412,11 @@ function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
     // A fat launcher on the shoulder, with a bright warhead.
     g.rect('body', -6, 1.2, 13.5, 3.2, 1.2, INK.olive);
     g.rect('body', 5.2, 0.8, 2.4, 4, 0.8, INK.dark);
-    g.poly('body', INK.amber, [7.6, 1.2], [10, 2.8], [7.6, 4.4]);
+    const tip = MUZZLE_ART.rocketInfantry;
+    g.poly('body', INK.amber, [7.6, 1.2], [tip.x, tip.y], [7.6, 4.4]);
   } else {
     g.rect('body', 1, 2, 3.4, 1.5, 0.7, INK.skin);
-    g.rect('body', 0.4, 1.2, 7.4, 1.2, 0.5, INK.track);
+    g.rect('body', 0.4, 1.2, MUZZLE_ART.rifleInfantry.x - 0.4, 1.2, 0.5, INK.track);
   }
   g.disc('top', 0, 0, 2.3, dark);
   g.disc('top', 0, 0, 1.9, light);
@@ -394,13 +425,21 @@ function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
 type Shades = (typeof FACTION_SHADES)[Faction];
 
 /** Tiles per unit of the art set, by unit type. Soldiers are drawn larger than the tank's scale. */
-const ART_SCALE: Record<UnitType, number> = {
+export const ART_SCALE: Record<UnitType, number> = {
   rifleInfantry: 0.055,
   rocketInfantry: 0.055,
   mainTank: 0.05,
   harvester: 0.05,
   mobileCamp: 0.06,
 };
+
+/** The same places as `MUZZLE_ART`, in tiles. */
+export const MUZZLE = Object.fromEntries(
+  (Object.keys(MUZZLE_ART) as (keyof typeof MUZZLE_ART)[]).map((type) => [
+    type,
+    { x: MUZZLE_ART[type].x * ART_SCALE[type], y: MUZZLE_ART[type].y * ART_SCALE[type] },
+  ]),
+) as Record<keyof typeof MUZZLE_ART, Readonly<{ x: number; y: number }>>;
 
 /** The mark of an enemy: two chevrons, a shape that doesn't depend on colour (AC-APP-005.3). */
 export function drawMark(context: CanvasRenderingContext2D, faction: Faction): void {
@@ -440,6 +479,7 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
   switch (type) {
     case 'mainTank':
       if (part === 'turret') drawTankTurret(brush, shades);
+      else if (part === 'gun') drawTankGun(brush, layer);
       else drawTankHull(brush, shades);
       break;
     case 'harvester':

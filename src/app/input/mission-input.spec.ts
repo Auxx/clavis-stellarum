@@ -10,6 +10,7 @@ import type { UnitType } from '../../game/values';
 import { look, rememberBuildings } from '../../game/vision';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
+import { Recoil } from '../render/recoil';
 import { UnitMotion } from '../render/unit-motion';
 import { MissionInput } from './mission-input';
 
@@ -49,6 +50,7 @@ describe('MissionInput', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     };
   });
 
@@ -942,6 +944,7 @@ describe('MissionInput while a building is placed', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     };
     input.handle({ type: 'tap', ...at(tank), pointerType: 'touch' });
   });

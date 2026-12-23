@@ -1,6 +1,7 @@
 import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
+import type { ShotFired } from '../../game/events';
 import { createMission, type MissionState, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
@@ -11,6 +12,7 @@ import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { FLARE_TINT } from './lighting';
 import { INTERFACE_INK, RANGE_INK, SHADOW_OPACITY } from './palette';
+import { Recoil } from './recoil';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings } from '../../game/vision';
 import type { SpriteKey } from './sprite-cache';
@@ -67,6 +69,7 @@ describe('CanvasRenderer', () => {
         shots: [],
         explosions: [],
         motion: new UnitMotion(),
+        recoil: new Recoil(),
       });
       return rectInks.filter((ink) => ink === FLARE_TINT).length;
     };
@@ -90,6 +93,7 @@ describe('CanvasRenderer', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     });
     expect(images).toMatchObject([{ x: -80, y: -100, width: 320, height: 320 }]);
 
@@ -105,6 +109,7 @@ describe('CanvasRenderer', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     });
     expect(images).toMatchObject([{ x: -240, y: -300, width: 960, height: 960 }]);
   });
@@ -142,6 +147,7 @@ describe('CanvasRenderer marks', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
       ...frame,
     });
     return screen;
@@ -208,6 +214,7 @@ describe('CanvasRenderer marks', () => {
       shots: [{ event, ageMs: 0 }],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     });
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
@@ -238,6 +245,7 @@ describe('CanvasRenderer marks', () => {
       shots: [],
       explosions: [{ event, ageMs: 0 }],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     });
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
@@ -315,6 +323,7 @@ describe('CanvasRenderer units', () => {
           shots: [],
           explosions: [],
           motion: new UnitMotion(),
+          recoil: new Recoil(),
         });
         return screen.images
           .filter((image) => (image.source as HTMLCanvasElement).width < 100)
@@ -358,9 +367,9 @@ describe('CanvasRenderer units', () => {
         turretAngle: 1,
       },
     ]);
-    // The shadow, gear, shade, body and top of the hull, then the last three and a shadow of
-    // the turret.
-    const [, , , hull, , , , turret] = sprites(0.5);
+    // The shadow, gear, shade, body and top of the hull, then the shadows of the gun and the
+    // turret, the gun, and the shade, body and top of the turret.
+    const [, , , hull, , , , , , turret] = sprites(0.5);
     expect(hull?.x).toBeCloseTo(30);
     expect(hull?.y).toBeCloseTo(60);
     // From 342° to 18° is through 0°, so halfway is 0°. Not 180°.
@@ -405,16 +414,29 @@ describe('CanvasRenderer units', () => {
         prevTurretAngle: 2,
       },
     ]).sprites();
-    // The shadow, gear, shade, body and top of the hull, then the turret's, which has no gear.
+    // The shadow, gear, shade, body and top of the hull, then the gun's and the turret's, which
+    // turn together and have no gear.
     expect(turned.map(({ angle }) => Math.round(angle * 10) / 10)).toEqual([
-      0.3, 0.3, 0.3, 0.3, 0.3, 2, 2, 2, 2,
+      0.3, 0.3, 0.3, 0.3, 0.3, 2, 2, 2, 2, 2, 2,
     ]);
   });
 
-  it('lets the shadow of a turret fall on its hull', () => {
+  it('lets the shadows of a turret and its gun fall on its hull', () => {
     const { sprites } = setUp([{ type: 'mainTank', faction: 'blue', x: 22, y: 21 }]);
     const opacities = sprites().map(({ opacity }) => opacity);
-    expect(opacities).toEqual([SHADOW_OPACITY, 1, 1, 1, 1, SHADOW_OPACITY, 1, 1, 1]);
+    expect(opacities).toEqual([
+      SHADOW_OPACITY,
+      1,
+      1,
+      1,
+      1,
+      SHADOW_OPACITY,
+      SHADOW_OPACITY,
+      1,
+      1,
+      1,
+      1,
+    ]);
   });
 
   it('draws no shadow on the ground over another unit, and no unit over a mark', () => {
@@ -498,6 +520,7 @@ describe('CanvasRenderer units', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     };
     renderer.render(frame);
     renderer.render(frame);
@@ -548,6 +571,7 @@ describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
           shots: [],
           explosions: [],
           motion,
+          recoil: new Recoil(),
         });
         return screen.images
           .map(({ source }) => keys.get(source as object))
@@ -628,6 +652,7 @@ describe('CanvasRenderer selection', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
@@ -713,6 +738,7 @@ describe('CanvasRenderer buildings', () => {
           shots: [],
           explosions: [],
           motion: new UnitMotion(),
+          recoil: new Recoil(),
           box: undefined,
           selected: new Set(selected),
         });
@@ -960,6 +986,7 @@ describe('CanvasRenderer buildings', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
@@ -976,6 +1003,121 @@ describe('CanvasRenderer buildings', () => {
     expect(screen.order.slice(0, ring)).toContain('image');
   });
 });
+
+describe('CanvasRenderer firing (AC-APP-005.5)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+  const ANGLE = 1;
+
+  /** A tank that can fire, and where the sprites of a frame are, by part and layer. */
+  function setUp(pixelRatio = 1) {
+    const mission = noUnits();
+    const tank = createUnit(mission, 'mainTank', 'blue', 24, 24);
+    tank.turretAngle = tank.prevTurretAngle = ANGLE;
+    const recoil = new Recoil();
+    const keys = new WeakMap<object, string>();
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: (context, { part, layer }) => keys.set(context.canvas, `${part} ${layer}`),
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, pixelRatio);
+    return {
+      recoil,
+      fire() {
+        recoil.record([firedBy(tank)]);
+        recoil.update(0);
+      },
+      places() {
+        screen.images.length = 0;
+        renderer.render({
+          camera,
+          state: mission,
+          alpha: 0,
+          marks: [],
+          box: undefined,
+          selected: new Set<number>(),
+          shots: [],
+          explosions: [],
+          motion: new UnitMotion(),
+          recoil,
+        });
+        return new Map(
+          screen.images.map(({ source, transform: [, , , , x = 0, y = 0] }) => [
+            keys.get(source as object),
+            { x, y },
+          ]),
+        );
+      },
+    };
+  }
+
+  /** How far the gun is back along its angle, in CSS pixels, and how far it is off to a side. */
+  function moved(now?: { x: number; y: number }, rest?: { x: number; y: number }) {
+    // Not a number for a sprite that wasn't drawn, which fails the test.
+    const [dx, dy] = [(rest?.x ?? NaN) - (now?.x ?? NaN), (rest?.y ?? NaN) - (now?.y ?? NaN)];
+    return {
+      back: dx * Math.cos(ANGLE) + dy * Math.sin(ANGLE),
+      aside: dy * Math.cos(ANGLE) - dx * Math.sin(ANGLE),
+    };
+  }
+
+  it('jumps the gun of a tank back along its angle, with its shadow', () => {
+    const { places, fire } = setUp();
+    const rest = places();
+    fire();
+    const now = places();
+    for (const sprite of ['gun body', 'gun shadow']) {
+      const { back, aside } = moved(now.get(sprite), rest.get(sprite));
+      // 3 art units of a twentieth of a tile, at 20 pixels per tile.
+      expect(back).toBeCloseTo(3);
+      expect(aside).toBeCloseTo(0);
+    }
+  });
+
+  it('leaves the turret and the hull where they are', () => {
+    const { places, fire } = setUp();
+    const rest = places();
+    fire();
+    const now = places();
+    for (const sprite of ['turret body', 'turret shadow', 'hull body', 'hull shadow']) {
+      expect(now.get(sprite)).toEqual(rest.get(sprite));
+    }
+  });
+
+  it('brings the gun back within half a second', () => {
+    const { places, fire, recoil } = setUp();
+    const rest = places();
+    fire();
+    recoil.update(100);
+    const later = moved(places().get('gun body'), rest.get('gun body'));
+    expect(later.back).toBeGreaterThan(0);
+    expect(later.back).toBeLessThan(2);
+    recoil.update(400);
+    expect(places().get('gun body')).toEqual(rest.get('gun body'));
+  });
+
+  it('moves the gun by the same way on a sharp screen', () => {
+    const { places, fire } = setUp(2);
+    const rest = places();
+    fire();
+    expect(moved(places().get('gun body'), rest.get('gun body')).back).toBeCloseTo(6);
+  });
+});
+
+/** The event of a unit that fires to the right. */
+function firedBy({ id, type, faction, x, y }: Unit): ShotFired {
+  return {
+    type: 'fired',
+    weapon: type as ShotFired['weapon'],
+    faction,
+    shooterId: id,
+    targetId: 0,
+    fromX: x,
+    fromY: y,
+    toX: x + 4,
+    toY: y,
+  };
+}
 
 describe('CanvasRenderer fog (REQ-MAP-003)', () => {
   // Shows x from 20 to 28 and y from 21 to 27, at 20 pixels per tile.
@@ -1014,6 +1156,7 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
         shots,
         explosions: [],
         motion: new UnitMotion(),
+        recoil: new Recoil(),
         box: undefined,
         selected: new Set<number>(),
       });
@@ -1096,6 +1239,74 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
   });
 });
 
+describe('CanvasRenderer muzzle flashes over the fog (D-27.7)', () => {
+  // Shows x from 20 to 28 and y from 21 to 27, at 20 pixels per tile.
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  function setUp() {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: () => undefined,
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    /** The stars drawn for the shots, after checking that they are over the fog. */
+    const stars = (shots: FrameInput['shots']) => {
+      screen.shapes.length = 0;
+      screen.images.length = 0;
+      screen.order.length = 0;
+      look(mission);
+      renderer.render({
+        camera,
+        state: mission,
+        alpha: 0,
+        marks: [],
+        shots,
+        explosions: [],
+        motion: new UnitMotion(),
+        recoil: new Recoil(),
+        box: undefined,
+        selected: new Set<number>(),
+      });
+      const found = screen.shapes.filter(
+        ({ steps }) => steps.length === 16 && steps.every((step) => step.startsWith('lineTo')),
+      );
+      // The fog is the last image, so a shape after it is over it.
+      if (found.length > 0) {
+        expect(screen.order.indexOf('shape')).toBeGreaterThan(screen.order.lastIndexOf('image'));
+      }
+      return found;
+    };
+    return { mission, stars };
+  }
+
+  it('flashes for a shooter that the fog hides', () => {
+    const { mission, stars } = setUp();
+    const enemy = createUnit(mission, 'mainTank', 'red', 24.5, 24.5);
+    enemy.turretAngle = enemy.prevTurretAngle = Math.PI;
+    const found = stars([{ event: firedBy(enemy), ageMs: 0 }]);
+    expect(found).toHaveLength(1);
+    // At the muzzle of the unit, which points left, and not the way the shot goes.
+    expect(found[0]?.transform[0]).toBeLessThan(0);
+    expect(found[0]?.transform[4]).toBeLessThan((24.5 - 20) * 20);
+  });
+
+  it('flashes for a shooter that was destroyed as it fired', () => {
+    const { mission, stars } = setUp();
+    const enemy = createUnit(mission, 'rocketInfantry', 'red', 24.5, 24.5);
+    mission.units = [];
+    expect(stars([{ event: firedBy(enemy), ageMs: 0 }])).toHaveLength(1);
+  });
+
+  it('flashes no longer than 80 ms', () => {
+    const { mission, stars } = setUp();
+    const enemy = createUnit(mission, 'mainTank', 'red', 24.5, 24.5);
+    expect(stars([{ event: firedBy(enemy), ageMs: 80 }])).toEqual([]);
+  });
+});
+
 describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
@@ -1160,6 +1371,7 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
         box: undefined,
         selected: new Set([tank.id]),
         motion: new UnitMotion(),
+        recoil: new Recoil(),
         shots: [],
         explosions: [],
         ranges,
@@ -1238,6 +1450,7 @@ describe('CanvasRenderer with the fog hidden (AC-APP-006.4)', () => {
         shots: [],
         explosions: [],
         motion: new UnitMotion(),
+        recoil: new Recoil(),
         box: undefined,
         selected: new Set<number>(),
         fogHidden,
@@ -1395,6 +1608,7 @@ describe('CanvasRenderer and the mission (AC-APP-006.4)', () => {
           shots: [],
           explosions: [],
           motion,
+          recoil: new Recoil(),
           box: undefined,
           selected: new Set(unitIds),
           ranges: true,

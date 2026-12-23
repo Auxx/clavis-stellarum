@@ -3,10 +3,10 @@ import { UNIT_TYPES, type UnitType } from '../../game/values';
 import type { CanvasFactory } from './terrain-cache';
 
 /**
- * What a sprite shows: the unit's body or turret, what moves under the body, such as legs,
- * tracks and wheels, or the mark of an enemy.
+ * What a sprite shows: the unit's body or turret, the gun under a turret, which recoils, what
+ * moves under the body, such as legs, tracks and wheels, or the mark of an enemy.
  */
-export type SpritePart = 'gear' | 'hull' | 'turret' | 'mark';
+export type SpritePart = 'gear' | 'hull' | 'gun' | 'turret' | 'mark';
 
 /**
  * Sprites are drawn in layers, so that light and shadow keep their direction when
@@ -46,7 +46,7 @@ export function levelFor(scale: number): number {
   return Math.max(Math.round(2 ** (Math.round(Math.log2(Math.max(scale, 1)) * 2) / 2)), 1);
 }
 
-const PARTS: readonly SpritePart[] = ['gear', 'hull', 'turret', 'mark'];
+const PARTS: readonly SpritePart[] = ['gear', 'hull', 'gun', 'turret', 'mark'];
 const LAYERS: readonly SpriteLayer[] = ['shadow', 'shade', 'body', 'top'];
 const MAX_SOLDIERS = 4;
 

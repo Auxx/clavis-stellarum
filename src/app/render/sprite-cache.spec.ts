@@ -37,7 +37,7 @@ describe('SpriteCache', () => {
     for (const type of ['rifleInfantry', 'mainTank'] as const) {
       for (const faction of ['blue', 'red'] as const) {
         for (const soldiers of [1, 4]) {
-          for (const part of ['hull', 'turret'] as const) {
+          for (const part of ['hull', 'gun', 'turret'] as const) {
             for (const layer of ['shadow', 'shade', 'body', 'top'] as const) {
               sprites.add(cache.get(100, type, faction, soldiers, part, layer));
             }
@@ -45,8 +45,8 @@ describe('SpriteCache', () => {
         }
       }
     }
-    expect(sprites.size).toBe(2 * 2 * 2 * 2 * 4);
-    expect(drawn).toHaveLength(2 * 2 * 2 * 2 * 4);
+    expect(sprites.size).toBe(2 * 2 * 2 * 3 * 4);
+    expect(drawn).toHaveLength(2 * 2 * 2 * 3 * 4);
     expect(drawn.map(({ key }) => JSON.stringify(key))).toContain(
       JSON.stringify({
         type: 'rifleInfantry',

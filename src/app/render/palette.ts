@@ -137,6 +137,9 @@ export const SHOT_INK = {
   under: 'rgba(51,36,26,.6)',
 } as const;
 
+/** The flash at a muzzle that fires. */
+export const FLASH_INK = '#ffd257';
+
 /** The explosion where a unit is destroyed: the fireball and its bright middle. */
 export const EXPLOSION_INK = {
   fire: '#f2702e',

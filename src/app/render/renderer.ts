@@ -3,6 +3,7 @@ import type { MissionState } from '../../game/mission';
 import type { Camera, Point } from './camera';
 import type { Explosion } from './effects';
 import type { FootprintOverlay } from './footprint-overlay';
+import type { Recoil } from './recoil';
 import type { SelectionBox } from './selection-box';
 import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
@@ -22,6 +23,8 @@ export interface FrameInput {
   explosions: readonly Explosion[];
   /** How far each unit has gone, for its legs, tracks and wheels. */
   motion: UnitMotion;
+  /** How long ago each unit and gun turret fired, for what shows on it. */
+  recoil: Recoil;
   /** The selection box that is being drawn, if any. */
   box: SelectionBox | undefined;
   /** The ids of the selected units. */

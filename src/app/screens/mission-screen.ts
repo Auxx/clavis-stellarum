@@ -52,6 +52,7 @@ import { CanvasRenderer } from '../render/canvas-renderer';
 import { Explosions } from '../render/effects';
 import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
+import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
 import { UnitMotion } from '../render/unit-motion';
@@ -316,6 +317,7 @@ export class MissionScreen {
     const shots = new Shots();
     const explosions = new Explosions();
     const motion = new UnitMotion();
+    const recoil = new Recoil();
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
     let pixelRatio = 0;
@@ -339,6 +341,7 @@ export class MissionScreen {
         shots: shots.current,
         explosions: explosions.current,
         motion,
+        recoil,
         box: undefined,
         selected: missionInput.selection.ids(),
       };
@@ -489,6 +492,7 @@ export class MissionScreen {
       // They belong to what happens in the mission, so they stand still with it.
       const missionMs = this.paused() ? 0 : elapsedMs;
       shots.update(missionMs);
+      recoil.update(missionMs);
       explosions.update(missionMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
@@ -518,6 +522,7 @@ export class MissionScreen {
     };
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
       shots.record(state.events);
+      recoil.record(state.events);
       explosions.record(state.events);
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) motion.record(state.units);

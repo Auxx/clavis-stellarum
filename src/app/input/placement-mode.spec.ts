@@ -5,6 +5,7 @@ import { missionOn } from '../../game/testing/units';
 import { VALUES } from '../../game/values';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
+import { Recoil } from '../render/recoil';
 import { UnitMotion } from '../render/unit-motion';
 import { PlacementMode } from './placement-mode';
 
@@ -39,6 +40,7 @@ describe('PlacementMode', () => {
       shots: [],
       explosions: [],
       motion: new UnitMotion(),
+      recoil: new Recoil(),
     };
     sent = [];
     mode = new PlacementMode(
