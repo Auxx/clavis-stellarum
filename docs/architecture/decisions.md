@@ -489,3 +489,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   its gathering point, also on an enemy. By touch only the button does. _(My call.)_
 - **D-24.6** A flag of the same size at every zoom shows the gathering point of the selected
   building, also before the player sets one. _(My call.)_
+
+## D-25 Water and the resource bar
+
+- **D-25.1** Substrate, water and fuel are shown in a strip 2rem high along the top of the
+  screen, inside the safe area. What hangs from the top starts below it. The strip has no
+  buttons, and taps go through it to the map. _(My call.)_
+- **D-25.2** Stored water is always a whole number. What the pumps add beyond that is kept for
+  each faction until it makes a whole unit, so none is lost, and it can't be spent before.
+  _(My call.)_

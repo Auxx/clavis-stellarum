@@ -629,6 +629,28 @@ describe('MissionScreen', () => {
       expect(find('build-fuelPlant')?.textContent).toContain('Not enough substrate');
     });
 
+    it("shows the player's resources and fuel in the bar (AC-APP-003.3, AC-ECO-004.1)", async () => {
+      const { state, settle, find } = await openMission();
+      const text = (name: string) =>
+        find(`resource-${name}`)?.textContent.replace(/\s+/g, ' ').trim();
+      const { fuelPlant, barracks } = VALUES.buildings;
+      state.resources.blue = { substrate: 640, water: 75 };
+      state.resources.red = { substrate: 11, water: 12 };
+      placeBuilding(state, 'fuelPlant', 'blue', 3, 30, { finished: true });
+      placeBuilding(state, 'barracks', 'blue', 3, 33, { finished: true });
+      // Red's fuel is not the player's.
+      placeBuilding(state, 'barracks', 'red', 12, 30, { finished: true });
+      settle();
+      expect(text('substrate')).toBe('640');
+      expect(text('water')).toBe('75');
+      expect(text('fuel')).toBe(`${fuelPlant.fuelProduced} / ${barracks.fuelNeeded}`);
+
+      // Losing the plant leaves the barracks without fuel.
+      state.buildings = state.buildings.filter(({ type }) => type !== 'fuelPlant');
+      settle();
+      expect(text('fuel')).toBe(`0 / ${barracks.fuelNeeded} Low`);
+    });
+
     it('places with a mouse: the footprint follows it, and a click builds (AC-BLD-002.4)', async () => {
       const { state, send, tap, choose, settle, corner, at, find } = await openMission();
       choose('fuelPlant', 'mouse');

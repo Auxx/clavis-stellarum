@@ -9,6 +9,7 @@ import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
 import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
+import { pumpWater } from './economy/water';
 import type { MissionEvent } from './events';
 import type { Faction } from './faction';
 import { loadMap } from './map/load-map';
@@ -32,6 +33,8 @@ export interface MissionState extends UnitStore, BuildingStore {
   map: MapData;
   /** Each faction's stored substrate and water. Each faction has its own object. */
   resources: Record<Faction, Resources>;
+  /** Water each faction has pumped that doesn't make a whole unit yet, from 0 to 1. */
+  pumpedWater: Record<Faction, number>;
   /**
    * The ids of the blue units that red's guards are after: those that came near red's
    * camp or damaged one of its buildings or guards, until they are destroyed or get away.
@@ -55,6 +58,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     map,
     blocked: createBlockedGrid(map),
     resources: { blue: startingResources(), red: startingResources() },
+    pumpedWater: { blue: 0, red: 0 },
     units: [],
     buildings: [],
     nextId: 1,
@@ -99,6 +103,8 @@ const SYSTEMS: readonly System[] = [
   produceUnits,
   // After the shots, so that nothing destroyed delivers, and before what is gone is removed.
   harvest,
+  // Before what is gone is removed, so a pump destroyed this tick adds nothing.
+  pumpWater,
   // Last, so that every shot of the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,

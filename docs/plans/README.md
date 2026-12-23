@@ -59,7 +59,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #29 | [Construction menu and placement](29-construction-ui.md)           | 4    | #16 #28                 | Sonnet      | Done    |
 | #30 | [Production queues](30-production-queues.md)                       | 4    | #24 #25                 | Sonnet      | Done    |
 | #31 | [Production panel and gathering points](31-production-ui.md)       | 4    | #29 #30                 | Sonnet      | Done    |
-| #32 | [Water pumps and the resource bar](32-water-resource-bar.md)       | 4    | #18 #28                 | Sonnet      | -       |
+| #32 | [Water pumps and the resource bar](32-water-resource-bar.md)       | 4    | #18 #28                 | Sonnet      | Done    |
 | #33 | [Harvesting](33-harvesting.md)                                     | 4    | #14 #21 #28             | Main        | Done    |
 | #34 | [Gun turrets and attacking buildings](34-turrets-buildings.md)     | 4    | #21 #24 #25             | Sonnet      | Done    |
 | #35 | [Flares](35-flares.md)                                             | 5    | #7 #18 #24              | Sonnet      | -       |

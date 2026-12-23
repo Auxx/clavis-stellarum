@@ -144,7 +144,14 @@ test('the interface layer keeps its content clear of the notch (AC-APP-003.4)', 
   });
   const box = await boxOf(page.locator('#content'));
   const size = viewportOf(page);
-  expect(box).toEqual({ x: 40, y: 50, width: size.width - 70, height: size.height - 70 });
+  // Below the resource bar too, which is 2rem high and keeps clear of the notch itself.
+  const bar = 32;
+  expect(box).toEqual({
+    x: 40,
+    y: 50 + bar,
+    width: size.width - 70,
+    height: size.height - 70 - bar,
+  });
 });
 
 test("the mission starts at blue's start, closer on a phone (AC-MAP-002.4)", async ({
