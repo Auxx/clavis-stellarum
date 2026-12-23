@@ -579,3 +579,37 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the mission continues, and shows only then. An order that can't be carried out by then,
   because earlier ones used up the substrate or the place, is dropped. _(My call.)_
 - **D-29.5** Restarting starts the same scenario with a new random seed. _(My call.)_
+
+## D-30 The goal and the end of the mission
+
+- **D-30.1** A mission that has a goal text opens paused, and shows the text with a Start button
+  (AC-MIS-001.4). It is the same pause as the pause menu's, not a second one: the menu says
+  "Continue" while the goal shows, and continuing by the button, the space bar or Start closes
+  the goal and starts the mission. The goal is not shown again after a pause, but restarting
+  the mission shows it again. A development scenario has no goal text and runs at once.
+  _(My call.)_
+- **D-30.2** A mobile camp in production, for AC-MIS-003.2, is one that is first in the queue
+  of a finished vehicle factory that still stands. One that waits behind another unit hasn't
+  started, and doesn't count. A camp centre that is rising counts as a camp centre (D-18.2),
+  so deploying never loses the mission. _(My call.)_
+- **D-30.3** The result is decided once, at the end of the tick, after destroyed units and
+  buildings are removed and finished units have come out. A unit that comes out in the tick
+  the last one is destroyed keeps the mission going, and one whose factory was destroyed in
+  that tick doesn't come out. If both sides meet their condition in the same tick, the
+  player wins, because red's camp centre was destroyed. After the result nothing advances:
+  later ticks change neither the state nor the counts, and record no events. _(My call.)_
+- **D-30.4** A mission can only end in a way it could have started in: it is won only if red
+  started with a camp centre, and lost only if the player started with a camp centre or a
+  mobile camp. So a development scenario that has none never ends. _(My call.)_
+- **D-30.5** The units lost and destroyed are counted from the destroyed events of each tick,
+  so every unit that falls counts once, whatever destroyed it, harvesters and mobile camps
+  too. A mobile camp that deploys is not lost, and buildings are not counted. The result
+  shows the time taken as minutes and seconds, from the number of ticks. _(My call.)_
+- **D-30.6** When the mission ends it stops, and the result screen covers the interface. It
+  offers Play again, which starts the same scenario with a new seed as restarting does
+  (D-29.5), and Start screen, without asking, because nothing is left to lose. The last
+  frames still show the shots and explosions of the deciding tick. _(My call.)_
+- **D-30.7** The stress scenario (NF-4.3) has a finished camp for each side with fuel plants,
+  a refinery, a barracks and a gun turret, harvesters at work, fog, and a flare 10 seconds
+  in, and still 80 units. Two development scenarios, `ending-won` and `ending-lost`, end
+  within seconds, to try the result screen.

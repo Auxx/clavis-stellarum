@@ -7,15 +7,10 @@ import {
   pinchOut,
   press,
   setSafeAreaInsets,
+  startMission,
   viewportOf,
   zoomOf,
 } from './helpers';
-
-async function startMission(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button').click();
-  await expect(page.locator('canvas')).toBeVisible();
-}
 
 async function fillsViewport(page: Page) {
   const box = await boxOf(page.locator('canvas'));
@@ -318,8 +313,7 @@ test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page
   await startMission(page);
   await expect(page.locator('app-debug-overlay')).toHaveCount(0);
 
-  await page.goto('/?debug');
-  await page.getByRole('button').click();
+  await startMission(page, '/?debug');
   await expect.poll(async () => Number(await fps.textContent())).toBeGreaterThan(0);
   for (const name of ['tick-average', 'tick-worst', 'behind', 'dropped', 'units', 'start']) {
     await expect(page.getByTestId(`debug-${name}`)).toHaveText(/^\d+(\.\d+)?$/);

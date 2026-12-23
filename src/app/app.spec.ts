@@ -34,6 +34,8 @@ describe('App', () => {
       await press('[data-testid="pause-confirm"]');
     };
     await press('button');
+    // The mission opens paused behind its goal.
+    await press('[data-testid="goal-start"]');
     return { el, press, choose, mission: () => el.querySelector('app-mission-screen') };
   }
 
@@ -50,7 +52,7 @@ describe('App', () => {
         disconnect = disconnect;
       },
     );
-    const { el, choose, mission } = await startMission();
+    const { el, press, choose, mission } = await startMission();
     const first = mission();
     await choose('restart');
     expect(el.querySelectorAll('app-mission-screen')).toHaveLength(1);
@@ -58,8 +60,12 @@ describe('App', () => {
     expect(created).toHaveBeenCalledTimes(2);
     // The old one was torn down.
     expect(disconnect).toHaveBeenCalledTimes(1);
-    // The new one isn't paused.
-    expect(el.querySelector('[data-testid="pause-toggle"]')?.textContent.trim()).toBe('Pause');
+    // The new one opens with its goal, paused, and runs once that is closed.
+    const toggle = () => el.querySelector('[data-testid="pause-toggle"]')?.textContent.trim();
+    expect(el.querySelector('[data-testid="goal-start"]')).not.toBeNull();
+    expect(toggle()).toBe('Continue');
+    await press('[data-testid="goal-start"]');
+    expect(toggle()).toBe('Pause');
   });
 
   it('returns to the start screen when leaving is confirmed (AC-MIS-004.4)', async () => {

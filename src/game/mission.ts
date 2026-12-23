@@ -14,6 +14,13 @@ import { type Resources, startingResources } from './economy/resources';
 import { pumpWater } from './economy/water';
 import type { MissionEvent } from './events';
 import type { Faction } from './faction';
+import {
+  countDestroyedUnits,
+  createResultStore,
+  decideResult,
+  type ResultStore,
+  startJudging,
+} from './mission-result';
 import { loadMap } from './map/load-map';
 import type { MapData } from './map/map-data';
 import { createBlockedGrid } from './path/blocked-grid';
@@ -28,7 +35,7 @@ import { createVision, look, rememberBuildings, type VisionStore } from './visio
  * The whole state of a mission. Plain data, so it can be copied with
  * `structuredClone` and saved later (A-1.13).
  */
-export interface MissionState extends UnitStore, BuildingStore, VisionStore {
+export interface MissionState extends UnitStore, BuildingStore, VisionStore, ResultStore {
   /** How many ticks have been run. The only measure of time in game logic (A-1.32). */
   tick: number;
   /** The one source of chance in the mission (A-1.14). */
@@ -74,6 +81,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     flare: firstFlare(),
     events: [],
     ...createVision(map, scenario.uncovered),
+    ...createResultStore(),
   };
   // Units stand in the middle of their tile.
   for (const { type, faction, dx, dy, from, guard, angle = 0 } of scenario.units) {
@@ -94,6 +102,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
       building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
     }
   }
+  startJudging(state);
   look(state);
   rememberBuildings(state);
   return state;
@@ -128,6 +137,9 @@ const SYSTEMS: readonly System[] = [
   removeDestroyedBuildings,
   // Last, so that a building destroyed in sight is not remembered.
   rememberBuildings,
+  // After the removals, so that it counts every unit that fell, and decides on how the tick ended.
+  countDestroyedUnits,
+  decideResult,
 ];
 
 /**
@@ -149,6 +161,11 @@ function rememberPrevious(state: MissionState): void {
  * commands sent since the last tick are applied before anything else (A-1.31).
  */
 export function tick(state: MissionState, commands: readonly Command[] = []): void {
+  // Decided once: nothing advances after that, and there is nothing new to show.
+  if (state.result) {
+    state.events = [];
+    return;
+  }
   state.tick++;
   // Before the commands, so that they can record events too.
   state.events = [];

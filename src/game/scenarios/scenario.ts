@@ -49,6 +49,11 @@ export type RaidTarget = { building: BuildingType | 'any' } | { unit: UnitType |
 /** How a mission starts: the map and who is on it. */
 export interface Scenario {
   name: string;
+  /**
+   * What the player is told when the mission opens (AC-MIS-001.4). The mission is paused
+   * until they have read it. Leave out for a development scenario that should run at once.
+   */
+  goal?: string;
   map: MapDefinition;
   units: ScenarioUnit[];
   /** Leave out for none. */

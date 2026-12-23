@@ -1,9 +1,10 @@
+import { secondsToTicks } from '../clock';
 import type { Command } from '../commands';
 import { FACTIONS, type Faction } from '../faction';
 import type { MissionState } from '../mission';
 import { createUnit, type Point } from '../units/unit';
-import type { UnitType } from '../values';
-import type { Scenario, ScenarioUnit } from './scenario';
+import { type BuildingType, type UnitType, VALUES } from '../values';
+import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenario';
 import { TEST_MISSION } from './test-mission';
 
 /** The columns of a group, from the first to the last. Each is a list of types, one tile apart. */
@@ -96,6 +97,44 @@ const fighters = FACTIONS.flatMap((faction) => {
   return group(faction, FIGHTERS, front, -towards, 1, towards > 0 ? 0 : Math.PI);
 });
 
+/**
+ * The camp of each side, finished, from the top-left tile of each building. Blue's is
+ * measured from `B`, between its fighters and its idle units, and by its substrate field.
+ * Red's is measured from `R`, north of its idle units, and its refinery is below its field.
+ * None is on the way of the moving groups or the fighters.
+ */
+const CAMPS: Record<Faction, { from: 'blue' | 'red'; at: [BuildingType, number, number][] }> = {
+  blue: {
+    from: 'blue',
+    at: [
+      ['campCentre', 7, 3],
+      ['substrateRefinery', 5, 7],
+      ['fuelPlant', 11, 4],
+      ['fuelPlant', 11, 7],
+      ['barracks', 8, 7],
+      ['gunTurret', 12, 10],
+    ],
+  },
+  red: {
+    from: 'red',
+    at: [
+      ['campCentre', -8, -8],
+      ['substrateRefinery', -3, 11],
+      ['fuelPlant', -4, -8],
+      ['fuelPlant', -4, -5],
+      ['barracks', -8, -4],
+      ['gunTurret', -11, -2],
+    ],
+  },
+};
+
+const buildings: ScenarioBuilding[] = FACTIONS.flatMap((faction) =>
+  CAMPS[faction].at.map(([type, dx, dy]) => ({ type, faction, dx, dy, from: CAMPS[faction].from })),
+);
+
+/** Seconds into the mission when the first flare starts, so that a run of the scenario has one. */
+const FLARE_AT = 10;
+
 const units: ScenarioUnit[] = [
   // First, so that the script knows them by their ids, which count up from 1.
   ...movers.flat(),
@@ -133,15 +172,13 @@ function turnMovers(state: MissionState): Command[] {
   return commands;
 }
 
-/** Has the harvesters stand still, which would otherwise go to work. */
-function stopHarvesters({ units }: MissionState): Command[] {
-  return FACTIONS.map((faction) => ({
-    type: 'stop',
-    faction,
-    unitIds: units
-      .filter((unit) => unit.type === 'harvester' && unit.faction === faction)
-      .map(({ id }) => id),
-  }));
+/**
+ * Brings the first flare forward, because the real one comes after five minutes. Later
+ * flares come as in a mission.
+ */
+function startFlareSoon(state: MissionState): void {
+  const startTick = secondsToTicks(FLARE_AT);
+  state.flare = { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
 }
 
 /** Puts a new unit in the place of each fighter that fell. */
@@ -164,15 +201,18 @@ function replaceFallen(state: MissionState): void {
 
 /**
  * A development scenario with the full load of AC-APP-004.1: 80 units, of which 40 keep
- * moving and 20 keep fighting. Start it with `?scenario=stress`, and add `&debug` to see
+ * moving and 20 keep fighting, with a camp for each side whose harvesters work, fog and
+ * a flare in the first minute. Start it with `?scenario=stress`, and add `&debug` to see
  * how it runs. It isn't part of a player's path.
  */
 export const STRESS: Scenario = {
   name: 'stress',
   map: TEST_MISSION.map,
   units,
+  buildings,
   script: (state) => {
     replaceFallen(state);
-    return [...(state.tick === 0 ? stopHarvesters(state) : []), ...turnMovers(state)];
+    if (state.tick === 0) startFlareSoon(state);
+    return turnMovers(state);
   },
 };

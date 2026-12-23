@@ -17,23 +17,23 @@ wins or loses.
 
 ## Tasks
 
-- [ ] **1. Goal.** Component test: the mission starts paused with a short text:
+- [x] **1. Goal.** Component test: the mission starts paused with a short text:
       set up a camp, survive red's raids and destroy its camp centre
       (AC-MIS-001.4). Closing it starts the mission. _(My call: paused, so the
       player can read it.)_
-- [ ] **2. Winning.** Test that the mission is won on the tick red's last camp
+- [x] **2. Winning.** Test that the mission is won on the tick red's last camp
       centre is destroyed (AC-MIS-003.1).
-- [ ] **3. Losing.** Test that the mission is lost when blue has no camp centre,
+- [x] **3. Losing.** Test that the mission is lost when blue has no camp centre,
       finished or rising, no mobile camp, and no mobile camp in production
       (AC-MIS-003.2). Test that a mobile camp waiting in a queue but not started
       doesn't count. _(My call.)_ Record it in decisions.md. A camp centre that
       is still rising counts as a camp centre, so deploying doesn't lose the
       mission while it rises (D-18.2): `buildingsOf(state, faction, 'campCentre')`
       already includes it. Test that.
-- [ ] **4. Statistics.** Test that the mission counts the time taken and, for
+- [x] **4. Statistics.** Test that the mission counts the time taken and, for
       blue, units lost and enemy units destroyed (AC-MIS-003.3). Implement the
       counters in the mission state.
-- [ ] **5. Result screen.** Component test: when the mission ends it stops and
+- [x] **5. Result screen.** Component test: when the mission ends it stops and
       shows the result, the time and the counts, with buttons to play again or
       return to the start screen (AC-MIS-003.3, 003.4). Implement it.
 - [ ] **6. Measure again.** Add buildings, harvesters, fog and a flare to the
