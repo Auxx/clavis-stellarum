@@ -414,7 +414,9 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
     await expect(section.locator('p')).toHaveText('Waiting for a substrate refinery');
     const rows = section.getByRole('list', { name: 'Next raids' }).getByRole('listitem');
     await expect(rows).toHaveCount(4);
-    await expect(rows.first()).toHaveText('Raid 1, route 1: 2 rifle infantry, in 4:00');
+    await expect(rows.first().locator('span')).toHaveText(
+      'Raid 1, route 1: 2 rifle infantry, in 4:00',
+    );
 
     const panel = page.locator('app-debug-overlay .panel');
     const box = await boxOf(panel);
@@ -426,6 +428,28 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
   });
 }
+
+test('a raid is sent at once from the debug panel (AC-APP-006.6)', async ({ page, isMobile }) => {
+  await startMission(page, '/?scenario=raids&debug');
+  const section = page.locator('app-raid-timers');
+  const activate = (target: Locator) => (isMobile ? target.tap() : target.click());
+  await activate(page.getByTestId('debug-section-raids'));
+  const send = section.getByRole('button', { name: 'Send now, raid 1' });
+  await expect(send).toBeEnabled();
+  const box = await boxOf(send);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+
+  await activate(send);
+  const onTheWay = section.getByRole('list', { name: 'Raids on their way' }).getByRole('listitem');
+  await expect(onTheWay).toHaveText('Raid 1, route 1, sent by hand: 2 units left');
+  // The button stays where it was, for the next press.
+  expect(await boxOf(send)).toEqual(box);
+  await activate(send);
+  await expect(onTheWay).toHaveCount(2);
+  const next = section.getByRole('list', { name: 'Next raids' }).getByRole('listitem');
+  await expect(next.first()).toContainText('Raid 1, route 1');
+});
 
 test('the space bar pauses and Enter presses while the debug panel has the focus (D-29.2)', async ({
   page,

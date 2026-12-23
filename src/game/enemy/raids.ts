@@ -10,6 +10,10 @@ import { marchRaids } from './raid-behaviour';
 
 /** One raid on its way. Plain data (A-1.13). */
 export interface Raid {
+  /** Its own among the raids of the mission, also where two have the same number. */
+  key: number;
+  /** Whether it was sent with the debug tools, as an extra raid (D-31.7). */
+  byHand: boolean;
   /** Which raid of the mission it is, counting from 1. */
   number: number;
   /** Which of the two routes across the map it takes, by the marker on the map. */
@@ -32,12 +36,20 @@ export interface RaidState {
   nextTick: number | null;
   /** How many raids have been sent. The next one is raid number `sent + 1`. */
   sent: number;
+  /** How many raids have been put on their way, those sent by hand included. */
+  made: number;
   /** The raids that still have raiders alive or waiting. */
   active: Raid[];
 }
 
 export function createRaidState(targets: readonly RaidTarget[] = []): RaidState {
-  return { targets: targets.map((target) => ({ ...target })), nextTick: null, sent: 0, active: [] };
+  return {
+    targets: targets.map((target) => ({ ...target })),
+    nextTick: null,
+    sent: 0,
+    made: 0,
+    active: [],
+  };
 }
 
 /**
@@ -117,8 +129,10 @@ export function nextRaids(state: MissionState): RaidForecast {
 
 /** A raid that has started and still has raiders. */
 export interface RaidOnTheWay {
+  key: number;
   number: number;
   route: 1 | 2;
+  byHand: boolean;
   /** The raiders that are left, those still waiting included. */
   left: number;
   /** How many of them still wait for a free exit. */
@@ -127,9 +141,11 @@ export interface RaidOnTheWay {
 
 /** The raids on their way, the oldest first (AC-APP-006.5). Changes nothing. */
 export function raidsOnTheWay(state: MissionState): RaidOnTheWay[] {
-  return state.raids.active.map(({ number, route, unitIds, waiting }) => ({
+  return state.raids.active.map(({ key, number, route, byHand, unitIds, waiting }) => ({
+    key,
     number,
     route,
+    byHand,
     left: unitIds.length + waiting.length,
     waiting: waiting.length,
   }));
@@ -198,10 +214,11 @@ export function raid(state: MissionState): void {
   const { raids } = state;
   const targetId = nearestRaidTarget(state);
   scheduleRaids(state, targetId);
+  const crowded = new Set<UnitType>();
   for (const one of raids.active) {
     // Without a target nobody sets out any more, or they would come at once with the next one.
     if (targetId === null) one.waiting = [];
-    else leaveBuildings(state, one);
+    else leaveBuildings(state, one, crowded);
   }
   if (raids.active.length > 0) marchRaids(state, targetId);
   raids.active = raids.active.filter((one) => one.unitIds.length > 0 || one.waiting.length > 0);
@@ -219,24 +236,44 @@ function scheduleRaids(state: MissionState, targetId: number | null): void {
   }
   raids.nextTick ??= state.tick + waitBefore(raids.sent);
   if (state.tick < raids.nextTick) return;
-  const { units } = raidPlan(raids.sent);
+  makeRaid(state, raids.sent, targetId, false);
+  raids.sent++;
+  raids.nextTick += waitBefore(raids.sent);
+}
+
+/** Puts raid number `index + 1` on its way, with all its units still inside. */
+function makeRaid(state: MissionState, index: number, targetId: number, byHand: boolean): void {
+  const { raids } = state;
+  const { units } = raidPlan(index);
   const waiting: UnitType[] = [];
   for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
     for (let i = 0; i < units[type]; i++) waiting.push(type);
   }
-  const number = raids.sent + 1;
-  const route = routeOf(raids.sent);
-  raids.active.push({ number, route, unitIds: [], waiting, passed: [], targetId });
-  raids.sent++;
-  raids.nextTick += waitBefore(raids.sent);
+  const number = index + 1;
+  const route = routeOf(index);
+  const key = ++raids.made;
+  raids.active.push({ key, byHand, number, route, unitIds: [], waiting, passed: [], targetId });
+}
+
+/**
+ * Sends the units of a raid at once, as an extra one: the timer and the next raid stay as
+ * they are (AC-APP-006.6, D-31.7). The units leave their buildings when `raid` runs.
+ * Ignored if the number isn't a whole number from 1, or while the player has no target (D-28.2).
+ */
+export function sendRaid(state: MissionState, number: number): void {
+  if (!Number.isSafeInteger(number) || number < 1) return;
+  const targetId = nearestRaidTarget(state);
+  if (targetId === null) return;
+  makeRaid(state, number - 1, targetId, true);
 }
 
 /**
  * Puts the units of a raid that are still inside on the exit of the building that makes
  * them. Those whose building is gone never come (AC-MIS-002.2). A unit whose exit is
- * crowded comes in a later tick.
+ * crowded comes in a later tick. `crowded` collects the types that found no free exit in
+ * this tick, in any raid, so that a long queue doesn't search the same exits again.
  */
-function leaveBuildings(state: MissionState, one: Raid): void {
+function leaveBuildings(state: MissionState, one: Raid, crowded: Set<UnitType>): void {
   if (one.waiting.length === 0) return;
   const sources = new Map<BuildingType, ReturnType<typeof buildingsOf>[number] | undefined>();
   one.waiting = one.waiting.filter((type) => {
@@ -251,8 +288,10 @@ function leaveBuildings(state: MissionState, one: Raid): void {
     }
     const source = sources.get(kind);
     if (!source) return false;
+    if (crowded.has(type)) return true;
     const unit = createAtExit(state, source, type);
     if (unit) one.unitIds.push(unit.id);
+    else crowded.add(type);
     return !unit;
   });
 }

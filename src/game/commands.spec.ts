@@ -21,7 +21,11 @@ function setUp(): { state: MissionState; tank: Unit } {
   return { state, tank: createUnit(state, 'mainTank', 'blue', 2.5, 2.5) };
 }
 
-const moveTo = (x: number, y: number, ...unitIds: number[]): Command => ({
+const moveTo = (
+  x: number,
+  y: number,
+  ...unitIds: number[]
+): Extract<Command, { type: 'move' }> => ({
   type: 'move',
   faction: 'blue',
   unitIds,

@@ -1270,7 +1270,7 @@ describe('MissionScreen', () => {
       const section = () =>
         root.querySelector('app-raid-timers')?.textContent.replace(/\s+/g, ' ').trim();
       const firstRaid = () =>
-        root.querySelector('app-raid-timers li')?.textContent.replace(/\s+/g, ' ').trim();
+        root.querySelector('app-raid-timers li span')?.textContent.replace(/\s+/g, ' ').trim();
 
       press('debug-section-raids');
       expect(section()).toContain('Waiting for a substrate refinery');

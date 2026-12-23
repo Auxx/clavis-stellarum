@@ -164,7 +164,7 @@ const ADDED = 1000;
       <div ngAccordionPanel #raidsPanel="ngAccordionPanel">
         <!-- Gone while the section is closed, so that nothing reads the raids then. -->
         <ng-template ngAccordionContent>
-          <app-raid-timers [read]="readRaids()" />
+          <app-raid-timers [read]="readRaids()" (sendNow)="sendRaid($event)" />
         </ng-template>
       </div>
     </div>
@@ -308,6 +308,10 @@ export class DebugOverlay implements OnInit {
     update();
     const timer = setInterval(update, UPDATE_MS);
     this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
+  protected sendRaid(number: number): void {
+    this.send.emit({ type: 'debugSendRaid', number });
   }
 
   protected add(resource: keyof Resources): void {

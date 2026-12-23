@@ -675,7 +675,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   click on an enemy that the fog would hide is an order to move there. _(My call.)_
 - **D-31.7** A raid sent by hand is an extra one. It has the units and the route of the raid it
   was sent from, changes neither the timer nor the number of the next raid, and can be sent
-  several times. It needs a target, like every raid (D-28.2). _(My call.)_
+  several times. It needs a target, like every raid (D-28.2). The development scenario `raids`
+  has a target from the start, to try them. _(My call.)_
 - **D-31.8** Weapon ranges are set from 1 to 12 tiles in steps of 0.5. One that is longer than
   the unit sees is allowed, with a note, because a unit fires only at what its side sees.
   Ranges that prove right are written into values.md and `values.ts` by hand. _(My call.)_

@@ -11,6 +11,9 @@ import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, type UnitType, VALUES } from '../values';
 import { nearestRaidTarget, nextRaids, raidPlan, raidsOnTheWay } from './raids';
 
+// In Node and every browser, but not in the types of `src/game`, which have no platform.
+declare function structuredClone<T>(value: T): T;
+
 /** Something for the raids to head for, far from red's camp. */
 const addTarget = (state: MissionState, y = 5): Building =>
   placeBuilding(state, 'fuelPlant', 'blue', 5, y, { finished: true });
@@ -452,8 +455,29 @@ describe('what raids are on their way (AC-APP-006.5)', () => {
     }
     startRaid(state, 2);
     expect(raidsOnTheWay(state)).toEqual([
-      { number: 1, route: 1, left: 2, waiting: 0 },
-      { number: 3, route: 1, left: 4, waiting: 3 },
+      { key: 1, number: 1, route: 1, byHand: false, left: 2, waiting: 0 },
+      { key: 2, number: 3, route: 1, byHand: false, left: 4, waiting: 3 },
     ]);
+  });
+
+  it('tells raids sent by hand apart from the one with the same number', () => {
+    const state = setup();
+    addTarget(state);
+    startRaid(state, 0);
+    tick(state, [
+      { type: 'debugSendRaid', number: 1 },
+      { type: 'debugSendRaid', number: 1 },
+    ]);
+    const raids = raidsOnTheWay(state);
+    expect(raids.map(({ number, byHand }) => [number, byHand])).toEqual([
+      [1, false],
+      [1, true],
+      [1, true],
+    ]);
+    expect(new Set(raids.map(({ key }) => key)).size).toBe(3);
+    // Plain data, so a copy of the mission goes on counting (A-1.13).
+    const copy = structuredClone(state);
+    tick(copy, [{ type: 'debugSendRaid', number: 1 }]);
+    expect(new Set(raidsOnTheWay(copy).map(({ key }) => key)).size).toBe(4);
   });
 });
