@@ -442,9 +442,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-22 Construction menu and placing
 
-- **D-22.1** The build button is in the upper right corner, and its menu lists the buildings
-  below it. A building that isn't available or can't be paid for can't be chosen.
-  _(My call.)_
+- **D-22.1** The construction menu belongs to the camp centre: selecting a finished one shows
+  it, as selecting a barracks shows what it can make. There is no separate build button, and
+  the debug overlay takes the upper right corner. Until #41 is built, a build button in that
+  corner opens the menu. A building that isn't available or can't be paid for can't be
+  chosen. _(The last sentence: my call.)_
 - **D-22.2** How a building was chosen decides how it is placed: with a mouse it follows the
   pointer, and by touch it starts in the middle of the screen and has a confirm button. Using
   the other on the map switches. Chosen by keyboard, the device decides. A mouse has to leave
