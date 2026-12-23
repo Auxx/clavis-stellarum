@@ -30,9 +30,9 @@ describe('FlareWarning', () => {
 
   it('says that a flare is under way, with the time left', () => {
     const { set, text } = open({ phase: 'under way', seconds: 30 });
-    expect(text()).toBe('Flare under way: fuel production cut, 30 s left');
+    expect(text()).toBe('Flare now, 30 s left');
     set({ phase: 'under way', seconds: 1 });
-    expect(text()).toBe('Flare under way: fuel production cut, 1 s left');
+    expect(text()).toBe('Flare now, 1 s left');
   });
 
   it('goes away when the flare is over', () => {
@@ -41,11 +41,19 @@ describe('FlareWarning', () => {
     expect(text()).toBeUndefined();
   });
 
-  it('is announced politely and lets taps through to the map', () => {
-    const { root } = open({ phase: 'coming', seconds: 20 });
+  it('is announced politely when the phase changes, and not every second', () => {
+    const { root, set } = open({ phase: 'none' });
     // Always there, because a screen reader only announces what is added to it.
     const live = root.querySelector('[aria-live="polite"]');
-    expect(live).not.toBeNull();
-    expect(live?.querySelector('[data-testid="flare-warning"]')).not.toBeNull();
+    const announced = () => live?.textContent.trim();
+    expect(announced()).toBe('');
+    set({ phase: 'coming', seconds: 20 });
+    expect(announced()).toBe('A flare is coming');
+    set({ phase: 'coming', seconds: 19 });
+    expect(announced()).toBe('A flare is coming');
+    set({ phase: 'under way', seconds: 30 });
+    expect(announced()).toBe('A flare is under way and cuts fuel production');
+    set({ phase: 'none' });
+    expect(announced()).toBe('');
   });
 });

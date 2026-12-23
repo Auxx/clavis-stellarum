@@ -62,7 +62,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #32 | [Water pumps and the resource bar](32-water-resource-bar.md)       | 4    | #18 #28                 | Sonnet      | Done    |
 | #33 | [Harvesting](33-harvesting.md)                                     | 4    | #14 #21 #28             | Main        | Done    |
 | #34 | [Gun turrets and attacking buildings](34-turrets-buildings.md)     | 4    | #21 #24 #25             | Sonnet      | Done    |
-| #35 | [Flares](35-flares.md)                                             | 5    | #7 #18 #24              | Sonnet      | -       |
+| #35 | [Flares](35-flares.md)                                             | 5    | #7 #18 #24              | Sonnet      | Done    |
 | #36 | [Vision and fog](36-vision-fog.md)                                 | 5    | #11 #20 #22 #25 #28 #33 | Main        | -       |
 | #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34                 | Sonnet      | Done    |
 | #38 | [Raids](38-raids.md)                                               | 6    | #30 #37                 | Sonnet      | -       |

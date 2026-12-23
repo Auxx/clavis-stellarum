@@ -78,7 +78,7 @@ time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 | Value                          | Amount     |
 | ------------------------------ | ---------- |
 | First flare                    | 300        |
-| Time between flares            | 180 to 240 |
+| End of a flare to the next one | 180 to 240 |
 | Warning before a flare         | 20         |
 | Length of a flare              | 30         |
 | Fuel production during a flare | 50%        |

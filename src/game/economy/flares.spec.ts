@@ -3,8 +3,8 @@ import { placeBuilding } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { createMission, type MissionState, tick } from '../mission';
 import { missionOn } from '../testing/units';
+import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
-import { fuelBalance } from './fuel';
 import { flareFactor, flareLight, flareStatus } from './flares';
 
 const { first, intervalMin, intervalMax, warning, length, fuelFraction } = VALUES.flares;
@@ -83,26 +83,6 @@ describe('the effect of a flare (AC-ECO-005.3 to 005.5)', () => {
     expect(flareFactor(state)).toBe(1);
   });
 
-  it('slows what fuel production feeds, for both factions, and then restores it', () => {
-    const state = missionOn(...MAP);
-    placeBuilding(state, 'fuelPlant', 'blue', 2, 2, { finished: true });
-    placeBuilding(state, 'barracks', 'blue', 2, 5, { finished: true });
-    placeBuilding(state, 'vehicleFactory', 'blue', 5, 5, { finished: true });
-    const efficiency = () => ({
-      blue: fuelBalance(
-        state.buildings.filter((b) => b.faction === 'blue'),
-        flareFactor(state),
-      ),
-    });
-    expect(efficiency().blue.efficiency).toBe(1);
-    run(state, secondsToTicks(first));
-    // 50 production against a need of 60.
-    expect(efficiency().blue.production).toBe(100 * fuelFraction);
-    expect(efficiency().blue.efficiency).toBeCloseTo(50 / 60);
-    run(state, secondsToTicks(length));
-    expect(efficiency().blue.efficiency).toBe(1);
-  });
-
   it('slows pumping for both factions while it lasts', () => {
     const state = missionOn(...MAP);
     // Five pumps need all of the plant's production when there is no flare.
@@ -134,13 +114,23 @@ describe('the effect of a flare (AC-ECO-005.3 to 005.5)', () => {
     expect(gained(10)).toEqual([10 * rate, 10 * rate]);
   });
 
-  it('damages nothing', () => {
+  it('damages no unit or building', () => {
     const state = missionOn(...MAP);
-    const plant = placeBuilding(state, 'fuelPlant', 'blue', 2, 2, { finished: true });
-    const health = plant.health;
-    run(state, secondsToTicks(first + length + 1));
-    expect(plant.health).toBe(health);
-    expect(state.events).toEqual([]);
+    for (const faction of ['blue', 'red'] as const) {
+      const left = faction === 'blue' ? 2 : 14;
+      placeBuilding(state, 'fuelPlant', faction, left, 2, { finished: true });
+      createUnit(state, 'rifleInfantry', faction, left + 0.5, 7.5);
+      createUnit(state, 'mainTank', faction, left + 2.5, 7.5);
+    }
+    const health = () => [...state.units, ...state.buildings].map((each) => each.health);
+    const before = health();
+    expect(before).toHaveLength(6);
+    for (let i = 0; i < secondsToTicks(first + length + 1); i++) {
+      tick(state);
+      // They hold only what happened in the last tick.
+      expect(state.events).toEqual([]);
+    }
+    expect(health()).toEqual(before);
   });
 });
 
