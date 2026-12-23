@@ -1845,6 +1845,20 @@ describe('MissionScreen', () => {
       expect(shots()).toEqual(before);
     });
 
+    it('holds the gun of a tank where it jumped back to (AC-APP-005.5)', async () => {
+      const { state, tank, press, settle } = await openMission();
+      createUnit(state, 'mobileCamp', 'red', tank.x + 3, tank.y);
+      // The tank fires on the first tick.
+      settle(60);
+      settle(50);
+      const age = () => rendered.at(-1)?.recoil.ageOf(tank.id);
+      expect(age()).toBeGreaterThan(0);
+      const before = age();
+      press('toggle');
+      settle(5000);
+      expect(age()).toBe(before);
+    });
+
     it('holds explosions still', async () => {
       const { tank, press, settle } = await openMission();
       tank.health = 0;

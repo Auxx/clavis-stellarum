@@ -20,8 +20,10 @@ import { Fog } from './fog';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
+import { recoilBack } from './recoil';
 import { drawRangeOutlines } from './range-outlines';
 import { blend, blendAngle } from './interpolate';
+import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
@@ -46,6 +48,7 @@ import {
   TerrainCache,
 } from './terrain-cache';
 import {
+  ART_SCALE,
   GEAR_TYPE,
   gearFrame,
   isSquad,
@@ -58,7 +61,12 @@ import {
   unitParts,
 } from './unit-sprites';
 
-const NO_OFFSETS = { gear: { x: 0, y: 0 }, hull: { x: 0, y: 0 }, turret: { x: 0, y: 0 } };
+const NO_OFFSETS = {
+  gear: { x: 0, y: 0 },
+  hull: { x: 0, y: 0 },
+  gun: { x: 0, y: 0 },
+  turret: { x: 0, y: 0 },
+};
 /** Where each layer of a part is moved to on the screen, in tiles. */
 const LAYER_OFFSET = {
   shadow: SHADOW_OFFSET,
@@ -127,7 +135,8 @@ export class CanvasRenderer implements Renderer {
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
     // Over all that stands on the map, and under what tells the player something. Shots and
-    // explosions need no hiding: in every one the player has a part, or sees it.
+    // explosions need no hiding: in every one the player has a part, or sees it. Nor do the
+    // flashes at the muzzles, which show with the shots.
     if (!frame.fogHidden) this.fog.draw(context, state, camera, this.pixelRatio);
     // Over the fog, because a unit sees and reaches into what is covered too.
     if (frame.ranges) {
@@ -144,6 +153,9 @@ export class CanvasRenderer implements Renderer {
     }
     drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
+    // With the shots, so that a flash shows whenever its shot does.
+    context.globalAlpha = 1;
+    drawMuzzleFlashes(context, shots, state.units, camera, frame.alpha, this.pixelRatio);
     context.globalAlpha = 1;
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
@@ -284,7 +296,8 @@ export class CanvasRenderer implements Renderer {
    * layers, then the marks of enemies. Nothing is allocated for each unit, because this runs
    * in every frame.
    */
-  private drawUnits({ camera, state, alpha, motion, fogHidden }: FrameInput, scale: number): void {
+  private drawUnits(frame: FrameInput, scale: number): void {
+    const { camera, state, alpha, motion, recoil, fogHidden } = frame;
     const { context, visible } = this;
     visible.length = 0;
     const { centre, zoom, viewport } = camera;
@@ -313,13 +326,13 @@ export class CanvasRenderer implements Renderer {
     /** Draws one layer of a part, at its fixed offset on the screen. */
     const place = (
       unit: Unit,
-      part: 'gear' | 'hull' | 'turret',
+      part: 'gear' | 'hull' | 'gun' | 'turret',
       layer: SpriteLayer,
       x: number,
       y: number,
     ): void => {
       const angle =
-        part === 'turret'
+        part === 'turret' || part === 'gun'
           ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
           : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
       const soldiers = isSquad(unit.type) ? soldiersShown(unit) : 0;
@@ -341,7 +354,17 @@ export class CanvasRenderer implements Renderer {
       const offset = LAYER_OFFSET[layer][part];
       const cos = Math.cos(angle) * ratio;
       const sin = Math.sin(angle) * ratio;
-      context.setTransform(cos, sin, -sin, cos, x + offset.x * scale, y + offset.y * scale);
+      // A gun that has just fired is back along its angle, in device pixels.
+      const back =
+        part === 'gun' ? recoilBack(recoil.ageOf(unit.id)) * ART_SCALE[unit.type] * scale : 0;
+      context.setTransform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        x + offset.x * scale - Math.cos(angle) * back,
+        y + offset.y * scale - Math.sin(angle) * back,
+      );
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
     };
 
@@ -358,11 +381,16 @@ export class CanvasRenderer implements Renderer {
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
       place(unit, 'gear', 'shade', x, y);
       for (const part of unitParts(unit.type)) {
-        if (part === 'turret') {
-          // Falls on the hull, so it can't be drawn with the shadows on the ground.
+        if (part === 'gun') {
+          // These fall on the hull, so they can't be drawn with the shadows on the ground.
+          // That of the turret is drawn here too, so that it doesn't lie over the gun.
           context.globalAlpha = SHADOW_OPACITY;
-          place(unit, part, 'shadow', x, y);
+          place(unit, 'gun', 'shadow', x, y);
+          place(unit, 'turret', 'shadow', x, y);
           context.globalAlpha = 1;
+          // It has no shade and no top.
+          place(unit, 'gun', 'body', x, y);
+          continue;
         }
         place(unit, part, 'shade', x, y);
         place(unit, part, 'body', x, y);

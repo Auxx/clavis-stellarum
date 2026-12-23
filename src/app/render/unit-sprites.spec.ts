@@ -7,6 +7,7 @@ import {
   gearFrame,
   isSquad,
   MARK_HEIGHT,
+  MUZZLE,
   SHADE_OFFSET,
   soldierSlots,
   TOP_OFFSET,
@@ -175,10 +176,45 @@ describe('drawUnitSprite', () => {
     }
   });
 
-  it('gives only the tank a turret, as a separate sprite', () => {
-    expect(unitParts('mainTank')).toEqual(['hull', 'turret']);
+  it('gives only the tank a gun and a turret, as separate sprites', () => {
+    expect(unitParts('mainTank')).toEqual(['hull', 'gun', 'turret']);
     for (const type of UNIT_TYPES.filter((type) => type !== 'mainTank')) {
       expect(unitParts(type)).toEqual(['hull']);
+    }
+  });
+
+  it('draws the gun apart from the turret, under it, so that it can move (AC-APP-005.5)', () => {
+    const colours = (part: SpritePart) => record(keyOf('mainTank', 'body', part)).colours;
+    expect(colours('gun')).toContain(UNIT_INK.muzzle);
+    expect(colours('turret')).not.toContain(UNIT_INK.muzzle);
+    expect(colours('turret')).not.toContain(UNIT_INK.stone);
+  });
+
+  it('starts the shadow of the gun where that of the turret ends, so they are not doubled', () => {
+    const xs = (layer: SpriteLayer, part: SpritePart) =>
+      record(keyOf('mainTank', layer, part)).points.map(([x]) => x);
+    const turretFront = Math.max(...xs('shadow', 'turret'));
+    expect(Math.min(...xs('shadow', 'gun'))).toBeCloseTo(turretFront);
+    expect(Math.max(...xs('shadow', 'gun'))).toBeCloseTo(Math.max(...xs('body', 'gun')));
+    // The gun itself starts under the turret, so that no gap shows between them.
+    expect(Math.min(...xs('body', 'gun'))).toBeLessThan(turretFront);
+  });
+
+  it('says where the muzzle of each weapon is, as it is drawn', () => {
+    const shooters = [
+      ['mainTank', 'gun', 0],
+      ['rifleInfantry', 'hull', 1],
+      ['rocketInfantry', 'hull', 1],
+    ] as const;
+    for (const [type, part, soldiers] of shooters) {
+      const { shapes } = record(keyOf(type, 'body', part, soldiers));
+      const xs = (shape: (typeof shapes)[number]) => shape.points.map(([x]) => x);
+      const ys = (shape: (typeof shapes)[number]) => shape.points.map(([, y]) => y);
+      const front = Math.max(...shapes.flatMap(xs));
+      expect(front, type).toBeCloseTo(MUZZLE[type].x);
+      // The middle of what ends there.
+      const end = ys(shapes.find((shape) => xs(shape).includes(front)) ?? expect.fail());
+      expect((Math.min(...end) + Math.max(...end)) / 2, type).toBeCloseTo(MUZZLE[type].y);
     }
   });
 
