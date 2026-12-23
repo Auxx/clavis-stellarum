@@ -23,6 +23,7 @@ import { AlertLog, Alerts } from '../hud/alerts';
 import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
 import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
+import { DebugSettings } from '../hud/debug-settings';
 import { DeployBar } from '../hud/deploy-preview';
 import { FlareWarning } from '../hud/flare-warning';
 import { MissionGoal } from '../hud/mission-goal';
@@ -247,6 +248,7 @@ export class MissionScreen {
   private readonly openedMs = performance.now();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly createRenderer = inject(RENDERER_FACTORY);
+  private readonly debugSettings = inject(DebugSettings);
   private readonly destroyRef = inject(DestroyRef);
   /** Measured only for the debug overlay. */
   protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
@@ -445,6 +447,7 @@ export class MissionScreen {
       frame.selected = missionInput.selection.ids();
       frame.footprint = missionInput.footprint();
       frame.rally = missionInput.rallyPoint();
+      frame.ranges = this.debugSettings.showRanges();
       // Placing ends by a click, a key or what happens in the mission, and shows at once.
       if (wasPlacing !== placement.active) {
         wasPlacing = placement.active;

@@ -116,6 +116,31 @@ const ADDED = 1000;
           </div>
         </ng-template>
       </div>
+      <h2>
+        <button
+          type="button"
+          ngAccordionTrigger
+          data-testid="debug-section-view"
+          [panel]="viewPanel"
+          [(expanded)]="sections.view"
+        >
+          View
+        </button>
+      </h2>
+      <div ngAccordionPanel #viewPanel="ngAccordionPanel">
+        <ng-template ngAccordionContent>
+          <div class="tools">
+            <button
+              type="button"
+              data-testid="debug-show-ranges"
+              [attr.aria-pressed]="showRanges()"
+              (click)="showRanges.set(!showRanges())"
+            >
+              Show ranges
+            </button>
+          </div>
+        </ng-template>
+      </div>
     </div>
   `,
   styles: `
@@ -199,6 +224,17 @@ const ADDED = 1000;
       line-height: 1.35;
     }
 
+    /* A toggle that is on. */
+    .tools button[aria-pressed='true'] {
+      background: #fff;
+      color: #000;
+    }
+
+    /* White around a white button would not show. */
+    .tools button[aria-pressed='true']:focus-visible {
+      outline-color: #000;
+    }
+
     dl {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -232,7 +268,9 @@ export class DebugOverlay implements OnInit {
   readonly player = input.required<Faction>();
   /** A tool that changes the mission was used. */
   readonly send = output<DebugCommand>();
-  protected readonly sections = inject(DebugSettings).sections;
+  private readonly settings = inject(DebugSettings);
+  protected readonly sections = this.settings.sections;
+  protected readonly showRanges = this.settings.showRanges;
   protected readonly reading = signal<FrameStatsReading | undefined>(undefined);
   private readonly destroyRef = inject(DestroyRef);
 

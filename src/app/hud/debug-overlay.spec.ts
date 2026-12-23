@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Command } from '../../game/commands';
 import { FrameStats } from '../render/frame-stats';
 import { DEBUG_MODE, DebugOverlay } from './debug-overlay';
+import { DebugSettings } from './debug-settings';
 
 describe('DEBUG_MODE', () => {
   afterEach(() => window.history.replaceState(null, '', window.location.pathname));
@@ -164,6 +165,32 @@ describe('DebugOverlay', () => {
     press('add-water');
     press('add-water');
     expect(sent).toEqual([add(1000, 0), add(0, 1000), add(0, 1000)]);
+  });
+
+  describe('the View section (AC-APP-006.3)', () => {
+    it('is closed at first, below the others', () => {
+      const { heading, isOpen, find } = open(new FrameStats());
+      expect(heading('view')?.textContent.trim()).toBe('View');
+      expect(isOpen('view')).toBe(false);
+      expect(find('show-ranges')).toBeNull();
+    });
+
+    it('has a toggle "Show ranges", off at first, that each press turns on or off', () => {
+      const { press, find } = open(new FrameStats());
+      press('section-view');
+      const toggle = find('show-ranges');
+      expect(toggle?.tagName).toBe('BUTTON');
+      expect(toggle?.textContent.trim()).toBe('Show ranges');
+      const state = () => [
+        toggle?.getAttribute('aria-pressed'),
+        TestBed.inject(DebugSettings).showRanges(),
+      ];
+      expect(state()).toEqual(['false', false]);
+      press('show-ranges');
+      expect(state()).toEqual(['true', true]);
+      press('show-ranges');
+      expect(state()).toEqual(['false', false]);
+    });
   });
 
   it('opens no menu on a right click', () => {

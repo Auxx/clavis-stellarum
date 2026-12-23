@@ -121,6 +121,12 @@ export const INTERFACE_INK = {
   areaEdge: 'rgba(228,244,250,.85)',
 } as const;
 
+/** The outlines of how far the selected units and buildings see and reach, in the debug panel. */
+export const RANGE_INK = {
+  sight: '#2fc43f',
+  reach: '#f2321f',
+} as const;
+
 /** Shots in flight: the tracer of a gun, and a rocket with its trail of smoke. */
 export const SHOT_INK = {
   tracer: '#fff1b8',

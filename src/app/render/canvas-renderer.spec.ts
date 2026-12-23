@@ -8,7 +8,7 @@ import { type BuildingType, VALUES, type UnitType } from '../../game/values';
 import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { FLARE_TINT } from './lighting';
-import { INTERFACE_INK, SHADOW_OPACITY } from './palette';
+import { INTERFACE_INK, RANGE_INK, SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings } from '../../game/vision';
 import { MARK_HEIGHT, SHADE_OFFSET, SHADOW_OFFSET, TOP_OFFSET } from './unit-sprites';
@@ -957,5 +957,81 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
       transform: [1, 0, 0, 1, 0, 0],
     });
     expect(screen.order.indexOf('shape')).toBeGreaterThan(screen.order.lastIndexOf('image'));
+  });
+});
+
+describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  function setUp() {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const tank = createUnit(mission, 'mainTank', 'blue', 24.5, 24.5);
+    look(mission);
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    /** What was painted, in order. */
+    const painted: string[] = [];
+    const drawImage = context.drawImage.bind(context) as (
+      source: CanvasImageSource,
+      ...at: [number, number, number, number]
+    ) => void;
+    const fillRect = context.fillRect.bind(context);
+    const stroke = context.stroke.bind(context) as () => void;
+    context.drawImage = ((source: HTMLCanvasElement, ...at: [number, number, number, number]) => {
+      const isMask = source.width === mission.map.width && source.height === mission.map.height;
+      painted.push(isMask ? 'fog' : 'image');
+      drawImage(source, ...at);
+    }) as typeof context.drawImage;
+    context.fillRect = (...rect) => {
+      // A health bar is 4 pixels high.
+      painted.push(rect[3] === 4 ? 'bar' : 'rect');
+      fillRect(...rect);
+    };
+    context.stroke = () => {
+      const isRange =
+        context.strokeStyle === RANGE_INK.sight || context.strokeStyle === RANGE_INK.reach;
+      painted.push(isRange ? 'range' : 'line');
+      stroke();
+    };
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    return (ranges?: boolean) => {
+      painted.length = 0;
+      renderer.render({
+        camera,
+        state: mission,
+        alpha: 0,
+        marks: [],
+        box: undefined,
+        selected: new Set([tank.id]),
+        shots: [],
+        explosions: [],
+        ranges,
+      });
+      return painted;
+    };
+  }
+
+  it('draws them only when asked to', () => {
+    const drawn = setUp();
+    expect(drawn()).not.toContain('range');
+    expect(drawn(false)).not.toContain('range');
+    expect(drawn(true)).toContain('range');
+  });
+
+  it('draws them over the fog and under the health bars', () => {
+    const painted = setUp()(true);
+    expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
+    expect(painted.indexOf('range')).toBeGreaterThan(painted.indexOf('fog'));
+    expect(painted.lastIndexOf('range')).toBeLessThan(painted.indexOf('bar'));
   });
 });

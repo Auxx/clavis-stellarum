@@ -20,6 +20,7 @@ import { Fog } from './fog';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
+import { drawRangeOutlines } from './range-outlines';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
@@ -124,6 +125,18 @@ export class CanvasRenderer implements Renderer {
     // Over all that stands on the map, and under what tells the player something. Shots and
     // explosions need no hiding: in every one the player has a part, or sees it.
     this.fog.draw(context, state, camera, this.pixelRatio);
+    // Over the fog, because a unit sees and reaches into what is covered too.
+    if (frame.ranges) {
+      drawRangeOutlines(
+        context,
+        state.units,
+        state.buildings,
+        selected,
+        camera,
+        frame.alpha,
+        this.pixelRatio,
+      );
+    }
     drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
     context.globalAlpha = 1;
