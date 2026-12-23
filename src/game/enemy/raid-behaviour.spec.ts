@@ -46,6 +46,19 @@ describe("a raid's target (AC-MIS-002.3)", () => {
     expect(raiders.every(({ x }) => x < 30)).toBe(true);
   });
 
+  it('is none, but the raiders still fire at what comes in range', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
+    const [first] = startRaid(state, 0) as [Unit];
+    runTicks(state, 5 * 20);
+    target.health = 0;
+    runTicks(state, 2);
+    const passer = createUnit(state, 'rifleInfantry', 'blue', first.x - 2, first.y);
+    passer.health = 20;
+    runTicks(state, 10 * 20);
+    expect(passer.health).toBeLessThanOrEqual(0);
+  });
+
   it('is the next one when the target is destroyed', () => {
     const state = setup();
     const first = placeBuilding(state, 'fuelPlant', 'blue', 20, 12, { finished: true });

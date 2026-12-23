@@ -131,9 +131,12 @@ export function raid(state: MissionState): void {
   const { raids } = state;
   const targetId = nearestRaidTarget(state);
   scheduleRaids(state, targetId);
-  // Without a target nobody sets out, also not those still waiting for a free exit.
-  if (targetId !== null) for (const one of raids.active) leaveBuildings(state, one);
-  if (raids.active.length > 0) marchRaids(state);
+  for (const one of raids.active) {
+    // Without a target nobody sets out any more, or they would come at once with the next one.
+    if (targetId === null) one.waiting = [];
+    else leaveBuildings(state, one);
+  }
+  if (raids.active.length > 0) marchRaids(state, targetId);
   raids.active = raids.active.filter((one) => one.unitIds.length > 0 || one.waiting.length > 0);
 }
 

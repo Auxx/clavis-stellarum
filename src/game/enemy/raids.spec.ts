@@ -37,7 +37,8 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
     expect(state.raids.sent).toBe(0);
     addTarget(state);
     tick(state);
-    state.tick += secondsToTicks(240) - 1;
+    state.tick += secondsToTicks(240) - 2;
+    tick(state);
     expect(state.raids.sent).toBe(0);
     expect(state.units).toHaveLength(0);
     tick(state);
@@ -103,7 +104,8 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
     expect(state.raids.sent).toBe(1);
     addTarget(state);
     tick(state);
-    state.tick += secondsToTicks(150) - 1;
+    state.tick += secondsToTicks(150) - 2;
+    tick(state);
     expect(state.raids.sent).toBe(1);
     tick(state);
     // The raids go on from where they were, at the full wait.
@@ -165,6 +167,16 @@ describe('what raids head for (AC-MIS-002.3)', () => {
       expect(state.raids.nextTick !== null).toBe(expected);
     },
   );
+
+  it('is never a red unit or one that is destroyed', () => {
+    const state = setup({ raidTargets: [{ unit: 'any' }] });
+    createUnit(state, 'mainTank', 'red', 45.5, 12.5);
+    const destroyed = createUnit(state, 'mainTank', 'blue', 30.5, 12.5);
+    destroyed.health = 0;
+    expect(nearestRaidTarget(state)).toBeNull();
+    const alive = createUnit(state, 'mainTank', 'blue', 5.5, 12.5);
+    expect(nearestRaidTarget(state)).toBe(alive.id);
+  });
 
   it('is nothing in a scenario that says nothing: no raids come', () => {
     const state = setup({ raidTargets: [] });
@@ -244,5 +256,26 @@ describe('where raiders come from (AC-MIS-002.2)', () => {
     runTicks(state, 1);
     expect(state.raids.active[0]?.waiting).toHaveLength(0);
     expect(state.raids.active[0]?.unitIds).toHaveLength(2);
+  });
+
+  it('do not come later if the target goes while they wait for a crowded exit (AC-MIS-002.6)', () => {
+    const state = setup();
+    const target = addTarget(state);
+    for (let x = 42; x <= 47; x++) {
+      for (let y = 4; y <= 9; y++) {
+        if (x >= 44 && x <= 45 && y >= 6 && y <= 7) continue;
+        createUnit(state, 'mobileCamp', 'blue', x + 0.5, y + 0.5);
+      }
+    }
+    expect(startRaid(state, 0)).toHaveLength(0);
+    expect(state.raids.active[0]?.waiting).toHaveLength(2);
+    target.health = 0;
+    tick(state);
+    state.units = [];
+    runTicks(state, 5);
+    expect(state.units).toHaveLength(0);
+    addTarget(state);
+    runTicks(state, 5);
+    expect(state.units).toHaveLength(0);
   });
 });

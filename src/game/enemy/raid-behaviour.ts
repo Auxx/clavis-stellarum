@@ -7,7 +7,7 @@ import { isUnit, type Point, settle, startTravel, type Unit } from '../units/uni
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { middleOf } from '../buildings/building';
 import { VALUES } from '../values';
-import { markerOf, nearestRaidTarget, type Raid } from './raids';
+import { markerOf, type Raid } from './raids';
 
 /** How near a raider has to get to the route marker to have passed it, in tiles. */
 const MARKER_REACH = 2;
@@ -25,14 +25,14 @@ const RETRY_TICKS = TICK_RATE;
  * Moves the raiders of every active raid: along the route past its marker, then to the target
  * (AC-MIS-002.3, 002.4). A raider that has an enemy in range on the way attacks it first and
  * then goes on; this is for raids only, because attack-move is not a player order. Run it
- * after `attack`.
+ * after `attack`. A raid whose target is gone takes the nearest one, if there is any.
  */
-export function marchRaids(state: MissionState): void {
+export function marchRaids(state: MissionState, nearestTargetId: number | null): void {
   const index = indexUnits(state);
   for (const raid of state.raids.active) {
     raid.unitIds = raid.unitIds.filter((id) => (index.byId.get(id)?.health ?? 0) > 0);
     raid.passed = raid.passed.filter((id) => raid.unitIds.includes(id));
-    if (!isTargetAlive(state, index, raid)) raid.targetId = nearestRaidTarget(state);
+    if (!isTargetAlive(state, index, raid)) raid.targetId = nearestTargetId;
     const marker = markerOf(state, raid.route);
     for (const id of raid.unitIds) {
       march(state, index, raid, index.byId.get(id) as Unit, marker);
