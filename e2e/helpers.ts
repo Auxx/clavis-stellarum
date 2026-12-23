@@ -75,6 +75,37 @@ export const pictureOf = (page: Page) =>
   });
 
 /**
+ * Begins to watch the picture around a place on the screen, in every frame, and returns what
+ * waits until it has changed. For what shows only for a moment, such as the mark of an order,
+ * which a slow browser can draw and fade between two calls of `pictureOf`.
+ */
+export async function watchPicture(page: Page, place: { x: number; y: number }) {
+  const watch = await page.locator('canvas').evaluateHandle((el, { x, y }) => {
+    const canvas = el as HTMLCanvasElement;
+    const ratio = canvas.width / canvas.clientWidth;
+    const size = Math.round(32 * ratio);
+    const copy = document.createElement('canvas');
+    copy.width = copy.height = size;
+    const context = copy.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('no context');
+    const read = () => {
+      const [left, top] = [Math.round(x * ratio - size / 2), Math.round(y * ratio - size / 2)];
+      context.drawImage(canvas, left, top, size, size, 0, 0, size, size);
+      return context.getImageData(0, 0, size, size).data.join();
+    };
+    const before = read();
+    const state = { changed: false };
+    const look = () => {
+      state.changed ||= read() !== before;
+      if (!state.changed) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    return state;
+  }, place);
+  return () => expect.poll(() => watch.evaluate(({ changed }) => changed)).toBe(true);
+}
+
+/**
  * Opens the address, starts the mission and, in the test mission, which opens paused behind its
  * goal, closes the goal so that the mission runs. Development scenarios have no goal.
  */
