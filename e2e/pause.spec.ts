@@ -289,6 +289,8 @@ for (const { width, height } of PHONE_SIZES) {
     await addAlerts(page);
     const others = ['app-pause-menu .panel', 'app-alerts button'];
     await expectClear(page, others, 'app-debug-overlay');
+    // Still of use: at least a heading fits.
+    expect((await boxOf(page.locator('app-debug-overlay .panel'))).height).toBeGreaterThan(44);
     await page.getByTestId('pause-toggle').tap();
     await expectClear(page, others, 'app-debug-overlay');
   });

@@ -67,8 +67,10 @@ export class CameraInput {
     // The right button gives orders, and a long press draws a box.
     element.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     element.addEventListener('wheel', this.onWheel, { signal, passive: false });
-    window.addEventListener('keydown', this.onKeyDown, { signal });
-    window.addEventListener('keyup', this.onKeyUp, { signal });
+    // On their way down, because a focused heading of an accordion stops the arrow keys on
+    // their way up.
+    window.addEventListener('keydown', this.onKeyDown, { signal, capture: true });
+    window.addEventListener('keyup', this.onKeyUp, { signal, capture: true });
     window.addEventListener('blur', () => this.keys.releaseAll(), { signal });
   }
 
