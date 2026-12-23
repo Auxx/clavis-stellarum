@@ -696,60 +696,117 @@ describe('MissionScreen', () => {
       expect(menu()).toBeNull();
     });
 
-    it('is back after a building was placed with a click, which does not clear the selection (D-22.5)', async () => {
-      const { state, send, tap, choose, settle, at, find } = await openMission();
-      choose('fuelPlant', 'mouse');
-      const { x, y } = at(11, 31);
-      send('pointermove', x, y, 'mouse');
-      settle(20);
-      tap(x, y, 'mouse');
-      settle(60);
-      settle(60);
+    /**
+     * Places a fuel plant on 10..11 x 30..31, by a mouse click or by dragging and the confirm
+     * button. Runs no frame after confirming, so that what shows then shows at once.
+     */
+    async function placeFuelPlant({ pointerType = 'mouse', paused = false } = {}) {
+      const mission = await openMission();
+      const { fixture, send, tap, choose, press, settle, at } = mission;
+      if (paused) {
+        press('pause-toggle');
+        // The first frame after pausing counts no time, so the HUD would not be read in it.
+        settle();
+      }
+      choose('fuelPlant', pointerType);
+      if (pointerType === 'mouse') {
+        const { x, y } = at(11, 31);
+        send('pointermove', x, y, 'mouse');
+        settle(20);
+        tap(x, y, 'mouse');
+        fixture.detectChanges();
+      } else {
+        const from = at(9, 33);
+        const to = at(11, 31);
+        send('pointerdown', from.x, from.y);
+        send('pointermove', to.x, to.y);
+        send('pointerup', to.x, to.y);
+        settle();
+        press('build-confirm');
+      }
+      return mission;
+    }
+
+    const busyText = (root: HTMLElement) =>
+      root.querySelector('app-construction-menu .busy')?.textContent?.trim();
+
+    it.each([
+      { pointerType: 'mouse', paused: false },
+      { pointerType: 'mouse', paused: true },
+      { pointerType: 'touch', paused: false },
+      { pointerType: 'touch', paused: true },
+    ])(
+      'closes the menu at once when a building is confirmed by $pointerType, paused: $paused (AC-BLD-002.12)',
+      async (options) => {
+        const { state, menu, find, settle } = await placeFuelPlant(options);
+        expect(menu()).toBeNull();
+        settle();
+        settle();
+        expect(state.buildings).toHaveLength(options.paused ? 1 : 2);
+        expect(menu()).toBeNull();
+        expect(find('build-cancel')).toBeNull();
+        expect(find('action-clear')?.disabled).toBe(true);
+        expect(rendered.at(-1)?.selected?.size).toBe(0);
+      },
+    );
+
+    it('does not open the menu by itself when the building is finished (AC-BLD-002.12)', async () => {
+      const { state, menu, settle } = await placeFuelPlant();
+      settle();
+      for (const building of state.buildings) building.finished = true;
+      settle();
       expect(state.buildings).toHaveLength(2);
-      expect(find('build-fuelPlant')).not.toBeNull();
-      expect(find('action-clear')?.disabled).toBe(false);
+      expect(menu()).toBeNull();
     });
 
-    it('disables the menu once a building is confirmed, and frees it when it is finished (AC-BLD-002.11)', async () => {
-      const { state, send, tap, choose, settle, at, find, root } = await openMission();
-      choose('fuelPlant', 'mouse');
+    it('does not open the menu by itself when the building is cancelled (AC-BLD-002.12)', async () => {
+      const { state, menu, tap, at, press, settle } = await placeFuelPlant();
+      settle();
       const { x, y } = at(11, 31);
-      send('pointermove', x, y, 'mouse');
-      settle(20);
-      tap(x, y, 'mouse');
+      tap(x, y);
+      settle();
+      press('site-cancel');
       settle(60);
-      settle(300);
+      settle();
+      expect(state.buildings).toHaveLength(1);
+      expect(menu()).toBeNull();
+    });
+
+    it('does not open the menu by itself when the building is destroyed (AC-BLD-002.12)', async () => {
+      const { state, menu, settle } = await placeFuelPlant();
+      settle();
+      const plant = state.buildings.find(({ type }) => type === 'fuelPlant');
+      if (!plant) throw new Error('no fuel plant');
+      plant.health = 0;
+      settle(60);
+      settle();
+      expect(state.buildings).not.toContain(plant);
+      expect(menu()).toBeNull();
+    });
+
+    it('shows the menu disabled when the busy camp centre is selected again, until the building is finished (AC-BLD-002.11)', async () => {
+      const { state, selectCentre, settle, find, root } = await placeFuelPlant();
+      settle();
+      selectCentre();
       expect(state.buildings).toHaveLength(2);
       expect(find('build-barracks')?.disabled).toBe(true);
       expect(find('build-fuelPlant')?.disabled).toBe(true);
-      expect(root.querySelector('app-construction-menu .busy')?.textContent?.trim()).toBe(
-        'Constructing: fuel plant',
-      );
+      expect(busyText(root)).toBe('Constructing: fuel plant');
       for (const building of state.buildings) building.finished = true;
       settle();
-      expect(
-        root.querySelector('app-construction-menu .busy')?.textContent?.trim(),
-      ).toBeUndefined();
+      expect(busyText(root)).toBeUndefined();
       expect(find('build-barracks')?.disabled).toBe(false);
     });
 
-    it('disables the menu for a building confirmed while paused (D-22.7)', async () => {
-      const { state, send, tap, choose, press, settle, at, find, root } = await openMission();
-      press('pause-toggle');
-      // The first frame after pausing counts no time, so the HUD would not be read in it.
-      settle();
-      choose('fuelPlant', 'mouse');
-      const { x, y } = at(11, 31);
-      send('pointermove', x, y, 'mouse');
-      settle(20);
-      tap(x, y, 'mouse');
-      settle();
+    it('shows the menu disabled for a building confirmed while paused (D-22.7)', async () => {
+      const { state, selectCentre, press, settle, find, root } = await placeFuelPlant({
+        paused: true,
+      });
+      selectCentre();
       settle(1000);
       expect(state.buildings).toHaveLength(1);
       expect(find('build-fuelPlant')?.disabled).toBe(true);
-      expect(root.querySelector('app-construction-menu .busy')?.textContent).toBe(
-        'Constructing: fuel plant',
-      );
+      expect(busyText(root)).toBe('Constructing: fuel plant');
       press('pause-toggle');
       settle();
       settle();
@@ -857,10 +914,10 @@ describe('MissionScreen', () => {
       expect(rendered.at(-1)?.footprint).toBeUndefined();
       settle();
       expect(find('build-cancel')).toBeNull();
-      expect(find('build-fuelPlant')).not.toBeNull();
+      expect(find('build-fuelPlant')).toBeNull();
     });
 
-    it('hides the menu while a building is placed, and brings it back after confirming', async () => {
+    it('hides the menu while a building is placed, and keeps it closed after confirming', async () => {
       const { choose, menu, press, settle, send, at } = await openMission();
       choose('fuelPlant');
       expect(menu()).toBeNull();
@@ -872,7 +929,7 @@ describe('MissionScreen', () => {
       settle();
       press('build-confirm');
       settle(60);
-      expect(menu()).not.toBeNull();
+      expect(menu()).toBeNull();
     });
 
     it('cancels placing with Escape first, and closes the menu with the second press', async () => {

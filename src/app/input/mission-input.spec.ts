@@ -474,18 +474,23 @@ describe('MissionInput', () => {
       expect(input.footprint()).toBeUndefined();
     });
 
-    it('does not clear while a building is placed, nor with the click after that', () => {
+    it('does not clear while a building is placed, but confirming it does (AC-BLD-002.12)', () => {
       if (!frame) throw new Error('no frame');
       placeBuilding(frame.state, 'campCentre', 'blue', 20, 34, { finished: true });
       tap(tank, 'mouse');
       expect(input.startPlacing('fuelPlant', false, { x: 0, y: 0 })).toBe(true);
+      // A click on the camp centre, where nothing can be built, goes on placing.
+      input.placement.follow(at({ x: 21, y: 35 }));
+      empty(at({ x: 21, y: 35 }));
+      expect(input.placement.active).toBe(true);
+      expect(selected()).toEqual([tank.id]);
       input.placement.follow(at(ground));
       empty(at(ground));
       expect(input.placement.active).toBe(false);
       expect(sent).toMatchObject([{ type: 'construct' }]);
-      expect(selected()).toEqual([tank.id]);
+      expect(selected()).toEqual([]);
       doubleTap(ground, 'mouse');
-      expect(selected()).toEqual([tank.id]);
+      expect(selected()).toEqual([]);
     });
 
     it('does not clear when the click sets a gathering point', () => {
@@ -962,29 +967,102 @@ describe('MissionInput while a building is placed', () => {
   }
   const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
 
-  it('places with a click, and neither selects nor orders (AC-BLD-002.4)', () => {
+  const selected = () => [...input.selection.ids()];
+  /** Chooses a fuel plant with the mouse and takes it to a place. */
+  const holdAt = (place: Point) => {
     expect(input.startPlacing('fuelPlant', false, { x: 0, y: 0 })).toBe(true);
-    input.placement.follow(at({ x: 15, y: 9 }));
-    input.handle({ type: 'tap', ...at({ x: 15, y: 9 }), pointerType: 'mouse' });
+    input.placement.follow(at(place));
+  };
+  const click = (place: Point) => input.handle({ type: 'tap', ...at(place), pointerType: 'mouse' });
+  const secondClick = (place: Point) =>
+    input.handle({ type: 'doubleTap', ...at(place), pointerType: 'mouse' });
+  const free = { x: 15, y: 9 };
+  /** On the camp centre, where nothing can be built. */
+  const taken = { x: 11, y: 9 };
+
+  it('places with a click, and neither selects nor orders (AC-BLD-002.4)', () => {
+    holdAt(free);
+    click(free);
     expect(sent).toMatchObject([{ type: 'construct', buildingType: 'fuelPlant', x: 14, y: 8 }]);
-    expect([...input.selection.ids()]).toEqual([tank.id]);
+    expect(selected()).toEqual([]);
     expect(input.marks.current).toEqual([]);
   });
 
-  it('does not select with the second click of a double click that placed it', () => {
+  it.each([
+    ['a click', () => click(free)],
+    ['confirm(), which the confirm button calls', () => input.placement.confirm()],
+  ])('clears the selection when a building is confirmed by %s (AC-BLD-002.12)', (_, confirm) => {
+    holdAt(free);
+    expect(selected()).toEqual([tank.id]);
+    confirm();
+    expect(sent).toMatchObject([{ type: 'construct' }]);
+    expect(selected()).toEqual([]);
+  });
+
+  it('clears a selected camp centre also when the building belongs to another (D-22.8)', () => {
     if (!frame) throw new Error('no frame');
-    const { state } = frame;
-    const other = createUnit(state, 'rifleInfantry', 'blue', 15, 9);
-    const place = { ...at(other), pointerType: 'mouse' };
-    input.startPlacing('fuelPlant', false, { x: 0, y: 0 });
-    input.placement.follow(place);
-    input.handle({ type: 'tap', ...place });
+    const second = placeBuilding(frame.state, 'campCentre', 'blue', 30, 8, { finished: true });
+    input.selection.replace([{ id: second.id }]);
+    holdAt(free);
+    click(free);
+    expect(sent).toMatchObject([{ type: 'construct' }]);
+    expect(selected()).toEqual([]);
+  });
+
+  describe('keeps the selected camp centre', () => {
+    let centreId: number;
+
+    beforeEach(() => {
+      input.handle({ type: 'tap', ...at(taken), pointerType: 'touch' });
+      [centreId = -1] = selected();
+      expect(centreId).not.toBe(tank.id);
+      expect(selected()).toHaveLength(1);
+    });
+
+    it.each([
+      ['Escape', () => escape()],
+      ['a right click', () => input.handle({ type: 'order', ...at(free) })],
+      ['the cancel button', () => input.placement.cancel()],
+    ])('when placing is cancelled by %s (D-22.5)', (_, cancel) => {
+      holdAt(free);
+      cancel();
+      expect(input.placement.active).toBe(false);
+      expect(selected()).toEqual([centreId]);
+      expect(sent).toEqual([]);
+    });
+
+    it.each([
+      ['a click', () => click(taken)],
+      ['confirm()', () => input.placement.confirm()],
+    ])('and goes on placing after %s where it is not allowed (D-22.4)', (_, confirm) => {
+      holdAt(taken);
+      confirm();
+      expect(input.placement.active).toBe(true);
+      expect(selected()).toEqual([centreId]);
+      expect(sent).toEqual([]);
+    });
+  });
+
+  it('does not select with the second click of a double click that placed it, also on a unit', () => {
+    if (!frame) throw new Error('no frame');
+    const other = createUnit(frame.state, 'rifleInfantry', 'blue', 15, 9);
+    holdAt(other);
+    click(other);
     expect(input.placement.active).toBe(false);
-    input.handle({ type: 'doubleTap', ...place });
-    expect([...input.selection.ids()]).toEqual([tank.id]);
-    input.handle({ type: 'tap', ...place });
-    input.handle({ type: 'doubleTap', ...place });
-    expect([...input.selection.ids()]).toEqual([other.id]);
+    secondClick(other);
+    expect(selected()).toEqual([]);
+    click(other);
+    secondClick(other);
+    expect(selected()).toEqual([other.id]);
+  });
+
+  it('does not select the camp centre with the second click of a double click that placed', () => {
+    // A click places where the mouse is, so the camp centre comes under it afterwards, as
+    // when a key moves the map between the two clicks.
+    holdAt(free);
+    click(free);
+    secondClick(taken);
+    expect(selected()).toEqual([]);
   });
 
   it('keeps the selection while Escape is held down', () => {

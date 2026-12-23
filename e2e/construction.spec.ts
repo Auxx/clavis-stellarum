@@ -27,6 +27,12 @@ async function deploy(page: Page, isMobile: boolean) {
   await expect(page.locator('app-construction-menu section')).toBeVisible({ timeout: 15_000 });
 }
 
+/** Placing closed the menu and cleared the selection, so the map is free (AC-BLD-002.12). */
+async function expectMapFree(page: Page) {
+  await expect(page.locator('app-construction-menu section')).toHaveCount(0);
+  await expect(page.getByTestId('action-clear')).toBeDisabled();
+}
+
 test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD-002.4, 002.5)', async ({
   page,
   isMobile,
@@ -65,8 +71,7 @@ test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD
 
   await confirm.tap();
   await expect(confirm).toHaveCount(0);
-  // The camp centre is still selected.
-  await expect(fuelPlant).toBeVisible();
+  await expectMapFree(page);
   // Selecting it shows how far it has risen.
   const place = onScreen(page, true, 12, 33);
   await page.touchscreen.tap(place.x, place.y);
@@ -90,7 +95,7 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
   const fuelPlant = page.getByTestId('build-fuelPlant');
   await expect(fuelPlant).toBeEnabled();
   await fuelPlant.click();
-  // Right of the menu, which comes back after placing.
+  // Right of the menu, which comes back after cancelling.
   const place = onScreen(page, false, 13, 33);
   await page.mouse.move(place.x, place.y);
   const cancel = page.getByTestId('build-cancel');
@@ -105,6 +110,7 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
   await page.mouse.move(place.x, place.y);
   await page.mouse.click(place.x, place.y);
   await expect(cancel).toHaveCount(0);
+  await expectMapFree(page);
   await page.waitForTimeout(400);
   await page.mouse.click(place.x, place.y);
   await expect(page.getByTestId('site-cancel')).toBeVisible();
@@ -194,6 +200,8 @@ test('the menu is disabled with the reason while a building rises, and works aga
   const place = onScreen(page, false, 13, 33);
   await page.mouse.move(place.x, place.y);
   await page.mouse.click(place.x, place.y);
+  await expectMapFree(page);
+  await press(page, false, onScreen(page, false, 8.5, 32.5));
 
   const reason = page.locator('app-construction-menu .busy');
   await expect(reason).toHaveText('Constructing: fuel plant');
@@ -221,6 +229,8 @@ test('the whole list can still be reached on the smallest phone while a building
   await drag(page, onScreen(page, true, 9, 33), onScreen(page, true, 12, 33), 0, 200);
   await expect(confirm).toBeEnabled();
   await confirm.tap();
+  await expectMapFree(page);
+  await press(page, true, onScreen(page, true, 8.5, 32.5));
 
   const list = page.locator('app-construction-menu section');
   await expect(list).toBeVisible();

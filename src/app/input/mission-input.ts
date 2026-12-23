@@ -65,7 +65,13 @@ export class MissionInput {
     /** The player is blue for now. */
     private readonly player: Faction = 'blue',
   ) {
-    this.placement = new PlacementMode(view, send, player);
+    // Only a confirmed building is sent from there. Its camp centre can't construct another one
+    // until it is done, so the menu closes and the map is free (AC-BLD-002.12, D-22.8).
+    const construct = (command: Command) => {
+      this.clearSelection();
+      send(command);
+    };
+    this.placement = new PlacementMode(view, construct, player);
     this.rally = new RallyMode(view, send, () => this.selection.ids(), player);
     window.addEventListener('keydown', this.onKeyDown, { signal: this.listeners.signal });
   }

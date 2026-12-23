@@ -53,8 +53,7 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   await expect(confirm).toBeEnabled();
   await confirm.tap();
   await expect(confirm).toHaveCount(0);
-  // The menu is back, and covers the barracks until the selection is cleared.
-  await page.getByTestId('action-clear').tap();
+  // Placing closed the menu, so the barracks can be tapped at once (AC-BLD-002.12).
   await expect(page.getByTestId('build-barracks')).toHaveCount(0);
   await page.touchscreen.tap(barracks.x, barracks.y);
   await expect(page.locator('app-construction-progress progress')).toBeVisible();
