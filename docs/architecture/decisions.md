@@ -388,7 +388,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   centre from constructing. The player can still cancel it and get its cost back
   (AC-BLD-004.3). _(My call.)_
 - **D-19.3** Only open ground takes a building, and only ice takes a water pump. Substrate
-  fields are not built on. A 2 × 2 of ice tiles is always one deposit. _(My call.)_
+  fields are not built on until a tile is empty and becomes ground. A 2 × 2 of ice tiles
+  is always one deposit. _(My call.)_
 - **D-19.4** A finished substrate refinery brings its harvester on the nearest free tile
   next to it, starting below the building and going round, and on one that no unit stands
   on if there is one. It never appears in a pocket that the refinery cuts off.
@@ -409,21 +410,51 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-20.4** Cancelling names the place in the queue and the type of unit there. If the
   queue has moved on and another type is there, nothing is cancelled. _(My call.)_
 
-## D-21 Construction menu and placing
+## D-21 Harvesting
 
-- **D-21.1** The build button is in the upper right corner, and its menu lists the buildings
+- **D-21.1** After a move order is done, a harvester goes back to harvesting by itself. After
+  the stop button it stays where it is until the next order, or the button would do nothing.
+  A new harvester goes to the gathering point of its factory first. _(My call.)_
+- **D-21.2** "Nearest" means the shortest walk, not a straight line. A field that can't be
+  reached doesn't count. _(My call.)_
+- **D-21.3** Each harvester takes a field tile of its own if there is one within 8 tiles more
+  of walking, and otherwise shares one. It works the same with the tiles round a refinery,
+  where harvesters unload one at a time in the order they came, from any side. _(My call.)_
+- **D-21.4** A harvester ordered to a field goes back there after each time it unloads, until
+  another order. When nothing is left there, it takes the field nearest to that place. If
+  it is full when it gets the order, it unloads first. _(My call.)_
+- **D-21.5** Unloading takes the same time however much is on board. A harvester that finds no
+  field left brings in what it has before it waits. _(My call.)_
+- **D-21.6** By touch, tapping the player's finished refinery with a harvester selected orders
+  it to unload there. Without a harvester selected, and with the left mouse button, that
+  selects the refinery (AC-CTL-001.1, AC-CTL-002.1). _(My call.)_
+- **D-21.7** The alert that no field is left is shown once while it is on the screen, also if
+  several harvesters run out together. A harvester raises it again only after it has found
+  another field. _(My call.)_
+- **D-21.8** A field tile is drawn in 4 steps, losing one of its 4 crystals at each, and
+  halfway the thick part of its crust. _(My call.)_
+- **D-21.9** In a lane one tile wide, harvesters that meet head-on can block each other until
+  one gives up after 30 seconds and tries again. They always get through in the end. The
+  test map has no lane narrower than two tiles, where this doesn't happen, but a player can
+  leave one between buildings. _(My call.)_
+- **D-21.10** One harvester per tick looks for a field or refinery, and the others wait for
+  their turn, because a search in vain goes through the whole map (NF-4.3). _(My call.)_
+
+## D-22 Construction menu and placing
+
+- **D-22.1** The build button is in the upper right corner, and its menu lists the buildings
   below it. A building that isn't available or can't be paid for can't be chosen.
   _(My call.)_
-- **D-21.2** How a building was chosen decides how it is placed: with a mouse it follows the
+- **D-22.2** How a building was chosen decides how it is placed: with a mouse it follows the
   pointer, and by touch it starts in the middle of the screen and has a confirm button. Using
   the other on the map switches. Chosen by keyboard, the device decides. A mouse has to leave
   the place where it chose the building before a click builds, so that a double click on the
   menu builds nothing. _(My call.)_
-- **D-21.3** While a building is being placed, the map gives no orders, selects nothing and
+- **D-22.3** While a building is being placed, the map gives no orders, selects nothing and
   draws no box. A finger on the building drags it, and also one within 22 CSS pixels of its
   middle; anywhere else it moves the map. A tap does nothing. _(My call.)_
-- **D-21.4** A place is shown as blocked, with the reason in words, also while the camp centre
+- **D-22.4** A place is shown as blocked, with the reason in words, also while the camp centre
   it would belong to is constructing another building, or the player can't afford it. A click
   or the confirm button then does nothing. _(My call.)_
-- **D-21.5** Escape cancels placing or closes the menu, and leaves the selection alone.
+- **D-22.5** Escape cancels placing or closes the menu, and leaves the selection alone.
   _(My call.)_

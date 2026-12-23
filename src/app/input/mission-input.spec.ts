@@ -1,6 +1,7 @@
-import { placeBuilding } from '../../game/buildings/building';
+import { type Building, placeBuilding } from '../../game/buildings/building';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
+import { tileIndex, TileKind } from '../../game/map/map-data';
 import { tick } from '../../game/mission';
 import { missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
@@ -296,6 +297,85 @@ describe('MissionInput', () => {
       expect(sent).toEqual([
         { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: enemy.id },
       ]);
+    });
+  });
+
+  describe('with a harvester (REQ-CTL-002, AC-CTL-002.1)', () => {
+    let harvester: Unit;
+    let refinery: Building;
+    const field = { x: 26.5, y: 36.5 };
+
+    beforeEach(() => {
+      if (!frame) throw new Error('no frame');
+      const { state } = frame;
+      const index = tileIndex(state.map, 26, 36);
+      state.map.tiles[index] = TileKind.Substrate;
+      state.map.substrate[index] = 10;
+      harvester = createUnit(state, 'harvester', 'blue', 24, 30);
+      refinery = placeBuilding(state, 'substrateRefinery', 'blue', 37, 29, { finished: true });
+    });
+    const gather = () => ({
+      type: 'gather',
+      faction: 'blue',
+      unitIds: [harvester.id],
+      x: expect.closeTo(field.x) as number,
+      y: expect.closeTo(field.y) as number,
+    });
+    const unload = () => ({
+      type: 'unload',
+      faction: 'blue',
+      unitIds: [harvester.id],
+      buildingId: refinery.id,
+    });
+    const middle = { x: 38.5, y: 30 };
+
+    it('has it gather at a field by a tap or a right click, until the field is empty', () => {
+      tap(harvester);
+      tap(field);
+      rightClick(field);
+      expect(sent).toEqual([gather(), gather()]);
+      expect(input.marks.current).toHaveLength(2);
+      frame?.state.map.substrate.fill(0);
+      tap(field);
+      expect(sent[2]).toMatchObject({ type: 'move' });
+    });
+
+    it('has it unload at the refinery by a tap or a right click, instead of selecting that', () => {
+      tap(harvester);
+      tap(middle);
+      rightClick(middle);
+      expect(sent).toEqual([unload(), unload()]);
+      expect(selected()).toEqual([harvester.id]);
+    });
+
+    it('has it unload by a tap just outside the edge of the refinery, which would select it too', () => {
+      tap(harvester);
+      tap({ x: 38.5, y: 28.8 });
+      rightClick({ x: 38.5, y: 28.8 });
+      expect(sent).toEqual([unload(), unload()]);
+      expect(selected()).toEqual([harvester.id]);
+    });
+
+    it('selects the refinery with the left mouse button, or with no harvester selected', () => {
+      tap(harvester, 'mouse');
+      tap(middle, 'mouse');
+      expect(selected()).toEqual([refinery.id]);
+      tap(tank);
+      tap(middle);
+      expect(selected()).toEqual([refinery.id]);
+      expect(sent).toEqual([]);
+    });
+
+    it('selects a refinery that is still rising, and a unit in front of a finished one', () => {
+      if (!frame) throw new Error('no frame');
+      const waiting = createUnit(frame.state, 'harvester', 'blue', 38.5, 31.5);
+      tap(harvester);
+      tap(waiting);
+      expect(selected()).toEqual([waiting.id]);
+      refinery.finished = false;
+      tap(middle);
+      expect(selected()).toEqual([refinery.id]);
+      expect(sent).toEqual([]);
     });
   });
 

@@ -1,3 +1,4 @@
+import type { Harvest } from '../economy/harvesting';
 import type { Faction } from '../faction';
 import { type UnitType, VALUES } from '../values';
 
@@ -90,6 +91,8 @@ export interface Unit {
    * another unit (AC-UNT-003.6).
    */
   hold: Point;
+  /** The work of a harvester. Made when it first has something to do. */
+  harvest?: Harvest;
 }
 
 /** The part of the mission state that holds units. */

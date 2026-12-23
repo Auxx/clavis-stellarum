@@ -58,6 +58,24 @@ describe('AlertLog', () => {
     expect(log.current().map(({ type }) => type)).toEqual(['barracks', 'harvester']);
   });
 
+  it('takes a harvester of the player that has no field left, once while that is shown (AC-ECO-002.4)', () => {
+    const noField = (id: number, faction: Faction = 'blue'): MissionEvent => ({
+      type: 'noFieldLeft',
+      id,
+      faction,
+      x: id,
+      y: 2,
+    });
+    const log = logOf(noField(1, 'red'), noField(3), noField(4), underAttack('harvester'));
+    expect(log.current()).toMatchObject([
+      { about: 'noFieldLeft', type: 'harvester', x: 3, y: 2 },
+      { about: 'underAttack', type: 'harvester' },
+    ]);
+    log.update(5000);
+    log.record([noField(5)]);
+    expect(log.current()).toMatchObject([{ about: 'noFieldLeft', x: 5 }]);
+  });
+
   it('drops an alert after 5 seconds, counted from the first frame that shows it', () => {
     const log = new AlertLog('blue');
     log.record([underAttack('harvester')]);
@@ -109,6 +127,13 @@ describe('Alerts (AC-UNT-006.3)', () => {
       'Mobile camp under attack Show',
     ]);
     expect(buttons().every((button) => button.type === 'button')).toBe(true);
+  });
+
+  it('says that a harvester has nothing left to gather (AC-ECO-002.4)', () => {
+    const { buttons } = open(logOf({ type: 'noFieldLeft', id: 1, faction: 'blue', x: 1, y: 2 }));
+    expect(buttons().map((button) => button.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      'No substrate left to gather Show',
+    ]);
   });
 
   it('names a building under attack, and says where to move the camera for it', () => {

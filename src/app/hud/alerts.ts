@@ -4,11 +4,12 @@ import type { Faction } from '../../game/faction';
 import type { BuildingType, UnitType } from '../../game/values';
 import type { Point } from '../render/camera';
 
-/** One "under attack" alert that is being shown. The position is in tiles. */
+/** One alert that is being shown. The position is in tiles. */
 export interface Alert {
   /** Tells alerts apart, also two about the same unit. */
   key: number;
-  /** What is under attack. No unit and building have the same name. */
+  about: 'underAttack' | 'noFieldLeft';
+  /** What it is about. No unit and building have the same name. */
   type: UnitType | BuildingType;
   x: number;
   y: number;
@@ -20,7 +21,7 @@ const ALERT_MS = 5000;
 const MOST = 3;
 
 /**
- * The player's alerts (AC-UNT-006.3, AC-BLD-004.4). They belong to the interface and not to the
+ * The player's alerts (AC-UNT-006.3, AC-BLD-004.4, AC-ECO-002.4). They belong to the interface and not to the
  * mission, so they run on real time. The signal changes only when the list does, not
  * every frame (A-1.11).
  */
@@ -36,10 +37,13 @@ export class AlertLog {
   /** Call after every tick, because the mission only holds the events of the last one. */
   record(events: readonly MissionEvent[]): void {
     for (const event of events) {
-      if (event.type !== 'underAttack' || event.faction !== this.player) continue;
+      const about = event.type;
+      if (about !== 'underAttack' && about !== 'noFieldLeft') continue;
+      if (event.faction !== this.player) continue;
+      // Harvesters that work together run out together, and one alert says it for all.
+      if (about === 'noFieldLeft' && this.isShowing(about)) continue;
       const { x, y } = event;
-      const type = event.kind === 'unit' ? event.unitType : event.buildingType;
-      this.ages.set({ key: ++this.lastKey, type, x, y }, undefined);
+      this.ages.set({ key: ++this.lastKey, about, type: subjectOf(event), x, y }, undefined);
       // A map keeps the order things were added in, so the first is the oldest.
       if (this.ages.size > MOST) this.ages.delete(this.ages.keys().next().value as Alert);
       this.publish();
@@ -57,9 +61,21 @@ export class AlertLog {
     if (expired) this.publish();
   }
 
+  private isShowing(about: Alert['about']): boolean {
+    return [...this.ages.keys()].some((alert) => alert.about === about);
+  }
+
   private publish(): void {
     this.shown.set([...this.ages.keys()]);
   }
+}
+
+/** What an event that raises an alert is about. */
+function subjectOf(
+  event: Extract<MissionEvent, { type: Alert['about'] }>,
+): UnitType | BuildingType {
+  if (event.type === 'noFieldLeft') return 'harvester';
+  return event.kind === 'unit' ? event.unitType : event.buildingType;
 }
 
 /** What units and buildings are called in the interface. */
@@ -92,7 +108,13 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
     <div role="log" aria-live="polite" aria-label="Alerts">
       @for (alert of alerts(); track alert.key) {
         <button type="button" data-testid="alert" (click)="show.emit({ x: alert.x, y: alert.y })">
-          <span>{{ names[alert.type] }} under attack</span>&ngsp;
+          <span>
+            @if (alert.about === 'noFieldLeft') {
+              No substrate left to gather
+            } @else {
+              {{ names[alert.type] }} under attack
+            }</span
+          >&ngsp;
           <span class="action">Show</span>
         </button>
       }

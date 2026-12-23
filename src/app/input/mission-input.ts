@@ -1,7 +1,11 @@
 import type { ConstructibleType } from '../../game/buildings/availability';
+import { middleOf } from '../../game/buildings/building';
+import { isRevealed } from '../../game/buildings/placement';
+import { buildingAt } from '../../game/buildings/queries';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
-import { inBounds } from '../../game/map/map-data';
+import { refineryOf } from '../../game/economy/refinery-dock';
+import { inBounds, tileIndex } from '../../game/map/map-data';
 import type { Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
 import { type Point, screenToWorld } from '../render/camera';
@@ -210,7 +214,9 @@ export class MissionInput {
   };
 
   private tap(screen: Point, pointerType: string): void {
-    const picked = this.pick(screen);
+    const tapped = this.pick(screen);
+    // By touch, a tap on the refinery is an order to harvesters. The mouse has its right button.
+    const picked = pointerType !== 'mouse' && this.isOrderToUnload(tapped) ? undefined : tapped;
     this.tappedId = picked?.id;
     if (picked) this.selection.replace([picked]);
     // The mouse gives orders with its right button only (AC-CTL-002.1).
@@ -238,18 +244,41 @@ export class MissionInput {
     const { x, y } = screenToWorld(view.camera, screen);
     // Zoomed out, the map doesn't fill the screen.
     if (!inBounds(view.state.map, Math.floor(x), Math.floor(y))) return;
-    const target = this.targetAt(view, screen) ?? { kind: 'ground', x, y };
+    const target = this.enemyAt(view, screen) ?? this.placeAt(view, screen, x, y);
     const { mark, commands } = orderForTarget(target, this.player, units);
     commands.forEach(this.send);
     this.marks.add(mark, target.x, target.y);
   }
 
   /** The enemy unit or building that an order at a place on the screen is meant for, if any. */
-  private targetAt(view: View, screen: Point): OrderTarget | undefined {
+  private enemyAt(view: View, screen: Point): OrderTarget | undefined {
     const closest = closestAt(selectablesOf(view), view.camera, screen);
     if (!closest || closest.faction === this.player) return undefined;
     const { id, x, y } = closest;
     return { kind: 'enemy', id, x, y };
+  }
+
+  /** What is at a place inside the map, in tiles, when no enemy is meant. */
+  private placeAt({ state }: View, screen: Point, x: number, y: number): OrderTarget {
+    const tile = { x: Math.floor(x), y: Math.floor(y) };
+    // For harvesters it reaches as far as for selecting it.
+    const picked = this.pick(screen);
+    const id = this.isOrderToUnload(picked) ? picked?.id : buildingAt(state, tile)?.id;
+    const refinery = refineryOf(state, this.player, id ?? null);
+    if (refinery) return { kind: 'refinery', id: refinery.id, ...middleOf(refinery) };
+    const amount = state.map.substrate[tileIndex(state.map, tile.x, tile.y)] ?? 0;
+    const isField = amount > 0 && isRevealed(state, this.player, tile);
+    return { kind: isField ? 'field' : 'ground', x, y };
+  }
+
+  /** Whether the player tapped a refinery with a harvester selected that can unload there. */
+  private isOrderToUnload(tapped: Selectable | undefined): boolean {
+    const view = this.view();
+    if (!view || tapped?.kind !== 'building') return false;
+    return (
+      refineryOf(view.state, this.player, tapped.id) !== undefined &&
+      this.selectedUnits().some(({ type }) => type === 'harvester')
+    );
   }
 
   /** An empty box changes nothing: only Escape and the button clear the selection. */
