@@ -1542,9 +1542,12 @@ describe('MissionScreen', () => {
     it('keeps the speed after a restart, from the first frame (D-31.4)', async () => {
       const first = await openMission(4);
       first.fixture.destroy();
-      const { state, next } = await openMission();
-      next(50);
-      expect(state.tick).toBe(4);
+      await open();
+      // A frame before the canvas has a size draws nothing, but time counts from it.
+      nextFrame(0);
+      resizeTo(400, 800);
+      nextFrame(50);
+      expect(rendered.at(-1)?.state.tick).toBe(4);
     });
 
     it('pauses and continues with the space bar at another speed (AC-MIS-004.1)', async () => {
