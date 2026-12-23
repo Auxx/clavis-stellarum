@@ -6,10 +6,10 @@ describe('footprint overlay', () => {
   // The middle of the screen is tile (24, 24), 20 pixels to a tile.
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
-  function draw(overlay: FootprintOverlay, pixelRatio = 1) {
+  function draw(overlay: FootprintOverlay, pixelRatio = 1, zoom = camera.zoom) {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-    drawFootprintOverlay(context, overlay, camera, pixelRatio);
+    drawFootprintOverlay(context, overlay, { ...camera, zoom }, pixelRatio);
     return screen;
   }
 
@@ -50,6 +50,34 @@ describe('footprint overlay', () => {
     expect(rects[1]).toMatchObject({ x: 40, y: 20, width: 100, height: 80 });
     expect(rects[2]).toMatchObject({ x: 80, y: 60, width: 20, height: 20 });
     expect(order).toEqual(['rect', 'rect', 'rect']);
+  });
+
+  it('fills the ground where the building can go, under its own tiles (AC-BLD-002.13)', () => {
+    const { rects, rectInks } = draw({
+      area: undefined,
+      ground: [
+        { x: 24, y: 24 },
+        { x: 25, y: 24 },
+      ],
+      tiles: [{ x: 24, y: 24, allowed: true }],
+    });
+    expect(rects[0]).toMatchObject({ x: 80, y: 60, width: 20, height: 20 });
+    expect(rects[1]).toMatchObject({ x: 100, y: 60, width: 20, height: 20 });
+    expect(rectInks).toEqual([INTERFACE_INK.ground, INTERFACE_INK.ground, INTERFACE_INK.allowed]);
+  });
+
+  it('leaves no lines between the tiles of the ground at any zoom', () => {
+    const ground = [24, 25, 26, 27].map((x) => ({ x, y: 24 }));
+    const pixelRatio = 1.5;
+    const { rects } = draw({ area: undefined, ground, tiles: [] }, pixelRatio, 17.3);
+    expect(rects).toHaveLength(4);
+    rects.forEach(({ x, width }, i) => {
+      const [start, end] = [x * pixelRatio, (x + width) * pixelRatio];
+      expect(start).toBeCloseTo(Math.round(start));
+      expect(end).toBeCloseTo(Math.round(end));
+      const next = rects[i + 1];
+      if (next) expect(next.x).toBeCloseTo(x + width);
+    });
   });
 
   it('draws in device pixels', () => {

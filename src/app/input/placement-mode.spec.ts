@@ -296,6 +296,66 @@ describe('PlacementMode', () => {
     expect(mode.footprint()).not.toBe(first);
   });
 
+  describe('the ground where the building can go (AC-BLD-002.13, D-22.9)', () => {
+    const ground = () => (mode.footprint()?.ground ?? []).map(({ x, y }) => `${x},${y}`);
+
+    it.each([false, true])(
+      'shows from when it is chosen until it is cancelled, by touch: %s',
+      (byTouch) => {
+        mode.start('barracks', byTouch);
+        expect(ground()).toContain('7,8');
+        expect(ground()).not.toContain('14,8');
+        expect(ground()).not.toContain('30,8');
+        mode.cancel();
+        expect(mode.footprint()).toBeUndefined();
+      },
+    );
+
+    it('is gone once the building is placed', () => {
+      mode.start('barracks', false);
+      click({ x: 14, y: 14 });
+      expect(mode.footprint()).toBeUndefined();
+    });
+
+    it('is found once a tick, also while the pointer moves', () => {
+      mode.start('barracks', false);
+      move({ x: 14, y: 14 });
+      const first = mode.footprint()?.ground;
+      move({ x: 9, y: 14 });
+      expect(mode.footprint()?.ground).toBe(first);
+      placeBuilding(frame.state, 'fuelPlant', 'blue', 7, 8, { finished: true });
+      tick(frame.state);
+      expect(ground()).not.toContain('7,8');
+    });
+
+    it('is that of the building that was chosen last', () => {
+      mode.start('barracks', false);
+      expect(ground()).not.toContain('18,11');
+      mode.start('waterPump', false);
+      expect(ground()).toEqual(['18,11', '19,11', '18,12', '19,12']);
+    });
+
+    it('leaves out a camp centre that is busy, also with a building confirmed while paused', () => {
+      placeBuilding(frame.state, 'campCentre', 'blue', 26, 8, { finished: true });
+      mode.start('barracks', false);
+      expect(ground()).toEqual(expect.arrayContaining(['7,8', '30,8']));
+      click({ x: 8, y: 9 });
+      mode.start('barracks', false);
+      expect(ground()).not.toContain('7,12');
+      expect(ground()).toContain('30,8');
+      tick(frame.state, sent);
+      expect(ground()).not.toContain('7,12');
+      expect(ground()).toContain('30,8');
+    });
+
+    it('stays when the building cannot be paid for', () => {
+      frame.state.resources.blue.substrate = 0;
+      mode.start('barracks', false);
+      expect(mode.status()?.refusal).toBe('cost');
+      expect(ground()).toContain('7,8');
+    });
+  });
+
   it('goes on ice only for a water pump', () => {
     mode.start('waterPump', false);
     move({ x: 14, y: 14 });
