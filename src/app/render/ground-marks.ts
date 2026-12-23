@@ -15,7 +15,7 @@ export const TYRE_SPACING = 0.16;
  * How long tyre marks last in seconds of mission time, while one vehicle drives and while many
  * do. It goes down evenly in between, to keep the number of marks in check.
  */
-const TYRE_SECONDS = { one: 30, many: 10 };
+const TYRE_SECONDS = { one: 30, many: 5 };
 /** How many vehicles are many. */
 const MANY_VEHICLES = 10;
 /** In how many steps of opacity tyre marks fade. */

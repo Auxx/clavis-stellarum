@@ -172,13 +172,13 @@ describe('GroundMarks: how long tyre marks last', () => {
     return ticks / TICK_RATE;
   }
 
-  it('is 30 seconds for one vehicle, down to 10 for ten, and never less', () => {
+  it('is 30 seconds for one vehicle, down to 5 for ten, and never less', () => {
     expect(secondsWith(1)).toBeCloseTo(30, 0);
     const five = secondsWith(5);
-    expect(five).toBeGreaterThan(20);
-    expect(five).toBeLessThan(22);
-    expect(secondsWith(10)).toBeCloseTo(10, 0);
-    expect(secondsWith(40)).toBeCloseTo(10, 0);
+    expect(five).toBeGreaterThan(18);
+    expect(five).toBeLessThan(20);
+    expect(secondsWith(10)).toBeCloseTo(5, 0);
+    expect(secondsWith(40)).toBeCloseTo(5, 0);
   });
 
   it('is not changed by enemies out of sight, which it would tell of', () => {
@@ -195,7 +195,8 @@ describe('GroundMarks: how long tyre marks last', () => {
       most = Math.max(most, marks.tyres.length);
       for (const mark of listed(marks.tyres)) places.add(mark);
     }
-    expect(places.size).toBe(most);
+    // The new marks of a tick are added before the old ones go.
+    expect(places.size).toBeLessThanOrEqual(most + tanks.length);
   });
 });
 

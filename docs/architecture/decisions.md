@@ -205,11 +205,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.16** Vehicles leave tyre marks, and destroyed vehicles leave scorch marks, as in
   the art set. They fade, change nothing in the game, and an enemy's tyre marks show only
   where the player saw it drive. _(The last sentence: my call.)_ Tyre marks last 30
-  seconds of mission time while one vehicle drives, down to 10 while many do, and never
+  seconds of mission time while one vehicle drives, down to 5 while many do, and never
   less. Many are ten or more, and in between it goes down evenly. Enemies that the player
   doesn't see don't count, and marks never get stronger again when vehicles stop. Scorch
   marks last two minutes, and there are at most 14, as in the art set. _(My call, except
-  for the 30 and 10 seconds.)_
+  for the 30 and 5 seconds.)_
 - **D-9.17** A muzzle flash stays where the muzzle is at rest, and doesn't go back with a
   tank's gun. A gun turret's flash is at the edge of its tile and as large as a tank's. The
   flash of a shooter that was destroyed as it fired is drawn from where the shot was fired.

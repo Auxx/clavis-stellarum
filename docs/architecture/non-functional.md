@@ -90,7 +90,7 @@ confirmed; they can be revisited cheaply.
 
   Tyre and scorch marks (D-9.16) cost most on a slow computer that shows the whole map.
   Frames per second on the reference desktop before and after them, in one run each on
-  2026-12-23, with tyre marks that last 10 to 30 seconds. With an earlier version, which kept
+  2026-12-23, with tyre marks that lasted 10 to 30 seconds. They now last 5 to 30, which is not measured yet. With an earlier version, which kept
   at most 420 pairs, nobody saw a difference on the reference desktop or phone.
 
   | View, in Chromium           | Graphics card  | No graphics card |
