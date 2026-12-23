@@ -121,6 +121,63 @@ describe('PlacementMode', () => {
     expect(mode.status()?.refusal).toBe('occupied');
   });
 
+  describe('buildings that were confirmed (D-22.7, D-29.4)', () => {
+    const place = (point: Point) => {
+      mode.start('barracks', false);
+      click(point);
+    };
+    const centreId = () => frame.state.buildings[0]?.id;
+    const unfinished = () => frame.state.buildings.filter(({ finished }) => !finished);
+
+    it('count for their camp centre from the moment they are confirmed, until the next tick', () => {
+      expect(mode.pending()).toEqual([]);
+      place({ x: 8, y: 9 });
+      expect(sent).toEqual([construct(7, 8)]);
+      expect(mode.pending()).toEqual([{ campId: centreId(), type: 'barracks' }]);
+      tick(frame.state, sent);
+      expect(mode.pending()).toEqual([]);
+      expect(unfinished()).toHaveLength(1);
+    });
+
+    it('are free again if the command is dropped', () => {
+      place({ x: 8, y: 9 });
+      // Something else used up the substrate before the command ran.
+      frame.state.resources.blue.substrate = 0;
+      tick(frame.state, sent);
+      expect(unfinished()).toEqual([]);
+      expect(mode.pending()).toEqual([]);
+    });
+
+    it('are none when placing was cancelled', () => {
+      mode.start('barracks', false);
+      mode.cancel();
+      expect(mode.pending()).toEqual([]);
+    });
+
+    it('are remembered for each camp centre', () => {
+      const second = placeBuilding(frame.state, 'campCentre', 'blue', 22, 8, { finished: true });
+      place({ x: 8, y: 9 });
+      place({ x: 23, y: 13 });
+      expect(mode.pending()).toEqual([
+        { campId: centreId(), type: 'barracks' },
+        { campId: second.id, type: 'barracks' },
+      ]);
+    });
+
+    it('make the camp centre busy for another place that belongs to it (D-22.4)', () => {
+      placeBuilding(frame.state, 'campCentre', 'blue', 22, 8, { finished: true });
+      place({ x: 8, y: 9 });
+      mode.start('barracks', false);
+      move({ x: 8, y: 13 });
+      expect(mode.status()?.refusal).toBe('busy');
+      expect(refused()).toHaveLength(4);
+      expect(mode.confirm()).toBe(false);
+      expect(sent).toHaveLength(1);
+      move({ x: 23, y: 13 });
+      expect(mode.status()?.refusal).toBeNull();
+    });
+  });
+
   it('shows every tile as blocked while the camp centre is building, or it cannot be paid', () => {
     mode.start('barracks', false);
     move({ x: 14, y: 14 });

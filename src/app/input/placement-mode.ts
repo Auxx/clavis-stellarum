@@ -23,6 +23,13 @@ export interface PlacingStatus {
   refusal: ConstructionRefusal | null;
 }
 
+/** A building that was confirmed, and that the mission has not started yet (D-22.7). */
+export interface PendingConstruction {
+  /** The camp centre it will belong to. */
+  campId: number;
+  type: ConstructibleType;
+}
+
 /** What the player sees: the frame that was drawn last. */
 type View = Pick<FrameInput, 'camera' | 'state'>;
 
@@ -65,6 +72,8 @@ interface Checked {
 export class PlacementMode {
   private placing: Placing | undefined;
   private checked: Checked | undefined;
+  /** What was confirmed since the last tick, one for each camp centre at most. */
+  private confirmed: { tick: number; buildings: PendingConstruction[] } | undefined;
 
   constructor(
     /** Gives nothing until the mission has been drawn. */
@@ -179,11 +188,23 @@ export class PlacementMode {
     if (!view || !placing) return false;
     const { x, y } = this.tileOf(view, placing);
     // Asked anew, because the mission may have changed since the last frame.
-    const { refusal } = checkConstruction(view.state, this.player, placing.type, x, y);
-    if (refusal !== null) return false;
+    const { place, refusal } = this.checkAt(view, placing.type, x, y);
+    if (refusal !== null || place.campId === null) return false;
+    const buildings = [...this.pending(), { campId: place.campId, type: placing.type }];
+    this.confirmed = { tick: view.state.tick, buildings };
     this.send({ type: 'construct', faction: this.player, buildingType: placing.type, x, y });
     this.cancel();
     return true;
+  }
+
+  /**
+   * The buildings that were confirmed and that the mission has not started yet: the commands
+   * run in the next tick, which while paused comes only when the mission continues. None once
+   * a tick has run, which either started a building or dropped its command (D-29.4).
+   */
+  pending(): readonly PendingConstruction[] {
+    const { confirmed } = this;
+    return confirmed && confirmed.tick === this.view()?.state.tick ? confirmed.buildings : [];
   }
 
   status(): PlacingStatus | undefined {
@@ -223,9 +244,18 @@ export class PlacementMode {
     const { x, y } = this.tileOf(view, placing);
     const last = this.checked;
     if (last && last.tick === tick && last.x === x && last.y === y) return last;
-    const check = checkConstruction(view.state, this.player, placing.type, x, y);
+    const check = this.checkAt(view, placing.type, x, y);
     this.checked = { tick, x, y, check, overlay: overlayOf(placing.type, x, y, check) };
     return this.checked;
+  }
+
+  /** Asks the game, and counts a camp centre with a confirmed building as busy (D-22.7). */
+  private checkAt({ state }: View, type: ConstructibleType, x: number, y: number) {
+    const check = checkConstruction(state, this.player, type, x, y);
+    // What is wrong with the place itself comes first, as in the game.
+    if (check.refusal !== null && check.refusal !== 'cost') return check;
+    const busy = this.pending().some(({ campId }) => campId === check.place.campId);
+    return busy ? { ...check, refusal: 'busy' as const } : check;
   }
 
   private tileOf(view: View, { type, mouse, tile }: Placing): TilePosition {

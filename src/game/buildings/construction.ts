@@ -17,9 +17,22 @@ export function costOf(type: ConstructibleType) {
   return { substrate: VALUES.buildings[type].substrate };
 }
 
+/**
+ * The unfinished building that a camp centre is constructing, if any (AC-BLD-002.6). One
+ * that was destroyed earlier in the tick is still in the list, but no longer counts.
+ */
+export function constructionOf(
+  state: { buildings: readonly Building[] },
+  campId: number,
+): Building | undefined {
+  return state.buildings.find(
+    (building) => building.campId === campId && !building.finished && building.health > 0,
+  );
+}
+
 /** Whether the camp centre is already constructing a building (AC-BLD-002.6). */
 function isBusy(state: MissionState, campId: number): boolean {
-  return state.buildings.some((building) => building.campId === campId && !building.finished);
+  return constructionOf(state, campId) !== undefined;
 }
 
 /** Why a building can't be constructed at a place. */

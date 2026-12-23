@@ -33,6 +33,7 @@ import { ResourceBar } from '../hud/resource-bar';
 import {
   type HudSnapshot,
   buildMenuOf,
+  constructingOf,
   fuelOf,
   HudState,
   homeOf,
@@ -82,6 +83,7 @@ const EMPTY_HUD: HudSnapshot = {
   site: undefined,
   production: undefined,
   buildMenu: false,
+  constructing: undefined,
 };
 
 /** The canvas fills the window; the interface layer sits on top of it. */
@@ -148,6 +150,7 @@ const EMPTY_HUD: HudSnapshot = {
       />
       <app-construction-menu
         [shown]="hud.buildMenu()"
+        [constructing]="hud.constructing()"
         [needs]="hud.needs()"
         [resources]="hud.resources()"
         [placing]="hud.placing()"
@@ -365,6 +368,12 @@ export class MissionScreen {
         missionInput.rally.active,
       ),
       buildMenu: buildMenuOf(state, 'blue', missionInput.selection.ids()),
+      constructing: constructingOf(
+        state,
+        'blue',
+        missionInput.selection.ids(),
+        placement.pending(),
+      ),
     });
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);

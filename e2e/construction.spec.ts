@@ -180,3 +180,59 @@ test('a double tap on cancel does not choose from the menu that comes back (D-22
   await page.waitForTimeout(300);
   await expect(cancel).toHaveCount(0);
 });
+
+test('the menu is disabled with the reason while a building rises, and works again after (AC-BLD-002.11)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Placing by touch is tried on a phone below');
+  await deploy(page, false);
+  const fuelPlant = page.getByTestId('build-fuelPlant');
+  await fuelPlant.click();
+  const place = onScreen(page, false, 13, 33);
+  await page.mouse.move(place.x, place.y);
+  await page.mouse.click(place.x, place.y);
+
+  const reason = page.locator('app-construction-menu .busy');
+  await expect(reason).toHaveText('Constructing: fuel plant');
+  for (const button of await page.locator('app-construction-menu button').all()) {
+    await expect(button).toBeDisabled();
+  }
+  await expect(page.getByTestId('build-barracks')).toContainText('Needs fuel plant first');
+  await expect(fuelPlant).toContainText('substrate');
+
+  await expect(fuelPlant).toBeEnabled({ timeout: 25_000 });
+  await expect(reason).toHaveCount(0);
+  await expect(page.getByTestId('build-barracks')).toBeEnabled();
+});
+
+test('the whole list can still be reached on the smallest phone while a building rises (AC-APP-003.2, AC-BLD-002.11)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await deploy(page, true);
+  await page.getByTestId('build-fuelPlant').tap();
+  const confirm = page.getByTestId('build-confirm');
+  await drag(page, onScreen(page, true, 9, 33), onScreen(page, true, 12, 33), 0, 200);
+  await expect(confirm).toBeEnabled();
+  await confirm.tap();
+
+  const list = page.locator('app-construction-menu section');
+  await expect(list).toBeVisible();
+  await expect(list.locator('.busy')).toHaveText('Constructing: fuel plant');
+  const last = page.getByTestId('build-gunTurret');
+  await expect(last).toBeDisabled();
+  const box = await boxOf(list);
+  const actions = await boxOf(page.getByTestId('action-clear'));
+  expect(box.y + box.height).toBeLessThanOrEqual(actions.y);
+  // A finger scrolls it to the last building.
+  const finger = { x: box.x + box.width / 2, y: box.y + box.height - 20 };
+  await expect(async () => {
+    await drag(page, finger, { x: finger.x, y: box.y + 20 }, 0, 100);
+    const button = await boxOf(last);
+    expect(button.y + button.height).toBeLessThanOrEqual(box.y + box.height);
+  }).toPass();
+});
