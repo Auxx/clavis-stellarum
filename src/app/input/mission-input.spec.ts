@@ -104,7 +104,7 @@ describe('MissionInput', () => {
     tap(ground, 'mouse');
     doubleTap(ground, 'mouse');
     expect(sent).toEqual([]);
-    expect(selected()).toEqual([tank.id]);
+    tap(tank, 'mouse');
     rightClick(ground);
     rightClick(squad);
     expect(sent).toEqual([moveTo(26, 36, tank.id), moveTo(30, 33, tank.id)]);
@@ -380,6 +380,151 @@ describe('MissionInput', () => {
       tap(middle);
       expect(selected()).toEqual([refinery.id]);
       expect(sent).toEqual([]);
+    });
+  });
+
+  describe('a click on an empty place (AC-CTL-001.6, D-13.11)', () => {
+    const empty = (screen: Point) => input.handle({ type: 'tap', ...screen, pointerType: 'mouse' });
+    const box = (from: Point, to: Point) =>
+      input.handle({ type: 'boxEnd', from: at(from), to: at(to) });
+    const tileAtPlace = (x: number, y: number, kind: TileKind, amount = 0) => {
+      if (!frame) throw new Error('no frame');
+      const index = tileIndex(frame.state.map, x, y);
+      frame.state.map.tiles[index] = kind;
+      frame.state.map.substrate[index] = amount;
+    };
+
+    it.each([
+      ['ground', ground, () => undefined],
+      ['rock', { x: 26.5, y: 36.5 }, () => tileAtPlace(26, 36, TileKind.Rock)],
+      ['ice', { x: 26.5, y: 36.5 }, () => tileAtPlace(26, 36, TileKind.Ice)],
+      [
+        'a substrate field',
+        { x: 26.5, y: 36.5 },
+        () => tileAtPlace(26, 36, TileKind.Substrate, 10),
+      ],
+      ['outside the map', { x: -1, y: 30 }, () => undefined],
+    ])('clears selected units on %s', (_name, place, prepare) => {
+      prepare();
+      tap(tank, 'mouse');
+      tap(squad, 'mouse');
+      tap(place, 'mouse');
+      expect(selected()).toEqual([]);
+      expect(sent).toEqual([]);
+      expect(input.marks.current).toEqual([]);
+    });
+
+    it('clears a selected building', () => {
+      if (!frame) throw new Error('no frame');
+      const barracks = placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
+      tap({ x: 26, y: 28 }, 'mouse');
+      expect(selected()).toEqual([barracks.id]);
+      tap(ground, 'mouse');
+      expect(selected()).toEqual([]);
+    });
+
+    it('keeps the selection on or near an enemy that is seen (D-13.8)', () => {
+      tap(tank, 'mouse');
+      tap(enemy, 'mouse');
+      expect(selected()).toEqual([tank.id]);
+      tap({ x: enemy.x + 0.6, y: enemy.y }, 'mouse');
+      expect(selected()).toEqual([tank.id]);
+    });
+
+    it('keeps a selected building on or near an enemy', () => {
+      if (!frame) throw new Error('no frame');
+      const barracks = placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
+      placeBuilding(frame.state, 'barracks', 'red', 36, 27, { finished: true });
+      tap({ x: 26, y: 28 }, 'mouse');
+      tap({ x: 37, y: 28 }, 'mouse');
+      expect(selected()).toEqual([barracks.id]);
+      // 4 pixels outside its edge.
+      tap({ x: 35.8, y: 28 }, 'mouse');
+      expect(selected()).toEqual([barracks.id]);
+    });
+
+    it('keeps the selection with a box around nothing', () => {
+      tap(tank, 'mouse');
+      box({ x: 24, y: 34 }, { x: 28, y: 38 });
+      expect(selected()).toEqual([tank.id]);
+    });
+
+    it('forgets the unit of the last click, so a double click there does not select it', () => {
+      tap(tank, 'mouse');
+      tap(ground, 'mouse');
+      doubleTap(ground, 'mouse');
+      expect(selected()).toEqual([]);
+    });
+
+    it('ends the look at where a mobile camp would deploy', () => {
+      if (!frame) throw new Error('no frame');
+      const camp = createUnit(frame.state, 'mobileCamp', 'blue', 26.5, 29.5);
+      tap(camp, 'mouse');
+      input.startDeploy();
+      expect(input.deployStage()).toBe('previewing');
+      tap(ground, 'mouse');
+      expect(input.deployStage()).toBe('none');
+      expect(input.footprint()).toBeUndefined();
+    });
+
+    it('does not clear while a building is placed, nor with the click after that', () => {
+      if (!frame) throw new Error('no frame');
+      placeBuilding(frame.state, 'campCentre', 'blue', 20, 34, { finished: true });
+      tap(tank, 'mouse');
+      expect(input.startPlacing('fuelPlant', false, { x: 0, y: 0 })).toBe(true);
+      input.placement.follow(at(ground));
+      empty(at(ground));
+      expect(input.placement.active).toBe(false);
+      expect(sent).toMatchObject([{ type: 'construct' }]);
+      expect(selected()).toEqual([tank.id]);
+      doubleTap(ground, 'mouse');
+      expect(selected()).toEqual([tank.id]);
+    });
+
+    it('does not clear when the click sets a gathering point', () => {
+      if (!frame) throw new Error('no frame');
+      const barracks = placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
+      tap({ x: 26, y: 28 }, 'mouse');
+      expect(input.startRally()).toBe(true);
+      tap(ground, 'mouse');
+      expect(selected()).toEqual([barracks.id]);
+      expect(sent).toEqual([expect.objectContaining({ type: 'setRally' })]);
+    });
+
+    describe('by touch', () => {
+      it('clears a selected building', () => {
+        if (!frame) throw new Error('no frame');
+        placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
+        tap({ x: 26, y: 28 });
+        tap(ground);
+        expect(selected()).toEqual([]);
+        expect(sent).toEqual([]);
+      });
+
+      it('keeps a selected building when an enemy is tapped', () => {
+        if (!frame) throw new Error('no frame');
+        const barracks = placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
+        tap({ x: 26, y: 28 });
+        tap(enemy);
+        expect(selected()).toEqual([barracks.id]);
+      });
+
+      it('is still an order when units are selected', () => {
+        tap(tank);
+        tap(ground);
+        expect(selected()).toEqual([tank.id]);
+        expect(sent).toEqual([moveTo(26, 36, tank.id)]);
+      });
+
+      it('is still an order for a mobile camp whose place is shown', () => {
+        if (!frame) throw new Error('no frame');
+        const camp = createUnit(frame.state, 'mobileCamp', 'blue', 26.5, 29.5);
+        tap(camp);
+        input.startDeploy();
+        tap(ground);
+        expect(selected()).toEqual([camp.id]);
+        expect(sent).toEqual([moveTo(26, 36, camp.id)]);
+      });
     });
   });
 
@@ -895,8 +1040,8 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
       (command) => sent.push(command),
     );
     onTestFinished(() => input.disconnect());
-    const tap = (place: Point) =>
-      input.handle({ type: 'tap', ...worldToScreen(camera, place), pointerType: 'touch' });
+    const tap = (place: Point, pointerType = 'touch') =>
+      input.handle({ type: 'tap', ...worldToScreen(camera, place), pointerType });
     return { state, sent, input, tap };
   }
 
@@ -913,6 +1058,21 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
     look(state);
     tap(enemy);
     expect(sent.at(-1)).toMatchObject({ type: 'attack', targetId: enemy.id });
+  });
+
+  it('clears the selection by a click where an unseen enemy stands (AC-CTL-001.6, D-13.8)', () => {
+    const { state, input, tap } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 25.5, 30.5);
+    const enemy = createUnit(state, 'mainTank', 'red', 38.5, 30.5);
+    look(state);
+    tap(tank, 'mouse');
+    tap(enemy, 'mouse');
+    expect([...input.selection.ids()]).toEqual([]);
+    createUnit(state, 'rifleInfantry', 'blue', 34.5, 30.5);
+    look(state);
+    tap(tank, 'mouse');
+    tap(enemy, 'mouse');
+    expect([...input.selection.ids()]).toEqual([tank.id]);
   });
 
   it("selects the player's unit although an unseen enemy is closer to the tap", () => {

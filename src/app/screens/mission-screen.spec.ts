@@ -460,10 +460,10 @@ describe('MissionScreen', () => {
       const canvas = root.querySelector('canvas');
       if (!canvas) throw new Error('no canvas');
       canvas.setPointerCapture = () => undefined;
-      const tap = (x: number, y: number) =>
+      const tap = (x: number, y: number, pointerType = 'touch') =>
         ['pointerdown', 'pointerup'].forEach((type) =>
           canvas.dispatchEvent(
-            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }),
+            new PointerEvent(type, { pointerId: 1, pointerType, clientX: x, clientY: y }),
           ),
         );
       const button = (name: string) =>
@@ -510,6 +510,20 @@ describe('MissionScreen', () => {
       expect(button('start')).toBeNull();
       expect(button('confirm')?.disabled).toBe(false);
       expect(button('cancel')).not.toBeNull();
+    });
+
+    it('ends when a click on an empty place clears the selection, at once (D-18, D-13.11)', async () => {
+      const { button, selectCamp, settle, tap, fixture } = await openMission();
+      selectCamp();
+      button('start')?.click();
+      settle();
+      expect(rendered.at(-1)?.footprint).toBeDefined();
+      tap(200, 150, 'mouse');
+      fixture.detectChanges();
+      expect(button('confirm')).toBeNull();
+      expect(button('start')).toBeNull();
+      settle();
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
     });
 
     it('goes back to the deploy button when cancelled, and draws nothing', async () => {
@@ -665,6 +679,31 @@ describe('MissionScreen', () => {
       press('action-clear');
       settle();
       expect(menu()).toBeNull();
+    });
+
+    it('closes the menu at once when a click on an empty place clears the selection (D-13.11)', async () => {
+      const { selectCentre, menu, tap, at, fixture } = await openMission();
+      selectCentre();
+      expect(menu()).not.toBeNull();
+      const { x, y } = at(14, 36);
+      tap(x, y, 'mouse');
+      // No frame in between: the HUD reads the mission again only a few times a second.
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
+    });
+
+    it('is back after a building was placed with a click, which does not clear the selection (D-22.5)', async () => {
+      const { state, send, tap, choose, settle, at, find } = await openMission();
+      choose('fuelPlant', 'mouse');
+      const { x, y } = at(11, 31);
+      send('pointermove', x, y, 'mouse');
+      settle(20);
+      tap(x, y, 'mouse');
+      settle(60);
+      settle(60);
+      expect(state.buildings).toHaveLength(2);
+      expect(find('build-fuelPlant')).not.toBeNull();
+      expect(find('action-clear')?.disabled).toBe(false);
     });
 
     it('lists the buildings from what the mission has now (AC-BLD-002.1, AC-ECO-001.3)', async () => {
@@ -998,6 +1037,16 @@ describe('MissionScreen', () => {
         settle(20);
         expect(find('rally-start')?.getAttribute('aria-pressed')).toBe('false');
         expect(find('make-rifleInfantry')).not.toBeNull();
+      });
+
+      it('closes the production panel at once when a click on an empty place clears the selection (D-13.11)', async () => {
+        const { select, find, tap, at, fixture } = await openBarracks();
+        select();
+        expect(find('make-rifleInfantry')).not.toBeNull();
+        const { x, y } = at(14, 38);
+        tap(x, y, 'mouse');
+        fixture.detectChanges();
+        expect(find('make-rifleInfantry')).toBeNull();
       });
 
       it('shows no production panel while a building is placed', async () => {

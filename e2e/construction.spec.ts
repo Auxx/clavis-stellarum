@@ -110,6 +110,19 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
   await expect(page.getByTestId('site-cancel')).toBeVisible();
 });
 
+test('a left click on empty ground clears a selected camp centre and closes its menu (AC-CTL-001.6)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A tap on the ground by touch clears it too, but a phone has no mouse');
+  await deploy(page, false);
+  await expect(page.getByTestId('action-clear')).toBeEnabled();
+  const ground = onScreen(page, false, 14, 38);
+  await page.mouse.click(ground.x, ground.y);
+  await expect(page.getByTestId('action-clear')).toBeDisabled();
+  await expect(page.locator('app-construction-menu section')).toHaveCount(0);
+});
+
 test('the whole list can be reached on the smallest phone, in both orientations (AC-APP-003.2)', async ({
   page,
   isMobile,

@@ -264,9 +264,21 @@ export class MissionInput {
     // By touch, a tap on the refinery is an order to harvesters. The mouse has its right button.
     const picked = pointerType !== 'mouse' && this.isOrderToUnload(tapped) ? undefined : tapped;
     this.tappedId = picked?.id;
-    if (picked) this.selection.replace([picked]);
-    // The mouse gives orders with its right button only (AC-CTL-002.1).
-    else if (pointerType !== 'mouse') this.order(screen);
+    if (picked) {
+      this.selection.replace([picked]);
+      return;
+    }
+    // The mouse gives orders with its right button only (AC-CTL-002.1). A click meant for an
+    // enemy that the player sees doesn't clear the selection, with any pointer (D-13.11).
+    const isOrder = pointerType !== 'mouse' && this.selectedUnits().length > 0;
+    if (isOrder) this.order(screen);
+    else if (!this.isEnemyAt(screen)) this.clearSelection();
+  }
+
+  /** Whether a place on the screen is meant for an enemy that the player sees (D-13.8). */
+  private isEnemyAt(screen: Point): boolean {
+    const view = this.view();
+    return view !== undefined && this.enemyAt(view, screen) !== undefined;
   }
 
   private doubleTap(screen: Point, pointerType: string): void {
@@ -327,7 +339,7 @@ export class MissionInput {
     );
   }
 
-  /** An empty box changes nothing: only Escape and the button clear the selection. */
+  /** An empty box changes nothing: only a click, Escape and the button clear the selection. */
   private selectBox({ from, to }: SelectionBox): void {
     const view = this.view();
     if (!view) return;
