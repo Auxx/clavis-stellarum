@@ -1,15 +1,19 @@
 import { FACTIONS } from '../../game/faction';
-import { UNIT_TYPES } from '../../game/values';
-import { FACTION_SHADES, SHADOW_INK } from './palette';
+import { UNIT_TYPES, VALUES } from '../../game/values';
+import { FACTION_SHADES, SHADOW_INK, UNIT_INK } from './palette';
 import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 import {
   drawUnitSprite,
+  gearFrame,
+  isSquad,
   MARK_HEIGHT,
   SHADE_OFFSET,
   soldierSlots,
   TOP_OFFSET,
+  TREAD_FRAMES,
   UNIT_ART,
   unitParts,
+  WALK_FRAMES,
 } from './unit-sprites';
 
 /** A context that remembers the colours and the corners of everything drawn. */
@@ -51,9 +55,17 @@ function keyOf(
   part: SpritePart = 'hull',
   soldiers = 0,
   faction: SpriteKey['faction'] = 'blue',
+  frame = 0,
 ): SpriteKey {
-  return { type, faction, soldiers, part, layer };
+  return { type, faction, soldiers, part, layer, frame };
 }
+
+/** The gear of a unit in a frame. */
+function gearOf(type: SpriteKey['type'], frame: number, soldiers = isSquad(type) ? 1 : 0) {
+  return record(keyOf(type, 'shade', 'gear', soldiers, 'blue', frame));
+}
+
+const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type));
 
 describe('soldierSlots', () => {
   it('has a place for each soldier, with no two in the same place', () => {
@@ -146,9 +158,10 @@ describe('drawUnitSprite', () => {
     const moved = Math.max(Math.abs(TOP_OFFSET.hull.y), SHADE_OFFSET.hull.y);
     const lowest = Math.max(...record(keyOf('mainTank', 'body', 'mark')).points.map(([, y]) => y));
     for (const type of ['mainTank', 'harvester', 'mobileCamp'] as const) {
-      const hull = (['shade', 'body', 'top'] as const).flatMap(
-        (layer) => record(keyOf(type, layer)).points,
-      );
+      const hull = (['shade', 'body', 'top'] as const).flatMap((layer) => [
+        ...record(keyOf(type, layer)).points,
+        ...gearOf(type, 0).points,
+      ]);
       const length = Math.max(...hull.map(([x]) => Math.abs(x)));
       expect(MARK_HEIGHT[type] - lowest, type).toBeGreaterThanOrEqual(length + moved);
     }
@@ -178,6 +191,166 @@ describe('drawUnitSprite', () => {
             expect(Math.abs(x), `${type} ${part} ${layer}`).toBeLessThanOrEqual(reach);
             expect(Math.abs(y), `${type} ${part} ${layer}`).toBeLessThanOrEqual(reach);
           }
+        }
+      }
+    }
+  });
+});
+
+describe('gearFrame (AC-APP-005.4)', () => {
+  /** How far the treads of a vehicle are apart, in tiles, by going until the frames repeat. */
+  const lap = (type: SpriteKey['type']) => {
+    let distance = 0;
+    while (gearFrame(type, distance, true) !== TREAD_FRAMES - 1) distance += 0.0005;
+    while (gearFrame(type, distance, true) !== 0) distance += 0.0005;
+    return distance;
+  };
+
+  it('goes through the frames of the treads with the distance, and starts again', () => {
+    for (const type of VEHICLES) {
+      const length = lap(type);
+      const frames = Array.from({ length: TREAD_FRAMES * 2 }, (_, i) =>
+        gearFrame(type, ((i + 0.5) / TREAD_FRAMES) * length, true),
+      );
+      const once = Array.from({ length: TREAD_FRAMES }, (_, i) => i);
+      expect(frames, type).toEqual([...once, ...once]);
+    }
+  });
+
+  it('runs the other way backwards', () => {
+    for (const type of VEHICLES) {
+      const length = lap(type);
+      const frames = Array.from({ length: TREAD_FRAMES }, (_, i) =>
+        gearFrame(type, (-(i + 0.5) / TREAD_FRAMES) * length, true),
+      );
+      expect(frames, type).toEqual(
+        Array.from({ length: TREAD_FRAMES }, (_, i) => TREAD_FRAMES - 1 - i),
+      );
+    }
+  });
+
+  it('keeps the frame of a vehicle that stops', () => {
+    for (const type of VEHICLES) {
+      expect(gearFrame(type, 0.1, false)).toBe(gearFrame(type, 0.1, true));
+    }
+  });
+
+  it('passes less than half the way between two treads in a frame, at 30 a second', () => {
+    // With more, they seem to run backwards.
+    for (const type of VEHICLES) {
+      expect(VALUES.units[type].speed / 30 / lap(type), type).toBeLessThan(0.5);
+    }
+  });
+
+  it('walks a squad through all frames of a step, and none of them is standing', () => {
+    for (const type of ['rifleInfantry', 'rocketInfantry'] as const) {
+      const walk = Array.from({ length: 200 }, (_, i) => gearFrame(type, (i - 100) * 0.01, true));
+      expect(new Set(walk).size).toBe(WALK_FRAMES);
+      const standing = gearFrame(type, 0.7, false);
+      expect(walk).not.toContain(standing);
+      expect(gearFrame(type, 0, false)).toBe(standing);
+    }
+  });
+});
+
+describe('the gear of a unit (AC-APP-005.4)', () => {
+  const lefts = (shapes: { points: [number, number][] }[]) =>
+    shapes.map(({ points }) => points[0]?.[0] ?? 0);
+
+  it('is taken out of the hull, but stays in its shadow', () => {
+    for (const type of UNIT_TYPES) {
+      const soldiers = isSquad(type) ? 1 : 0;
+      const hull = (['shade', 'body', 'top'] as const).reduce(
+        (sum, layer) => sum + record(keyOf(type, layer, 'hull', soldiers)).fills,
+        0,
+      );
+      const gear = gearOf(type, 0).fills;
+      expect(gear, type).toBeGreaterThan(0);
+      expect(record(keyOf(type, 'shadow', 'hull', soldiers)).fills, type).toBe(hull + gear);
+    }
+  });
+
+  it('has only neutral colours, so that both factions share it', () => {
+    for (const type of UNIT_TYPES) {
+      for (const faction of FACTIONS) {
+        const { colours } = record(keyOf(type, 'shade', 'gear', isSquad(type) ? 4 : 0, faction, 1));
+        for (const shade of FACTION_SHADES[faction]) expect(colours, type).not.toContain(shade);
+      }
+    }
+  });
+
+  it('moves the treads back along a vehicle that goes forward, as if they held the ground', () => {
+    for (const type of VEHICLES) {
+      const treads = (frame: number) =>
+        lefts(gearOf(type, frame).shapes.filter(({ colour }) => colour === UNIT_INK.tread));
+      expect(treads(0).length, type).toBeGreaterThan(0);
+      const [first = 0, second = 0] = treads(0);
+      const now = treads(1)[0] ?? 0;
+      expect(now, type).toBeLessThan(second);
+      expect(now, type).toBeGreaterThan(first);
+      expect(second - now, type).toBeCloseTo((second - first) / TREAD_FRAMES);
+    }
+  });
+
+  it('keeps the tracks and wheels themselves still', () => {
+    for (const type of VEHICLES) {
+      const tracks = (frame: number) =>
+        gearOf(type, frame).shapes.filter(({ colour }) => colour === UNIT_INK.track);
+      expect(tracks(0).length).toBeGreaterThan(0);
+      for (let frame = 1; frame < TREAD_FRAMES; frame++) expect(tracks(frame)).toEqual(tracks(0));
+    }
+  });
+
+  it('keeps every tread on its track or wheel', () => {
+    for (const type of VEHICLES) {
+      for (let frame = 0; frame < TREAD_FRAMES; frame++) {
+        const { shapes } = gearOf(type, frame);
+        const grounds = shapes.filter(({ colour }) => colour === UNIT_INK.track);
+        for (const { points } of shapes.filter(({ colour }) => colour === UNIT_INK.tread)) {
+          const inside = grounds.some(({ points: [a = [0, 0], b = [0, 0]] }) =>
+            points.every(([x, y]) => x >= a[0] && x <= b[0] && y >= a[1] && y <= b[1]),
+          );
+          expect(inside, `${type} ${frame}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('puts the feet of a standing soldier together', () => {
+    const standing = gearFrame('rifleInfantry', 0, false);
+    for (const soldiers of [1, 4]) {
+      const xs = lefts(gearOf('rifleInfantry', standing, soldiers).shapes);
+      expect(xs).toHaveLength(soldiers * 2);
+      for (let i = 0; i < xs.length; i += 2) expect(xs[i]).toBeCloseTo(xs[i + 1] ?? NaN);
+    }
+  });
+
+  it('swings the feet of a walking soldier against each other, both ways', () => {
+    const [still = 0] = lefts(gearOf('rifleInfantry', 0).shapes);
+    const swings: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      const frame = gearFrame('rifleInfantry', i * 0.01, true);
+      const [left = 0, right = 0] = lefts(gearOf('rifleInfantry', frame).shapes);
+      expect(left - still).toBeCloseTo(still - right);
+      swings.push(left - still);
+    }
+    expect(Math.max(...swings)).toBeGreaterThan(0.1);
+    expect(Math.min(...swings)).toBeLessThan(-0.1);
+  });
+
+  it('has the soldiers of a squad at different points of the step', () => {
+    const xs = lefts(gearOf('rifleInfantry', gearFrame('rifleInfantry', 0, true), 4).shapes);
+    const apart = [0, 1, 2, 3].map((i) => ((xs[i * 2] ?? 0) - (xs[i * 2 + 1] ?? 0)).toFixed(3));
+    expect(new Set(apart).size).toBe(4);
+  });
+
+  it('keeps every frame within its reach, so that none is cut off', () => {
+    for (const type of UNIT_TYPES) {
+      const soldiers = isSquad(type) ? 4 : 0;
+      for (let frame = 0; frame <= Math.max(TREAD_FRAMES, WALK_FRAMES); frame++) {
+        const reach = UNIT_ART.reach(keyOf(type, 'shade', 'gear', soldiers, 'blue', frame));
+        for (const [x, y] of gearOf(type, frame, soldiers).points) {
+          expect(Math.max(Math.abs(x), Math.abs(y)), type).toBeLessThanOrEqual(reach);
         }
       }
     }

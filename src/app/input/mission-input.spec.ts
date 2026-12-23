@@ -10,6 +10,7 @@ import type { UnitType } from '../../game/values';
 import { look, rememberBuildings } from '../../game/vision';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
+import { UnitMotion } from '../render/unit-motion';
 import { MissionInput } from './mission-input';
 
 describe('MissionInput', () => {
@@ -47,6 +48,7 @@ describe('MissionInput', () => {
       selected: input.selection.ids(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
   });
 
@@ -794,6 +796,7 @@ describe('MissionInput while a building is placed', () => {
       selected: input.selection.ids(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
     input.handle({ type: 'tap', ...at(tank), pointerType: 'touch' });
   });

@@ -2,8 +2,11 @@ import { FACTIONS, type Faction } from '../../game/faction';
 import { UNIT_TYPES, type UnitType } from '../../game/values';
 import type { CanvasFactory } from './terrain-cache';
 
-/** What a sprite shows: the unit's body or turret, or the mark of an enemy. */
-export type SpritePart = 'hull' | 'turret' | 'mark';
+/**
+ * What a sprite shows: the unit's body or turret, what moves under the body, such as legs,
+ * tracks and wheels, or the mark of an enemy.
+ */
+export type SpritePart = 'gear' | 'hull' | 'turret' | 'mark';
 
 /**
  * Sprites are drawn in layers, so that light and shadow keep their direction when
@@ -20,6 +23,8 @@ export interface SpriteKey {
   soldiers: number;
   part: SpritePart;
   layer: SpriteLayer;
+  /** The frame of an animation. 0 for a part that has none. */
+  frame: number;
 }
 
 export interface SpriteArt {
@@ -41,14 +46,14 @@ export function levelFor(scale: number): number {
   return Math.max(Math.round(2 ** (Math.round(Math.log2(Math.max(scale, 1)) * 2) / 2)), 1);
 }
 
-const PARTS: readonly SpritePart[] = ['hull', 'turret', 'mark'];
+const PARTS: readonly SpritePart[] = ['gear', 'hull', 'turret', 'mark'];
 const LAYERS: readonly SpriteLayer[] = ['shadow', 'shade', 'body', 'top'];
 const MAX_SOLDIERS = 4;
 
 /**
  * Draws each sprite once per zoom level and reuses it (A-1.12). Sprites point
  * right and are rotated when drawn, so there is one for each unit type, faction,
- * number of soldiers, part and layer, and not one for each angle. Changing the
+ * number of soldiers, part, layer and frame, and not one for each angle. Changing the
  * level drops them all.
  */
 export class SpriteCache {
@@ -61,6 +66,7 @@ export class SpriteCache {
     soldiers: 0,
     part: 'hull',
     layer: 'body',
+    frame: 0,
   };
 
   constructor(
@@ -76,14 +82,17 @@ export class SpriteCache {
     soldiers: number,
     part: SpritePart,
     layer: SpriteLayer,
+    frame = 0,
   ): HTMLCanvasElement {
     if (level !== this.level) {
       this.clear();
       this.level = level;
     }
     // Numbers as keys, because a string made for each lookup would be garbage.
+    // The frame comes first, so that there is no highest one.
     const index =
-      (((UNIT_TYPES.indexOf(type) * FACTIONS.length + FACTIONS.indexOf(faction)) *
+      ((((frame * UNIT_TYPES.length + UNIT_TYPES.indexOf(type)) * FACTIONS.length +
+        FACTIONS.indexOf(faction)) *
         (MAX_SOLDIERS + 1) +
         soldiers) *
         PARTS.length +
@@ -92,7 +101,7 @@ export class SpriteCache {
       LAYERS.indexOf(layer);
     let canvas = this.sprites.get(index);
     if (!canvas) {
-      canvas = this.draw(type, faction, soldiers, part, layer);
+      canvas = this.draw(type, faction, soldiers, part, layer, frame);
       this.sprites.set(index, canvas);
     }
     return canvas;
@@ -104,6 +113,7 @@ export class SpriteCache {
     soldiers: number,
     part: SpritePart,
     layer: SpriteLayer,
+    frame: number,
   ): HTMLCanvasElement {
     const key = this.key;
     key.type = type;
@@ -111,6 +121,7 @@ export class SpriteCache {
     key.soldiers = soldiers;
     key.part = part;
     key.layer = layer;
+    key.frame = frame;
     const size = Math.max(Math.ceil(2 * this.art.reach(key) * this.level), 1);
     const canvas = this.canvasFactory(size, size);
     // Not through `get2d`: that context has no transparency.

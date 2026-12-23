@@ -197,7 +197,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.14** Until gun turrets can aim, each one's gun points in a fixed direction that
   differs from turret to turret. _(My call.)_
 - **D-9.15** Legs, tracks and wheels move with the distance a unit covers, and not with
-  time, so they fit its speed and stand still when it does. _(My call.)_
+  time, so they fit its speed and stand still when it does. A squad that stops puts its
+  feet together. The mobile camp's wheels have treads, unlike in 0.1.0, because plain
+  wheels don't show that they turn. _(My call.)_
 - **D-9.16** Vehicles leave tyre marks, and destroyed vehicles leave scorch marks, as in
   the art set. They fade, change nothing in the game, and an enemy's tyre marks show only
   where the player saw it drive. _(The last sentence: my call.)_

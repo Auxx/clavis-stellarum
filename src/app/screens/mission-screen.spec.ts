@@ -1226,6 +1226,31 @@ describe('MissionScreen', () => {
       expect(tank.order).toEqual({ type: 'move', x: 11.5, y: 37.5 });
     });
 
+    it('stops the animations of units (AC-APP-005.4)', async () => {
+      const { tank, press, settle, tap } = await openMission();
+      const gone = () => {
+        const frame = rendered.at(-1);
+        return frame?.motion.distance(tank.id, frame.alpha) ?? 0;
+      };
+      settle();
+      expect(gone()).toBe(0);
+      tap(200, 480);
+      settle(400);
+      tap(320, 600);
+      for (let i = 0; i < 20; i++) settle(50);
+      const before = gone();
+      expect(before).toBeGreaterThan(0);
+      expect(rendered.at(-1)?.motion.moved(tank.id)).toBe(true);
+      press('toggle');
+      settle(5000);
+      settle(5000);
+      expect(gone()).toBeCloseTo(before);
+      press('toggle');
+      settle();
+      for (let i = 0; i < 5; i++) settle(50);
+      expect(gone()).toBeGreaterThan(before);
+    });
+
     it('holds shots and explosions still', async () => {
       const { state, tank, press, settle } = await openMission();
       createUnit(state, 'mobileCamp', 'red', tank.x + 3, tank.y);

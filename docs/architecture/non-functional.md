@@ -63,8 +63,25 @@ confirmed; they can be revisited cheaply.
 
   The phone probably lowers its own refresh rate when nobody touches it, because the
   normal mission with 4 units showed the same 60. The mission started in
-  44 ms on the phone (AC-APP-002.2). The desktop with a CPU 4 times slower
-  hasn't been measured yet.
+  44 ms on the phone (AC-APP-002.2).
+
+  Legs, tracks and wheels that move (D-9.15) cost one more image per unit. Frames per
+  second of NF-4.4 on the reference desktop before and after them, on 2026-12-23. The
+  reference phone hasn't been measured with them yet.
+
+  | View, in Chromium           | Graphics card  | No graphics card |
+  | --------------------------- | -------------- | ---------------- |
+  | Desktop, start              | 160.0 -> 159.9 | 60.0 -> 60.0     |
+  | Desktop, start, 4x slower   | 159.4 -> 158.8 | 24.5 -> 22.8     |
+  | Desktop, whole map          | 160.0 -> 160.0 | 60.0 -> 60.0     |
+  | Desktop, whole, 4x slower   | 158.9 -> 158.3 | 47.7 -> 46.6     |
+  | Phone's size, start         | 160.0 -> 160.0 | 28.8 -> 27.3     |
+  | Phone's size, start, 4x     | 159.9 -> 159.7 | 5.5 -> 5.3       |
+  | Phone's size, whole map     | 160.0 -> 160.0 | 57.7 -> 54.0     |
+  | Phone's size, whole map, 4x | 158.4 -> 157.9 | 12.0 -> 11.3     |
+
+  Without a graphics card the browser draws with the CPU, and the phone's starting view
+  misses its 30 both before and after. No target is set for that.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
