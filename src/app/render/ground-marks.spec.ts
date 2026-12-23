@@ -8,9 +8,7 @@ import { look } from '../../game/vision';
 import {
   drawGroundMarks,
   GroundMarks,
-  SCORCH_FADE_SECONDS,
   SCORCH_LIMIT,
-  TYRE_FADE_SECONDS,
   TYRE_LIMIT,
   TYRE_SPACING,
   TYRE_STEPS,
@@ -271,7 +269,7 @@ describe('drawGroundMarks', () => {
     const { state, marks, drive } = setUp();
     drive(withTank(state), 30, 0.1);
     const opacities = new Set<number>();
-    const end = state.tick + TYRE_FADE_SECONDS * TICK_RATE;
+    const end = state.tick + 40 * TICK_RATE;
     let last = Infinity;
     for (let tick = state.tick; tick < end; tick += TICK_RATE) {
       const { shapes } = draw(marks, tick);
@@ -316,7 +314,7 @@ describe('drawGroundMarks', () => {
     expect(shapes.length).toBeGreaterThan(0);
     for (const { transform } of shapes) expect(transform.slice(4)).toEqual([440, 260]);
     expect(context.globalAlpha).toBe(1);
-    const fade = SCORCH_FADE_SECONDS * TICK_RATE;
+    const fade = 120 * TICK_RATE;
     const later = draw(marks, state.tick + fade / 2).shapes;
     expect(later[0]?.alpha).toBeCloseTo((shapes[0]?.alpha ?? 0) / 2);
     expect(draw(marks, state.tick + fade).shapes).toEqual([]);

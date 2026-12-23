@@ -16,8 +16,8 @@ export const TYRE_SPACING = 0.16;
  * slow computer without a graphics card draws the whole map half as fast (NF-4.1).
  */
 export const TYRE_LIMIT = 420;
-/** How long tyre marks last, in seconds of mission time. */
-export const TYRE_FADE_SECONDS = 40;
+/** How long tyre marks last at most, in seconds of mission time. */
+const TYRE_FADE_SECONDS = 40;
 /** In how many steps of opacity tyre marks fade. Those of a step are drawn in one path. */
 export const TYRE_STEPS = 5;
 const TYRE_OPACITY = 0.3;
@@ -25,7 +25,7 @@ const TYRE_OPACITY = 0.3;
 /** The most scorch marks there are, as in the art set. */
 export const SCORCH_LIMIT = 14;
 /** How long scorch marks last, in seconds of mission time. */
-export const SCORCH_FADE_SECONDS = 120;
+const SCORCH_FADE_SECONDS = 120;
 
 /** The size of the print of one track or wheel along and across the way, in the art set's units. */
 const PRINT_LENGTH = 1.3;

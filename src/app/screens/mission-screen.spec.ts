@@ -1832,7 +1832,7 @@ describe('MissionScreen', () => {
       expect(gone()).toBeGreaterThan(before);
     });
 
-    it('leaves tyre marks behind a tank, which do not age (AC-APP-005.6)', async () => {
+    it('leaves tyre marks behind a tank, and none while paused (AC-APP-005.6)', async () => {
       const { state, settle, tap, press } = await openMission();
       const tyres = () => rendered.at(-1)?.groundMarks?.tyres;
       settle();
@@ -1847,7 +1847,7 @@ describe('MissionScreen', () => {
       press('toggle');
       settle(5000);
       settle(5000);
-      // Their age is counted in ticks.
+      // Marks fade by this tick, so they stand still too.
       expect(state.tick).toBe(tick);
       expect(tyres()?.length).toBe(before);
     });
