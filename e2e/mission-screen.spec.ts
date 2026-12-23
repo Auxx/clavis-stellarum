@@ -181,13 +181,12 @@ test("the mission starts at blue's start, closer on a phone (AC-MAP-002.4)", asy
     );
 
   // The western ice deposit covers x from 10 to 12 and y from 24 to 26. A wrong
-  // zoom or centre would move its edges.
-  await expect.poll(() => isIceAt(11, 25)).toBe(true);
-  expect(await isIceAt(10.3, 24.3)).toBe(true);
+  // zoom or centre would move its edges. The upper half fades into the fog.
+  await expect.poll(() => isIceAt(11, 25.5)).toBe(true);
+  expect(await isIceAt(10.3, 25.5)).toBe(true);
   expect(await isIceAt(11.7, 25.7)).toBe(true);
-  expect(await isIceAt(9.7, 25)).toBe(false);
-  expect(await isIceAt(12.3, 25)).toBe(false);
-  expect(await isIceAt(11, 23.7)).toBe(false);
+  expect(await isIceAt(9.7, 25.5)).toBe(false);
+  expect(await isIceAt(12.3, 25.5)).toBe(false);
   expect(await isIceAt(11, 26.3)).toBe(false);
 });
 
@@ -315,4 +314,43 @@ test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page
   for (const name of ['tick-average', 'tick-worst', 'behind', 'dropped', 'units', 'start']) {
     await expect(page.getByTestId(`debug-${name}`)).toHaveText(/^\d+(\.\d+)?$/);
   }
+});
+
+test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page, isMobile }) => {
+  await startMission(page);
+  const { width, height } = viewportOf(page);
+  const zoom = isMobile ? 40 : 24;
+  const left = Math.max(8.5 - width / 2 / zoom, 0);
+  const at = (x: number, y: number) => ({
+    x: (x - left) * zoom,
+    y: (y - 32.5) * zoom + height / 2,
+  });
+  const colourAt = (point: { x: number; y: number }) =>
+    page.locator('canvas').evaluate((el, { x, y }) => {
+      const canvas = el as HTMLCanvasElement;
+      const ratio = canvas.width / canvas.clientWidth;
+      const context = canvas.getContext('2d');
+      return [...(context?.getImageData(x * ratio, y * ratio, 1, 1).data ?? [])].slice(0, 3);
+    }, point);
+  // A tile beyond the edge of what the infantry at (10.5, 32.5) see, where nothing shows.
+  // Above its middle, because below it the fog already begins to fade.
+  const place = at(8.5, 23.2);
+  // Browsers round a scaled picture differently, by 1.
+  const isFog = async () => {
+    const colour = await colourAt(place);
+    return [43, 32, 25].every((part, i) => Math.abs(part - (colour[i] ?? 0)) <= 2);
+  };
+  await expect.poll(() => colourAt(at(8.5, 36.5))).not.toEqual([0, 0, 0]);
+  expect(await isFog()).toBe(true);
+
+  const tank = at(8.5, 34.5);
+  const target = at(5.5, 28.5);
+  if (isMobile) {
+    await page.touchscreen.tap(tank.x, tank.y);
+    await page.touchscreen.tap(target.x, target.y);
+  } else {
+    await page.mouse.click(tank.x, tank.y);
+    await page.mouse.click(target.x, target.y, { button: 'right' });
+  }
+  await expect.poll(isFog).toBe(false);
 });

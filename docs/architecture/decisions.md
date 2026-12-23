@@ -512,3 +512,28 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-26.4** The warning counts down to the flare, and then to its end. It is below the
   resource bar, and on narrow screens in the lower right corner beside the action bar, because
   the panels leave no room at the top. _(My call.)_
+
+## D-27 Vision and fog
+
+- **D-27.1** Vision is a circle of whole tiles round the tile a unit stands on, half a tile
+  wider than the number in values.md, so that no weapon reaches farther than its owner sees.
+  A building sees as far from its nearest edge. Rock doesn't block sight. _(My call.)_
+- **D-27.2** A building that is still rising sees as far as a finished one, so the player
+  isn't left blind while the mobile camp deploys. _(My call.)_
+- **D-27.3** An enemy building is in sight as a whole when any of its tiles is. It is
+  remembered with how far it had risen and whether it got fuel. _(My call.)_
+- **D-27.4** A tap on an enemy building that is only remembered sends units there and is no
+  order to attack, because units don't attack what is out of sight (AC-MAP-003.4). _(My call.)_
+- **D-27.5** A building is refused on ground that hasn't been revealed for that reason only,
+  so that placing one doesn't tell what is there. On revealed ground that is out of sight it
+  does tell, because a building can't go where another one stands. _(My call.)_
+- **D-27.6** Red's guards that are after a unit red can't see (D-23.1) set out within a second to
+  where it is, and attack once it is in sight. Without this, a tank could destroy the fuel plants from out of
+  sight while the guards stood by. _(My call.)_
+- **D-27.7** The fog has the colour of the surroundings of the map. It covers what hasn't been
+  revealed completely and dims what is out of sight, with an edge that fades over about 2
+  tiles. Shots and explosions show over it. _(My call.)_
+- **D-27.8** The `buildings` and `unit-gallery` development scenarios have no fog, because
+  they are there to show how things look. _(My call.)_
+- **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
+  In this version red doesn't harvest, so there is nothing to give away. _(My call.)_

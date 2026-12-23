@@ -78,4 +78,9 @@ describe('the buildings scenario', () => {
     const test = createMission({ scenario: TEST_MISSION, seed: 1 });
     expect(test.buildings.filter(({ faction }) => faction === 'blue')).toEqual([]);
   });
+
+  it('shows all of it to the player (D-27.8)', () => {
+    const shown = createMission({ scenario: BUILDINGS, seed: 1 });
+    expect(shown.vision.blue.watchers.every((count) => count > 0)).toBe(true);
+  });
 });

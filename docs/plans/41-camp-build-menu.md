@@ -74,4 +74,4 @@ debug overlay moves to the upper right corner it leaves free (D-22.1).
   _(My call.)_
 - `PlacementMode` doesn't change the selection, so the camp centre stays selected
   while placing.
-- #36 and #39 also change `mission-screen.ts`. Merge `master` before the review.
+- #39 also changes `mission-screen.ts`. Merge `master` before the review.

@@ -1,8 +1,8 @@
 # Plan #40: Mission goal, winning and losing
 
-| Step | Depends on                  | Implementer | Covers                                               |
-| ---- | --------------------------- | ----------- | ---------------------------------------------------- |
-| 6    | #31 #32 #35 #36 #38 #39 #41 | Sonnet      | AC-MIS-001.4, REQ-MIS-003, REQ-MIS-005, AC-APP-004.1 |
+| Step | Depends on              | Implementer | Covers                                               |
+| ---- | ----------------------- | ----------- | ---------------------------------------------------- |
+| 6    | #32 #35 #36 #38 #39 #41 | Sonnet      | AC-MIS-001.4, REQ-MIS-003, REQ-MIS-005, AC-APP-004.1 |
 
 The mission opens with its goal and ends with a result screen when the player
 wins or loses.

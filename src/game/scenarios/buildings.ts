@@ -49,6 +49,7 @@ const PLACES: Record<BuildingType, { x: number; y: number }> = {
 export const BUILDINGS: Scenario = {
   name: 'buildings',
   map: MAP,
+  uncovered: true,
   units: [],
   buildings: FACTIONS.flatMap((faction, column): ScenarioBuilding[] => {
     const left = column === 0 ? BLUE_COLUMN : RED_COLUMN;

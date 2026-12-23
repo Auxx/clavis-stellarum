@@ -21,12 +21,13 @@ import type { Scenario } from './scenarios/scenario';
 import { moveUnits } from './units/movement';
 import { createUnit, type UnitStore } from './units/unit';
 import { VALUES } from './values';
+import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 
 /**
  * The whole state of a mission. Plain data, so it can be copied with
  * `structuredClone` and saved later (A-1.13).
  */
-export interface MissionState extends UnitStore, BuildingStore {
+export interface MissionState extends UnitStore, BuildingStore, VisionStore {
   /** How many ticks have been run. The only measure of time in game logic (A-1.32). */
   tick: number;
   /** The one source of chance in the mission (A-1.14). */
@@ -68,6 +69,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     guardTargets: [],
     flare: firstFlare(),
     events: [],
+    ...createVision(map, scenario.uncovered),
   };
   // Units stand in the middle of their tile.
   for (const { type, faction, dx, dy, from, guard, angle = 0 } of scenario.units) {
@@ -88,6 +90,8 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
       building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
     }
   }
+  look(state);
+  rememberBuildings(state);
   return state;
 }
 
@@ -100,6 +104,8 @@ const SYSTEMS: readonly System[] = [
   // Before everything that uses fuel, so that they all see the same flare in a tick.
   advanceFlares,
   moveUnits,
+  // Before everything that asks who is in sight.
+  look,
   // After movement, so that ranges are judged from where the units are now.
   attack,
   // After the shots, so that it sees who damaged red's guards and buildings.
@@ -111,9 +117,11 @@ const SYSTEMS: readonly System[] = [
   harvest,
   // Before what is gone is removed, so a pump destroyed this tick adds nothing.
   pumpWater,
-  // Last, so that every shot of the tick counts before anything is removed.
+  // After all that fires, so that every shot of the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,
+  // Last, so that a building destroyed in sight is not remembered.
+  rememberBuildings,
 ];
 
 /**

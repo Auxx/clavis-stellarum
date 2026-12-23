@@ -35,6 +35,9 @@ export const PALETTE = {
   iceCrack: 'rgba(92,145,170,.55)',
 } as const;
 
+/** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */
+export const FOG_INK = [43, 32, 25] as const;
+
 /**
  * The colours of units, taken from the art set. Each faction has three shades
  * (D-9.4): the lightest for what catches the light, the darkest for what is in

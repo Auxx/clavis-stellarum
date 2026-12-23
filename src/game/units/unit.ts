@@ -1,3 +1,4 @@
+import type { Building } from '../buildings/building';
 import type { Harvest } from '../economy/harvesting';
 import type { Faction } from '../faction';
 import { type UnitType, VALUES } from '../values';
@@ -102,6 +103,11 @@ export interface UnitStore {
   units: Unit[];
   /** The id the next unit or building gets. Ids are never reused. */
   nextId: number;
+}
+
+/** Whether it is a unit. Only units have an angle, which is how the two are told apart. */
+export function isUnit(target: Unit | Building): target is Unit {
+  return 'hullAngle' in target;
 }
 
 /** Adds a unit at full health, standing at a position in tiles, and returns it. */

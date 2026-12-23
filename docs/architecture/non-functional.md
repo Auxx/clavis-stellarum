@@ -64,7 +64,9 @@ confirmed; they can be revisited cheaply.
   tick in which a group of 20 is ordered to turn round or to attack a building, which are
   the slowest kinds.
   That is a tenth of the 50 ms between ticks, which leaves room for slower phones
-  and for drawing. `npm run bench` fails above it. _(My call.)_
+  and for drawing. `npm run bench` fails above it, and also when working out what
+  80 units see takes more than a tenth of it while they all move into another tile at once.
+  _(My call.)_
 - **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
   speed and with a CPU 4 times slower. It uses an optimised build and stays out of

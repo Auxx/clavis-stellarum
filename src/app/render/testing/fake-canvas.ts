@@ -21,6 +21,8 @@ export interface FakeCanvas {
   rects: { x: number; y: number; width: number; height: number; transform: number[] }[];
   /** The fill colour in force for each of `rects`. */
   rectInks: string[];
+  /** What was last put on it with `putImageData`, 4 numbers for each pixel. */
+  pixels: () => number[];
   /** The kind of every call that painted, in order. */
   order: ('image' | 'shape' | 'rect')[];
 }
@@ -33,6 +35,7 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
   const rectInks: FakeCanvas['rectInks'] = [];
   const order: FakeCanvas['order'] = [];
   let steps: string[] = [];
+  let pixels: number[] = [];
   const step =
     (name: string) =>
     (...args: number[]) => {
@@ -70,6 +73,14 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     closePath: step('closePath'),
     fill: paint,
     stroke: paint,
+    createImageData: (w: number, h: number) => ({
+      width: w,
+      height: h,
+      data: new Uint8ClampedArray(w * h * 4),
+    }),
+    putImageData: ({ data }: ImageData) => {
+      pixels = [...data];
+    },
     drawImage: (source: unknown, x: number, y: number, w: number, h: number) => {
       order.push('image');
       images.push({
@@ -84,7 +95,7 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     },
   };
   Object.assign(canvas, { getContext: () => context });
-  return { canvas, images, shapes, rects, rectInks, order };
+  return { canvas, images, shapes, rects, rectInks, order, pixels: () => pixels };
 }
 
 export const fakeCanvasFactory: CanvasFactory = (width, height) => fakeCanvas(width, height).canvas;

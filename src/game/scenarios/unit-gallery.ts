@@ -11,6 +11,7 @@ import { TEST_MISSION } from './test-mission';
 export const UNIT_GALLERY: Scenario = {
   name: 'unit-gallery',
   map: TEST_MISSION.map,
+  uncovered: true,
   units: FACTIONS.flatMap((faction, row): ScenarioUnit[] =>
     UNIT_TYPES.map((type, column) => ({
       type,
