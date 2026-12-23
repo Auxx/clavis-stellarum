@@ -10,8 +10,9 @@ promotion there is less of them left. They go around El Mandato, destroy
 Hartmann-Valois, then attack El Mandato's city, where they hand the living
 planet to the corporation or side with it.
 
-This outline is **proposed**. It builds on the settled 12-mission split and has
-the same structure as the [Hartmann-Valois campaign](hartmann-valois.md).
+This outline is **settled**. It builds on the 12-mission split, settles green's
+two endings, and has the same structure as the
+[Hartmann-Valois campaign](hartmann-valois.md).
 
 ## The story in four steps
 
