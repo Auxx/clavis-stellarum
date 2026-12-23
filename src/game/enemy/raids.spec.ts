@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks } from '../clock';
-import { tick } from '../mission';
+import { type Building, placeBuilding } from '../buildings/building';
+import type { Faction } from '../faction';
+import { type MissionState, tick } from '../mission';
+import type { RaidTarget } from '../scenarios/scenario';
+import { TEST_MISSION } from '../scenarios/test-mission';
 import { runTicks } from '../testing/run-ticks';
 import { countOf, setup, startRaid } from '../testing/raid-setup';
 import { createUnit, type Unit } from '../units/unit';
-import { VALUES } from '../values';
-import { raidPlan } from './raids';
+import { type BuildingType, type UnitType, VALUES } from '../values';
+import { nearestRaidTarget, raidPlan } from './raids';
+
+/** Something for the raids to head for, far from red's camp. */
+const addTarget = (state: MissionState, y = 5): Building =>
+  placeBuilding(state, 'fuelPlant', 'blue', 5, y, { finished: true });
 
 describe('the raid schedule (AC-MIS-002.1)', () => {
   it('has raids 1 to 4 at the times and with the units in VALUES', () => {
@@ -21,12 +29,17 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
     expect(raidPlan(9).time).toBe(last + 900);
   });
 
-  it('sends nothing before the time and the units of raid 1 in the tick it comes', () => {
+  it('sends raid 1 its time after the target entered the game, whenever that was', () => {
     const state = setup();
-    state.tick = secondsToTicks(240) - 2;
+    // No target yet, for longer than several raids would take.
+    state.tick = secondsToTicks(2000);
     tick(state);
-    expect(state.units).toHaveLength(0);
     expect(state.raids.sent).toBe(0);
+    addTarget(state);
+    tick(state);
+    state.tick += secondsToTicks(240) - 1;
+    expect(state.raids.sent).toBe(0);
+    expect(state.units).toHaveLength(0);
     tick(state);
     expect(state.raids.sent).toBe(1);
     expect(countOf(state.units, 'rifleInfantry')).toBe(2);
@@ -35,6 +48,7 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
 
   it('sends raid 3 with its tank, and raid 5 with the repeating units', () => {
     const state = setup();
+    addTarget(state);
     const third = startRaid(state, 2);
     expect([2, 1, 1]).toEqual([
       countOf(third, 'rifleInfantry'),
@@ -51,6 +65,9 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
 
   it('sends one raid after the other, each at its own time and on the other route', () => {
     const state = setup();
+    addTarget(state);
+    tick(state);
+    const start = state.tick;
     const { scheduled, repeating } = VALUES.raids;
     const last = scheduled[3]?.time as number;
     const expected = [
@@ -59,7 +76,7 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
       { time: last + 2 * repeating.interval, units: repeating.units },
     ];
     expected.forEach(({ time, units }, i) => {
-      state.tick = secondsToTicks(time) - 2;
+      state.tick = start + secondsToTicks(time) - 2;
       tick(state);
       expect(state.raids.sent).toBe(i);
       state.units = [];
@@ -72,17 +89,99 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
     });
   });
 
+  it('stops when the target is gone, and starts the timer anew with the next one', () => {
+    const state = setup();
+    const target = addTarget(state);
+    startRaid(state, 0);
+    state.units = [];
+    // Just before raid 2 is due.
+    state.tick += secondsToTicks(149);
+    target.health = 0;
+    runTicks(state, 2);
+    state.tick += secondsToTicks(2000);
+    runTicks(state, 2);
+    expect(state.raids.sent).toBe(1);
+    addTarget(state);
+    tick(state);
+    state.tick += secondsToTicks(150) - 1;
+    expect(state.raids.sent).toBe(1);
+    tick(state);
+    // The raids go on from where they were, at the full wait.
+    expect(state.raids.sent).toBe(2);
+    expect(countOf(state.units, 'rocketInfantry')).toBe(1);
+  });
+
+  it('does not start the timer anew while another target is left', () => {
+    const state = setup();
+    const target = addTarget(state);
+    addTarget(state, 10);
+    tick(state);
+    const due = state.raids.nextTick;
+    target.health = 0;
+    runTicks(state, 3);
+    expect(state.raids.nextTick).toBe(due);
+  });
+
   it('sends each raid once', () => {
     const state = setup();
+    addTarget(state);
     startRaid(state, 0);
     runTicks(state, 5);
     expect(state.raids.sent).toBe(1);
   });
 });
 
+describe('what raids head for (AC-MIS-002.3)', () => {
+  const building =
+    (type: BuildingType, finished = true, faction: Faction = 'blue') =>
+    (state: MissionState) =>
+      placeBuilding(state, type, faction, 5, 5, { finished });
+  const unit = (type: UnitType) => (state: MissionState) =>
+    createUnit(state, type, 'blue', 5.5, 5.5);
+
+  it.each([
+    [
+      'its type of building',
+      { building: 'substrateRefinery' },
+      building('substrateRefinery'),
+      true,
+    ],
+    ['another type of building', { building: 'substrateRefinery' }, building('barracks'), false],
+    ['a building that still rises', { building: 'any' }, building('barracks', false), false],
+    ["red's own building", { building: 'any' }, building('barracks', true, 'red'), false],
+    ['any building', { building: 'any' }, building('barracks'), true],
+    ['a unit, if it wants a building', { building: 'any' }, unit('mainTank'), false],
+    ['its type of unit', { unit: 'harvester' }, unit('harvester'), true],
+    ['another type of unit', { unit: 'harvester' }, unit('mainTank'), false],
+    ['any unit', { unit: 'any' }, unit('mainTank'), true],
+    ['a building, if it wants a unit', { unit: 'any' }, building('barracks'), false],
+  ] as [string, RaidTarget, (state: MissionState) => { id: number }, boolean][])(
+    'knows %s',
+    (_, target, add, expected) => {
+      const state = setup({ raidTargets: [target] });
+      const { id } = add(state);
+      expect(nearestRaidTarget(state)).toBe(expected ? id : null);
+      tick(state);
+      expect(state.raids.nextTick !== null).toBe(expected);
+    },
+  );
+
+  it('is nothing in a scenario that says nothing: no raids come', () => {
+    const state = setup({ raidTargets: [] });
+    addTarget(state);
+    tick(state);
+    expect(state.raids.nextTick).toBeNull();
+  });
+
+  it('is the refinery in the test mission', () => {
+    expect(TEST_MISSION.raidTargets).toEqual([{ building: 'substrateRefinery' }]);
+  });
+});
+
 describe('where raiders come from (AC-MIS-002.2)', () => {
   it('leave the barracks (infantry) and the vehicle factory (tanks) at no cost', () => {
     const state = setup();
+    addTarget(state);
     const before = { ...state.resources.red };
     const raiders = startRaid(state, 3);
     const barracks = state.buildings.find(({ type }) => type === 'barracks');
@@ -98,6 +197,7 @@ describe('where raiders come from (AC-MIS-002.2)', () => {
 
   it('has no infantry if the barracks is gone', () => {
     const state = setup();
+    addTarget(state);
     state.buildings = state.buildings.filter(({ type }) => type !== 'barracks');
     const raiders = startRaid(state, 3);
     expect(countOf(raiders, 'mainTank')).toBe(1);
@@ -108,6 +208,7 @@ describe('where raiders come from (AC-MIS-002.2)', () => {
 
   it('has no infantry if the barracks is unfinished', () => {
     const state = setup();
+    addTarget(state);
     const barracks = state.buildings.find(({ type }) => type === 'barracks');
     if (barracks) barracks.finished = false;
     expect(countOf(startRaid(state, 3), 'mainTank')).toBe(1);
@@ -116,6 +217,7 @@ describe('where raiders come from (AC-MIS-002.2)', () => {
 
   it('has no tanks if the vehicle factory is gone', () => {
     const state = setup();
+    addTarget(state);
     state.buildings = state.buildings.filter(({ type }) => type !== 'vehicleFactory');
     const raiders = startRaid(state, 3);
     expect(countOf(raiders, 'mainTank')).toBe(0);
@@ -124,6 +226,7 @@ describe('where raiders come from (AC-MIS-002.2)', () => {
 
   it('waits for a crowded exit and does not lose the unit', () => {
     const state = setup();
+    addTarget(state);
     state.buildings = state.buildings.filter(({ type }) => type !== 'vehicleFactory');
     const barracks = state.buildings.find(({ type }) => type === 'barracks');
     // Crowd every tile round the barracks with units that can do it no harm.

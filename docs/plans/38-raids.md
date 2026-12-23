@@ -1,11 +1,11 @@
 # Plan #38: Raids
 
-| Step | Depends on | Implementer | Covers                |
-| ---- | ---------- | ----------- | --------------------- |
-| 6    | #30 #37    | Sonnet      | AC-MIS-002.1 to 002.4 |
+| Step | Depends on | Implementer | Covers                       |
+| ---- | ---------- | ----------- | ---------------------------- |
+| 6    | #30 #37    | Sonnet      | AC-MIS-002.1 to 002.4, 002.6 |
 
 Red sends raids at set times, alternating between the two routes, at the
-player's nearest harvester or building.
+nearest of the targets that the mission defines.
 
 ## Files
 
@@ -34,3 +34,8 @@ player's nearest harvester or building.
       meet in range on the way, then carry on to their target (AC-MIS-002.3).
       Implement it as raid-only behaviour; attack-move is not a player order in
       this version.
+- [x] **6. Targets and timer.** Added after the review of the pull request. Test that
+      a scenario says what its raids head for, by type or any unit or building, and
+      that the timer starts with the first target, stops with the last and starts
+      again with the next (AC-MIS-002.3, 002.6). In the test mission the target is
+      the substrate refinery. This replaces the harvester or building of task 3.

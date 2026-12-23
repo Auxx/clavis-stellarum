@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { type MissionState, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
-import { coveredMissionOn } from '../testing/units';
 import { setup, startRaid } from '../testing/raid-setup';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
@@ -28,13 +27,23 @@ describe("a raid's target (AC-MIS-002.3)", () => {
     expect(state.raids.active[0]?.targetId).toBe(harvester.id);
   });
 
-  it('is nothing, and the raid stays put, if blue has neither', () => {
+  it('is none once the last one is gone: the raiders stand still, and go on when there is a new one', () => {
     const state = setup();
-    createUnit(state, 'mainTank', 'blue', 10.5, 12.5);
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
     const raiders = startRaid(state, 0);
-    runTicks(state, 30 * 20);
+    runTicks(state, 5 * 20);
+    target.health = 0;
+    runTicks(state, 2);
     expect(state.raids.active[0]?.targetId).toBeNull();
-    expect(raiders.every(({ x, y }) => x > 42 && y > 4)).toBe(true);
+    const places = raiders.map(({ x, y }) => ({ x, y }));
+    runTicks(state, 30 * 20);
+    raiders.forEach(({ x, y }, i) => {
+      expect(Math.hypot(x - (places[i]?.x ?? 0), y - (places[i]?.y ?? 0))).toBeLessThan(1);
+    });
+    const next = placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
+    runTicks(state, 60 * 20);
+    expect(state.raids.active[0]?.targetId ?? next.id).toBe(next.id);
+    expect(raiders.every(({ x }) => x < 30)).toBe(true);
   });
 
   it('is the next one when the target is destroyed', () => {
@@ -49,7 +58,7 @@ describe("a raid's target (AC-MIS-002.3)", () => {
   });
 
   it('is reached: raiders go to a target that red cannot see and destroy it', () => {
-    const state = setup(coveredMissionOn);
+    const state = setup({ covered: true });
     const target = placeBuilding(state, 'fuelPlant', 'blue', 12, 12, { finished: true });
     target.health = 100;
     // Blue's building is far from red's sight at the start.
@@ -65,7 +74,7 @@ describe("a raid's target (AC-MIS-002.3)", () => {
   });
 
   it('is followed past the marker while red cannot see it, also when it moves', () => {
-    const state = setup(coveredMissionOn);
+    const state = setup({ covered: true });
     const target = createUnit(state, 'harvester', 'blue', 5.5, 5.5);
     const raiders = startRaid(state, 0);
     const passed = () => state.raids.active[0]?.passed.length === raiders.length;
@@ -79,7 +88,7 @@ describe("a raid's target (AC-MIS-002.3)", () => {
   });
 
   it('attacks the target as soon as red sees it, and does not end the order at once', () => {
-    const state = setup(coveredMissionOn);
+    const state = setup({ covered: true });
     const target = placeBuilding(state, 'fuelPlant', 'blue', 30, 10, { finished: true });
     startRaid(state, 0);
     const raiders = state.units.filter(({ faction }) => faction === 'red');
@@ -100,6 +109,7 @@ describe('the routes (AC-MIS-002.4)', () => {
   it('alternate, the first taking marker 1', () => {
     expect([0, 1, 2, 3, 4].map(routeOf)).toEqual([1, 2, 1, 2, 1]);
     const state = setup();
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
     startRaid(state, 0);
     startRaid(state, 1);
     expect(state.raids.active.map(({ route }) => route)).toEqual([1, 2]);

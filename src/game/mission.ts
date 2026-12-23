@@ -43,7 +43,7 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore {
    * camp or damaged one of its buildings or guards, until they are destroyed or get away.
    */
   guardTargets: number[];
-  /** Red's raids: how many have been sent, and those on their way. */
+  /** Red's raids: what they head for, when the next one starts, and those on their way. */
   raids: RaidState;
   /** The flare that is under way, or else the next one (REQ-ECO-005). */
   flare: FlareSchedule;
@@ -70,7 +70,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     buildings: [],
     nextId: 1,
     guardTargets: [],
-    raids: createRaidState(),
+    raids: createRaidState(scenario.raidTargets),
     flare: firstFlare(),
     events: [],
     ...createVision(map, scenario.uncovered),

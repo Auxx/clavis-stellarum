@@ -51,6 +51,8 @@ export const TEST_MISSION: Scenario = {
       guard: true,
     })),
   ],
+  // It comes with the first harvester, so raids leave the player time to set up a camp.
+  raidTargets: [{ building: 'substrateRefinery' }],
   buildings: RED_BUILDINGS.map(([type, dx, dy]): ScenarioBuilding => ({
     type,
     faction: 'red',

@@ -3,6 +3,7 @@ import { createAtExit } from '../buildings/exit';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
 import type { MissionState } from '../mission';
+import type { RaidTarget } from '../scenarios/scenario';
 import type { Point } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
 import { marchRaids } from './raid-behaviour';
@@ -17,23 +18,30 @@ export interface Raid {
   waiting: UnitType[];
   /** The ids of the raiders that have passed the marker. */
   passed: number[];
-  /** The player's harvester or building the raid heads for, or null if there is none. */
+  /** The player's unit or building the raid heads for, or null if there is no target. */
   targetId: number | null;
 }
 
 /** The raids of a mission. */
 export interface RaidState {
+  /** What the raids of this mission head for. */
+  targets: RaidTarget[];
+  /** The tick on which the next raid starts, or null while the player has no target. */
+  nextTick: number | null;
   /** How many raids have been sent. The next one is raid number `sent + 1`. */
   sent: number;
   /** The raids that still have raiders alive or waiting. */
   active: Raid[];
 }
 
-export function createRaidState(): RaidState {
-  return { sent: 0, active: [] };
+export function createRaidState(targets: readonly RaidTarget[] = []): RaidState {
+  return { targets: targets.map((target) => ({ ...target })), nextTick: null, sent: 0, active: [] };
 }
 
-/** When raid number `sent + 1` starts, in seconds, and with which units (AC-MIS-002.1). */
+/**
+ * When raid number `sent + 1` starts, in seconds from when the first target entered the
+ * game, and with which units (AC-MIS-002.1).
+ */
 export function raidPlan(sent: number): { time: number; units: RaidForce } {
   const { scheduled, repeating } = VALUES.raids;
   const fixed = scheduled[sent];
@@ -41,6 +49,12 @@ export function raidPlan(sent: number): { time: number; units: RaidForce } {
   const last = scheduled[scheduled.length - 1];
   const after = sent - scheduled.length + 1;
   return { time: (last?.time ?? 0) + after * repeating.interval, units: repeating.units };
+}
+
+/** How many ticks raid number `sent + 1` comes after the one before, or after the target. */
+function waitBefore(sent: number): number {
+  const before = sent === 0 ? 0 : raidPlan(sent - 1).time;
+  return secondsToTicks(raidPlan(sent).time - before);
 }
 
 /** The route of raid number `sent + 1`: raids alternate, the first taking route 1 (AC-MIS-002.4). */
@@ -69,15 +83,18 @@ export function redCampPoint(state: MissionState): Point {
 }
 
 /**
- * The blue harvester or building nearest to red's camp, or null if blue has none
- * (AC-MIS-002.3). Of two equally near, the harvester, then the lower id.
+ * The blue unit or building nearest to red's camp that is a target of the mission's raids,
+ * or null if there is none (AC-MIS-002.3). A building counts once it is finished. Of two
+ * equally near, the unit, then the lower id.
  */
 export function nearestRaidTarget(state: MissionState): number | null {
+  const { targets } = state.raids;
+  if (targets.length === 0) return null;
   const from = redCampPoint(state);
   let best: number | null = null;
   let bestDistance = Infinity;
   for (const unit of state.units) {
-    if (unit.faction !== 'blue' || unit.type !== 'harvester' || unit.health <= 0) continue;
+    if (unit.faction !== 'blue' || unit.health <= 0 || !isWantedUnit(targets, unit.type)) continue;
     const distance = Math.hypot(unit.x - from.x, unit.y - from.y);
     if (distance < bestDistance) {
       best = unit.id;
@@ -85,7 +102,8 @@ export function nearestRaidTarget(state: MissionState): number | null {
     }
   }
   for (const building of state.buildings) {
-    if (building.faction !== 'blue' || building.health <= 0) continue;
+    if (building.faction !== 'blue' || building.health <= 0 || !building.finished) continue;
+    if (!isWantedBuilding(targets, building.type)) continue;
     const distance = distanceToBuilding(building, from);
     if (distance < bestDistance) {
       best = building.id;
@@ -95,37 +113,50 @@ export function nearestRaidTarget(state: MissionState): number | null {
   return best;
 }
 
+function isWantedUnit(targets: readonly RaidTarget[], type: UnitType): boolean {
+  return targets.some((one) => 'unit' in one && (one.unit === 'any' || one.unit === type));
+}
+
+function isWantedBuilding(targets: readonly RaidTarget[], type: BuildingType): boolean {
+  return targets.some(
+    (one) => 'building' in one && (one.building === 'any' || one.building === type),
+  );
+}
+
 /**
  * Red's raids (REQ-MIS-002). Starts each at its time, lets its units out of red's barracks
  * and vehicle factory at no cost, and sends them on. Run it every tick, after `attack`.
  */
 export function raid(state: MissionState): void {
   const { raids } = state;
-  startRaids(state);
-  for (const one of raids.active) leaveBuildings(state, one);
+  const targetId = nearestRaidTarget(state);
+  scheduleRaids(state, targetId);
+  // Without a target nobody sets out, also not those still waiting for a free exit.
+  if (targetId !== null) for (const one of raids.active) leaveBuildings(state, one);
   if (raids.active.length > 0) marchRaids(state);
   raids.active = raids.active.filter((one) => one.unitIds.length > 0 || one.waiting.length > 0);
 }
 
-/** Starts the next raid once its time has come. */
-function startRaids(state: MissionState): void {
+/**
+ * Starts the next raid once its time has come. The timer runs only while the player has a
+ * target, and starts anew when there is one again (AC-MIS-002.6).
+ */
+function scheduleRaids(state: MissionState, targetId: number | null): void {
   const { raids } = state;
-  for (;;) {
-    const { time, units } = raidPlan(raids.sent);
-    if (state.tick < secondsToTicks(time)) return;
-    const waiting: UnitType[] = [];
-    for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
-      for (let i = 0; i < units[type]; i++) waiting.push(type);
-    }
-    raids.active.push({
-      route: routeOf(raids.sent),
-      unitIds: [],
-      waiting,
-      passed: [],
-      targetId: nearestRaidTarget(state),
-    });
-    raids.sent++;
+  if (targetId === null) {
+    raids.nextTick = null;
+    return;
   }
+  raids.nextTick ??= state.tick + waitBefore(raids.sent);
+  if (state.tick < raids.nextTick) return;
+  const { units } = raidPlan(raids.sent);
+  const waiting: UnitType[] = [];
+  for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
+    for (let i = 0; i < units[type]; i++) waiting.push(type);
+  }
+  raids.active.push({ route: routeOf(raids.sent), unitIds: [], waiting, passed: [], targetId });
+  raids.sent++;
+  raids.nextTick += waitBefore(raids.sent);
 }
 
 /**
