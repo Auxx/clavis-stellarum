@@ -333,10 +333,15 @@ test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page,
       return [...(context?.getImageData(x * ratio, y * ratio, 1, 1).data ?? [])].slice(0, 3);
     }, point);
   // A tile beyond the edge of what the infantry at (10.5, 32.5) see, where nothing shows.
-  const place = at(8.5, 23.5);
-  const fog = [43, 32, 25];
+  // Above its middle, because below it the fog already begins to fade.
+  const place = at(8.5, 23.2);
+  // Browsers round a scaled picture differently, by 1.
+  const isFog = async () => {
+    const colour = await colourAt(place);
+    return [43, 32, 25].every((part, i) => Math.abs(part - (colour[i] ?? 0)) <= 2);
+  };
   await expect.poll(() => colourAt(at(8.5, 36.5))).not.toEqual([0, 0, 0]);
-  expect(await colourAt(place)).toEqual(fog);
+  expect(await isFog()).toBe(true);
 
   const tank = at(8.5, 34.5);
   const target = at(5.5, 28.5);
@@ -347,5 +352,5 @@ test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page,
     await page.mouse.click(tank.x, tank.y);
     await page.mouse.click(target.x, target.y, { button: 'right' });
   }
-  await expect.poll(() => colourAt(place)).not.toEqual(fog);
+  await expect.poll(isFog).toBe(false);
 });
