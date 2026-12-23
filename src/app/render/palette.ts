@@ -56,7 +56,8 @@ export const UNIT_INK = {
   light: '#e9e4d8',
   pale: '#d8d1c3',
   track: '#3b3731',
-  tread: '#6f685b',
+  /** Brighter than in the art set, so that tracks and wheels are seen to turn from afar. */
+  tread: '#a39b8c',
   muzzle: '#5a5348',
   glass: '#d6eef8',
   skin: '#e8b98d',
