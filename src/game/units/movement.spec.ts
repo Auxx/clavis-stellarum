@@ -4,6 +4,7 @@ import { createMission, type MissionState, tick } from '../mission';
 import { distanceToBuilding, placeBuilding } from '../buildings/building';
 import { blockRect, freeRect, isBlocked } from '../path/blocked-grid';
 import { createRandom, nextInt } from '../random';
+import { stopHarvesting } from '../economy/harvesting';
 import { TEST_MISSION } from '../scenarios/test-mission';
 import { runTicks } from '../testing/run-ticks';
 import { deepestOverlap, isOnFreeTile, missionOn, runUntilStill } from '../testing/units';
@@ -124,6 +125,7 @@ describe('moving', () => {
       const to = place();
       const type = UNIT_TYPES[round % UNIT_TYPES.length] as (typeof UNIT_TYPES)[number];
       const unit = createUnit(state, type, 'blue', from.x, from.y);
+      stopHarvesting(unit);
       orderMove(state, [unit.id], to.x, to.y);
       runUntilStill(state, 2400);
       expect(distanceTo(unit, to.x, to.y), `round ${round}`).toBeLessThan(0.2);
@@ -157,7 +159,8 @@ describe('crowds', () => {
       };
       for (let i = 0; i < 40; i++) {
         const { x, y } = place();
-        createUnit(state, UNIT_TYPES[i % 5] as (typeof UNIT_TYPES)[number], 'blue', x, y);
+        const type = UNIT_TYPES[i % 5] as (typeof UNIT_TYPES)[number];
+        stopHarvesting(createUnit(state, type, 'blue', x, y));
       }
       for (const half of [0, 1]) {
         const { x, y } = place();

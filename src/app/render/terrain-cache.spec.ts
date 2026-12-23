@@ -1,8 +1,25 @@
 import { loadMap } from '../../game/map/load-map';
-import type { MapData } from '../../game/map/map-data';
+import { type MapData, tileIndex, TileKind } from '../../game/map/map-data';
+import { VALUES } from '../../game/values';
 import { type Camera, roundZoom, type TileRange } from './camera';
 import { MAX_CACHED_PIXELS, SETTLE_FRAMES, TerrainCache } from './terrain-cache';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
+
+/** Takes substrate from a tile until this share is left. */
+function deplete(map: MapData, x: number, y: number, share: number): void {
+  map.substrate[tileIndex(map, x, y)] = share * VALUES.economy.substratePerFieldTile;
+  if (share === 0) map.tiles[tileIndex(map, x, y)] = TileKind.Ground;
+}
+
+/** 64 by 64 tiles, with full substrate tiles at the places given. */
+function fieldMap(...places: [x: number, y: number][]): MapData {
+  const map = emptyMap(64, 64);
+  for (const [x, y] of places) {
+    map.tiles[tileIndex(map, x, y)] = TileKind.Substrate;
+    deplete(map, x, y, 1);
+  }
+  return map;
+}
 
 function emptyMap(width: number, height: number): MapData {
   const rows = Array.from({ length: height }, () => '.'.repeat(width));
@@ -174,6 +191,64 @@ describe('TerrainCache', () => {
     expect(drawn.length * 2048 ** 2).toBeGreaterThan(MAX_CACHED_PIXELS);
     frame(whole, 2);
     expect(drawn).toEqual([]);
+  });
+
+  describe('while substrate is gathered (AC-ECO-002.3)', () => {
+    /** Draws frames with nothing changing, and returns how often a chunk was drawn. */
+    function settle({ frame, drawn }: ReturnType<typeof setUp>, camera: Camera): number {
+      let count = 0;
+      for (let i = 0; i < SETTLE_FRAMES + 4; i++) {
+        frame(camera);
+        count += drawn.length;
+      }
+      return count;
+    }
+
+    it('redraws the chunk of a tile only when its amount crosses a step', () => {
+      const map = fieldMap([8, 8]);
+      const view = setUp(map);
+      settle(view, lookAt(0, 0));
+      deplete(map, 8, 8, 0.99);
+      expect(settle(view, lookAt(0, 0))).toBe(0);
+      for (const share of [0.74, 0.5, 0.2, 0]) {
+        deplete(map, 8, 8, share);
+        expect(settle(view, lookAt(0, 0)), `${share}`).toBe(1);
+      }
+    });
+
+    it('redraws the chunks that the tile reaches into, up to 2 tiles away, one per frame', () => {
+      const map = fieldMap([17, 13], [18, 40]);
+      const whole = { ...lookAt(1, 1, 10), viewport: { width: 640, height: 640 } };
+      const view = setUp(map);
+      settle(view, whole);
+      deplete(map, 17, 13, 0.5);
+      expect(settle(view, whole)).toBe(2);
+      deplete(map, 17, 13, 0);
+      view.frame(whole);
+      expect(view.drawn).toHaveLength(1);
+      expect(settle(view, whole)).toBe(1);
+      deplete(map, 18, 40, 0);
+      expect(settle(view, whole)).toBe(1);
+    });
+
+    it('reaches into four chunks from a corner', () => {
+      const map = fieldMap([16, 16]);
+      const whole = { ...lookAt(1, 1, 10), viewport: { width: 640, height: 640 } };
+      const view = setUp(map);
+      settle(view, whole);
+      deplete(map, 16, 16, 0);
+      expect(settle(view, whole)).toBe(4);
+    });
+
+    it('redraws a chunk that was off the screen when it comes back', () => {
+      const map = fieldMap([8, 8]);
+      const view = setUp(map);
+      settle(view, lookAt(0, 0));
+      settle(view, lookAt(2, 2));
+      deplete(map, 8, 8, 0);
+      expect(settle(view, lookAt(2, 2))).toBe(0);
+      expect(settle(view, lookAt(0, 0))).toBe(1);
+    });
   });
 
   it('limits the size of a chunk on very sharp screens', () => {

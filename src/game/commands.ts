@@ -6,6 +6,7 @@ import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
 import { orderAttack } from './combat/attack';
 import { canSee } from './combat/can-see';
 import { weaponOf } from './combat/weapons';
+import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
 import type { Faction } from './faction';
 import type { MissionState } from './mission';
 import { orderMove } from './units/order-move';
@@ -30,6 +31,13 @@ export type Command =
    * ignore it.
    */
   | (UnitCommand & { type: 'attack'; targetId: number })
+  /**
+   * Gather from the field nearest to a place, in tiles, and keep doing so. Units other than
+   * harvesters ignore it.
+   */
+  | (UnitCommand & { type: 'gather'; x: number; y: number })
+  /** Take the load to a refinery of the faction. Units other than harvesters ignore it. */
+  | (UnitCommand & { type: 'unload'; buildingId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
   | (UnitCommand & { type: 'stop' })
   /** Turn mobile camps into camp centres where they fit (AC-BLD-001.3). Other units ignore it. */
@@ -98,12 +106,23 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
           command.x,
           command.y,
         );
+        // Once they are there, harvesters go on harvesting.
+        units.forEach(resumeHarvesting);
+        break;
+      case 'gather':
+        units.forEach((unit) => orderGather(state, unit, command.x, command.y));
+        break;
+      case 'unload':
+        units.forEach((unit) => orderUnload(state, unit, command.buildingId));
         break;
       case 'attack':
         attack(state, command.faction, units, command.targetId);
         break;
       case 'stop':
-        units.forEach(settle);
+        units.forEach((unit) => {
+          settle(unit);
+          stopHarvesting(unit);
+        });
         break;
       case 'deploy':
         // An earlier camp in the list may have moved a later one, or taken its place.

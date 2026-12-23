@@ -66,9 +66,23 @@ export interface ShotFired {
   toY: number;
 }
 
+/** A harvester found no field it could go to (AC-ECO-002.4). The position is in tiles. */
+export interface NoFieldLeft {
+  type: 'noFieldLeft';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /**
  * Something that happened in a tick, for the interface to show. Plain data (A-1.13).
  * The mission state holds only those of the last tick.
  */
 export type MissionEvent =
-  BuildingDestroyed | UnitDestroyed | UnitUnderAttack | BuildingUnderAttack | ShotFired;
+  | BuildingDestroyed
+  | UnitDestroyed
+  | UnitUnderAttack
+  | BuildingUnderAttack
+  | ShotFired
+  | NoFieldLeft;

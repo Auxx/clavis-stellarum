@@ -1,4 +1,5 @@
-import { type MapData, tileAt, TileKind } from '../../game/map/map-data';
+import { type MapData, tileAt, tileIndex, TileKind } from '../../game/map/map-data';
+import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
 import { PALETTE } from './palette';
 import { traceOutlines } from './terrain-outline';
@@ -6,7 +7,7 @@ import { traceOutlines } from './terrain-outline';
 type Context = CanvasRenderingContext2D;
 
 /** How far the parts of one tile can reach, in tiles. Dunes have their own reach. */
-const REACH = 2;
+export const REACH = 2;
 
 /** Dunes are larger than other parts. There is at most one per square of this many tiles. */
 const DUNE_TILES = 4;
@@ -100,7 +101,15 @@ function addPolygon(
  * makes it smaller on every side, in tiles.
  */
 function areaOf(map: MapData, kind: TileKind, range: TileRange, inset = 0): Path2D {
-  const isKind = (x: number, y: number) => tileAt(map, x, y) === kind;
+  return areaWhere((x, y) => tileAt(map, x, y) === kind, range, inset);
+}
+
+/** The same for the tiles that `isKind` accepts. */
+function areaWhere(
+  isKind: (x: number, y: number) => boolean,
+  range: TileRange,
+  inset: number,
+): Path2D {
   const path = new Path2D();
   for (const loop of traceOutlines(isKind, range)) {
     const points = loop.map(({ x, y }) => {
@@ -235,17 +244,36 @@ function drawStones(context: Context, map: MapData, tiles: TileRange): void {
   fill(context, tops, PALETTE.stoneLight);
 }
 
-/** A rust-coloured crust with crystals, like the load of the art set's harvester. */
+/** In how many steps a substrate tile gets smaller, which is also how many crystals it has. */
+const SUBSTRATE_STEPS = 4;
+/** With fewer steps left than this, only the thin edge of the crust is left on a tile. */
+const THICK_CRUST = 3;
+
+/** How much of the substrate of a tile is drawn, from 0 when it is empty to 4 when it is full. */
+export function substrateStep(map: MapData, index: number): number {
+  const share = (map.substrate[index] ?? 0) / VALUES.economy.substratePerFieldTile;
+  return Math.min(SUBSTRATE_STEPS, Math.ceil(share * SUBSTRATE_STEPS));
+}
+
+/**
+ * A rust-coloured crust with crystals, like the load of the art set's harvester. As a tile
+ * is used up it loses its crystals one by one, and halfway the thick part of its crust
+ * (AC-ECO-002.3).
+ */
 function drawSubstrate(context: Context, map: MapData, tiles: TileRange): void {
   fill(context, areaOf(map, TileKind.Substrate, tiles), PALETTE.substrateEdge);
-  fill(context, areaOf(map, TileKind.Substrate, tiles, 0.14), PALETTE.substrate);
+  const isThick = (x: number, y: number) =>
+    tileAt(map, x, y) === TileKind.Substrate &&
+    substrateStep(map, tileIndex(map, x, y)) >= THICK_CRUST;
+  fill(context, areaWhere(isThick, tiles, 0.14), PALETTE.substrate);
 
   const shadows = new Path2D();
   const crystals = new Path2D();
   const litSides = new Path2D();
   forEachTile(tiles, (tx, ty) => {
     if (tileAt(map, tx, ty) !== TileKind.Substrate) return;
-    for (let i = 0; i < 4; i++) {
+    const step = substrateStep(map, tileIndex(map, tx, ty));
+    for (let i = 0; i < step; i++) {
       const salt = 100 + i * 3;
       const size = 0.1 + chance(tx, ty, salt) * 0.09;
       // One in each quarter of the tile, so that they don't cover each other.
