@@ -81,7 +81,7 @@ test('Enter closes the goal and starts the mission (AC-MIS-001.4)', async ({ pag
 /** Starts a development scenario that ends within seconds. */
 async function playToTheEnd(page: Page, scenario: string) {
   await startMission(page, `/?scenario=${scenario}`);
-  await expect(page.getByTestId('result-outcome')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('result-outcome')).toBeVisible({ timeout: 20_000 });
 }
 
 test('winning stops the mission and shows the result (AC-MIS-003.1, 003.3)', async ({ page }) => {
@@ -92,16 +92,8 @@ test('winning stops the mission and shows the result (AC-MIS-003.1, 003.3)', asy
   await expect(page.getByTestId('result-destroyed')).toHaveText('0');
   // Nothing under it can be pressed, and nothing offers to continue.
   await expect(page.getByTestId('pause-toggle')).toHaveCount(0);
-});
 
-test('losing shows the result with the units lost (AC-MIS-003.2, 003.3)', async ({ page }) => {
-  await playToTheEnd(page, 'ending-lost');
-  await expect(page.getByTestId('result-outcome')).toHaveText('Mission lost');
-  await expect(page.getByTestId('result-lost')).toHaveText('1');
-});
-
-test('the result stays still, whatever the player does (AC-MIS-003.3)', async ({ page }) => {
-  await playToTheEnd(page, 'ending-won');
+  // It stays still, whatever the player does.
   const time = await page.getByTestId('result-time').textContent();
   // Pressed by a player who was still playing, at once and later.
   for (let i = 0; i < 5; i++) {
@@ -122,8 +114,12 @@ test('the result stays still, whatever the player does (AC-MIS-003.3)', async ({
   await expect(page.getByTestId('result-outcome')).toHaveText('Mission won');
 });
 
-test('the result has buttons big enough, inside the screen (AC-APP-003.4)', async ({ page }) => {
+test('losing shows the result with the units lost (AC-MIS-003.2, 003.3)', async ({ page }) => {
   await playToTheEnd(page, 'ending-lost');
+  await expect(page.getByTestId('result-outcome')).toHaveText('Mission lost');
+  await expect(page.getByTestId('result-lost')).toHaveText('1');
+
+  // With buttons big enough, inside the screen (AC-APP-003.4).
   const { width, height } = viewportOf(page);
   for (const name of ['again', 'leave']) {
     const box = await boxOf(page.getByTestId(`result-${name}`));
@@ -141,7 +137,7 @@ test('play again starts the same mission anew (AC-MIS-003.4)', async ({ page }) 
   await expect(page.getByTestId('result-outcome')).toHaveCount(0);
   await expect(page.locator('canvas')).toBeVisible();
   // A new mission that ends the same way.
-  await expect(page.getByTestId('result-outcome')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('result-outcome')).toBeVisible({ timeout: 20_000 });
 });
 
 test('the start screen button returns to the start screen (AC-MIS-003.4)', async ({ page }) => {
