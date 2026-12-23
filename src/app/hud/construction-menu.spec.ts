@@ -105,7 +105,10 @@ describe('ConstructionMenu', () => {
     const { press, click, listed, events } = open();
     press('menu');
     click('fuelPlant', 'mouse');
-    expect(events).toEqual(['opened', { type: 'fuelPlant', byTouch: false }]);
+    expect(events).toEqual([
+      'opened',
+      { type: 'fuelPlant', byTouch: false, mouse: { x: 0, y: 0 } },
+    ]);
     expect(listed()).toEqual([]);
     press('menu');
     click('fuelPlant', 'touch');
@@ -177,6 +180,32 @@ describe('ConstructionMenu', () => {
       set('placing', { ...placing, refusal });
       expect(button('confirm')?.disabled).toBe(true);
       expect(text(root.querySelector('[role="status"]'))).toContain(words);
+    });
+
+    it('has its status element before there is anything to announce', () => {
+      const { set, root } = open();
+      const status = root.querySelector('[role="status"]');
+      expect(status?.textContent?.trim()).toBe('');
+      set('placing', placing);
+      expect(root.querySelector('[role="status"]')).toBe(status);
+      expect(status?.textContent).toContain('Fuel plant');
+    });
+
+    it('keeps the focus on its buttons as they change', () => {
+      const { root, press, set, button } = open();
+      document.body.append(root);
+      press('menu');
+      button('fuelPlant')?.focus();
+      press('fuelPlant');
+      set('placing', placing);
+      expect(document.activeElement).toBe(button('cancel'));
+      set('placing', undefined);
+      expect(document.activeElement).toBe(button('menu'));
+      // But it takes the focus from nothing else.
+      button('menu')?.blur();
+      set('placing', placing);
+      expect(document.activeElement).toBe(document.body);
+      root.remove();
     });
 
     it('says that a water pump goes on ice', () => {

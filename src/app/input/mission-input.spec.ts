@@ -607,11 +607,35 @@ describe('MissionInput while a building is placed', () => {
   const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
 
   it('places with a click, and neither selects nor orders (AC-BLD-002.4)', () => {
-    expect(input.startPlacing('fuelPlant', false)).toBe(true);
+    expect(input.startPlacing('fuelPlant', false, { x: 0, y: 0 })).toBe(true);
+    input.placement.follow(at({ x: 15, y: 9 }));
     input.handle({ type: 'tap', ...at({ x: 15, y: 9 }), pointerType: 'mouse' });
     expect(sent).toMatchObject([{ type: 'construct', buildingType: 'fuelPlant', x: 14, y: 8 }]);
     expect([...input.selection.ids()]).toEqual([tank.id]);
     expect(input.marks.current).toEqual([]);
+  });
+
+  it('does not select with the second click of a double click that placed it', () => {
+    if (!frame) throw new Error('no frame');
+    const { state } = frame;
+    const other = createUnit(state, 'rifleInfantry', 'blue', 15, 9);
+    const place = { ...at(other), pointerType: 'mouse' };
+    input.startPlacing('fuelPlant', false, { x: 0, y: 0 });
+    input.placement.follow(place);
+    input.handle({ type: 'tap', ...place });
+    expect(input.placement.active).toBe(false);
+    input.handle({ type: 'doubleTap', ...place });
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+    input.handle({ type: 'tap', ...place });
+    input.handle({ type: 'doubleTap', ...place });
+    expect([...input.selection.ids()]).toEqual([other.id]);
+  });
+
+  it('keeps the selection while Escape is held down', () => {
+    input.startPlacing('fuelPlant', false);
+    escape();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', repeat: true }));
+    expect([...input.selection.ids()]).toEqual([tank.id]);
   });
 
   it('cancels with a right click without giving an order', () => {

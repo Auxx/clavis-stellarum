@@ -37,6 +37,8 @@ export class MissionInput {
   readonly marks = new TargetMarks();
   /** The building that is being placed. While one is, the map's gestures are about it. */
   readonly placement: PlacementMode;
+  /** Whether the latest tap was about the building being placed. */
+  private tapPlaced = false;
   private drawnBox: SelectionBox | undefined;
   /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
   private deployingId: number | undefined;
@@ -65,8 +67,13 @@ export class MissionInput {
   handle(intent: MissionIntent): void {
     if (this.placement.active) {
       this.placement.handle(intent);
+      if (intent.type === 'tap') this.tapPlaced = true;
       return;
     }
+    // The second click of a double click that placed a building is not about the map either.
+    const afterPlacing = this.tapPlaced && intent.type === 'doubleTap';
+    this.tapPlaced = false;
+    if (afterPlacing) return;
     switch (intent.type) {
       case 'tap':
         this.tap(intent, intent.pointerType);
@@ -108,12 +115,10 @@ export class MissionInput {
   }
 
   /** Starts placing a building, and says whether it did. Ends what else was being placed. */
-  startPlacing(type: ConstructibleType, byTouch: boolean): boolean {
-    if (!this.placement.start(type, byTouch)) return false;
+  startPlacing(type: ConstructibleType, byTouch: boolean, mouse?: Point): boolean {
+    if (!this.placement.start(type, byTouch, mouse)) return false;
     this.deployingId = undefined;
     this.drawnBox = undefined;
-    // A second click that placed the building must not count as one on what was tapped before.
-    this.tappedId = undefined;
     return true;
   }
 
@@ -198,7 +203,8 @@ export class MissionInput {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.code !== 'Escape') return;
+    // Held down, it would go on to clear the selection after it cancelled placing.
+    if (event.code !== 'Escape' || event.repeat) return;
     if (this.placement.active) this.placement.cancel();
     else this.clearSelection();
   };

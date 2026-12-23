@@ -47,8 +47,13 @@ describe('PlacementMode', () => {
   });
 
   const at = (place: Point) => worldToScreen(frame.camera, place);
-  const click = (place: Point) => mode.handle({ type: 'tap', ...at(place), pointerType: 'mouse' });
   const move = (place: Point) => mode.follow(at(place));
+  /** Moves the mouse there from elsewhere, and clicks. */
+  const click = (place: Point) => {
+    move({ x: place.x - 2, y: place.y });
+    move(place);
+    mode.handle({ type: 'tap', ...at(place), pointerType: 'mouse' });
+  };
   const tiles = () => mode.footprint()?.tiles ?? [];
   const corner = () => {
     const [first] = tiles();
@@ -137,9 +142,43 @@ describe('PlacementMode', () => {
     expect(mode.footprint()).toBeUndefined();
   });
 
+  it('builds what is shown when the mouse slips during the click', () => {
+    mode.start('barracks', false);
+    move({ x: 10, y: 14 });
+    // The button goes down at 14.4, and the mouse slips 9 pixels before it is let go.
+    move({ x: 14.4, y: 14 });
+    move({ x: 14.85, y: 14 });
+    expect(corner()).toEqual({ x: 14, y: 13 });
+    mode.handle({ type: 'tap', ...at({ x: 14.4, y: 14 }), pointerType: 'mouse' });
+    expect(sent).toEqual([construct(14, 13)]);
+  });
+
+  it('starts under the mouse that chose it, where a second click builds nothing', () => {
+    const chosen = at({ x: 14, y: 14 });
+    mode.start('barracks', false, chosen);
+    expect(corner()).toEqual({ x: 13, y: 13 });
+    // The hand is never quite still.
+    mode.follow({ x: chosen.x + 2, y: chosen.y });
+    mode.handle({ type: 'tap', ...chosen, pointerType: 'mouse' });
+    expect(sent).toEqual([]);
+    expect(mode.active).toBe(true);
+    click({ x: 14, y: 14 });
+    expect(sent).toEqual([construct(13, 13)]);
+  });
+
+  it('stays on the ground once a finger takes over from the mouse', () => {
+    mode.start('barracks', false);
+    move({ x: 14, y: 14 });
+    mode.touch();
+    expect(mode.status()?.byTouch).toBe(true);
+    frame.camera = { ...frame.camera, centre: { x: 20, y: 12 } };
+    expect(corner()).toEqual({ x: 13, y: 13 });
+  });
+
   it('takes the second click of a double click too', () => {
     mode.start('barracks', false);
     click({ x: 14, y: 10 });
+    move({ x: 14, y: 14 });
     mode.handle({ type: 'doubleTap', ...at({ x: 14, y: 14 }), pointerType: 'mouse' });
     expect(sent).toEqual([construct(13, 13)]);
   });

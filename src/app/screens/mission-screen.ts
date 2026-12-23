@@ -255,9 +255,9 @@ export class MissionScreen {
         missionInput.cancelDeploy();
         this.hud.refresh();
       },
-      place: ({ type, byTouch }: BuildChoice) => {
+      place: ({ type, byTouch, mouse }: BuildChoice) => {
         // A box would take the drag that moves the building.
-        if (missionInput.startPlacing(type, byTouch)) input.boxNext = false;
+        if (missionInput.startPlacing(type, byTouch, mouse)) input.boxNext = false;
         this.hud.refresh();
       },
       confirmBuilding: () => {

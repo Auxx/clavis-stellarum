@@ -13,6 +13,7 @@ import { type Point, screenToWorld } from '../render/camera';
 import type { FootprintOverlay } from '../render/footprint-overlay';
 import type { FrameInput } from '../render/renderer';
 import type { MissionIntent } from './camera-input';
+import { GESTURE_LIMITS } from './gesture-recogniser';
 
 /** What the player is placing, and whether it may be confirmed where it is. */
 export interface PlacingStatus {
@@ -33,6 +34,10 @@ interface Placing {
   tile: TilePosition;
   /** Where the mouse is on the screen, if it decides the place. */
   mouse: Point | undefined;
+  /** Where the mouse was when the building was chosen, once that is known. */
+  mouseFrom: Point | undefined;
+  /** Whether the mouse has left that place, so that a click is meant for the map. */
+  mouseMoved: boolean;
   /** How far from its top-left corner the finger took it, in tiles. */
   grip: Point | undefined;
 }
@@ -54,7 +59,8 @@ interface Checked {
 
 /**
  * Lets the player put a building down (AC-BLD-002.4). With a mouse it follows the pointer
- * and a left click places it. By touch it is dragged, and then confirmed. Only reads the mission; the command changes it (A-1.31).
+ * and a left click places it. By touch it is dragged, and then confirmed. Only reads the
+ * mission; the command changes it (A-1.31).
  */
 export class PlacementMode {
   private placing: Placing | undefined;
@@ -72,15 +78,23 @@ export class PlacementMode {
   }
 
   /**
-   * Starts placing a building in the middle of the screen. Says whether it did: not if the
-   * building isn't available.
+   * Starts placing a building under the mouse, or in the middle of the screen without one.
+   * Says whether it did: not if the building isn't available.
    */
-  start(type: ConstructibleType, byTouch: boolean): boolean {
+  start(type: ConstructibleType, byTouch: boolean, mouse?: Point): boolean {
     const view = this.view();
     if (!view || !availability(view.state, this.player, type).available) return false;
     this.checked = undefined;
     const tile = this.tileAround(view, type, view.camera.centre);
-    this.placing = { type, byTouch, tile, mouse: undefined, grip: undefined };
+    this.placing = {
+      type,
+      byTouch,
+      tile,
+      mouse,
+      mouseFrom: mouse,
+      mouseMoved: false,
+      grip: undefined,
+    };
     return true;
   }
 
@@ -100,6 +114,20 @@ export class PlacementMode {
     if (!this.placing) return;
     this.placing.byTouch = false;
     this.placing.mouse = { x: screen.x, y: screen.y };
+    this.placing.mouseFrom ??= this.placing.mouse;
+    const { x, y } = this.placing.mouseFrom;
+    if (Math.hypot(screen.x - x, screen.y - y) > GESTURE_LIMITS.tapPx) {
+      this.placing.mouseMoved = true;
+    }
+  }
+
+  /** A finger went down, so the building stays on the ground where the mouse left it. */
+  touch(): void {
+    const view = this.view();
+    if (!view || !this.placing) return;
+    this.placing.tile = this.tileOf(view, this.placing);
+    this.placing.mouse = undefined;
+    this.placing.byTouch = true;
   }
 
   /** Whether a finger that goes down here takes the building. */
@@ -125,11 +153,12 @@ export class PlacementMode {
       case 'doubleTap':
         // A finger drags the building and confirms with a button.
         if (intent.pointerType !== 'mouse') {
-          this.placing.byTouch = true;
+          this.touch();
           return;
         }
-        this.follow(intent);
-        this.confirm();
+        // Where the mouse is now, which is what the player sees, and not where the button went
+        // down. The second click of a double click on the menu is not meant for the map.
+        if (this.placing.mouseMoved) this.confirm();
         break;
       case 'order':
         this.cancel();
@@ -172,12 +201,9 @@ export class PlacementMode {
   private grab(placing: Placing, screen: Point): void {
     const view = this.view();
     if (!view) return;
-    const tile = this.tileOf(view, placing);
+    this.touch();
     const point = screenToWorld(view.camera, screen);
-    placing.tile = tile;
-    placing.mouse = undefined;
-    placing.byTouch = true;
-    placing.grip = { x: point.x - tile.x, y: point.y - tile.y };
+    placing.grip = { x: point.x - placing.tile.x, y: point.y - placing.tile.y };
   }
 
   private drag(placing: Placing, screen: Point): void {

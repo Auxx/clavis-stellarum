@@ -318,7 +318,7 @@ describe('CameraInput while a building is placed', () => {
   let input: CameraInput;
   let camera: Camera;
   let passedOn: MissionIntent[];
-  let placing: PlacingPointer & { followed: unknown[] };
+  let placing: PlacingPointer & { followed: unknown[]; touches: number };
   let active: boolean;
 
   beforeEach(() => {
@@ -329,12 +329,16 @@ describe('CameraInput while a building is placed', () => {
     active = true;
     placing = {
       followed: [],
+      touches: 0,
       get active() {
         return active;
       },
       grabs: ({ x }) => active && x < 100,
       follow({ x, y }) {
         this.followed.push({ x, y });
+      },
+      touch() {
+        this.touches++;
       },
     };
     input = new CameraInput(
@@ -364,6 +368,14 @@ describe('CameraInput while a building is placed', () => {
     send('pointermove', 40, 50, { pointerType: 'mouse' });
     send('pointermove', 60, 70);
     expect(placing.followed).toEqual([{ x: 40, y: 50 }]);
+  });
+
+  it('tells when a finger goes down, and not when a mouse button does', () => {
+    send('pointerdown', 200, 100, { pointerType: 'mouse' });
+    send('pointerup', 200, 100, { pointerType: 'mouse' });
+    expect(placing.touches).toBe(0);
+    send('pointerdown', 200, 100);
+    expect(placing.touches).toBe(1);
   });
 
   it('drags the building and not the map', () => {

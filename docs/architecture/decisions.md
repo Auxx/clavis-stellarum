@@ -416,7 +416,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-21.2** How a building was chosen decides how it is placed: with a mouse it follows the
   pointer, and by touch it starts in the middle of the screen and has a confirm button. Using
-  the other on the map switches. Chosen by keyboard, the device decides. _(My call.)_
+  the other on the map switches. Chosen by keyboard, the device decides. A mouse has to leave
+  the place where it chose the building before a click builds, so that a double click on the
+  menu builds nothing. _(My call.)_
 - **D-21.3** While a building is being placed, the map gives no orders, selects nothing and
   draws no box. A finger on the building drags it, and also one within 22 CSS pixels of its
   middle; anywhere else it moves the map. A tap does nothing. _(My call.)_

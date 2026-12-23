@@ -1,17 +1,20 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from '../../game/buildings/availability';
-import type { ConstructionRefusal } from '../../game/buildings/construction';
+import { type ConstructionRefusal, costOf } from '../../game/buildings/construction';
 import { missingFor, type Resources } from '../../game/economy/resources';
-import { VALUES } from '../../game/values';
 import type { PlacingStatus } from '../input/placement-mode';
+import type { Point } from '../render/camera';
 import { TOUCH_DEVICE } from './action-bar';
 import { NAMES } from './alerts';
 import { CostLabel } from './cost-label';
@@ -22,6 +25,8 @@ export interface BuildChoice {
   type: ConstructibleType;
   /** Whether it was chosen by touch, which places it in another way (AC-BLD-002.4). */
   byTouch: boolean;
+  /** Where on the screen the mouse chose it, if it did. */
+  mouse: Point | undefined;
 }
 
 const REFUSALS: Record<ConstructionRefusal, string> = {
@@ -49,13 +54,18 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
     '(document:keydown.escape)': 'onEscape($event)',
   },
   template: `
+    <!-- Always there, because a screen reader only announces what is added to it. -->
+    <div class="status" role="status">
+      @if (placing(); as now) {
+        <p>
+          {{ names[now.type] }}
+          @if (refusal(); as why) {
+            <span class="why">{{ why }}</span>
+          }
+        </p>
+      }
+    </div>
     @if (placing(); as now) {
-      <p role="status">
-        {{ names[now.type] }}
-        @if (refusal(); as why) {
-          <span class="why">{{ why }}</span>
-        }
-      </p>
       <div class="placing">
         @if (now.byTouch) {
           <button
@@ -82,7 +92,7 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
         type="button"
         class="toggle"
         data-testid="build-menu"
-        aria-controls="construction-list"
+        [attr.aria-controls]="open() ? 'construction-list' : null"
         [attr.aria-expanded]="open()"
         (click)="toggle()"
       >
@@ -118,7 +128,7 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
        reaches. Placed by hand, because an absolute box ignores the interface layer's padding. */
     .toggle,
     ul,
-    p {
+    .status {
       position: absolute;
       right: calc(var(--safe-right) + 0.5rem);
     }
@@ -128,6 +138,8 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
     }
 
     ul {
+      /* Over an alert, which would hide the last buildings on a low screen. */
+      z-index: 1;
       top: calc(var(--safe-top) + 0.5rem + 44px + 0.5rem);
       /* Leaves the action bar free, and scrolls what doesn't fit. */
       max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 44px - 44px - 2.5rem);
@@ -155,9 +167,12 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
       padding: 0.5rem;
     }
 
-    p {
+    .status {
       top: calc(var(--safe-top) + 0.5rem);
       max-width: 14rem;
+    }
+
+    p {
       margin: 0;
       padding: 0.25rem 0.75rem;
       border-radius: 4px;
@@ -229,12 +244,32 @@ export class ConstructionMenu {
   protected readonly names = NAMES;
   protected readonly open = signal(false);
   private readonly touch = inject(TOUCH_DEVICE);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** Whether a button that is about to be replaced has the focus. */
+  private hadFocus = false;
+
+  constructor() {
+    const buttons = computed(() => `${this.placing() !== undefined} ${this.open()}`);
+    // Runs before the buttons change, and the other one after. Without them, the focus would
+    // be lost with the button that had it.
+    effect(() => {
+      buttons();
+      this.hadFocus = this.host.contains(document.activeElement);
+    });
+    afterRenderEffect(() => {
+      buttons();
+      if (!this.hadFocus || this.host.contains(document.activeElement)) return;
+      this.host
+        .querySelector<HTMLElement>('[data-testid="build-cancel"], [data-testid="build-menu"]')
+        ?.focus({ preventScroll: true });
+    });
+  }
 
   protected readonly items = computed(() => {
     const needs = this.needs();
     const resources = this.resources();
     return CONSTRUCTIBLE_TYPES.map((type) => {
-      const cost = { substrate: VALUES.buildings[type].substrate };
+      const cost = costOf(type);
       const missing = needs[type];
       const disabled = missing !== null || missingFor(resources, cost).length > 0;
       return { type, cost, needs: missing, disabled };
@@ -256,9 +291,13 @@ export class ConstructionMenu {
 
   protected pick(type: ConstructibleType, event: Event): void {
     // A click from the keyboard has no pointer, and the device decides.
-    const { pointerType } = event as PointerEvent;
+    const { pointerType, clientX, clientY } = event as PointerEvent;
     this.open.set(false);
-    this.choose.emit({ type, byTouch: pointerType ? pointerType !== 'mouse' : this.touch });
+    this.choose.emit({
+      type,
+      byTouch: pointerType ? pointerType !== 'mouse' : this.touch,
+      mouse: pointerType === 'mouse' ? { x: clientX, y: clientY } : undefined,
+    });
   }
 
   protected onEscape(event: Event): void {

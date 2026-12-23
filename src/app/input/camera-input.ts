@@ -29,6 +29,8 @@ export interface PlacingPointer {
   grabs(screen: Point): boolean;
   /** The mouse is here. */
   follow(screen: Point): void;
+  /** A finger went down, anywhere on the map. */
+  touch(): void;
 }
 
 /**
@@ -109,7 +111,8 @@ export class CameraInput {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    this.follow(event);
+    if (event.pointerType === 'mouse') this.follow(event);
+    else this.placing?.touch();
     this.element.setPointerCapture(event.pointerId);
     this.onPointer('down', event);
   };

@@ -13,7 +13,7 @@ import { canPlace, type PlaceCheck, type PlaceReason } from './placement';
 import { mainPartBeside, pushAside } from './push-aside';
 
 /** What a building costs. Only substrate, in this version. */
-function costOf(type: ConstructibleType) {
+export function costOf(type: ConstructibleType) {
   return { substrate: VALUES.buildings[type].substrate };
 }
 
@@ -83,6 +83,8 @@ export function constructBuilding(
 ): Building | undefined {
   // A command may carry anything, and the camp centre only comes from deploying.
   if (!Object.hasOwn(NEEDS, type)) return undefined;
+  // Asked first, because looking at the place may search the map.
+  if (!availability(state, faction, type).available) return undefined;
   const { place, refusal } = checkConstruction(state, faction, type, tileX, tileY);
   if (refusal !== null || place.campId === null) return undefined;
   spend(state.resources[faction], costOf(type));
