@@ -25,7 +25,7 @@ export interface FrameInput {
   /** The place of a building the player is about to confirm, if any. */
   footprint?: FootprintOverlay | undefined;
   /** Where the units of the selected production building gather, in tiles, if one is selected. */
-  rally?: Point | undefined;
+  rally?: Readonly<Point> | undefined;
 }
 
 /**

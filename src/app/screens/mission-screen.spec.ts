@@ -831,6 +831,21 @@ describe('MissionScreen', () => {
         expect(state.buildings).toContain(barracks);
       });
 
+      it('leaves the gathering point when the button is pressed again', async () => {
+        const { barracks, select, find, press, tap, at, settle } = await openBarracks();
+        select();
+        press('rally-start');
+        settle();
+        press('rally-start');
+        settle();
+        expect(find('rally-start')?.getAttribute('aria-pressed')).toBe('false');
+        const { x, y } = at(14, 34);
+        tap(x, y);
+        settle(60);
+        settle(60);
+        expect(barracks.production?.rally ?? null).toBeNull();
+      });
+
       it('leaves the gathering point with Escape, and keeps the selection', async () => {
         const { select, find, press, settle } = await openBarracks();
         select();

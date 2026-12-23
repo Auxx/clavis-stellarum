@@ -95,3 +95,50 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   const empty = await squareAt(page, point);
   await expect.poll(() => squareAt(page, point), { timeout: 40_000 }).not.toBe(empty);
 });
+
+test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-003.2, 003.4)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'The smallest screen is a phone');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/?scenario=buildings');
+  await page.getByRole('button').click();
+  await expect(page.locator('canvas')).toBeVisible();
+  // The finished barracks of blue stands on 5..6 x 8..9.
+  const barracks = onScreen(page, 6, 9);
+  await page.touchscreen.tap(barracks.x, barracks.y);
+  // The queue grows without moving the button that fills it.
+  const rifle = page.getByTestId('make-rifleInfantry');
+  const before = await boxOf(rifle);
+  for (let i = 0; i < 5; i++) await rifle.tap();
+  await expect(page.getByTestId('queued-4')).toBeVisible();
+  expect((await boxOf(rifle)).y).toBe(before.y);
+
+  // No enemy attacks within the test, so put an alert in the place where they appear.
+  await page.locator('app-alerts > div').evaluate((log) => {
+    const alert = document.createElement('button');
+    // Angular scopes the styles of a component with an attribute.
+    for (const { name } of log.attributes) {
+      if (name.startsWith('_ngcontent')) alert.setAttribute(name, '');
+    }
+    alert.dataset['testid'] = 'alert';
+    alert.textContent = 'Substrate refinery under attack Show';
+    log.append(alert);
+  });
+  const section = page.locator('app-production-panel section');
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 640, height: 360 },
+  ]) {
+    await page.setViewportSize(size);
+    const panel = await boxOf(section);
+    expect(panel.y).toBeGreaterThanOrEqual(0);
+    const point = await boxOf(page.getByTestId('rally-start'));
+    expect(point.y).toBeGreaterThanOrEqual(panel.y);
+    expect(point.y + point.height).toBeLessThanOrEqual(panel.y + panel.height);
+    const alert = await boxOf(page.getByTestId('alert'));
+    expect(alert.x, JSON.stringify({ alert, panel })).toBeGreaterThanOrEqual(panel.x + panel.width);
+    expect(alert.x + alert.width).toBeLessThanOrEqual(size.width);
+  }
+});

@@ -144,7 +144,7 @@ export class MissionInput {
   }
 
   /** Where the units of the selected production building gather, if one is selected. */
-  rallyPoint(): Point | undefined {
+  rallyPoint(): Readonly<Point> | undefined {
     return this.rally.point();
   }
 

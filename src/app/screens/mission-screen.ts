@@ -121,7 +121,11 @@ const EMPTY_HUD: HudSnapshot = {
         (box)="actions?.box()"
         (home)="actions?.home()"
       />
-      <app-alerts [alerts]="alerts.current()" (show)="actions?.goTo($event)" />
+      <app-alerts
+        [class.beside-panel]="!hud.placing() && hud.production()"
+        [alerts]="alerts.current()"
+        (show)="actions?.goTo($event)"
+      />
     </div>
   `,
   styles: `
@@ -149,6 +153,14 @@ const EMPTY_HUD: HudSnapshot = {
       inset: 0;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       pointer-events: none;
+    }
+
+    /* The production panel takes the rest of a narrow screen. */
+    @media (max-width: 30rem) {
+      .beside-panel {
+        box-sizing: border-box;
+        max-width: 43%;
+      }
     }
   `,
 })

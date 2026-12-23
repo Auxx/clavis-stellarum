@@ -87,15 +87,15 @@ describe('ProductionPanel', () => {
   });
 
   it('shows the queue with the progress of the first unit (AC-BLD-003.4)', () => {
-    const { queued, root, set } = open({
+    const { queued, root, set, text } = open({
       ...BARRACKS,
       queue: ['rocketInfantry', 'rifleInfantry', 'rifleInfantry'],
       percent: 40,
     });
-    expect(queued().map((button) => button.textContent?.trim())).toEqual([
-      'Rocket infantry',
-      'Rifle infantry',
-      'Rifle infantry',
+    expect(queued().map(text)).toEqual([
+      'Rocket infantry ×',
+      'Rifle infantry ×',
+      'Rifle infantry ×',
     ]);
     const bar = root.querySelector('progress');
     expect(bar?.value).toBe(40);
@@ -136,5 +136,18 @@ describe('ProductionPanel', () => {
     set('production', { ...BARRACKS, settingPoint: true });
     expect(point()?.getAttribute('aria-pressed')).toBe('true');
     expect(point()?.textContent).toContain('on the map');
+  });
+
+  it('leaves the map free while it waits for a place on it', () => {
+    const { point, make, queued, set } = open({ ...BARRACKS, queue: ['rifleInfantry'] });
+    const button = point();
+    set('production', { ...BARRACKS, queue: ['rifleInfantry'], settingPoint: true });
+    expect(make('rifleInfantry')).toBeNull();
+    expect(queued()).toEqual([]);
+    // The same button, so that it keeps the focus.
+    expect(point()).toBe(button);
+    set('production', { ...BARRACKS, queue: ['rifleInfantry'] });
+    expect(make('rifleInfantry')).not.toBeNull();
+    expect(queued()).toHaveLength(1);
   });
 });

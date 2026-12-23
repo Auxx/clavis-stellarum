@@ -113,6 +113,14 @@ describe('RallyMode', () => {
     expect(mode.active).toBe(false);
   });
 
+  it('stops waiting after a right click, so that the next tap does not move the point', () => {
+    mode.start();
+    mode.handle({ type: 'order', ...at({ x: 22, y: 16 }) });
+    expect(mode.active).toBe(false);
+    expect(tap({ x: 20, y: 14 })).toBe(false);
+    expect(sent).toEqual([setRally(22, 16)]);
+  });
+
   it('leaves a right click alone when something else is selected', () => {
     selected = new Set([plant.id]);
     expect(mode.handle({ type: 'order', ...at({ x: 22, y: 16 }) })).toBe(false);
@@ -148,5 +156,7 @@ describe('selectedProduction', () => {
     expect(selectedProduction(state, 'blue', new Set([red.id]))).toBeUndefined();
     expect(selectedProduction(state, 'blue', new Set([barracks.id, red.id]))).toBeUndefined();
     expect(selectedProduction(state, 'blue', new Set())).toBeUndefined();
+    barracks.health = 0;
+    expect(selectedProduction(state, 'blue', new Set([barracks.id]))).toBeUndefined();
   });
 });

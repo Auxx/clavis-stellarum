@@ -25,47 +25,6 @@ export interface Unmake {
     @if (production(); as now) {
       <section [attr.aria-label]="names[now.type]">
         <h2>{{ names[now.type] }}</h2>
-        <ul class="options" aria-label="Units">
-          @for (item of items(); track item.type) {
-            <li>
-              <button
-                type="button"
-                [attr.data-testid]="'make-' + item.type"
-                [disabled]="item.disabled"
-                (click)="make.emit(item.type)"
-              >
-                <span class="name">{{ names[item.type] }}</span>
-                <app-cost-label [cost]="item.cost" [resources]="resources()" />
-              </button>
-            </li>
-          }
-        </ul>
-        @if (full()) {
-          <p class="full">Queue full</p>
-        }
-        @if (now.queue.length > 0) {
-          <ol class="queue" aria-label="Queue">
-            @for (type of now.queue; track $index) {
-              <li>
-                <button
-                  type="button"
-                  [attr.data-testid]="'queued-' + $index"
-                  [attr.aria-label]="'Remove ' + names[type].toLowerCase() + ' from the queue'"
-                  (click)="unmake.emit({ index: $index, unitType: type })"
-                >
-                  {{ names[type] }}
-                </button>
-                @if ($first) {
-                  <progress
-                    max="100"
-                    [value]="now.percent"
-                    [attr.aria-label]="names[type] + ' progress'"
-                  ></progress>
-                }
-              </li>
-            }
-          </ol>
-        }
         <button
           type="button"
           class="point"
@@ -75,20 +34,74 @@ export interface Unmake {
         >
           {{ now.settingPoint ? 'Pick a place on the map' : 'Gathering point' }}
         </button>
+        <!-- While it waits for a place, the map is what the player needs to reach. -->
+        @if (!now.settingPoint) {
+          <ul class="options" aria-label="Units">
+            @for (item of items(); track item.type) {
+              <li>
+                <button
+                  type="button"
+                  [attr.data-testid]="'make-' + item.type"
+                  [disabled]="item.disabled"
+                  (click)="make.emit(item.type)"
+                >
+                  <span class="name">{{ names[item.type] }}</span>
+                  <app-cost-label [cost]="item.cost" [resources]="resources()" />
+                </button>
+              </li>
+            }
+          </ul>
+          @if (now.queue.length > 0) {
+            <ol class="queue" aria-label="Queue">
+              @for (type of now.queue; track $index) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.data-testid]="'queued-' + $index"
+                    [attr.aria-label]="'Remove ' + names[type].toLowerCase() + ' from the queue'"
+                    (click)="unmake.emit({ index: $index, unitType: type })"
+                  >
+                    {{ names[type] }} <span aria-hidden="true">×</span>
+                  </button>
+                  @if ($first) {
+                    <progress
+                      max="100"
+                      [value]="now.percent"
+                      [attr.aria-label]="names[type] + ' progress'"
+                    ></progress>
+                  }
+                </li>
+              }
+            </ol>
+          }
+          @if (full()) {
+            <p class="full">Queue full</p>
+          }
+        }
       </section>
     }
   `,
   styles: `
-    /* Above the action bar, placed by hand in the same way as the other panels. */
+    /* Hangs from the top, with the queue last, so that a queue that grows moves no button
+       from under the finger that is filling it. Placed by hand, as the other panels are. */
     :host {
       position: absolute;
       left: var(--safe-left);
-      bottom: calc(var(--safe-bottom) + 3.75rem);
+      top: var(--safe-top);
+      box-sizing: border-box;
       max-width: min(18rem, 100%);
       padding: 0.5rem;
     }
 
+    /* Leaves room for the alerts beside it, which the mission screen narrows to match. */
+    @media (max-width: 30rem) {
+      :host {
+        max-width: 57%;
+      }
+    }
+
     section {
+      box-sizing: border-box;
       display: grid;
       gap: 0.25rem;
       max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 5rem);
@@ -121,6 +134,12 @@ export interface Unmake {
 
     .full {
       margin: 0;
+    }
+
+    /* In rows where there is room, so that it stays short. */
+    .queue {
+      display: flex;
+      flex-wrap: wrap;
     }
 
     .queue li {

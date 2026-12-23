@@ -38,8 +38,6 @@ export function selectedProduction(
  */
 export class RallyMode {
   private waiting = false;
-  /** Where the point is drawn. Reused, because every frame asks. */
-  private readonly shown: Point = { x: 0, y: 0 };
 
   constructor(
     /** Gives nothing until the mission has been drawn. */
@@ -92,13 +90,9 @@ export class RallyMode {
   }
 
   /** Where the units of the selected building gather, if one is selected. */
-  point(): Point | undefined {
+  point(): Readonly<Point> | undefined {
     const building = this.building();
-    if (!building) return undefined;
-    const { x, y } = building.production?.rally ?? defaultRally(building);
-    this.shown.x = x;
-    this.shown.y = y;
-    return this.shown;
+    return building && (building.production?.rally ?? defaultRally(building));
   }
 
   /** Sends the place on the screen, if it is on the map. Says whether it did. */

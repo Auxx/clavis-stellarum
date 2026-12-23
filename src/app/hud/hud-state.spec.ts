@@ -131,6 +131,35 @@ describe('the construction of a mission', () => {
   });
 });
 
+describe('the production of a mission', () => {
+  it.each([
+    ['the progress', { percent: 11 }],
+    ['which building it is', { id: 3 }],
+    ['the queue', { queue: ['rifleInfantry', 'rifleInfantry'] }],
+    ['whether it waits for a gathering point', { settingPoint: true }],
+  ] as const)('follows %s when nothing else changes (AC-BLD-003.4)', (_, change) => {
+    let production: HudSnapshot['production'] = {
+      id: 2,
+      type: 'barracks',
+      options: ['rifleInfantry'],
+      queue: ['rifleInfantry'],
+      percent: 10,
+      settingPoint: false,
+    };
+    const hud = new HudState(() => ({
+      hasSelection: true,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+      production,
+    }));
+    hud.refresh();
+    production = { ...production, ...change };
+    hud.refresh();
+    expect(hud.production()).toEqual(production);
+  });
+});
+
 describe('needsOf', () => {
   it('says which building each one still needs (AC-BLD-002.2)', () => {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });

@@ -471,3 +471,21 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   but fire at those in range as any unit does. _(My call.)_
 - **D-23.4** When red's camp centre is destroyed, guards go back to their posts and only fire
   at what is in range. _(My call.)_
+
+## D-24 Production panel and gathering points
+
+- **D-24.1** The production panel shows when a single finished barracks or vehicle factory is
+  selected, and hides while a building is being placed. It hangs from the upper left corner
+  with the queue last, so that a queue that grows doesn't move the buttons. _(My call.)_
+- **D-24.2** A unit that can't be paid for can't be chosen, and says what is missing. When the
+  queue is full none can be, and the panel says so. _(My call.)_
+- **D-24.3** Pressing a queued unit takes it out of the queue, also the one in progress.
+  _(My call.)_
+- **D-24.4** After the gathering point button, the next tap or click on the map sets the point,
+  also on a unit or building, which it doesn't select. Off the map it does nothing. Meanwhile
+  the panel shows only that button, to leave the map free. Pressing it again or Escape
+  cancels, and keeps the selection. _(My call.)_
+- **D-24.5** With only a production building selected, a right click anywhere on the map sets
+  its gathering point, also on an enemy. By touch only the button does. _(My call.)_
+- **D-24.6** A flag of the same size at every zoom shows the gathering point of the selected
+  building, also before the player sets one. _(My call.)_
