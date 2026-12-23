@@ -13,6 +13,7 @@ import {
 import { startingRanges } from '../../game/combat/weapons';
 import type { DebugCommand } from '../../game/debug/debug-commands';
 import { flareStatus } from '../../game/economy/flares';
+import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
@@ -83,6 +84,7 @@ const EMPTY_HUD: HudSnapshot = {
   needs: needsOf({ buildings: [] }, 'blue'),
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
+  waterRate: undefined,
   flare: { phase: 'none' },
   placing: undefined,
   site: undefined,
@@ -113,7 +115,11 @@ const EMPTY_HUD: HudSnapshot = {
     <canvas #canvas></canvas>
     <!-- Out of reach of the keyboard too, once the result covers it. -->
     <div class="interface-layer" [attr.inert]="result() ? '' : null">
-      <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
+      <app-resource-bar
+        [resources]="hud.resources()"
+        [fuel]="hud.fuel()"
+        [waterRate]="hud.waterRate()"
+      />
       <app-flare-warning [status]="hud.flare()" />
       <div class="right-side">
         <!-- Nothing to continue once the mission is over. -->
@@ -377,6 +383,7 @@ export class MissionScreen {
       needs: needsOf(state, 'blue'),
       resources: state.resources.blue,
       fuel: fuelOf(state, 'blue'),
+      waterRate: waterPerSecond(state, 'blue'),
       flare: flareStatus(state),
       placing: placement.status(),
       site: siteOf(state, 'blue', missionInput.selection.ids()),

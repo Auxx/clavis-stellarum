@@ -814,6 +814,16 @@ describe('MissionScreen', () => {
       state.buildings = state.buildings.filter(({ type }) => type !== 'fuelPlant');
       settle();
       expect(text('fuel')).toBe(`0 / ${barracks.fuelNeeded} Low`);
+      // No pump, so no water per second.
+      expect(find('resource-water-rate')).toBeNull();
+
+      // A pump of blue's on the ice, fed by a new plant.
+      placeBuilding(state, 'fuelPlant', 'blue', 3, 37, { finished: true });
+      placeBuilding(state, 'waterPump', 'blue', 10, 24, { finished: true });
+      settle();
+      expect(find('resource-water-rate')?.textContent).toContain(
+        `+${VALUES.economy.waterPerPumpPerSecond.toFixed(1)}/s`,
+      );
     });
 
     it('warns of a flare, and says when it is under way (AC-ECO-005.2)', async () => {

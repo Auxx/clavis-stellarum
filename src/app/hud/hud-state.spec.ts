@@ -23,6 +23,7 @@ const NO_DEPLOY = {
   needs: needsOf({ buildings: [] }, 'blue'),
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
+  waterRate: undefined,
   flare: { phase: 'none' },
   placing: undefined,
   site: undefined,
@@ -64,6 +65,14 @@ describe('HudState', () => {
     // 4 times a second at most.
     for (let i = 0; i < 60; i++) hud.update(16);
     expect(reads).toBeLessThanOrEqual(2 + 4);
+  });
+
+  it('follows the water per second (AC-ECO-003.3)', () => {
+    hud.update(16);
+    expect(hud.waterRate()).toBeUndefined();
+    snapshot = { ...snapshot, waterRate: 2 };
+    hud.refresh();
+    expect(hud.waterRate()).toBe(2);
   });
 
   it('follows the flare warning (AC-ECO-005.2)', () => {
