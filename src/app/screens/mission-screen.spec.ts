@@ -1832,6 +1832,26 @@ describe('MissionScreen', () => {
       expect(gone()).toBeGreaterThan(before);
     });
 
+    it('leaves tyre marks behind a tank, which do not age (AC-APP-005.6)', async () => {
+      const { state, settle, tap, press } = await openMission();
+      const tyres = () => rendered.at(-1)?.groundMarks?.tyres;
+      settle();
+      expect(tyres()?.length).toBe(0);
+      tap(200, 480);
+      settle(400);
+      tap(320, 600);
+      for (let i = 0; i < 20; i++) settle(50);
+      const before = tyres()?.length ?? 0;
+      expect(before).toBeGreaterThan(0);
+      const { tick } = state;
+      press('toggle');
+      settle(5000);
+      settle(5000);
+      // Their age is counted in ticks.
+      expect(state.tick).toBe(tick);
+      expect(tyres()?.length).toBe(before);
+    });
+
     it('holds shots and explosions still', async () => {
       const { state, tank, press, settle } = await openMission();
       createUnit(state, 'mobileCamp', 'red', tank.x + 3, tank.y);
@@ -2108,6 +2128,19 @@ describe('MissionScreen', () => {
       expect(decidedAt).toBe(state.tick);
       expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([enemy.id]);
       settle(0);
+    });
+
+    it('leaves one scorch mark for a tank destroyed in the tick that decided it (AC-APP-005.6)', async () => {
+      const { state, settle } = await openMission();
+      redCamp(state).health = 0;
+      const tank = state.units.find((u) => u.type === 'mainTank' && u.faction === 'blue');
+      if (!tank) throw new Error('no tank');
+      tank.health = 0;
+      // A frame that runs several ticks: the first decides it.
+      settle(1000);
+      const scorches = rendered.at(-1)?.groundMarks?.scorches;
+      expect(scorches?.length).toBe(1);
+      expect(scorches?.at(0)).toMatchObject({ x: tank.x, y: tank.y });
     });
 
     it('ends the animations with the tick that decided it (AC-APP-005.4)', async () => {

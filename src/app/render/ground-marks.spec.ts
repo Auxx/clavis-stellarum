@@ -1,0 +1,336 @@
+import { TICK_RATE } from '../../game/clock';
+import type { UnitDestroyed } from '../../game/events';
+import { createMission, type MissionState } from '../../game/mission';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { createUnit, type Unit } from '../../game/units/unit';
+import { UNIT_TYPES, type UnitType, VALUES } from '../../game/values';
+import { look } from '../../game/vision';
+import {
+  drawGroundMarks,
+  GroundMarks,
+  SCORCH_FADE_SECONDS,
+  SCORCH_LIMIT,
+  TYRE_FADE_SECONDS,
+  TYRE_LIMIT,
+  TYRE_SPACING,
+  TYRE_STEPS,
+} from './ground-marks';
+import { PALETTE } from './palette';
+import { fakeCanvas } from './testing/fake-canvas';
+import { UnitMotion } from './unit-motion';
+
+const VEHICLES = ['mainTank', 'harvester', 'mobileCamp'] as const;
+const INFANTRY = ['rifleInfantry', 'rocketInfantry'] as const;
+
+/** A mission without units, in which everything is in sight unless it is covered. */
+function setUp({ covered = false } = {}) {
+  const state = createMission({ scenario: { ...TEST_MISSION, uncovered: !covered }, seed: 1 });
+  state.units = [];
+  state.buildings = [];
+  const motion = new UnitMotion();
+  const marks = new GroundMarks();
+  /** Ends a tick in which units went this far, in tiles. */
+  const step = (moves: [Unit, number, number?][] = []) => {
+    state.tick++;
+    for (const unit of state.units) {
+      unit.prevX = unit.x;
+      unit.prevY = unit.y;
+      unit.prevHullAngle = unit.hullAngle;
+    }
+    for (const [unit, dx, dy = 0] of moves) {
+      unit.x += dx;
+      unit.y += dy;
+    }
+    look(state);
+    motion.record(state.units);
+    marks.record(state, motion, 'blue');
+    state.events = [];
+  };
+  const drive = (unit: Unit, ticks: number, dx: number, dy = 0) => {
+    for (let i = 0; i < ticks; i++) step([[unit, dx, dy]]);
+  };
+  return { state, motion, marks, step, drive };
+}
+
+/** The marks, from the oldest. */
+function listed<T>(ring: { length: number; at(index: number): T }): T[] {
+  return Array.from({ length: ring.length }, (_, i) => ring.at(i));
+}
+
+function destroyed(unitType: UnitType, x = 24, y = 24, id = 1): UnitDestroyed {
+  return { type: 'destroyed', kind: 'unit', id, unitType, faction: 'red', x, y };
+}
+
+describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
+  it('adds a pair at even distances along the way of a vehicle, whatever its speed', () => {
+    for (const dx of [0.03, 0.07, 0.1, -0.07]) {
+      const { state, marks, drive } = setUp();
+      const tank = createUnit(state, 'mainTank', 'blue', 24, 24);
+      drive(tank, 40, dx);
+      const xs = listed(marks.tyres).map(({ x }) => x);
+      // One less at most, because it may be a hair short of the last one.
+      const expected = Math.floor((40 * Math.abs(dx)) / TYRE_SPACING);
+      expect(xs.length, String(dx)).toBeGreaterThanOrEqual(expected - 1);
+      expect(xs.length, String(dx)).toBeLessThanOrEqual(expected);
+      xs.forEach((x, i) => {
+        expect(x).toBeCloseTo(24 + Math.sign(dx) * (i + 1) * TYRE_SPACING);
+      });
+    }
+  });
+
+  it('is farther apart than any vehicle goes in a tick', () => {
+    for (const type of VEHICLES) {
+      expect(VALUES.units[type].speed / TICK_RATE).toBeLessThan(TYRE_SPACING);
+    }
+  });
+
+  it('turns them as the vehicle is turned, and notes when they were made', () => {
+    const { state, marks, drive } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 24, 24);
+    tank.hullAngle = tank.prevHullAngle = 1;
+    drive(tank, 2, 0.1);
+    const [mark] = listed(marks.tyres);
+    expect(mark?.cos).toBeCloseTo(Math.cos(1));
+    expect(mark?.sin).toBeCloseTo(Math.sin(1));
+    expect(mark?.tick).toBe(state.tick);
+  });
+
+  it('puts them as far apart as the tracks or wheels of each vehicle', () => {
+    const side = (type: UnitType) => {
+      const { state, marks, drive } = setUp();
+      drive(createUnit(state, type, 'blue', 24, 24), 5, 0.05);
+      return marks.tyres.at(0).side;
+    };
+    expect(side('mainTank')).toBeCloseTo(6.7 * 0.05);
+    expect(side('harvester')).toBeCloseTo(7.7 * 0.05);
+    expect(side('mobileCamp')).toBeCloseTo(9.2 * 0.06);
+  });
+
+  it('adds none for infantry, or for a vehicle that stands and is nudged', () => {
+    const { state, marks, drive } = setUp();
+    for (const type of INFANTRY) drive(createUnit(state, type, 'blue', 24, 24), 40, 0.07);
+    drive(createUnit(state, 'mainTank', 'blue', 30, 24), 200, 0.002);
+    expect(marks.tyres).toHaveLength(0);
+  });
+
+  it('keeps vehicles apart, and forgets those that are gone', () => {
+    const { state, marks, step } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 24, 24);
+    const other = createUnit(state, 'harvester', 'blue', 24, 30);
+    for (let i = 0; i < 2; i++) step([[tank, 0.09]]);
+    step([[other, 0.09]]);
+    expect(listed(marks.tyres).map(({ y }) => y)).toEqual([24]);
+    state.units = [other];
+    step([[other, 0.09]]);
+    expect(listed(marks.tyres).map(({ y }) => y)).toEqual([24, 30]);
+    expect(marks.followed).toBe(1);
+  });
+});
+
+describe('GroundMarks: what they give away (AC-APP-005.6)', () => {
+  it('leaves marks of an enemy only where the player sees it, and keeps those', () => {
+    const { state, marks, drive } = setUp({ covered: true });
+    const red = createUnit(state, 'mainTank', 'red', 24.5, 24.5);
+    drive(red, 40, 0.1);
+    expect(marks.tyres).toHaveLength(0);
+
+    const scout = createUnit(state, 'mainTank', 'blue', 30.5, 24.5);
+    const from = red.x;
+    drive(red, 20, 0.1);
+    const seen = marks.tyres.length;
+    expect(seen).toBeGreaterThan(0);
+    // Not where it went before it came into sight.
+    for (const { x } of listed(marks.tyres)) expect(x).toBeGreaterThan(from);
+
+    scout.x = scout.prevX = 60.5;
+    drive(red, 40, 0.1);
+    expect(marks.tyres).toHaveLength(seen);
+  });
+
+  it("leaves the player's own marks anywhere", () => {
+    const { state, marks, drive } = setUp({ covered: true });
+    drive(createUnit(state, 'harvester', 'blue', 24.5, 24.5), 10, 0.07);
+    expect(marks.tyres.length).toBeGreaterThan(0);
+  });
+});
+
+describe('GroundMarks: the limit', () => {
+  it('drops the oldest tyre marks first, and reuses their places', () => {
+    const { state, marks, step } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 10, 24);
+    let direction = 1;
+    const mark = () => {
+      const before = marks.tyres.at(marks.tyres.length - 1)?.tick;
+      while (marks.tyres.at(marks.tyres.length - 1)?.tick === before) {
+        if (tank.x > 50 || tank.x < 10) direction = tank.x > 50 ? -1 : 1;
+        step([[tank, direction * 0.1]]);
+      }
+    };
+    while (marks.tyres.length < TYRE_LIMIT) mark();
+    const places = new Set(listed(marks.tyres));
+    const second = marks.tyres.at(1).tick;
+    mark();
+    expect(marks.tyres).toHaveLength(TYRE_LIMIT);
+    expect(marks.tyres.at(0).tick).toBe(second);
+    expect(marks.tyres.at(TYRE_LIMIT - 1).tick).toBe(state.tick);
+    for (const place of listed(marks.tyres)) expect(places.has(place)).toBe(true);
+  });
+});
+
+describe('GroundMarks: scorch marks (AC-APP-005.6)', () => {
+  it('adds one where a vehicle was destroyed, and none for infantry or a building', () => {
+    const { state, marks, step } = setUp();
+    state.events = [
+      ...INFANTRY.map((type) => destroyed(type)),
+      { ...destroyed('mainTank'), kind: 'building', buildingType: 'barracks' },
+      destroyed('mainTank', 20, 21),
+    ];
+    step();
+    expect(listed(marks.scorches)).toMatchObject([{ x: 20, y: 21, tick: state.tick }]);
+    step();
+    expect(marks.scorches).toHaveLength(1);
+  });
+
+  it('is larger for a larger vehicle', () => {
+    const radius = (type: UnitType) => {
+      const { state, marks, step } = setUp();
+      state.events = [destroyed(type)];
+      step();
+      return marks.scorches.at(0).radius;
+    };
+    expect(radius('mainTank')).toBeGreaterThan(0);
+    expect(radius('harvester')).toBeGreaterThan(radius('mainTank'));
+    expect(radius('mobileCamp')).toBeGreaterThan(radius('harvester'));
+  });
+
+  it('keeps the last ones', () => {
+    const { state, marks, step } = setUp();
+    for (let i = 0; i < SCORCH_LIMIT + 2; i++) {
+      state.events = [destroyed('mainTank', i, 24, i)];
+      step();
+    }
+    expect(listed(marks.scorches).map(({ x }) => x)).toEqual(
+      Array.from({ length: SCORCH_LIMIT }, (_, i) => i + 2),
+    );
+  });
+});
+
+describe('drawGroundMarks', () => {
+  // The middle of the screen is (24, 24), at 20 pixels per tile.
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 400, height: 300 } };
+
+  function draw(marks: GroundMarks, tick: number, pixelRatio = 1) {
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const inks: unknown[] = [];
+    const fill = context.fill.bind(context) as () => void;
+    context.fill = () => {
+      inks.push(context.fillStyle);
+      fill();
+    };
+    drawGroundMarks(context, marks, tick, camera, pixelRatio);
+    return { shapes: screen.shapes, inks, context };
+  }
+
+  const pointsOf = (steps: string[]) =>
+    steps
+      .filter((step) => /^(moveTo|lineTo)/.test(step))
+      .map((step) => step.split(' ').slice(1).map(Number) as [number, number]);
+
+  function withTank(state: MissionState, x = 24, y = 24) {
+    return createUnit(state, 'mainTank', 'blue', x, y);
+  }
+
+  it('draws a print on each side of the way, in CSS pixels', () => {
+    const { state, marks, drive } = setUp();
+    drive(withTank(state), 2, 0.09);
+    const { shapes, inks } = draw(marks, state.tick, 2);
+    expect(shapes).toHaveLength(1);
+    expect(inks).toEqual([PALETTE.tyreMark]);
+    expect(shapes[0]?.transform).toEqual([2, 0, 0, 2, 0, 0]);
+    const points = pointsOf(shapes[0]?.steps ?? []);
+    expect(points).toHaveLength(8);
+    for (const [x, y] of points) {
+      expect(Math.abs(x - (200 + TYRE_SPACING * 20))).toBeLessThan(2);
+      // The tracks are 6.7 units of the art set from the middle, and the print 3.6 wide.
+      expect(Math.abs(Math.abs(y - 150) - 6.7)).toBeCloseTo(1.8);
+    }
+  });
+
+  it('turns the prints with the vehicle', () => {
+    const { state, marks, drive } = setUp();
+    const tank = withTank(state);
+    tank.hullAngle = tank.prevHullAngle = Math.PI / 2;
+    drive(tank, 2, 0, 0.09);
+    for (const [x] of pointsOf(draw(marks, state.tick).shapes[0]?.steps ?? [])) {
+      expect(Math.abs(Math.abs(x - 200) - 6.7)).toBeCloseTo(1.8);
+    }
+  });
+
+  it('draws all marks of one opacity in one path, and fades them in a few steps', () => {
+    const { state, marks, drive } = setUp();
+    drive(withTank(state), 30, 0.1);
+    const opacities = new Set<number>();
+    const end = state.tick + TYRE_FADE_SECONDS * TICK_RATE;
+    let last = Infinity;
+    for (let tick = state.tick; tick < end; tick += TICK_RATE) {
+      const { shapes } = draw(marks, tick);
+      expect(shapes.length).toBeLessThanOrEqual(TYRE_STEPS);
+      const strongest = Math.max(0, ...shapes.map(({ alpha }) => alpha));
+      expect(strongest).toBeLessThanOrEqual(last);
+      last = strongest;
+      for (const { alpha } of shapes) opacities.add(alpha);
+    }
+    expect(opacities.size).toBe(TYRE_STEPS);
+    expect(draw(marks, end).shapes).toEqual([]);
+    // Time stands still while the mission is paused, so the same tick looks the same.
+    expect(draw(marks, state.tick).shapes).toEqual(draw(marks, state.tick).shapes);
+  });
+
+  it('fades the oldest before the limit drops them, so that they do not vanish at once', () => {
+    const { state, marks, step } = setUp();
+    const tanks = Array.from({ length: 40 }, (_, i) => withTank(state, 24, 20 + i * 0.1));
+    while (marks.tyres.length < TYRE_LIMIT) step(tanks.map((tank) => [tank, 0.1]));
+    camera.centre.x = marks.tyres.at(0).x;
+    const alphas = draw(marks, state.tick).shapes.map(({ alpha }) => alpha);
+    camera.centre.x = 24;
+    expect(alphas.length).toBeGreaterThan(0);
+    expect(alphas[0]).toBeLessThan(0.1);
+  });
+
+  it('skips marks that are off the screen', () => {
+    const { state, marks, drive, step } = setUp();
+    drive(withTank(state, 40, 24), 10, 0.1);
+    drive(withTank(state, 24, 40), 10, 0.1);
+    state.events = [destroyed('mainTank', 40, 24), destroyed('mainTank', 24, 10)];
+    step();
+    expect(marks.tyres.length).toBeGreaterThan(0);
+    expect(draw(marks, state.tick).shapes).toEqual([]);
+  });
+
+  it('draws a scorch mark where the vehicle stood, which fades and goes', () => {
+    const { state, marks, step } = setUp();
+    state.events = [destroyed('mainTank', 25, 23)];
+    step();
+    const { shapes, context } = draw(marks, state.tick, 2);
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const { transform } of shapes) expect(transform.slice(4)).toEqual([440, 260]);
+    expect(context.globalAlpha).toBe(1);
+    const fade = SCORCH_FADE_SECONDS * TICK_RATE;
+    const later = draw(marks, state.tick + fade / 2).shapes;
+    expect(later[0]?.alpha).toBeCloseTo((shapes[0]?.alpha ?? 0) / 2);
+    expect(draw(marks, state.tick + fade).shapes).toEqual([]);
+  });
+
+  it('draws older scorch marks fainter', () => {
+    const { state, marks, step } = setUp();
+    state.events = [destroyed('mainTank', 24, 24, 1), destroyed('mainTank', 26, 24, 2)];
+    step();
+    const { shapes } = draw(marks, state.tick);
+    expect(shapes[0]?.alpha).toBeLessThan(shapes.at(-1)?.alpha ?? 0);
+  });
+
+  it('knows every type of unit', () => {
+    expect([...VEHICLES, ...INFANTRY].sort()).toEqual([...UNIT_TYPES].sort());
+  });
+});

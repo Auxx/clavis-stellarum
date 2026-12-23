@@ -19,6 +19,7 @@ import { drawBusySigns } from './busy-signs';
 import { drawExplosions } from './effects';
 import { Fog } from './fog';
 import { drawFootprintOverlay } from './footprint-overlay';
+import { drawGroundMarks } from './ground-marks';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
 import { recoilBack } from './recoil';
@@ -127,7 +128,10 @@ export class CanvasRenderer implements Renderer {
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
     this.terrain.draw(context, state.map, camera, this.pixelRatio);
-    // On the terrain only, so that units and buildings keep their own colours.
+    if (frame.groundMarks) {
+      drawGroundMarks(context, frame.groundMarks, state.tick, camera, this.pixelRatio);
+    }
+    // On the terrain and its marks only, so that units and buildings keep their own colours.
     drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow.

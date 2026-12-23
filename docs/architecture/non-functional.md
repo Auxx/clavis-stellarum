@@ -88,6 +88,25 @@ confirmed; they can be revisited cheaply.
   each on 2026-12-23 gave 13.4 frames per second before and 12.7 after in the starting view,
   and 28.1 and 28.0 with the whole map, while single runs differed by up to 3.
 
+  Tyre and scorch marks (D-9.16) cost most when a slow computer without a graphics card
+  shows the whole map. Frames per second on the reference desktop, in one run each on
+  2026-12-23. With a graphics card there is only a run with the marks. The table
+  above for D-9.15 shows what it was like some plans earlier. Not yet checked on the reference phone.
+
+  | View, in Chromium           | No graphics card | Graphics card, with marks |
+  | --------------------------- | ---------------- | ------------------------- |
+  | Desktop, start              | 60.0 -> 60.0     | 160.0                     |
+  | Desktop, start, 4x slower   | 23.2 -> 20.6     | 149.0                     |
+  | Desktop, whole map          | 60.0 -> 60.0     | 160.0                     |
+  | Desktop, whole, 4x slower   | 44.8 -> 38.6     | 143.3                     |
+  | Phone's size, start         | 26.5 -> 28.5     | 160.0                     |
+  | Phone's size, start, 4x     | 5.4 -> 5.6       | 153.3                     |
+  | Phone's size, whole map     | 55.8 -> 56.1     | 160.0                     |
+  | Phone's size, whole map, 4x | 11.5 -> 11.3     | 139.0                     |
+
+  That is with at most 420 pairs of tyre marks. With 1200, the desktop's whole map with a
+  slower CPU fell to about 22.
+
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a

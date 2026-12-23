@@ -10,8 +10,9 @@ import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game
 import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
+import { GroundMarks } from './ground-marks';
 import { FLARE_TINT } from './lighting';
-import { INTERFACE_INK, RANGE_INK, SHADOW_OPACITY } from './palette';
+import { INTERFACE_INK, PALETTE, RANGE_INK, SHADOW_OPACITY } from './palette';
 import { Recoil } from './recoil';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings } from '../../game/vision';
@@ -1703,5 +1704,68 @@ describe('CanvasRenderer busy signs (AC-BLD-005.1)', () => {
     expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
     expect(painted.indexOf('sign')).toBeGreaterThan(painted.lastIndexOf('fog'));
     expect(painted.indexOf('sign')).toBeLessThan(painted.indexOf('bar'));
+  });
+});
+
+describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
+  it('draws them on the terrain, and under the flare, buildings, units and fog', () => {
+    const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    placeBuilding(mission, 'barracks', 'blue', 24, 24, { finished: true });
+    const tank = createUnit(mission, 'mainTank', 'blue', 22, 23);
+    const motion = new UnitMotion();
+    const groundMarks = new GroundMarks();
+    mission.tick = secondsToTicks(VALUES.flares.first + 10);
+    for (let i = 0; i < 5; i++) {
+      tank.prevX = tank.x;
+      tank.x += 0.1;
+      look(mission);
+      motion.record(mission.units);
+      groundMarks.record(mission, motion, 'blue');
+    }
+
+    const painted: string[] = [];
+    const names = new WeakMap<object, string>();
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage = ((source: HTMLCanvasElement) => {
+      const isMask = source.width === mission.map.width && source.height === mission.map.height;
+      painted.push(isMask ? 'fog' : (names.get(source) ?? 'terrain'));
+    }) as typeof context.drawImage;
+    context.fillRect = () => {
+      if (context.fillStyle === FLARE_TINT) painted.push('flare');
+    };
+    context.fill = () => {
+      if (context.fillStyle === PALETTE.tyreMark) painted.push('marks');
+    };
+    const art = (name: string) => ({
+      draw: (target: CanvasRenderingContext2D) => names.set(target.canvas, name),
+      reach: () => 0.5,
+    });
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art('unit'),
+      'blue',
+      art('building'),
+    );
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set<number>(),
+      motion,
+      recoil: new Recoil(),
+      groundMarks,
+      shots: [],
+      explosions: [],
+    });
+    const inOrder = painted.filter((name, i) => name !== painted[i - 1]);
+    expect(inOrder).toEqual(['terrain', 'marks', 'flare', 'building', 'unit', 'fog']);
   });
 });
