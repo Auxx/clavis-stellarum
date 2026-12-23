@@ -110,6 +110,9 @@ export const INTERFACE_INK = {
   boxFill: 'rgba(228,244,250,.16)',
   /** The ring under a selected unit. */
   select: '#e4f4fa',
+  /** The disc under a busy building's spinner, and the arc that turns on it. */
+  busyDisc: 'rgba(33,24,17,.8)',
+  busyArc: '#f6e9b8',
   healthGood: '#7bd96b',
   healthHurt: '#f0b93a',
   healthBad: '#ff6a4d',

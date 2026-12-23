@@ -15,6 +15,7 @@ import {
   idleGunAngle,
   stepOf,
 } from './building-sprites';
+import { drawBusySigns } from './busy-signs';
 import { drawExplosions } from './effects';
 import { Fog } from './fog';
 import { drawFootprintOverlay } from './footprint-overlay';
@@ -157,6 +158,9 @@ export class CanvasRenderer implements Renderer {
     context.globalAlpha = 1;
     drawMuzzleFlashes(context, shots, state.units, camera, frame.alpha, this.pixelRatio);
     context.globalAlpha = 1;
+    // Over the fog, because it shows what the player's own buildings are doing, and under the
+    // bars, which say more.
+    drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
     if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);

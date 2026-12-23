@@ -1623,3 +1623,85 @@ describe('CanvasRenderer and the mission (AC-APP-006.4)', () => {
     expect(hidden).toEqual(run(false));
   });
 });
+
+describe('CanvasRenderer busy signs (AC-BLD-005.1)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  /** Draws a frame with a busy barracks selected, and lists what was painted, in order. */
+  function frame(
+    mutate?: (mission: MissionState) => void,
+    faction: Faction = 'blue',
+    select = true,
+  ): string[] {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const barracks = placeBuilding(mission, 'barracks', faction, 24, 24, { finished: true });
+    barracks.production = { queue: ['rifleInfantry'], progress: 0, rally: null };
+    mutate?.(mission);
+    look(mission);
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const painted: string[] = [];
+    const drawImage = context.drawImage.bind(context) as (
+      source: CanvasImageSource,
+      ...at: [number, number, number, number]
+    ) => void;
+    const fillRect = context.fillRect.bind(context);
+    const fill = context.fill.bind(context) as () => void;
+    context.drawImage = ((source: HTMLCanvasElement, ...at: [number, number, number, number]) => {
+      const isMask = source.width === mission.map.width && source.height === mission.map.height;
+      painted.push(isMask ? 'fog' : 'image');
+      drawImage(source, ...at);
+    }) as typeof context.drawImage;
+    context.fillRect = (...rect) => {
+      painted.push(rect[3] === 4 ? 'bar' : 'rect');
+      fillRect(...rect);
+    };
+    context.fill = () => {
+      if (context.fillStyle === INTERFACE_INK.busyDisc) painted.push('sign');
+      fill();
+    };
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set(select ? [barracks.id] : []),
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      shots: [],
+      explosions: [],
+    });
+    return painted;
+  }
+
+  it('draws a sign on a busy building of the player, selected or not', () => {
+    expect(frame()).toContain('sign');
+    expect(frame(undefined, 'blue', false)).toContain('sign');
+  });
+
+  it('draws none on an idle building or an enemy one', () => {
+    expect(frame((mission) => mission.buildings[0]?.production?.queue.splice(0))).not.toContain(
+      'sign',
+    );
+    expect(frame(undefined, 'red')).not.toContain('sign');
+  });
+
+  it('draws it over the fog and under the health bars', () => {
+    const painted = frame();
+    expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
+    expect(painted.indexOf('sign')).toBeGreaterThan(painted.lastIndexOf('fog'));
+    expect(painted.indexOf('sign')).toBeLessThan(painted.indexOf('bar'));
+  });
+});

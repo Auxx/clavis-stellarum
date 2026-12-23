@@ -42,6 +42,13 @@ describe('the buildings scenario', () => {
     expect(new Set(shares.map((share) => share.toFixed(2))).size).toBe(BUILDING_TYPES.length);
   });
 
+  it('gives only the finished barracks of blue a queue, to show the spinner', () => {
+    const busy = state.buildings.filter(({ production }) => production?.queue.length);
+    expect(busy.map(({ type, faction, finished }) => ({ type, faction, finished }))).toEqual([
+      { type: 'barracks', faction: 'blue', finished: true },
+    ]);
+  });
+
   it('stands them on free ground, a tile apart', () => {
     for (const building of state.buildings) {
       const { width, height } = VALUES.buildings[building.type].size;
