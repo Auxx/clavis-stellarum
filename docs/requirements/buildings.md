@@ -20,8 +20,9 @@ A mobile camp turns into a camp centre. Based on D-7.5 and D-7.6.
 
 The player constructs buildings near a camp centre.
 
-- **AC-BLD-002.1** A construction menu lists every building in this version. It
-  shows the cost, and what is needed first if it isn't available yet.
+- **AC-BLD-002.1** Selecting a finished camp centre shows a construction menu that
+  lists every building in this version. It shows the cost, and what is needed
+  first if it isn't available yet.
 - **AC-BLD-002.2** Buildings become available as below, as long as the player
   has the building they need.
 

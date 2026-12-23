@@ -67,7 +67,8 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34                 | Sonnet      | Done    |
 | #38 | [Raids](38-raids.md)                                               | 6    | #30 #37                 | Sonnet      | -       |
 | #39 | [Pausing](39-pausing.md)                                           | 6    | #17 #18                 | Sonnet      | -       |
-| #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #31 #32 #35 #36 #38 #39 | Sonnet      | -       |
+| #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #32 #35 #36 #38 #39 #41 | Sonnet      | -       |
+| #41 | [Build menu on the camp centre](41-camp-build-menu.md)             | 4    | #9 #29 #31              | Sonnet      | -       |
 
 The **Step** column matches the build order in the
 [requirements](../requirements/README.md#suggested-build-order). Try each step
@@ -121,6 +122,7 @@ graph LR
     P32[#32 Water, resource bar]
     P33[#33 Harvesting]
     P34[#34 Turrets]
+    P41[#41 Build menu on camp]
   end
   subgraph S5[Step 5: flares and vision]
     P35[#35 Flares]
@@ -165,7 +167,8 @@ graph LR
   P26 & P34 --> P37
   P30 & P37 --> P38
   P17 & P18 --> P39
-  P31 & P32 & P35 & P36 & P38 & P39 --> P40
+  P9 & P29 & P31 --> P41
+  P32 & P35 & P36 & P38 & P39 & P41 --> P40
 ```
 
 ## Who implements a plan
