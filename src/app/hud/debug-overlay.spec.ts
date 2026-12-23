@@ -242,6 +242,24 @@ describe('DebugOverlay', () => {
       expect(read).not.toHaveBeenCalled();
     });
 
+    it('sends a command for the raid whose button is pressed (D-31.3)', () => {
+      const raid = {
+        number: 3,
+        route: 1 as const,
+        units: { rifleInfantry: 2, rocketInfantry: 0, mainTank: 0 },
+        ticks: 20,
+      };
+      const read = () => ({ next: { waitingFor: null, raids: [raid] }, onTheWay: [] });
+      const { press, fixture } = open(new FrameStats(), read);
+      const sent: Command[] = [];
+      fixture.componentInstance.send.subscribe((command) => sent.push(command));
+      press('section-raids');
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('app-raid-timers button')
+        ?.click();
+      expect(sent).toEqual([{ type: 'debugSendRaid', number: 3 }]);
+    });
+
     it('is open again after a restart, if it was left open (D-31.4)', () => {
       const first = open(new FrameStats());
       first.press('section-raids');

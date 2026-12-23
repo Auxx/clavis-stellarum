@@ -6,6 +6,7 @@ import {
   inject,
   input,
   type OnInit,
+  output,
   signal,
 } from '@angular/core';
 import { TICK_RATE } from '../../game/clock';
@@ -26,7 +27,8 @@ const UPDATE_MS = 250;
 /**
  * The raids of the mission for the debug panel: the next ones with their countdowns, and
  * below them those on their way, so that the first don't move when one is added
- * (AC-APP-006.5). It reads them as long as it exists.
+ * (AC-APP-006.5). A button beside each of the next ones asks to send it at once
+ * (AC-APP-006.6). It reads them as long as it exists.
  */
 @Component({
   selector: 'app-raid-timers',
@@ -39,13 +41,23 @@ const UPDATE_MS = 250;
       @if (now.next.raids.length > 0) {
         <ul aria-label="Next raids">
           @for (raid of now.next.raids; track raid.number) {
-            <li>{{ describe(raid) }}</li>
+            <li>
+              <span>{{ describe(raid) }}</span>
+              <button
+                type="button"
+                [attr.aria-label]="'Send now, raid ' + raid.number"
+                [disabled]="now.next.waitingFor !== null"
+                (click)="sendNow.emit(raid.number)"
+              >
+                Send now
+              </button>
+            </li>
           }
         </ul>
       }
       @if (now.onTheWay.length > 0) {
         <ul aria-label="Raids on their way">
-          @for (raid of now.onTheWay; track raid.number) {
+          @for (raid of now.onTheWay; track raid.key) {
             <li>{{ progress(raid) }}</li>
           }
         </ul>
@@ -79,6 +91,47 @@ const UPDATE_MS = 250;
       padding: 0.125rem 0;
     }
 
+    ul[aria-label='Next raids'] li {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    li span {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Like the other buttons of the debug panel, at least 44 × 44 CSS pixels (AC-APP-003.4). */
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0.25rem;
+      border: 1px solid rgb(255 255 255 / 60%);
+      border-radius: 4px;
+      background: rgb(0 0 0 / 75%);
+      color: #fff;
+      font: inherit;
+      line-height: 1.35;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    /* Inside the panel, which would cut off an outline around the button. */
+    button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -3px;
+    }
+
+    /* In the narrow panel of a phone, "Send now" breaks in two, to leave the text room. */
+    @media (max-width: 30rem) {
+      button {
+        width: 44px;
+      }
+    }
+
     ul[aria-label='Raids on their way'] {
       border-top: 1px solid rgb(255 255 255 / 60%);
     }
@@ -87,6 +140,8 @@ const UPDATE_MS = 250;
 export class RaidTimers implements OnInit {
   /** Reads the raids, or gives undefined before the mission has started. */
   readonly read = input.required<() => RaidReading | undefined>();
+  /** The button of a raid was pressed, with the number of the raid. */
+  readonly sendNow = output<number>();
   protected readonly reading = signal<RaidReading | undefined>(undefined);
   /** The line that says what the timer waits for, while it stands still. */
   protected readonly waiting = computed(() => {
@@ -109,10 +164,11 @@ export class RaidTimers implements OnInit {
     return `Raid ${number}, route ${route}: ${force.join(', ')}, in ${countdown(ticks)}`;
   }
 
-  protected progress({ number, route, left, waiting }: RaidOnTheWay): string {
+  protected progress({ number, route, byHand, left, waiting }: RaidOnTheWay): string {
+    const hand = byHand ? ', sent by hand' : '';
     const units = `${left} ${left === 1 ? 'unit' : 'units'} left`;
     const inside = waiting > 0 ? `, ${waiting} of them waiting for a free exit` : '';
-    return `Raid ${number}, route ${route}: ${units}${inside}`;
+    return `Raid ${number}, route ${route}${hand}: ${units}${inside}`;
   }
 }
 

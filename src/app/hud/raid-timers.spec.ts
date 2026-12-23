@@ -11,6 +11,18 @@ const raid = (number: number, seconds: number, rest: Partial<NextRaid> = {}): Ne
   ...rest,
 });
 
+type OnTheWay = RaidReading['onTheWay'][number];
+
+const out = (number: number, rest: Partial<OnTheWay> = {}): OnTheWay => ({
+  key: number,
+  number,
+  route: number % 2 === 0 ? 2 : 1,
+  byHand: false,
+  left: 2,
+  waiting: 0,
+  ...rest,
+});
+
 const reading = (
   raids: NextRaid[] = [],
   waitingFor: RaidReading['next']['waitingFor'] = null,
@@ -30,7 +42,10 @@ describe('RaidTimers (AC-APP-006.5)', () => {
     const root = fixture.nativeElement as HTMLElement;
     const text = (element: Element) => element.textContent.replace(/\s+/g, ' ').trim();
     const rows = (label: string) => [...root.querySelectorAll(`ul[aria-label="${label}"] li`)];
-    const next = () => rows('Next raids').map(text);
+    const next = () => rows('Next raids').map((row) => text(row.querySelector('span') as Element));
+    const buttons = () => [...root.querySelectorAll('button')];
+    const sent: number[] = [];
+    fixture.componentInstance.sendNow.subscribe((number) => sent.push(number));
     const onTheWay = () => rows('Raids on their way').map(text);
     /** Changes what the mission says, which shows at the next reading. */
     const change = (to: RaidReading) => (current = to);
@@ -38,7 +53,7 @@ describe('RaidTimers (AC-APP-006.5)', () => {
       vi.advanceTimersByTime(ms);
       fixture.detectChanges();
     };
-    return { fixture, root, read, text, rows, next, onTheWay, change, pass };
+    return { fixture, root, read, text, rows, next, onTheWay, buttons, sent, change, pass };
   }
 
   it('lists the next raids with their route, units and countdown', () => {
@@ -90,10 +105,7 @@ describe('RaidTimers (AC-APP-006.5)', () => {
 
   it('lists the raids on their way below, with the units left and those still waiting', () => {
     const { root, onTheWay } = open(
-      reading([raid(3, 60)], null, [
-        { number: 1, route: 1, left: 1, waiting: 0 },
-        { number: 2, route: 2, left: 3, waiting: 2 },
-      ]),
+      reading([raid(3, 60)], null, [out(1, { left: 1 }), out(2, { left: 3, waiting: 2 })]),
     );
     expect(onTheWay()).toEqual([
       'Raid 1, route 1: 1 unit left',
@@ -130,17 +142,72 @@ describe('RaidTimers (AC-APP-006.5)', () => {
   });
 
   it('keeps a row when only its time or units change, and when a raid before it starts', () => {
-    const onTheWay = (left: number) => [{ number: 1, route: 1 as const, left, waiting: 0 }];
+    const onTheWay = (left: number) => [out(1, { left })];
     const { rows, change, pass } = open(reading([raid(2, 10), raid(3, 160)], null, onTheWay(2)));
     const [second, third] = rows('Next raids');
-    const [out] = rows('Raids on their way');
+    const [first] = rows('Raids on their way');
     change(reading([raid(2, 9), raid(3, 159)], null, onTheWay(1)));
     pass(250);
     expect(rows('Next raids')[0]).toBe(second);
     expect(rows('Next raids')[1]).toBe(third);
-    expect(rows('Raids on their way')[0]).toBe(out);
+    expect(rows('Raids on their way')[0]).toBe(first);
     change(reading([raid(3, 150), raid(4, 300)]));
     pass(250);
     expect(rows('Next raids')[0]).toBe(third);
+  });
+
+  describe('the buttons that send a raid at once (AC-APP-006.6)', () => {
+    it('are beside each raid that has not started, with its number in their name', () => {
+      const { rows, buttons } = open(reading([raid(3, 60), raid(4, 210)], null, [out(1)]));
+      expect(buttons().map((button) => button.textContent.trim())).toEqual([
+        'Send now',
+        'Send now',
+      ]);
+      expect(buttons().map((button) => button.getAttribute('aria-label'))).toEqual([
+        'Send now, raid 3',
+        'Send now, raid 4',
+      ]);
+      expect(buttons().map((button) => button.parentElement)).toEqual(rows('Next raids'));
+      expect(buttons().map((button) => button.type)).toEqual(['button', 'button']);
+    });
+
+    it('send the number of their raid, once for each press', () => {
+      const { buttons, sent } = open(reading([raid(3, 60), raid(4, 210)]));
+      buttons()[1]?.click();
+      buttons()[1]?.click();
+      buttons()[0]?.click();
+      expect(sent).toEqual([4, 4, 3]);
+    });
+
+    it('are disabled while the raids wait for a target', () => {
+      const { buttons, sent, change, pass } = open(reading([raid(1, 240)], [{ building: 'any' }]));
+      expect(buttons()[0]?.disabled).toBe(true);
+      buttons()[0]?.click();
+      expect(sent).toEqual([]);
+      change(reading([raid(1, 240)]));
+      pass(250);
+      expect(buttons()[0]?.disabled).toBe(false);
+    });
+
+    it('stay where they are when a raid is sent', () => {
+      const { root, buttons, change, pass } = open(reading([raid(1, 240), raid(2, 390)]));
+      const before = buttons();
+      change(reading([raid(1, 239), raid(2, 389)], null, [out(1, { byHand: true })]));
+      pass(250);
+      expect(buttons()).toEqual(before);
+      // What a raid sent by hand adds comes after them.
+      const lists = [...root.querySelectorAll('ul')].map((list) => list.getAttribute('aria-label'));
+      expect(lists).toEqual(['Next raids', 'Raids on their way']);
+    });
+  });
+
+  it('says which raids on their way were sent by hand, also beside one with the same number', () => {
+    const { onTheWay, change, pass } = open(reading([], null, [out(1)]));
+    change(reading([], null, [out(1), out(1, { key: 2, byHand: true })]));
+    pass(250);
+    expect(onTheWay()).toEqual([
+      'Raid 1, route 1: 2 units left',
+      'Raid 1, route 1, sent by hand: 2 units left',
+    ]);
   });
 });
