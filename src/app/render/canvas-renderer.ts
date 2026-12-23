@@ -46,6 +46,8 @@ import {
   TerrainCache,
 } from './terrain-cache';
 import {
+  GEAR_TYPE,
+  gearFrame,
   isSquad,
   MARK_HEIGHT,
   SHADE_OFFSET,
@@ -56,7 +58,7 @@ import {
   unitParts,
 } from './unit-sprites';
 
-const NO_OFFSETS = { hull: { x: 0, y: 0 }, turret: { x: 0, y: 0 } };
+const NO_OFFSETS = { gear: { x: 0, y: 0 }, hull: { x: 0, y: 0 }, turret: { x: 0, y: 0 } };
 /** Where each layer of a part is moved to on the screen, in tiles. */
 const LAYER_OFFSET = {
   shadow: SHADOW_OFFSET,
@@ -272,7 +274,7 @@ export class CanvasRenderer implements Renderer {
    * the ground lies over a unit: shadows, then the other layers, then the marks of enemies.
    * Nothing is allocated for each unit, because this runs in every frame.
    */
-  private drawUnits({ camera, state, alpha }: FrameInput, scale: number): void {
+  private drawUnits({ camera, state, alpha, motion }: FrameInput, scale: number): void {
     const { context, visible } = this;
     visible.length = 0;
     const { centre, zoom, viewport } = camera;
@@ -301,17 +303,29 @@ export class CanvasRenderer implements Renderer {
     /** Draws one layer of a part, at its fixed offset on the screen. */
     const place = (
       unit: Unit,
-      part: 'hull' | 'turret',
+      part: 'gear' | 'hull' | 'turret',
       layer: SpriteLayer,
       x: number,
       y: number,
     ): void => {
       const angle =
-        part === 'hull'
-          ? blendAngle(unit.prevHullAngle, unit.hullAngle, alpha)
-          : blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha);
+        part === 'turret'
+          ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
+          : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
       const soldiers = isSquad(unit.type) ? soldiersShown(unit) : 0;
-      const sprite = this.sprites.get(level, unit.type, unit.faction, soldiers, part, layer);
+      const sprite =
+        part === 'gear'
+          ? this.sprites.get(
+              level,
+              GEAR_TYPE[unit.type],
+              // It has only neutral colours, so both factions share one.
+              'blue',
+              soldiers,
+              part,
+              layer,
+              gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
+            )
+          : this.sprites.get(level, unit.type, unit.faction, soldiers, part, layer);
       // The shadow and the light have fixed directions on the screen, so only the
       // sprite turns, and its place is moved by an offset that does not.
       const offset = LAYER_OFFSET[layer][part];
@@ -332,6 +346,7 @@ export class CanvasRenderer implements Renderer {
     for (const unit of visible) {
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
+      place(unit, 'gear', 'shade', x, y);
       for (const part of unitParts(unit.type)) {
         if (part === 'turret') {
           // Falls on the hull, so it can't be drawn with the shadows on the ground.

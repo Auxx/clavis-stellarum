@@ -54,8 +54,28 @@ describe('SpriteCache', () => {
         soldiers: 4,
         part: 'turret',
         layer: 'top',
+        frame: 0,
       }),
     );
+  });
+
+  it('draws each frame once per zoom level, and what has no frames once', () => {
+    const { cache, drawn } = setUp();
+    const frames = [0, 1, 2, 0, 1, 2].map((frame) =>
+      cache.get(100, 'mainTank', 'blue', 0, 'gear', 'shade', frame),
+    );
+    expect(new Set(frames).size).toBe(3);
+    expect(drawn.map(({ key }) => key.frame)).toEqual([0, 1, 2]);
+
+    // No frame is the first one, and doesn't get in the way of another part.
+    const hull = cache.get(100, 'mainTank', 'blue', 0, 'hull', 'shade');
+    expect(cache.get(100, 'mainTank', 'blue', 0, 'hull', 'shade', 0)).toBe(hull);
+    expect(frames).not.toContain(hull);
+    expect(drawn).toHaveLength(4);
+
+    cache.get(150, 'mainTank', 'blue', 0, 'gear', 'shade', 1);
+    cache.get(150, 'mainTank', 'blue', 0, 'gear', 'shade', 1);
+    expect(drawn).toHaveLength(5);
   });
 
   it('makes a canvas that holds the sprite at the zoom level', () => {

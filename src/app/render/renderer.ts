@@ -5,6 +5,7 @@ import type { FootprintOverlay } from './footprint-overlay';
 import type { SelectionBox } from './selection-box';
 import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
+import type { UnitMotion } from './unit-motion';
 
 /** Everything needed to draw one frame. The renderer only reads it. */
 export interface FrameInput {
@@ -18,6 +19,8 @@ export interface FrameInput {
   shots: readonly Shot[];
   /** The explosions that are being shown. */
   explosions: readonly Explosion[];
+  /** How far each unit has gone, for its legs, tracks and wheels. */
+  motion: UnitMotion;
   /** The selection box that is being drawn, if any. */
   box: SelectionBox | undefined;
   /** The ids of the selected units. */

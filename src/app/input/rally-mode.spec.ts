@@ -4,6 +4,7 @@ import type { Command } from '../../game/commands';
 import { missionOn } from '../../game/testing/units';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
+import { UnitMotion } from '../render/unit-motion';
 import { RallyMode, selectedProduction } from './rally-mode';
 
 describe('RallyMode', () => {
@@ -30,6 +31,7 @@ describe('RallyMode', () => {
       selected: new Set(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
     selected = new Set([barracks.id]);
     sent = [];

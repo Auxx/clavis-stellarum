@@ -49,6 +49,7 @@ import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
+import { UnitMotion } from '../render/unit-motion';
 import { ResultScreen } from './result-screen';
 
 /** Creates what draws the mission, so that it can be replaced (A-1.4). */
@@ -295,6 +296,7 @@ export class MissionScreen {
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
     const explosions = new Explosions();
+    const motion = new UnitMotion();
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
     let pixelRatio = 0;
@@ -317,6 +319,7 @@ export class MissionScreen {
         marks: missionInput.marks.current,
         shots: shots.current,
         explosions: explosions.current,
+        motion,
         box: undefined,
         selected: missionInput.selection.ids(),
       };
@@ -465,6 +468,8 @@ export class MissionScreen {
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
       shots.record(state.events);
       explosions.record(state.events);
+      // Ticks of the same frame after the end change nothing, so they'd add the last step again.
+      if (!this.result()) motion.record(state.units);
       this.alerts.record(state.events);
       runScript();
       // The mission is over: it stops, and the last frames still show what happened.
