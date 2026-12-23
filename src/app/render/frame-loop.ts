@@ -52,6 +52,15 @@ export class FrameLoop {
     this.lastMs = undefined;
   }
 
+  /** Runs no ticks until `resume`. Frames are still drawn. */
+  pause(): void {
+    this.clock.pause();
+  }
+
+  resume(): void {
+    this.clock.resume();
+  }
+
   /** Has the next tick apply a command (A-1.31), after those that wait already. */
   send(command: Command): void {
     this.waiting = [...this.waiting, command];

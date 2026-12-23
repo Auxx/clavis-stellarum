@@ -16,6 +16,12 @@ import { StartScreen } from './screens/start-screen';
 })
 export class App {
   protected readonly screen = signal<'start' | 'mission'>('start');
+  /** Counts the missions, so that restarting makes a new screen (AC-MIS-004.4). */
+  protected readonly mission = signal({ number: 1 });
+
+  protected restart(): void {
+    this.mission.update(({ number }) => ({ number: number + 1 }));
+  }
 
   /**
    * Stops a touchpad pinch from zooming the page (AC-APP-003.5). Browsers report

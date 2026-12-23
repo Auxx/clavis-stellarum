@@ -123,6 +123,43 @@ describe('FrameLoop', () => {
     expect(ticks).toEqual([1, 2, 3]);
   });
 
+  it('runs no ticks while paused, but goes on drawing (AC-MIS-004.1)', () => {
+    const { loop, frame, frames, state } = setUp();
+    loop.start();
+    frame(1000);
+    frame(1075);
+    loop.pause();
+    frame(2000);
+    frame(60_000);
+    // Drawn where it stood, halfway to the next tick.
+    expect(frames.slice(2)).toEqual([
+      { tick: 1, alpha: 0.5 },
+      { tick: 1, alpha: 0.5 },
+    ]);
+    loop.resume();
+    // The time it was paused isn't caught up on.
+    frame(60_016);
+    frame(60_041);
+    expect(state.tick).toBe(2);
+  });
+
+  it('keeps the commands sent while paused for the first tick after (AC-MIS-004.2)', () => {
+    const { loop, frame, state } = setUp();
+    const [unit] = state.units;
+    if (!unit) throw new Error('no unit');
+    loop.start();
+    frame(1000);
+    loop.pause();
+    loop.send({ type: 'move', faction: 'blue', unitIds: [unit.id], x: 20.5, y: 40.5 });
+    frame(2000);
+    expect(unit.order).toBeNull();
+    loop.resume();
+    frame(2016);
+    expect(unit.order).toBeNull();
+    frame(2066);
+    expect(unit.order).toEqual({ type: 'move', x: 20.5, y: 40.5 });
+  });
+
   it('does not run twice when started twice', () => {
     const { loop, waiting } = setUp();
     loop.start();

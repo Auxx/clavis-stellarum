@@ -1,0 +1,250 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { boxOf, goHome, pictureOf, press, viewportOf } from './helpers';
+
+async function startMission(page: Page, address = '/') {
+  await page.goto(address);
+  await page.getByRole('button').click();
+  await expect(page.locator('canvas')).toBeVisible();
+}
+
+/** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
+function tankOnScreen(page: Page, isMobile: boolean) {
+  const { width, height } = viewportOf(page);
+  const zoom = isMobile ? 40 : 24;
+  return { zoom, x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
+}
+
+/** Presses a button the way the device does. */
+function activate(page: Page, isMobile: boolean, testId: string) {
+  const button = page.getByTestId(testId);
+  return isMobile ? button.tap() : button.click();
+}
+
+test('an order given while paused is carried out on continuing (AC-MIS-004.1, AC-MIS-004.2)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  const toggle = page.getByTestId('pause-toggle');
+  await expect(toggle).toHaveText('Pause');
+  await activate(page, isMobile, 'pause-toggle');
+  await expect(toggle).toHaveText('Continue');
+
+  const tank = tankOnScreen(page, isMobile);
+  const target = { x: tank.x + 3 * tank.zoom, y: tank.y + 2 * tank.zoom };
+  await press(page, isMobile, tank);
+  await expect(page.getByTestId('action-stop')).toBeEnabled();
+  const selected = await pictureOf(page);
+  if (isMobile) await page.touchscreen.tap(target.x, target.y);
+  else await page.mouse.click(target.x, target.y, { button: 'right' });
+  // The mark of the order shows.
+  await expect.poll(() => pictureOf(page)).not.toBe(selected);
+  // Once it has faded, the picture is as before: the tank hasn't moved.
+  await expect.poll(() => pictureOf(page), { timeout: 10_000 }).toBe(selected);
+
+  await activate(page, isMobile, 'pause-toggle');
+  await expect(toggle).toHaveText('Pause');
+  await expect.poll(() => pictureOf(page)).not.toBe(selected);
+});
+
+test('the space bar pauses and continues (AC-MIS-004.1)', async ({ page }) => {
+  await startMission(page);
+  const toggle = page.getByTestId('pause-toggle');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Continue');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Pause');
+});
+
+test('the space bar only pauses while a button of the interface has the focus (AC-MIS-004.1)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await startMission(page, '/?scenario=buildings');
+  const at = await goHome(page);
+  // The finished barracks of blue stands on 5..6 x 8..9.
+  await press(page, false, at(6, 9));
+  const make = page.getByTestId('make-rifleInfantry');
+  await make.click();
+  await expect(page.getByTestId('queued-0')).toBeVisible();
+  await expect(page.getByTestId('queued-1')).toHaveCount(0);
+  await expect(make).toBeFocused();
+  await page.keyboard.press('Space');
+  const toggle = page.getByTestId('pause-toggle');
+  await expect(toggle).toHaveText('Continue');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Pause');
+  // A press of the button would have shown a second one by now.
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId('queued-1')).toHaveCount(0);
+});
+
+test('the pause button keeps the focus, and the space bar continues after cancelling (AC-MIS-004.4)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await startMission(page);
+  const toggle = page.getByTestId('pause-toggle');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toBeFocused();
+  // The other buttons of the menu take the space bar themselves.
+  await page.getByTestId('pause-restart').focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('pause-cancel')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('pause-restart')).toBeVisible();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveText('Continue');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Pause');
+});
+
+test('restart asks first and starts the same scenario again (AC-MIS-004.4)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  const start = await pictureOf(page);
+  const tank = tankOnScreen(page, isMobile);
+  await press(page, isMobile, tank);
+  await expect.poll(() => pictureOf(page)).not.toBe(start);
+
+  await activate(page, isMobile, 'pause-toggle');
+  await activate(page, isMobile, 'pause-restart');
+  await expect(page.getByText('Restart the mission?')).toBeVisible();
+  await activate(page, isMobile, 'pause-cancel');
+  await expect(page.getByTestId('pause-restart')).toBeVisible();
+
+  await activate(page, isMobile, 'pause-restart');
+  await activate(page, isMobile, 'pause-confirm');
+  await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
+  await expect(page.getByTestId('action-stop')).toBeDisabled();
+  await expect.poll(() => pictureOf(page)).toBe(start);
+});
+
+test('leave asks first and goes back to the start screen (AC-MIS-004.4)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  await activate(page, isMobile, 'pause-toggle');
+  await activate(page, isMobile, 'pause-leave');
+  await expect(page.getByText('Leave the mission?')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
+  await activate(page, isMobile, 'pause-confirm');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start test mission' })).toBeVisible();
+});
+
+type Box = Awaited<ReturnType<typeof boxOf>>;
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** The menu is inside the screen, clear of the other parts, with buttons big enough. */
+async function expectClear(page: Page, others: Locator[]) {
+  const menu = await boxOf(page.locator('app-pause-menu .panel'));
+  const { width, height } = viewportOf(page);
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+  expect(menu.y + menu.height).toBeLessThanOrEqual(height);
+  for (const other of others) {
+    await expect(other).toBeVisible();
+    const box = await boxOf(other);
+    expect(overlap(menu, box), JSON.stringify({ menu, box })).toBe(false);
+  }
+  for (const button of await page.locator('app-pause-menu button').all()) {
+    const box = await boxOf(button);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(menu.x + menu.width);
+  }
+}
+
+/** Puts as many alerts as there can be in their place, as no enemy attacks within a test. */
+async function addAlerts(page: Page) {
+  await page.locator('app-alerts > div').evaluate((log) => {
+    for (let i = 0; i < 3; i++) {
+      const alert = document.createElement('button');
+      // Angular scopes the styles of a component with an attribute.
+      for (const { name } of log.attributes) {
+        if (name.startsWith('_ngcontent')) alert.setAttribute(name, '');
+      }
+      alert.textContent = 'Substrate refinery under attack Show';
+      log.append(alert);
+    }
+  });
+}
+
+const SIZES = [
+  { width: 360, height: 640 },
+  { width: 412, height: 915 },
+  { width: 640, height: 360 },
+  { width: 915, height: 412 },
+];
+
+for (const { width, height } of SIZES) {
+  test(`the pause menu is clear of the rest of the interface at ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'The narrow and low screens are phones');
+    await page.setViewportSize({ width, height });
+    await startMission(page, '/?scenario=buildings&debug');
+    const at = await goHome(page);
+    const overlay = page.locator('app-debug-overlay dl');
+    const parts = [
+      page.locator('app-resource-bar dl'),
+      ...['clear', 'stop', 'box', 'home'].map((name) => page.getByTestId(`action-${name}`)),
+      overlay,
+    ];
+    // The finished camp centre, and then the finished barracks, with what each shows.
+    for (const [building, panel] of [
+      [at(2.5, 2.5), 'app-construction-menu section'],
+      [at(6, 9), 'app-production-panel section'],
+    ] as const) {
+      await page.getByTestId('action-clear').tap({ force: true });
+      await press(page, true, building);
+      const others = [...parts, page.locator(panel)];
+      await expectClear(page, others);
+      await page.getByTestId('pause-toggle').tap();
+      await expectClear(page, others);
+      await page.getByTestId('pause-leave').tap();
+      await expectClear(page, others);
+      await page.getByTestId('pause-cancel').tap();
+      await page.getByTestId('pause-restart').tap();
+      await expectClear(page, others);
+      await page.getByTestId('pause-toggle').tap();
+    }
+  });
+
+  test(`the pause menu is clear of the alerts and the flare warning at ${width} × ${height}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'The narrow and low screens are phones');
+    await page.setViewportSize({ width, height });
+    await startMission(page);
+    await addAlerts(page);
+    // No flare comes within the test either, so put the warning in its place.
+    await page.locator('app-flare-warning').evaluate((host) => {
+      const warning = document.createElement('p');
+      for (const { name } of host.querySelector('div')?.attributes ?? []) {
+        if (name.startsWith('_ngcontent')) warning.setAttribute(name, '');
+      }
+      warning.textContent = 'Flare now, 30 s left';
+      host.append(warning);
+    });
+    const others = [
+      page.locator('app-flare-warning p'),
+      ...(await page.locator('app-alerts button').all()),
+    ];
+    await page.getByTestId('pause-toggle').tap();
+    await expectClear(page, others);
+    await page.getByTestId('pause-restart').tap();
+    await expectClear(page, others);
+  });
+}

@@ -20,6 +20,55 @@ describe('App', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  async function startMission() {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const press = async (selector: string) => {
+      el.querySelector<HTMLButtonElement>(selector)?.click();
+      await fixture.whenStable();
+    };
+    const choose = async (choice: 'restart' | 'leave') => {
+      await press('[data-testid="pause-toggle"]');
+      await press(`[data-testid="pause-${choice}"]`);
+      await press('[data-testid="pause-confirm"]');
+    };
+    await press('button');
+    return { el, press, choose, mission: () => el.querySelector('app-mission-screen') };
+  }
+
+  it('starts the mission anew when restart is confirmed (AC-MIS-004.4)', async () => {
+    const disconnect = vi.fn();
+    const created = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor() {
+          created();
+        }
+        observe = () => undefined;
+        disconnect = disconnect;
+      },
+    );
+    const { el, choose, mission } = await startMission();
+    const first = mission();
+    await choose('restart');
+    expect(el.querySelectorAll('app-mission-screen')).toHaveLength(1);
+    expect(mission()).not.toBe(first);
+    expect(created).toHaveBeenCalledTimes(2);
+    // The old one was torn down.
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    // The new one isn't paused.
+    expect(el.querySelector('[data-testid="pause-toggle"]')?.textContent.trim()).toBe('Pause');
+  });
+
+  it('returns to the start screen when leaving is confirmed (AC-MIS-004.4)', async () => {
+    const { el, choose, mission } = await startMission();
+    await choose('leave');
+    expect(mission()).toBeNull();
+    expect(el.querySelector('app-start-screen')).not.toBeNull();
+  });
+
   it('shows the start screen first and the mission screen after the button is pressed', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

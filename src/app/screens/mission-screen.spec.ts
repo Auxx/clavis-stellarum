@@ -1087,4 +1087,198 @@ describe('MissionScreen', () => {
     expect(rendered).toHaveLength(count);
     expect(observing).toBe(false);
   });
+
+  describe('pausing (REQ-MIS-004)', () => {
+    let visibility: DocumentVisibilityState;
+
+    beforeEach(() => {
+      visibility = 'visible';
+      vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    });
+
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      /** Runs a frame and lets the interface follow the mission. */
+      const settle = (elapsedMs = 100) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      nextFrame(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const send = (type: string, x: number, y: number) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'touch',
+            clientX: x,
+            clientY: y,
+            button: type === 'pointermove' ? -1 : 0,
+          }),
+        );
+      const tap = (x: number, y: number) =>
+        ['pointerdown', 'pointerup'].forEach((type) => send(type, x, y));
+      const button = (name: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="pause-${name}"]`);
+      const press = (name: string) => {
+        button(name)?.click();
+        fixture.detectChanges();
+      };
+      const space = () => {
+        for (const type of ['keydown', 'keyup']) {
+          window.dispatchEvent(new KeyboardEvent(type, { code: 'Space' }));
+        }
+        fixture.detectChanges();
+      };
+      const show = (next: DocumentVisibilityState) => {
+        visibility = next;
+        document.dispatchEvent(new Event('visibilitychange'));
+        fixture.detectChanges();
+      };
+      const state = rendered.at(-1)?.state;
+      const tank = state?.units.find(({ type }) => type === 'mainTank');
+      if (!state || !tank) throw new Error('no tank');
+      return { fixture, state, tank, settle, send, tap, button, press, space, show };
+    }
+
+    it('stops the ticks with the button and continues them with it (AC-MIS-004.1)', async () => {
+      const { state, settle, press, button } = await openMission();
+      settle();
+      expect(state.tick).toBe(2);
+      press('toggle');
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      for (let i = 0; i < 20; i++) settle(1000);
+      expect(state.tick).toBe(2);
+      press('toggle');
+      expect(button('toggle')?.textContent.trim()).toBe('Pause');
+      // The long pause isn't caught up on.
+      settle();
+      expect(state.tick).toBe(2);
+      settle();
+      expect(state.tick).toBe(4);
+    });
+
+    it('pauses and continues with the space bar (AC-MIS-004.1)', async () => {
+      const { state, settle, space } = await openMission();
+      space();
+      settle(1000);
+      expect(state.tick).toBe(0);
+      space();
+      settle();
+      settle();
+      expect(state.tick).toBe(2);
+    });
+
+    it('lets the view be moved by dragging and with keys (AC-MIS-004.2)', async () => {
+      const { press, settle, send } = await openMission();
+      press('toggle');
+      settle();
+      const before = lastCamera()?.centre.x ?? 0;
+      send('pointerdown', 300, 400);
+      send('pointermove', 200, 400);
+      send('pointerup', 200, 400);
+      settle();
+      const dragged = lastCamera()?.centre.x ?? 0;
+      expect(dragged).toBeGreaterThan(before);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      settle();
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+      expect(lastCamera()?.centre.x).toBeGreaterThan(dragged);
+    });
+
+    it('selects a unit and marks an order, which is carried out on continuing (AC-MIS-004.2)', async () => {
+      const { state, tank, press, settle, tap } = await openMission();
+      press('toggle');
+      tap(200, 480);
+      settle(400);
+      expect(rendered.at(-1)?.selected).toEqual(new Set([tank.id]));
+      tap(320, 600);
+      settle();
+      expect(rendered.at(-1)?.marks).toMatchObject([{ kind: 'move', x: 11.5, y: 37.5 }]);
+      settle(5000);
+      expect(tank.order).toBeNull();
+      expect(state.tick).toBe(0);
+      press('toggle');
+      // No tick is due in the first frame.
+      settle();
+      expect(tank.order).toBeNull();
+      settle(50);
+      expect(state.tick).toBe(1);
+      expect(tank.order).toEqual({ type: 'move', x: 11.5, y: 37.5 });
+    });
+
+    it('holds shots and explosions still', async () => {
+      const { state, tank, press, settle } = await openMission();
+      createUnit(state, 'mobileCamp', 'red', tank.x + 3, tank.y);
+      // The tank fires on the first tick.
+      settle(60);
+      const shots = () => rendered.at(-1)?.shots.map(({ ageMs }) => ageMs);
+      const before = shots();
+      expect(before).not.toHaveLength(0);
+      press('toggle');
+      settle(5000);
+      expect(shots()).toEqual(before);
+    });
+
+    it('holds explosions still', async () => {
+      const { tank, press, settle } = await openMission();
+      tank.health = 0;
+      settle(60);
+      expect(rendered.at(-1)?.explosions).toHaveLength(1);
+      press('toggle');
+      settle(5000);
+      expect(rendered.at(-1)?.explosions).toMatchObject([{ ageMs: 0 }]);
+    });
+
+    it('pauses when the page is hidden, and stays paused when shown again (AC-MIS-004.3)', async () => {
+      const { state, button, settle, show } = await openMission();
+      show('hidden');
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      settle(60_000);
+      show('visible');
+      settle(1000);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      expect(state.tick).toBe(0);
+    });
+
+    it('does not continue a paused mission when the page is hidden (AC-MIS-004.3)', async () => {
+      const { state, button, press, settle, show } = await openMission();
+      press('toggle');
+      show('hidden');
+      show('visible');
+      settle(1000);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      expect(state.tick).toBe(0);
+    });
+
+    it('stops listening for a hidden page when destroyed', async () => {
+      const { fixture, show } = await openMission();
+      const removed = vi.spyOn(document, 'removeEventListener');
+      const added = vi.spyOn(document, 'addEventListener');
+      fixture.destroy();
+      expect(added).not.toHaveBeenCalled();
+      expect(removed).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
+      expect(() => show('hidden')).not.toThrow();
+    });
+
+    for (const [choice, event] of [
+      ['restart', 'restarted'],
+      ['leave', 'left'],
+    ] as const) {
+      it(`says that the player chose to ${choice}, once confirmed (AC-MIS-004.4)`, async () => {
+        const { fixture, press } = await openMission();
+        const events: string[] = [];
+        fixture.componentInstance[event].subscribe(() => events.push(event));
+        press('toggle');
+        press(choice);
+        expect(events).toEqual([]);
+        press('confirm');
+        expect(events).toEqual([event]);
+      });
+    }
+  });
 });
