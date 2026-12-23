@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import type { DebugCommand } from '../../game/debug/debug-commands';
 import { flareStatus } from '../../game/economy/flares';
+import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
 import type { UnitType } from '../../game/values';
@@ -28,6 +29,7 @@ import { DeployBar } from '../hud/deploy-preview';
 import { FlareWarning } from '../hud/flare-warning';
 import { MissionGoal } from '../hud/mission-goal';
 import { PauseMenu } from '../hud/pause-menu';
+import type { RaidReading } from '../hud/raid-timers';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
 import {
@@ -121,7 +123,12 @@ const EMPTY_HUD: HudSnapshot = {
           />
         }
         @if (stats) {
-          <app-debug-overlay [stats]="stats" player="blue" (send)="actions?.send($event)" />
+          <app-debug-overlay
+            [stats]="stats"
+            player="blue"
+            [readRaids]="readRaids"
+            (send)="actions?.send($event)"
+          />
         }
         <app-alerts
           [class.beside-panel]="!hud.placing() && (hud.production() || hud.buildMenu())"
@@ -283,6 +290,9 @@ export class MissionScreen {
       }
     | undefined;
   private readHud: (() => HudSnapshot) | undefined;
+  private raidReading: (() => RaidReading) | undefined;
+  /** For the debug panel, which reads it while its raids are open (AC-APP-006.5). */
+  protected readonly readRaids = () => this.raidReading?.();
 
   constructor() {
     afterNextRender(() => this.run(this.canvas().nativeElement));
@@ -375,6 +385,7 @@ export class MissionScreen {
         placement.pending(),
       ),
     });
+    this.raidReading = () => ({ next: nextRaids(state), onTheWay: raidsOnTheWay(state) });
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
     };

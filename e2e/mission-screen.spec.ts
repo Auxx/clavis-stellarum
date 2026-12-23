@@ -400,6 +400,33 @@ test('substrate added in the debug panel pays for a building (AC-APP-006.2)', as
   await expect(page.getByTestId('build-cancel')).toBeVisible();
 });
 
+for (const size of [undefined, { width: 360, height: 640 }]) {
+  const name = size ? `and fit at ${size.width} × ${size.height}` : 'at the size of the device';
+  test(`the raids in the debug panel wait for a refinery, ${name} (AC-APP-006.5)`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!!size && !isMobile, 'The narrow screens are phones');
+    if (size) await page.setViewportSize(size);
+    await startMission(page, '/?debug');
+    await page.getByTestId('debug-section-raids').click();
+    const section = page.locator('app-raid-timers');
+    await expect(section.locator('p')).toHaveText('Waiting for a substrate refinery');
+    const rows = section.getByRole('list', { name: 'Next raids' }).getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.first()).toHaveText('Raid 1, route 1: 2 rifle infantry, in 4:00');
+
+    const panel = page.locator('app-debug-overlay .panel');
+    const box = await boxOf(panel);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewportOf(page).width);
+    // Everything wraps, so that the panel only ever scrolls up and down.
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test('the space bar pauses and Enter presses while the debug panel has the focus (D-29.2)', async ({
   page,
   isMobile,
