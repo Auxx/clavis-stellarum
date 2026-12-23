@@ -191,6 +191,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   either normal or dark (AC-ECO-004.4). _(My call.)_
 - **D-9.14** Until gun turrets can aim, each one's gun points in a fixed direction that
   differs from turret to turret. _(My call.)_
+- **D-9.15** Legs, tracks and wheels move with the distance a unit covers, and not with
+  time, so they fit its speed and stand still when it does. _(My call.)_
+- **D-9.16** Vehicles leave tyre marks, and destroyed vehicles leave scorch marks, as in
+  the art set. They fade, change nothing in the game, and an enemy's tyre marks show only
+  where the player saw it drive. _(The last sentence: my call.)_
 
 ## D-10 Technology
 
@@ -219,9 +224,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   more content is made. Its requirements are in
   [docs/requirements](../requirements/README.md), and the plans to build it in
   [docs/plans](../plans/README.md).
-- **D-11.2** A branch named `plan-NN` on GitHub marks a plan as in progress. Every
-  agent can see it before anything is merged, and only one agent can create it.
-  The plan index records only which plans are done or skipped.
+- **D-11.2** A branch named after a plan, such as `plan-0.2.0-01`, marks it as in
+  progress on GitHub. Every agent can see it before anything is merged, and only one
+  agent can create it. The plan indexes record only which plans are done or skipped.
+- **D-11.3** Each version or milestone has its own plan index, and its plans are
+  numbered from 01. File names start with the date the file was created and the
+  milestone, as described in [docs/plans](../plans/README.md#names). The rules that
+  all plans share stay in one README. _(The last sentence: my call.)_
 
 ## D-12 Camera
 
@@ -266,8 +275,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-13.9** A box selects the units whose middle is inside it. _(My call.)_
 - **D-13.10** A double tap also selects units that are only partly on the screen.
   _(My call.)_
-- **D-13.11** Only Escape and the button clear the selection (AC-CTL-001.6). A left
-  click on the ground and an empty box leave it as it is. _(My call.)_
+- **D-13.11** A left click where there is no unit or building clears the selection, as
+  in other real-time strategy games (AC-CTL-001.6). That includes rock, fields and the
+  space outside the map. A click on an enemy leaves the selection as it is, and so does
+  an empty box. By touch, a tap on such a place clears a selected building, but is an
+  order to selected units. _(All but the first sentence: my call.)_
 - **D-13.12** A tap or right click outside the map, which shows when zoomed out, gives
   no order. One on rock sends the units as near as they can get. _(My call.)_
 - **D-13.13** A right click on one of the player's own units moves the selected units
@@ -409,6 +421,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   for its full cost. _(My call.)_
 - **D-20.4** Cancelling names the place in the queue and the type of unit there. If the
   queue has moved on and another type is there, nothing is cancelled. _(My call.)_
+- **D-20.5** The spinner of a busy building turns at one speed, whatever the fuel, and also
+  while a finished unit waits at a blocked exit. A building that is still rising has none,
+  because its rising shows, and neither has an enemy's, because it would tell what the
+  enemy is doing. _(My call.)_
 
 ## D-21 Harvesting
 
@@ -461,6 +477,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   Pressed again, it clears the selection, which closes the menu. _(My call.)_
 - **D-22.6** The menu ignores the mouse and fingers for 0.4 seconds after placing ends, so that
   the second press of a double one chooses nothing. _(My call.)_
+- **D-22.7** The construction menu is about the camp centre that is selected, so only that
+  one being busy disables it (AC-BLD-002.11). With several camp centres, another one that
+  isn't busy can still construct. A building that was confirmed while the mission is paused
+  counts already. _(My call.)_
 
 ## D-23 Red's guards
 
@@ -501,6 +521,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-25.2** Stored water is always a whole number. What the pumps add beyond that is kept for
   each faction until it makes a whole unit, so none is lost, and it can't be spent before.
   _(My call.)_
+- **D-25.3** The water per second is what the pumps really add, slowed by a lack of fuel. It
+  is shown with one decimal beside the stored water, and only when the player has a
+  finished pump. _(My call.)_
 
 ## D-26 Flares
 
@@ -523,8 +546,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   isn't left blind while the mobile camp deploys. _(My call.)_
 - **D-27.3** An enemy building is in sight as a whole when any of its tiles is. It is
   remembered with how far it had risen and whether it got fuel. _(My call.)_
-- **D-27.4** A tap on an enemy building that is only remembered sends units there and is no
-  order to attack, because units don't attack what is out of sight (AC-MAP-003.4). _(My call.)_
+- **D-27.4** An order on an enemy building that is only remembered is an order to attack it
+  (AC-CTL-002.7). Units hold their fire until it is in sight. What the player remembers
+  decides, so the order never tells that the building is gone before the player sees the
+  place. An attack on a building in sight goes on in the same way when the fog closes over
+  it. _(The last two sentences: my call.)_
 - **D-27.5** A building is refused on ground that hasn't been revealed for that reason only,
   so that placing one doesn't tell what is there. On revealed ground that is out of sight it
   does tell, because a building can't go where another one stands. _(My call.)_

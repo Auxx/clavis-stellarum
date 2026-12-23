@@ -13,7 +13,7 @@ what to watch out for. The rules shared by all tools are in
 ## `plans`
 
 Tells agents that work at the same time apart (D-11.2). A plan is in progress
-while a branch named `plan-NN` exists on GitHub.
+while its branch, such as `plan-0.2.0-01`, exists on GitHub.
 
 | Command                    | Does                                                             |
 | -------------------------- | ---------------------------------------------------------------- |
@@ -21,16 +21,21 @@ while a branch named `plan-NN` exists on GitHub.
 | `claim [<plan>] [--json]`  | Claims a plan, or the best ready one, and switches to its branch |
 | `release <plan> [--force]` | Drops a claim by deleting its branch on GitHub                   |
 
-- **Everything comes from GitHub.** Each command fetches first, and reads the
-  index from `origin/master`, not from your files. Offline, it fails.
+- **Everything comes from GitHub.** Each command fetches first, and reads every
+  `docs/plans/<date>-<milestone>-index.md` from `origin/master`, not from your
+  files. Offline, it fails.
+- **`<plan>`** is the milestone and ID, such as `0.2.0-01`. The ID alone, such as
+  `1`, means the plan that isn't finished. If several milestones have one, the
+  command fails and names them.
 - **Ready** means that every plan it depends on is **Done** or **Skipped** and
   nobody has claimed it. The plan that unblocks the most unfinished plans, also
-  through other plans, comes first.
+  through other plans, comes first, and otherwise the one in the oldest index.
 - **A claim** is a pushed branch with one empty commit on top of `master`. If two
   agents claim at once, GitHub accepts one. With no plan number, the other agent
   gets the next plan. With a number, its command fails.
-- **Older names** such as `plan-08-camera-controls` count as claims too. A branch
-  with any other name is invisible to this tool, so always use `claim`.
+- **Other branch names.** `plan-0.2.0-01-unit-animations` counts as a claim too. A
+  branch such as `plan-01`, without the milestone, claims nothing, and `list` reports
+  it. So always use `claim`.
 - **An old claim** may be abandoned work. `list` shows the time of its last
   commit. Ask the user before you release or continue a claim that isn't yours.
 - **`release` keeps unmerged work.** It refuses when the branch has commits that

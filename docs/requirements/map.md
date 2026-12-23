@@ -39,4 +39,6 @@ The player sees only what their units and buildings can see. _(My call.)_
 - **AC-MAP-003.2** Enemy units are visible only while they are within vision.
 - **AC-MAP-003.3** An enemy building that has been seen stays on the map as it
   last looked, until the player sees that place again.
-- **AC-MAP-003.4** Units don't attack enemies the player can't see.
+- **AC-MAP-003.4** Units don't fire at enemies the player can't see. They can be
+  ordered to attack a remembered building, and then go and look for it
+  (AC-CTL-002.7).

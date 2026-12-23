@@ -45,6 +45,9 @@ The player constructs buildings near a camp centre.
   finished.
 - **AC-BLD-002.6** Each camp centre constructs one building at a time. _(My
   call.)_
+- **AC-BLD-002.11** While the selected camp centre is constructing a building, every
+  building in its construction menu is disabled, and the menu says what is being
+  constructed.
 - **AC-BLD-002.7** Cancelling an unfinished building returns its full cost. _(My
   call.)_
 - **AC-BLD-002.8** A new building never traps a unit. Units in the way move
@@ -79,3 +82,11 @@ Barracks hire infantry, and vehicle factories build vehicles.
   camp keep working, but nothing new can be constructed there. _(My call.)_
 - **AC-BLD-004.4** The player is told when a building is under attack, with a
   way to jump to it.
+
+## REQ-BLD-005 Seeing what is busy
+
+- **AC-BLD-005.1** A camp centre of the player's that is constructing a building,
+  and a barracks or vehicle factory of theirs that has units in its queue, shows a
+  small spinner in its corner, whether or not it is selected.
+- **AC-BLD-005.2** The spinner is there only as long as the building is busy, and
+  stands still while the mission is paused.

@@ -6,16 +6,15 @@ import { claimPlan, readPlans, readyPlans, releasePlan } from '../lib/plans.mjs'
 const ROOT = resolve(import.meta.dirname, '../../../..');
 const JSON_OPTION = { json: { type: 'boolean' } };
 
-/** The plan number in `26` or `#26`; undefined when there is none and it is optional. */
+/** The plan in `0.2.0-01`, `1` or `#1`; undefined when there is none and it is optional. */
 function planId(positionals, { optional = false } = {}) {
   if (optional && !positionals.length) {
     return undefined;
   }
-  const id = /^#?(\d+)$/.exec(positionals[0] ?? '')?.[1];
-  if (!id || positionals.length > 1) {
-    throw new UsageError('Give one plan number, such as 26');
+  if (positionals.length !== 1 || !/^(#?\d+|\S+-\d{2,})$/.test(positionals[0])) {
+    throw new UsageError('Give one plan, such as 0.2.0-01');
   }
-  return Number(id);
+  return positionals[0];
 }
 
 function noArguments(positionals) {
@@ -34,18 +33,18 @@ function describe({ plans, unknown }) {
     ...section('In progress', [
       ['plan', 'title', 'branch', 'by', 'last commit', ''],
       ...claimed.flatMap((plan) =>
-        plan.claims.map((c) => [`#${plan.id}`, plan.title, c.name, c.author, c.date, c.subject]),
+        plan.claims.map((c) => [plan.id, plan.title, c.name, c.author, c.date, c.subject]),
       ),
     ]),
     ...section('Ready to start, best first', [
       ['plan', 'title', 'implementer', 'unblocks'],
-      ...readyPlans(plans).map((p) => [`#${p.id}`, p.title, p.implementer, p.unblocks]),
+      ...readyPlans(plans).map((p) => [p.id, p.title, p.implementer, p.unblocks]),
     ]),
     ...section('Waiting', [
       ['plan', 'title', 'for'],
       ...plans
         .filter((plan) => plan.state === 'waiting')
-        .map((p) => [`#${p.id}`, p.title, p.waitingFor.map((id) => `#${id}`).join(' ')]),
+        .map((p) => [p.id, p.title, p.waitingFor.join(' ')]),
     ]),
     `${finished.length} of ${plans.length} plans are finished.`,
     ...leftovers.map(({ name }) => `Leftover branch of a finished plan: ${name}`),
@@ -70,7 +69,7 @@ main({
     claim: {
       usage: '[<plan>] [--json]',
       summary: 'Claims a plan, or the best ready one, on GitHub and switches to its branch.',
-      help: `Pushes the branch plan-<number> with one empty commit, so that every other
+      help: `Pushes the branch plan-<plan>, such as plan-0.2.0-01, with one empty commit, so that every other
 agent sees the plan is taken. Exits with 1, and claims nothing, when the plan is
 taken or not ready, or when there are uncommitted changes.`,
       options: JSON_OPTION,
@@ -78,7 +77,7 @@ taken or not ready, or when there are uncommitted changes.`,
         const { plan, branch } = claimPlan(ROOT, planId(positionals, { optional: true }));
         print(options.json, { id: plan.id, title: plan.title, file: plan.file, branch }, () =>
           [
-            `Claimed plan #${plan.id}: ${plan.title}`,
+            `Claimed plan ${plan.id}: ${plan.title}`,
             `Plan: ${plan.file}`,
             `Implementer: ${plan.implementer}`,
             `Now on branch ${branch}. Push the work there.`,

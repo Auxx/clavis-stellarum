@@ -16,7 +16,10 @@ controls follow NF-1.3.
 - **AC-CTL-001.4** A box selects units only, never buildings.
 - **AC-CTL-001.5** Double-tapping or double-clicking a unit selects all units of
   its type on the screen.
-- **AC-CTL-001.6** A button and the Escape key clear the selection.
+- **AC-CTL-001.6** A button, the Escape key and a left click on an empty place
+  clear the selection, of units and of a building alike. By touch, a tap on an
+  empty place clears it only when no units are selected, because it is an order
+  to units.
 - **AC-CTL-001.7** Selected units and buildings are clearly marked and show
   their health.
 - **AC-CTL-001.8** A tap near a unit selects it if nothing else is closer,
@@ -27,12 +30,13 @@ controls follow NF-1.3.
 With units selected, one tap or right click gives the order that fits the
 target.
 
-| Target                         | Order                                     |
-| ------------------------------ | ----------------------------------------- |
-| Free ground                    | Move there                                |
-| Visible enemy unit or building | Attack it                                 |
-| Substrate field                | Harvesters gather there, other units move |
-| The player's own refinery      | Harvesters return to it, other units move |
+| Target                                  | Order                                     |
+| --------------------------------------- | ----------------------------------------- |
+| Free ground                             | Move there                                |
+| Visible enemy unit or building          | Attack it                                 |
+| Enemy building remembered under the fog | Attack it (AC-CTL-002.7)                  |
+| Substrate field                         | Harvesters gather there, other units move |
+| The player's own refinery               | Harvesters return to it, other units move |
 
 - **AC-CTL-002.1** The orders in the table work by tapping on touch and by right
   click on desktop.
@@ -43,6 +47,9 @@ target.
 - **AC-CTL-002.4** The game reacts visibly to an order within 100 milliseconds.
 - **AC-CTL-002.5** A stop button makes the selected units drop their order.
 - **AC-CTL-002.6** A new order replaces the old one.
+- **AC-CTL-002.7** Units ordered to attack a building that is only remembered
+  (AC-MAP-003.3) go there and attack it once they see it. If it turns out to be
+  gone, the order becomes a move to where it stood.
 
 ## REQ-CTL-003 Telling gestures apart
 

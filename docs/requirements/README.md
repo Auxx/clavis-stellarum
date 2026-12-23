@@ -52,7 +52,8 @@ add placeholders for them.
 ## Suggested build order
 
 Each step can be tried on a desktop and a phone before the next one starts. _(My
-call.)_ Each step is broken down into small plans in [docs/plans](../plans/README.md).
+call.)_ Each step is broken down into small plans, listed in
+the [index of 0.1.0](../plans/2026-12-22-0.1.0-index.md).
 
 1. The map, camera and frame counter: REQ-APP-001 to 004, REQ-MAP-001 and 002.
 2. Units that can be selected and moved: REQ-CTL, REQ-UNT-001 to 003.
