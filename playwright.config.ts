@@ -27,6 +27,10 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: !measuring,
   ...(measuring ? { workers: 1 } : { grepInvert: /@perf/ }),
+  // Playwright would use only one of the two cores of a CI runner. Two tests at a time
+  // finish sooner, but each takes longer, and the slowest on WebKit get close to the
+  // default limit of 30 seconds.
+  ...(ci && !measuring ? { workers: 2, timeout: 60_000 } : {}),
   forbidOnly: ci,
   retries: ci ? 2 : 0,
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
