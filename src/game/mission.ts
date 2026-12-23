@@ -97,7 +97,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
   }
-  for (const { type, faction, dx, dy, from, built } of scenario.buildings ?? []) {
+  for (const { type, faction, dx, dy, from, built, queue } of scenario.buildings ?? []) {
     const origin = from === 'red' ? map.redStart : map.blueStart;
     const building = placeBuilding(state, type, faction, origin.x + dx, origin.y + dy, {
       finished: built === undefined,
@@ -105,6 +105,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     if (built !== undefined) {
       building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
     }
+    if (queue) building.production = { queue: [...queue], progress: 0, rally: null };
   }
   startJudging(state);
   look(state);

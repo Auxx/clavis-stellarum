@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, viewportOf } from './helpers';
+import { boxOf, drag, emptyQueue, viewportOf } from './helpers';
 
 /**
  * Where a place on the buildings scenario's map is on a phone's screen. The map is 20 tiles
@@ -113,6 +113,7 @@ test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-00
   // The finished barracks of blue stands on 5..6 x 8..9.
   const barracks = onScreen(page, 6, 9);
   await page.touchscreen.tap(barracks.x, barracks.y);
+  await emptyQueue(page);
   // The queue grows without moving the button that fills it.
   const rifle = page.getByTestId('make-rifleInfantry');
   const before = await boxOf(rifle);

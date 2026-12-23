@@ -20,14 +20,16 @@ export function costOf(type: ConstructibleType) {
 /**
  * The unfinished building that a camp centre is constructing, if any (AC-BLD-002.6). One
  * that was destroyed earlier in the tick is still in the list, but no longer counts.
+ * Allocates nothing, because the renderer asks in every frame.
  */
 export function constructionOf(
   state: { buildings: readonly Building[] },
   campId: number,
 ): Building | undefined {
-  return state.buildings.find(
-    (building) => building.campId === campId && !building.finished && building.health > 0,
-  );
+  for (const building of state.buildings) {
+    if (building.campId === campId && !building.finished && building.health > 0) return building;
+  }
+  return undefined;
 }
 
 /** Whether the camp centre is already constructing a building (AC-BLD-002.6). */

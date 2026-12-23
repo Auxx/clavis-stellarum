@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   boxOf,
   drag,
+  emptyQueue,
   goHome,
   PHONE_SIZES,
   pictureOf,
@@ -71,6 +72,7 @@ test('the space bar only pauses while a button of the interface has the focus (A
   const at = await goHome(page);
   // The finished barracks of blue stands on 5..6 x 8..9.
   await press(page, false, at(6, 9));
+  await emptyQueue(page);
   const make = page.getByTestId('make-rifleInfantry');
   await make.click();
   await expect(page.getByTestId('queued-0')).toBeVisible();

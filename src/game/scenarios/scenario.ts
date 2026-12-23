@@ -38,6 +38,8 @@ export interface ScenarioBuilding {
   from?: Anchor;
   /** For a building that is still rising, how much of it is built, above 0 and below 1. Leave out when it is finished. */
   built?: number;
+  /** The units a finished barracks or vehicle factory starts with in its queue. Leave out for none. */
+  queue?: UnitType[];
 }
 
 /**
