@@ -168,6 +168,17 @@ describe('counting substrate (AC-ECO-002.2, 002.6)', () => {
     expect(stored(state)).toBe(harvesterLoad);
   });
 
+  it('adds nothing while the harvester is away from the refinery', () => {
+    const state = openMap([15, 5]);
+    addRefinery(state, 8, 5);
+    const harvester = addHarvester(state, 15.5, 5.5);
+    runToPhase(state, harvester, 'unloading');
+    harvester.x += 8;
+    harvester.hold.x += 8;
+    runUntil(state, () => stored(state) > 0);
+    expect(harvester.x).toBeLessThan(13);
+  });
+
   it('loses the load of a harvester that is destroyed on the way or while unloading', () => {
     for (const phase of ['returning', 'unloading'] as const) {
       const state = openMap([15, 5]);
@@ -247,6 +258,61 @@ describe('fields (AC-ECO-002.3, 002.4)', () => {
     expect(phaseOf(harvester)).toBe('looking');
   });
 
+  it('that run out again are told again once another was found in between', () => {
+    const state = openMap([12, 5]);
+    addRefinery(state, 6, 5);
+    addHarvester(state, 12.5, 5.5);
+    const isTold = () => state.events.some(({ type }) => type === 'noFieldLeft');
+    runUntil(state, isTold);
+    // As when more of the map is revealed.
+    const index = tileIndex(state.map, 14, 5);
+    state.map.tiles[index] = TileKind.Substrate;
+    state.map.substrate[index] = harvesterLoad;
+    runUntil(state, isTold);
+  });
+
+  it('lose exactly what is delivered, also when loads and tiles do not divide evenly', () => {
+    const state = openMap([14, 5], [15, 5], [16, 5]);
+    [130.3, 77.77, 201.1].forEach((amount, i) => {
+      state.map.substrate[tileIndex(state.map, 14 + i, 5)] = amount;
+    });
+    addRefinery(state, 8, 5);
+    addHarvester(state, 14.5, 5.5);
+    addHarvester(state, 16.5, 5.5);
+    runTicks(state, 4000);
+    expect(state.map.substrate.every((amount) => amount === 0)).toBe(true);
+    expect(stored(state)).toBeCloseTo(130.3 + 77.77 + 201.1, 3);
+  });
+
+  it('are gathered only from near by, so one that is pushed away goes back first', () => {
+    const state = openMap([14, 5]);
+    const harvester = addHarvester(state, 14.5, 5.5);
+    runToPhase(state, harvester, 'gathering');
+    runTicks(state, 10);
+    harvester.x += 6;
+    harvester.hold.x += 6;
+    const before = left(state, 14, 5);
+    runUntil(state, () => left(state, 14, 5) !== before);
+    expect(Math.hypot(harvester.x - 14.5, harvester.y - 5.5)).toBeLessThan(2);
+  });
+
+  it('are looked for by one harvester at a time, and each gets its turn', () => {
+    const state = missionOn('B.......#..s', '........#...', '........#..R');
+    const all = Array.from({ length: 24 }, (_, i) =>
+      addHarvester(state, (i % 8) + 0.5, Math.floor(i / 8) + 0.5),
+    );
+    const told = new Set<number>();
+    for (let i = 0; i < 100; i++) {
+      const before = all.map((unit) => unit.harvest?.retryTick ?? 0);
+      tick(state);
+      // Looking in vain is what sets the time to look again.
+      const looked = all.filter((unit, n) => (unit.harvest?.retryTick ?? 0) !== before[n]);
+      expect(looked.length).toBeLessThanOrEqual(1);
+      for (const event of state.events) if (event.type === 'noFieldLeft') told.add(event.id);
+    }
+    expect(told.size).toBe(24);
+  });
+
   it('that are walled off count as none', () => {
     const state = missionOn('B...#..s', '....#...', '....#..R');
     addHarvester(state, 1.5, 1.5);
@@ -256,8 +322,8 @@ describe('fields (AC-ECO-002.3, 002.4)', () => {
 });
 
 describe('several harvesters (AC-ECO-002.5)', () => {
-  /** Runs 5 minutes and expects each to deliver in every minute and a half. */
-  function expectAllDeliver(state: MissionState, harvesters: Unit[]) {
+  /** Runs 5 minutes and expects each to deliver again within a number of seconds. */
+  function expectAllDeliver(state: MissionState, harvesters: Unit[], within: number) {
     const last = harvesters.map(() => 0);
     const loads = harvesters.map(loadOf);
     let most = 0;
@@ -268,7 +334,7 @@ describe('several harvesters (AC-ECO-002.5)', () => {
       harvesters.forEach((unit, n) => {
         if (loadOf(unit) < (loads[n] as number)) last[n] = i;
         loads[n] = loadOf(unit);
-        expect(i - (last[n] as number)).toBeLessThan(secondsToTicks(90));
+        expect(i - (last[n] as number)).toBeLessThan(secondsToTicks(within));
       });
     }
     expect(most).toBe(1);
@@ -284,23 +350,30 @@ describe('several harvesters (AC-ECO-002.5)', () => {
     expectAllDeliver(
       state,
       [2, 4, 6, 8].map((y) => addHarvester(state, 15.5, y + 0.5)),
+      45,
     );
   });
 
-  it('share when a lane one tile wide is the only way', () => {
-    const state = missionOn(
-      'B.........####...ssssss.',
-      '..........####...ssssss.',
-      '.................ssssss.',
-      '..........####...ssssss.',
-      '..........####...ssssssR',
-    );
+  /** Four harvesters on one side of a wall, with the refinery on the other. */
+  function setUpLane(...rows: string[]): [MissionState, Unit[]] {
+    const state = missionOn(...rows);
     placeBuilding(state, 'fuelPlant', 'blue', 0, 3, FINISHED);
     placeBuilding(state, 'substrateRefinery', 'blue', 4, 1, FINISHED);
-    expectAllDeliver(
-      state,
-      [0, 1, 2, 3].map((y) => addHarvester(state, 15.5, y + 0.5)),
-    );
+    return [state, [0, 1, 2, 3].map((y) => addHarvester(state, 15.5, y + 0.5))];
+  }
+
+  it('share when a lane two tiles wide is the only way', () => {
+    const wall = '..........####...ssssss.';
+    const lane = '.................ssssss.';
+    const [state, all] = setUpLane(`B${wall.slice(1)}`, wall, lane, lane, `${wall.slice(1)}R`);
+    expectAllDeliver(state, all, 45);
+  });
+
+  it('get past each other in the end in a lane one tile wide (D-21.9)', () => {
+    const wall = '..........####...ssssss.';
+    const lane = '.................ssssss.';
+    const [state, all] = setUpLane(`B${wall.slice(1)}`, wall, lane, wall, `${wall.slice(1)}R`);
+    expectAllDeliver(state, all, 150);
   });
 
   it('share the last tile rather than go to a field far away', () => {
@@ -341,6 +414,47 @@ describe('orders to a harvester (REQ-CTL-002)', () => {
     expect(left(state, 14, 5)).toBe(substratePerFieldTile);
     // That field is empty now, and it goes on at another.
     runUntil(state, () => stored(state) === 3 * harvesterLoad);
+  });
+
+  it('to gather in a field that is walled off send it to the one nearest to itself', () => {
+    const state = missionOn('B..s....#..s', '........#...', '........#..R');
+    const harvester = addHarvester(state, 5.5, 1.5);
+    tick(state, [command('gather', harvester, 11.5, 0.5)]);
+    let farthest = 0;
+    runUntil(state, () => {
+      farthest = Math.max(farthest, harvester.x);
+      return phaseOf(harvester) === 'gathering';
+    });
+    expect(farthest).toBeLessThan(6);
+    expect(harvester.x).toBeCloseTo(3.5, 0);
+  });
+
+  it('to gather or unload replace a move that is under way (AC-CTL-002.6)', () => {
+    const state = openMap([14, 5]);
+    const refinery = addRefinery(state, 8, 5);
+    const harvester = addHarvester(state, 16.5, 5.5);
+    tick(state, [command('move', harvester, 38.5, 5.5)]);
+    runTicks(state, 20);
+    tick(state, [command('gather', harvester, 14.5, 5.5)]);
+    runToPhase(state, harvester, 'returning');
+    tick(state, [command('move', harvester, 38.5, 5.5)]);
+    runTicks(state, 20);
+    tick(state, [unloadAt(harvester, refinery.id)]);
+    runUntil(state, () => stored(state) === harvesterLoad);
+    expect(harvester.x).toBeLessThan(14);
+  });
+
+  it('to unload do not make it start over when given again at the refinery', () => {
+    const state = openMap([14, 5]);
+    const refinery = addRefinery(state, 8, 5);
+    const harvester = addHarvester(state, 14.5, 5.5);
+    runToPhase(state, harvester, 'unloading');
+    for (let i = 1; i < secondsToTicks(unloadTime); i++) {
+      tick(state, [unloadAt(harvester, refinery.id)]);
+    }
+    expect(stored(state)).toBe(0);
+    tick(state, [unloadAt(harvester, refinery.id)]);
+    expect(stored(state)).toBe(harvesterLoad);
   });
 
   it('to gather make a full one unload first', () => {

@@ -348,6 +348,14 @@ describe('MissionInput', () => {
       expect(selected()).toEqual([harvester.id]);
     });
 
+    it('has it unload by a tap just outside the edge of the refinery, which would select it too', () => {
+      tap(harvester);
+      tap({ x: 38.5, y: 28.8 });
+      rightClick({ x: 38.5, y: 28.8 });
+      expect(sent).toEqual([unload(), unload()]);
+      expect(selected()).toEqual([harvester.id]);
+    });
+
     it('selects the refinery with the left mouse button, or with no harvester selected', () => {
       tap(harvester, 'mouse');
       tap(middle, 'mouse');

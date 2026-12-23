@@ -209,7 +209,7 @@ export class MissionInput {
     const { x, y } = screenToWorld(view.camera, screen);
     // Zoomed out, the map doesn't fill the screen.
     if (!inBounds(view.state.map, Math.floor(x), Math.floor(y))) return;
-    const target = this.enemyAt(view, screen) ?? this.placeAt(view, x, y);
+    const target = this.enemyAt(view, screen) ?? this.placeAt(view, screen, x, y);
     const { mark, commands } = orderForTarget(target, this.player, units);
     commands.forEach(this.send);
     this.marks.add(mark, target.x, target.y);
@@ -224,9 +224,12 @@ export class MissionInput {
   }
 
   /** What is at a place inside the map, in tiles, when no enemy is meant. */
-  private placeAt({ state }: View, x: number, y: number): OrderTarget {
+  private placeAt({ state }: View, screen: Point, x: number, y: number): OrderTarget {
     const tile = { x: Math.floor(x), y: Math.floor(y) };
-    const refinery = refineryOf(state, this.player, buildingAt(state, tile)?.id ?? null);
+    // For harvesters it reaches as far as for selecting it.
+    const picked = this.pick(screen);
+    const id = this.isOrderToUnload(picked) ? picked?.id : buildingAt(state, tile)?.id;
+    const refinery = refineryOf(state, this.player, id ?? null);
     if (refinery) return { kind: 'refinery', id: refinery.id, ...middleOf(refinery) };
     const amount = state.map.substrate[tileIndex(state.map, tile.x, tile.y)] ?? 0;
     const isField = amount > 0 && isRevealed(state, this.player, tile);

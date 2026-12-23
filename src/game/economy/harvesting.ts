@@ -5,6 +5,7 @@ import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
 import { inBounds, type TilePosition, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
+import { findPath } from '../path/find-path';
 import { nearestTile } from '../path/nearest-tile';
 import { isUnderway, type Point, startTravel, stopHere, type Unit } from '../units/unit';
 import { VALUES } from '../values';
@@ -60,6 +61,12 @@ const DETOUR = 8;
 
 /** How long a harvester that found nowhere to go waits before it looks again. */
 const RETRY_TICKS = secondsToTicks(1);
+
+/**
+ * How many harvesters look for a field or refinery in one tick, because in vain that goes
+ * through the whole map. The others wait for the next ticks.
+ */
+const SEARCHES_PER_TICK = 1;
 
 /** Rounding must not leave a crumb on a tile, or keep a load from being full. */
 const CRUMB = 1e-6;
@@ -118,6 +125,13 @@ export function orderGather(state: MissionState, unit: Unit, x: number, y: numbe
 /** Orders a harvester to take what it has to one refinery of its faction (REQ-CTL-002). */
 export function orderUnload(state: MissionState, unit: Unit, buildingId: number): void {
   if (unit.type !== 'harvester' || !refineryOf(state, unit.faction, buildingId)) return;
+  const work = harvestOf(unit);
+  const isThere = work.phase === 'waiting' || work.phase === 'unloading';
+  if (isThere && work.refineryId === buildingId) {
+    // It keeps its turn, and only forgets which field it was told to go back to.
+    work.near = null;
+    return;
+  }
   unit.order = null;
   stopHere(unit);
   restart(unit, 'returning').refineryId = buildingId;
@@ -130,6 +144,8 @@ interface Round {
   turns: ReadonlyMap<number, number>;
   /** The speed at which each faction's refineries work, once it has been needed. */
   speeds: Map<Faction, number>;
+  /** How many more may look for a field or refinery in this tick. */
+  searchesLeft: number;
 }
 
 /**
@@ -145,8 +161,11 @@ export function harvest(state: MissionState): void {
     harvesters,
     turns: unloadingTurns(harvesters),
     speeds: new Map(),
+    searchesLeft: SEARCHES_PER_TICK,
   };
-  for (const unit of harvesters) {
+  for (let i = 0; i < harvesters.length; i++) {
+    // Another one is first in each tick, so that everyone gets to look.
+    const unit = harvesters[(i + state.tick) % harvesters.length] as Unit;
     const work = harvestOf(unit);
     if (unit.order === null) PHASES[work.phase](round, unit, work);
   }
@@ -202,9 +221,25 @@ function findField(round: Round, unit: Unit, from: Point): number | undefined {
   const isField = (index: number) =>
     (map.substrate[index] as number) > 0 &&
     isRevealed(round.state, unit.faction, tileOf(middleOfTile(round.state, index)));
-  // Without this, everyone would search the whole map again and again once all is gathered.
-  if (!map.substrate.some((amount) => amount > 0)) return undefined;
   return nearestTile(blocked, tileOf(from), isField, isTakenFrom(round, unit), DETOUR);
+}
+
+/** Whether a harvester may search in this tick. If not, it stops and does so in a later one. */
+function maySearch(round: Round, unit: Unit): boolean {
+  if (round.searchesLeft > 0) {
+    round.searchesLeft--;
+    return true;
+  }
+  stopHere(unit);
+  return false;
+}
+
+function canReach(state: MissionState, unit: Unit, tile: number): boolean {
+  const target = tileOf(middleOfTile(state, tile));
+  const start = tileOf(unit);
+  if (start.x === target.x && start.y === target.y) return true;
+  const end = findPath(state.blocked, start, target).at(-1);
+  return end?.x === target.x && end.y === target.y;
 }
 
 /** Sends a harvester to a field, or to a refinery if it is full or there is no field left. */
@@ -215,9 +250,19 @@ function goToField(round: Round, unit: Unit, work: Harvest): void {
     goToRefinery(round, unit, work);
     return;
   }
-  let tile = work.near ? findField(round, unit, work.near) : undefined;
-  if (tile === undefined) {
-    work.near = null;
+  work.phase = 'looking';
+  // Without substrate anywhere there is nothing to search for.
+  const isAnyLeft = state.map.substrate.some((amount) => amount > 0);
+  if (isAnyLeft && !maySearch(round, unit)) return;
+  let tile: number | undefined;
+  if (isAnyLeft && work.near) {
+    tile = findField(round, unit, work.near);
+    if (tile === undefined || !canReach(state, unit, tile)) {
+      // It looks round itself in the next tick instead.
+      work.near = null;
+      return;
+    }
+  } else if (isAnyLeft) {
     tile = findField(round, unit, unit);
   }
   if (tile !== undefined) {
@@ -235,7 +280,6 @@ function goToField(round: Round, unit: Unit, work: Harvest): void {
     goToRefinery(round, unit, work);
     return;
   }
-  work.phase = 'looking';
   work.retryTick = state.tick + RETRY_TICKS;
 }
 
@@ -275,7 +319,11 @@ function gather(round: Round, unit: Unit, work: Harvest): void {
   }
   const { harvesterLoad, gatherTime } = VALUES.economy;
   const amount = map.substrate[tile] as number;
-  const taken = Math.min(harvesterLoad / secondsToTicks(gatherTime), harvesterLoad, amount);
+  const taken = Math.min(
+    harvesterLoad / secondsToTicks(gatherTime),
+    harvesterLoad - work.load,
+    amount,
+  );
   const isEmpty = amount - taken < CRUMB;
   map.substrate[tile] = isEmpty ? 0 : amount - taken;
   if (isEmpty) map.tiles[tile] = TileKind.Ground;
@@ -290,18 +338,20 @@ function goToRefinery(round: Round, unit: Unit, work: Harvest): void {
   const { state } = round;
   work.phase = 'returning';
   work.tile = null;
-  const isTaken = isTakenFrom(round, unit);
-  // If it can't get to the one it has, any other will do.
-  for (const only of work.refineryId === null ? [null] : [work.refineryId, null]) {
-    const docks = dockTiles(state, unit.faction, only);
-    if (docks.size === 0) continue;
+  if (!refineryOf(state, unit.faction, work.refineryId)) work.refineryId = null;
+  const docks = dockTiles(state, unit.faction, work.refineryId);
+  if (docks.size > 0) {
+    if (!maySearch(round, unit)) return;
     const isDock = (index: number) => docks.has(index);
+    const isTaken = isTakenFrom(round, unit);
     const tile = nearestTile(state.blocked, tileOf(unit), isDock, isTaken, DETOUR);
-    if (tile === undefined) continue;
-    work.refineryId = docks.get(tile) as number;
-    goTo(state, unit, work, tile);
-    return;
+    if (tile !== undefined) {
+      work.refineryId = docks.get(tile) as number;
+      goTo(state, unit, work, tile);
+      return;
+    }
   }
+  // If it can't get to the one it has, any other will do the next time.
   work.refineryId = null;
   work.retryTick = state.tick + RETRY_TICKS;
 }

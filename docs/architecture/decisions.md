@@ -433,3 +433,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   another field. _(My call.)_
 - **D-21.8** A field tile is drawn in 4 steps, losing one of its 4 crystals at each, and
   halfway the thick part of its crust. _(My call.)_
+- **D-21.9** In a lane one tile wide, harvesters that meet head-on can block each other until
+  one gives up after 30 seconds and tries again. They always get through in the end. The
+  test map has no lane narrower than two tiles, where this doesn't happen, but a player can
+  leave one between buildings. _(My call.)_
+- **D-21.10** One harvester per tick looks for a field or refinery, and the others wait for
+  their turn, because a search in vain goes through the whole map (NF-4.3). _(My call.)_
