@@ -83,6 +83,16 @@ time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 | Length of a flare              | 30         |
 | Fuel production during a flare | 50%        |
 
+## Red's guards
+
+Both distances are measured in tiles from the middle of red's camp centre (D-23.1).
+_(My call.)_
+
+| Value                                         | Amount |
+| --------------------------------------------- | ------ |
+| A blue unit this near makes the guards attack | 10     |
+| The guards give up a chase beyond             | 15     |
+
 ## Red's raids
 
 | Raid        | Time | Rifle infantry | Rocket infantry | Main tanks |

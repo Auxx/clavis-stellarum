@@ -127,6 +127,10 @@ describe('value tables', () => {
     });
   });
 
+  it("has red's guards' alert range of 10 and chase limit of 15 tiles", () => {
+    expect(VALUES.guards).toEqual({ alertRange: 10, chaseLimit: 15 });
+  });
+
   it('has the repeating raid of 5 and later, every 150 seconds', () => {
     expect(VALUES.raids.repeating).toEqual({
       interval: 150,
@@ -163,6 +167,10 @@ describe('value consistency', () => {
       expect(timeBetweenShots).toBeGreaterThan(0);
       expect(secondsToTicks(timeBetweenShots) / TICK_RATE).toBeCloseTo(timeBetweenShots, 8);
     }
+  });
+
+  it('keeps the guards chase limit beyond their alert range', () => {
+    expect(VALUES.guards.chaseLimit).toBeGreaterThan(VALUES.guards.alertRange);
   });
 
   it('keeps raid times increasing, and the repeating interval positive', () => {

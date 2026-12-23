@@ -99,7 +99,7 @@ describe('MissionScreen', () => {
     }
 
     it('is the test mission, unless the address names another', async () => {
-      expect(await unitsFor('')).toBe(4);
+      expect(await unitsFor('')).toBe(TEST_MISSION.units.length);
     });
 
     it('can be a development scenario, named in the address', async () => {
@@ -107,8 +107,8 @@ describe('MissionScreen', () => {
     });
 
     it('is the test mission when the name is not known', async () => {
-      expect(await unitsFor('?scenario=nothing')).toBe(4);
-      expect(await unitsFor('?scenario=constructor')).toBe(4);
+      expect(await unitsFor('?scenario=nothing')).toBe(TEST_MISSION.units.length);
+      expect(await unitsFor('?scenario=constructor')).toBe(TEST_MISSION.units.length);
     });
   });
 
@@ -519,7 +519,7 @@ describe('MissionScreen', () => {
       settle(60);
       settle(60);
       expect(state.units.some(({ type }) => type === 'mobileCamp')).toBe(false);
-      expect(state.buildings).toMatchObject([
+      expect(state.buildings.filter(({ faction }) => faction === 'blue')).toMatchObject([
         { type: 'campCentre', faction: 'blue', finished: false },
       ]);
       // Nothing is left of the camp: not selected, not previewed, no button.
@@ -592,6 +592,8 @@ describe('MissionScreen', () => {
       if (!state) throw new Error('no state');
       // Out of the way, so that a tap on the camp centre selects it.
       state.units = [];
+      // Only blue's buildings matter here.
+      state.buildings = [];
       // On 6..8 x 30..32, left of and above the middle of the screen, (8.5, 32.5).
       placeBuilding(state, 'campCentre', 'blue', 6, 30, { finished: true });
       /** Where a place on the map is on the screen. */

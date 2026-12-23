@@ -91,6 +91,8 @@ export interface Unit {
    * another unit (AC-UNT-003.6).
    */
   hold: Point;
+  /** For one of red's guards, the place it defends and returns to. Left out for other units. */
+  guardPost?: Point;
   /** The work of a harvester. Made when it first has something to do. */
   harvest?: Harvest;
 }

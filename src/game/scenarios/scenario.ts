@@ -5,25 +5,37 @@ import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
 import { TEST_MISSION } from './test-mission';
 
-/** A unit a scenario starts with, a whole number of tiles from the start of blue (`B`). */
+/**
+ * Where a scenario measures the places of its units and buildings from: the start of
+ * blue (`B`) or red's camp (`R`).
+ */
+export type Anchor = 'blue' | 'red';
+
+/** A unit a scenario starts with, a whole number of tiles from `B`, or from `R` if `from` says so. */
 export interface ScenarioUnit {
   type: UnitType;
   faction: Faction;
   dx: number;
   dy: number;
+  /** What `dx` and `dy` are measured from. `B` if left out. */
+  from?: Anchor;
+  /** Makes it one of red's guards, which defend the camp and have their post where they start. */
+  guard?: boolean;
   /** Which way it faces, as `Unit` angles are given. Right if not said. */
   angle?: number;
 }
 
 /**
  * A building a scenario starts with. Its top-left tile is a whole number of tiles
- * from the start of blue (`B`).
+ * from `B`, or from `R` if `from` says so.
  */
 export interface ScenarioBuilding {
   type: BuildingType;
   faction: Faction;
   dx: number;
   dy: number;
+  /** What `dx` and `dy` are measured from. `B` if left out. */
+  from?: Anchor;
   /** For a building that is still rising, how much of it is built, above 0 and below 1. Leave out when it is finished. */
   built?: number;
 }
