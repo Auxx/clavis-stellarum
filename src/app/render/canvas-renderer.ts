@@ -79,7 +79,7 @@ export class CanvasRenderer implements Renderer {
   private readonly known: ShownBuilding[] = [];
   /** The buildings of each faction, which decide how much fuel it has. Reused too. */
   private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
-  /** The fuel of each faction in this frame. Reused too. */
+  /** The fuel in this frame of the player, and of the others with the fog hidden. Reused too. */
   private readonly fuel = {} as Record<Faction, FuelBalance>;
   private readonly fog: Fog;
   /** The units on screen in this frame, so that they are found once and not three times. */
@@ -180,7 +180,11 @@ export class CanvasRenderer implements Renderer {
     if (visible.length === 0) return;
     // A flare lowers the production factor (AC-ECO-005.3).
     const factor = flareFactor(state);
-    for (const faction of FACTIONS) fuel[faction] = fuelBalance(byFaction[faction], factor);
+    for (const faction of FACTIONS) {
+      // With the fog, what is drawn of an enemy has the fuel it was last seen with.
+      if (!fogHidden && faction !== this.playerFaction) continue;
+      fuel[faction] = fuelBalance(byFaction[faction], factor);
+    }
     const level = levelFor(scale);
     const ratio = scale / level;
     const originX = (viewport.width / 2) * this.pixelRatio;

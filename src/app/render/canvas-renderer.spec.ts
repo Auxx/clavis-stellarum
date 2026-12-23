@@ -1345,6 +1345,9 @@ describe('CanvasRenderer and the mission (AC-APP-006.4)', () => {
     const camera = { centre: { x: 32, y: 32 }, zoom: 10, viewport: { width: 640, height: 640 } };
     const run = (fogHidden: boolean) => {
       const mission = createMission({ scenario: TEST_MISSION, seed: 7 });
+      // Something to raid, and a raid that starts at once.
+      placeBuilding(mission, 'substrateRefinery', 'blue', 12, 28, { finished: true });
+      mission.raids.nextTick = mission.tick + 1;
       const art = { draw: () => undefined, reach: () => 0.5 };
       const renderer = new CanvasRenderer(
         fakeCanvas().canvas,
@@ -1377,6 +1380,9 @@ describe('CanvasRenderer and the mission (AC-APP-006.4)', () => {
       }
       return mission;
     };
-    expect(run(true)).toEqual(run(false));
+    const hidden = run(true);
+    expect(hidden.raids.active).toHaveLength(1);
+    expect(hidden.raids.active[0]?.unitIds.length).toBeGreaterThan(0);
+    expect(hidden).toEqual(run(false));
   });
 });
