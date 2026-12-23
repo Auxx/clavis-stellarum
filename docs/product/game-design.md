@@ -188,14 +188,16 @@ around red.
 The first full outline is settled: the
 [Hartmann-Valois campaign](campaigns/hartmann-valois.md).
 
-Green's outline is still proposed:
+Green's outline is settled too:
 [Shinsei Biotech campaign](campaigns/shinsei-biotech.md).
+
+Red's outline is still proposed: [El Mandato campaign](campaigns/el-mandato.md).
 
 ### Proposed: the endings
 
-Blue's endings are settled in its campaign outline. Red's and green's are still
-proposed. Neither ending is the good one. Obeying wins the war but costs the
-protagonist themselves, while rebelling keeps them human at everyone else's
+Blue's and green's endings are settled in their campaign outlines. Red's are
+still proposed. Neither ending is the good one. Obeying wins the war but costs
+the protagonist themselves, while rebelling keeps them human at everyone else's
 expense.
 
 | Faction | Obey                                                                                      | Turn on it                                                                            |
@@ -481,5 +483,5 @@ ecosystem reacting to the war.
 
 ## Open questions
 
-- In which missions is the player's city attacked in the red and green
-  campaigns?
+- In which missions is the player's city attacked in the red campaign? Its
+  outline has a proposal.

@@ -85,6 +85,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   worse flares) and the dark edge (ice for water, more wildlife).
 - **D-4.13** Blue's missions, city attacks, unit unlocks and endings are settled
   in the [Hartmann-Valois campaign](../product/campaigns/hartmann-valois.md).
+- **D-4.14** Green's missions, city attacks, unit unlocks and endings are settled
+  in the [Shinsei Biotech campaign](../product/campaigns/shinsei-biotech.md).
 
 ## D-5 City hub
 
