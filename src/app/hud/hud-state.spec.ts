@@ -2,7 +2,15 @@ import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
-import { HudState, type HudSnapshot, homeOf, needsOf, productionOf, siteOf } from './hud-state';
+import {
+  fuelOf,
+  HudState,
+  type HudSnapshot,
+  homeOf,
+  needsOf,
+  productionOf,
+  siteOf,
+} from './hud-state';
 import { secondsToTicks } from '../../game/clock';
 import { VALUES } from '../../game/values';
 
@@ -12,6 +20,7 @@ const NO_DEPLOY = {
   deployFits: false,
   needs: needsOf({ buildings: [] }, 'blue'),
   resources: { substrate: 0, water: 0 },
+  fuel: { production: 0, need: 0 },
   placing: undefined,
   site: undefined,
   production: undefined,
@@ -101,6 +110,20 @@ describe('the construction of a mission', () => {
     expect(hud.resources()).toEqual({ substrate: 0, water: 5 });
   });
 
+  it('follows the fuel, and keeps the same value while it is unchanged (AC-ECO-004.1)', () => {
+    let fuel = { production: 100, need: 50 };
+    const hud = new HudState(() => ({ ...empty(), fuel }));
+    hud.refresh();
+    const first = hud.fuel();
+    expect(first).toEqual({ production: 100, need: 50 });
+    fuel = { production: 100, need: 50 };
+    hud.refresh();
+    expect(hud.fuel()).toBe(first);
+    fuel = { production: 100, need: 130 };
+    hud.refresh();
+    expect(hud.fuel()).toEqual({ production: 100, need: 130 });
+  });
+
   it('keeps the same values while nothing changes', () => {
     const hud = new HudState(() => ({
       ...empty(),
@@ -173,6 +196,22 @@ describe('needsOf', () => {
     // Each faction has needs of its own.
     state.buildings = state.buildings.filter(({ faction }) => faction === 'blue');
     expect(needsOf(state, 'red').fuelPlant).toBe('campCentre');
+  });
+});
+
+describe('fuelOf', () => {
+  it("is the production against the need of the faction's finished buildings (AC-ECO-004.1)", () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    state.buildings = [];
+    expect(fuelOf(state, 'blue')).toEqual({ production: 0, need: 0 });
+    placeBuilding(state, 'fuelPlant', 'blue', 3, 37, { finished: true });
+    placeBuilding(state, 'barracks', 'blue', 6, 37, { finished: true });
+    placeBuilding(state, 'waterPump', 'blue', 9, 37, { finished: false });
+    placeBuilding(state, 'fuelPlant', 'red', 3, 40, { finished: true });
+    expect(fuelOf(state, 'blue')).toEqual({
+      production: VALUES.buildings.fuelPlant.fuelProduced,
+      need: VALUES.buildings.barracks.fuelNeeded,
+    });
   });
 });
 

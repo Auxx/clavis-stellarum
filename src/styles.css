@@ -8,6 +8,8 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+  /* Below the resource bar, which is always shown along the top (AC-APP-003.3). */
+  --hud-top: calc(var(--safe-top) + 2rem);
 }
 
 html,

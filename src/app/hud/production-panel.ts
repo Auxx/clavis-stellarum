@@ -87,7 +87,7 @@ export interface Unmake {
     :host {
       position: absolute;
       left: var(--safe-left);
-      top: var(--safe-top);
+      top: var(--hud-top);
       box-sizing: border-box;
       max-width: min(18rem, 100%);
       padding: 0.5rem;
@@ -104,7 +104,7 @@ export interface Unmake {
       box-sizing: border-box;
       display: grid;
       gap: 0.25rem;
-      max-height: calc(100vh - var(--safe-top) - var(--safe-bottom) - 5rem);
+      max-height: calc(100vh - var(--hud-top) - var(--safe-bottom) - 5rem);
       overflow-y: auto;
       padding: 0.5rem;
       border-radius: 4px;

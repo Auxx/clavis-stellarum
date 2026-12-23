@@ -134,15 +134,15 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
     }
 
     .toggle {
-      top: calc(var(--safe-top) + 0.5rem);
+      top: calc(var(--hud-top) + 0.5rem);
     }
 
     ul {
       /* Over an alert, which would hide the last buildings on a low screen. */
       z-index: 1;
-      top: calc(var(--safe-top) + 0.5rem + 44px + 0.5rem);
+      top: calc(var(--hud-top) + 0.5rem + 44px + 0.5rem);
       /* Leaves the action bar free, and scrolls what doesn't fit. */
-      max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 44px - 44px - 2.5rem);
+      max-height: calc(100% - var(--hud-top) - var(--safe-bottom) - 44px - 44px - 2.5rem);
       overflow-y: auto;
       width: min(16rem, calc(100% - 1rem));
       margin: 0;
@@ -168,7 +168,7 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
     }
 
     .status {
-      top: calc(var(--safe-top) + 0.5rem);
+      top: calc(var(--hud-top) + 0.5rem);
       max-width: 14rem;
     }
 

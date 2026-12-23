@@ -20,8 +20,10 @@ import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
+import { ResourceBar } from '../hud/resource-bar';
 import {
   type HudSnapshot,
+  fuelOf,
   HudState,
   homeOf,
   needsOf,
@@ -62,6 +64,7 @@ const EMPTY_HUD: HudSnapshot = {
   deployFits: false,
   needs: needsOf({ buildings: [] }, 'blue'),
   resources: { substrate: 0, water: 0 },
+  fuel: { production: 0, need: 0 },
   placing: undefined,
   site: undefined,
   production: undefined,
@@ -79,10 +82,12 @@ const EMPTY_HUD: HudSnapshot = {
     DebugOverlay,
     DeployBar,
     ProductionPanel,
+    ResourceBar,
   ],
   template: `
     <canvas #canvas></canvas>
     <div class="interface-layer">
+      <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
       @if (stats) {
         <app-debug-overlay [stats]="stats" />
       }
@@ -151,7 +156,8 @@ const EMPTY_HUD: HudSnapshot = {
     .interface-layer {
       position: absolute;
       inset: 0;
-      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      /* Below the resource bar. */
+      padding: var(--hud-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       pointer-events: none;
     }
 
@@ -266,6 +272,7 @@ export class MissionScreen {
       deployFits: missionInput.deployFits(),
       needs: needsOf(state, 'blue'),
       resources: state.resources.blue,
+      fuel: fuelOf(state, 'blue'),
       placing: placement.status(),
       site: siteOf(state, 'blue', missionInput.selection.ids()),
       production: productionOf(
