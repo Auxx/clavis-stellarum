@@ -5,6 +5,7 @@ import { missionOn } from '../../game/testing/units';
 import { VALUES } from '../../game/values';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
+import { UnitMotion } from '../render/unit-motion';
 import { PlacementMode } from './placement-mode';
 
 /** Open ground with ice at 18..19 x 11..12. */
@@ -37,6 +38,7 @@ describe('PlacementMode', () => {
       selected: new Set(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
     sent = [];
     mode = new PlacementMode(

@@ -4,14 +4,24 @@ import { createMission, type MissionState } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
 import { createUnit, type Unit } from '../../game/units/unit';
-import { type BuildingType, VALUES, type UnitType } from '../../game/values';
+import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game/values';
 import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { FLARE_TINT } from './lighting';
 import { INTERFACE_INK, SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings } from '../../game/vision';
-import { MARK_HEIGHT, SHADE_OFFSET, SHADOW_OFFSET, TOP_OFFSET } from './unit-sprites';
+import type { SpriteKey } from './sprite-cache';
+import { UnitMotion } from './unit-motion';
+import {
+  gearFrame,
+  MARK_HEIGHT,
+  SHADE_OFFSET,
+  SHADOW_OFFSET,
+  TOP_OFFSET,
+  WALK_FRAMES,
+  TREAD_FRAMES,
+} from './unit-sprites';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
 describe('CanvasRenderer', () => {
@@ -54,6 +64,7 @@ describe('CanvasRenderer', () => {
         selected: new Set<number>(),
         shots: [],
         explosions: [],
+        motion: new UnitMotion(),
       });
       return rectInks.filter((ink) => ink === FLARE_TINT).length;
     };
@@ -76,6 +87,7 @@ describe('CanvasRenderer', () => {
       selected: new Set<number>(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     });
     expect(images).toMatchObject([{ x: -80, y: -100, width: 320, height: 320 }]);
 
@@ -90,6 +102,7 @@ describe('CanvasRenderer', () => {
       selected: new Set<number>(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     });
     expect(images).toMatchObject([{ x: -240, y: -300, width: 960, height: 960 }]);
   });
@@ -120,7 +133,15 @@ describe('CanvasRenderer marks', () => {
       'blue',
     );
     renderer.resize(160, 120, pixelRatio);
-    renderer.render({ camera, state: noUnits(), alpha: 0, shots: [], explosions: [], ...frame });
+    renderer.render({
+      camera,
+      state: noUnits(),
+      alpha: 0,
+      shots: [],
+      explosions: [],
+      motion: new UnitMotion(),
+      ...frame,
+    });
     return screen;
   }
 
@@ -184,6 +205,7 @@ describe('CanvasRenderer marks', () => {
       selected: new Set<number>(),
       shots: [{ event, ageMs: 0 }],
       explosions: [],
+      motion: new UnitMotion(),
     });
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
@@ -213,6 +235,7 @@ describe('CanvasRenderer marks', () => {
       selected: new Set<number>(),
       shots: [],
       explosions: [{ event, ageMs: 0 }],
+      motion: new UnitMotion(),
     });
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
@@ -289,6 +312,7 @@ describe('CanvasRenderer units', () => {
           selected: new Set<number>(),
           shots: [],
           explosions: [],
+          motion: new UnitMotion(),
         });
         return screen.images
           .filter((image) => (image.source as HTMLCanvasElement).width < 100)
@@ -307,10 +331,11 @@ describe('CanvasRenderer units', () => {
 
   it('draws a unit where it is on the screen, with its shadow first', () => {
     const { sprites } = setUp([{ ...rifle, x: 22, y: 25 }]);
-    const [shadow, shade, body, top] = sprites();
+    const [shadow, gear, shade, body, top] = sprites();
     expect(body).toMatchObject({ x: 40, y: 80, angle: 0 });
     expect(body?.scale).toBeCloseTo(SCALE);
     expect(shadow?.opacity).toBe(SHADOW_OPACITY);
+    expect(gear?.opacity).toBe(1);
     expect(shade?.opacity).toBe(1);
     expect(body?.opacity).toBe(1);
     expect(top?.opacity).toBe(1);
@@ -331,8 +356,9 @@ describe('CanvasRenderer units', () => {
         turretAngle: 1,
       },
     ]);
-    // The shadow, shade, body and top of the hull, then those of the turret.
-    const [, , hull, , , , turret] = sprites(0.5);
+    // The shadow, gear, shade, body and top of the hull, then the last three and a shadow of
+    // the turret.
+    const [, , , hull, , , , turret] = sprites(0.5);
     expect(hull?.x).toBeCloseTo(30);
     expect(hull?.y).toBeCloseTo(60);
     // From 342° to 18° is through 0°, so halfway is 0°. Not 180°.
@@ -344,10 +370,12 @@ describe('CanvasRenderer units', () => {
     const at = { x: 22, y: 21 };
     for (const angle of [0, 1, 2.5, -2]) {
       const { sprites } = setUp([{ ...rifle, ...at, hullAngle: angle, prevHullAngle: angle }]);
-      const [shadow, shade, body, top] = sprites();
-      for (const sprite of [shadow, shade, body, top]) expect(sprite?.angle).toBeCloseTo(angle);
+      const [shadow, gear, shade, body, top] = sprites();
+      for (const sprite of [shadow, gear, shade, body, top])
+        expect(sprite?.angle).toBeCloseTo(angle);
       expect((shadow?.x ?? 0) - (body?.x ?? 0)).toBeCloseTo(SHADOW_OFFSET.hull.x * 20);
       expect((shadow?.y ?? 0) - (body?.y ?? 0)).toBeCloseTo(SHADOW_OFFSET.hull.y * 20);
+      expect(gear).toMatchObject({ x: shade?.x, y: shade?.y });
       expect((shade?.x ?? 0) - (body?.x ?? 0)).toBeCloseTo(SHADE_OFFSET.hull.x * 20);
       expect((shade?.y ?? 0) - (body?.y ?? 0)).toBeCloseTo(SHADE_OFFSET.hull.y * 20);
       expect((top?.x ?? 0) - (body?.x ?? 0)).toBeCloseTo(TOP_OFFSET.hull.x * 20);
@@ -357,7 +385,7 @@ describe('CanvasRenderer units', () => {
 
   it('scales offsets with the device pixel ratio', () => {
     const { sprites } = setUp([{ ...rifle, x: 22, y: 21 }], undefined, 2);
-    const [shadow, , body] = sprites();
+    const [shadow, , , body] = sprites();
     expect((shadow?.x ?? 0) - (body?.x ?? 0)).toBeCloseTo(SHADOW_OFFSET.hull.x * 40);
     expect(body?.x).toBeCloseTo(80);
   });
@@ -375,16 +403,16 @@ describe('CanvasRenderer units', () => {
         prevTurretAngle: 2,
       },
     ]).sprites();
-    // The shadow, shade, body and top of the hull, then those of the turret.
+    // The shadow, gear, shade, body and top of the hull, then the turret's, which has no gear.
     expect(turned.map(({ angle }) => Math.round(angle * 10) / 10)).toEqual([
-      0.3, 0.3, 0.3, 0.3, 2, 2, 2, 2,
+      0.3, 0.3, 0.3, 0.3, 0.3, 2, 2, 2, 2,
     ]);
   });
 
   it('lets the shadow of a turret fall on its hull', () => {
     const { sprites } = setUp([{ type: 'mainTank', faction: 'blue', x: 22, y: 21 }]);
     const opacities = sprites().map(({ opacity }) => opacity);
-    expect(opacities).toEqual([SHADOW_OPACITY, 1, 1, 1, SHADOW_OPACITY, 1, 1, 1]);
+    expect(opacities).toEqual([SHADOW_OPACITY, 1, 1, 1, 1, SHADOW_OPACITY, 1, 1, 1]);
   });
 
   it('draws no shadow on the ground over another unit, and no unit over a mark', () => {
@@ -394,9 +422,9 @@ describe('CanvasRenderer units', () => {
     ]);
     const drawn = sprites();
     const opacities = drawn.map(({ opacity }) => opacity);
-    expect(opacities).toEqual([SHADOW_OPACITY, SHADOW_OPACITY, 1, 1, 1, 1, 1, 1, 1]);
+    expect(opacities).toEqual([SHADOW_OPACITY, SHADOW_OPACITY, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
     // The red squad's mark comes after the blue squad, which is drawn later than its own.
-    const mark = drawn[8];
+    const mark = drawn[10];
     expect(mark?.x).toBeCloseTo(100);
     expect(mark?.y).toBeCloseTo((25 - MARK_HEIGHT.rifleInfantry - 21) * 20);
   });
@@ -408,14 +436,14 @@ describe('CanvasRenderer units', () => {
     ] as const;
     const { sprites } = setUp([...units]);
     const drawn = sprites();
-    // Two shadows, and a shade, a body and a top for each, then the one mark.
-    expect(drawn).toHaveLength(9);
-    const mark = drawn[8];
+    // Two shadows, and a gear, a shade, a body and a top for each, then the one mark.
+    expect(drawn).toHaveLength(11);
+    const mark = drawn[10];
     expect(mark?.angle).toBe(0);
     expect(mark?.x).toBeCloseTo((25 - 20) * 20);
     expect(mark?.y).toBeLessThan((25 - 18) * 20);
-    expect(setUp([...units], 'red').sprites()).toHaveLength(9);
-    expect(setUp([units[1]], 'red').sprites()).toHaveLength(4);
+    expect(setUp([...units], 'red').sprites()).toHaveLength(11);
+    expect(setUp([units[1]], 'red').sprites()).toHaveLength(5);
   });
 
   it('skips units that are off the screen', () => {
@@ -425,7 +453,7 @@ describe('CanvasRenderer units', () => {
       { ...rifle, x: 22, y: 5 },
       { ...rifle, x: 2, y: 50 },
     ]);
-    expect(sprites()).toHaveLength(4);
+    expect(sprites()).toHaveLength(5);
   });
 
   it('draws a unit whose centre is off the screen but whose sprite or shadow shows', () => {
@@ -467,12 +495,114 @@ describe('CanvasRenderer units', () => {
       selected: new Set<number>(),
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
     renderer.render(frame);
     renderer.render(frame);
     unit.health = 1;
     renderer.render(frame);
     expect(drawn).toEqual([4, 1]);
+  });
+});
+
+describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  /** Units that can be moved, and the gear sprites that a frame shows. */
+  function setUp() {
+    const mission = noUnits();
+    const motion = new UnitMotion();
+    const keys = new WeakMap<object, SpriteKey>();
+    const made: SpriteKey[] = [];
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: (context, key) => {
+        keys.set(context.canvas, { ...key });
+        made.push({ ...key });
+      },
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    return {
+      mission,
+      made,
+      /** One tick in which every unit goes this far to the right. */
+      tick(dx: number) {
+        for (const unit of mission.units) {
+          unit.prevX = unit.x;
+          unit.x += dx;
+        }
+        motion.record(mission.units);
+      },
+      gear(alpha = 1) {
+        screen.images.length = 0;
+        renderer.render({
+          camera,
+          state: mission,
+          alpha,
+          marks: [],
+          box: undefined,
+          selected: new Set<number>(),
+          shots: [],
+          explosions: [],
+          motion,
+        });
+        return screen.images
+          .map(({ source }) => keys.get(source as object))
+          .filter((key) => key?.part === 'gear');
+      },
+    };
+  }
+
+  it('turns the tracks of a vehicle by how far it has gone, and stops them with it', () => {
+    const { mission, tick, gear } = setUp();
+    createUnit(mission, 'mainTank', 'blue', 22, 24);
+    expect(gear()[0]?.frame).toBe(0);
+    tick(0.09);
+    const moved = gear()[0]?.frame;
+    expect(moved).toBe(gearFrame('mainTank', 0.09, true));
+    expect(moved).not.toBe(0);
+    // Between two ticks it has gone only a part of the way.
+    expect(gear(0.5)[0]?.frame).toBe(gearFrame('mainTank', 0.045, true));
+    expect(gear(0.5)[0]?.frame).not.toBe(moved);
+    tick(0);
+    for (const alpha of [0, 0.5, 1]) expect(gear(alpha)[0]?.frame).toBe(moved);
+  });
+
+  it('has a squad walk while it moves, and stand when it stops', () => {
+    const { mission, tick, gear } = setUp();
+    createUnit(mission, 'rifleInfantry', 'blue', 22, 24);
+    const standing = gear()[0]?.frame;
+    const seen = new Set<number | undefined>();
+    for (let i = 0; i < 30; i++) {
+      tick(0.05);
+      seen.add(gear()[0]?.frame);
+    }
+    expect(seen.size).toBe(WALK_FRAMES);
+    expect(seen).not.toContain(standing);
+    tick(0);
+    expect(gear()[0]?.frame).toBe(standing);
+  });
+
+  it('uses the same gear for both factions and both kinds of infantry', () => {
+    const { mission, made, tick, gear } = setUp();
+    for (const faction of ['blue', 'red'] as const) {
+      for (const soldiers of [1, 2, 3, 4]) {
+        for (const type of UNIT_TYPES) {
+          const unit = createUnit(mission, type, faction, 21, 24);
+          unit.health = (VALUES.units[type].health * soldiers) / 4;
+        }
+      }
+    }
+    for (let i = 0; i < 400; i++) {
+      gear();
+      tick(0.01);
+    }
+    tick(0);
+    gear();
+    const sprites = made.filter(({ part }) => part === 'gear');
+    // Three kinds of vehicle, and squads of 1 to 4 soldiers that walk or stand.
+    expect(sprites).toHaveLength(3 * TREAD_FRAMES + 4 * (WALK_FRAMES + 1));
   });
 });
 
@@ -495,6 +625,7 @@ describe('CanvasRenderer selection', () => {
       box: undefined,
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
@@ -579,6 +710,7 @@ describe('CanvasRenderer buildings', () => {
           marks: [],
           shots: [],
           explosions: [],
+          motion: new UnitMotion(),
           box: undefined,
           selected: new Set(selected),
         });
@@ -825,6 +957,7 @@ describe('CanvasRenderer buildings', () => {
       box: undefined,
       shots: [],
       explosions: [],
+      motion: new UnitMotion(),
     };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
@@ -878,6 +1011,7 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
         marks: [],
         shots,
         explosions: [],
+        motion: new UnitMotion(),
         box: undefined,
         selected: new Set<number>(),
       });

@@ -15,7 +15,7 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * - `shadow` is the silhouette in one colour. It is rotated with the unit, but
  *   moved by a fixed offset on the screen.
  * - `shade` holds the darkest shade, under a body of the same shape, and what is
- *   lowest, such as tracks. It is moved a little towards the lower right, so that a
+ *   lowest. It is moved a little towards the lower right, so that a
  *   dark edge shows on the side away from the light.
  * - `body` holds the middle shade and most neutral parts, and stays where the unit is.
  * - `top` holds the lightest shade, the parts that catch the light. It is rotated
@@ -24,28 +24,35 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * Nothing in the darkest or the lightest shade may lie on one side of a unit only,
  * because that side would turn away from the light, or towards it.
  *
+ * Legs, tracks and wheels are the unit's `gear`, a part of its own with frames, which is
+ * drawn under the hull (D-9.15). It has only a shade layer. Its shadow, which doesn't
+ * move, is in the hull's.
+ *
  * The tank's turret is a sprite of its own (D-9.5), so it can turn on its own, and
  * it is raised higher.
  */
 
 /** Where a layer is moved from the unit's place, in tiles on the screen. */
 export const SHADOW_OFFSET: Record<SpritePart, { x: number; y: number }> = {
+  gear: { x: 0.09, y: 0.11 },
   hull: { x: 0.09, y: 0.11 },
   turret: { x: 0.13, y: 0.16 },
   mark: { x: 0, y: 0 },
 };
 export const SHADE_OFFSET: Record<SpritePart, { x: number; y: number }> = {
+  gear: { x: 0.03, y: 0.04 },
   hull: { x: 0.03, y: 0.04 },
   turret: { x: 0.03, y: 0.04 },
   mark: { x: 0, y: 0 },
 };
 export const TOP_OFFSET: Record<SpritePart, { x: number; y: number }> = {
+  gear: { x: -0.03, y: -0.03 },
   hull: { x: -0.03, y: -0.03 },
   turret: { x: -0.05, y: -0.05 },
   mark: { x: 0, y: 0 },
 };
 
-/** The parts of a unit, from the lowest. Only a tank has a turret. */
+/** The parts of a unit over its gear, from the lowest. Only a tank has a turret. */
 export function unitParts(type: UnitType): readonly ('hull' | 'turret')[] {
   return type === 'mainTank' ? HULL_AND_TURRET : HULL_ONLY;
 }
@@ -65,6 +72,24 @@ const UNIT_REACH: Record<UnitType, number> = {
   mainTank: 0.85,
   harvester: 0.9,
   mobileCamp: 1.2,
+};
+
+/** The same for its gear, which is smaller, so that the frames take less memory. */
+const GEAR_REACH: Record<UnitType, number> = {
+  rifleInfantry: 0.65,
+  rocketInfantry: 0.65,
+  mainTank: 0.6,
+  harvester: 0.75,
+  mobileCamp: 0.75,
+};
+
+/** Whose gear a unit is drawn with. Both kinds of infantry have the same legs. */
+export const GEAR_TYPE: Record<UnitType, UnitType> = {
+  rifleInfantry: 'rifleInfantry',
+  rocketInfantry: 'rifleInfantry',
+  mainTank: 'mainTank',
+  harvester: 'harvester',
+  mobileCamp: 'mobileCamp',
 };
 
 /**
@@ -197,17 +222,102 @@ class Brush {
 
 const INK = UNIT_INK;
 
-function tracks(g: Brush, x: number, width: number, top: number, gap: number): void {
-  for (const y of [top, gap]) {
-    g.rect('shade', x, y, width, 4.6, 1.8, INK.track);
-    for (let i = 0; i < width - 2; i += 3)
-      g.rect('shade', x + 0.8 + i, y + 0.7, 1, 3.2, 0.4, INK.tread);
+/** The frames in which a tread gets to the place of the next one. */
+export const TREAD_FRAMES = 6;
+/** How far each foot of a soldier swings, in the art set's units. */
+const LEG_SWING = 2.4;
+/** The frames of two steps. They come after the one frame of a soldier that stands. */
+export const WALK_FRAMES = 8;
+/**
+ * How far a unit goes until its gear looks the same again, in the art set's units: the way
+ * between two treads, or two steps of a soldier. The tank's treads are farther apart than in
+ * the art set. It is the fastest, and at 30 frames per second treads that pass half their
+ * distance in one frame don't show which way they run.
+ */
+const GEAR_LAP: Record<UnitType, number> = {
+  rifleInfantry: (Math.PI * 2) / 0.9,
+  rocketInfantry: (Math.PI * 2) / 0.9,
+  mainTank: 4,
+  harvester: 3,
+  mobileCamp: 3,
+};
+/** How near treads come to the ends of a track or wheel, in the art set's units. */
+const TREAD_MARGIN = 0.6;
+/** How far each soldier of a squad is ahead of the one before, as a share of two steps. */
+const OUT_OF_STEP = 0.37;
+
+/**
+ * The frame that shows a unit's gear after it has gone this far, in tiles. Treads stay where
+ * they are when a vehicle stops, but a squad then stands, with its feet together.
+ */
+export function gearFrame(type: UnitType, distance: number, moving: boolean): number {
+  const squad = isSquad(type);
+  if (squad && !moving) return 0;
+  const turns = distance / (GEAR_LAP[type] * ART_SCALE[type]);
+  const frames = squad ? WALK_FRAMES : TREAD_FRAMES;
+  // The remainder guards against a share so near 1 that it is rounded up to it.
+  const frame = Math.floor((turns - Math.floor(turns)) * frames) % frames;
+  return squad ? frame + 1 : frame;
+}
+
+/**
+ * A track, or a wheel seen from above. The treads go backwards along it as the vehicle goes
+ * forward, as in the art set, so they seem to hold the ground.
+ */
+function tread(
+  g: Brush,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  spacing: number,
+  frame: number,
+): void {
+  g.rect('shade', x, y, width, height, height * 0.4, INK.track);
+  // A tread narrows at the ends, so that it slides in and out rather than popping up.
+  const end = width - TREAD_MARGIN;
+  for (let at = 0.8 - (frame / TREAD_FRAMES) * spacing; at < end; at += spacing) {
+    const left = Math.max(at, TREAD_MARGIN);
+    const right = Math.min(at + 1, end);
+    if (right <= left) continue;
+    g.rect('shade', x + left, y + 0.7, right - left, height - 1.4, 0.4, INK.tread);
+  }
+}
+
+/** The two feet of a soldier, together in frame 0. `ahead` is a share of two steps. */
+function drawLegs(g: Brush, frame: number, ahead: number): void {
+  const share = (frame - 1) / WALK_FRAMES + ahead;
+  const swing = frame === 0 ? 0 : Math.sin(share * Math.PI * 2) * LEG_SWING;
+  g.rect('shade', -1.4 + swing, -2.6, 3.4, 2, 0.9, INK.dark);
+  g.rect('shade', -1.4 - swing, 0.6, 3.4, 2, 0.9, INK.dark);
+}
+
+/** What moves under a unit: its tracks, wheels or legs. */
+function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): void {
+  const lap = GEAR_LAP[type];
+  switch (type) {
+    case 'mainTank':
+      for (const y of [-9, 4.4]) tread(g, -11.5, y, 23, 4.6, lap, frame);
+      break;
+    case 'harvester':
+      for (const y of [-10, 5.4]) tread(g, -14.5, y, 28, 4.6, lap, frame);
+      break;
+    case 'mobileCamp':
+      for (const x of [-12, -4.5, 3]) {
+        for (const y of [-11, 7.4]) tread(g, x, y, 6, 3.6, lap, frame);
+      }
+      break;
+    case 'rifleInfantry':
+    case 'rocketInfantry':
+      soldierSlots(soldiers).forEach((slot, i) => {
+        drawLegs(g.at(slot.x, slot.y), frame, i * OUT_OF_STEP);
+      });
+      break;
   }
 }
 
 function drawTankHull(g: Brush, shades: Shades): void {
   const [light, mid, dark] = shades;
-  tracks(g, -11.5, 23, -9, 4.4);
   g.rect('shade', -10.5, -5.6, 20.5, 11.2, [2, 4, 4, 2], dark);
   g.rect('body', -10.5, -5.6, 20.5, 11.2, [2, 4, 4, 2], mid);
   g.rect('body', -10, -3.4, 3, 6.8, 1, INK.dark);
@@ -226,7 +336,6 @@ function drawTankTurret(g: Brush, shades: Shades): void {
 
 function drawHarvester(g: Brush, shades: Shades): void {
   const [light, mid, dark] = shades;
-  tracks(g, -14.5, 28, -10, 5.4);
   g.rect('shade', -14, -7.2, 25.4, 14.4, 2.5, dark);
   g.rect('body', -14, -7.2, 24, 14.4, 2.5, INK.pale);
   g.rect('body', -12.4, -5.6, 14.4, 11.2, 1.8, INK.mid);
@@ -249,10 +358,6 @@ function drawHarvester(g: Brush, shades: Shades): void {
 /** The mobile camp: a long truck on wheels with a module on its bed and a dish. */
 function drawMobileCamp(g: Brush, shades: Shades): void {
   const [light, mid, dark] = shades;
-  for (const x of [-12, -4.5, 3]) {
-    g.rect('shade', x, -11, 6, 3.6, 1.4, INK.track);
-    g.rect('shade', x, 7.4, 6, 3.6, 1.4, INK.track);
-  }
   g.rect('shade', -14.5, -8, 29, 16, 3, dark);
   g.rect('body', -14.5, -8, 29, 16, 3, mid);
   g.rect('top', -13, -6.2, 18, 12.4, 2, INK.light);
@@ -269,8 +374,6 @@ function drawMobileCamp(g: Brush, shades: Shades): void {
 /** One soldier of a squad, in the art set's units, standing at the brush's place. */
 function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
   const [light, mid, dark] = shades;
-  g.rect('shade', -1.4, -2.6, 3.4, 2, 0.9, INK.dark);
-  g.rect('shade', -1.4, 0.6, 3.4, 2, 0.9, INK.dark);
   g.rect('shade', -3.6, -2, 2.6, 4, 1, INK.mid);
   g.rect('shade', -1.8, -4, 3.4, 8, 1.7, dark);
   g.rect('body', -1.8, -4, 3.4, 8, 1.7, mid);
@@ -328,6 +431,12 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
   }
   const shades = FACTION_SHADES[faction];
   const brush = new Brush(context, layer, ART_SCALE[type]);
+  if (part === 'gear') {
+    drawGear(brush, type, key.soldiers, key.frame);
+    return;
+  }
+  // The shadow has no frames, so it is that of a unit that stands.
+  if (part === 'hull' && layer === 'shadow') drawGear(brush, type, key.soldiers, 0);
   switch (type) {
     case 'mainTank':
       if (part === 'turret') drawTankTurret(brush, shades);
@@ -350,5 +459,8 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
 
 export const UNIT_ART: SpriteArt = {
   draw: drawUnitSprite,
-  reach: ({ type, part }) => (part === 'mark' ? MARK_REACH : UNIT_REACH[type]),
+  reach: ({ type, part }) => {
+    if (part === 'mark') return MARK_REACH;
+    return part === 'gear' ? GEAR_REACH[type] : UNIT_REACH[type];
+  },
 };
