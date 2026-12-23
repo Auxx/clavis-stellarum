@@ -1,7 +1,7 @@
 # Clavis Stellarum
 
-A real-time strategy game for desktop and mobile browsers. The design and requirements are in
-[docs](docs/), and the architecture starts at
+A real-time strategy game for desktop and mobile browsers. The design and
+requirements are in [docs](docs/), and the architecture starts at
 [docs/architecture/overview.md](docs/architecture/overview.md).
 
 ## Getting started
@@ -13,8 +13,8 @@ npm ci
 npm start          # development server on http://localhost:4200
 ```
 
-To try the game on a phone on the same network, run `npm start -- --host 0.0.0.0` and open the
-computer's address on port 4200.
+To try the game on a phone on the same network, run `npm start -- --host 0.0.0.0`
+and open the computer's address on port 4200.
 
 ## Commands
 
@@ -32,12 +32,13 @@ computer's address on port 4200.
 | `npm run format`       | Format with Prettier                                            |
 | `npm run format:check` | Check formatting                                                |
 
-Before the first `npm run e2e`, install the browser with `npx playwright install chromium`.
+Before the first `npm run e2e`, install the browser with
+`npx playwright install chromium`.
 
 ## Project layout
 
-- `src/game/` holds the game logic: plain TypeScript with no Angular and no DOM (A-1.3). Its tests
-  and benchmarks run in Node.
+- `src/game/` holds the game logic: plain TypeScript with no Angular and no DOM
+  (A-1.3). Its tests and benchmarks run in Node.
 - `src/app/` holds the Angular interface.
 - `e2e/` holds the Playwright tests.
 - `tools/ai-tools/` holds command-line tools for AI agents.
@@ -45,8 +46,9 @@ Before the first `npm run e2e`, install the browser with `npx playwright install
 
 ## Dependencies
 
-Every version in `package.json` is exact, and `.npmrc` keeps new ones that way. CI checks
-`package-lock.json` for known vulnerabilities with Trivy. To run the same check locally with Docker:
+Every version in `package.json` is exact, and `.npmrc` keeps new ones that way.
+CI checks `package-lock.json` for known vulnerabilities with Trivy. To run the
+same check locally with Docker:
 
 ```sh
 docker run --rm -v "$PWD/package-lock.json:/src/package-lock.json:ro" \
@@ -58,20 +60,22 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of the command.
 
 ## Continuous integration
 
-CI skips linting, tests and the build when the same code has already passed them, so a documentation
-change, or a merge of a tested pull request, doesn't run them again. The formatting, tools and
-vulnerability checks always run.
+CI skips linting, tests and the build when the same code has already passed
+them, so a documentation change, or a merge of a tested pull request, doesn't
+run them again. The formatting, tools and vulnerability checks always run.
 
 To run everything anyway, for example to look for flaky tests:
 
 - **For a pull request:** open its CI run on GitHub and choose "Re-run all jobs".
-- **For a branch:** on the Actions tab, choose "CI", then "Run workflow". This tests the branch as
-  it is, while a pull request is tested merged with `master`, so use "Re-run all jobs" to recheck a
-  pull request.
+- **For a branch:** on the Actions tab, choose "CI", then "Run workflow". This
+  tests the branch as it is, while a pull request is tested merged with
+  `master`, so use "Re-run all jobs" to recheck a pull request.
 
-If a forced run fails or is cancelled, the earlier pass no longer counts, and the tests run every
-time until they pass again. "Re-run failed jobs" repeats only what failed.
+If a forced run fails or is cancelled, the earlier pass no longer counts, and the
+tests run every time until they pass again. "Re-run failed jobs" repeats only
+what failed.
 
 ## Deployment
 
-Netlify builds and hosts the app using `netlify.toml`, with a preview link for every pull request.
+Netlify builds and hosts the app using `netlify.toml`, with a preview link for
+every pull request.
