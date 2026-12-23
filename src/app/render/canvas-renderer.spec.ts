@@ -1147,6 +1147,7 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
         marks: [],
         box: undefined,
         selected: new Set([tank.id]),
+        motion: new UnitMotion(),
         shots: [],
         explosions: [],
         ranges,
