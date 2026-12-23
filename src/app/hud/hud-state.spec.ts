@@ -2,9 +2,19 @@ import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
-import { HudState, type HudSnapshot, homeOf } from './hud-state';
+import { HudState, type HudSnapshot, homeOf, needsOf, siteOf } from './hud-state';
+import { secondsToTicks } from '../../game/clock';
+import { VALUES } from '../../game/values';
 
-const NO_DEPLOY = { deploy: 'none', deployFits: false } as const;
+/** What these tests are not about. */
+const NO_DEPLOY = {
+  deploy: 'none',
+  deployFits: false,
+  needs: needsOf({ buildings: [] }, 'blue'),
+  resources: { substrate: 0, water: 0 },
+  placing: undefined,
+  site: undefined,
+} as const;
 
 describe('HudState', () => {
   let snapshot: HudSnapshot;
@@ -68,6 +78,58 @@ describe('HudState', () => {
   });
 });
 
+describe('the construction of a mission', () => {
+  const empty = (): HudSnapshot => ({
+    hasSelection: false,
+    boxNext: false,
+    home: undefined,
+    ...NO_DEPLOY,
+  });
+
+  it('follows the resources, also when the same object changes', () => {
+    const resources = { substrate: 10, water: 5 };
+    const hud = new HudState(() => ({ ...empty(), resources }));
+    hud.refresh();
+    const first = hud.resources();
+    expect(first).toEqual(resources);
+    hud.refresh();
+    // Nothing changed, so nothing is drawn again.
+    expect(hud.resources()).toBe(first);
+    resources.substrate = 0;
+    hud.refresh();
+    expect(hud.resources()).toEqual({ substrate: 0, water: 5 });
+  });
+
+  it('keeps the same values while nothing changes', () => {
+    const hud = new HudState(() => ({
+      ...empty(),
+      needs: needsOf({ buildings: [] }, 'blue'),
+      placing: { type: 'fuelPlant', byTouch: true, refusal: null },
+      site: { id: 1, type: 'barracks', percent: 3, cancellable: true },
+    }));
+    hud.refresh();
+    const [needs, placing, site] = [hud.needs(), hud.placing(), hud.site()];
+    hud.refresh();
+    expect(hud.needs()).toBe(needs);
+    expect(hud.placing()).toBe(placing);
+    expect(hud.site()).toBe(site);
+  });
+});
+
+describe('needsOf', () => {
+  it('says which building each one still needs (AC-BLD-002.2)', () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    expect(needsOf(state, 'blue').fuelPlant).toBe('campCentre');
+    placeBuilding(state, 'campCentre', 'blue', 3, 37, { finished: true });
+    expect(needsOf(state, 'blue')).toMatchObject({
+      fuelPlant: null,
+      barracks: 'fuelPlant',
+      gunTurret: 'barracks',
+    });
+    expect(needsOf(state, 'red').fuelPlant).toBe('campCentre');
+  });
+});
+
 describe('homeOf', () => {
   it('is the mobile camp when there is no camp centre (AC-MAP-002.5)', () => {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });
@@ -123,5 +185,41 @@ describe('homeOf', () => {
       state.buildings = state.buildings.filter((building) => building !== first);
       expect(homeOf(state, 'blue')).toEqual({ x: 31.5, y: 50.5 });
     });
+  });
+});
+
+describe('siteOf', () => {
+  function setUp() {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    const centre = placeBuilding(state, 'campCentre', 'blue', 3, 37, { finished: false });
+    const plant = placeBuilding(state, 'fuelPlant', 'blue', 30, 49, { finished: false });
+    const enemy = placeBuilding(state, 'fuelPlant', 'red', 50, 40, { finished: false });
+    return { state, centre, plant, enemy };
+  }
+  const siteWith = (state: ReturnType<typeof setUp>['state'], ...ids: number[]) =>
+    siteOf(state, 'blue', new Set(ids));
+
+  it('has the progress of a selected unfinished building, which can be cancelled', () => {
+    const { state, plant } = setUp();
+    plant.builtTicks = secondsToTicks(VALUES.buildings.fuelPlant.buildTime) / 4;
+    expect(siteWith(state, plant.id)).toEqual({
+      id: plant.id,
+      type: 'fuelPlant',
+      percent: 25,
+      cancellable: true,
+    });
+  });
+
+  it('cannot cancel a camp centre that is deploying (AC-BLD-001.3)', () => {
+    const { state, centre } = setUp();
+    expect(siteWith(state, centre.id)).toMatchObject({ percent: 0, cancellable: false });
+  });
+
+  it("has nothing for a finished building, an enemy's or nothing selected", () => {
+    const { state, plant, enemy } = setUp();
+    expect(siteWith(state)).toBeUndefined();
+    expect(siteWith(state, enemy.id)).toBeUndefined();
+    plant.finished = true;
+    expect(siteWith(state, plant.id)).toBeUndefined();
   });
 });

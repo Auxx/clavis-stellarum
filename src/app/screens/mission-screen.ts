@@ -14,9 +14,11 @@ import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { ActionBar } from '../hud/action-bar';
 import { AlertLog, Alerts } from '../hud/alerts';
+import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
+import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
-import { type HudSnapshot, HudState, homeOf } from '../hud/hud-state';
+import { type HudSnapshot, HudState, homeOf, needsOf, siteOf } from '../hud/hud-state';
 import { CameraInput } from '../input/camera-input';
 import { MissionInput } from '../input/mission-input';
 import { clampCamera, initialCamera, type Point, roundZoom, type Viewport } from '../render/camera';
@@ -49,13 +51,17 @@ const EMPTY_HUD: HudSnapshot = {
   home: undefined,
   deploy: 'none',
   deployFits: false,
+  needs: needsOf({ buildings: [] }, 'blue'),
+  resources: { substrate: 0, water: 0 },
+  placing: undefined,
+  site: undefined,
 };
 
 /** The canvas fills the window; the interface layer sits on top of it. */
 @Component({
   selector: 'app-mission-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionBar, Alerts, DebugOverlay, DeployBar],
+  imports: [ActionBar, Alerts, ConstructionMenu, ConstructionProgress, DebugOverlay, DeployBar],
   template: `
     <canvas #canvas></canvas>
     <div class="interface-layer">
@@ -68,6 +74,19 @@ const EMPTY_HUD: HudSnapshot = {
         (start)="actions?.startDeploy()"
         (confirm)="actions?.confirmDeploy()"
         (dismiss)="actions?.cancelDeploy()"
+      />
+      <app-construction-progress
+        [site]="hud.placing() ? undefined : hud.site()"
+        (cancelSite)="actions?.cancelConstruction($event)"
+      />
+      <app-construction-menu
+        [needs]="hud.needs()"
+        [resources]="hud.resources()"
+        [placing]="hud.placing()"
+        (opened)="hud.refresh()"
+        (choose)="actions?.place($event)"
+        (confirm)="actions?.confirmBuilding()"
+        (dismiss)="actions?.cancelPlacing()"
       />
       <app-action-bar
         [hasSelection]="hud.hasSelection()"
@@ -131,6 +150,10 @@ export class MissionScreen {
         startDeploy(): void;
         confirmDeploy(): void;
         cancelDeploy(): void;
+        place(choice: BuildChoice): void;
+        confirmBuilding(): void;
+        cancelPlacing(): void;
+        cancelConstruction(buildingId: number): void;
       }
     | undefined;
   private readHud: (() => HudSnapshot) | undefined;
@@ -157,6 +180,7 @@ export class MissionScreen {
       () => frame,
       (command) => loop.send(command),
     );
+    const { placement } = missionInput;
 
     const resize = (viewport: Viewport): FrameInput => {
       pixelRatio = window.devicePixelRatio;
@@ -187,8 +211,10 @@ export class MissionScreen {
       (intent) => {
         missionInput.handle(intent);
         // Turns the box button off at once, so that a press does what the button shows.
-        if (intent.type === 'boxEnd') this.hud.refresh();
+        // And after a building was dragged, the confirm button must fit its new place.
+        if (intent.type === 'boxEnd' || intent.type === 'drop') this.hud.refresh();
       },
+      placement,
     );
 
     this.readHud = () => ({
@@ -198,6 +224,10 @@ export class MissionScreen {
       home: homeOf(state, 'blue'),
       deploy: missionInput.deployStage(),
       deployFits: missionInput.deployFits(),
+      needs: needsOf(state, 'blue'),
+      resources: state.resources.blue,
+      placing: placement.status(),
+      site: siteOf(state, 'blue', missionInput.selection.ids()),
     });
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
@@ -225,6 +255,20 @@ export class MissionScreen {
         missionInput.cancelDeploy();
         this.hud.refresh();
       },
+      place: ({ type, byTouch }: BuildChoice) => {
+        // A box would take the drag that moves the building.
+        if (missionInput.startPlacing(type, byTouch)) input.boxNext = false;
+        this.hud.refresh();
+      },
+      confirmBuilding: () => {
+        placement.confirm();
+        this.hud.refresh();
+      },
+      cancelPlacing: () => {
+        placement.cancel();
+        this.hud.refresh();
+      },
+      cancelConstruction: (buildingId: number) => missionInput.cancelConstruction(buildingId),
       home: () => {
         // The camp may have moved since the last reading.
         this.hud.refresh();
@@ -233,6 +277,7 @@ export class MissionScreen {
       },
     };
 
+    let wasPlacing = false;
     const draw = (alpha: number, elapsedMs: number) => {
       if (!frame) return;
       input.update(elapsedMs);
@@ -245,6 +290,11 @@ export class MissionScreen {
       frame.box = missionInput.box;
       frame.selected = missionInput.selection.ids();
       frame.footprint = missionInput.footprint();
+      // Placing ends by a click, a key or what happens in the mission, and shows at once.
+      if (wasPlacing !== placement.active) {
+        wasPlacing = placement.active;
+        this.hud.refresh();
+      }
       this.hud.update(elapsedMs);
       this.alerts.update(elapsedMs);
       renderer.render(frame);

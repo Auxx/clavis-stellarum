@@ -9,7 +9,7 @@ import { VALUES } from '../values';
 import { availability, type ConstructibleType, NEEDS } from './availability';
 import { type Building, footprintOf, placeBuilding } from './building';
 import { ringAround } from './exit';
-import { canPlace } from './placement';
+import { canPlace, type PlaceCheck, type PlaceReason } from './placement';
 import { mainPartBeside, pushAside } from './push-aside';
 
 /** What a building costs. Only substrate, in this version. */
@@ -20,6 +20,51 @@ function costOf(type: ConstructibleType) {
 /** Whether the camp centre is already constructing a building (AC-BLD-002.6). */
 function isBusy(state: MissionState, campId: number): boolean {
   return state.buildings.some((building) => building.campId === campId && !building.finished);
+}
+
+/** Why a building can't be constructed at a place. */
+export type ConstructionRefusal =
+  | PlaceReason
+  /** The player lacks the building that this one needs first. */
+  | 'unavailable'
+  /** The camp centre it would belong to is constructing another building (AC-BLD-002.6). */
+  | 'busy'
+  /** The player can't afford it. */
+  | 'cost';
+
+/** Whether a building would be started at a place. */
+export interface ConstructionCheck {
+  /** The tiles that are in the way, and the camp centre it would belong to. */
+  place: PlaceCheck;
+  /** Null if the building would be started. */
+  refusal: ConstructionRefusal | null;
+}
+
+/**
+ * What a command to construct a building at a place would meet, without changing anything,
+ * so that the player can be shown it beforehand.
+ */
+export function checkConstruction(
+  state: MissionState,
+  faction: Faction,
+  type: ConstructibleType,
+  tileX: number,
+  tileY: number,
+): ConstructionCheck {
+  const place = canPlace(state, faction, type, tileX, tileY);
+  return { place, refusal: refusalOf(state, faction, type, place) };
+}
+
+function refusalOf(
+  state: MissionState,
+  faction: Faction,
+  type: ConstructibleType,
+  { reason, campId }: PlaceCheck,
+): ConstructionRefusal | null {
+  if (!availability(state, faction, type).available) return 'unavailable';
+  if (reason !== null || campId === null) return reason;
+  if (isBusy(state, campId)) return 'busy';
+  return missingFor(state.resources[faction], costOf(type)).length > 0 ? 'cost' : null;
 }
 
 /**
@@ -38,13 +83,13 @@ export function constructBuilding(
 ): Building | undefined {
   // A command may carry anything, and the camp centre only comes from deploying.
   if (!Object.hasOwn(NEEDS, type)) return undefined;
-  if (!availability(state, faction, type).available) return undefined;
-  const { allowed, campId } = canPlace(state, faction, type, tileX, tileY);
-  if (!allowed || campId === null || isBusy(state, campId)) return undefined;
-  const cost = costOf(type);
-  if (missingFor(state.resources[faction], cost).length > 0) return undefined;
-  spend(state.resources[faction], cost);
-  const building = placeBuilding(state, type, faction, tileX, tileY, { finished: false, campId });
+  const { place, refusal } = checkConstruction(state, faction, type, tileX, tileY);
+  if (refusal !== null || place.campId === null) return undefined;
+  spend(state.resources[faction], costOf(type));
+  const building = placeBuilding(state, type, faction, tileX, tileY, {
+    finished: false,
+    campId: place.campId,
+  });
   pushAside(state, footprintOf(building));
   return building;
 }

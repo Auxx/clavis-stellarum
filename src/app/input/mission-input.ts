@@ -1,3 +1,4 @@
+import type { ConstructibleType } from '../../game/buildings/availability';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
 import { inBounds } from '../../game/map/map-data';
@@ -12,6 +13,7 @@ import { TargetMarks } from '../render/target-marks';
 import type { MissionIntent } from './camera-input';
 import { type DeployStage, deployPreviewOf } from './deploy-preview';
 import { orderForTarget, type OrderTarget } from './order-for-target';
+import { PlacementMode } from './placement-mode';
 import {
   boxSelect,
   buildingTarget,
@@ -33,6 +35,8 @@ export class MissionInput {
   readonly selection = new Selection();
   /** The targets of the latest orders. */
   readonly marks = new TargetMarks();
+  /** The building that is being placed. While one is, the map's gestures are about it. */
+  readonly placement: PlacementMode;
   private drawnBox: SelectionBox | undefined;
   /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
   private deployingId: number | undefined;
@@ -49,6 +53,7 @@ export class MissionInput {
     /** The player is blue for now. */
     private readonly player: Faction = 'blue',
   ) {
+    this.placement = new PlacementMode(view, send, player);
     window.addEventListener('keydown', this.onKeyDown, { signal: this.listeners.signal });
   }
 
@@ -58,6 +63,10 @@ export class MissionInput {
   }
 
   handle(intent: MissionIntent): void {
+    if (this.placement.active) {
+      this.placement.handle(intent);
+      return;
+    }
     switch (intent.type) {
       case 'tap':
         this.tap(intent, intent.pointerType);
@@ -84,6 +93,7 @@ export class MissionInput {
   /** Call once per frame, before drawing. */
   update(elapsedMs: number): void {
     this.marks.update(elapsedMs);
+    this.placement.update();
     const view = this.view();
     if (view) this.selection.dropMissing(view.state.units, view.state.buildings);
     // The preview follows the camp, and ends with it or with its selection.
@@ -97,8 +107,25 @@ export class MissionInput {
     this.deployingId = undefined;
   }
 
+  /** Starts placing a building, and says whether it did. Ends what else was being placed. */
+  startPlacing(type: ConstructibleType, byTouch: boolean): boolean {
+    if (!this.placement.start(type, byTouch)) return false;
+    this.deployingId = undefined;
+    this.drawnBox = undefined;
+    // A second click that placed the building must not count as one on what was tapped before.
+    this.tappedId = undefined;
+    return true;
+  }
+
+  /** Cancels an unfinished building (AC-BLD-002.7). */
+  cancelConstruction(buildingId: number): void {
+    this.send({ type: 'cancelConstruction', faction: this.player, buildingId });
+  }
+
   /** Whether a mobile camp is selected, and whether the player is looking at where it would go. */
   deployStage(): DeployStage {
+    // Both are about the same place on the screen.
+    if (this.placement.active) return 'none';
     if (this.deployingId !== undefined && this.deployCandidate()?.id === this.deployingId) {
       return 'previewing';
     }
@@ -129,9 +156,9 @@ export class MissionInput {
     return this.preview()?.fits ?? false;
   }
 
-  /** The tiles and area to draw over the map while the player looks at where the camp would go. */
+  /** The tiles to draw over the map for what is being placed or deployed. */
   footprint(): FootprintOverlay | undefined {
-    return this.preview()?.overlay;
+    return this.placement.footprint() ?? this.preview()?.overlay;
   }
 
   private preview() {
@@ -171,7 +198,9 @@ export class MissionInput {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.code === 'Escape') this.clearSelection();
+    if (event.code !== 'Escape') return;
+    if (this.placement.active) this.placement.cancel();
+    else this.clearSelection();
   };
 
   private tap(screen: Point, pointerType: string): void {

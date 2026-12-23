@@ -33,12 +33,17 @@ export async function pinchOut(page: Page) {
   await cdp.detach();
 }
 
-/** Drags one finger with real touch input, after holding it still. Chromium only. */
+/**
+ * Drags one finger with real touch input, after holding it still, and lets it rest before it
+ * lifts if asked to: a finger lifted while it moves is a flick to the browser, which then
+ * takes the next tap to stop it and makes no click of it. Chromium only.
+ */
 export async function drag(
   page: Page,
   from: { x: number; y: number },
   to: { x: number; y: number },
   holdMs = 0,
+  restMs = 0,
 ) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
@@ -47,6 +52,7 @@ export async function drag(
     const point = { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
   }
+  if (restMs > 0) await page.waitForTimeout(restMs);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 }

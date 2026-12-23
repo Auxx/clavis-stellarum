@@ -408,3 +408,20 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   for its full cost. _(My call.)_
 - **D-20.4** Cancelling names the place in the queue and the type of unit there. If the
   queue has moved on and another type is there, nothing is cancelled. _(My call.)_
+
+## D-21 Construction menu and placing
+
+- **D-21.1** The build button is in the upper right corner, and its menu lists the buildings
+  below it. A building that isn't available or can't be paid for can't be chosen.
+  _(My call.)_
+- **D-21.2** How a building was chosen decides how it is placed: with a mouse it follows the
+  pointer, and by touch it starts in the middle of the screen and has a confirm button. Using
+  the other on the map switches. Chosen by keyboard, the device decides. _(My call.)_
+- **D-21.3** While a building is being placed, the map gives no orders, selects nothing and
+  draws no box. A finger on the building drags it, and also one within 22 CSS pixels of its
+  middle; anywhere else it moves the map. A tap does nothing. _(My call.)_
+- **D-21.4** A place is shown as blocked, with the reason in words, also while the camp centre
+  it would belong to is constructing another building, or the player can't afford it. A click
+  or the confirm button then does nothing. _(My call.)_
+- **D-21.5** Escape cancels placing or closes the menu, and leaves the selection alone.
+  _(My call.)_
