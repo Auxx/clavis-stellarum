@@ -90,21 +90,22 @@ confirmed; they can be revisited cheaply.
 
   Tyre and scorch marks (D-9.16) cost most on a slow computer that shows the whole map.
   Frames per second on the reference desktop before and after them, in one run each on
-  2026-12-23. Not yet checked on the reference phone.
+  2026-12-23, with tyre marks that last 10 to 30 seconds. With an earlier version, which kept
+  at most 420 pairs, nobody saw a difference on the reference desktop or phone.
 
   | View, in Chromium           | Graphics card  | No graphics card |
   | --------------------------- | -------------- | ---------------- |
   | Desktop, start              | 160.0 -> 160.0 | 60.0 -> 60.0     |
-  | Desktop, start, 4x slower   | 159.8 -> 149.0 | 23.2 -> 20.6     |
+  | Desktop, start, 4x slower   | 159.8 -> 140.8 | 23.2 -> 18.9     |
   | Desktop, whole map          | 160.0 -> 160.0 | 60.0 -> 60.0     |
-  | Desktop, whole, 4x slower   | 158.8 -> 143.3 | 44.8 -> 38.6     |
-  | Phone's size, start         | 160.0 -> 160.0 | 26.5 -> 28.5     |
-  | Phone's size, start, 4x     | 159.9 -> 153.3 | 5.4 -> 5.6       |
-  | Phone's size, whole map     | 160.0 -> 160.0 | 55.8 -> 56.1     |
-  | Phone's size, whole map, 4x | 158.1 -> 139.0 | 11.5 -> 11.3     |
+  | Desktop, whole, 4x slower   | 158.8 -> 130.4 | 44.8 -> 31.7     |
+  | Phone's size, start         | 160.0 -> 160.0 | 26.5 -> 24.8     |
+  | Phone's size, start, 4x     | 159.9 -> 159.2 | 5.4 -> 5.1       |
+  | Phone's size, whole map     | 160.0 -> 160.0 | 55.8 -> 50.3     |
+  | Phone's size, whole map, 4x | 158.1 -> 121.7 | 11.5 -> 9.8      |
 
-  That is with at most 420 pairs of tyre marks. With 1200, the desktop's whole map with a
-  slower CPU and no graphics card fell to about 22.
+  The marks are drawn in paths of 8 pairs. With one path for each step of opacity, the
+  desktop's whole map fell to 85 with a graphics card, and to 19 with a slower CPU too.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices

@@ -9,9 +9,9 @@ import {
   drawGroundMarks,
   GroundMarks,
   SCORCH_LIMIT,
-  TYRE_LIMIT,
   TYRE_SPACING,
   TYRE_STEPS,
+  TYRES_PER_PATH,
 } from './ground-marks';
 import { PALETTE } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
@@ -82,7 +82,7 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     }
   });
 
-  it('turns them as the vehicle is turned, and notes when they were made', () => {
+  it('turns them as the vehicle is turned', () => {
     const { state, marks, drive } = setUp();
     const tank = createUnit(state, 'mainTank', 'blue', 24, 24);
     tank.hullAngle = tank.prevHullAngle = 1;
@@ -90,7 +90,6 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     const [mark] = listed(marks.tyres);
     expect(mark?.cos).toBeCloseTo(Math.cos(1));
     expect(mark?.sin).toBeCloseTo(Math.sin(1));
-    expect(mark?.tick).toBe(state.tick);
   });
 
   it('puts them as far apart as the tracks or wheels of each vehicle', () => {
@@ -152,26 +151,51 @@ describe('GroundMarks: what they give away (AC-APP-005.6)', () => {
   });
 });
 
-describe('GroundMarks: the limit', () => {
-  it('drops the oldest tyre marks first, and reuses their places', () => {
+describe('GroundMarks: how long tyre marks last', () => {
+  /** Seconds until the first marks are gone, while this many tanks keep driving. */
+  function secondsWith(count: number, enemiesUnseen = 0): number {
+    const { state, marks, step } = setUp({ covered: true });
+    const tanks = Array.from({ length: count }, () => createUnit(state, 'mainTank', 'blue', 9, 9));
+    const hidden = Array.from({ length: enemiesUnseen }, () =>
+      createUnit(state, 'mainTank', 'red', 50, 50),
+    );
+    const driving = [...tanks, ...hidden];
+    const drive = (dx: number) => step(driving.map((tank) => [tank, dx]));
+    while (marks.tyres.length === 0) drive(0.1);
+    // Elsewhere from now on, so that the first marks can be told from the rest.
+    for (const tank of tanks) tank.y += 3;
+    let ticks = 0;
+    while (listed(marks.tyres).some(({ y }) => y === 9)) {
+      drive(ticks % 40 < 20 ? 0.1 : -0.1);
+      ticks++;
+    }
+    return ticks / TICK_RATE;
+  }
+
+  it('is 30 seconds for one vehicle, down to 10 for ten, and never less', () => {
+    expect(secondsWith(1)).toBeCloseTo(30, 0);
+    const five = secondsWith(5);
+    expect(five).toBeGreaterThan(20);
+    expect(five).toBeLessThan(22);
+    expect(secondsWith(10)).toBeCloseTo(10, 0);
+    expect(secondsWith(40)).toBeCloseTo(10, 0);
+  });
+
+  it('is not changed by enemies out of sight, which it would tell of', () => {
+    expect(secondsWith(1, 12)).toBeCloseTo(30, 0);
+  });
+
+  it('reuses the places of marks that are gone', () => {
     const { state, marks, step } = setUp();
-    const tank = createUnit(state, 'mainTank', 'blue', 10, 24);
-    let direction = 1;
-    const mark = () => {
-      const before = marks.tyres.at(marks.tyres.length - 1)?.tick;
-      while (marks.tyres.at(marks.tyres.length - 1)?.tick === before) {
-        if (tank.x > 50 || tank.x < 10) direction = tank.x > 50 ? -1 : 1;
-        step([[tank, direction * 0.1]]);
-      }
-    };
-    while (marks.tyres.length < TYRE_LIMIT) mark();
-    const places = new Set(listed(marks.tyres));
-    const second = marks.tyres.at(1).tick;
-    mark();
-    expect(marks.tyres).toHaveLength(TYRE_LIMIT);
-    expect(marks.tyres.at(0).tick).toBe(second);
-    expect(marks.tyres.at(TYRE_LIMIT - 1).tick).toBe(state.tick);
-    for (const place of listed(marks.tyres)) expect(places.has(place)).toBe(true);
+    const tanks = Array.from({ length: 10 }, () => createUnit(state, 'mainTank', 'blue', 9, 9));
+    const places = new Set<unknown>();
+    let most = 0;
+    for (let i = 0; i < 60 * TICK_RATE; i++) {
+      step(tanks.map((tank) => [tank, i % 40 < 20 ? 0.1 : -0.1]));
+      most = Math.max(most, marks.tyres.length);
+      for (const mark of listed(marks.tyres)) places.add(mark);
+    }
+    expect(places.size).toBe(most);
   });
 });
 
@@ -265,35 +289,42 @@ describe('drawGroundMarks', () => {
     }
   });
 
-  it('draws all marks of one opacity in one path, and fades them in a few steps', () => {
-    const { state, marks, drive } = setUp();
+  it('draws the marks in paths of a few, and fades them in a few steps', () => {
+    const { state, marks, drive, step } = setUp();
     drive(withTank(state), 30, 0.1);
     const opacities = new Set<number>();
-    const end = state.tick + 40 * TICK_RATE;
     let last = Infinity;
-    for (let tick = state.tick; tick < end; tick += TICK_RATE) {
-      const { shapes } = draw(marks, tick);
-      expect(shapes.length).toBeLessThanOrEqual(TYRE_STEPS);
+    while (marks.tyres.length > 0) {
+      const { shapes } = draw(marks, state.tick);
+      const pairs = shapes.map(({ steps }) => pointsOf(steps).length / 8);
+      expect(pairs.reduce((sum, count) => sum + count, 0)).toBe(marks.tyres.length);
+      expect(Math.max(...pairs)).toBeLessThanOrEqual(TYRES_PER_PATH);
+      // No more paths than that takes, and one more for each step.
+      expect(shapes.length).toBeLessThanOrEqual(
+        Math.ceil(marks.tyres.length / TYRES_PER_PATH) + TYRE_STEPS,
+      );
       const strongest = Math.max(0, ...shapes.map(({ alpha }) => alpha));
       expect(strongest).toBeLessThanOrEqual(last);
       last = strongest;
       for (const { alpha } of shapes) opacities.add(alpha);
+      step();
     }
     expect(opacities.size).toBe(TYRE_STEPS);
-    expect(draw(marks, end).shapes).toEqual([]);
-    // Time stands still while the mission is paused, so the same tick looks the same.
-    expect(draw(marks, state.tick).shapes).toEqual(draw(marks, state.tick).shapes);
+    expect(draw(marks, state.tick).shapes).toEqual([]);
   });
 
-  it('fades the oldest before the limit drops them, so that they do not vanish at once', () => {
+  it('never makes a mark stronger again when vehicles stop', () => {
     const { state, marks, step } = setUp();
-    const tanks = Array.from({ length: 40 }, (_, i) => withTank(state, 24, 20 + i * 0.1));
-    while (marks.tyres.length < TYRE_LIMIT) step(tanks.map((tank) => [tank, 0.1]));
-    camera.centre.x = marks.tyres.at(0).x;
-    const alphas = draw(marks, state.tick).shapes.map(({ alpha }) => alpha);
-    camera.centre.x = 24;
-    expect(alphas.length).toBeGreaterThan(0);
-    expect(alphas[0]).toBeLessThan(0.1);
+    const tanks = Array.from({ length: 10 }, (_, i) => withTank(state, 20, 20 + i));
+    for (let i = 0; i < 8 * TICK_RATE; i++) {
+      step(tanks.map((tank) => [tank, i % 40 < 20 ? 0.1 : -0.1]));
+    }
+    const weakest = () => draw(marks, state.tick).shapes[0]?.alpha ?? 0;
+    const before = weakest();
+    expect(before).toBeGreaterThan(0);
+    for (const tank of tanks) tank.x = 60;
+    for (let i = 0; i < 5; i++) step();
+    expect(weakest()).toBeLessThanOrEqual(before);
   });
 
   it('skips marks that are off the screen', () => {
