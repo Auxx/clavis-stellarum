@@ -52,9 +52,13 @@ export class FrameLoop {
     this.lastMs = undefined;
   }
 
-  /** Runs no ticks until `resume`. Frames are still drawn. */
+  /**
+   * Runs no ticks until `resume`. Frames are still drawn. The time until the next one doesn't
+   * count, because a page that was hidden gets it only when it is shown again.
+   */
   pause(): void {
     this.clock.pause();
+    this.lastMs = undefined;
   }
 
   resume(): void {

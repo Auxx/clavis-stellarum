@@ -40,6 +40,30 @@ describe('PauseMenu', () => {
 
   afterEach(() => document.body.replaceChildren());
 
+  it('does not press one button after another while Enter is held', () => {
+    const { button, key } = open(true);
+    button('restart')?.focus();
+    expect(key('keydown', { code: 'Enter', key: 'Enter' }).defaultPrevented).toBe(false);
+    expect(key('keydown', { code: 'Enter', key: 'Enter', repeat: true }).defaultPrevented).toBe(
+      true,
+    );
+  });
+
+  it('leaves Enter to the buttons outside it', () => {
+    const { key } = open(true);
+    expect(key('keydown', { code: 'Enter', key: 'Enter', repeat: true }).defaultPrevented).toBe(
+      false,
+    );
+  });
+
+  it('leaves the space bar to its buttons after a key that never went up', () => {
+    const { button, key } = open(true);
+    key('keydown');
+    button('restart')?.focus();
+    key('keydown');
+    expect(key('keyup').defaultPrevented).toBe(false);
+  });
+
   describe('pausing (AC-MIS-004.1)', () => {
     it('has one button, which says Pause and then Continue, and keeps the focus', () => {
       const { set, button, events, press } = open();

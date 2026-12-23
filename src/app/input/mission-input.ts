@@ -54,6 +54,8 @@ export class MissionInput {
   private confirmed: { id: number; tick: number } | undefined;
   /** What the last tap selected, if anything. */
   private tappedId: number | undefined;
+  /** The places in queues that the next tick empties, as the player sees the queues until then. */
+  private taken: { tick: number; places: { buildingId: number; index: number }[] } | undefined;
   private readonly listeners = new AbortController();
 
   constructor(
@@ -153,9 +155,20 @@ export class MissionInput {
     this.send({ type: 'enqueue', faction: this.player, buildingId, unitType });
   }
 
-  /** Takes a unit out of the queue of a building (AC-BLD-003.3). */
+  /**
+   * Takes a unit out of the queue of a building (AC-BLD-003.3), once however often it is
+   * pressed. While the mission is paused the queue goes on showing what was taken out, so
+   * the command counts without the places before it that are already on their way out.
+   */
   dequeue(buildingId: number, index: number, unitType: UnitType): void {
-    this.send({ type: 'dequeue', faction: this.player, buildingId, index, unitType });
+    const tick = this.view()?.state.tick ?? 0;
+    if (this.taken?.tick !== tick) this.taken = { tick, places: [] };
+    const { places } = this.taken;
+    const before = places.filter((place) => place.buildingId === buildingId);
+    if (before.some((place) => place.index === index)) return;
+    places.push({ buildingId, index });
+    const moved = index - before.filter((place) => place.index < index).length;
+    this.send({ type: 'dequeue', faction: this.player, buildingId, index: moved, unitType });
   }
 
   /** Cancels an unfinished building (AC-BLD-002.7). */

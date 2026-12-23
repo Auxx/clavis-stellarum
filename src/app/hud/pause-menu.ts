@@ -211,7 +211,13 @@ export class PauseMenu {
   }
 
   protected onKeyDown(event: KeyboardEvent): void {
+    // Held down, Enter would go on to press the button that gets the focus next.
+    if (event.key === 'Enter' && event.repeat && this.host.contains(document.activeElement)) {
+      event.preventDefault();
+    }
     if (event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey) return;
+    // Forgotten if the window lost the focus before the key went up.
+    if (!event.repeat) this.tookSpace = false;
     // The other buttons here are pressed with it, as usual.
     const focused = document.activeElement;
     if (this.host.contains(focused) && focused !== this.toggleButton().nativeElement) return;

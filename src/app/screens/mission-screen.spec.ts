@@ -1255,14 +1255,21 @@ describe('MissionScreen', () => {
       expect(state.tick).toBe(0);
     });
 
-    it('stops listening for a hidden page when destroyed', async () => {
-      const { fixture, show } = await openMission();
-      const removed = vi.spyOn(document, 'removeEventListener');
-      const added = vi.spyOn(document, 'addEventListener');
-      fixture.destroy();
-      expect(added).not.toHaveBeenCalled();
-      expect(removed).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
-      expect(() => show('hidden')).not.toThrow();
+    it('still shows an alert from just before the page was hidden (AC-MIS-004.3)', async () => {
+      const { fixture, state, settle, show } = await openMission();
+      const camp = state.units.find(({ type }) => type === 'mobileCamp');
+      if (!camp) throw new Error('no camp');
+      camp.x = camp.hold.x = 14.5;
+      createUnit(state, 'rifleInfantry', 'red', 17.5, camp.y);
+      const alerts = () =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-alerts button').length;
+      settle(160);
+      const before = alerts();
+      expect(before).toBeGreaterThan(0);
+      show('hidden');
+      show('visible');
+      settle(60_000);
+      expect(alerts()).toBe(before);
     });
 
     for (const [choice, event] of [

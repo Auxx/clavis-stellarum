@@ -549,7 +549,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   one that was just clicked, and doesn't press that button. Enter does. Only the pause menu's
   own buttons take the space bar. _(My call.)_
 - **D-29.3** Shots and explosions stand still while the mission is paused. Alerts and the marks
-  of orders fade as usual, because they are about what the player does and sees. _(My call.)_
+  of orders fade as usual, because they are about what the player does and sees. The time a
+  page is hidden doesn't count, so an alert from just before is still there. _(My call.)_
 - **D-29.4** What is ordered from a panel while paused, such as making a unit, also waits until
-  the mission continues, and shows only then. _(My call.)_
+  the mission continues, and shows only then. An order that can't be carried out by then,
+  because earlier ones used up the substrate or the place, is dropped. _(My call.)_
 - **D-29.5** Restarting starts the same scenario with a new random seed. _(My call.)_

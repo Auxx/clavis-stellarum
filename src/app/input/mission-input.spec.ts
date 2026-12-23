@@ -505,6 +505,23 @@ describe('MissionInput', () => {
         ]);
       });
 
+      it('takes out each queued unit that was pressed before the next tick, once (AC-BLD-003.3, AC-MIS-004.2)', () => {
+        // The panel shows the old queue until then, which is long while the mission is paused.
+        const mission = frame?.state;
+        if (!mission) throw new Error('no mission');
+        const building = placeBuilding(mission, 'barracks', 'blue', 40, 40, { finished: true });
+        const old = ['rifleInfantry', 'rocketInfantry', 'rifleInfantry', 'rifleInfantry'] as const;
+        building.production = { queue: [...old], progress: 0, rally: null };
+        for (const index of [2, 0, 1, 0] as const) input.dequeue(building.id, index, old[index]);
+        tick(mission, sent);
+        expect(building.production.queue).toEqual(['rifleInfantry']);
+
+        sent.length = 0;
+        input.dequeue(building.id, 0, 'rifleInfantry');
+        tick(mission, sent);
+        expect(building.production.queue).toEqual([]);
+      });
+
       it('is not started while a building is placed, and ends when one is', () => {
         add('blue', 25, 27);
         if (frame) placeBuilding(frame.state, 'campCentre', 'blue', 40, 40, { finished: true });

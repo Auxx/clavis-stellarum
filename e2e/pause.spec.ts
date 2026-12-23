@@ -1,5 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { boxOf, goHome, pictureOf, press, viewportOf } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { goHome, pictureOf, press, viewportOf } from './helpers';
 
 async function startMission(page: Page, address = '/') {
   await page.goto(address);
@@ -139,25 +139,42 @@ test('leave asks first and goes back to the start screen (AC-MIS-004.4)', async 
   await expect(page.getByRole('button', { name: 'Start test mission' })).toBeVisible();
 });
 
-type Box = Awaited<ReturnType<typeof boxOf>>;
-
-const overlap = (a: Box, b: Box) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-/** The menu is inside the screen, clear of the other parts, with buttons big enough. */
-async function expectClear(page: Page, others: Locator[]) {
-  const menu = await boxOf(page.locator('app-pause-menu .panel'));
+/**
+ * The menu is inside the screen, clear of the other parts, with buttons big enough. Measured
+ * in one go, because every question to the page waits for a frame of the map.
+ */
+async function expectClear(page: Page, others: readonly string[]) {
+  const { menu, buttons, parts } = await page.evaluate(async (selectors) => {
+    // Until what was pressed shows.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const boxesOf = (selector: string) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { selector, x, y, width, height };
+      });
+    return {
+      menu: boxesOf('app-pause-menu .panel')[0],
+      buttons: boxesOf('app-pause-menu button'),
+      parts: selectors.map(boxesOf),
+    };
+  }, others);
+  if (!menu) throw new Error('no menu');
   const { width, height } = viewportOf(page);
   expect(menu.x).toBeGreaterThanOrEqual(0);
   expect(menu.x + menu.width).toBeLessThanOrEqual(width);
   expect(menu.y + menu.height).toBeLessThanOrEqual(height);
-  for (const other of others) {
-    await expect(other).toBeVisible();
-    const box = await boxOf(other);
-    expect(overlap(menu, box), JSON.stringify({ menu, box })).toBe(false);
+  parts.forEach((boxes, i) => expect(boxes.length, others[i]).toBeGreaterThan(0));
+  for (const box of parts.flat()) {
+    expect(box.width * box.height, box.selector).toBeGreaterThan(0);
+    const overlaps =
+      menu.x < box.x + box.width &&
+      box.x < menu.x + menu.width &&
+      menu.y < box.y + box.height &&
+      box.y < menu.y + menu.height;
+    expect(overlaps, JSON.stringify({ menu, box })).toBe(false);
   }
-  for (const button of await page.locator('app-pause-menu button').all()) {
-    const box = await boxOf(button);
+  expect(buttons.length).toBeGreaterThan(0);
+  for (const box of buttons) {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.x + box.width).toBeLessThanOrEqual(menu.x + menu.width);
@@ -195,11 +212,10 @@ for (const { width, height } of SIZES) {
     await page.setViewportSize({ width, height });
     await startMission(page, '/?scenario=buildings&debug');
     const at = await goHome(page);
-    const overlay = page.locator('app-debug-overlay dl');
     const parts = [
-      page.locator('app-resource-bar dl'),
-      ...['clear', 'stop', 'box', 'home'].map((name) => page.getByTestId(`action-${name}`)),
-      overlay,
+      'app-resource-bar dl',
+      ...['clear', 'stop', 'box', 'home'].map((name) => `[data-testid="action-${name}"]`),
+      'app-debug-overlay dl',
     ];
     // The finished camp centre, and then the finished barracks, with what each shows.
     for (const [building, panel] of [
@@ -208,12 +224,14 @@ for (const { width, height } of SIZES) {
     ] as const) {
       await page.getByTestId('action-clear').tap({ force: true });
       await press(page, true, building);
-      const others = [...parts, page.locator(panel)];
+      await expect(page.locator(panel)).toBeVisible();
+      const others = [...parts, panel];
       await expectClear(page, others);
       await page.getByTestId('pause-toggle').tap();
       await expectClear(page, others);
       await page.getByTestId('pause-leave').tap();
       await expectClear(page, others);
+      await expect(page.getByTestId('pause-confirm')).toHaveText('Leave');
       await page.getByTestId('pause-cancel').tap();
       await page.getByTestId('pause-restart').tap();
       await expectClear(page, others);
@@ -238,10 +256,7 @@ for (const { width, height } of SIZES) {
       warning.textContent = 'Flare now, 30 s left';
       host.append(warning);
     });
-    const others = [
-      page.locator('app-flare-warning p'),
-      ...(await page.locator('app-alerts button').all()),
-    ];
+    const others = ['app-flare-warning p', 'app-alerts button'];
     await page.getByTestId('pause-toggle').tap();
     await expectClear(page, others);
     await page.getByTestId('pause-restart').tap();
