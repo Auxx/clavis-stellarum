@@ -17,6 +17,8 @@ export interface FakeCanvas {
   }[];
   /** Every shape that was filled or stroked, with the calls that made its path. */
   shapes: { steps: string[]; transform: number[]; alpha: number }[];
+  /** The colour that each of `shapes` was filled or stroked with. */
+  shapeInks: string[];
   /** Every rectangle that was filled or stroked. */
   rects: { x: number; y: number; width: number; height: number; transform: number[] }[];
   /** The fill colour in force for each of `rects`. */
@@ -31,6 +33,7 @@ export interface FakeCanvas {
 export function fakeCanvas(width = 0, height = 0): FakeCanvas {
   const images: FakeCanvas['images'] = [];
   const shapes: FakeCanvas['shapes'] = [];
+  const shapeInks: FakeCanvas['shapeInks'] = [];
   const rects: FakeCanvas['rects'] = [];
   const rectInks: FakeCanvas['rectInks'] = [];
   const order: FakeCanvas['order'] = [];
@@ -41,7 +44,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     (...args: number[]) => {
       steps.push(`${name} ${args.join(' ')}`);
     };
-  const paint = () => {
+  const paint = (ink: string) => {
+    shapeInks.push(ink);
     order.push('shape');
     shapes.push({ steps: [...steps], transform: [...transform], alpha: context.globalAlpha });
   };
@@ -71,8 +75,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     arc: step('arc'),
     roundRect: step('roundRect'),
     closePath: step('closePath'),
-    fill: paint,
-    stroke: paint,
+    fill: () => paint(context.fillStyle),
+    stroke: () => paint(context.strokeStyle),
     createImageData: (w: number, h: number) => ({
       width: w,
       height: h,
@@ -95,7 +99,7 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     },
   };
   Object.assign(canvas, { getContext: () => context });
-  return { canvas, images, shapes, rects, rectInks, order, pixels: () => pixels };
+  return { canvas, images, shapes, shapeInks, rects, rectInks, order, pixels: () => pixels };
 }
 
 export const fakeCanvasFactory: CanvasFactory = (width, height) => fakeCanvas(width, height).canvas;

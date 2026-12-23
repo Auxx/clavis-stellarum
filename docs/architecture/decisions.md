@@ -510,6 +510,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   neither does the rule against closing the last way through the map (AC-BLD-002.10), which
   is too slow to ask for every place. For both, the building's own tiles show that the place
   is refused (D-22.4). _(My call.)_
+- **D-22.10** The tiles of a building that is being placed have a border of 2 pixels with
+  slightly rounded corners, so that they stand out from the tinted ground. It is dark green
+  where the building can go. It is dark red where it can't, and the space for a camp centre
+  has it too when a mobile camp deploys. _(The last sentence: my call.)_
 
 ## D-23 Red's guards
 

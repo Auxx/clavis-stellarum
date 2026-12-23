@@ -30,9 +30,10 @@ describe('footprint overlay', () => {
 
   it('marks a blocked tile with a cross, so that it does not rely on colour alone', () => {
     const allowed = draw({ area: undefined, tiles: [{ x: 24, y: 24, allowed: true }] });
-    expect(allowed.shapes).toEqual([]);
+    // Only the border.
+    expect(allowed.shapes).toHaveLength(1);
     const blocked = draw({ area: undefined, tiles: [{ x: 24, y: 24, allowed: false }] });
-    expect(blocked.shapes.length).toBeGreaterThan(0);
+    expect(blocked.shapes).toHaveLength(2);
     const steps = blocked.shapes.flatMap((shape) => shape.steps).join(' ');
     // Both diagonals, inside the tile that spans 80 to 100 and 60 to 80.
     expect(steps).toMatch(/moveTo 8\d 6\d/);
@@ -49,7 +50,22 @@ describe('footprint overlay', () => {
     expect(rects[0]).toMatchObject({ x: 40, y: 20, width: 100, height: 80 });
     expect(rects[1]).toMatchObject({ x: 40, y: 20, width: 100, height: 80 });
     expect(rects[2]).toMatchObject({ x: 80, y: 60, width: 20, height: 20 });
-    expect(order).toEqual(['rect', 'rect', 'rect']);
+    // The border of the tile comes last.
+    expect(order).toEqual(['rect', 'rect', 'rect', 'shape']);
+  });
+
+  it('has a border round all its tiles, green only if every one is allowed (D-22.10)', () => {
+    const tiles = (allowed: boolean) => [
+      { x: 24, y: 24, allowed: true },
+      { x: 25, y: 24, allowed },
+    ];
+    const free = draw({ area: undefined, tiles: tiles(true) });
+    // Two tiles from (80, 60) to (120, 80), with half of the 2 pixels on each side of the line.
+    expect(free.shapes.map(({ steps }) => steps)).toEqual([['roundRect 79 59 42 22 3']]);
+    expect(free.shapeInks).toEqual([INTERFACE_INK.allowedEdge]);
+    const refused = draw({ area: undefined, tiles: tiles(false) });
+    expect(refused.shapes.at(-1)?.steps).toEqual(['roundRect 79 59 42 22 3']);
+    expect(refused.shapeInks.at(-1)).toBe(INTERFACE_INK.blockedEdge);
   });
 
   it('fills the ground where the building can go, under its own tiles (AC-BLD-002.13)', () => {

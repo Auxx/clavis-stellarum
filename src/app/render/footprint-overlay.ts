@@ -1,4 +1,4 @@
-import type { TileRect } from '../../game/map/map-checks';
+import { boundingRect, type TileRect } from '../../game/map/map-checks';
 import type { TilePosition } from '../../game/map/map-data';
 import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
@@ -18,6 +18,9 @@ export interface FootprintOverlay {
 
 /** How far a cross on a blocked tile is from the sides, as a share of the tile. */
 const CROSS_INSET = 0.25;
+/** The border round the tiles, in CSS pixels. */
+const BORDER_WIDTH = 2;
+const BORDER_RADIUS = 3;
 
 /**
  * Draws the tiles of a building that is to be placed, allowed ones and blocked ones, over
@@ -71,4 +74,21 @@ export function drawFootprintOverlay(
     context.lineWidth = 2;
     context.stroke();
   }
+  if (tiles.length === 0) return;
+  // Just outside the tiles, so that they stand out from the ground, which is tinted too.
+  const { x, y, width, height } = boundingRect(tiles);
+  const out = BORDER_WIDTH / 2;
+  context.beginPath();
+  context.roundRect(
+    left(x) - out,
+    top(y) - out,
+    width * zoom + 2 * out,
+    height * zoom + 2 * out,
+    BORDER_RADIUS,
+  );
+  context.strokeStyle = tiles.every(({ allowed }) => allowed)
+    ? INTERFACE_INK.allowedEdge
+    : INTERFACE_INK.blockedEdge;
+  context.lineWidth = BORDER_WIDTH;
+  context.stroke();
 }
