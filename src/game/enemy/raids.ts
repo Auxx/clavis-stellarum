@@ -214,10 +214,11 @@ export function raid(state: MissionState): void {
   const { raids } = state;
   const targetId = nearestRaidTarget(state);
   scheduleRaids(state, targetId);
+  const crowded = new Set<UnitType>();
   for (const one of raids.active) {
     // Without a target nobody sets out any more, or they would come at once with the next one.
     if (targetId === null) one.waiting = [];
-    else leaveBuildings(state, one);
+    else leaveBuildings(state, one, crowded);
   }
   if (raids.active.length > 0) marchRaids(state, targetId);
   raids.active = raids.active.filter((one) => one.unitIds.length > 0 || one.waiting.length > 0);
@@ -269,9 +270,10 @@ export function sendRaid(state: MissionState, number: number): void {
 /**
  * Puts the units of a raid that are still inside on the exit of the building that makes
  * them. Those whose building is gone never come (AC-MIS-002.2). A unit whose exit is
- * crowded comes in a later tick.
+ * crowded comes in a later tick. `crowded` collects the types that found no free exit in
+ * this tick, in any raid, so that a long queue doesn't search the same exits again.
  */
-function leaveBuildings(state: MissionState, one: Raid): void {
+function leaveBuildings(state: MissionState, one: Raid, crowded: Set<UnitType>): void {
   if (one.waiting.length === 0) return;
   const sources = new Map<BuildingType, ReturnType<typeof buildingsOf>[number] | undefined>();
   one.waiting = one.waiting.filter((type) => {
@@ -286,8 +288,10 @@ function leaveBuildings(state: MissionState, one: Raid): void {
     }
     const source = sources.get(kind);
     if (!source) return false;
+    if (crowded.has(type)) return true;
     const unit = createAtExit(state, source, type);
     if (unit) one.unitIds.push(unit.id);
+    else crowded.add(type);
     return !unit;
   });
 }
