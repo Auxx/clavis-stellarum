@@ -1030,19 +1030,21 @@ describe('MissionInput while a building is placed', () => {
 });
 
 describe('MissionInput where the player sees only part of the map (REQ-MAP-003)', () => {
-  function setUp() {
+  function setUp({ fogHidden = false } = {}) {
     const row = '.'.repeat(63);
     const state = coveredMissionOn(`B${row}`, ...Array<string>(62).fill(`.${row}`), `${row}R`);
     const camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
     const sent: Command[] = [];
+    // The frame that was drawn last, as the mission screen hands it over.
+    const view = { camera, state, alpha: 1, fogHidden };
     const input = new MissionInput(
-      () => ({ camera, state, alpha: 1 }),
+      () => view,
       (command) => sent.push(command),
     );
     onTestFinished(() => input.disconnect());
     const tap = (place: Point, pointerType = 'touch') =>
       input.handle({ type: 'tap', ...worldToScreen(camera, place), pointerType });
-    return { state, sent, input, tap };
+    return { state, camera, sent, input, tap };
   }
 
   it('gives a move order where an unseen enemy stands (AC-MAP-003.2)', () => {
@@ -1058,6 +1060,16 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
     look(state);
     tap(enemy);
     expect(sent.at(-1)).toMatchObject({ type: 'attack', targetId: enemy.id });
+  });
+
+  it('still gives a move order by a right click there with the fog hidden (AC-APP-006.4)', () => {
+    const { state, camera, sent, input, tap } = setUp({ fogHidden: true });
+    const tank = createUnit(state, 'mainTank', 'blue', 25.5, 30.5);
+    const enemy = createUnit(state, 'mainTank', 'red', 38.5, 30.5);
+    look(state);
+    tap(tank, 'mouse');
+    input.handle({ type: 'order', ...worldToScreen(camera, enemy) });
+    expect(sent).toMatchObject([{ type: 'move', x: 38.5, y: 30.5 }]);
   });
 
   it('clears the selection by a click where an unseen enemy stands (AC-CTL-001.6, D-13.8)', () => {

@@ -1,12 +1,13 @@
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
-import { createMission, type MissionState } from '../../game/mission';
+import { createMission, type MissionState, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
 import { createUnit, type Unit } from '../../game/units/unit';
 import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game/values';
 import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
+import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { FLARE_TINT } from './lighting';
 import { INTERFACE_INK, RANGE_INK, SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
@@ -1168,5 +1169,214 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
     expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
     expect(painted.indexOf('range')).toBeGreaterThan(painted.indexOf('fog'));
     expect(painted.lastIndexOf('range')).toBeLessThan(painted.indexOf('bar'));
+  });
+});
+
+describe('CanvasRenderer with the fog hidden (AC-APP-006.4)', () => {
+  // Shows x from 20 to 28 and y from 21 to 27, at 20 pixels per tile.
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  function setUp() {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const keys = new WeakMap<object, string>();
+    /** The canvas of the fog's mask, to read what was last drawn on it. */
+    let mask: ReturnType<typeof fakeCanvas> | undefined;
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      (width, height) => {
+        const made = fakeCanvas(width, height);
+        if (width === mission.map.width && height === mission.map.height) mask = made;
+        return made.canvas;
+      },
+      () => undefined,
+      {
+        draw: (context, { faction, part, layer }) =>
+          keys.set(context.canvas, `${faction} ${part} ${layer}`),
+        reach: () => 0.5,
+      },
+      'blue',
+      {
+        draw: (context, { type, faction, step, look, part }) =>
+          keys.set(context.canvas, `${faction} ${type} ${part} ${step} ${look}`),
+        reach: () => 0.5,
+      },
+    );
+    renderer.resize(160, 120, 1);
+    /** What a frame draws, in order. */
+    const drawn = (fogHidden?: boolean) => {
+      screen.images.length = 0;
+      renderer.render({
+        camera,
+        state: mission,
+        alpha: 0,
+        marks: [],
+        shots: [],
+        explosions: [],
+        motion: new UnitMotion(),
+        box: undefined,
+        selected: new Set<number>(),
+        fogHidden,
+      });
+      return screen.images.map(({ source }) => {
+        const { width, height } = source as HTMLCanvasElement;
+        const isMask = width === mission.map.width && height === mission.map.height;
+        return isMask ? 'fog' : (keys.get(source as object) ?? 'terrain');
+      });
+    };
+    return { mission, drawn, fogPixels: () => mask?.pixels() };
+  }
+
+  it('draws no fog, and enemy units out of sight with the mark of an enemy', () => {
+    const { mission, drawn } = setUp();
+    createUnit(mission, 'mainTank', 'red', 24.5, 24.5);
+    look(mission);
+    const images = drawn(true);
+    expect(images).not.toContain('fog');
+    expect(images).toContain('red hull body');
+    expect(images).toContain('red mark body');
+  });
+
+  it('changes nothing unless the fog is hidden', () => {
+    const { mission, drawn } = setUp();
+    createUnit(mission, 'mainTank', 'red', 24.5, 24.5);
+    look(mission);
+    for (const images of [drawn(), drawn(false)]) {
+      expect(images).toContain('fog');
+      expect(images).not.toContainEqual(expect.stringContaining('red'));
+    }
+  });
+
+  const bodies = (images: string[]) => images.filter((image) => image.includes(' body '));
+  const finished = { finished: true };
+
+  it('draws every enemy building as it is now: never seen, or risen since it was', () => {
+    const { mission, drawn } = setUp();
+    const barracks = placeBuilding(mission, 'barracks', 'red', 24, 24, { finished: false });
+    look(mission);
+    rememberBuildings(mission);
+    expect(bodies(drawn(true))).toEqual(['red barracks body 0 full']);
+    expect(drawn(true)).toContain(`red barracks mark ${BUILDING_STEPS} full`);
+
+    // Seen while it was starting to rise, and finished out of sight.
+    const scout = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    look(mission);
+    rememberBuildings(mission);
+    // Once, although the player remembers it too.
+    expect(bodies(drawn(true))).toEqual(['red barracks body 0 full']);
+    scout.x = 40.5;
+    look(mission);
+    barracks.finished = true;
+    rememberBuildings(mission);
+    expect(bodies(drawn(true))).toEqual([`red barracks body ${BUILDING_STEPS} dark`]);
+  });
+
+  it('draws no building where a remembered one is gone', () => {
+    const { mission, drawn } = setUp();
+    placeBuilding(mission, 'barracks', 'red', 24, 24, finished);
+    const scout = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    look(mission);
+    rememberBuildings(mission);
+    scout.x = 40.5;
+    look(mission);
+    mission.buildings = [];
+    rememberBuildings(mission);
+    expect(mission.vision.blue.remembered).toHaveLength(1);
+    expect(drawn(true)).not.toContainEqual(expect.stringContaining('barracks'));
+  });
+
+  it("shows the fuel of each faction on its buildings, not the player's on an enemy's", () => {
+    const { mission, drawn } = setUp();
+    const looks = () =>
+      bodies(drawn(true))
+        .filter((image) => image.includes('barracks'))
+        .map((image) => `${image.split(' ')[0]} ${image.split(' ').at(-1)}`)
+        .sort();
+    placeBuilding(mission, 'barracks', 'blue', 22, 22, finished);
+    placeBuilding(mission, 'barracks', 'red', 24, 22, finished);
+    placeBuilding(mission, 'fuelPlant', 'red', 26, 22, finished);
+    expect(looks()).toEqual(['blue dark', 'red full']);
+    // Red needs as much as its plant makes, so it is short during a flare only.
+    placeBuilding(mission, 'vehicleFactory', 'red', 2, 34, finished);
+    placeBuilding(mission, 'vehicleFactory', 'red', 6, 34, finished);
+    expect(looks()).toEqual(['blue dark', 'red full']);
+    mission.tick = secondsToTicks(VALUES.flares.first);
+    expect(looks()).toEqual(['blue dark', 'red slowed']);
+  });
+
+  it('brings the fog back with what was seen in the meantime, and buildings as last seen', () => {
+    const { mission, drawn, fogPixels } = setUp();
+    const barracks = placeBuilding(mission, 'barracks', 'red', 24, 24, { finished: false });
+    const scout = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    /** As at the end of a tick in which the scout has got to a place. */
+    const goTo = (x: number, y: number) => {
+      Object.assign(scout, { x, y, prevX: x, prevY: y });
+      look(mission);
+      rememberBuildings(mission);
+    };
+    const fogAt = (x: number, y: number) => fogPixels()?.[(y * mission.map.width + x) * 4 + 3];
+    goTo(21.5, 24.5);
+    goTo(50.5, 50.5);
+    drawn();
+    expect(fogAt(40, 10)).toBe(COVERED_ALPHA);
+
+    drawn(true);
+    // Seen while the fog was hidden, and left again before it came back.
+    goTo(40.5, 10.5);
+    drawn(true);
+    goTo(50.5, 50.5);
+    barracks.finished = true;
+    rememberBuildings(mission);
+    expect(bodies(drawn(true))).toContain(`red barracks body ${BUILDING_STEPS} dark`);
+
+    const images = drawn(false);
+    expect(images).toContain('fog');
+    expect(fogAt(40, 10)).toBe(DIMMED_ALPHA);
+    expect(fogAt(50, 50)).toBe(0);
+    expect(fogAt(10, 50)).toBe(COVERED_ALPHA);
+    expect(bodies(images)).toEqual(['red barracks body 0 full']);
+  });
+});
+
+describe('CanvasRenderer and the mission (AC-APP-006.4)', () => {
+  it('leaves the mission the same whether the fog is drawn or hidden', () => {
+    // The whole map on the screen, so that everything on it gets drawn.
+    const camera = { centre: { x: 32, y: 32 }, zoom: 10, viewport: { width: 640, height: 640 } };
+    const run = (fogHidden: boolean) => {
+      const mission = createMission({ scenario: TEST_MISSION, seed: 7 });
+      const art = { draw: () => undefined, reach: () => 0.5 };
+      const renderer = new CanvasRenderer(
+        fakeCanvas().canvas,
+        fakeCanvasFactory,
+        () => undefined,
+        art,
+        'blue',
+        art,
+      );
+      renderer.resize(640, 640, 1);
+      const unitIds = mission.units.filter(({ faction }) => faction === 'blue').map(({ id }) => id);
+      const move = { type: 'move', faction: 'blue', unitIds, x: 40.5, y: 20.5 } as const;
+      const motion = new UnitMotion();
+      for (let i = 0; i < secondsToTicks(20); i++) {
+        tick(mission, i === 0 ? [move] : []);
+        motion.record(mission.units);
+        renderer.render({
+          camera,
+          state: mission,
+          alpha: 0.5,
+          marks: [],
+          shots: [],
+          explosions: [],
+          motion,
+          box: undefined,
+          selected: new Set(unitIds),
+          ranges: true,
+          fogHidden,
+        });
+      }
+      return mission;
+    };
+    expect(run(true)).toEqual(run(false));
   });
 });

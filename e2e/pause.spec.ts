@@ -306,7 +306,7 @@ for (const { width, height } of PHONE_SIZES) {
     await page.getByTestId('debug-section-resources').tap();
     await page.getByTestId('debug-section-view').tap();
     await page.getByTestId('pause-toggle').tap();
-    const last = page.getByTestId('debug-show-ranges');
+    const last = page.getByTestId('debug-hide-fog');
     await expect(last).toBeAttached();
     const before = await pictureOf(page);
     const panel = await boxOf(page.locator('app-debug-overlay .panel'));

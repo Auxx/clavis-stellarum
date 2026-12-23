@@ -465,3 +465,19 @@ test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page,
   }
   await expect.poll(isFog).toBe(false);
 });
+
+test('the fog can be hidden in the debug panel, also while paused (AC-APP-006.4)', async ({
+  page,
+}) => {
+  await startMission(page, '/?debug');
+  await page.getByTestId('pause-toggle').click();
+  await page.getByTestId('debug-section-view').click();
+  const covered = await pictureOf(page);
+  const toggle = page.getByTestId('debug-hide-fog');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => pictureOf(page)).not.toBe(covered);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => pictureOf(page)).toBe(covered);
+});

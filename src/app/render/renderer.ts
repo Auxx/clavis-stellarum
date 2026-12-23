@@ -31,6 +31,11 @@ export interface FrameInput {
   rally?: Readonly<Point> | undefined;
   /** Whether to outline how far what is selected sees and reaches, as the debug panel asks. */
   ranges?: boolean | undefined;
+  /**
+   * Whether to draw all that is on the map as it is now, without fog, as the debug panel asks
+   * (AC-APP-006.4). Changes only what is drawn.
+   */
+  fogHidden?: boolean | undefined;
 }
 
 /**

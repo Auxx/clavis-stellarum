@@ -454,6 +454,7 @@ export class MissionScreen {
       frame.footprint = missionInput.footprint();
       frame.rally = missionInput.rallyPoint();
       frame.ranges = this.debugSettings.showRanges();
+      frame.fogHidden = this.debugSettings.hideFog();
       // Placing ends by a click, a key or what happens in the mission, and shows at once.
       if (wasPlacing !== placement.active) {
         wasPlacing = placement.active;

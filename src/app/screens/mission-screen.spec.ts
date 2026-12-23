@@ -1133,22 +1133,24 @@ describe('MissionScreen', () => {
     });
   });
 
-  describe('showing ranges (AC-APP-006.3)', () => {
+  describe('the toggles of the View section (AC-APP-006.3, 006.4)', () => {
     async function openMission() {
       const fixture = await open();
       resizeTo(400, 800);
       let time = 0;
-      const nextRanges = () => {
+      const next = () => {
         nextFrame((time += 100));
-        return rendered.at(-1)?.ranges;
+        return rendered.at(-1);
       };
+      const nextRanges = () => next()?.ranges;
+      const nextFogHidden = () => next()?.fogHidden;
       const press = (testId: string) => {
         (fixture.nativeElement as HTMLElement)
           .querySelector<HTMLElement>(`[data-testid="${testId}"]`)
           ?.click();
         fixture.detectChanges();
       };
-      return { fixture, nextRanges, press };
+      return { fixture, next, nextRanges, nextFogHidden, press };
     }
 
     beforeEach(() => {
@@ -1172,6 +1174,28 @@ describe('MissionScreen', () => {
       first.fixture.destroy();
       const { nextRanges } = await openMission();
       expect(nextRanges()).toBe(true);
+    });
+
+    it('hides the fog at once, also while paused', async () => {
+      const { next, nextFogHidden, press } = await openMission();
+      expect(nextFogHidden()).toBe(false);
+      press('pause-toggle');
+      press('debug-section-view');
+      const tickBefore = next()?.state.tick;
+      press('debug-hide-fog');
+      expect(nextFogHidden()).toBe(true);
+      press('debug-hide-fog');
+      expect(nextFogHidden()).toBe(false);
+      expect(next()?.state.tick).toBe(tickBefore);
+    });
+
+    it('keeps the fog hidden after a restart', async () => {
+      const first = await openMission();
+      first.press('debug-section-view');
+      first.press('debug-hide-fog');
+      first.fixture.destroy();
+      const { nextFogHidden } = await openMission();
+      expect(nextFogHidden()).toBe(true);
     });
   });
 

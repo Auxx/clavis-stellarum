@@ -14,4 +14,6 @@ export class DebugSettings {
   };
   /** Whether what is selected shows how far it sees and reaches (AC-APP-006.3). */
   readonly showRanges = signal(false);
+  /** Whether everything on the map is drawn, without fog (AC-APP-006.4). */
+  readonly hideFog = signal(false);
 }
