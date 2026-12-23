@@ -538,3 +538,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   they are there to show how things look. _(My call.)_
 - **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
   In this version red doesn't harvest, so there is nothing to give away. _(My call.)_
+
+## D-29 Pausing
+
+- **D-29.1** The pause button is in the upper right corner, below the resource bar and above
+  the debug overlay. While the mission is paused it says "Continue", and the rest of the pause
+  menu hangs from it. The menu covers only that corner and the map keeps working, because the
+  player looks around and gives orders while paused. _(My call.)_
+- **D-29.2** The space bar pauses and continues also when another button has the focus, such as
+  one that was just clicked, and doesn't press that button. Enter does. Only the pause menu's
+  own buttons take the space bar. _(My call.)_
+- **D-29.3** Shots and explosions stand still while the mission is paused. Alerts and the marks
+  of orders fade as usual, because they are about what the player does and sees. _(My call.)_
+- **D-29.4** What is ordered from a panel while paused, such as making a unit, also waits until
+  the mission continues, and shows only then. _(My call.)_
+- **D-29.5** Restarting starts the same scenario with a new random seed. _(My call.)_
