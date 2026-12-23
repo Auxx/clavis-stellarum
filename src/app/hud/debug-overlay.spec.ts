@@ -3,6 +3,7 @@ import type { Command } from '../../game/commands';
 import { FrameStats } from '../render/frame-stats';
 import { DEBUG_MODE, DebugOverlay } from './debug-overlay';
 import { DebugSettings } from './debug-settings';
+import type { RaidReading } from './raid-timers';
 
 describe('DEBUG_MODE', () => {
   afterEach(() => window.history.replaceState(null, '', window.location.pathname));
@@ -33,10 +34,11 @@ describe('DebugOverlay', () => {
     vi.restoreAllMocks();
   });
 
-  function open(stats: FrameStats) {
+  function open(stats: FrameStats, readRaids: () => RaidReading | undefined = () => undefined) {
     const fixture = TestBed.createComponent(DebugOverlay);
     fixture.componentRef.setInput('stats', stats);
     fixture.componentRef.setInput('player', 'blue');
+    fixture.componentRef.setInput('readRaids', readRaids);
     const sent: Command[] = [];
     fixture.componentInstance.send.subscribe((command) => sent.push(command));
     fixture.detectChanges();
@@ -210,6 +212,41 @@ describe('DebugOverlay', () => {
       expect(state()).toEqual(['true', true]);
       press('hide-fog');
       expect(state()).toEqual(['false', false]);
+    });
+  });
+
+  describe('the Raids section (AC-APP-006.5)', () => {
+    const none: RaidReading = { next: { waitingFor: null, raids: [] }, onTheWay: [] };
+
+    it('is closed at first, and reads nothing while it is', () => {
+      const read = vi.fn(() => none);
+      const { heading, isOpen, pass, fixture } = open(new FrameStats(), read);
+      expect(heading('raids')?.textContent.trim()).toBe('Raids');
+      expect(isOpen('raids')).toBe(false);
+      expect(fixture.nativeElement.querySelector('app-raid-timers')).toBeNull();
+      pass(1000);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('reads the raids at once when it is opened, and not after it is closed', () => {
+      const read = vi.fn(() => none);
+      const { press, pass, fixture } = open(new FrameStats(), read);
+      press('section-raids');
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(fixture.nativeElement.textContent).toContain('No raids in this mission');
+      pass(500);
+      expect(read).toHaveBeenCalledTimes(3);
+      press('section-raids');
+      read.mockClear();
+      pass(1000);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('is open again after a restart, if it was left open (D-31.4)', () => {
+      const first = open(new FrameStats());
+      first.press('section-raids');
+      first.fixture.destroy();
+      expect(open(new FrameStats()).isOpen('raids')).toBe(true);
     });
   });
 

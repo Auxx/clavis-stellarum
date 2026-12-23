@@ -9,7 +9,7 @@ import { runTicks } from '../testing/run-ticks';
 import { countOf, setup, startRaid } from '../testing/raid-setup';
 import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, type UnitType, VALUES } from '../values';
-import { nearestRaidTarget, raidPlan } from './raids';
+import { nearestRaidTarget, nextRaids, raidPlan, raidsOnTheWay } from './raids';
 
 /** Something for the raids to head for, far from red's camp. */
 const addTarget = (state: MissionState, y = 5): Building =>
@@ -122,6 +122,19 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
     target.health = 0;
     runTicks(state, 3);
     expect(state.raids.nextTick).toBe(due);
+  });
+
+  it('gives each raid on its way its number, which it keeps when others are gone', () => {
+    const state = setup();
+    addTarget(state);
+    startRaid(state, 0);
+    startRaid(state, 1);
+    startRaid(state, 2);
+    expect(state.raids.active.map(({ number }) => number)).toEqual([1, 2, 3]);
+    const third = state.raids.active[2]?.unitIds ?? [];
+    state.units = state.units.filter(({ id }) => third.includes(id));
+    runTicks(state, 1);
+    expect(state.raids.active.map(({ number }) => number)).toEqual([3]);
   });
 
   it('sends each raid once', () => {
@@ -277,5 +290,170 @@ describe('where raiders come from (AC-MIS-002.2)', () => {
     addTarget(state);
     runTicks(state, 5);
     expect(state.units).toHaveLength(0);
+  });
+});
+
+/**
+ * Runs ticks until `count` raids have started, and says on which tick each one that wasn't
+ * out yet did. Removes the raiders, so that they don't destroy the target.
+ */
+function startTicks(state: MissionState, count: number): Map<number, number> {
+  const starts = new Map<number, number>();
+  for (let i = 0; i < secondsToTicks(2000) && state.raids.sent < count; i++) {
+    const before = state.raids.sent;
+    tick(state);
+    if (state.raids.sent > before) starts.set(state.raids.sent, state.tick);
+    state.units = [];
+  }
+  return starts;
+}
+
+/** The ticks on which the query says that each raid starts. */
+const forecast = (state: MissionState): Map<number, number> =>
+  new Map(nextRaids(state).raids.map(({ number, ticks }) => [number, state.tick + ticks]));
+
+/** Compares what the query says now with what happens when the mission runs on. */
+function expectRunToAgree(state: MissionState): void {
+  const said = forecast(state);
+  expect(startTicks(state, Math.max(...said.keys()))).toEqual(said);
+}
+
+describe('what raids come next (AC-APP-006.5)', () => {
+  const summary = (state: MissionState) =>
+    nextRaids(state).raids.map(({ number, route, units }) => ({ number, route, units }));
+  const numbers = (state: MissionState) => summary(state).map(({ number }) => number);
+  const { scheduled, repeating } = VALUES.raids;
+
+  it('gives every scheduled raid that has not started, with its number, route and units', () => {
+    const state = setup();
+    addTarget(state);
+    expect(summary(state)).toEqual(
+      scheduled.map(({ units }, i) => ({ number: i + 1, route: i % 2 === 0 ? 1 : 2, units })),
+    );
+    startRaid(state, 0);
+    expect(numbers(state)).toEqual([2, 3, 4]);
+  });
+
+  it('always gives at least three, so that the repeating raids show too', () => {
+    const state = setup();
+    addTarget(state);
+    startRaid(state, 1);
+    expect(numbers(state)).toEqual([3, 4, 5]);
+    startRaid(state, 5);
+    expect(summary(state)).toEqual(
+      [7, 8, 9].map((number) => ({
+        number,
+        route: number % 2 === 0 ? 2 : 1,
+        units: repeating.units,
+      })),
+    );
+  });
+
+  it('gives the ticks until each starts, when the target has only just appeared', () => {
+    const state = setup();
+    runTicks(state, 7);
+    addTarget(state);
+    expect(state.raids.nextTick).toBeNull();
+    expectRunToAgree(state);
+  });
+
+  it('gives the ticks until each starts while the timer runs, up to the last tick', () => {
+    const state = setup();
+    addTarget(state);
+    tick(state);
+    expectRunToAgree(state);
+    state.units = [];
+    // Now raid 4 is the last that started. One tick before raid 5.
+    state.tick = (state.raids.nextTick ?? 0) - 1;
+    expect(nextRaids(state).raids[0]?.ticks).toBe(1);
+    expectRunToAgree(state);
+  });
+
+  it('agrees after the timer stopped and went on (D-28.5)', () => {
+    const state = setup();
+    const target = addTarget(state);
+    startTicks(state, 2);
+    target.health = 0;
+    runTicks(state, secondsToTicks(60));
+    addTarget(state);
+    expectRunToAgree(state);
+    state.units = [];
+    for (const building of state.buildings) if (building.faction === 'blue') building.health = 0;
+    runTicks(state, 10);
+    addTarget(state, 10);
+    runTicks(state, 10);
+    expectRunToAgree(state);
+  });
+
+  it('does not change the mission', () => {
+    const state = setup();
+    addTarget(state);
+    startRaid(state, 2);
+    const before = JSON.stringify(state);
+    const first = nextRaids(state);
+    expect(JSON.stringify(state)).toBe(before);
+    const units = first.raids[0]?.units;
+    if (units) units.mainTank = 99;
+    expect(VALUES.raids.scheduled[3]?.units.mainTank).toBe(1);
+  });
+
+  it('is not waiting for anything while the player has a target', () => {
+    const state = setup();
+    addTarget(state);
+    expect(nextRaids(state).waitingFor).toBeNull();
+    tick(state);
+    expect(nextRaids(state).waitingFor).toBeNull();
+  });
+});
+
+describe('what the raid timer waits for (AC-APP-006.5)', () => {
+  const targets: RaidTarget[] = [{ building: 'substrateRefinery' }];
+  const waits = (state: MissionState) => nextRaids(state).raids.map(({ ticks }) => ticks);
+
+  it('says what a target is, and gives each wait from when one enters the game', () => {
+    const state = setup({ raidTargets: targets });
+    runTicks(state, 3);
+    expect(nextRaids(state).waitingFor).toEqual(targets);
+    expect(waits(state)).toEqual(VALUES.raids.scheduled.map(({ time }) => secondsToTicks(time)));
+  });
+
+  it('gives the full wait of the raid that is next when the last target is gone', () => {
+    const state = setup();
+    const target = addTarget(state);
+    startRaid(state, 1);
+    // Destroyed, though the timer has not seen it yet.
+    target.health = 0;
+    expect(state.raids.nextTick).not.toBeNull();
+    expect(nextRaids(state).waitingFor).not.toBeNull();
+    expect(waits(state)).toEqual([150, 300, 450].map(secondsToTicks));
+  });
+
+  it('has no raids in a scenario without raid targets', () => {
+    const state = setup({ raidTargets: [] });
+    addTarget(state);
+    tick(state);
+    expect(nextRaids(state)).toEqual({ waitingFor: null, raids: [] });
+  });
+});
+
+describe('what raids are on their way (AC-APP-006.5)', () => {
+  it('gives the units left of each, and how many of them still wait for a free exit', () => {
+    const state = setup();
+    addTarget(state);
+    expect(raidsOnTheWay(state)).toEqual([]);
+    startRaid(state, 0);
+    // Crowd every tile round the barracks, so that no more infantry get out.
+    for (let x = 42; x <= 47; x++) {
+      for (let y = 4; y <= 9; y++) {
+        if (x >= 44 && x <= 45 && y >= 6 && y <= 7) continue;
+        const taken = state.units.some((u) => Math.floor(u.x) === x && Math.floor(u.y) === y);
+        if (!taken) createUnit(state, 'harvester', 'blue', x + 0.5, y + 0.5);
+      }
+    }
+    startRaid(state, 2);
+    expect(raidsOnTheWay(state)).toEqual([
+      { number: 1, route: 1, left: 2, waiting: 0 },
+      { number: 3, route: 1, left: 4, waiting: 3 },
+    ]);
   });
 });

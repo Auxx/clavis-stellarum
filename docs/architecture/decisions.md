@@ -688,3 +688,6 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   seconds that alerts stay. On a phone in portrait the goal covers part of the panel until the
   mission starts. The arrow keys move the map also when a heading of the panel has the focus,
   and up and down then go to the next heading too. _(My call.)_
+- **D-31.11** The list of raids shows the units a raid has when it starts, also after red's
+  barracks or vehicle factory is destroyed, although those units then never come (D-28.1).
+  _(My call.)_

@@ -7,6 +7,7 @@ describe('DebugSettings (D-31.4)', () => {
     expect(sections.performance()).toBe(true);
     expect(sections.resources()).toBe(false);
     expect(sections.view()).toBe(false);
+    expect(sections.raids()).toBe(false);
     expect(showRanges()).toBe(false);
     expect(hideFog()).toBe(false);
   });

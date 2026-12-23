@@ -10,6 +10,8 @@ import { marchRaids } from './raid-behaviour';
 
 /** One raid on its way. Plain data (A-1.13). */
 export interface Raid {
+  /** Which raid of the mission it is, counting from 1. */
+  number: number;
   /** Which of the two routes across the map it takes, by the marker on the map. */
   route: 1 | 2;
   /** The ids of the raiders that have left a building and are still alive. */
@@ -66,6 +68,71 @@ export function routeOf(sent: number): 1 | 2 {
 export function markerOf(state: MissionState, route: 1 | 2): Point | undefined {
   const tile = (route === 1 ? state.map.routeMarkers1 : state.map.routeMarkers2)[0];
   return tile && { x: tile.x + 0.5, y: tile.y + 0.5 };
+}
+
+/** A raid that hasn't started. */
+export interface NextRaid {
+  number: number;
+  route: 1 | 2;
+  units: RaidForce;
+  /**
+   * How many ticks until it starts. While the timer stands still, how many from when a
+   * target enters the game.
+   */
+  ticks: number;
+}
+
+/** The raids that haven't started. */
+export interface RaidForecast {
+  /** What the timer waits for while the player has no target, or null while it runs. */
+  waitingFor: RaidTarget[] | null;
+  /** The next raids in order. None in a mission without raids. */
+  raids: NextRaid[];
+}
+
+/** How many raids the forecast gives at least, so that the repeating ones show too. */
+const FORECAST_LEAST = 3;
+
+/**
+ * The raids that haven't started: every scheduled one, and always at least three, with when
+ * `raid` will start each if the player has a target all along (AC-APP-006.5). Changes
+ * nothing.
+ */
+export function nextRaids(state: MissionState): RaidForecast {
+  const { targets, nextTick, sent } = state.raids;
+  if (targets.length === 0) return { waitingFor: null, raids: [] };
+  const waiting = nearestRaidTarget(state) === null;
+  const count = Math.max(FORECAST_LEAST, VALUES.raids.scheduled.length - sent);
+  const raids: NextRaid[] = [];
+  let ticks = 0;
+  for (let index = sent; index < sent + count; index++) {
+    if (index > sent || waiting) ticks += waitBefore(index);
+    // A target that the timer hasn't seen yet starts it in the next tick.
+    else ticks = nextTick === null ? 1 + waitBefore(index) : nextTick - state.tick;
+    const units = { ...raidPlan(index).units };
+    raids.push({ number: index + 1, route: routeOf(index), units, ticks });
+  }
+  return { waitingFor: waiting ? targets.map((target) => ({ ...target })) : null, raids };
+}
+
+/** A raid that has started and still has raiders. */
+export interface RaidOnTheWay {
+  number: number;
+  route: 1 | 2;
+  /** The raiders that are left, those still waiting included. */
+  left: number;
+  /** How many of them still wait for a free exit. */
+  waiting: number;
+}
+
+/** The raids on their way, the oldest first (AC-APP-006.5). Changes nothing. */
+export function raidsOnTheWay(state: MissionState): RaidOnTheWay[] {
+  return state.raids.active.map(({ number, route, unitIds, waiting }) => ({
+    number,
+    route,
+    left: unitIds.length + waiting.length,
+    waiting: waiting.length,
+  }));
 }
 
 /** Which building makes a kind of raider (AC-MIS-002.2). */
@@ -157,7 +224,9 @@ function scheduleRaids(state: MissionState, targetId: number | null): void {
   for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
     for (let i = 0; i < units[type]; i++) waiting.push(type);
   }
-  raids.active.push({ route: routeOf(raids.sent), unitIds: [], waiting, passed: [], targetId });
+  const number = raids.sent + 1;
+  const route = routeOf(raids.sent);
+  raids.active.push({ number, route, unitIds: [], waiting, passed: [], targetId });
   raids.sent++;
   raids.nextTick += waitBefore(raids.sent);
 }

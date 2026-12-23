@@ -1246,6 +1246,50 @@ describe('MissionScreen', () => {
     });
   });
 
+  describe('the raid timers (AC-APP-006.5)', () => {
+    it('counts down with the mission, and stands still while it is paused', async () => {
+      TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+      const fixture = await open();
+      resizeTo(400, 800);
+      vi.useFakeTimers();
+      let time = 0;
+      nextFrame(time);
+      /** Runs frames for this long, and lets the list read the mission. */
+      const pass = (ms: number) => {
+        for (let passed = 0; passed < ms; passed += 100) {
+          nextFrame((time += 100));
+          vi.advanceTimersByTime(100);
+        }
+        fixture.detectChanges();
+      };
+      const root = fixture.nativeElement as HTMLElement;
+      const press = (testId: string) => {
+        root.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.click();
+        fixture.detectChanges();
+      };
+      const section = () =>
+        root.querySelector('app-raid-timers')?.textContent.replace(/\s+/g, ' ').trim();
+      const firstRaid = () =>
+        root.querySelector('app-raid-timers li')?.textContent.replace(/\s+/g, ' ').trim();
+
+      press('debug-section-raids');
+      expect(section()).toContain('Waiting for a substrate refinery');
+      expect(firstRaid()).toBe('Raid 1, route 1: 2 rifle infantry, in 4:00');
+
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      // On open ground near blue's start.
+      placeBuilding(state, 'substrateRefinery', 'blue', 8, 28, { finished: true });
+      pass(10_000);
+      expect(section()).not.toContain('Waiting');
+      expect(firstRaid()).toBe('Raid 1, route 1: 2 rifle infantry, in 3:51');
+
+      press('pause-toggle');
+      pass(10_000);
+      expect(firstRaid()).toBe('Raid 1, route 1: 2 rifle infantry, in 3:51');
+    });
+  });
+
   it('measures the mission for the debug overlay', async () => {
     TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
     let now = 0;

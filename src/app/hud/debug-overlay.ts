@@ -20,6 +20,7 @@ import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
 import type { FrameStats, FrameStatsReading } from '../render/frame-stats';
 import { DebugSettings } from './debug-settings';
+import { type RaidReading, RaidTimers } from './raid-timers';
 
 /** Whether the address has `?debug`, with or without a value. It also works on a phone. */
 export const DEBUG_MODE = new InjectionToken<boolean>('DEBUG_MODE', {
@@ -41,7 +42,7 @@ const ADDED = 1000;
 @Component({
   selector: 'app-debug-overlay',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger],
+  imports: [AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger, RaidTimers],
   // The right button gives orders on the map, so it opens no menu over it either.
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
@@ -147,6 +148,23 @@ const ADDED = 1000;
               Hide fog
             </button>
           </div>
+        </ng-template>
+      </div>
+      <h2>
+        <button
+          type="button"
+          ngAccordionTrigger
+          data-testid="debug-section-raids"
+          [panel]="raidsPanel"
+          [(expanded)]="sections.raids"
+        >
+          Raids
+        </button>
+      </h2>
+      <div ngAccordionPanel #raidsPanel="ngAccordionPanel">
+        <!-- Gone while the section is closed, so that nothing reads the raids then. -->
+        <ng-template ngAccordionContent>
+          <app-raid-timers [read]="readRaids()" />
         </ng-template>
       </div>
     </div>
@@ -274,6 +292,8 @@ export class DebugOverlay implements OnInit {
   readonly stats = input.required<FrameStats>();
   /** Whom the tools help. */
   readonly player = input.required<Faction>();
+  /** Reads the raids of the mission, or undefined before it has started. */
+  readonly readRaids = input.required<() => RaidReading | undefined>();
   /** A tool that changes the mission was used. */
   readonly send = output<DebugCommand>();
   private readonly settings = inject(DebugSettings);
