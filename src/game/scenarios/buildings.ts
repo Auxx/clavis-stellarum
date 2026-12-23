@@ -1,6 +1,6 @@
 import { FACTIONS } from '../faction';
 import type { MapDefinition } from '../map/load-map';
-import { BUILDING_TYPES, type BuildingType } from '../values';
+import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
 /** The map is 20 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
@@ -43,7 +43,8 @@ const PLACES: Record<BuildingType, { x: number; y: number }> = {
  * and rising, to check how they look (AC-APP-005.2). Blue is in the left column and
  * red in the right one; in each, the finished buildings are above the rising ones,
  * which start built to a different share each and finish within their build time, so
- * reload to see them rise again. Start it with `?scenario=buildings`.
+ * reload to see them rise again. Blue's finished barracks starts with a full queue, to
+ * show the spinner of a busy building. Start it with `?scenario=buildings`.
  * It isn't part of a player's path.
  */
 export const BUILDINGS: Scenario = {
@@ -62,6 +63,13 @@ export const BUILDINGS: Scenario = {
           dx: left + place.x - START.x,
           dy: top + place.y - START.y,
         };
+        // Blue's barracks has a full queue, which shows its spinner for a while (REQ-BLD-005).
+        if (type === 'barracks' && faction === 'blue' && top === FINISHED_ROW) {
+          return {
+            ...building,
+            queue: Array<UnitType>(VALUES.production.queueLimit).fill('rifleInfantry'),
+          };
+        }
         // From a little built to nearly done, in the order of the types.
         return top === RISING_ROW
           ? { ...building, built: (i + 1) / (BUILDING_TYPES.length + 1) }

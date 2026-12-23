@@ -168,3 +168,13 @@ export async function press(page: Page, isMobile: boolean, place: { x: number; y
   if (isMobile) await page.touchscreen.tap(place.x, place.y);
   else await page.mouse.click(place.x, place.y);
 }
+
+/** Takes every unit out of the queue of the selected building, last one first. */
+export async function emptyQueue(page: Page) {
+  const queued = page.getByTestId(/^queued-\d+$/);
+  await expect(queued.first()).toBeVisible();
+  for (let left = await queued.count(); left > 0; left--) {
+    await queued.last().click();
+    await expect(queued).toHaveCount(left - 1);
+  }
+}
