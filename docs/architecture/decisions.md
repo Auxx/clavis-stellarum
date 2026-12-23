@@ -537,3 +537,19 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   they are there to show how things look. _(My call.)_
 - **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
   In this version red doesn't harvest, so there is nothing to give away. _(My call.)_
+
+## D-28 Raids
+
+- **D-28.1** A raid is made when its time comes, with the units in values.md. Each unit
+  appears on the exit of red's barracks or vehicle factory (D-20.1) and waits there for a free
+  tile if the exit is crowded. If the building is gone, so are its units. _(My call.)_
+- **D-28.2** A raid picks its target when it starts: the blue harvester or building nearest to
+  the middle of red's camp centre. When that is destroyed it picks again by the same rule. A raid
+  with no target stands still. _(My call.)_
+- **D-28.3** Raid 1 takes the route through the first marker `1`, raid 2 the first marker `2`,
+  and so on. A raider has passed a marker when it is within 2 tiles of it. A map without that
+  marker sends the raid straight to its target. _(My call.)_
+- **D-28.4** A raider that has an enemy in range stops to attack it, and carries on when it is
+  destroyed, out of sight or out of range, so that a fast unit can't pull a raid across the
+  map. This applies to raiders only. Raiders go to where an unseen target is, and attack once
+  red sees it (D-27.6). _(My call.)_

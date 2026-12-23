@@ -1,0 +1,208 @@
+import { describe, expect, it } from 'vitest';
+import { placeBuilding } from '../buildings/building';
+import { type MissionState, tick } from '../mission';
+import { runTicks } from '../testing/run-ticks';
+import { coveredMissionOn } from '../testing/units';
+import { setup, startRaid } from '../testing/raid-setup';
+import { createUnit, type Unit } from '../units/unit';
+import { nearestRaidTarget, routeOf } from './raids';
+
+describe("a raid's target (AC-MIS-002.3)", () => {
+  it('is the blue harvester or building nearest to red’s camp when it sets out', () => {
+    const state = setup();
+    createUnit(state, 'harvester', 'blue', 10.5, 12.5);
+    const nearBuilding = placeBuilding(state, 'fuelPlant', 'blue', 20, 5, { finished: true });
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
+    createUnit(state, 'mainTank', 'blue', 40.5, 12.5);
+    startRaid(state, 0);
+    expect(state.raids.active[0]?.targetId).toBe(nearBuilding.id);
+    expect(nearestRaidTarget(state)).toBe(nearBuilding.id);
+  });
+
+  it('is a harvester when that is nearest', () => {
+    const state = setup();
+    const harvester = createUnit(state, 'harvester', 'blue', 30.5, 12.5);
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
+    startRaid(state, 0);
+    expect(state.raids.active[0]?.targetId).toBe(harvester.id);
+  });
+
+  it('is nothing, and the raid stays put, if blue has neither', () => {
+    const state = setup();
+    createUnit(state, 'mainTank', 'blue', 10.5, 12.5);
+    const raiders = startRaid(state, 0);
+    runTicks(state, 30 * 20);
+    expect(state.raids.active[0]?.targetId).toBeNull();
+    expect(raiders.every(({ x, y }) => x > 42 && y > 4)).toBe(true);
+  });
+
+  it('is the next one when the target is destroyed', () => {
+    const state = setup();
+    const first = placeBuilding(state, 'fuelPlant', 'blue', 20, 12, { finished: true });
+    const second = placeBuilding(state, 'fuelPlant', 'blue', 10, 12, { finished: true });
+    startRaid(state, 0);
+    expect(state.raids.active[0]?.targetId).toBe(first.id);
+    first.health = 0;
+    runTicks(state, 1);
+    expect(state.raids.active[0]?.targetId).toBe(second.id);
+  });
+
+  it('is reached: raiders go to a target that red cannot see and destroy it', () => {
+    const state = setup(coveredMissionOn);
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 12, 12, { finished: true });
+    target.health = 100;
+    // Blue's building is far from red's sight at the start.
+    startRaid(state, 0);
+    expect(state.raids.active[0]?.targetId).toBe(target.id);
+    const raiders = state.units.filter(({ faction }) => faction === 'red');
+    runTicks(state, 20);
+    for (const unit of raiders) {
+      expect(unit.order).toMatchObject({ type: 'move' });
+    }
+    runTicks(state, 120 * 20);
+    expect(state.buildings.some(({ id }) => id === target.id)).toBe(false);
+  });
+
+  it('is followed past the marker while red cannot see it, also when it moves', () => {
+    const state = setup(coveredMissionOn);
+    const target = createUnit(state, 'harvester', 'blue', 5.5, 5.5);
+    const raiders = startRaid(state, 0);
+    const passed = () => state.raids.active[0]?.passed.length === raiders.length;
+    for (let i = 0; i < 60 * 20 && !passed(); i++) tick(state);
+    runTicks(state, 5);
+    for (const { order } of raiders) expect(order).toEqual({ type: 'move', x: 5.5, y: 5.5 });
+    target.x = target.hold.x = 10.5;
+    target.y = target.hold.y = 20.5;
+    runTicks(state, 1);
+    for (const { order } of raiders) expect(order).toEqual({ type: 'move', x: 10.5, y: 20.5 });
+  });
+
+  it('attacks the target as soon as red sees it, and does not end the order at once', () => {
+    const state = setup(coveredMissionOn);
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 30, 10, { finished: true });
+    startRaid(state, 0);
+    const raiders = state.units.filter(({ faction }) => faction === 'red');
+    let attacked = false;
+    for (let i = 0; i < 40 * 20 && !attacked; i++) {
+      tick(state);
+      attacked = raiders.some(
+        (unit) => unit.order?.type === 'attack' && unit.order.targetId === target.id,
+      );
+    }
+    expect(attacked).toBe(true);
+    runTicks(state, 5);
+    expect(raiders.some((unit) => unit.order?.type === 'attack')).toBe(true);
+  });
+});
+
+describe('the routes (AC-MIS-002.4)', () => {
+  it('alternate, the first taking marker 1', () => {
+    expect([0, 1, 2, 3, 4].map(routeOf)).toEqual([1, 2, 1, 2, 1]);
+    const state = setup();
+    startRaid(state, 0);
+    startRaid(state, 1);
+    expect(state.raids.active.map(({ route }) => route)).toEqual([1, 2]);
+  });
+
+  it('pass through the marker on the way to the target', () => {
+    const state = setup();
+    const marker = { x: 30.5, y: 3.5 };
+    // The direct way from the camp to the target runs far from the marker.
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    const raiders = startRaid(state, 0);
+    let nearest = Infinity;
+    for (let i = 0; i < 60 * 20; i++) {
+      tick(state);
+      for (const unit of raiders) {
+        nearest = Math.min(nearest, Math.hypot(unit.x - marker.x, unit.y - marker.y));
+      }
+    }
+    expect(nearest).toBeLessThan(3);
+    expect(raiders.every(({ x }) => x < 30)).toBe(true);
+  });
+
+  it('take route 2 for the second raid', () => {
+    const state = setup();
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    const raiders = startRaid(state, 1);
+    const marker = { x: 30.5, y: 20.5 };
+    let nearest = Infinity;
+    for (let i = 0; i < 60 * 20; i++) {
+      tick(state);
+      for (const unit of raiders) {
+        nearest = Math.min(nearest, Math.hypot(unit.x - marker.x, unit.y - marker.y));
+      }
+    }
+    expect(nearest).toBeLessThan(3);
+  });
+});
+
+describe('on the way (AC-MIS-002.3)', () => {
+  /** Marks whether any raider has ever had an attack order on each id. */
+  function watchAttacks(state: MissionState, raiders: Unit[], ticks: number): Set<number> {
+    const attacked = new Set<number>();
+    for (let i = 0; i < ticks; i++) {
+      tick(state);
+      for (const { order } of raiders) if (order?.type === 'attack') attacked.add(order.targetId);
+    }
+    return attacked;
+  }
+
+  it('attack blue units that they meet, then go on to the target', () => {
+    const state = setup();
+    // The target is near red's camp, so the way by the marker is a detour past the rifleman.
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 40, 16, { finished: true });
+    const bystander = createUnit(state, 'rifleInfantry', 'blue', 31.5, 6.5);
+    const raiders = startRaid(state, 2);
+    const attacked = watchAttacks(state, raiders, 120 * 20);
+    expect(attacked.has(bystander.id)).toBe(true);
+    expect(bystander.health).toBeLessThanOrEqual(0);
+    expect(attacked.has(target.id)).toBe(true);
+  });
+
+  it('attack blue buildings that they meet in range, then go on', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 40, 16, { finished: true });
+    const bystander = placeBuilding(state, 'waterPump', 'blue', 31, 5, { finished: true });
+    bystander.health = 50;
+    const raiders = startRaid(state, 2);
+    const attacked = watchAttacks(state, raiders, 120 * 20);
+    expect(attacked.has(bystander.id)).toBe(true);
+    expect(state.buildings.some(({ id }) => id === bystander.id)).toBe(false);
+    expect(attacked.has(target.id)).toBe(true);
+  });
+
+  it('attack what they meet although red already sees the target', () => {
+    // Nothing is covered here, so red sees the target all the time.
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 3, { finished: true });
+    const bystander = createUnit(state, 'rifleInfantry', 'blue', 16.5, 5.5);
+    const raiders = startRaid(state, 0);
+    const attacked = watchAttacks(state, raiders, 120 * 20);
+    expect(attacked.has(bystander.id)).toBe(true);
+    expect(bystander.health).toBeLessThanOrEqual(0);
+    expect(attacked.has(target.id)).toBe(true);
+  });
+
+  it('do not chase an enemy that gets out of range, but go on', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 3, { finished: true });
+    const bait = createUnit(state, 'harvester', 'blue', 30.5, 6.5);
+    const raiders = startRaid(state, 0);
+    const one = state.raids.active[0];
+    if (one) one.targetId = target.id;
+    for (let i = 0; i < 60 * 20; i++) {
+      tick(state);
+      if (raiders.some(({ order }) => order?.type === 'attack' && order.targetId === bait.id))
+        break;
+    }
+    bait.x = bait.hold.x = 50.5;
+    bait.y = bait.hold.y = 20.5;
+    runTicks(state, 2);
+    for (const { order } of raiders) {
+      expect(order).not.toMatchObject({ type: 'attack', targetId: bait.id });
+    }
+    runTicks(state, 30 * 20);
+    expect(raiders.every(({ x }) => x < 30)).toBe(true);
+  });
+});

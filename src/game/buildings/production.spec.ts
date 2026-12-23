@@ -200,6 +200,8 @@ describe('progress (AC-ECO-004.3)', () => {
     const efficiency = (fuelPlant.fuelProduced * VALUES.flares.fuelFraction) / need;
     expect(efficiency).toBeLessThan(1);
     state.tick = secondsToTicks(VALUES.flares.first);
+    // The clock jumped past the first raids, which would put red units on the map.
+    state.raids.sent = VALUES.raids.scheduled.length;
     tick(state, [
       enqueue(barracks, 'rifleInfantry'),
       { type: 'enqueue', faction: 'red', buildingId: redBarracks.id, unitType: 'rifleInfantry' },
