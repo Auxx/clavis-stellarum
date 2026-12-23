@@ -268,7 +268,8 @@ export class MissionInput {
       this.selection.replace([picked]);
       return;
     }
-    // By touch, units get an order, and an enemy is for attacking, so neither clears (D-13.11).
+    // The mouse gives orders with its right button only (AC-CTL-002.1). A click meant for an
+    // enemy that the player sees doesn't clear the selection, with any pointer (D-13.11).
     const isOrder = pointerType !== 'mouse' && this.selectedUnits().length > 0;
     if (isOrder) this.order(screen);
     else if (!this.isEnemyAt(screen)) this.clearSelection();

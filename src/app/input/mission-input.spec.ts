@@ -387,10 +387,10 @@ describe('MissionInput', () => {
     const empty = (screen: Point) => input.handle({ type: 'tap', ...screen, pointerType: 'mouse' });
     const box = (from: Point, to: Point) =>
       input.handle({ type: 'boxEnd', from: at(from), to: at(to) });
-    const tileAtPlace = (x: number, y: number, kind: number, amount = 0) => {
+    const tileAtPlace = (x: number, y: number, kind: TileKind, amount = 0) => {
       if (!frame) throw new Error('no frame');
       const index = tileIndex(frame.state.map, x, y);
-      frame.state.map.tiles[index] = kind as never;
+      frame.state.map.tiles[index] = kind;
       frame.state.map.substrate[index] = amount;
     };
 
@@ -437,6 +437,9 @@ describe('MissionInput', () => {
       placeBuilding(frame.state, 'barracks', 'red', 36, 27, { finished: true });
       tap({ x: 26, y: 28 }, 'mouse');
       tap({ x: 37, y: 28 }, 'mouse');
+      expect(selected()).toEqual([barracks.id]);
+      // 4 pixels outside its edge.
+      tap({ x: 35.8, y: 28 }, 'mouse');
       expect(selected()).toEqual([barracks.id]);
     });
 
@@ -1037,8 +1040,8 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
       (command) => sent.push(command),
     );
     onTestFinished(() => input.disconnect());
-    const tap = (place: Point) =>
-      input.handle({ type: 'tap', ...worldToScreen(camera, place), pointerType: 'touch' });
+    const tap = (place: Point, pointerType = 'touch') =>
+      input.handle({ type: 'tap', ...worldToScreen(camera, place), pointerType });
     return { state, sent, input, tap };
   }
 
@@ -1055,6 +1058,21 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
     look(state);
     tap(enemy);
     expect(sent.at(-1)).toMatchObject({ type: 'attack', targetId: enemy.id });
+  });
+
+  it('clears the selection by a click where an unseen enemy stands (AC-CTL-001.6, D-13.8)', () => {
+    const { state, input, tap } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 25.5, 30.5);
+    const enemy = createUnit(state, 'mainTank', 'red', 38.5, 30.5);
+    look(state);
+    tap(tank, 'mouse');
+    tap(enemy, 'mouse');
+    expect([...input.selection.ids()]).toEqual([]);
+    createUnit(state, 'rifleInfantry', 'blue', 34.5, 30.5);
+    look(state);
+    tap(tank, 'mouse');
+    tap(enemy, 'mouse');
+    expect([...input.selection.ids()]).toEqual([tank.id]);
   });
 
   it("selects the player's unit although an unseen enemy is closer to the tap", () => {
