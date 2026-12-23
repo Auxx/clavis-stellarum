@@ -438,7 +438,8 @@ export class MissionScreen {
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
       shots.record(state.events);
       explosions.record(state.events);
-      motion.record(state.units);
+      // Ticks of the same frame after the end change nothing, so they'd add the last step again.
+      if (!this.result()) motion.record(state.units);
       this.alerts.record(state.events);
       runScript();
       // The mission is over: it stops, and the last frames still show what happened.

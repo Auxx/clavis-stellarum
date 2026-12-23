@@ -3,7 +3,7 @@ import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { VALUES } from '../../game/values';
-import { createUnit } from '../../game/units/unit';
+import { createUnit, startTravel } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
 import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
@@ -1513,6 +1513,24 @@ describe('MissionScreen', () => {
       expect(decidedAt).toBe(state.tick);
       expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([enemy.id]);
       settle(0);
+    });
+
+    it('ends the animations with the tick that decided it (AC-APP-005.4)', async () => {
+      const { state, settle } = await openMission();
+      const tank = state.units.find((u) => u.type === 'mainTank' && u.faction === 'blue');
+      if (!tank) throw new Error('no tank');
+      startTravel(tank, tank.x, tank.y + 5);
+      const gone = () => rendered.at(-1)?.motion.distance(tank.id, 1) ?? 0;
+      for (let i = 0; i < 8; i++) settle();
+      const before = gone();
+      const { x, y } = tank;
+      expect(before).toBeGreaterThan(0);
+      redCamp(state).health = 0;
+      // A frame that runs several ticks: the first decides it.
+      settle(1000);
+      const step = Math.hypot(tank.x - x, tank.y - y);
+      expect(step).toBeGreaterThan(0);
+      expect(gone() - before).toBeCloseTo(step);
     });
 
     it('makes the interface behind it inert', async () => {

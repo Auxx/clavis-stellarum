@@ -1,5 +1,12 @@
 import type { Unit } from '../../game/units/unit';
 
+/**
+ * How little a unit may go in a tick and still count as standing, in tiles. Units that stand
+ * close together are nudged now and then by less than one sees. Every unit walks or drives at
+ * least ten times as far.
+ */
+const NUDGE = 0.005;
+
 interface Way {
   /** How far the unit had gone after the last tick, in tiles. */
   distance: number;
@@ -49,8 +56,8 @@ export class UnitMotion {
     return way ? way.distance - way.step * (1 - alpha) : 0;
   }
 
-  /** Whether a unit moved in the last tick. */
+  /** Whether a unit moved in the last tick, by more than a nudge that nobody sees. */
   moved(id: number): boolean {
-    return (this.ways.get(id)?.step ?? 0) !== 0;
+    return Math.abs(this.ways.get(id)?.step ?? 0) > NUDGE;
   }
 }

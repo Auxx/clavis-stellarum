@@ -65,6 +65,14 @@ function gearOf(type: SpriteKey['type'], frame: number, soldiers = isSquad(type)
   return record(keyOf(type, 'shade', 'gear', soldiers, 'blue', frame));
 }
 
+/** The left end of each shape, in tiles. */
+const lefts = (shapes: { points: [number, number][] }[]) =>
+  shapes.map(({ points }) => points[0]?.[0] ?? 0);
+
+/** The left end of each tread, those of one track or wheel after another. */
+const treadsOf = (type: SpriteKey['type'], frame: number) =>
+  lefts(gearOf(type, frame).shapes.filter(({ colour }) => colour === UNIT_INK.tread));
+
 const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type));
 
 describe('soldierSlots', () => {
@@ -235,10 +243,36 @@ describe('gearFrame (AC-APP-005.4)', () => {
     }
   });
 
-  it('passes less than half the way between two treads in a frame, at 30 a second', () => {
-    // With more, they seem to run backwards.
+  it('never passes half the way between two treads in a drawn frame, at 30 a second', () => {
+    // With half of it they show no direction, and with more they seem to run backwards.
     for (const type of VEHICLES) {
-      expect(VALUES.units[type].speed / 30 / lap(type), type).toBeLessThan(0.5);
+      const step = VALUES.units[type].speed / 30;
+      const start = lap(type) / TREAD_FRAMES / 4;
+      for (let i = 0; i < 60; i++) {
+        const [from, to] = [i, i + 1].map((n) => gearFrame(type, start + n * step, true)) as [
+          number,
+          number,
+        ];
+        const passed = (to - from + TREAD_FRAMES) % TREAD_FRAMES;
+        expect(passed / TREAD_FRAMES, type).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('turns the treads as fast as the vehicle goes', () => {
+    for (const type of VEHICLES) {
+      const [first = 0, second = 0] = treadsOf(type, 0);
+      expect(lap(type), type).toBeCloseTo(second - first, 2);
+    }
+  });
+
+  it('takes two steps in the distance that the art set does', () => {
+    const [start, walk] = [0.0001, 0.0001 + (Math.PI * 2 * 0.055) / 0.9];
+    for (const share of [0, 0.3, 0.6]) {
+      const ahead = share * (walk - start);
+      const frame = gearFrame('rifleInfantry', start + ahead, true);
+      expect(gearFrame('rifleInfantry', walk + ahead, true)).toBe(frame);
+      expect(frame).toBe(1 + Math.floor(share * WALK_FRAMES));
     }
   });
 
@@ -254,9 +288,6 @@ describe('gearFrame (AC-APP-005.4)', () => {
 });
 
 describe('the gear of a unit (AC-APP-005.4)', () => {
-  const lefts = (shapes: { points: [number, number][] }[]) =>
-    shapes.map(({ points }) => points[0]?.[0] ?? 0);
-
   it('is taken out of the hull, but stays in its shadow', () => {
     for (const type of UNIT_TYPES) {
       const soldiers = isSquad(type) ? 1 : 0;
@@ -281,13 +312,10 @@ describe('the gear of a unit (AC-APP-005.4)', () => {
 
   it('moves the treads back along a vehicle that goes forward, as if they held the ground', () => {
     for (const type of VEHICLES) {
-      const treads = (frame: number) =>
-        lefts(gearOf(type, frame).shapes.filter(({ colour }) => colour === UNIT_INK.tread));
-      expect(treads(0).length, type).toBeGreaterThan(0);
-      const [first = 0, second = 0] = treads(0);
-      const now = treads(1)[0] ?? 0;
-      expect(now, type).toBeLessThan(second);
-      expect(now, type).toBeGreaterThan(first);
+      // The second tread, because the first one narrows at the end of its track or wheel.
+      const [first = 0, second = 0] = treadsOf(type, 0);
+      const [, now = 0] = treadsOf(type, 1);
+      expect(second - first, type).toBeGreaterThan(0);
       expect(second - now, type).toBeCloseTo((second - first) / TREAD_FRAMES);
     }
   });

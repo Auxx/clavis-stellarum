@@ -222,15 +222,27 @@ class Brush {
 
 const INK = UNIT_INK;
 
-/** How far the treads of tracks and wheels are apart, in the art set's units. */
-const TREAD_SPACING = 3;
 /** The frames in which a tread gets to the place of the next one. */
 export const TREAD_FRAMES = 6;
-/** How far a soldier goes in two steps, and how far each foot swings, in the art set's units. */
-const STRIDE = (Math.PI * 2) / 0.9;
+/** How far each foot of a soldier swings, in the art set's units. */
 const LEG_SWING = 2.4;
 /** The frames of two steps. They come after the one frame of a soldier that stands. */
 export const WALK_FRAMES = 8;
+/**
+ * How far a unit goes until its gear looks the same again, in the art set's units: the way
+ * between two treads, or two steps of a soldier. The tank's treads are farther apart than in
+ * the art set. It is the fastest, and at 30 frames per second treads that pass half their
+ * distance in one frame don't show which way they run.
+ */
+const GEAR_LAP: Record<UnitType, number> = {
+  rifleInfantry: (Math.PI * 2) / 0.9,
+  rocketInfantry: (Math.PI * 2) / 0.9,
+  mainTank: 4,
+  harvester: 3,
+  mobileCamp: 3,
+};
+/** How near treads come to the ends of a track or wheel, in the art set's units. */
+const TREAD_MARGIN = 0.6;
 /** How far each soldier of a squad is ahead of the one before, as a share of two steps. */
 const OUT_OF_STEP = 0.37;
 
@@ -241,7 +253,7 @@ const OUT_OF_STEP = 0.37;
 export function gearFrame(type: UnitType, distance: number, moving: boolean): number {
   const squad = isSquad(type);
   if (squad && !moving) return 0;
-  const turns = distance / ((squad ? STRIDE : TREAD_SPACING) * ART_SCALE[type]);
+  const turns = distance / (GEAR_LAP[type] * ART_SCALE[type]);
   const frames = squad ? WALK_FRAMES : TREAD_FRAMES;
   // The remainder guards against a share so near 1 that it is rounded up to it.
   const frame = Math.floor((turns - Math.floor(turns)) * frames) % frames;
@@ -252,11 +264,23 @@ export function gearFrame(type: UnitType, distance: number, moving: boolean): nu
  * A track, or a wheel seen from above. The treads go backwards along it as the vehicle goes
  * forward, as in the art set, so they seem to hold the ground.
  */
-function tread(g: Brush, x: number, y: number, width: number, height: number, frame: number): void {
+function tread(
+  g: Brush,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  spacing: number,
+  frame: number,
+): void {
   g.rect('shade', x, y, width, height, height * 0.4, INK.track);
-  const start = (1 - (frame % TREAD_FRAMES) / TREAD_FRAMES) * TREAD_SPACING;
-  for (let i = start % TREAD_SPACING; i < width - 2; i += TREAD_SPACING) {
-    g.rect('shade', x + 0.8 + i, y + 0.7, 1, height - 1.4, 0.4, INK.tread);
+  // A tread narrows at the ends, so that it slides in and out rather than popping up.
+  const end = width - TREAD_MARGIN;
+  for (let at = 0.8 - (frame / TREAD_FRAMES) * spacing; at < end; at += spacing) {
+    const left = Math.max(at, TREAD_MARGIN);
+    const right = Math.min(at + 1, end);
+    if (right <= left) continue;
+    g.rect('shade', x + left, y + 0.7, right - left, height - 1.4, 0.4, INK.tread);
   }
 }
 
@@ -270,16 +294,17 @@ function drawLegs(g: Brush, frame: number, ahead: number): void {
 
 /** What moves under a unit: its tracks, wheels or legs. */
 function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): void {
+  const lap = GEAR_LAP[type];
   switch (type) {
     case 'mainTank':
-      for (const y of [-9, 4.4]) tread(g, -11.5, y, 23, 4.6, frame);
+      for (const y of [-9, 4.4]) tread(g, -11.5, y, 23, 4.6, lap, frame);
       break;
     case 'harvester':
-      for (const y of [-10, 5.4]) tread(g, -14.5, y, 28, 4.6, frame);
+      for (const y of [-10, 5.4]) tread(g, -14.5, y, 28, 4.6, lap, frame);
       break;
     case 'mobileCamp':
       for (const x of [-12, -4.5, 3]) {
-        for (const y of [-11, 7.4]) tread(g, x, y, 6, 3.6, frame);
+        for (const y of [-11, 7.4]) tread(g, x, y, 6, 3.6, lap, frame);
       }
       break;
     case 'rifleInfantry':

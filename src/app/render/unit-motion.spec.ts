@@ -1,4 +1,6 @@
 import { createUnit, type Unit, type UnitStore } from '../../game/units/unit';
+import { TICK_RATE } from '../../game/clock';
+import { UNIT_TYPES, VALUES } from '../../game/values';
 import { UnitMotion } from './unit-motion';
 
 /** Moves a unit in one tick. */
@@ -68,6 +70,21 @@ describe('UnitMotion', () => {
     // It stays where it was, at any point between the ticks.
     expect(motion.distance(unit.id, 0)).toBeCloseTo(0.2);
     expect(motion.distance(unit.id, 0.7)).toBeCloseTo(0.2);
+  });
+
+  it('takes a nudge that nobody sees for standing, but not the slowest unit driving', () => {
+    const { store, unit, motion } = setUp();
+    for (const dx of [0.002, -0.002, 1e-15]) {
+      step(unit, dx);
+      motion.record(store.units);
+      expect(motion.moved(unit.id), String(dx)).toBe(false);
+    }
+    const slowest = Math.min(...UNIT_TYPES.map((type) => VALUES.units[type].speed));
+    for (const dx of [slowest / TICK_RATE, -slowest / TICK_RATE]) {
+      step(unit, dx);
+      motion.record(store.units);
+      expect(motion.moved(unit.id)).toBe(true);
+    }
   });
 
   it('says that a unit it has not seen has gone nowhere', () => {
