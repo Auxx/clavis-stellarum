@@ -50,6 +50,17 @@ confirmed; they can be revisited cheaply.
   | Reference desktop | About 160, and 137 at worst during fast zooms | 0.15 ms average, 1.8 ms worst |
   | Reference phone   | 60 without touching it, up to 112 while doing | Not noted                     |
 
+  It was measured again on 2026-12-23, once it had a camp for each side, working
+  harvesters, fog and a flare:
+
+  | Device            | Frames per second                             | Tick      |
+  | ----------------- | --------------------------------------------- | --------- |
+  | Reference desktop | 160, and 132 at worst during fast zooms       | Not noted |
+  | Reference phone   | 60 without touching it, up to 120 while doing | Not noted |
+
+  So buildings and fog cost little, and both devices stay well above their targets
+  (AC-APP-004.1).
+
   The phone probably lowers its own refresh rate when nobody touches it, because the
   normal mission with 4 units showed the same 60. The mission started in
   44 ms on the phone (AC-APP-002.2). The desktop with a CPU 4 times slower
@@ -67,6 +78,8 @@ confirmed; they can be revisited cheaply.
   and for drawing. `npm run bench` fails above it, and also when working out what
   80 units see takes more than a tenth of it while they all move into another tile at once.
   _(My call.)_
+  The scenario also has a camp for each side with working harvesters, fog and a flare
+  (D-30.7), as the mission does.
 - **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
   speed and with a CPU 4 times slower. It uses an optimised build and stays out of

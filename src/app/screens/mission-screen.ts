@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { flareStatus } from '../../game/economy/flares';
 import { createMission } from '../../game/mission';
+import type { MissionResult } from '../../game/mission-result';
 import type { UnitType } from '../../game/values';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
@@ -23,6 +24,7 @@ import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
 import { FlareWarning } from '../hud/flare-warning';
+import { MissionGoal } from '../hud/mission-goal';
 import { PauseMenu } from '../hud/pause-menu';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
@@ -45,6 +47,7 @@ import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
+import { ResultScreen } from './result-screen';
 
 /** Creates what draws the mission, so that it can be replaced (A-1.4). */
 export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) => Renderer>(
@@ -90,26 +93,33 @@ const EMPTY_HUD: HudSnapshot = {
     DebugOverlay,
     DeployBar,
     FlareWarning,
+    MissionGoal,
     PauseMenu,
     ProductionPanel,
     ResourceBar,
+    ResultScreen,
   ],
   template: `
     <canvas #canvas></canvas>
-    <div class="interface-layer">
+    <!-- Out of reach of the keyboard too, once the result covers it. -->
+    <div class="interface-layer" [attr.inert]="result() ? '' : null">
       <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
       <app-flare-warning [status]="hud.flare()" />
       <div class="upper-right">
-        <app-pause-menu
-          [paused]="paused()"
-          (toggled)="actions?.setPaused(!paused())"
-          (restart)="restarted.emit()"
-          (leave)="left.emit()"
-        />
+        <!-- Nothing to continue once the mission is over. -->
+        @if (!result()) {
+          <app-pause-menu
+            [paused]="paused()"
+            (toggled)="actions?.setPaused(!paused())"
+            (restart)="restarted.emit()"
+            (leave)="left.emit()"
+          />
+        }
         @if (stats) {
           <app-debug-overlay [stats]="stats" />
         }
       </div>
+      <app-mission-goal [text]="goalText()" (start)="actions?.setPaused(false)" />
       <app-deploy-bar
         [stage]="hud.deploy()"
         [fits]="hud.deployFits()"
@@ -151,6 +161,9 @@ const EMPTY_HUD: HudSnapshot = {
         (show)="actions?.goTo($event)"
       />
     </div>
+    @if (result(); as ended) {
+      <app-result-screen [result]="ended" (again)="restarted.emit()" (leave)="left.emit()" />
+    }
   `,
   styles: `
     :host {
@@ -201,6 +214,10 @@ export class MissionScreen {
   readonly restarted = output();
   readonly left = output();
   protected readonly paused = signal(false);
+  /** What the player is told until they start the mission. Nothing for a scenario without a goal. */
+  protected readonly goalText = signal<string | undefined>(undefined);
+  /** How the mission ended. Nothing goes on after it is set. */
+  protected readonly result = signal<MissionResult | undefined>(undefined);
   /** When the start button had opened the screen, for the debug overlay. */
   private readonly openedMs = performance.now();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -321,6 +338,8 @@ export class MissionScreen {
     this.actions = {
       setPaused: (paused: boolean) => {
         this.paused.set(paused);
+        // Continuing closes the goal too: it was only the reason for the first pause.
+        if (!paused) this.goalText.set(undefined);
         if (paused) loop.pause();
         else loop.resume();
       },
@@ -418,6 +437,11 @@ export class MissionScreen {
       explosions.record(state.events);
       this.alerts.record(state.events);
       runScript();
+      // The mission is over: it stops, and the last frames still show what happened.
+      if (state.result && !this.result()) {
+        loop.pause();
+        this.result.set(state.result);
+      }
     });
     /** Lets a development scenario act between two ticks. */
     const runScript = () => {
@@ -437,6 +461,11 @@ export class MissionScreen {
     });
 
     observer.observe(canvas);
+    // The mission opens paused behind its goal, with the pause the pause menu uses.
+    if (scenario.goal) {
+      this.goalText.set(scenario.goal);
+      this.actions.setPaused(true);
+    }
     loop.start();
     // Stays paused when shown again, until the player continues (AC-MIS-004.3).
     const onVisibilityChange = () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, goHome, pictureOf, press, viewportOf } from './helpers';
+import { boxOf, drag, goHome, pictureOf, press, startMission, viewportOf } from './helpers';
 
 /** Where a place on the map is on the screen, with the camera where the mission starts. */
 function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
@@ -13,9 +13,7 @@ function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
 
 /** Starts the mission, deploys the mobile camp where it stands and selects the camp centre. */
 async function deploy(page: Page, isMobile: boolean) {
-  await page.goto('/');
-  await page.getByRole('button').click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await startMission(page);
   const camp = onScreen(page, isMobile, 8.5, 32.5);
   await press(page, isMobile, camp);
   await page.getByTestId('deploy-start').click();

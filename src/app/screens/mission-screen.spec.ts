@@ -8,6 +8,7 @@ import { TOUCH_DEVICE } from '../hud/action-bar';
 import { DEBUG_MODE } from '../hud/debug-overlay';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
+import { PRESS_DELAY_MS } from './result-screen';
 
 describe('MissionScreen', () => {
   let resizeTo: (width: number, height: number) => void;
@@ -62,9 +63,21 @@ describe('MissionScreen', () => {
     vi.unstubAllGlobals();
   });
 
-  async function open() {
+  /**
+   * Opens the screen with the goal closed, so that the mission runs. A test of the goal
+   * itself asks to leave it open.
+   */
+  async function open({ goalOpen = false } = {}) {
     const fixture = TestBed.createComponent(MissionScreen);
     await fixture.whenStable();
+    fixture.detectChanges();
+    if (!goalOpen) {
+      const start = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '[data-testid="goal-start"]',
+      );
+      start?.click();
+      fixture.detectChanges();
+    }
     return fixture;
   }
 
@@ -595,6 +608,8 @@ describe('MissionScreen', () => {
       state.units = [];
       // Only blue's buildings matter here.
       state.buildings = [];
+      // Without red's camp the mission would be won, and nothing would advance.
+      state.judged = { win: false, lose: false };
       // On 6..8 x 30..32, left of and above the middle of the screen, (8.5, 32.5).
       placeBuilding(state, 'campCentre', 'blue', 6, 30, { finished: true });
       /** Where a place on the map is on the screen. */
@@ -1287,5 +1302,223 @@ describe('MissionScreen', () => {
         expect(events).toEqual([event]);
       });
     }
+  });
+
+  describe('the goal (AC-MIS-001.4)', () => {
+    async function openGoal(search = '') {
+      history.replaceState(null, '', `/${search}`);
+      const fixture = await open({ goalOpen: true });
+      resizeTo(400, 800);
+      let time = 0;
+      const settle = (elapsedMs = 100) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      nextFrame(0);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const find = (testId: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      return { fixture, root, state, settle, find };
+    }
+
+    afterEach(() => history.replaceState(null, '', '/'));
+
+    it('opens the mission paused, with the goal, and starts it when closed', async () => {
+      const { root, state, settle, find } = await openGoal();
+      expect(root.querySelector('app-mission-goal')?.textContent).toContain(
+        "Set up a camp, survive red's raids and destroy its camp centre.",
+      );
+      // The same pause as the pause menu's.
+      expect(find('pause-toggle')?.textContent.trim()).toBe('Continue');
+      for (let i = 0; i < 10; i++) settle(1000);
+      expect(state.tick).toBe(0);
+      find('goal-start')?.click();
+      settle(0);
+      expect(find('goal-start')).toBeNull();
+      expect(find('pause-toggle')?.textContent.trim()).toBe('Pause');
+      settle();
+      settle();
+      expect(state.tick).toBeGreaterThan(0);
+    });
+
+    it('is closed also by continuing from the pause menu or with the space bar', async () => {
+      for (const how of ['button', 'space'] as const) {
+        const { fixture, state, settle, find } = await openGoal();
+        if (how === 'button') find('pause-toggle')?.click();
+        else {
+          for (const type of ['keydown', 'keyup']) {
+            window.dispatchEvent(new KeyboardEvent(type, { code: 'Space' }));
+          }
+        }
+        fixture.detectChanges();
+        expect(find('goal-start')).toBeNull();
+        settle();
+        settle();
+        expect(state.tick).toBeGreaterThan(0);
+        fixture.destroy();
+      }
+    });
+
+    it('is not shown again after pausing and continuing', async () => {
+      const { fixture, find } = await openGoal();
+      find('goal-start')?.click();
+      find('pause-toggle')?.click();
+      fixture.detectChanges();
+      expect(find('goal-start')).toBeNull();
+      find('pause-toggle')?.click();
+      fixture.detectChanges();
+      expect(find('goal-start')).toBeNull();
+    });
+
+    it('is left out of a development scenario, which runs at once', async () => {
+      const { find, state, settle } = await openGoal('?scenario=unit-gallery');
+      expect(find('goal-start')).toBeNull();
+      expect(find('pause-toggle')?.textContent.trim()).toBe('Pause');
+      settle();
+      settle();
+      expect(state.tick).toBeGreaterThan(0);
+    });
+
+    it('can still be looked around in, and given orders in, like any pause (AC-MIS-004.2)', async () => {
+      const { root, state, settle, find } = await openGoal();
+      const before = lastCamera()?.centre.x ?? 0;
+      const canvas = root.querySelector('canvas');
+      const tank = state.units.find(({ type }) => type === 'mainTank');
+      if (!canvas || !tank) throw new Error('no canvas or tank');
+      canvas.setPointerCapture = () => undefined;
+      const tap = (clientX: number, clientY: number) => {
+        for (const type of ['pointerdown', 'pointerup']) {
+          canvas.dispatchEvent(
+            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX, clientY }),
+          );
+        }
+      };
+      tap(200, 480);
+      settle(400);
+      expect(rendered.at(-1)?.selected).toEqual(new Set([tank.id]));
+      tap(320, 600);
+      settle();
+      expect(rendered.at(-1)?.marks).toMatchObject([{ kind: 'move' }]);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      settle();
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+      expect(lastCamera()?.centre.x).toBeGreaterThan(before);
+      expect(find('goal-start')).not.toBeNull();
+      expect(state.tick).toBe(0);
+    });
+
+    it('has the focus on its button, so that Enter starts the mission', async () => {
+      const { find } = await openGoal();
+      expect(find('goal-start')).not.toBeNull();
+      expect(document.activeElement).toBe(find('goal-start'));
+    });
+  });
+
+  describe('the result (AC-MIS-003.3, 003.4)', () => {
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      const settle = (elapsedMs = 100) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      nextFrame(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const find = (testId: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      return { fixture, root, state, settle, find };
+    }
+
+    const redCamp = (state: { buildings: { type: string; faction: string; health: number }[] }) => {
+      const camp = state.buildings.find((b) => b.type === 'campCentre' && b.faction === 'red');
+      if (!camp) throw new Error('no red camp');
+      return camp;
+    };
+
+    it('shows nothing while the mission goes on', async () => {
+      const { find, settle } = await openMission();
+      settle();
+      expect(find('result-outcome')).toBeNull();
+    });
+
+    it('stops the mission and shows a win, with the time and the counts', async () => {
+      const { state, settle, find } = await openMission();
+      settle();
+      const enemy = state.units.find(({ faction }) => faction === 'red');
+      if (!enemy) throw new Error('no enemy');
+      enemy.health = 0;
+      redCamp(state).health = 0;
+      settle();
+      expect(state.result?.outcome).toBe('won');
+      expect(find('result-outcome')?.textContent.trim()).toBe('Mission won');
+      expect(find('result-destroyed')?.textContent.trim()).toBe('1');
+      expect(find('result-lost')?.textContent.trim()).toBe('0');
+      expect(find('result-time')?.textContent.trim()).toMatch(/^0:\d\d$/);
+      // Nothing goes on, however long the page runs, and no pause menu offers to continue.
+      const at = state.tick;
+      for (let i = 0; i < 10; i++) settle(1000);
+      expect(state.tick).toBe(at);
+      expect(find('pause-toggle')).toBeNull();
+    });
+
+    it('shows a loss', async () => {
+      const { state, settle, find } = await openMission();
+      for (const unit of state.units.filter((u) => u.type === 'mobileCamp')) unit.health = 0;
+      settle();
+      expect(find('result-outcome')?.textContent.trim()).toBe('Mission lost');
+      expect(find('result-lost')?.textContent.trim()).toBe('1');
+    });
+
+    it('shows the explosions of the tick that decided it, and no more ticks', async () => {
+      const { state, settle } = await openMission();
+      redCamp(state).health = 0;
+      const enemy = state.units.find(({ faction }) => faction === 'red');
+      if (!enemy) throw new Error('no enemy');
+      enemy.health = 0;
+      // A frame that runs several ticks: the first decides it.
+      nextFrame(1000);
+      expect(state.tick).toBeGreaterThan(0);
+      const decidedAt = state.result?.ticks;
+      expect(decidedAt).toBe(state.tick);
+      expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([enemy.id]);
+      settle(0);
+    });
+
+    it('makes the interface behind it inert', async () => {
+      const { root, state, settle } = await openMission();
+      const layer = root.querySelector('.interface-layer');
+      settle();
+      expect(layer?.hasAttribute('inert')).toBe(false);
+      redCamp(state).health = 0;
+      settle();
+      expect(layer?.hasAttribute('inert')).toBe(true);
+      expect(layer?.querySelector('app-result-screen')).toBeNull();
+    });
+
+    it('offers to play again or return to the start screen, without asking again', async () => {
+      for (const [choice, event] of [
+        ['again', 'restarted'],
+        ['leave', 'left'],
+      ] as const) {
+        const { fixture, state, settle, find } = await openMission();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        redCamp(state).health = 0;
+        settle();
+        vi.advanceTimersByTime(PRESS_DELAY_MS);
+        fixture.detectChanges();
+        vi.useRealTimers();
+        const events: string[] = [];
+        fixture.componentInstance[event].subscribe(() => events.push(event));
+        find(`result-${choice}`)?.click();
+        expect(events).toEqual([event]);
+        fixture.destroy();
+      }
+    });
   });
 });

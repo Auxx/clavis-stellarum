@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The element's box, failing the test if it has none. */
 export async function boxOf(locator: Locator) {
@@ -73,6 +73,28 @@ export const pictureOf = (page: Page) =>
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return (el as HTMLCanvasElement).toDataURL();
   });
+
+/**
+ * Opens the address, starts the mission and, in the test mission, which opens paused behind its
+ * goal, closes the goal so that the mission runs. Development scenarios have no goal.
+ */
+export async function startMission(page: Page, address = '/') {
+  await page.goto(address);
+  await page.getByRole('button').click();
+  await expect(page.locator('canvas')).toBeVisible();
+  if (!address.includes('scenario=')) {
+    await page.getByTestId('goal-start').click();
+    await expect(page.getByTestId('goal-start')).toHaveCount(0);
+  }
+}
+
+/** The smallest and the largest phone, in both orientations (AC-APP-003.2). */
+export const PHONE_SIZES = [
+  { width: 360, height: 640 },
+  { width: 412, height: 915 },
+  { width: 640, height: 360 },
+  { width: 915, height: 412 },
+];
 
 /** The size of the buildings scenario's map, in tiles. */
 const BUILDINGS_MAP = { width: 20, height: 21 };

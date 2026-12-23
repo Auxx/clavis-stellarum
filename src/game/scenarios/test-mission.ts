@@ -36,6 +36,7 @@ const RED_GUARDS: [UnitType, number, number][] = [
  */
 export const TEST_MISSION: Scenario = {
   name: 'test-mission',
+  goal: "Set up a camp, survive red's raids and destroy its camp centre.",
   map: TEST_MAP,
   units: [
     { type: 'mobileCamp', faction: 'blue', dx: 0, dy: 0 },

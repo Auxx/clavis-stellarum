@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, pictureOf, setSafeAreaInsets, viewportOf } from './helpers';
-
-async function startMission(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button').click();
-  await expect(page.locator('canvas')).toBeVisible();
-}
+import { boxOf, drag, pictureOf, setSafeAreaInsets, startMission, viewportOf } from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
 function tankOnScreen(page: Page, isMobile: boolean) {

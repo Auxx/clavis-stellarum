@@ -1,0 +1,78 @@
+import { TestBed } from '@angular/core/testing';
+import type { MissionResult } from '../../game/mission-result';
+import { PRESS_DELAY_MS, ResultScreen } from './result-screen';
+
+describe('ResultScreen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function open(result: MissionResult) {
+    const fixture = TestBed.createComponent(ResultScreen);
+    fixture.componentRef.setInput('result', result);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const pressed: string[] = [];
+    fixture.componentInstance.again.subscribe(() => pressed.push('again'));
+    fixture.componentInstance.leave.subscribe(() => pressed.push('leave'));
+    const text = (id: string) => root.querySelector(`[data-testid="${id}"]`)?.textContent.trim();
+    return { fixture, root, pressed, text };
+  }
+
+  const WON: MissionResult = {
+    outcome: 'won',
+    ticks: 20 * 754,
+    unitsLost: 12,
+    enemiesDestroyed: 31,
+  };
+
+  it('shows a win, with the time taken and the units lost and destroyed (AC-MIS-003.3)', () => {
+    const { text } = open(WON);
+    expect(text('result-outcome')).toBe('Mission won');
+    expect(text('result-time')).toBe('12:34');
+    expect(text('result-lost')).toBe('12');
+    expect(text('result-destroyed')).toBe('31');
+  });
+
+  it('shows a loss', () => {
+    const { text } = open({ outcome: 'lost', ticks: 20 * 65, unitsLost: 0, enemiesDestroyed: 3 });
+    expect(text('result-outcome')).toBe('Mission lost');
+    expect(text('result-time')).toBe('1:05');
+    expect(text('result-lost')).toBe('0');
+    expect(text('result-destroyed')).toBe('3');
+  });
+
+  it('counts hours too, in a mission that was left running', () => {
+    const { text } = open({ ...WON, ticks: 20 * (3600 + 61) });
+    expect(text('result-time')).toBe('1:01:01');
+  });
+
+  it('plays again or returns to the start screen (AC-MIS-003.4)', () => {
+    const { fixture, root, pressed } = open(WON);
+    vi.advanceTimersByTime(PRESS_DELAY_MS);
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[data-testid="result-again"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="result-leave"]')?.click();
+    expect(pressed).toEqual(['again', 'leave']);
+  });
+
+  it('takes no press meant for the battle that just ended', () => {
+    const { fixture, root, pressed } = open(WON);
+    vi.advanceTimersByTime(PRESS_DELAY_MS - 1);
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[data-testid="result-again"]')?.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="result-leave"]')?.click();
+    expect(pressed).toEqual([]);
+  });
+
+  it('is a modal dialog that takes the focus itself, so that no key presses a button unseen', () => {
+    const { root } = open(WON);
+    const dialog = root.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(dialog);
+  });
+});
