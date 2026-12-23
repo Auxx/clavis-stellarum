@@ -7,6 +7,7 @@ import {
 import { type Building, middleOf } from '../../game/buildings/building';
 import { buildingsOf } from '../../game/buildings/queries';
 import { secondsToTicks } from '../../game/clock';
+import { flareFactor, type FlareStatus } from '../../game/economy/flares';
 import { fuelBalance } from '../../game/economy/fuel';
 import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
@@ -68,6 +69,8 @@ export interface HudSnapshot {
   resources: Resources;
   /** The player's fuel production against need. */
   fuel: FuelLevel;
+  /** Whether a flare is coming or under way (AC-ECO-005.2). */
+  flare: FlareStatus;
   /** What is being placed, if anything. */
   placing: PlacingStatus | undefined;
   /** The unfinished building that is selected, if any. */
@@ -97,11 +100,11 @@ export function needsOf(state: { buildings: readonly Building[] }, faction: Fact
 }
 
 /**
- * A faction's fuel production against need (AC-ECO-004.1). Flares don't exist yet (#35),
- * so production is at its full level.
+ * A faction's fuel production against need (AC-ECO-004.1), with production cut during
+ * a flare (AC-ECO-005.3).
  */
-export function fuelOf(state: { buildings: readonly Building[] }, faction: Faction): FuelLevel {
-  const { production, need } = fuelBalance(buildingsOf(state, faction), 1);
+export function fuelOf(state: MissionState, faction: Faction): FuelLevel {
+  const { production, need } = fuelBalance(buildingsOf(state, faction), flareFactor(state));
   return { production, need };
 }
 
@@ -183,6 +186,7 @@ export class HudState {
   readonly needs = signal<Needs>(needsOf({ buildings: [] }, 'blue'), { equal: same });
   readonly resources = signal<Resources>({ substrate: 0, water: 0 }, { equal: same });
   readonly fuel = signal<FuelLevel>({ production: 0, need: 0 }, { equal: same });
+  readonly flare = signal<FlareStatus>({ phase: 'none' }, { equal: same });
   readonly placing = signal<PlacingStatus | undefined>(undefined, { equal: same });
   readonly site = signal<Site | undefined>(undefined, { equal: same });
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
@@ -211,6 +215,7 @@ export class HudState {
     // A copy, because the mission changes its own.
     this.resources.set({ ...snapshot.resources });
     this.fuel.set(snapshot.fuel);
+    this.flare.set(snapshot.flare);
     this.placing.set(snapshot.placing);
     this.site.set(snapshot.site);
     this.production.set(snapshot.production);

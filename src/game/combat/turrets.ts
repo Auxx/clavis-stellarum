@@ -1,5 +1,6 @@
 import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
+import { flareFactor } from '../economy/flares';
 import { fuelBalance, turretsActive } from '../economy/fuel';
 import { FACTIONS } from '../faction';
 import type { MissionState } from '../mission';
@@ -31,7 +32,7 @@ export function aimTurrets(state: MissionState, index: UnitIndex): TurretShot[] 
       ({ type, finished, health, nextShotTick }) =>
         type === 'gunTurret' && finished && health > 0 && state.tick >= nextShotTick,
     );
-    if (loaded.length === 0 || !turretsActive(fuelBalance(own, 1))) continue;
+    if (loaded.length === 0 || !turretsActive(fuelBalance(own, flareFactor(state)))) continue;
     for (const turret of loaded) {
       const target = chooseTarget(state, index, { ...middleOf(turret), faction }, 'gunTurret');
       // A gun turret never chooses a building, but the type doesn't say so.

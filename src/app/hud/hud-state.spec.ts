@@ -21,6 +21,7 @@ const NO_DEPLOY = {
   needs: needsOf({ buildings: [] }, 'blue'),
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
+  flare: { phase: 'none' },
   placing: undefined,
   site: undefined,
   production: undefined,
@@ -59,6 +60,12 @@ describe('HudState', () => {
     // 4 times a second at most.
     for (let i = 0; i < 60; i++) hud.update(16);
     expect(reads).toBeLessThanOrEqual(2 + 4);
+  });
+
+  it('follows the flare warning (AC-ECO-005.2)', () => {
+    snapshot = { ...snapshot, flare: { phase: 'coming', seconds: 12 } };
+    hud.update(16);
+    expect(hud.flare()).toEqual({ phase: 'coming', seconds: 12 });
   });
 
   it('follows the deploying of a mobile camp', () => {
@@ -212,6 +219,20 @@ describe('fuelOf', () => {
       production: VALUES.buildings.fuelPlant.fuelProduced,
       need: VALUES.buildings.barracks.fuelNeeded,
     });
+  });
+});
+
+describe('fuelOf during a flare (AC-ECO-005.3)', () => {
+  it('cuts production, and restores it when the flare is over', () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    state.buildings = [];
+    placeBuilding(state, 'fuelPlant', 'blue', 3, 37, { finished: true });
+    placeBuilding(state, 'barracks', 'blue', 6, 37, { finished: true });
+    const full = VALUES.buildings.fuelPlant.fuelProduced;
+    state.tick = secondsToTicks(VALUES.flares.first);
+    expect(fuelOf(state, 'blue').production).toBe(full * VALUES.flares.fuelFraction);
+    state.tick = secondsToTicks(VALUES.flares.first + VALUES.flares.length);
+    expect(fuelOf(state, 'blue').production).toBe(full);
   });
 });
 

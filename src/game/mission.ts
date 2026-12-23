@@ -7,6 +7,7 @@ import { attack } from './combat/attack';
 import { defend } from './enemy/guards';
 import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
+import { advanceFlares, firstFlare, type FlareSchedule } from './economy/flares';
 import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
 import { pumpWater } from './economy/water';
@@ -40,6 +41,8 @@ export interface MissionState extends UnitStore, BuildingStore {
    * camp or damaged one of its buildings or guards, until they are destroyed or get away.
    */
   guardTargets: number[];
+  /** The flare that is under way, or else the next one (REQ-ECO-005). */
+  flare: FlareSchedule;
   /** What happened in the last tick. */
   events: MissionEvent[];
 }
@@ -63,6 +66,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     buildings: [],
     nextId: 1,
     guardTargets: [],
+    flare: firstFlare(),
     events: [],
   };
   // Units stand in the middle of their tile.
@@ -93,6 +97,8 @@ type System = (state: MissionState) => void;
 /** Everything that happens in a tick, in this order. */
 const SYSTEMS: readonly System[] = [
   rememberPrevious,
+  // Before everything that uses fuel, so that they all see the same flare in a tick.
+  advanceFlares,
   moveUnits,
   // After movement, so that ranges are judged from where the units are now.
   attack,

@@ -7,6 +7,7 @@ import { createUnit, type Unit } from '../../game/units/unit';
 import { type BuildingType, VALUES, type UnitType } from '../../game/values';
 import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
+import { FLARE_TINT } from './lighting';
 import { INTERFACE_INK, SHADOW_OPACITY } from './palette';
 import type { FrameInput } from './renderer';
 import { MARK_HEIGHT, SHADE_OFFSET, SHADOW_OFFSET, TOP_OFFSET } from './unit-sprites';
@@ -34,6 +35,32 @@ describe('CanvasRenderer', () => {
     expect([canvas.width, canvas.height]).toEqual([160, 120]);
     renderer.resize(161, 121, 1.5);
     expect([canvas.width, canvas.height]).toEqual([242, 182]);
+  });
+
+  it('tints the map during a flare only, over the terrain (AC-ECO-005.3)', () => {
+    const { rects, rectInks, renderer } = setUp();
+    renderer.resize(160, 120, 1);
+    const state = noUnits();
+    const frame = () => {
+      rects.length = 0;
+      rectInks.length = 0;
+      renderer.render({
+        camera,
+        state,
+        alpha: 0,
+        marks: [],
+        box: undefined,
+        selected: new Set<number>(),
+        shots: [],
+        explosions: [],
+      });
+      return rectInks.filter((ink) => ink === FLARE_TINT).length;
+    };
+    expect(frame()).toBe(0);
+    state.tick = secondsToTicks(VALUES.flares.first + 10);
+    expect(frame()).toBe(1);
+    state.tick = secondsToTicks(VALUES.flares.first + VALUES.flares.length);
+    expect(frame()).toBe(0);
   });
 
   it('scales drawing by the device pixel ratio', () => {
@@ -681,6 +708,31 @@ describe('CanvasRenderer buildings', () => {
       { type: 'vehicleFactory', x: 14, y: 34 },
     ] as const;
     expect(looks([barracks, plant, ...hungry])).toEqual(['barracks slowed', 'fuelPlant full']);
+  });
+
+  it('slows the buildings of both factions during a flare (AC-ECO-005.3)', () => {
+    const placed: Placed[] = [
+      { type: 'fuelPlant', x: 22, y: 22 },
+      { type: 'barracks', x: 24, y: 22 },
+      { type: 'fuelPlant', faction: 'red', x: 18, y: 22 },
+      { type: 'barracks', faction: 'red', x: 20, y: 22 },
+      // Each side needs exactly what its plant makes, so half of it is short.
+      { type: 'vehicleFactory', x: 2, y: 34 },
+      { type: 'vehicleFactory', x: 6, y: 34 },
+      { type: 'vehicleFactory', faction: 'red', x: 10, y: 34 },
+      { type: 'vehicleFactory', faction: 'red', x: 14, y: 34 },
+    ];
+    const scene = setUp(placed);
+    const looks = () =>
+      scene
+        .sprites()
+        .filter(({ key }) => key?.part === 'body' && key.type === 'barracks')
+        .map(({ key }) => `${key?.faction} ${key?.look}`);
+    expect(looks()).toEqual(['blue full', 'red full']);
+    scene.mission.tick = secondsToTicks(VALUES.flares.first);
+    expect(looks()).toEqual(['blue slowed', 'red slowed']);
+    scene.mission.tick = secondsToTicks(VALUES.flares.first + VALUES.flares.length);
+    expect(looks()).toEqual(['blue full', 'red full']);
   });
 
   it('counts the fuel of a faction on its own buildings, and not that of the other', () => {
