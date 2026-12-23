@@ -49,6 +49,29 @@ describe('the raid schedule (AC-MIS-002.1)', () => {
     ]);
   });
 
+  it('sends one raid after the other, each at its own time and on the other route', () => {
+    const state = setup();
+    const { scheduled, repeating } = VALUES.raids;
+    const last = scheduled[3]?.time as number;
+    const expected = [
+      ...scheduled,
+      { time: last + repeating.interval, units: repeating.units },
+      { time: last + 2 * repeating.interval, units: repeating.units },
+    ];
+    expected.forEach(({ time, units }, i) => {
+      state.tick = secondsToTicks(time) - 2;
+      tick(state);
+      expect(state.raids.sent).toBe(i);
+      state.units = [];
+      tick(state);
+      expect(state.raids.sent).toBe(i + 1);
+      expect(state.raids.active.at(-1)?.route).toBe(i % 2 === 0 ? 1 : 2);
+      for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
+        expect(countOf(state.units, type)).toBe(units[type]);
+      }
+    });
+  });
+
   it('sends each raid once', () => {
     const state = setup();
     startRaid(state, 0);

@@ -56,17 +56,17 @@ function march(
   const weapon = weaponOf(raider.type);
   if (weapon === null) return;
   const { order } = raider;
-  if (order?.type === 'attack') {
-    const attacked = findTarget(state, index, order.targetId);
-    const { range } = VALUES.weapons[weapon];
-    if (attacked && canTarget(state, raider, attacked) && isWithin(raider, attacked, range)) return;
-  }
+  const attacked = order?.type === 'attack' ? findTarget(state, index, order.targetId) : undefined;
+  const isFiring =
+    attacked !== undefined &&
+    canTarget(state, raider, attacked) &&
+    isWithin(raider, attacked, VALUES.weapons[weapon].range);
+  // It stays with a unit until that is gone, but leaves a building for a unit in range.
+  if (isFiring && isUnit(attacked)) return;
   // Also while it is after a target it isn't in range of yet, or it would walk past them.
   const met = chooseTarget(state, index, raider, weapon);
-  if (met) {
-    orderAttack(state, raider, met);
-    return;
-  }
+  if (met && (!isFiring || isUnit(met))) orderAttack(state, raider, met);
+  if (met || isFiring) return;
   const target = raid.targetId === null ? undefined : findTarget(state, index, raid.targetId);
   if (!target) {
     if (order) settle(raider);

@@ -5,6 +5,7 @@ import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn } from '../testing/units';
 import { setup, startRaid } from '../testing/raid-setup';
 import { createUnit, type Unit } from '../units/unit';
+import { VALUES } from '../values';
 import { nearestRaidTarget, routeOf } from './raids';
 
 describe("a raid's target (AC-MIS-002.3)", () => {
@@ -204,5 +205,27 @@ describe('on the way (AC-MIS-002.3)', () => {
     }
     runTicks(state, 30 * 20);
     expect(raiders.every(({ x }) => x < 30)).toBe(true);
+  });
+
+  it('turn from a building to a unit that comes in range, then back to the building', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'campCentre', 'blue', 5, 10, { finished: true });
+    const raiders = startRaid(state, 0);
+    const attacks = (id: number) =>
+      raiders.every(({ order }) => order?.type === 'attack' && order.targetId === id);
+    for (let i = 0; i < 90 * 20 && target.health === VALUES.buildings.campCentre.health; i++) {
+      tick(state);
+    }
+    // Until both stand and fire at it.
+    runTicks(state, 5 * 20);
+    expect(raiders.every(({ targetId }) => targetId === target.id)).toBe(true);
+    const [first] = raiders as [Unit];
+    const defender = createUnit(state, 'rifleInfantry', 'blue', first.x + 2, first.y);
+    defender.health = 20;
+    runTicks(state, 2);
+    expect(attacks(defender.id)).toBe(true);
+    runTicks(state, 10 * 20);
+    expect(defender.health).toBeLessThanOrEqual(0);
+    expect(attacks(target.id)).toBe(true);
   });
 });
