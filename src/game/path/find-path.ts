@@ -1,3 +1,4 @@
+import type { TileRect } from '../map/map-checks';
 import { inBounds, type TilePosition, tileIndex } from '../map/map-data';
 import { clearHeap, createHeap, popHeap, pushHeap } from './binary-heap';
 import { type BlockedGrid, isBlocked } from './blocked-grid';
@@ -33,13 +34,18 @@ const open = createHeap();
  *
  * If the target can't be reached, the path ends in the reachable tile nearest to
  * it in a straight line, the shortest walk among equals (AC-UNT-003.2). The path
- * is empty if that is the start, or if there is no way off a blocked start. Throws if the start is off the grid or a
- * position is not a whole tile.
+ * is empty if that is the start, or if there is no way off a blocked start. Throws if the
+ * start is off the grid or a position is not a whole tile.
+ *
+ * To go to a building, whose tiles are blocked, give its tiles as `building` and a tile in
+ * it as the target. The path then ends at the first tile found that touches the building,
+ * also at a corner. Without it the search would go through every tile there is.
  */
 export function findPath(
   grid: BlockedGrid,
   start: TilePosition,
   target: TilePosition,
+  building?: TileRect,
 ): TilePosition[] {
   if (
     ![start.x, start.y, target.x, target.y].every(Number.isInteger) ||
@@ -50,7 +56,7 @@ export function findPath(
     );
   }
   const startIndex = tileIndex(grid, start.x, start.y);
-  const end = searchPath(grid, startIndex, target);
+  const end = searchPath(grid, startIndex, target, building);
   return turningPoints(grid, start, tracePath(grid, startIndex, end));
 }
 
@@ -58,7 +64,12 @@ export function findPath(
  * A* from the start, with the octile distance as heuristic. Returns the tile
  * where the path should end, and leaves the way there in `parents`.
  */
-function searchPath(grid: BlockedGrid, startIndex: number, target: TilePosition): number {
+function searchPath(
+  grid: BlockedGrid,
+  startIndex: number,
+  target: TilePosition,
+  building?: TileRect,
+): number {
   prepare(grid.width * grid.height);
   clearHeap(open);
   reachedIn[startIndex] = search;
@@ -90,6 +101,7 @@ function searchPath(grid: BlockedGrid, startIndex: number, target: TilePosition)
       bestCost = cost;
     }
     if (distance === 0) break;
+    if (building && !isBlocked(grid, x, y) && touchesRect(building, x, y)) return index;
 
     // Straight steps come first, because a diagonal one needs both tiles beside it.
     let freeSides = 0;
@@ -111,6 +123,13 @@ function searchPath(grid: BlockedGrid, startIndex: number, target: TilePosition)
     }
   }
   return best;
+}
+
+/** Whether a tile is in a rectangle or next to it, also at a corner. */
+function touchesRect(rect: TileRect, x: number, y: number): boolean {
+  return (
+    x >= rect.x - 1 && x <= rect.x + rect.width && y >= rect.y - 1 && y <= rect.y + rect.height
+  );
 }
 
 /** Opens a free tile next to the tile `from`, unless a way at least as short is known. */

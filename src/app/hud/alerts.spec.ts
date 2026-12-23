@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import type { MissionEvent, UnitUnderAttack } from '../../game/events';
+import type { BuildingUnderAttack, MissionEvent, UnitUnderAttack } from '../../game/events';
 import type { Faction } from '../../game/faction';
-import type { UnitType } from '../../game/values';
+import type { BuildingType, UnitType } from '../../game/values';
 import { AlertLog, Alerts } from './alerts';
 
 function underAttack(
@@ -11,6 +11,15 @@ function underAttack(
   y = 4.5,
 ): UnitUnderAttack {
   return { type: 'underAttack', kind: 'unit', id: 1, unitType, faction, x, y };
+}
+
+function buildingUnderAttack(
+  buildingType: BuildingType = 'barracks',
+  faction: Faction = 'blue',
+  x = 6,
+  y = 7,
+): BuildingUnderAttack {
+  return { type: 'underAttack', kind: 'building', id: 2, buildingType, faction, x, y };
 }
 
 /** A log that has taken these events, as after the first frame that shows them. */
@@ -37,7 +46,16 @@ describe('AlertLog', () => {
       },
       underAttack('mobileCamp'),
     );
-    expect(log.current().map(({ unitType }) => unitType)).toEqual(['harvester', 'mobileCamp']);
+    expect(log.current().map(({ type }) => type)).toEqual(['harvester', 'mobileCamp']);
+  });
+
+  it("takes the player's buildings under attack too", () => {
+    const log = logOf(
+      buildingUnderAttack('barracks'),
+      buildingUnderAttack('gunTurret', 'red'),
+      underAttack('harvester'),
+    );
+    expect(log.current().map(({ type }) => type)).toEqual(['barracks', 'harvester']);
   });
 
   it('drops an alert after 5 seconds, counted from the first frame that shows it', () => {
@@ -51,7 +69,7 @@ describe('AlertLog', () => {
     log.update(1999);
     expect(log.current()).toHaveLength(2);
     log.update(1);
-    expect(log.current().map(({ unitType }) => unitType)).toEqual(['mobileCamp']);
+    expect(log.current().map(({ type }) => type)).toEqual(['mobileCamp']);
     log.update(5000);
     expect(log.current()).toEqual([]);
   });
@@ -91,6 +109,20 @@ describe('Alerts (AC-UNT-006.3)', () => {
       'Mobile camp under attack Show',
     ]);
     expect(buttons().every((button) => button.type === 'button')).toBe(true);
+  });
+
+  it('names a building under attack, and says where to move the camera for it', () => {
+    const { fixture, buttons } = open(
+      logOf(buildingUnderAttack('gunTurret', 'blue', 4.5, 9.5), buildingUnderAttack('campCentre')),
+    );
+    expect(buttons().map((button) => button.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+      'Gun turret under attack Show',
+      'Camp centre under attack Show',
+    ]);
+    const shown: unknown[] = [];
+    fixture.componentInstance.show.subscribe((place) => shown.push(place));
+    buttons()[0]?.click();
+    expect(shown).toEqual([{ x: 4.5, y: 9.5 }]);
   });
 
   it('says where to move the camera when its button is pressed', () => {

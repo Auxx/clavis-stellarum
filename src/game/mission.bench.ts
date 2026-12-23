@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest';
+import * as buildings from './buildings/building';
 import * as mission from './mission';
 import * as stress from './scenarios/stress';
 
 // Copy exports to locals: reading them through the module runner on every call
 // would be measured too.
 const { createMission, tick } = mission;
+const { placeBuilding } = buildings;
 const { STRESS } = stress;
 
 /**
@@ -40,5 +42,26 @@ test('a turning group', async ({ bench }) => {
     south = !south;
     tick(state, [{ type: 'move', faction: 'blue', unitIds, x: 5.5, y: south ? 52.5 : 12.5 }]);
   }).run({ iterations: 500 });
+  expect(latency.p75).toBeLessThan(TICK_BUDGET_MS);
+});
+
+test('a group that attacks a building', async ({ bench }) => {
+  const state = createMission({ scenario: STRESS, seed: 1 });
+  const group = state.units.slice(0, 20);
+  const unitIds = group.map(({ id }) => id);
+  const places = group.map(({ x, y }) => ({ x, y }));
+  // On the other side of the map, so that the searches are long.
+  const { redStart } = state.map;
+  const target = placeBuilding(state, 'vehicleFactory', 'red', redStart.x, redStart.y + 4, {
+    finished: true,
+  });
+
+  // Each order throws the old paths away, as above. The units are put back every time,
+  // so that they never get there.
+  const { latency } = await bench('a tick in which 20 units are ordered to attack', () => {
+    tick(state, [{ type: 'attack', faction: 'blue', unitIds, targetId: target.id }]);
+    group.forEach((unit, i) => Object.assign(unit, places[i]));
+  }).run({ iterations: 500 });
+  expect(state.buildings).toContain(target);
   expect(latency.p75).toBeLessThan(TICK_BUDGET_MS);
 });

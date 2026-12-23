@@ -239,6 +239,8 @@ describe('a building that rises (AC-BLD-002.5)', () => {
       y: 0,
       health: 1,
       builtTicks: Math.round(share * ticks),
+      nextShotTick: 0,
+      nextAlertTick: 0,
       finished,
     };
   }

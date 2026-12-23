@@ -15,6 +15,11 @@ export function removeDestroyedUnits(state: MissionState): void {
     state.events.push({ type: 'destroyed', kind: 'unit', id, unitType: type, faction, x, y });
     return false;
   });
+  dropTargets(state, removed);
+}
+
+/** Has units stop aiming at units or buildings that are gone, and drop orders to attack them. */
+export function dropTargets(state: MissionState, removed: ReadonlySet<number>): void {
   for (const unit of state.units) {
     if (unit.order?.type === 'attack' && removed.has(unit.order.targetId)) settle(unit);
     if (unit.targetId !== null && removed.has(unit.targetId)) unit.targetId = null;

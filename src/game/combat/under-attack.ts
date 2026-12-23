@@ -1,3 +1,4 @@
+import { type Building, middleOf } from '../buildings/building';
 import { secondsToTicks } from '../clock';
 import type { MissionState } from '../mission';
 import type { Unit } from '../units/unit';
@@ -15,4 +16,22 @@ export function reportDamage(state: MissionState, unit: Unit): void {
   unit.nextAlertTick = state.tick + secondsToTicks(VALUES.alerts.underAttackInterval);
   const { id, type, faction, x, y } = unit;
   state.events.push({ type: 'underAttack', kind: 'unit', id, unitType: type, faction, x, y });
+}
+
+/**
+ * Call for every shot that damages a building. Records an "under attack" event, unless
+ * the building had one a short while ago (AC-BLD-004.4).
+ */
+export function reportBuildingDamage(state: MissionState, building: Building): void {
+  if (state.tick < building.nextAlertTick) return;
+  building.nextAlertTick = state.tick + secondsToTicks(VALUES.alerts.underAttackInterval);
+  const { id, type, faction } = building;
+  state.events.push({
+    type: 'underAttack',
+    kind: 'building',
+    id,
+    buildingType: type,
+    faction,
+    ...middleOf(building),
+  });
 }

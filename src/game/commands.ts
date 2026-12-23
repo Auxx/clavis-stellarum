@@ -1,4 +1,5 @@
 import type { ConstructibleType } from './buildings/availability';
+import type { Building } from './buildings/building';
 import { cancelConstruction, constructBuilding } from './buildings/construction';
 import { deployCamp } from './buildings/deploy';
 import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
@@ -24,7 +25,10 @@ interface UnitCommand {
 export type Command =
   /** Go to a point, in tiles, or as near as possible. */
   | (UnitCommand & { type: 'move'; x: number; y: number })
-  /** Fire at an enemy unit, going after it (AC-UNT-004.1). Units without a weapon ignore it. */
+  /**
+   * Fire at an enemy unit or building, going after it (AC-UNT-004.1). Units without a weapon
+   * ignore it.
+   */
   | (UnitCommand & { type: 'attack'; targetId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
   | (UnitCommand & { type: 'stop' })
@@ -116,7 +120,10 @@ function attack(
   units: readonly Unit[],
   targetId: number,
 ): void {
-  const target = state.units.find(({ id }) => id === targetId);
+  // Units and buildings never share an id.
+  const target: Unit | Building | undefined =
+    state.units.find(({ id }) => id === targetId) ??
+    state.buildings.find(({ id }) => id === targetId);
   if (!target || target.faction === faction || target.health <= 0) return;
   if (!canSee(state, faction, target)) return;
   for (const unit of units) {

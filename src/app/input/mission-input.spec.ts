@@ -256,6 +256,49 @@ describe('MissionInput', () => {
     });
   });
 
+  describe('at an enemy building (REQ-CTL-002)', () => {
+    const enemyBuilding = () => {
+      if (!frame) throw new Error('no frame');
+      return placeBuilding(frame.state, 'vehicleFactory', 'red', 25, 27, { finished: true });
+    };
+
+    it.each([
+      ['a tap', (place: Point) => tap(place)],
+      ['a right click', (place: Point) => rightClick(place)],
+    ])('orders an attack by %s, with the attack mark (AC-CTL-002.1)', (_, order) => {
+      const factory = enemyBuilding();
+      tap(tank);
+      order({ x: 26, y: 28 });
+      expect(sent).toEqual([
+        { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: factory.id },
+      ]);
+      // At the middle of the building.
+      expect(input.marks.current).toEqual([{ kind: 'attack', x: 26.5, y: 28.5, ageMs: 0 }]);
+      expect(selected()).toEqual([tank.id]);
+    });
+
+    it('moves to the ground beside it, and does not attack a building of the player', () => {
+      enemyBuilding();
+      if (!frame) throw new Error('no frame');
+      placeBuilding(frame.state, 'barracks', 'blue', 36, 27, { finished: true });
+      tap(tank);
+      rightClick({ x: 24, y: 28 });
+      expect(sent).toEqual([moveTo(24, 28, tank.id)]);
+      rightClick({ x: 36.5, y: 27.5 });
+      expect(sent.at(-1)).toMatchObject({ type: 'move' });
+    });
+
+    it('takes a unit of the enemy over the building it stands in front of', () => {
+      enemyBuilding();
+      Object.assign(enemy, { x: 26, prevX: 26, y: 28, prevY: 28 });
+      tap(tank);
+      rightClick({ x: 26, y: 28 });
+      expect(sent).toEqual([
+        { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: enemy.id },
+      ]);
+    });
+  });
+
   it('stops the selected units, which stay selected (AC-CTL-002.5)', () => {
     tap(tank);
     input.stop();

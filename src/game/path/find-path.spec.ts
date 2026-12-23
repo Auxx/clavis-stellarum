@@ -443,3 +443,32 @@ describe('the same answer every time (A-1.9)', () => {
     expect(grid).toEqual(before);
   });
 });
+
+describe('findPath to a building', () => {
+  const ROWS = Array<string>(9).fill('.'.repeat(20));
+
+  it('ends at the first tile that touches the building', () => {
+    const grid = gridOf(...ROWS);
+    const building = { x: 12, y: 3, width: 3, height: 3 };
+    blockRect(grid, building);
+    expect(findPath(grid, at(1, 4), at(13, 4), building)).toEqual([at(11, 4)]);
+    // Already there.
+    expect(findPath(grid, at(11, 4), at(13, 4), building)).toEqual([]);
+  });
+
+  it('goes round to a side that can be reached', () => {
+    const grid = gridOf('...#......', '...#......', '...#......', '...#......', '..........');
+    const building = { x: 4, y: 1, width: 2, height: 2 };
+    blockRect(grid, building);
+    const path = findPath(grid, at(0, 2), at(5, 2), building);
+    expectWalkable(grid, at(0, 2), path);
+    expect(path.at(-1)?.y).toBe(3);
+  });
+
+  it('ends as near to the middle as it can get, if the building cannot be reached', () => {
+    const grid = gridOf('.....#....', '.....#....', '.....#....');
+    const building = { x: 7, y: 1, width: 1, height: 1 };
+    blockRect(grid, building);
+    expect(findPath(grid, at(0, 1), at(7, 1), building)).toEqual([at(4, 1)]);
+  });
+});

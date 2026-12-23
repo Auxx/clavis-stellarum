@@ -34,6 +34,10 @@ export interface Building {
    * construction, such as the camp centre itself. It stops rising when the camp centre is gone.
    */
   campId?: number;
+  /** The first tick on which a gun turret's weapon can fire again; 0 when it is loaded. */
+  nextShotTick: number;
+  /** The first tick on which damage can raise an "under attack" event again. */
+  nextAlertTick: number;
   /** The queue of a production building. Made when the first unit is queued. */
   production?: Production;
 }
@@ -71,6 +75,8 @@ export function placeBuilding(
     health,
     builtTicks: finished ? secondsToTicks(buildTime) : 0,
     finished,
+    nextShotTick: 0,
+    nextAlertTick: 0,
     ...(campId === undefined ? {} : { campId }),
   };
   const footprint = footprintOf(building);
@@ -97,7 +103,9 @@ export function middleOf(building: Building): Point {
 
 /** How far a point is from the nearest edge of a building, in tiles. 0 inside it. */
 export function distanceToBuilding(building: Building, point: Point): number {
-  const { x, y, width, height } = footprintOf(building);
+  // Without `footprintOf`, because units looking for a target call this many times a tick.
+  const { x, y } = building;
+  const { width, height } = VALUES.buildings[building.type].size;
   const dx = Math.max(x - point.x, 0, point.x - (x + width));
   const dy = Math.max(y - point.y, 0, point.y - (y + height));
   return Math.hypot(dx, dy);

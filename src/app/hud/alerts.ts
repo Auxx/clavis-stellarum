@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import type { MissionEvent } from '../../game/events';
 import type { Faction } from '../../game/faction';
-import type { UnitType } from '../../game/values';
+import type { BuildingType, UnitType } from '../../game/values';
 import type { Point } from '../render/camera';
 
 /** One "under attack" alert that is being shown. The position is in tiles. */
 export interface Alert {
   /** Tells alerts apart, also two about the same unit. */
   key: number;
-  unitType: UnitType;
+  /** What is under attack. No unit and building have the same name. */
+  type: UnitType | BuildingType;
   x: number;
   y: number;
 }
@@ -19,7 +20,7 @@ const ALERT_MS = 5000;
 const MOST = 3;
 
 /**
- * The player's alerts (AC-UNT-006.3). They belong to the interface and not to the
+ * The player's alerts (AC-UNT-006.3, AC-BLD-004.4). They belong to the interface and not to the
  * mission, so they run on real time. The signal changes only when the list does, not
  * every frame (A-1.11).
  */
@@ -36,8 +37,9 @@ export class AlertLog {
   record(events: readonly MissionEvent[]): void {
     for (const event of events) {
       if (event.type !== 'underAttack' || event.faction !== this.player) continue;
-      const { unitType, x, y } = event;
-      this.ages.set({ key: ++this.lastKey, unitType, x, y }, undefined);
+      const { x, y } = event;
+      const type = event.kind === 'unit' ? event.unitType : event.buildingType;
+      this.ages.set({ key: ++this.lastKey, type, x, y }, undefined);
       // A map keeps the order things were added in, so the first is the oldest.
       if (this.ages.size > MOST) this.ages.delete(this.ages.keys().next().value as Alert);
       this.publish();
@@ -60,12 +62,19 @@ export class AlertLog {
   }
 }
 
-const NAMES: Record<UnitType, string> = {
+const NAMES: Record<UnitType | BuildingType, string> = {
   rifleInfantry: 'Rifle infantry',
   rocketInfantry: 'Rocket infantry',
   mainTank: 'Main tank',
   harvester: 'Harvester',
   mobileCamp: 'Mobile camp',
+  campCentre: 'Camp centre',
+  fuelPlant: 'Fuel plant',
+  substrateRefinery: 'Substrate refinery',
+  waterPump: 'Water pump',
+  barracks: 'Barracks',
+  vehicleFactory: 'Vehicle factory',
+  gunTurret: 'Gun turret',
 };
 
 /**
@@ -82,7 +91,7 @@ const NAMES: Record<UnitType, string> = {
     <div role="log" aria-live="polite" aria-label="Alerts">
       @for (alert of alerts(); track alert.key) {
         <button type="button" data-testid="alert" (click)="show.emit({ x: alert.x, y: alert.y })">
-          <span>{{ names[alert.unitType] }} under attack</span>&ngsp;
+          <span>{{ names[alert.type] }} under attack</span>&ngsp;
           <span class="action">Show</span>
         </button>
       }

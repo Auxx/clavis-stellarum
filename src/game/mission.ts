@@ -3,7 +3,7 @@ import { riseBuildings } from './buildings/construction';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { produceUnits } from './buildings/production';
 import { secondsToTicks } from './clock';
-import { attackUnits } from './combat/attack';
+import { attack } from './combat/attack';
 import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
 import { type Resources, startingResources } from './economy/resources';
@@ -87,7 +87,7 @@ const SYSTEMS: readonly System[] = [
   rememberPrevious,
   moveUnits,
   // After movement, so that ranges are judged from where the units are now.
-  attackUnits,
+  attack,
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,

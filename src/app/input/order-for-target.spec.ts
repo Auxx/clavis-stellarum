@@ -10,6 +10,15 @@ describe('orderForTarget', () => {
     });
   });
 
+  it('has the units attack an enemy building too, aimed at its middle (REQ-CTL-002)', () => {
+    expect(
+      orderForTarget({ kind: 'enemy', id: 12, x: 26.5, y: 28.5 }, 'blue', [{ id: 5 }]),
+    ).toEqual({
+      mark: 'attack',
+      commands: [{ type: 'attack', faction: 'blue', unitIds: [5], targetId: 12 }],
+    });
+  });
+
   it('moves the units to free ground (REQ-CTL-002)', () => {
     expect(
       orderForTarget({ kind: 'ground', x: 3.2, y: 4.7 }, 'blue', [{ id: 5 }, { id: 2 }]),

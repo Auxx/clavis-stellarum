@@ -1,9 +1,11 @@
+import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { turnTowards } from '../units/movement';
 import {
   type AttackOrder,
   isUnderway,
+  type Point,
   settle,
   startTravel,
   stopHere,
@@ -13,10 +15,11 @@ import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { TURN_RATE } from '../units/unit-sizes';
 import { VALUES, type WeaponType } from '../values';
 import { canSee } from './can-see';
-import { canTarget, chooseTarget } from './choose-target';
-import { fireAt } from './damage';
-import { reportDamage } from './under-attack';
-import { weaponOf } from './weapons';
+import { canTarget, chooseTarget, isUnit } from './choose-target';
+import { damageBuilding, fireAt } from './damage';
+import { aimTurrets, fireTurret } from './turrets';
+import { reportBuildingDamage, reportDamage } from './under-attack';
+import { ticksBetweenShots, weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
 const REAIM = 1;
@@ -29,10 +32,20 @@ const RETRY_TICKS = secondsToTicks(5);
 
 // Scratch space, not mission state: who fires at whom in this tick.
 const shooters: Unit[] = [];
-const targets: Unit[] = [];
+const targets: (Unit | Building)[] = [];
+
+/** The unit or building with the id, if it is there. */
+function find(state: MissionState, index: UnitIndex, id: number): Unit | Building | undefined {
+  return index.byId.get(id) ?? state.buildings.find((building) => building.id === id);
+}
+
+/** Where a shot at a target lands, and where a unit that chases it heads: a building's middle. */
+function pointOf(target: Unit | Building): Point {
+  return isUnit(target) ? target : middleOf(target);
+}
 
 /** Orders a unit with a weapon to attack, in place of what it did before. */
-export function orderAttack(state: MissionState, unit: Unit, target: Unit): void {
+export function orderAttack(state: MissionState, unit: Unit, target: Unit | Building): void {
   const weapon = weaponOf(unit.type);
   if (weapon === null) return;
   const order: AttackOrder = { type: 'attack', targetId: target.id, chase: null };
@@ -42,42 +55,44 @@ export function orderAttack(state: MissionState, unit: Unit, target: Unit): void
 }
 
 /**
- * Has units chase what they were ordered to attack, and fire at enemies in range. Must
- * run after movement.
+ * Has units chase what they were ordered to attack, and units and gun turrets fire at
+ * enemies in range. Must run after movement.
  */
-export function attackUnits(state: MissionState): void {
+export function attack(state: MissionState): void {
   const index = indexUnits(state);
   shooters.length = 0;
   targets.length = 0;
   // Everyone chooses before anyone fires, so that all who were alive at the start of the
   // tick get to fire, and the order of the units in the state never decides a fight.
+  const turretShots = aimTurrets(state, index);
   for (const unit of state.units) {
     const target = unit.health > 0 ? aim(state, index, unit) : undefined;
     unit.targetId = target?.id ?? null;
     if (!target) continue;
-    face(unit, target);
+    face(unit, pointOf(target));
     shooters.push(unit);
     targets.push(target);
   }
   for (let i = 0; i < shooters.length; i++) {
-    shoot(state, shooters[i] as Unit, targets[i] as Unit);
+    shoot(state, shooters[i] as Unit, targets[i] as Unit | Building);
   }
+  for (const shot of turretShots) fireTurret(state, shot);
 }
 
 /** The enemy in range that a unit fires at now, if any. */
-function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | undefined {
+function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building | undefined {
   const weapon = weaponOf(unit.type);
   if (weapon === null) return undefined;
   const { order } = unit;
   if (order?.type === 'attack') {
-    const target = index.byId.get(order.targetId);
+    const target = find(state, index, order.targetId);
     if (!target || target.health <= 0 || !canSee(state, unit.faction, target)) settle(unit);
     else if (pursue(state, unit, order, target, weapon)) return target;
   }
   // Infantry have to stop to fire (AC-UNT-004.3).
   if (isUnderway(unit) && !firesOnTheMove(unit)) return undefined;
   // It stays with its target until the weapon is loaded again, and then chooses anew.
-  const current = unit.targetId === null ? undefined : index.byId.get(unit.targetId);
+  const current = unit.targetId === null ? undefined : find(state, index, unit.targetId);
   if (current && unit.nextShotTick > state.tick) {
     const { range } = VALUES.weapons[weapon];
     if (canTarget(state, unit, current) && isWithin(unit, current, range)) return current;
@@ -93,7 +108,7 @@ function pursue(
   state: MissionState,
   unit: Unit,
   order: AttackOrder,
-  target: Unit,
+  target: Unit | Building,
   weapon: WeaponType,
 ): boolean {
   const { range } = VALUES.weapons[weapon];
@@ -105,27 +120,34 @@ function pursue(
     return true;
   }
   const { chase } = order;
+  const point = pointOf(target);
   const moved = !chase || !isWithin(chase, target, REAIM);
   if (travel && !travel.returning) {
     if (!moved) return false;
     // The unit follows its old path until the new one has been searched.
-    travel.x = target.x;
-    travel.y = target.y;
+    travel.x = point.x;
+    travel.y = point.y;
     travel.pathVersion = -1;
   } else {
     if (!moved && chase.version === state.blocked.version) {
       // It got as near as it could to where the target still is. While it has another
-      // enemy to fire at, that goes before trying again, and may be what is in the way.
-      if (unit.targetId === null) chase.waitedTicks++;
+      // enemy unit to fire at, that goes before trying again, and may be what is in the
+      // way. A building doesn't, because it would keep the unit from its order for long.
+      const { targetId } = unit;
+      if (targetId === null || state.buildings.some(({ id }) => id === targetId)) {
+        chase.waitedTicks++;
+      }
       if (chase.waitedTicks < RETRY_TICKS) return false;
     }
-    startTravel(unit, target.x, target.y);
+    startTravel(unit, point.x, point.y);
   }
-  order.chase = { x: target.x, y: target.y, version: state.blocked.version, waitedTicks: 0 };
+  order.chase = { x: point.x, y: point.y, version: state.blocked.version, waitedTicks: 0 };
   return false;
 }
 
-function isWithin(from: { x: number; y: number }, to: Unit, distance: number): boolean {
+/** Whether a point is within a distance of a unit, or of the nearest edge of a building. */
+function isWithin(from: Point, to: Unit | Building, distance: number): boolean {
+  if (!isUnit(to)) return distanceToBuilding(to, from) <= distance;
   return (from.x - to.x) ** 2 + (from.y - to.y) ** 2 <= distance * distance;
 }
 
@@ -135,7 +157,7 @@ function firesOnTheMove(unit: Unit): boolean {
 }
 
 /** Turns a tank's turret, or a standing unit without one, towards its target. */
-function face(unit: Unit, target: Unit): void {
+function face(unit: Unit, target: Point): void {
   const direction = Math.atan2(target.y - unit.y, target.x - unit.x);
   const turn = TURN_RATE[unit.type] / TICK_RATE;
   if (firesOnTheMove(unit)) {
@@ -147,9 +169,17 @@ function face(unit: Unit, target: Unit): void {
 }
 
 /** Fires if the weapon is loaded, and records the shot for the interface. */
-function shoot(state: MissionState, shooter: Unit, target: Unit): void {
+function shoot(state: MissionState, shooter: Unit, target: Unit | Building): void {
   const weapon = weaponOf(shooter.type);
-  if (weapon === null || !fireAt(state.tick, shooter, target)) return;
+  if (weapon === null) return;
+  if (isUnit(target)) {
+    if (!fireAt(state.tick, shooter, target)) return;
+  } else {
+    if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
+    damageBuilding(weapon, shooter.faction, target);
+    shooter.nextShotTick = state.tick + ticksBetweenShots(weapon);
+  }
+  const { x, y } = pointOf(target);
   state.events.push({
     type: 'fired',
     weapon,
@@ -158,8 +188,9 @@ function shoot(state: MissionState, shooter: Unit, target: Unit): void {
     targetId: target.id,
     fromX: shooter.x,
     fromY: shooter.y,
-    toX: target.x,
-    toY: target.y,
+    toX: x,
+    toY: y,
   });
-  reportDamage(state, target);
+  if (isUnit(target)) reportDamage(state, target);
+  else reportBuildingDamage(state, target);
 }

@@ -5,7 +5,7 @@ import type { TargetMarkKind } from '../render/target-marks';
 /** What the player points at when giving an order. Positions are in tiles. */
 export type OrderTarget =
   | { kind: 'ground'; x: number; y: number }
-  /** An enemy unit that the player can see, and where it is drawn. */
+  /** An enemy unit or building that the player can see, and where it is drawn, in tiles. */
   | { kind: 'enemy'; id: number; x: number; y: number };
 
 /** What the rules need to know about a unit that gets the order. */

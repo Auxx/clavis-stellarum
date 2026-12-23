@@ -1,4 +1,6 @@
+import { footprintOf } from '../buildings/building';
 import { TICK_RATE } from '../clock';
+import type { TileRect } from '../map/map-checks';
 import { inBounds, type TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isClearWalk } from '../path/clear-walk';
@@ -122,7 +124,7 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
     return;
   }
   const target = tileOf(travel);
-  const tiles = findPath(state.blocked, start, target);
+  const tiles = findPath(state.blocked, start, target, attackedBuilding(state, unit, travel));
   const end = tiles.at(-1) ?? start;
   const path = tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
   if (end.x === target.x && end.y === target.y) {
@@ -144,6 +146,14 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
   travel.path = path;
   travel.pathVersion = state.blocked.version;
   goToPoint(travel, 0);
+}
+
+/** The tiles of the building that a unit is on its way to attack, if it is. */
+function attackedBuilding(state: MissionState, unit: Unit, travel: Travel): TileRect | undefined {
+  const { order } = unit;
+  if (order?.type !== 'attack' || travel.returning) return undefined;
+  const building = state.buildings.find(({ id }) => id === order.targetId);
+  return building && footprintOf(building);
 }
 
 function goToPoint(travel: Travel, next: number): void {
