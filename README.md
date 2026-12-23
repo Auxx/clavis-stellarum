@@ -58,6 +58,23 @@ docker run --rm -v "$PWD/package-lock.json:/src/package-lock.json:ro" \
 
 In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of the command.
 
+## Continuous integration
+
+CI skips linting, tests and the build when the same code has already passed
+them, so a documentation change, or a merge of a tested pull request, doesn't
+run them again. The formatting, tools and vulnerability checks always run.
+
+To run everything anyway, for example to look for flaky tests:
+
+- **For a pull request:** open its CI run on GitHub and choose "Re-run all jobs".
+- **For a branch:** on the Actions tab, choose "CI", then "Run workflow". This
+  tests the branch as it is, while a pull request is tested merged with
+  `master`, so use "Re-run all jobs" to recheck a pull request.
+
+If a forced run fails or is cancelled, the earlier pass no longer counts, and the
+tests run every time until they pass again. "Re-run failed jobs" repeats only
+what failed.
+
 ## Deployment
 
 Netlify builds and hosts the app using `netlify.toml`, with a preview link for

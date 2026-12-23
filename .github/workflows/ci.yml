@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  # The "Run workflow" button, which runs everything (see the changes job).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,34 +20,53 @@ concurrency:
 # Actions are pinned to commit SHAs because tags can be moved.
 
 jobs:
+  # The tests are skipped when the same code has already passed them. The
+  # "Remember what passed" job saves each pass as an artifact named after a hash
+  # of the code, and this job looks for it. Artifacts are used because, unlike
+  # the Actions cache, master can see the ones made by pull requests.
+  #
+  # The "Run workflow" button and "Re-run all jobs" ignore the saved passes.
   changes:
-    name: Find what changed
+    name: Find what to test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      hash: ${{ steps.find.outputs.hash }}
+      check: ${{ steps.find.outputs.check }}
+      e2e: ${{ steps.find.outputs.e2e }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      # Everything that isn't documentation counts as code. If the comparison
-      # fails, for example after a force push, the checks run to be safe.
-      - id: diff
+      - id: find
         env:
-          # A pull request is checked out as a merge, whose first parent is the
-          # target branch, so this compares the whole pull request.
-          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          FORCED: ${{ github.event_name == 'workflow_dispatch' || github.run_attempt > 1 }}
         run: |
-          if git diff --quiet --no-renames "$BASE" HEAD -- . \
-            ':(exclude)docs' ':(exclude)prototypes' ':(exclude,glob)**/*.md'; then
-            code=false
-          else
-            code=true
-          fi
-          echo "Code changed: $code"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # Everything that isn't documentation counts as code, including this
+          # file and the lockfile.
+          hash=$(git ls-files --stage -- . \
+            ':(exclude)docs' ':(exclude)prototypes' ':(exclude,glob)**/*.md' |
+            sha256sum | cut -d ' ' -f 1)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+          for job in check e2e; do
+            passes=0
+            if [ "$FORCED" != true ]; then
+              # If the lookup fails, the tests run to be safe. Passes from forks
+              # don't count.
+              passes=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$job-$hash&per_page=100" \
+                --jq '[.artifacts[] | select(.expired | not)
+                  | select(.workflow_run.head_repository_id == .workflow_run.repository_id)]
+                  | length') || passes=0
+            fi
+            if [ "$passes" -gt 0 ]; then run=false; else run=true; fi
+            echo "$job=$run" >> "$GITHUB_OUTPUT"
+            echo "$job: run=$run (forced: $FORCED, saved passes: $passes)"
+          done
 
   format:
-    name: Formatting
+    name: Formatting and tools
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,11 +76,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      # Here as well as in `npm test`, because one of these tests reads the plan
+      # index, which is documentation and so doesn't count as a code change.
+      - run: npm run test:tools
 
   check:
     name: Lint, test and build
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.check == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +99,7 @@ jobs:
   e2e:
     name: End-to-end tests
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The image comes with the browsers and their system packages. Installing
@@ -103,10 +127,56 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  passes:
+    name: Remember what passed
+    needs: [changes, check, e2e]
+    # Runs after a failure too, so that a failed forced run removes the old pass.
+    if: >-
+      always() && needs.changes.result == 'success' &&
+      (needs.check.result != 'skipped' || needs.e2e.result != 'skipped')
+    runs-on: ubuntu-latest
+    # Deleting artifacts needs write access, so this job runs no project code.
+    permissions:
+      actions: write
+    env:
+      HASH: ${{ needs.changes.outputs.hash }}
+    steps:
+      - name: Forget passes that no longer hold
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ needs.check.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          forget() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$1-$HASH&per_page=100" \
+              --jq '.artifacts[].id' > ids
+            while read -r id; do
+              echo "Forgetting pass $id of $1"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+            done < ids
+          }
+          case "$CHECK" in success | skipped) ;; *) forget check ;; esac
+          case "$E2E" in success | skipped) ;; *) forget e2e ;; esac
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > passed.txt
+      # An expired pass only means that the tests run again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.check.result == 'success'
+        with:
+          name: passed-check-${{ env.HASH }}
+          path: passed.txt
+          retention-days: 30
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.e2e.result == 'success'
+        with:
+          name: passed-e2e-${{ env.HASH }}
+          path: passed.txt
+          retention-days: 30
+          overwrite: true
+
   dependencies:
     name: Vulnerable dependencies
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Never skipped, because new vulnerabilities appear without code changes.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
