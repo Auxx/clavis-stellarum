@@ -52,7 +52,8 @@ The player constructs buildings near a camp centre.
   closed until the player selects a camp centre again. After cancelling, it comes back.
 - **AC-BLD-002.13** While placing, a light green tint lies over the tiles where the
   chosen building can be constructed. It appears together with the building's own
-  tiles, and goes when the building is placed or cancelled.
+  tiles, and goes when the building is placed or cancelled. D-22.9 says what it leaves out of
+  account.
 - **AC-BLD-002.7** Cancelling an unfinished building returns its full cost. _(My
   call.)_
 - **AC-BLD-002.8** A new building never traps a unit. Units in the way move

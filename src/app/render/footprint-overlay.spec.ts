@@ -67,17 +67,23 @@ describe('footprint overlay', () => {
   });
 
   it('leaves no lines between the tiles of the ground at any zoom', () => {
-    const ground = [24, 25, 26, 27].map((x) => ({ x, y: 24 }));
     const pixelRatio = 1.5;
-    const { rects } = draw({ area: undefined, ground, tiles: [] }, pixelRatio, 17.3);
-    expect(rects).toHaveLength(4);
-    rects.forEach(({ x, width }, i) => {
-      const [start, end] = [x * pixelRatio, (x + width) * pixelRatio];
-      expect(start).toBeCloseTo(Math.round(start));
-      expect(end).toBeCloseTo(Math.round(end));
-      const next = rects[i + 1];
-      if (next) expect(next.x).toBeCloseTo(x + width);
-    });
+    const across = [24, 25, 26, 27].map((x) => ({ x, y: 24 }));
+    const down = [24, 25, 26, 27].map((y) => ({ x: 24, y }));
+    const edges = (ground: typeof across, side: 'x' | 'y', size: 'width' | 'height') =>
+      draw({ area: undefined, ground, tiles: [] }, pixelRatio, 17.3).rects.map((rect) => ({
+        start: rect[side] * pixelRatio,
+        end: (rect[side] + rect[size]) * pixelRatio,
+      }));
+    for (const tiles of [edges(across, 'x', 'width'), edges(down, 'y', 'height')]) {
+      expect(tiles).toHaveLength(4);
+      tiles.forEach(({ start, end }, i) => {
+        expect(start).toBeCloseTo(Math.round(start));
+        expect(end).toBeCloseTo(Math.round(end));
+        const next = tiles[i + 1];
+        if (next) expect(next.start).toBeCloseTo(end);
+      });
+    }
   });
 
   it('draws in device pixels', () => {

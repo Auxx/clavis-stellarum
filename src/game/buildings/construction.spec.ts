@@ -10,7 +10,7 @@ import { createUnit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { availability, type ConstructibleType } from './availability';
 import { placeBuilding } from './building';
-import { checkConstruction, constructionOf } from './construction';
+import { checkConstruction, constructibleTiles, constructionOf } from './construction';
 import { buildingAt, buildingsOf } from './queries';
 
 const WIDE = Array.from({ length: 24 }, (_, y) =>
@@ -492,5 +492,46 @@ describe('what a camp centre is constructing (AC-BLD-002.11)', () => {
     expect(checkConstruction(state, 'blue', 'fuelPlant', 18, 8).refusal).toBe('busy');
     expect(constructionOf(state, other.id)).toBeUndefined();
     expect(checkConstruction(state, 'blue', 'fuelPlant', 31, 12).refusal).toBeNull();
+  });
+});
+
+describe('the tiles where a building can be constructed now (AC-BLD-002.13, D-22.9)', () => {
+  /** Two camp centres whose areas overlap at columns 14..20, and a barracks for the turret. */
+  function twoCamps() {
+    const { state, centre } = setUp();
+    const second = placeBuilding(state, 'campCentre', 'blue', 22, 8, { finished: true });
+    placeBuilding(state, 'barracks', 'blue', 4, 8, { finished: true });
+    state.resources.blue.substrate = 10_000;
+    return { state, centre, second };
+  }
+  /** A gun turret takes one tile, so its places are the tiles themselves. */
+  const placesFor = (state: MissionState) =>
+    state.map.tiles
+      .map((_, index) => ({ x: index % state.map.width, y: Math.floor(index / state.map.width) }))
+      .filter(({ x, y }) => checkConstruction(state, 'blue', 'gunTurret', x, y).refusal === null);
+
+  it('leave out the places that belong to a busy camp centre, also where areas overlap', () => {
+    const { state } = twoCamps();
+    tick(state, [construct('barracks', 7, 12)]);
+    const tiles = constructibleTiles(state, 'blue', 'gunTurret');
+    // In both areas: 15 is nearer to the busy camp centre, and 19 to the other one.
+    expect(tiles).not.toContainEqual({ x: 15, y: 12 });
+    expect(tiles).toContainEqual({ x: 19, y: 12 });
+    expect(tiles).toEqual(placesFor(state));
+  });
+
+  it('leave out those of a camp centre that the caller knows to be busy', () => {
+    const { state, second } = twoCamps();
+    const tiles = constructibleTiles(state, 'blue', 'gunTurret', [second.id]);
+    expect(tiles).toContainEqual({ x: 15, y: 12 });
+    expect(tiles).not.toContainEqual({ x: 19, y: 12 });
+  });
+
+  it("don't depend on the price", () => {
+    const { state } = twoCamps();
+    const before = constructibleTiles(state, 'blue', 'gunTurret');
+    expect(before).toEqual(placesFor(state));
+    state.resources.blue.substrate = 0;
+    expect(constructibleTiles(state, 'blue', 'gunTurret')).toEqual(before);
   });
 });

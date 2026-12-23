@@ -47,7 +47,8 @@ export function drawFootprintOverlay(
     // On whole device pixels, or the edges that two tiles share would show as lines.
     const snap = (position: number) => Math.round(position * pixelRatio) / pixelRatio;
     for (const { x, y } of ground) {
-      const [x1, y1] = [snap(left(x)), snap(top(y))];
+      const x1 = snap(left(x));
+      const y1 = snap(top(y));
       context.fillRect(x1, y1, snap(left(x + 1)) - x1, snap(top(y + 1)) - y1);
     }
   }
