@@ -83,6 +83,11 @@ confirmed; they can be revisited cheaply.
   Without a graphics card the browser draws with the CPU, and the phone's starting view
   misses its 30 both before and after. No target is set for that.
 
+  Muzzle flashes and a tank's gun as a part of its own (D-9.17) make no difference that can
+  be measured. Without a graphics card, on a cloud machine and at a phone's size, two runs
+  each on 2026-12-23 gave 13.4 frames per second before and 12.7 after in the starting view,
+  and 28.1 and 28.0 with the whole map, while single runs differed by up to 3.
+
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a

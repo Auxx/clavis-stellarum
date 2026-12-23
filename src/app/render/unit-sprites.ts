@@ -87,6 +87,9 @@ const GEAR_REACH: Record<UnitType, number> = {
   mobileCamp: 0.75,
 };
 
+/** The same for the tank's turret without its gun, which makes up for the gun's own images. */
+const TURRET_REACH = 0.45;
+
 /** Whose gear a unit is drawn with. Both kinds of infantry have the same legs. */
 export const GEAR_TYPE: Record<UnitType, UnitType> = {
   rifleInfantry: 'rifleInfantry',
@@ -416,7 +419,8 @@ function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
     g.poly('body', INK.amber, [7.6, 1.2], [tip.x, tip.y], [7.6, 4.4]);
   } else {
     g.rect('body', 1, 2, 3.4, 1.5, 0.7, INK.skin);
-    g.rect('body', 0.4, 1.2, MUZZLE_ART.rifleInfantry.x - 0.4, 1.2, 0.5, INK.track);
+    const muzzle = MUZZLE_ART.rifleInfantry;
+    g.rect('body', 0.4, muzzle.y - 0.6, muzzle.x - 0.4, 1.2, 0.5, INK.track);
   }
   g.disc('top', 0, 0, 2.3, dark);
   g.disc('top', 0, 0, 1.9, light);
@@ -501,6 +505,7 @@ export const UNIT_ART: SpriteArt = {
   draw: drawUnitSprite,
   reach: ({ type, part }) => {
     if (part === 'mark') return MARK_REACH;
+    if (part === 'turret') return TURRET_REACH;
     return part === 'gear' ? GEAR_REACH[type] : UNIT_REACH[type];
   },
 };

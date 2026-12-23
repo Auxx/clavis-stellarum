@@ -573,7 +573,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   sight while the guards stood by. _(My call.)_
 - **D-27.7** The fog has the colour of the surroundings of the map. It covers what hasn't been
   revealed completely and dims what is out of sight, with an edge that fades over about 2
-  tiles. Shots and explosions show over it. _(My call.)_
+  tiles. Shots, muzzle flashes and explosions show over it. _(My call.)_
 - **D-27.8** The `buildings` and `unit-gallery` development scenarios have no fog, because
   they are there to show how things look. _(My call.)_
 - **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
@@ -612,8 +612,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-29.2** The space bar pauses and continues also when another button has the focus, such as
   one that was just clicked, and doesn't press that button. Enter does. Only the pause menu's
   own buttons take the space bar. _(My call.)_
-- **D-29.3** Shots and explosions stand still while the mission is paused. Alerts and the marks
-  of orders fade as usual, because they are about what the player does and sees. The time a
+- **D-29.3** Shots, muzzle flashes, a tank's recoil and explosions stand still while the
+  mission is paused. Alerts and the marks of orders fade as usual, because they are about what the player does and sees. The time a
   page is hidden doesn't count, so an alert from just before is still there. _(My call.)_
 - **D-29.4** What is ordered from a panel while paused, such as making a unit, also waits until
   the mission continues, and shows only then. An order that can't be carried out by then,

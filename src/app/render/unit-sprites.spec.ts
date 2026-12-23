@@ -207,13 +207,15 @@ describe('drawUnitSprite', () => {
       ['rocketInfantry', 'hull', 1],
     ] as const;
     for (const [type, part, soldiers] of shooters) {
-      const points = record(keyOf(type, 'body', part, soldiers)).points;
-      expect(Math.max(...points.map(([x]) => x)), type).toBeCloseTo(MUZZLE[type].x);
+      const { shapes } = record(keyOf(type, 'body', part, soldiers));
+      const xs = (shape: (typeof shapes)[number]) => shape.points.map(([x]) => x);
+      const ys = (shape: (typeof shapes)[number]) => shape.points.map(([, y]) => y);
+      const front = Math.max(...shapes.flatMap(xs));
+      expect(front, type).toBeCloseTo(MUZZLE[type].x);
+      // The middle of what ends there.
+      const end = ys(shapes.find((shape) => xs(shape).includes(front)) ?? expect.fail());
+      expect((Math.min(...end) + Math.max(...end)) / 2, type).toBeCloseTo(MUZZLE[type].y);
     }
-    expect(record(keyOf('rocketInfantry', 'body', 'hull', 1)).points).toContainEqual([
-      MUZZLE.rocketInfantry.x,
-      MUZZLE.rocketInfantry.y,
-    ]);
   });
 
   it('draws a mark for enemies in the colour of the faction', () => {
