@@ -1368,6 +1368,17 @@ describe('MissionScreen', () => {
       expect(next().state.ranges.mainTank).toBe(9);
     });
 
+    it('are in a restarted mission from its first tick, also before the canvas has a size', async () => {
+      TestBed.inject(DebugSettings).weaponRanges.set({ ...startingRanges(), mainTank: 9 });
+      await open();
+      nextFrame(0);
+      nextFrame(60);
+      resizeTo(400, 800);
+      const state = rendered.at(-1)?.state;
+      expect(state?.tick).toBe(1);
+      expect(state?.ranges.mainTank).toBe(9);
+    });
+
     it('go back to the starting values in the mission too', async () => {
       const { next, set } = await openMission();
       set({ mainTank: 9 });

@@ -694,4 +694,6 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-31.12** The sliders show the kinds of weapon among what is selected, a gun turret that is
   still being built included. The arrow keys move a slider that has the focus and not the map,
-  while WASD still moves the map. "Copied" shows until a range changes. _(My call.)_
+  while WASD still moves the map. "Copied" shows until a range changes. At
+  range 1 a main tank can't hit a mobile camp, because ranges go from middle to middle and the
+  two touch at 1.05 tiles. _(My call.)_
