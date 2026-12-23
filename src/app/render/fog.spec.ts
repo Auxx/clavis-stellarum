@@ -3,7 +3,7 @@ import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { createUnit } from '../../game/units/unit';
 import { look } from '../../game/vision';
 import { COVERED_ALPHA, DIMMED_ALPHA, Fog } from './fog';
-import { FOG_INK } from './palette';
+import { FOG_INK, PALETTE } from './palette';
 import { type FakeCanvas, fakeCanvas } from './testing/fake-canvas';
 
 describe('Fog', () => {
@@ -86,6 +86,11 @@ describe('Fog', () => {
     look(state);
     draw();
     expect(pixelAt(30, 6)?.[3]).toBe(0);
+  });
+
+  it('has the colour of what is round the map, so that no edge shows (D-27.7)', () => {
+    const hex = FOG_INK.map((part) => part.toString(16).padStart(2, '0')).join('');
+    expect(`#${hex}`).toBe(PALETTE.outsideMap);
   });
 
   it('draws nothing when the whole map is in sight', () => {

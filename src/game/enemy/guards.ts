@@ -22,9 +22,10 @@ const RETURN_TICKS = TICK_RATE;
 /**
  * Red's guards defend its camp (AC-MIS-002.5). They attack a blue unit that comes near
  * the camp centre, and one that damages a red building or a guard, and go back to their
- * posts when none is left. One that red can't see they look for where it is. They give up a chase beyond a limit from the camp centre, so
- * that they can't be pulled across the map. Only units with a post are guards. Must run
- * after `attack`, which records who fired at whom.
+ * posts when none is left. If red can't see it, they go to where it is. They give up a
+ * chase beyond a limit from the camp centre, so that they can't be pulled across the map.
+ * Only units with a post are guards. Must run after `attack`, which records who fired at
+ * whom.
  */
 export function defend(state: MissionState): void {
   // Also those destroyed in this tick, so that the others go after who did it.

@@ -523,12 +523,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-27.4** A tap on an enemy building that is only remembered sends units there and is no
   order to attack, because units don't attack what is out of sight (AC-MAP-003.4). _(My call.)_
 - **D-27.5** A building is refused on ground that hasn't been revealed for that reason only,
-  so that placing one doesn't tell what is there. _(My call.)_
-- **D-27.6** Red's guards that are after a unit red can't see (D-23.1) go to where it is, and
-  attack once it is in sight. Without this, a tank could destroy the fuel plants from out of
+  so that placing one doesn't tell what is there. On revealed ground that is out of sight it
+  does tell, because a building can't go where another one stands. _(My call.)_
+- **D-27.6** Red's guards that are after a unit red can't see (D-23.1) set out within a second to
+  where it is, and attack once it is in sight. Without this, a tank could destroy the fuel plants from out of
   sight while the guards stood by. _(My call.)_
 - **D-27.7** The fog has the colour of the surroundings of the map. It covers what hasn't been
   revealed completely and dims what is out of sight, with an edge that fades over about 2
   tiles. Shots and explosions show over it. _(My call.)_
 - **D-27.8** The `buildings` and `unit-gallery` development scenarios have no fog, because
   they are there to show how things look. _(My call.)_
+- **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
+  In this version red doesn't harvest, so there is nothing to give away. _(My call.)_

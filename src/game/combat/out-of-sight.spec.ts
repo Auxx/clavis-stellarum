@@ -6,6 +6,7 @@ import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
+import { canSee } from '../vision';
 
 /** 40 by 9 tiles of open ground, where each faction sees only what its own can see. */
 const setUp = () =>
@@ -43,6 +44,20 @@ describe('enemies out of sight (AC-MAP-003.4)', () => {
     tick(state);
     tick(state, [order(tank, target.id)]);
     expect(tank.order).toMatchObject({ type: 'attack', targetId: target.id });
+  });
+
+  it('count as seen from where units are after they moved in the same tick', () => {
+    const state = setUp();
+    const scout = createUnit(state, 'harvester', 'blue', 14.99, 4.5);
+    const tank = createUnit(state, 'mainTank', 'blue', 5.5, 4.5);
+    const target = createUnit(state, 'mobileCamp', 'red', 19.5, 4.5);
+    tick(state);
+    expect(canSee(state, 'blue', target)).toBe(false);
+    // The scout crosses into the tile from which it sees the target.
+    tank.order = { type: 'attack', targetId: target.id, chase: null };
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [scout.id], x: 17.5, y: 4.5 }]);
+    expect(Math.floor(scout.x)).toBe(15);
+    expect(tank.order).toMatchObject({ type: 'attack' });
   });
 
   it('are not chosen as a target, even in range', () => {

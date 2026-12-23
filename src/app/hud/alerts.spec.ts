@@ -132,7 +132,7 @@ describe('Alerts (AC-UNT-006.3)', () => {
   it('says that a harvester has nothing left to gather (AC-ECO-002.4)', () => {
     const { buttons } = open(logOf({ type: 'noFieldLeft', id: 1, faction: 'blue', x: 1, y: 2 }));
     expect(buttons().map((button) => button.textContent.replace(/\s+/g, ' ').trim())).toEqual([
-      'No substrate left to gather Show',
+      'No known substrate left to gather Show',
     ]);
   });
 

@@ -283,19 +283,40 @@ describe("red's guards and an enemy that red can't see (AC-MIS-002.5, AC-MAP-003
     }
   });
 
+  it('go after it as it moves, and turn back at once when it gets away', () => {
+    const { state, guards, shooter } = snipe();
+    const [tank] = guards as [Unit];
+    runTicks(state, 20);
+    shooter.order = null;
+    shooter.y = shooter.prevY = shooter.hold.y = 17.5;
+    state.vision.red.watchers.fill(0);
+    runTicks(state, 20);
+    expect(tank.order).toMatchObject({ type: 'move', x: shooter.x, y: 17.5 });
+    putAt(shooter, 5);
+    tick(state);
+    expect(tank.order).toMatchObject({ type: 'move', ...tank.guardPost });
+  });
+
   it('do not set out more than once a second', () => {
     const { state, guards, shooter } = snipe();
     const [tank] = guards as [Unit];
     // Walled in, so that no guard gets near.
     blockRect(state.blocked, { x: 50, y: 1, width: 1, height: 18 });
-    let trips = 0;
-    let last = tank.travel;
-    for (let i = 0; i < 200; i++) {
-      shooter.health = VALUES.units.mainTank.health;
-      tick(state);
-      if (tank.travel && tank.travel !== last) trips++;
-      last = tank.travel;
-    }
+    const run = (ticks: number) => {
+      let trips = 0;
+      let last = tank.travel;
+      for (let i = 0; i < ticks; i++) {
+        shooter.health = VALUES.units.mainTank.health;
+        tick(state);
+        if (tank.travel && tank.travel !== last) trips++;
+        last = tank.travel;
+      }
+      return trips;
+    };
+    // Long enough to get to the wall, from where every trip ends at once.
+    run(300);
+    const trips = run(200);
+    expect(trips).toBeGreaterThan(0);
     expect(trips).toBeLessThanOrEqual(10);
   });
 });

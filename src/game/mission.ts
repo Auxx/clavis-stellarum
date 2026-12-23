@@ -117,7 +117,7 @@ const SYSTEMS: readonly System[] = [
   harvest,
   // Before what is gone is removed, so a pump destroyed this tick adds nothing.
   pumpWater,
-  // After every system that fires, so that every shot of the tick counts before anything is removed.
+  // After all that fires, so that every shot of the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,
   // Last, so that a building destroyed in sight is not remembered.

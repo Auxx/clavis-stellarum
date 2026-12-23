@@ -110,7 +110,7 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
         <button type="button" data-testid="alert" (click)="show.emit({ x: alert.x, y: alert.y })">
           <span>
             @if (alert.about === 'noFieldLeft') {
-              No substrate left to gather
+              No known substrate left to gather
             } @else {
               {{ names[alert.type] }} under attack
             }</span

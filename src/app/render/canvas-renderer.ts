@@ -1,6 +1,6 @@
 import { flareFactor, flareLight } from '../../game/economy/flares';
 import { fuelBalance } from '../../game/economy/fuel';
-import { buildingsOf } from '../../game/buildings/queries';
+import type { Building } from '../../game/buildings/building';
 import type { Faction } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
 import {
@@ -74,6 +74,8 @@ export class CanvasRenderer implements Renderer {
   private readonly visibleBuildings: ShownBuilding[] = [];
   /** All buildings the player knows. Reused in every frame. */
   private readonly known: ShownBuilding[] = [];
+  /** The player's own among them, which decide how much fuel there is. Reused too. */
+  private readonly own: Building[] = [];
   private readonly fog: Fog;
   /** The units on screen in this frame, so that they are found once and not three times. */
   private readonly visible: Unit[] = [];
@@ -137,13 +139,14 @@ export class CanvasRenderer implements Renderer {
   }
 
   /**
-   * Draws the buildings on screen, those of enemies as last seen: every shadow first, so that none lies over a roof,
-   * then each building, with its gun if it is a turret. They are under the units.
+   * Draws the buildings on screen, those of enemies as last seen: every shadow first, so
+   * that none lies over a roof, then each building, with its gun if it is a turret. They
+   * are under the units.
    */
   private drawBuildings({ camera, state }: FrameInput, scale: number): void {
-    const { context, visibleBuildings: visible, known } = this;
+    const { context, visibleBuildings: visible, known, own } = this;
     visible.length = 0;
-    collectShownBuildings(state, this.playerFaction, known);
+    collectShownBuildings(state, this.playerFaction, known, own);
     const { centre, zoom, viewport } = camera;
     const halfWidth = viewport.width / 2 / zoom;
     const halfHeight = viewport.height / 2 / zoom;
@@ -159,7 +162,7 @@ export class CanvasRenderer implements Renderer {
     }
     if (visible.length === 0) return;
     // A flare lowers the production factor (AC-ECO-005.3).
-    const own = fuelBalance(buildingsOf(state, this.playerFaction), flareFactor(state));
+    const fuel = fuelBalance(own, flareFactor(state));
     const level = levelFor(scale);
     const ratio = scale / level;
     const originX = (viewport.width / 2) * this.pixelRatio;
@@ -187,7 +190,7 @@ export class CanvasRenderer implements Renderer {
       const { type, faction } = building;
       const step = stepOf(building);
       // A building that is rising does nothing, so it needs no fuel and shows none.
-      const look = step < BUILDING_STEPS ? 'full' : fuelLookOf(type, shownFuel(building, own));
+      const look = step < BUILDING_STEPS ? 'full' : fuelLookOf(type, shownFuel(building, fuel));
       const { width, height } = VALUES.buildings[type].size;
       const x = (building.x + width / 2 - centre.x) * scale + originX;
       const y = (building.y + height / 2 - centre.y) * scale + originY;
@@ -252,9 +255,9 @@ export class CanvasRenderer implements Renderer {
   }
 
   /**
-   * Draws the units on screen that the player sees in three passes, so that no shadow on the ground lies
-   * over a unit: shadows, then the other layers, then the marks of enemies. Nothing is
-   * allocated for each unit, because this runs in every frame.
+   * Draws the units on screen that the player sees, in three passes, so that no shadow on
+   * the ground lies over a unit: shadows, then the other layers, then the marks of enemies.
+   * Nothing is allocated for each unit, because this runs in every frame.
    */
   private drawUnits({ camera, state, alpha }: FrameInput, scale: number): void {
     const { context, visible } = this;

@@ -90,6 +90,13 @@ describe('seeing (AC-MAP-003.1)', () => {
     expect(isTileInSight(state, 'blue', 5, 12)).toBe(false);
   });
 
+  it('sees through a building that is still rising (D-27.2)', () => {
+    const state = setUp();
+    placeBuilding(state, 'campCentre', 'blue', 18, 10, { finished: false });
+    look(state);
+    expect(isTileInSight(state, 'blue', 18 - VALUES.buildings.campCentre.vision, 10)).toBe(true);
+  });
+
   it('stops seeing through units and buildings that are gone', () => {
     const state = setUp();
     createUnit(state, 'rifleInfantry', 'blue', 5.5, 12.5);

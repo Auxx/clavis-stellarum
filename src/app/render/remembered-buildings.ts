@@ -10,16 +10,20 @@ export type ShownBuilding = Building | RememberedBuilding;
 /**
  * Puts the buildings that the player knows in a list, in place of what was in it. Those of
  * enemies come only from what the player remembers, which is up to date for those in sight
- * (AC-MAP-003.3).
+ * (AC-MAP-003.3). The player's own go in a second list too.
  */
 export function collectShownBuildings(
   state: MissionState,
   player: Faction,
   out: ShownBuilding[],
+  own: Building[],
 ): void {
   out.length = 0;
+  own.length = 0;
   for (const building of state.buildings) {
-    if (building.faction === player) out.push(building);
+    if (building.faction !== player) continue;
+    out.push(building);
+    own.push(building);
   }
   for (const building of state.vision[player].remembered) out.push(building);
 }
