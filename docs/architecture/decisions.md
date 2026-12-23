@@ -646,3 +646,33 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   a refinery, a barracks and a gun turret, harvesters at work, fog, and a flare 10 seconds
   in, and still 80 units. Two development scenarios, `ending-won` and `ending-lost`, end
   within seconds, to try the result screen.
+
+## D-31 Debug tools
+
+- **D-31.1** The debug overlay gets tools for play testing (REQ-APP-006): range outlines,
+  resources, a fog toggle, raid timers, starting a raid, weapon ranges and game speed. Placing
+  units of either side is left for later.
+- **D-31.2** The tools work wherever `?debug` does (D-10.4), the real site included, because
+  that is where the game is play tested on a phone. A single-player game has nothing to protect
+  from them. _(My call.)_
+- **D-31.3** A tool that changes the mission sends a command, as any order does (A-1.31), so a
+  list of commands still repeats the mission. While paused, it waits until the mission continues
+  (D-29.4). _(My call.)_
+- **D-31.4** Settings, such as the toggles, the speed and the weapon ranges, are kept until the
+  page is loaded again, also when the mission restarts, so that the same fight can be tried
+  several times. _(My call.)_
+- **D-31.5** The outlines are also shown for a selected building, so that a gun turret's range
+  can be judged. The green outline is a smooth line at the distance in values.md. What is really
+  seen goes by whole tiles (D-27.1), so it can differ from the line by up to about a tile.
+  _(My call.)_
+- **D-31.6** With the fog hidden, a click still follows what the player really sees. A right
+  click on an enemy that the fog would hide is an order to move there. _(My call.)_
+- **D-31.7** A raid sent by hand is an extra one. It has the units and the route of the raid it
+  was sent from, changes neither the timer nor the number of the next raid, and can be sent
+  several times. It needs a target, like every raid (D-28.2). _(My call.)_
+- **D-31.8** Weapon ranges are set from 1 to 12 tiles in steps of 0.5. One that is longer than
+  the unit sees is allowed, with a note, because a unit fires only at what its side sees.
+  Ranges that prove right are written into values.md and `values.ts` by hand. _(My call.)_
+- **D-31.9** Shots, explosions and other effects of the mission run at its speed. The camera,
+  the alerts and the marks of orders don't, because they belong to the player (D-29.3).
+  _(My call.)_

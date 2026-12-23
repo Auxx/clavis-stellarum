@@ -10,10 +10,10 @@ plan and a requirement disagree, the requirement wins and the plan is fixed.
 This page holds the rules for all plans. The plans themselves are listed in one
 index per version or milestone:
 
-| Milestone | Index                                                  | About                                        |
-| --------- | ------------------------------------------------------ | -------------------------------------------- |
-| 0.1.0     | [2026-12-22-0.1.0-index.md](2026-12-22-0.1.0-index.md) | The first playable version                   |
-| 0.2.0     | [2026-12-23-0.2.0-index.md](2026-12-23-0.2.0-index.md) | Bug fixes and improvements from play testing |
+| Milestone | Index                                                  | About                                                     |
+| --------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| 0.1.0     | [2026-12-22-0.1.0-index.md](2026-12-22-0.1.0-index.md) | The first playable version                                |
+| 0.2.0     | [2026-12-23-0.2.0-index.md](2026-12-23-0.2.0-index.md) | Bug fixes, improvements and debug tools from play testing |
 
 ## Names
 
