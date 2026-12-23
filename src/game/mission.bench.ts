@@ -2,12 +2,16 @@ import { expect, test } from 'vitest';
 import * as buildings from './buildings/building';
 import * as mission from './mission';
 import * as stress from './scenarios/stress';
+import * as unit from './units/unit';
+import * as values from './values';
 
 // Copy exports to locals: reading them through the module runner on every call
 // would be measured too.
 const { createMission, tick } = mission;
 const { placeBuilding } = buildings;
 const { STRESS } = stress;
+const { createUnit } = unit;
+const { VALUES } = values;
 
 /**
  * The most milliseconds a tick of the stress scenario may take in Node on the reference
@@ -63,5 +67,34 @@ test('a group that attacks a building', async ({ bench }) => {
     group.forEach((unit, i) => Object.assign(unit, places[i]));
   }).run({ iterations: 500 });
   expect(state.buildings).toContain(target);
+  expect(latency.p75).toBeLessThan(TICK_BUDGET_MS);
+});
+
+test('a group whose target turns out to be gone', async ({ bench }) => {
+  const state = createMission({ scenario: STRESS, seed: 1 });
+  const group = state.units.filter(({ faction }) => faction === 'blue');
+  expect(group).toHaveLength(40);
+  const places = group.map(({ x, y }) => ({ x, y }));
+  // On the other side of the map, where a unit sees that nothing stands there.
+  const { redStart } = state.map;
+  const place = { type: 'vehicleFactory', x: redStart.x, y: redStart.y + 4 } as const;
+  const scout = createUnit(state, 'harvester', 'blue', place.x - 0.5, place.y - 0.5);
+  const targetId = state.nextId++;
+  const { x, y, health } = scout;
+
+  // The units are put back with the order every time, so that all of them lose the target in
+  // every tick. They don't travel, because units on their way have their paths by then and
+  // search for new ones in the ticks after this one. Nobody falls, or there would be fewer.
+  const { latency } = await bench('a tick in which 40 units lose their target', () => {
+    group.forEach((unit, i) => {
+      unit.order = { type: 'attack', targetId, remembered: { ...place }, chase: null };
+      Object.assign(unit, places[i], { travel: null, health: VALUES.units[unit.type].health });
+    });
+    // Red fires at it, and others push it aside.
+    Object.assign(scout, { x, y, health });
+    tick(state);
+  }).run({ iterations: 500 });
+  expect(state.units).toEqual(expect.arrayContaining([scout, ...group]));
+  for (const unit of group) expect(unit.order).toMatchObject({ type: 'move' });
   expect(latency.p75).toBeLessThan(TICK_BUDGET_MS);
 });

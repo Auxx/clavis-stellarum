@@ -7,7 +7,7 @@ import { tick } from '../../game/mission';
 import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
-import { look, rememberBuildings } from '../../game/vision';
+import { canSee, look, rememberBuildings } from '../../game/vision';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
@@ -266,7 +266,11 @@ describe('MissionInput', () => {
   describe('at an enemy building (REQ-CTL-002)', () => {
     const enemyBuilding = () => {
       if (!frame) throw new Error('no frame');
-      return placeBuilding(frame.state, 'vehicleFactory', 'red', 25, 27, { finished: true });
+      const factory = placeBuilding(frame.state, 'vehicleFactory', 'red', 25, 27, {
+        finished: true,
+      });
+      rememberBuildings(frame.state);
+      return factory;
     };
 
     it.each([
@@ -437,6 +441,7 @@ describe('MissionInput', () => {
       if (!frame) throw new Error('no frame');
       const barracks = placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
       placeBuilding(frame.state, 'barracks', 'red', 36, 27, { finished: true });
+      rememberBuildings(frame.state);
       tap({ x: 26, y: 28 }, 'mouse');
       tap({ x: 37, y: 28 }, 'mouse');
       expect(selected()).toEqual([barracks.id]);
@@ -1104,21 +1109,73 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
     expect([...input.selection.ids()]).toEqual([tank.id]);
   });
 
-  it('gives a move order on a building that is only remembered (AC-MAP-003.3)', () => {
-    const { state, sent, tap } = setUp();
+  /** A tank of blue, and a barracks of red that blue remembers but doesn't see any more. */
+  function setUpRemembered(options?: { fogHidden: boolean }) {
+    const setup = setUp(options);
+    const { state } = setup;
     const tank = createUnit(state, 'mainTank', 'blue', 31.5, 30.5);
     const barracks = placeBuilding(state, 'barracks', 'red', 37, 30, { finished: true });
     look(state);
     rememberBuildings(state);
-    tap(tank);
-    tap({ x: 38, y: 31 });
-    expect(sent).toMatchObject([{ type: 'attack', targetId: barracks.id }]);
     tank.x = tank.prevX = 25.5;
     look(state);
     rememberBuildings(state);
     expect(state.vision.blue.remembered).toHaveLength(1);
+    expect(canSee(state, 'blue', barracks)).toBe(false);
+    return { ...setup, tank, barracks, middle: { x: 38, y: 31 } };
+  }
+
+  it('attacks a building that is only remembered by a tap (AC-CTL-002.7)', () => {
+    const { sent, input, tap, tank, barracks, middle } = setUpRemembered();
+    tap(tank);
+    tap(middle);
+    expect(sent).toEqual([
+      { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: barracks.id },
+    ]);
+    expect(input.marks.current).toMatchObject([{ kind: 'attack', ...middle }]);
+  });
+
+  it.each([false, true])(
+    'attacks it by a right click, with the fog hidden: %s (AC-CTL-002.7)',
+    (fogHidden) => {
+      const { camera, sent, input, tap, tank, barracks, middle } = setUpRemembered({ fogHidden });
+      tap(tank, 'mouse');
+      input.handle({ type: 'order', ...worldToScreen(camera, middle) });
+      expect(sent).toMatchObject([{ type: 'attack', targetId: barracks.id }]);
+      expect(input.marks.current).toMatchObject([{ kind: 'attack', ...middle }]);
+    },
+  );
+
+  it('attacks it in the same way when it is gone, until that is seen (D-27.4)', () => {
+    const { state, sent, tap, tank, barracks, middle } = setUpRemembered();
+    state.buildings = [];
+    tap(tank);
+    tap(middle);
+    expect(sent).toMatchObject([{ type: 'attack', targetId: barracks.id }]);
+    createUnit(state, 'rifleInfantry', 'blue', 34.5, 34.5);
+    look(state);
+    rememberBuildings(state);
+    tap(middle);
+    expect(sent.at(-1)).toMatchObject({ type: 'move', ...middle });
+  });
+
+  it('keeps the selection by a left click on a remembered building (D-13.11)', () => {
+    const { sent, input, tap, tank, middle } = setUpRemembered();
+    tap(tank, 'mouse');
+    tap(middle, 'mouse');
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+    expect(sent).toEqual([]);
+  });
+
+  it('gives a move order where a building stands that was never seen (AC-MAP-003.2)', () => {
+    const { state, sent, tap } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 25.5, 30.5);
+    placeBuilding(state, 'barracks', 'red', 37, 30, { finished: true });
+    look(state);
+    rememberBuildings(state);
+    tap(tank);
     tap({ x: 38, y: 31 });
-    expect(sent.at(-1)).toMatchObject({ type: 'move', x: 38, y: 31 });
+    expect(sent).toMatchObject([{ type: 'move', x: 38, y: 31 }]);
   });
 
   it('sends harvesters to a field only once it has been seen (AC-ECO-002.1)', () => {

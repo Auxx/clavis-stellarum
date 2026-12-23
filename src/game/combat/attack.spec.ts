@@ -565,16 +565,6 @@ describe('attacking a building (REQ-CTL-002)', () => {
     expect(tank.order).toBeNull();
   });
 
-  it('is dropped when the unit cannot see the building any more', () => {
-    const { state, add } = setUp();
-    const tank = add('mainTank', 'blue', 2.5);
-    order(state, factory(state), tank);
-    expect(tank.order).not.toBeNull();
-    vi.mocked(canSee).mockImplementation(() => false);
-    tick(state);
-    expect(tank).toMatchObject({ order: null, travel: null });
-  });
-
   it('is not given to a unit without a weapon', () => {
     const { state, add } = setUp();
     const harvester = add('harvester', 'blue', 2.5);

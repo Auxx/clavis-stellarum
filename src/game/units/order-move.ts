@@ -2,6 +2,7 @@ import { type TilePosition, tileIndex } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
+import type { UnitType } from '../values';
 import { clearanceOf, keepOffRock } from './rock-clearance';
 import { type Point, startTravel, type Unit } from './unit';
 import { UNIT_RADIUS } from './unit-sizes';
@@ -47,8 +48,9 @@ export function orderMove(
 
     const centre = reachablePoint(state, first, x, y);
     const spots = spotsRound(state, centre, 4 * state.units.length + 32);
+    const tried = new Map<UnitType, number>();
     for (const unit of together) {
-      const spot = findSpot(state, unit, spots, taken) ?? centre;
+      const spot = findSpot(state, unit, spots, taken, tried) ?? centre;
       taken.push({ x: spot.x, y: spot.y, radius: UNIT_RADIUS[unit.type] });
       unit.order = { type: 'move', x: spot.x, y: spot.y };
       startTravel(unit, spot.x, spot.y);
@@ -121,21 +123,28 @@ function spotsRound(state: MissionState, centre: Point, count: number): Point[] 
   return spots.sort((a, b) => away(a) - away(b));
 }
 
-/** The nearest spot where the unit overlaps no place that is taken. */
+/**
+ * The nearest spot where the unit overlaps no place that is taken. Places are only ever
+ * added, so what was no good for one unit is no good for the next of its type. `tried` holds
+ * how many spots each type is through with, which keeps a large group cheap (NF-4.3).
+ */
 function findSpot(
   state: MissionState,
   unit: Unit,
   spots: readonly Point[],
   taken: readonly Place[],
+  tried: Map<UnitType, number>,
 ): Point | undefined {
   const radius = UNIT_RADIUS[unit.type];
-  for (const { x, y } of spots) {
+  for (let i = tried.get(unit.type) ?? 0; i < spots.length; i++) {
+    const { x, y } = spots[i] as Point;
     const spot = { x, y };
     keepOffRock(state.blocked, spot, clearanceOf(unit));
     const isFree = taken.every(
       (place) =>
         Math.hypot(place.x - spot.x, place.y - spot.y) >= place.radius + radius - TOLERANCE,
     );
+    tried.set(unit.type, i + 1);
     if (isFree) return spot;
   }
   return undefined;
