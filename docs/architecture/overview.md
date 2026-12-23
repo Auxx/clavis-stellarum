@@ -63,8 +63,9 @@ tested by the first playable slice (D-11.1).
   are loaded.
 - **A-1.21** Maps start as text grids stored in the code. The Tiled editor is
   the option if hand-made maps grow beyond that. _(My call.)_
-- **A-1.22** A development-only panel, for example Tweakpane, can tune the
-  values in [values.md](../requirements/values.md) while playing. _(My call.)_
+- **A-1.22** The debug overlay can tune weapon ranges while playing
+  (AC-APP-006.7). It is our own Angular component, without a library such as
+  Tweakpane. _(The last sentence: my call.)_
 - **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3). _(My call.)_
 - **A-1.8** Offline use relies on the Angular service worker, `@angular/pwa`.
   _(My call.)_

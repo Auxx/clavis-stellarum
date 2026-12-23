@@ -70,3 +70,26 @@ The game follows the vector art style in D-9 and the
 - **AC-APP-005.6** Vehicles leave tyre marks on the ground, and destroyed vehicles leave
   scorch marks. Both fade, and neither tells where an enemy is that the player hasn't
   seen.
+
+## REQ-APP-006 Debug tools
+
+Tools for play testing, in the same hidden setting as AC-APP-004.3. They are for whoever
+tests the game, not for players. Based on D-31.
+
+- **AC-APP-006.1** The debug overlay has sections that open and close. It is usable from
+  360 × 640 CSS pixels upwards, and what is set in it is kept when the mission restarts.
+- **AC-APP-006.2** Two buttons add 1,000 substrate and 1,000 water to what the player has.
+- **AC-APP-006.3** A toggle outlines how far everything that is selected sees, in green, and
+  how far its weapon reaches, in red. The red outline is drawn 2 pixels smaller at every zoom,
+  so that both show when the ranges are the same.
+- **AC-APP-006.4** A toggle hides the fog and shows everything on the map. It changes only what
+  is drawn: units, raids and orders behave as they do with the fog.
+- **AC-APP-006.5** A list shows the raids on their way and the next ones, with their units,
+  their route and the time until they start, or what the timer is waiting for.
+- **AC-APP-006.6** A button beside each raid in the list that hasn't started sends its units
+  at once. The raids that were due still come at their own times.
+- **AC-APP-006.7** A slider for each selected type with a weapon changes how far that weapon
+  reaches, for both sides, at once. A button copies the ranges as text, and another one puts
+  the starting values back.
+- **AC-APP-006.8** The mission can run at a quarter, half, normal, double and four times its
+  speed. What happens in it doesn't depend on the speed.
