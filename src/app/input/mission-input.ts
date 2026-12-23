@@ -361,7 +361,8 @@ export class MissionInput {
 /**
  * The units that the player sees and that still stand, the player's buildings, and the enemy
  * buildings as remembered, all where they are drawn, so that a tap hits what is on the
- * screen. A remembered building may be gone, which nothing may show (D-27.4).
+ * screen. A remembered building may be gone, which nothing may show (D-27.4). With the fog
+ * hidden, what is drawn differs, but a tap still follows what the player knows (D-31.6).
  */
 function selectablesOf({ state, alpha }: View, player: Faction): Selectable[] {
   const units = state.units

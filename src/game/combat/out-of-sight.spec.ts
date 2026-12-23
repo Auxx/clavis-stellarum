@@ -167,21 +167,26 @@ describe('a building that is only remembered (AC-CTL-002.7, D-27.4)', () => {
     expect(attacker.order).toMatchObject({ type: 'attack', remembered: place });
   });
 
-  it('gets the same order when it is already gone', () => {
-    const orders = [false, true].map((isGone) => {
+  it.each([
+    ['already gone', 0],
+    ['gone a while later', 30],
+  ])('is gone to by the same way when it is %s', (_, goneAfter) => {
+    /** Where units from different sides are in each tick, until blue sees the place. */
+    const ways = (isGone: boolean) => {
       const { state, target, tank } = remembered();
-      const attacker = tank();
-      if (isGone) takeAway(state, target);
-      tick(state, [order(attacker, target.id)]);
-      expect(state.buildings).toHaveLength(isGone ? 0 : 1);
-      const { x, y } = attacker.travel ?? {};
-      return { type: attacker.order?.type, remembered: attacker.order, x, y };
-    });
-    expect(orders[0]?.type).toBe('attack');
-    // Only the version of the blocked grid differs, which nobody sees.
-    const strip = (entry: (typeof orders)[number] | undefined) =>
-      JSON.stringify(entry).replace(/"version":\d+/, '');
-    expect(strip(orders[1])).toBe(strip(orders[0]));
+      const units = [tank(5.5, 1.5), tank(8.5, 7.5), tank(38.5, 1.5)];
+      const seen: unknown[] = [];
+      for (let ticks = 0; ticks < 1000; ticks++) {
+        if (isGone && ticks === goneAfter) takeAway(state, target);
+        tick(state, ticks === 0 ? units.map((unit) => order(unit, target.id)) : []);
+        if (isPlaceInSight(state, 'blue', target)) return seen;
+        seen.push(units.map(({ x, y, hullAngle }) => ({ x, y, hullAngle })));
+      }
+      throw new Error('never seen');
+    };
+    const standing = ways(false);
+    expect(standing.length).toBeGreaterThan(goneAfter);
+    expect(ways(true)).toEqual(standing);
   });
 
   it('is ignored by a unit without a weapon', () => {
@@ -303,6 +308,21 @@ describe('a building that is only remembered (AC-CTL-002.7, D-27.4)', () => {
     tick(state, [{ type: 'cancelConstruction', faction: 'red', buildingId: target.id }]);
     expect(state.buildings).toEqual([]);
     expect(attacker).toMatchObject({ order: null, travel: null });
+  });
+
+  it('is no target any more when it goes in sight just before the order', () => {
+    const state = setUp();
+    const target = placeBuilding(state, 'barracks', 'red', 25, 4, { finished: false });
+    addScout(state);
+    const attacker = createUnit(state, 'mainTank', 'blue', 5.5, 4.5);
+    tick(state);
+    tick(state, [
+      { type: 'move', faction: 'blue', unitIds: [attacker.id], x: 9.5, y: 4.5 },
+      { type: 'cancelConstruction', faction: 'red', buildingId: target.id },
+      order(attacker, target.id),
+    ]);
+    // It keeps the order it had.
+    expect(attacker.order).toMatchObject({ type: 'move', x: 9.5, y: 4.5 });
   });
 
   it('is no target any more once it is seen to be gone', () => {
