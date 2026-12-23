@@ -10,7 +10,8 @@ battle by battle that nothing they were told is true. They push the front in
 both directions, choose which rival falls first, and end up either as the new
 voice of the propaganda or as the one who silences it.
 
-This outline is **proposed**. It builds on the settled 12-mission split.
+This outline is **settled**. It builds on the 12-mission split in the game
+design, and settles red's two endings.
 
 ## The broadcast after every mission
 

@@ -115,6 +115,14 @@ destroy the central cities of its opponents.
 - **The player's rise:** the player is the protagonist, an ordinary person who
   starts out commanding a tiny recon squad. They grow in rank and take charge of
   more complex operations.
+- **The tutorial teaches one step at a time.** The three missions cover
+  movement, combat and then base building, and each ends with a discovery.
+- **Each protagonist has an arc:**
+  - Red's faith in the propaganda cracks, for example over an order to fire on
+    their own settlers.
+  - Green's body changes with each promotion, until they belong to the paradise
+    but are hardly human.
+  - Blue's debt never seems to shrink, however hard they work to clear it.
 
 | Faction | Landing area                                                                                    | Early missions                                                                                                     |
 | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -148,14 +156,6 @@ around red.
 - **Each landing area has its own character:**
   - Green lands in a glowing, bioluminescent jungle.
   - Red lands where hot and cold air meet and cause the storms.
-- **The tutorial teaches one step at a time.** The three missions cover
-  movement, combat and then base building, and each ends with a discovery.
-- **Each protagonist has an arc:**
-  - Red's faith in the propaganda cracks, for example over an order to fire on
-    their own settlers.
-  - Green's body changes with each promotion, until they belong to the paradise
-    but are hardly human.
-  - Blue's debt never seems to shrink, however hard they work to clear it.
 - **The main theme is the rise in rank.** The player starts as someone the
   system throws away and ends up throwing others away. The last mission could
   make them send out a recon squad just like their first.
@@ -182,6 +182,8 @@ around red.
 - **Mission 9 is an exception to that rule.** Green and blue choose between two
   ways to attack the same city, so the other way doesn't come back. These two
   campaigns therefore need up to 17 missions made, instead of 16.
+- Red's mission 10 is another exception. The player weakens one of the two enemy
+  cities, and the option they turn down doesn't come back.
 - **The detour offers two routes.** The hot edge has more fuel and worse flares.
   The dark edge has ice for water and more wildlife.
 
@@ -191,14 +193,13 @@ The first full outline is settled: the
 Green's outline is settled too:
 [Shinsei Biotech campaign](campaigns/shinsei-biotech.md).
 
-Red's outline is still proposed: [El Mandato campaign](campaigns/el-mandato.md).
+Red's outline is settled too: [El Mandato campaign](campaigns/el-mandato.md).
 
-### Proposed: the endings
+### Settled: the endings
 
-Blue's and green's endings are settled in their campaign outlines. Red's are
-still proposed. Neither ending is the good one. Obeying wins the war but costs
-the protagonist themselves, while rebelling keeps them human at everyone else's
-expense.
+Each campaign outline describes how its final mission offers the two endings.
+Neither ending is the good one. Obeying wins the war but costs the protagonist
+themselves, while rebelling keeps them human at everyone else's expense.
 
 | Faction | Obey                                                                                      | Turn on it                                                                            |
 | ------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -206,8 +207,8 @@ expense.
 | Green   | Patents the ecosystem and becomes the corporation's finest product, no longer quite human | Sides with the planet and drives everyone out, including their own people             |
 | Blue    | Has the debt cleared and is promoted to sending other debtors to die                      | Destroys the debt records and the fuel works, stranding everyone, themselves included |
 
-In the final mission, the player could be ordered to destroy the last enemy
-city. They either carry it out or turn their army on their own side.
+In the final mission, the player is ordered to destroy the last enemy city. They
+either carry it out or turn their army on their own side.
 
 ## City hub
 
@@ -483,5 +484,4 @@ ecosystem reacting to the war.
 
 ## Open questions
 
-- In which missions is the player's city attacked in the red campaign? Its
-  outline has a proposal.
+- Is there a skirmish mode as well as the campaigns?

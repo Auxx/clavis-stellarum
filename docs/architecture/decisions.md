@@ -87,6 +87,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   in the [Hartmann-Valois campaign](../product/campaigns/hartmann-valois.md).
 - **D-4.14** Green's missions, city attacks, unit unlocks and endings are settled
   in the [Shinsei Biotech campaign](../product/campaigns/shinsei-biotech.md).
+- **D-4.15** Red's missions, city attacks, unit unlocks and endings are settled
+  in the [El Mandato campaign](../product/campaigns/el-mandato.md). In its
+  mission 10, the option the player turns down doesn't come back.
 
 ## D-5 City hub
 
