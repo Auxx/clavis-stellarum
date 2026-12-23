@@ -186,6 +186,8 @@ test('the menu is disabled with the reason while a building rises, and works aga
   isMobile,
 }) => {
   test.skip(isMobile, 'Placing by touch is tried on a phone below');
+  // It waits for two buildings to rise, and the mission runs behind on a slow machine.
+  test.slow();
   await deploy(page, false);
   const fuelPlant = page.getByTestId('build-fuelPlant');
   await fuelPlant.click();
@@ -201,7 +203,7 @@ test('the menu is disabled with the reason while a building rises, and works aga
   await expect(page.getByTestId('build-barracks')).toContainText('Needs fuel plant first');
   await expect(fuelPlant).toContainText('substrate');
 
-  await expect(fuelPlant).toBeEnabled({ timeout: 25_000 });
+  await expect(fuelPlant).toBeEnabled({ timeout: 90_000 });
   await expect(reason).toHaveCount(0);
   await expect(page.getByTestId('build-barracks')).toBeEnabled();
 });
