@@ -486,8 +486,9 @@ export class MissionScreen {
       if (!frame) return;
       input.update(elapsedMs);
       missionInput.update(elapsedMs);
-      // They belong to what happens in the mission, so they stand still with it.
-      const missionMs = this.paused() ? 0 : elapsedMs;
+      // They belong to what happens in the mission, so they run at its speed and stand still with
+      // it (D-31.9). The rest of the frame keeps to real time.
+      const missionMs = this.paused() ? 0 : elapsedMs * loop.speed;
       shots.update(missionMs);
       explosions.update(missionMs);
       // Can change without the size changing, when the window moves to another screen.
@@ -502,6 +503,8 @@ export class MissionScreen {
       // From the settings, to outline it at once, also while the command waits (D-31.3).
       frame.weaponRanges = this.debugSettings.weaponRanges();
       sendRanges();
+      // Set after the effects, which belong to the ticks that ran at the speed until now.
+      loop.speed = this.debugSettings.speed();
       // Placing ends by a click, a key or what happens in the mission, and shows at once.
       if (wasPlacing !== placement.active) {
         wasPlacing = placement.active;
@@ -554,6 +557,8 @@ export class MissionScreen {
       this.goalText.set(scenario.goal);
       this.actions.setPaused(true);
     }
+    // A restarted mission runs at the speed set in the panel from its first frame (D-31.4).
+    loop.speed = this.debugSettings.speed();
     loop.start();
     // Stays paused when shown again, until the player continues (AC-MIS-004.3).
     const onVisibilityChange = () => {

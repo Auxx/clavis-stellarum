@@ -6,7 +6,7 @@ import { SHOT_INK } from './palette';
 /** A shot that is being shown. */
 export interface Shot {
   readonly event: ShotFired;
-  /** Real time since the first frame that showed it. */
+  /** Mission time since the first frame that showed it. */
   readonly ageMs: number;
 }
 
@@ -29,8 +29,8 @@ const LOOKS: Record<WeaponType, Look> = {
 const TRAIL_WIDTH = 2;
 
 /**
- * The shots to draw. They are effects and no part of the mission, so like the marks of
- * orders they run on real time.
+ * The shots to draw. They are effects and no part of the mission, but they show what happens
+ * in it, so they run on mission time: at its speed, and not while it is paused (D-31.9).
  */
 export class Shots {
   private readonly shots: { event: ShotFired; ageMs: number }[] = [];
@@ -49,7 +49,7 @@ export class Shots {
     }
   }
 
-  /** Call once per frame, before drawing, with the time since the frame before. */
+  /** Call once per frame, before drawing, with the mission time since the frame before. */
   update(elapsedMs: number): void {
     const { shots } = this;
     const shown = shots.length - this.fresh;

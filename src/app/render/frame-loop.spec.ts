@@ -1,3 +1,4 @@
+import { COMBAT } from '../../game/scenarios/combat';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { createMission } from '../../game/mission';
 import { FrameLoop, type FrameScheduler } from './frame-loop';
@@ -158,6 +159,90 @@ describe('FrameLoop', () => {
     expect(unit.order).toBeNull();
     frame(2066);
     expect(unit.order).toEqual({ type: 'move', x: 20.5, y: 40.5 });
+  });
+
+  describe('speed (AC-APP-006.8)', () => {
+    it('is normal at first, and a change counts from the next frame', () => {
+      const { loop, frame, frames, state } = setUp();
+      expect(loop.speed).toBe(1);
+      loop.start();
+      frame(1000);
+      frame(1050);
+      expect(state.tick).toBe(1);
+      loop.speed = 4;
+      expect(loop.speed).toBe(4);
+      frame(1100);
+      expect(state.tick).toBe(5);
+      loop.speed = 0.25;
+      frame(1200);
+      expect(frames.at(-1)).toEqual({ tick: 5, alpha: 0.5 });
+    });
+
+    it('can be set before the start and while paused', () => {
+      const { loop, frame, state } = setUp();
+      loop.speed = 2;
+      loop.start();
+      frame(1000);
+      frame(1050);
+      expect(state.tick).toBe(2);
+      loop.pause();
+      loop.speed = 4;
+      frame(1100);
+      expect(state.tick).toBe(2);
+      loop.resume();
+      frame(1150);
+      frame(1200);
+      expect(state.tick).toBe(6);
+    });
+
+    it('leaves the time that a frame reports real', () => {
+      const { state, scheduler, frame } = setUp();
+      const elapsed: number[] = [];
+      const loop = new FrameLoop(state, (_alpha, elapsedMs) => elapsed.push(elapsedMs), scheduler);
+      loop.speed = 4;
+      loop.start();
+      frame(1000);
+      frame(1016);
+      expect(elapsed).toEqual([0, 16]);
+    });
+
+    it('changes nothing in the mission, with the same seed and commands on the same ticks', () => {
+      const TICKS = 400;
+      /** Fights until tick 400, with frames of 50 ms, and returns the mission. */
+      const play = (speed: number) => {
+        const state = createMission({ scenario: COMBAT, seed: 7 });
+        const start = structuredClone(state);
+        const unitIds = state.units.filter(({ faction }) => faction === 'blue').map(({ id }) => id);
+        const fake = fakeScheduler();
+        const loop = new FrameLoop(
+          state,
+          () => undefined,
+          fake.scheduler,
+          undefined,
+          undefined,
+          () => {
+            // Not on a multiple of 4, so that at 4 it is in the middle of a frame.
+            if (state.tick === 21) {
+              loop.send({ type: 'move', faction: 'blue', unitIds, x: 20.5, y: 20.5 });
+            }
+            if (state.tick === 142) loop.send({ type: 'stop', faction: 'blue', unitIds });
+          },
+        );
+        loop.speed = speed;
+        loop.start();
+        let frames = 0;
+        for (; state.tick < TICKS; frames++) fake.frame(frames * 50);
+        expect(state.tick).toBe(TICKS);
+        return { state, start, frames };
+      };
+      const normal = play(1);
+      const fast = play(4);
+      expect(normal.frames).toBe(401);
+      expect(fast.frames).toBe(101);
+      expect(fast.state).toEqual(normal.state);
+      // Something happened that could have differed.
+      expect(normal.state.units).not.toEqual(normal.start.units);
+    });
   });
 
   it('does not run twice when started twice', () => {

@@ -42,6 +42,15 @@ export class FrameLoop {
     private readonly afterTick?: () => void,
   ) {}
 
+  /** How fast the mission runs, where 1 is real time (AC-APP-006.8). */
+  get speed(): number {
+    return this.clock.speed;
+  }
+
+  set speed(speed: number) {
+    this.clock.speed = speed;
+  }
+
   start(): void {
     this.handle ??= this.scheduler.request(this.onFrame);
   }

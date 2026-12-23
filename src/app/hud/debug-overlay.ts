@@ -20,7 +20,7 @@ import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
 import type { WeaponType } from '../../game/values';
 import type { FrameStats, FrameStatsReading } from '../render/frame-stats';
-import { DebugSettings } from './debug-settings';
+import { DEBUG_SPEEDS, DebugSettings } from './debug-settings';
 import { type RaidReading, RaidTimers } from './raid-timers';
 import { WeaponRangesPanel } from './weapon-ranges';
 
@@ -163,6 +163,34 @@ const ADDED = 1000;
         <button
           type="button"
           ngAccordionTrigger
+          data-testid="debug-section-speed"
+          [panel]="speedPanel"
+          [(expanded)]="sections.speed"
+        >
+          <!-- Also while closed, so that another speed isn't forgotten. -->
+          {{ speed() === 1 ? 'Speed' : 'Speed ' + speed() + '×' }}
+        </button>
+      </h2>
+      <div ngAccordionPanel #speedPanel="ngAccordionPanel">
+        <ng-template ngAccordionContent>
+          <div class="tools speeds" role="group" aria-label="Mission speed">
+            @for (option of speeds; track option) {
+              <button
+                type="button"
+                [attr.data-testid]="'debug-speed-' + option"
+                [attr.aria-pressed]="speed() === option"
+                (click)="speed.set(option)"
+              >
+                {{ option }}×
+              </button>
+            }
+          </div>
+        </ng-template>
+      </div>
+      <h2>
+        <button
+          type="button"
+          ngAccordionTrigger
           data-testid="debug-section-weapon-ranges"
           [panel]="weaponRangesPanel"
           [(expanded)]="sections.weaponRanges"
@@ -275,6 +303,16 @@ const ADDED = 1000;
       line-height: 1.35;
     }
 
+    /* As many side by side as fit, each at least 44 pixels wide (AC-APP-003.4). */
+    .speeds {
+      grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+    }
+
+    .speeds button {
+      padding-inline: 0.25rem;
+      text-align: center;
+    }
+
     /* A toggle that is on. */
     .tools button[aria-pressed='true'] {
       background: #fff;
@@ -327,6 +365,8 @@ export class DebugOverlay implements OnInit {
   protected readonly sections = this.settings.sections;
   protected readonly showRanges = this.settings.showRanges;
   protected readonly hideFog = this.settings.hideFog;
+  protected readonly speed = this.settings.speed;
+  protected readonly speeds = DEBUG_SPEEDS;
   protected readonly reading = signal<FrameStatsReading | undefined>(undefined);
   private readonly destroyRef = inject(DestroyRef);
 

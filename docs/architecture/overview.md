@@ -109,7 +109,7 @@ tested by the first playable slice (D-11.1).
 ### Runtime view
 
 - **A-1.10** Game logic runs on a fixed tick, 20 per second. The renderer
-  interpolates between ticks. One frame runs at most 5 ticks (250 ms). Time
+  interpolates between ticks. One frame runs at most 5 ticks (250 ms of mission time). Time
   beyond that is dropped, so the mission slows down instead of trying to catch
   up, and game logic counts as behind real time (AC-APP-004.2) until a frame
   drops none. _(My call.)_

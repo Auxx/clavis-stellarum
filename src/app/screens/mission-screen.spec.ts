@@ -8,7 +8,7 @@ import { TOUCH_DEVICE } from '../hud/action-bar';
 import type { Command } from '../../game/commands';
 import { startingRanges } from '../../game/combat/weapons';
 import { DEBUG_MODE } from '../hud/debug-overlay';
-import { DebugSettings } from '../hud/debug-settings';
+import { DebugSettings, type DebugSpeed } from '../hud/debug-settings';
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
@@ -1387,6 +1387,184 @@ describe('MissionScreen', () => {
       TestBed.inject(DebugSettings).weaponRanges.set(startingRanges());
       next();
       expect(next().state.ranges).toEqual(startingRanges());
+    });
+  });
+
+  describe('the speed (AC-APP-006.8)', () => {
+    async function openMission(speed: DebugSpeed = TestBed.inject(DebugSettings).speed()) {
+      TestBed.inject(DebugSettings).speed.set(speed);
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      /** Runs a frame this long after the one before. */
+      const next = (elapsedMs: number) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+        const frame = rendered.at(-1);
+        if (!frame) throw new Error('no frame');
+        return frame;
+      };
+      const { state } = next(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const tap = (x: number, y: number) =>
+        ['pointerdown', 'pointerup'].forEach((type) =>
+          canvas.dispatchEvent(
+            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }),
+          ),
+        );
+      const find = (testId: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+      const press = (testId: string) => {
+        find(testId)?.click();
+        fixture.detectChanges();
+      };
+      const tank = state.units.find(({ type }) => type === 'mainTank');
+      if (!tank) throw new Error('no tank');
+      return { fixture, root, state, tank, next, tap, find, press };
+    }
+
+    const SPEEDS = [0.25, 2, 4] as const;
+    /** The time of a frame in which one tick runs. */
+    const tickMs = (speed: number) => 50 / speed;
+
+    it.each(SPEEDS)(
+      'ages shots and explosions by the mission time of a frame, at %s',
+      async (speed) => {
+        const { state, tank, next } = await openMission(speed);
+        createUnit(state, 'mobileCamp', 'red', tank.x + 3, tank.y);
+        const victim = createUnit(state, 'rifleInfantry', 'red', tank.x, tank.y + 6);
+        victim.health = 0;
+        // The tank fires, and the squad is removed, on the first tick.
+        const ofTank = ({ shots }: FrameInput) =>
+          shots.filter(({ event }) => event.shooterId === tank.id);
+        const first = next(tickMs(speed));
+        expect(state.tick).toBe(1);
+        expect(ofTank(first)).toMatchObject([{ ageMs: 0 }]);
+        expect(first.explosions).toMatchObject([{ ageMs: 0 }]);
+        const later = next(20 / speed);
+        expect(ofTank(later)).toMatchObject([{ ageMs: 20 }]);
+        expect(later.explosions).toMatchObject([{ ageMs: 20 }]);
+      },
+    );
+
+    it('ages the effects of a frame at the speed its ticks ran at', async () => {
+      const { tank, next } = await openMission();
+      tank.health = 0;
+      next(50);
+      TestBed.inject(DebugSettings).speed.set(4);
+      // This frame still runs at 1×, and the new speed counts from the next one.
+      expect(next(100).explosions).toMatchObject([{ ageMs: 100 }]);
+      expect(next(50).explosions).toMatchObject([{ ageMs: 300 }]);
+    });
+
+    it.each(SPEEDS)('holds shots and explosions still while paused, at %s', async (speed) => {
+      const { tank, next, press } = await openMission(speed);
+      tank.health = 0;
+      next(tickMs(speed));
+      press('pause-toggle');
+      expect(next(5000).explosions).toMatchObject([{ ageMs: 0 }]);
+      expect(next(5000).explosions).toMatchObject([{ ageMs: 0 }]);
+    });
+
+    it.each(SPEEDS)('keeps the marks of orders on real time, at %s', async (speed) => {
+      const { next, tap } = await openMission(speed);
+      // The tank, two tiles below the middle of the screen, and then a place to go.
+      tap(200, 480);
+      tap(320, 600);
+      expect(next(10).marks).toMatchObject([{ ageMs: 0 }]);
+      expect(next(100).marks).toMatchObject([{ ageMs: 100 }]);
+    });
+
+    it('keeps the alerts on real time (D-31.9)', async () => {
+      const { root, state, next } = await openMission(4);
+      const camp = state.units.find(({ type }) => type === 'mobileCamp');
+      if (!camp) throw new Error('no camp');
+      camp.x = camp.hold.x = 14.5;
+      createUnit(state, 'rifleInfantry', 'red', 17.5, camp.y);
+      const alerts = () => root.querySelectorAll('app-alerts button').length;
+      next(60);
+      const before = alerts();
+      expect(before).toBeGreaterThan(0);
+      // Attacked no more, so that no later alert takes its place.
+      state.units = state.units.filter(({ faction }) => faction === 'blue');
+      state.judged = { win: false, lose: false };
+      // Four seconds of real time, which are 16 of the mission's.
+      for (let i = 0; i < 20; i++) next(200);
+      expect(alerts()).toBe(before);
+      for (let i = 0; i < 6; i++) next(200);
+      expect(alerts()).toBe(0);
+    });
+
+    it('moves the camera with a key at the same pace at any speed (D-31.9)', async () => {
+      const { next } = await openMission(4);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      // 900 pixels per second at 40 pixels per tile.
+      expect(next(50).camera.centre.x).toBeCloseTo(8.5 + 45 / 40);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
+    });
+
+    it.each([
+      { speed: 0.25, waitMs: 300, updated: true },
+      { speed: 4, waitMs: 100, updated: false },
+    ] as const)(
+      'updates the interface by real time, at $speed (D-31.9)',
+      async ({ speed, waitMs, updated }) => {
+        const { next, tap, find } = await openMission(speed);
+        next(300);
+        tap(200, 480);
+        next(waitMs);
+        expect(find('action-stop')?.disabled).toBe(!updated);
+      },
+    );
+
+    it('runs the mission as fast as the button that was pressed says', async () => {
+      TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+      const { state, next, press } = await openMission();
+      next(100);
+      expect(state.tick).toBe(2);
+      press('debug-section-speed');
+      press('debug-speed-4');
+      // The frame that reads the setting still runs as before.
+      next(50);
+      expect(state.tick).toBe(3);
+      next(50);
+      expect(state.tick).toBe(7);
+      press('debug-speed-0.25');
+      next(50);
+      expect(state.tick).toBe(11);
+      for (let i = 0; i < 4; i++) next(50);
+      expect(state.tick).toBe(12);
+    });
+
+    it('keeps the speed after a restart, from the first frame (D-31.4)', async () => {
+      const first = await openMission(4);
+      first.fixture.destroy();
+      await open();
+      // A frame before the canvas has a size draws nothing, but time counts from it.
+      nextFrame(0);
+      resizeTo(400, 800);
+      nextFrame(50);
+      expect(rendered.at(-1)?.state.tick).toBe(4);
+    });
+
+    it('pauses and continues with the space bar at another speed (AC-MIS-004.1)', async () => {
+      const { state, next } = await openMission(4);
+      const space = () => {
+        for (const type of ['keydown', 'keyup']) {
+          window.dispatchEvent(new KeyboardEvent(type, { code: 'Space' }));
+        }
+      };
+      space();
+      next(1000);
+      expect(state.tick).toBe(0);
+      space();
+      // No tick is due in the first frame.
+      next(50);
+      next(50);
+      expect(state.tick).toBe(4);
     });
   });
 

@@ -27,9 +27,14 @@ export interface ClockStep {
  * never reads it (A-1.32). The clock is not part of the mission state.
  */
 export class Clock {
+  /**
+   * How many seconds of mission time pass in a second of real time (AC-APP-006.8). A change
+   * counts for the time from the last `advance` on.
+   */
+  speed = 1;
   /** The time of the last `advance`, or undefined if time counts from the next one. */
   private lastMs: number | undefined;
-  /** Time that has passed but is not in a tick yet. */
+  /** Mission time that has passed but is not in a tick yet. */
   private pendingMs = 0;
   /** The time of the first of an unbroken run of advances that dropped time. */
   private behindSinceMs: number | undefined;
@@ -55,13 +60,14 @@ export class Clock {
     }
 
     const now = Math.max(nowMs, this.lastMs ?? nowMs);
-    this.pendingMs += now - (this.lastMs ?? now);
+    this.pendingMs += (now - (this.lastMs ?? now)) * this.speed;
     this.lastMs = now;
 
     // Drop everything over the limit, not only whole ticks. Otherwise frames that
     // are all slightly too slow would now and then seem to have caught up.
-    const droppedMs = Math.max(0, this.pendingMs - MAX_PENDING_MS);
-    if (droppedMs > 0) {
+    const overMs = Math.max(0, this.pendingMs - MAX_PENDING_MS);
+    const droppedMs = overMs / this.speed;
+    if (overMs > 0) {
       this.pendingMs = MAX_PENDING_MS;
       this.behindSinceMs ??= now;
     } else {

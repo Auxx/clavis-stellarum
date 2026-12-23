@@ -4,12 +4,14 @@ import { DebugSettings } from './debug-settings';
 
 describe('DebugSettings (D-31.4)', () => {
   it('starts with only the performance section open, no ranges shown and the fog drawn', () => {
-    const { sections, showRanges, hideFog, weaponRanges } = TestBed.inject(DebugSettings);
+    const { sections, showRanges, hideFog, weaponRanges, speed } = TestBed.inject(DebugSettings);
     expect(sections.performance()).toBe(true);
     expect(sections.resources()).toBe(false);
     expect(sections.view()).toBe(false);
     expect(sections.raids()).toBe(false);
     expect(sections.weaponRanges()).toBe(false);
+    expect(sections.speed()).toBe(false);
+    expect(speed()).toBe(1);
     expect(weaponRanges()).toEqual(startingRanges());
     expect(showRanges()).toBe(false);
     expect(hideFog()).toBe(false);

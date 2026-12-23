@@ -251,6 +251,76 @@ describe('DebugOverlay', () => {
     });
   });
 
+  describe('the Speed section (AC-APP-006.8)', () => {
+    const SPEEDS = ['0.25', '0.5', '1', '2', '4'];
+
+    function openSpeed() {
+      const opened = open(new FrameStats());
+      const title = () => opened.heading('speed')?.textContent.trim();
+      const pressed = () =>
+        SPEEDS.map((speed) => opened.find(`speed-${speed}`)?.getAttribute('aria-pressed'));
+      return { ...opened, title, pressed };
+    }
+
+    it('is closed at first', () => {
+      const { title, isOpen, find } = openSpeed();
+      expect(title()).toBe('Speed');
+      expect(isOpen('speed')).toBe(false);
+      expect(find('speed-1')).toBeNull();
+    });
+
+    it('has the five speeds as a named group of buttons, with 1× marked at first', () => {
+      const { press, find, pressed, fixture } = openSpeed();
+      press('section-speed');
+      const group = (fixture.nativeElement as HTMLElement).querySelector('[role="group"]');
+      expect(group?.getAttribute('aria-label')).toBe('Mission speed');
+      const buttons = [...(group?.querySelectorAll('button') ?? [])];
+      expect(buttons.map((button) => button.textContent.trim())).toEqual(
+        SPEEDS.map((speed) => `${speed}×`),
+      );
+      expect(buttons).toEqual(SPEEDS.map((speed) => find(`speed-${speed}`)));
+      expect(pressed()).toEqual(['false', 'false', 'true', 'false', 'false']);
+    });
+
+    it('sets the speed that is pressed, and marks only that one', () => {
+      const { press, pressed } = openSpeed();
+      press('section-speed');
+      const { speed } = TestBed.inject(DebugSettings);
+      press('speed-4');
+      expect(speed()).toBe(4);
+      expect(pressed()).toEqual(['false', 'false', 'false', 'false', 'true']);
+      // Pressing it again doesn't turn it off.
+      press('speed-4');
+      expect(speed()).toBe(4);
+      press('speed-0.5');
+      expect(speed()).toBe(0.5);
+      expect(pressed()).toEqual(['false', 'true', 'false', 'false', 'false']);
+    });
+
+    it('shows another speed than 1× in its heading, also while it is closed', () => {
+      const { press, title, isOpen } = openSpeed();
+      press('section-speed');
+      press('speed-0.25');
+      expect(title()).toBe('Speed 0.25×');
+      press('section-speed');
+      expect(isOpen('speed')).toBe(false);
+      expect(title()).toBe('Speed 0.25×');
+      press('section-speed');
+      press('speed-1');
+      expect(title()).toBe('Speed');
+    });
+
+    it('is as it was after a restart (D-31.4)', () => {
+      const first = openSpeed();
+      first.press('section-speed');
+      first.press('speed-2');
+      first.fixture.destroy();
+      const { title, pressed } = openSpeed();
+      expect(title()).toBe('Speed 2×');
+      expect(pressed()).toEqual(['false', 'false', 'false', 'true', 'false']);
+    });
+  });
+
   describe('the Raids section (AC-APP-006.5)', () => {
     const none: RaidReading = { next: { waitingFor: null, raids: [] }, onTheWay: [] };
 

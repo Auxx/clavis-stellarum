@@ -119,4 +119,11 @@ describe('FrameStats', () => {
     stats.recordFrame(20, 0, 0, 80);
     expect(stats.read(20).units).toBe(80);
   });
+
+  it('covers a whole second of ticks at 4 times the speed (AC-APP-006.8)', () => {
+    const stats = new FrameStats();
+    // The first of the 80 ticks in the second is the slowest.
+    for (let i = 0; i < 80; i++) stats.recordTick(i * 12.5, i === 0 ? 9 : 1);
+    expect(stats.read(990)).toMatchObject({ tickWorstMs: 9, tickAverageMs: 1.1 });
+  });
 });

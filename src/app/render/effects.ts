@@ -6,7 +6,7 @@ import { EXPLOSION_INK } from './palette';
 /** An explosion that is being shown. */
 export interface Explosion {
   readonly event: UnitDestroyed;
-  /** Real time since the first frame that showed it. */
+  /** Mission time since the first frame that showed it. */
   readonly ageMs: number;
 }
 
@@ -23,7 +23,7 @@ const RADIUS: Record<UnitType, number> = {
 
 /**
  * The explosions to draw. They are effects and no part of the mission, so like the shots
- * they run on real time.
+ * they are kept here and run on mission time (D-31.9).
  */
 export class Explosions {
   private readonly explosions: { event: UnitDestroyed; ageMs: number }[] = [];
@@ -42,7 +42,7 @@ export class Explosions {
     }
   }
 
-  /** Call once per frame, before drawing, with the time since the frame before. */
+  /** Call once per frame, before drawing, with the mission time since the frame before. */
   update(elapsedMs: number): void {
     const { explosions } = this;
     const shown = explosions.length - this.fresh;

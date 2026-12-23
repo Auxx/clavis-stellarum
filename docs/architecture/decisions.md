@@ -697,3 +697,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   while WASD still moves the map. "Copied" shows until a range changes. At
   range 1 a main tank can't hit a mobile camp, because ranges go from middle to middle and the
   two touch at 1.05 tiles. _(My call.)_
+- **D-31.13** A new speed counts from the next frame. The time behind and the time dropped are
+  shown in real time at every speed. At 4× a frame can catch up 62.5 ms, so the mission slows
+  down below 16 frames per second (A-1.10), while shots and explosions keep to the frame's time
+  and end a little early. The heading of the section takes 44 pixels more of
+  the map, also while the panel's sections are closed. _(My call.)_
