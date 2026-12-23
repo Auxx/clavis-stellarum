@@ -4,8 +4,8 @@ const WINDOW_MS = 1000;
 /** A second of frames on screens up to 511 Hz. */
 const FRAME_CAPACITY = 512;
 
-/** A second of ticks is 20, plus the few that catch up after a slow frame. */
-const TICK_CAPACITY = 64;
+/** A second of ticks is 80 at 4 times the speed, plus the few that catch up after a slow frame. */
+const TICK_CAPACITY = 128;
 
 /** What the debug overlay shows (AC-APP-004.3). */
 export interface FrameStatsReading {

@@ -360,7 +360,8 @@ for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height
     // The finished barracks of blue stands on 5..6 x 8..9.
     await page.getByTestId('action-clear').click();
     await setDebugSections(page, false);
-    await press(page, isMobile, at(6, 9));
+    // Low on it, because the closed debug panel reaches over its middle on the smallest phone.
+    await press(page, isMobile, at(6, 9.8));
     await expectClearOf(page.locator('app-production-panel section'));
   });
 }

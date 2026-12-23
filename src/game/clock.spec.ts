@@ -151,4 +151,89 @@ describe('Clock', () => {
       expect(clock.advance(50).ticks).toBe(1);
     });
   });
+
+  describe('speed (AC-APP-006.8)', () => {
+    /** Runs frames of `frameMs` up to `untilMs` and returns every step. */
+    function run(clock: Clock, frameMs: number, untilMs: number) {
+      const steps = [];
+      for (let now = frameMs; now <= untilMs; now += frameMs) steps.push(clock.advance(now));
+      return steps;
+    }
+    const ticksOf = (steps: { ticks: number }[]) =>
+      steps.reduce((sum, { ticks }) => sum + ticks, 0);
+
+    it('is normal at first', () => {
+      expect(new Clock().speed).toBe(1);
+    });
+
+    it('gives 80 ticks for a second of real time at 4', () => {
+      const clock = startedClock();
+      clock.speed = 4;
+      expect(ticksOf(run(clock, 20, 1000))).toBe(80);
+    });
+
+    it('gives 5 ticks at 0.25, with an alpha that rises evenly between them', () => {
+      const clock = startedClock();
+      clock.speed = 0.25;
+      const steps = run(clock, 25, 1000);
+      expect(ticksOf(steps)).toBe(5);
+      // A tick takes 200 ms, which is 8 of these frames.
+      steps.forEach(({ ticks, alpha }, index) => {
+        const frame = index + 1;
+        expect(ticks).toBe(frame % 8 === 0 ? 1 : 0);
+        expect(alpha).toBeCloseTo((frame % 8) / 8);
+      });
+    });
+
+    it('counts a change from the next advance, and keeps the time that is pending', () => {
+      const clock = startedClock();
+      expect(clock.advance(25)).toEqual({ ticks: 0, alpha: 0.5, droppedMs: 0 });
+      clock.speed = 4;
+      // Neither the pending half tick nor the time before is counted again at the new speed.
+      expect(clock.advance(25)).toEqual({ ticks: 0, alpha: 0.5, droppedMs: 0 });
+      expect(clock.advance(35)).toEqual({ ticks: 1, alpha: 0.3, droppedMs: 0 });
+      clock.speed = 0.25;
+      expect(clock.advance(35)).toEqual({ ticks: 0, alpha: 0.3, droppedMs: 0 });
+      const { ticks, alpha } = clock.advance(75);
+      expect(ticks).toBe(0);
+      expect(alpha).toBeCloseTo(0.5);
+    });
+
+    it('is kept through a pause, and can be changed during one', () => {
+      const clock = startedClock();
+      clock.speed = 4;
+      clock.pause();
+      clock.advance(1000);
+      clock.resume();
+      expect(clock.speed).toBe(4);
+      clock.advance(2000);
+      expect(clock.advance(2025).ticks).toBe(2);
+      clock.pause();
+      clock.speed = 2;
+      expect(clock.advance(3000)).toEqual({ ticks: 0, alpha: 0, droppedMs: 0 });
+      clock.resume();
+      clock.advance(4000);
+      expect(clock.advance(4025).ticks).toBe(1);
+    });
+
+    it.each([
+      { speed: 0.25, limitMs: 1000 },
+      { speed: 0.5, limitMs: 500 },
+      { speed: 1, limitMs: 250 },
+      { speed: 2, limitMs: 125 },
+      { speed: 4, limitMs: 62.5 },
+    ])(
+      'at $speed runs 5 ticks in a frame of $limitMs ms, and drops the rest in real time',
+      ({ speed, limitMs }) => {
+        const clock = startedClock();
+        clock.speed = speed;
+        expect(clock.advance(limitMs)).toEqual({ ticks: 5, alpha: 0, droppedMs: 0 });
+        expect(clock.behindMs).toBe(0);
+        // 40 ms more than the limit, twice.
+        expect(clock.advance(2 * limitMs + 40)).toEqual({ ticks: 5, alpha: 0, droppedMs: 40 });
+        expect(clock.advance(3 * limitMs + 80)).toEqual({ ticks: 5, alpha: 0, droppedMs: 40 });
+        expect(clock.behindMs).toBe(limitMs + 40);
+      },
+    );
+  });
 });
