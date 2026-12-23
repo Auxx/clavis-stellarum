@@ -21,11 +21,17 @@ rebuild. _(My call.)_
 - **AC-MIS-002.1** Red sends raids at the times and with the units in values.md.
 - **AC-MIS-002.2** Infantry in a raid come from the barracks and tanks from the
   vehicle factory, at no cost. If the building is gone, so are its units.
-- **AC-MIS-002.3** A raid heads for the player's nearest harvester or building,
-  and attacks what it meets on the way.
+- **AC-MIS-002.3** Each mission says what its raids head for: the player's units
+  or buildings of a certain type, or of any type. In the test mission it is a
+  substrate refinery. A raid heads for the target nearest to red's camp, and
+  attacks what it meets on the way.
 - **AC-MIS-002.4** Raids alternate between the routes across the map.
 - **AC-MIS-002.5** Red's guards attack anyone who comes near the camp or attacks
   it, and return to their place afterwards.
+- **AC-MIS-002.6** Raids only come while the player has a target for them. The
+  raid timer starts when a target enters the game, which for a building is when
+  it is finished. It stops when the last target is gone, and starts again with
+  the next one.
 
 ## REQ-MIS-003 Winning and losing
 

@@ -5,6 +5,7 @@ import { produceUnits } from './buildings/production';
 import { secondsToTicks } from './clock';
 import { attack } from './combat/attack';
 import { defend } from './enemy/guards';
+import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
 import { advanceFlares, firstFlare, type FlareSchedule } from './economy/flares';
@@ -42,6 +43,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore {
    * camp or damaged one of its buildings or guards, until they are destroyed or get away.
    */
   guardTargets: number[];
+  /** Red's raids: what they head for, when the next one starts, and those on their way. */
+  raids: RaidState;
   /** The flare that is under way, or else the next one (REQ-ECO-005). */
   flare: FlareSchedule;
   /** What happened in the last tick. */
@@ -67,6 +70,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     buildings: [],
     nextId: 1,
     guardTargets: [],
+    raids: createRaidState(scenario.raidTargets),
     flare: firstFlare(),
     events: [],
     ...createVision(map, scenario.uncovered),
@@ -110,6 +114,8 @@ const SYSTEMS: readonly System[] = [
   attack,
   // After the shots, so that it sees who damaged red's guards and buildings.
   defend,
+  // After the shots, so that raiders see who is in range now. Raiders made here move next tick.
+  raid,
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,
