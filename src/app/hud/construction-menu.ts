@@ -40,6 +40,12 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
 };
 
 /**
+ * How long the menu ignores presses after placing ends. A bit longer than a double tap, whose
+ * second press would otherwise choose what comes back under the finger.
+ */
+const SETTLE_MS = 400;
+
+/**
  * The construction menu of a selected camp centre (AC-BLD-002.1), and while a building is
  * being placed, its name and the buttons that finish. It only shows what it is given and
  * says what was pressed.
@@ -175,11 +181,16 @@ export class ConstructionMenu {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** Whether a button that is about to be replaced has the focus. */
   private hadFocus = false;
+  /** When placing last ended. */
+  private placedMs = -Infinity;
   /** What was chosen last, where the focus returns after placing. */
   private chosen: ConstructibleType | undefined;
 
   constructor() {
-    const buttons = computed(() => `${this.placing() !== undefined} ${this.shown()}`);
+    // What can take the focus: the buttons that show, and which of them are disabled.
+    const buttons = computed(() =>
+      [this.placing() !== undefined, this.shown(), ...this.items().map((i) => i.disabled)].join(),
+    );
     // Runs before the buttons change, and the other one after. Without them, the focus would
     // be lost with the button that had it.
     effect(() => {
@@ -188,9 +199,21 @@ export class ConstructionMenu {
     });
     afterRenderEffect(() => {
       buttons();
-      if (!this.hadFocus || this.host.contains(document.activeElement)) return;
+      if (!this.hadFocus || this.keepsFocus()) return;
       this.focusTarget()?.focus();
     });
+    let wasPlacing = false;
+    effect(() => {
+      const isPlacing = this.placing() !== undefined;
+      if (wasPlacing && !isPlacing) this.placedMs = performance.now();
+      wasPlacing = isPlacing;
+    });
+  }
+
+  /** Whether the focus is still in here, and not on a button that has just been disabled. */
+  private keepsFocus(): boolean {
+    const focused = document.activeElement;
+    return this.host.contains(focused) && !focused?.matches(':disabled');
   }
 
   /**
@@ -229,6 +252,7 @@ export class ConstructionMenu {
   protected pick(type: ConstructibleType, event: Event): void {
     // A click from the keyboard has no pointer, and the device decides.
     const { pointerType, clientX, clientY } = event as PointerEvent;
+    if (pointerType && performance.now() - this.placedMs < SETTLE_MS) return;
     this.chosen = type;
     this.choose.emit({
       type,

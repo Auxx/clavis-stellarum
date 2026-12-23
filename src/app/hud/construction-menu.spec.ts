@@ -195,6 +195,17 @@ describe('ConstructionMenu', () => {
         expect(document.activeElement).toBe(root.querySelector('section'));
       });
 
+      it('moves on when the building it returned to can no longer be paid for', () => {
+        const { set, button, root } = choose('barracks');
+        set('placing', undefined);
+        expect(document.activeElement).toBe(button('barracks'));
+        // The cost is taken a moment after the menu is back.
+        set('resources', { substrate: 100, water: 0 });
+        expect(document.activeElement).toBe(button('fuelPlant'));
+        set('resources', { substrate: 0, water: 0 });
+        expect(document.activeElement).toBe(root.querySelector('section'));
+      });
+
       it('is taken from nothing else', () => {
         const { set } = open();
         set('placing', placing);
@@ -209,6 +220,41 @@ describe('ConstructionMenu', () => {
         button('fuelPlant')?.focus();
         set('shown', false);
         expect(document.activeElement).toBe(document.body);
+      });
+    });
+
+    describe('just after it', () => {
+      afterEach(() => vi.restoreAllMocks());
+
+      /** Finishes placing, and gives a way to press the menu some time after that. */
+      function finish() {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const menu = open();
+        menu.set('placing', placing);
+        now.mockReturnValue(5000);
+        menu.set('placing', undefined);
+        const clickAfter = (ms: number, pointerType: string) => {
+          now.mockReturnValue(5000 + ms);
+          menu.click('fuelPlant', pointerType);
+        };
+        return { ...menu, clickAfter };
+      }
+
+      it.each(['touch', 'mouse'])(
+        'ignores the second press of a double one, which lands on the menu (%s)',
+        (pointerType) => {
+          const { clickAfter, events } = finish();
+          clickAfter(100, pointerType);
+          expect(events).toEqual([]);
+          clickAfter(400, pointerType);
+          expect(events).toHaveLength(1);
+        },
+      );
+
+      it('takes a key press at once', () => {
+        const { clickAfter, events } = finish();
+        clickAfter(0, '');
+        expect(events).toHaveLength(1);
       });
     });
 

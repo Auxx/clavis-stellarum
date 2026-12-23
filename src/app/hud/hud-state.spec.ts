@@ -3,8 +3,8 @@ import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
 import {
-  fuelOf,
   buildMenuOf,
+  fuelOf,
   HudState,
   type HudSnapshot,
   homeOf,

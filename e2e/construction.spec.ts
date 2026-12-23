@@ -101,6 +101,8 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
   await page.mouse.click(place.x, place.y, { button: 'right' });
   await expect(cancel).toHaveCount(0);
 
+  // Longer than the menu ignores the second click of a double click.
+  await page.waitForTimeout(500);
   await fuelPlant.click();
   await page.mouse.move(place.x, place.y);
   await page.mouse.click(place.x, place.y);
@@ -142,4 +144,28 @@ test('the whole list can be reached on the smallest phone, in both orientations 
       expect(button.y + button.height).toBeLessThanOrEqual(box.y + box.height);
     }).toPass();
   }
+});
+
+test('a double tap on cancel does not choose from the menu that comes back (D-22.6)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs a touchscreen');
+  // On a low screen the menu reaches down over the buttons.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?scenario=buildings');
+  await page.getByRole('button').click();
+  const at = await goHome(page);
+  await press(page, true, at(2.5, 2.5));
+  await page.getByTestId('build-fuelPlant').tap();
+  const cancel = page.getByTestId('build-cancel');
+  const box = await boxOf(cancel);
+  const finger = { x: box.x + box.width / 2, y: box.y + 10 };
+  await page.touchscreen.tap(finger.x, finger.y);
+  await page.touchscreen.tap(finger.x, finger.y);
+  await expect(page.locator('app-construction-menu section')).toBeVisible();
+  // Long enough for the interface to show what a second tap would have chosen.
+  await page.waitForTimeout(300);
+  await expect(cancel).toHaveCount(0);
 });

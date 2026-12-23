@@ -459,6 +459,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   or the confirm button then does nothing. _(My call.)_
 - **D-22.5** Escape cancels placing, and leaves the camp centre selected, so the menu is back.
   Pressed again, it clears the selection, which closes the menu. _(My call.)_
+- **D-22.6** The menu ignores the mouse and fingers for 0.4 seconds after placing ends, so that
+  the second press of a double one chooses nothing. _(My call.)_
 
 ## D-23 Red's guards
 
