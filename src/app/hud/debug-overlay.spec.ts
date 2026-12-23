@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import type { Command } from '../../game/commands';
 import { FrameStats } from '../render/frame-stats';
 import { DEBUG_MODE, DebugOverlay } from './debug-overlay';
 
@@ -34,10 +35,27 @@ describe('DebugOverlay', () => {
   function open(stats: FrameStats) {
     const fixture = TestBed.createComponent(DebugOverlay);
     fixture.componentRef.setInput('stats', stats);
+    fixture.componentRef.setInput('player', 'blue');
+    const sent: Command[] = [];
+    fixture.componentInstance.send.subscribe((command) => sent.push(command));
     fixture.detectChanges();
-    const value = (name: string) =>
-      (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="debug-${name}"]`)
-        ?.textContent;
+    const find = (name: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+        `[data-testid="debug-${name}"]`,
+      );
+    const value = (name: string) => find(name)?.textContent;
+    const press = (name: string) => {
+      find(name)?.click();
+      fixture.detectChanges();
+    };
+    const heading = (name: string) => find(`section-${name}`);
+    /** Whether a section says that it is open, and lets its content be used. */
+    const isOpen = (name: string) => {
+      const expanded = heading(name)?.getAttribute('aria-expanded') === 'true';
+      const panel = document.getElementById(heading(name)?.getAttribute('aria-controls') ?? '');
+      expect(panel?.hasAttribute('inert')).toBe(!expanded);
+      return expanded;
+    };
     const values = () =>
       ['fps', 'tick-average', 'tick-worst', 'behind', 'dropped', 'units'].map(value);
     /** Lets time pass, for the timers and for `performance.now`. */
@@ -46,7 +64,7 @@ describe('DebugOverlay', () => {
       vi.advanceTimersByTime(ms);
       fixture.detectChanges();
     };
-    return { fixture, value, values, pass };
+    return { fixture, find, value, values, pass, press, heading, isOpen, sent };
   }
 
   it('shows how long the mission took to start, once it has (AC-APP-002.2)', () => {
@@ -84,6 +102,75 @@ describe('DebugOverlay', () => {
     stats.recordFrame(1250, 0, 0, 2);
     pass(250);
     expect(value('units')).toBe('2');
+  });
+
+  describe('the sections (AC-APP-006.1)', () => {
+    it('has Performance open and Resources closed at first', () => {
+      const { heading, isOpen, find } = open(new FrameStats());
+      expect(heading('performance')?.textContent.trim()).toBe('Performance');
+      expect(heading('resources')?.textContent.trim()).toBe('Resources');
+      expect(isOpen('performance')).toBe(true);
+      expect(isOpen('resources')).toBe(false);
+      expect(find('add-substrate')).toBeNull();
+    });
+
+    it('opens or closes only the section whose heading is pressed', () => {
+      const { press, isOpen } = open(new FrameStats());
+      const both = () => [isOpen('performance'), isOpen('resources')];
+      press('section-resources');
+      expect(both()).toEqual([true, true]);
+      press('section-performance');
+      expect(both()).toEqual([false, true]);
+      press('section-resources');
+      expect(both()).toEqual([false, false]);
+      press('section-performance');
+      expect(both()).toEqual([true, false]);
+    });
+
+    it('keeps the numbers in the page, and up to date, while Performance is closed', () => {
+      const stats = new FrameStats();
+      const { press, value, pass } = open(stats);
+      press('section-performance');
+      stats.recordFrame(1000, 0, 0, 3);
+      pass(250);
+      expect(value('units')).toBe('3');
+    });
+
+    it('is as it was when it is opened again, as after a restart (D-31.4)', () => {
+      const first = open(new FrameStats());
+      first.press('section-performance');
+      first.press('section-resources');
+      first.fixture.destroy();
+      const { isOpen } = open(new FrameStats());
+      expect(isOpen('performance')).toBe(false);
+      expect(isOpen('resources')).toBe(true);
+    });
+  });
+
+  it('sends one command for the player for each press of a button (AC-APP-006.2)', () => {
+    const { press, find, sent } = open(new FrameStats());
+    press('section-resources');
+    expect(find('add-substrate')?.textContent.trim()).toBe('Add 1,000 substrate');
+    expect(find('add-water')?.textContent.trim()).toBe('Add 1,000 water');
+    expect(sent).toEqual([]);
+    const add = (substrate: number, water: number) => ({
+      type: 'debugAddResources',
+      faction: 'blue',
+      substrate,
+      water,
+    });
+    press('add-substrate');
+    expect(sent).toEqual([add(1000, 0)]);
+    press('add-water');
+    press('add-water');
+    expect(sent).toEqual([add(1000, 0), add(0, 1000), add(0, 1000)]);
+  });
+
+  it('opens no menu on a right click', () => {
+    const { fixture } = open(new FrameStats());
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    (fixture.nativeElement as HTMLElement).querySelector('button')?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('stops its timer when it is destroyed', () => {

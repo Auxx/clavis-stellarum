@@ -124,6 +124,14 @@ export async function goHome(page: Page) {
   });
 }
 
+/** Opens or closes every section of the debug panel. Open, it covers part of a small map. */
+export async function setDebugSections(page: Page, open: boolean) {
+  for (const heading of await page.locator('app-debug-overlay h2 button').all()) {
+    if ((await heading.getAttribute('aria-expanded')) !== String(open)) await heading.click();
+    await expect(heading).toHaveAttribute('aria-expanded', String(open));
+  }
+}
+
 /** Taps or clicks a place on the screen. */
 export async function press(page: Page, isMobile: boolean, place: { x: number; y: number }) {
   if (isMobile) await page.touchscreen.tap(place.x, place.y);

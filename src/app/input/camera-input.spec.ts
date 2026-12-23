@@ -284,6 +284,23 @@ describe('CameraInput', () => {
       expect(camera.centre.y).toBe(32);
     });
 
+    it('moves the view also when the focused element keeps the key to itself', () => {
+      const heading = document.body.appendChild(document.createElement('button'));
+      for (const type of ['keydown', 'keyup'] as const) {
+        heading.addEventListener(type, (event) => event.stopPropagation());
+      }
+      const send = (type: string) =>
+        heading.dispatchEvent(new KeyboardEvent(type, { code: 'ArrowDown', bubbles: true }));
+      send('keydown');
+      input.update(50);
+      const { y } = camera.centre;
+      expect(y).toBeGreaterThan(32);
+      send('keyup');
+      input.update(50);
+      expect(camera.centre.y).toBe(y);
+      heading.remove();
+    });
+
     it('lets go when the window loses focus, because the key up goes elsewhere', () => {
       key('keydown', 'KeyS');
       window.dispatchEvent(new Event('blur'));

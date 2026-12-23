@@ -2,6 +2,7 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -26,8 +27,6 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
   host: {
     '[class.paused]': 'paused()',
     '(contextmenu)': '$event.preventDefault()',
-    '(window:keydown)': 'onKeyDown($event)',
-    '(window:keyup)': 'onKeyUp($event)',
   },
   template: `
     <div class="panel">
@@ -198,6 +197,13 @@ export class PauseMenu {
   constructor() {
     // The button that asked is gone, and Cancel is the safe one.
     afterRenderEffect(() => this.cancelButton()?.nativeElement.focus());
+    // On their way down to the button that has the focus, because one that handles its own keys,
+    // such as the heading of an accordion, stops them on their way up.
+    const listeners = new AbortController();
+    const options = { capture: true, signal: listeners.signal };
+    window.addEventListener('keydown', (event) => this.onKeyDown(event), options);
+    window.addEventListener('keyup', (event) => this.onKeyUp(event), options);
+    inject(DestroyRef).onDestroy(() => listeners.abort());
   }
 
   protected cancel(): void {
@@ -210,7 +216,7 @@ export class PauseMenu {
     else this.leave.emit();
   }
 
-  protected onKeyDown(event: KeyboardEvent): void {
+  private onKeyDown(event: KeyboardEvent): void {
     // Held down, Enter would go on to press the button that gets the focus next.
     if (event.key === 'Enter' && event.repeat && this.host.contains(document.activeElement)) {
       event.preventDefault();
@@ -223,14 +229,16 @@ export class PauseMenu {
     if (this.host.contains(focused) && focused !== this.toggleButton().nativeElement) return;
     // Or a button that still has the focus from a click would be pressed too.
     event.preventDefault();
+    event.stopPropagation();
     this.tookSpace = true;
     if (!event.repeat) this.toggled.emit();
   }
 
   /** Firefox presses the focused button when the key goes up, unless this is prevented too. */
-  protected onKeyUp(event: KeyboardEvent): void {
+  private onKeyUp(event: KeyboardEvent): void {
     if (event.code !== 'Space' || !this.tookSpace) return;
     event.preventDefault();
+    event.stopPropagation();
     this.tookSpace = false;
   }
 }

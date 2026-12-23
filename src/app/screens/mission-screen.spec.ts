@@ -1031,6 +1031,59 @@ describe('MissionScreen', () => {
     expect(overlay(fixture)).not.toBeNull();
   });
 
+  describe('adding resources (AC-APP-006.2)', () => {
+    async function openMission() {
+      TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      const settle = (elapsedMs = 300) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      nextFrame(0);
+      const find = (testId: string) =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+          `[data-testid="${testId}"]`,
+        );
+      const press = (testId: string) => {
+        find(testId)?.click();
+        fixture.detectChanges();
+      };
+      const shown = () =>
+        ['substrate', 'water'].map((name) => Number(find(`resource-${name}`)?.textContent));
+      press('debug-section-resources');
+      const { substrate, water } = VALUES.start;
+      return { settle, press, shown, substrate, water };
+    }
+
+    it('shows what was added in the resource bar', async () => {
+      const { settle, press, shown, substrate, water } = await openMission();
+      settle();
+      expect(shown()).toEqual([substrate, water]);
+      press('debug-add-substrate');
+      settle();
+      expect(shown()).toEqual([substrate + 1000, water]);
+      press('debug-add-water');
+      settle();
+      expect(shown()).toEqual([substrate + 1000, water + 1000]);
+    });
+
+    it('adds all that was pressed while paused when the mission continues (D-31.3)', async () => {
+      const { settle, press, shown, substrate, water } = await openMission();
+      press('pause-toggle');
+      press('debug-add-substrate');
+      press('debug-add-substrate');
+      press('debug-add-water');
+      settle(1000);
+      expect(shown()).toEqual([substrate, water]);
+      press('pause-toggle');
+      settle();
+      settle();
+      expect(shown()).toEqual([substrate + 2000, water + 1000]);
+    });
+  });
+
   it('measures the mission for the debug overlay', async () => {
     TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
     let now = 0;

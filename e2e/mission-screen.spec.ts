@@ -6,6 +6,7 @@ import {
   pictureOf,
   pinchOut,
   press,
+  setDebugSections,
   setSafeAreaInsets,
   startMission,
   viewportOf,
@@ -312,6 +313,7 @@ test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page
 
   await startMission(page);
   await expect(page.locator('app-debug-overlay')).toHaveCount(0);
+  await expect(page.getByTestId('debug-section-resources')).toHaveCount(0);
 
   await startMission(page, '/?debug');
   await expect.poll(async () => Number(await fps.textContent())).toBeGreaterThan(0);
@@ -334,12 +336,13 @@ for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height
     await setSafeAreaInsets(page, insets);
     await page.goto('/?scenario=buildings&debug');
     await page.getByRole('button').click();
-    const overlay = page.locator('app-debug-overlay dl');
-    await expect(overlay).toBeVisible();
+    const overlay = page.locator('app-debug-overlay .panel');
+    await expect(page.locator('app-debug-overlay dl')).toBeVisible();
 
-    /** The overlay is in its corner, and leaves the panel free. */
+    /** The overlay is in its corner, and leaves the panel free, with every section open. */
     async function expectClearOf(panel: Locator) {
       await expect(panel).toBeVisible();
+      await setDebugSections(page, true);
       const box = await boxOf(overlay);
       const bar = await boxOf(page.locator('app-resource-bar dl'));
       const right = viewportOf(page).width - insets.right;
@@ -356,10 +359,73 @@ for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height
 
     // The finished barracks of blue stands on 5..6 x 8..9.
     await page.getByTestId('action-clear').click();
+    await setDebugSections(page, false);
     await press(page, isMobile, at(6, 9));
     await expectClearOf(page.locator('app-production-panel section'));
   });
 }
+
+test('substrate added in the debug panel pays for a building (AC-APP-006.2)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page, '/?scenario=buildings&debug');
+  const at = await goHome(page);
+  const centre = at(2.5, 2.5);
+  const stored = async () => Number(await page.getByTestId('resource-substrate').textContent());
+  const factory = page.getByTestId('build-vehicleFactory');
+  const activate = (testId: string) =>
+    isMobile ? page.getByTestId(testId).tap() : page.getByTestId(testId).click();
+  await press(page, isMobile, centre);
+
+  // Spend it on units until the vehicle factory costs too much.
+  await page.getByTestId('action-clear').click();
+  await press(page, isMobile, at(6, 2));
+  while (await page.getByTestId('make-harvester').isEnabled()) {
+    const before = await stored();
+    await activate('make-harvester');
+    await expect.poll(stored).toBeLessThan(before);
+  }
+  await page.getByTestId('action-clear').click();
+  await press(page, isMobile, centre);
+  await expect(factory).toBeDisabled();
+  await expect(factory).toContainText('Not enough substrate');
+
+  const poor = await stored();
+  await activate('debug-section-resources');
+  await activate('debug-add-substrate');
+  await expect.poll(stored).toBe(poor + 1000);
+  await expect(factory).toBeEnabled();
+  await activate('build-vehicleFactory');
+  await expect(page.getByTestId('build-cancel')).toBeVisible();
+});
+
+test('the space bar pauses and Enter presses while the debug panel has the focus (D-29.2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await startMission(page, '/?debug');
+  const heading = page.getByTestId('debug-section-resources');
+  const toggle = page.getByTestId('pause-toggle');
+  await heading.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Continue');
+  await expect(heading).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Pause');
+  await page.keyboard.press('Enter');
+  await expect(heading).toHaveAttribute('aria-expanded', 'true');
+
+  const substrate = page.getByTestId('resource-substrate');
+  const before = Number(await substrate.textContent());
+  await page.getByTestId('debug-add-substrate').focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveText('Continue');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect(substrate).toHaveText(String(before + 1000));
+});
 
 test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page, isMobile }) => {
   await startMission(page);

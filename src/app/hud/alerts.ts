@@ -121,21 +121,10 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
     </div>
   `,
   styles: `
-    /* Above the action bar, on the same side as the debug overlay, which is at the top.
-       Placed by hand because an absolute box ignores the interface layer's padding. */
+    /* The mission screen places it above the action bar, on the right. */
     :host {
-      position: absolute;
-      right: var(--safe-right);
-      /* The action bar is a 44 pixel button with 0.5rem around it. */
-      bottom: calc(var(--safe-bottom) + 44px + 1rem);
+      display: block;
       padding: 0 0.5rem;
-    }
-
-    /* Too narrow for the deploy buttons beside it, so it goes above their row. */
-    @media (max-width: 30rem) {
-      :host {
-        bottom: calc(var(--safe-bottom) + 88px + 2rem);
-      }
     }
 
     div {

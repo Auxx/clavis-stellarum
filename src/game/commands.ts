@@ -6,6 +6,7 @@ import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
 import { orderAttack } from './combat/attack';
 import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
+import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
 import type { Faction } from './faction';
 import type { MissionState } from './mission';
 import { orderMove } from './units/order-move';
@@ -66,7 +67,8 @@ export type Command =
       unitType: UnitType;
     }
   /** Set where a production building's units gather, in tiles (AC-BLD-003.5). */
-  | { type: 'setRally'; faction: Faction; buildingId: number; x: number; y: number };
+  | { type: 'setRally'; faction: Faction; buildingId: number; x: number; y: number }
+  | DebugCommand;
 
 /**
  * Applies commands in the order they were sent. A command may be older than the state,
@@ -92,6 +94,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     }
     if (command.type === 'setRally') {
       setRally(state, command.faction, command.buildingId, command.x, command.y);
+      continue;
+    }
+    if (isDebugCommand(command)) {
+      applyDebugCommand(state, command);
       continue;
     }
     const ids = new Set(command.unitIds);

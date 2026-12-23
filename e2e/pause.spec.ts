@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goHome, PHONE_SIZES, pictureOf, press, startMission, viewportOf } from './helpers';
+import {
+  boxOf,
+  drag,
+  goHome,
+  PHONE_SIZES,
+  pictureOf,
+  press,
+  setDebugSections,
+  startMission,
+  viewportOf,
+} from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
 function tankOnScreen(page: Page, isMobile: boolean) {
@@ -137,24 +147,32 @@ test('leave asks first and goes back to the start screen (AC-MIS-004.4)', async 
 });
 
 /**
- * The menu is inside the screen, clear of the other parts, with buttons big enough. Measured
- * in one go, because every question to the page waits for a frame of the map.
+ * The menu, or the debug panel, is inside the screen, clear of the other parts, with buttons
+ * big enough. Measured in one go, because every question to the page waits for a frame of the
+ * map.
  */
-async function expectClear(page: Page, others: readonly string[]) {
-  const { menu, buttons, parts } = await page.evaluate(async (selectors) => {
-    // Until what was pressed shows.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const boxesOf = (selector: string) =>
-      [...document.querySelectorAll(selector)].map((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return { selector, x, y, width, height };
-      });
-    return {
-      menu: boxesOf('app-pause-menu .panel')[0],
-      buttons: boxesOf('app-pause-menu button'),
-      parts: selectors.map(boxesOf),
-    };
-  }, others);
+async function expectClear(
+  page: Page,
+  others: readonly string[],
+  host: 'app-pause-menu' | 'app-debug-overlay' = 'app-pause-menu',
+) {
+  const { menu, buttons, parts } = await page.evaluate(
+    async ([selectors, host]) => {
+      // Until what was pressed shows.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const boxesOf = (selector: string) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { selector, x, y, width, height };
+        });
+      return {
+        menu: boxesOf(`${host} .panel`)[0],
+        buttons: boxesOf(`${host} button`),
+        parts: selectors.map(boxesOf),
+      };
+    },
+    [others, host] as const,
+  );
   if (!menu) throw new Error('no menu');
   const { width, height } = viewportOf(page);
   expect(menu.x).toBeGreaterThanOrEqual(0);
@@ -205,26 +223,32 @@ for (const { width, height } of PHONE_SIZES) {
     const parts = [
       'app-resource-bar dl',
       ...['clear', 'stop', 'box', 'home'].map((name) => `[data-testid="action-${name}"]`),
-      'app-debug-overlay dl',
     ];
+    /** The menu and the debug panel are clear of each other and of the rest. */
+    const expectBothClear = async (panel: string) => {
+      await expectClear(page, [...parts, panel, 'app-debug-overlay .panel']);
+      await expectClear(page, [...parts, panel, 'app-pause-menu .panel'], 'app-debug-overlay');
+    };
     // The finished camp centre, and then the finished barracks, with what each shows.
     for (const [building, panel] of [
       [at(2.5, 2.5), 'app-construction-menu section'],
       [at(6, 9), 'app-production-panel section'],
     ] as const) {
       await page.getByTestId('action-clear').tap({ force: true });
+      await setDebugSections(page, false);
       await press(page, true, building);
       await expect(page.locator(panel)).toBeVisible();
-      const others = [...parts, panel];
-      await expectClear(page, others);
+      // With every section open, the debug panel is as high as it gets.
+      await setDebugSections(page, true);
+      await expectBothClear(panel);
       await page.getByTestId('pause-toggle').tap();
-      await expectClear(page, others);
+      await expectBothClear(panel);
       await page.getByTestId('pause-leave').tap();
-      await expectClear(page, others);
+      await expectBothClear(panel);
       await expect(page.getByTestId('pause-confirm')).toHaveText('Leave');
       await page.getByTestId('pause-cancel').tap();
       await page.getByTestId('pause-restart').tap();
-      await expectClear(page, others);
+      await expectBothClear(panel);
       await page.getByTestId('pause-toggle').tap();
     }
   });
@@ -251,5 +275,47 @@ for (const { width, height } of PHONE_SIZES) {
     await expectClear(page, others);
     await page.getByTestId('pause-restart').tap();
     await expectClear(page, others);
+  });
+
+  test(`the debug panel ends above the alerts at ${width} × ${height} (AC-APP-006.1)`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'The narrow and low screens are phones');
+    await page.setViewportSize({ width, height });
+    await startMission(page, '/?debug');
+    await page.getByTestId('debug-section-resources').tap();
+    await expect(page.getByTestId('debug-add-water')).toBeAttached();
+    await addAlerts(page);
+    const others = ['app-pause-menu .panel', 'app-alerts button'];
+    await expectClear(page, others, 'app-debug-overlay');
+    // Still of use: at least a heading fits.
+    expect((await boxOf(page.locator('app-debug-overlay .panel'))).height).toBeGreaterThan(44);
+    await page.getByTestId('pause-toggle').tap();
+    await expectClear(page, others, 'app-debug-overlay');
+  });
+
+  test(`everything in the debug panel can be scrolled to at ${width} × ${height} (AC-APP-006.1)`, async ({
+    page,
+    isMobile,
+    browserName,
+  }) => {
+    test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
+    await page.setViewportSize({ width, height });
+    await startMission(page, '/?scenario=buildings&debug');
+    await page.getByTestId('debug-section-resources').tap();
+    await page.getByTestId('pause-toggle').tap();
+    const last = page.getByTestId('debug-add-water');
+    await expect(last).toBeAttached();
+    const before = await pictureOf(page);
+    const panel = await boxOf(page.locator('app-debug-overlay .panel'));
+    const finger = { x: panel.x + panel.width / 2, y: panel.y + panel.height - 10 };
+    await expect(async () => {
+      await drag(page, finger, { x: finger.x, y: panel.y + 10 }, 0, 100);
+      const button = await boxOf(last);
+      expect(button.y + button.height).toBeLessThanOrEqual(panel.y + panel.height);
+    }).toPass();
+    // The map under it has stayed where it was.
+    expect(await pictureOf(page)).toBe(before);
   });
 }

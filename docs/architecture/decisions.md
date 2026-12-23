@@ -676,3 +676,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-31.9** Shots, explosions and other effects of the mission run at its speed. The camera,
   the alerts and the marks of orders don't, because they belong to the player (D-29.3).
   _(My call.)_
+- **D-31.10** The debug panel gets the height that is left between the pause menu and the alerts,
+  and scrolls. The alerts take their place only while they show. On a low phone in landscape, an
+  open pause menu and three alerts together leave the panel almost no height, for the 5
+  seconds that alerts stay. On a phone in portrait the goal covers part of the panel until the
+  mission starts. The arrow keys move the map also when a heading of the panel has the focus,
+  and up and down then go to the next heading too. _(My call.)_
