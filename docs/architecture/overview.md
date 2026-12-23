@@ -2,10 +2,9 @@
 
 > Status: **Draft**
 
-This is the entry point to the product's architecture. It builds on
-the [requirements](../requirements/),
-the [architecture decisions](decisions.md) (D-x.y) and the
-[non-functional requirements](non-functional.md) (NF-x.y).
+This is the entry point to the product's architecture. It builds on the
+[requirements](../requirements/), the [architecture decisions](decisions.md)
+(D-x.y) and the [non-functional requirements](non-functional.md) (NF-x.y).
 
 Rules are numbered **A-x.y**; each file owns one number range. Rules marked _(My
 call.)_ were decided while writing and not explicitly confirmed; they can be
@@ -46,10 +45,11 @@ tested by the first playable slice (D-11.1).
   over sprites as drawn canvases, which PixiJS can use as textures.
 - **A-1.17** Game objects are plain arrays of plain objects. There is no entity
   component system library.
-- **A-1.9** Pathfinding uses A\* on the tile grid. Shared flow fields for large groups
-  were planned, but the measurements in NF-4.1 show no need for them. The pathfinding
-  is our own code, as are the spatial grid for finding nearby units and the seeded
-  random number generator (A-1.14), so that results are deterministic.
+- **A-1.9** Pathfinding uses A\* on the tile grid. Shared flow fields for large
+  groups were planned, but the measurements in NF-4.1 show no need for them. The
+  pathfinding is our own code, as are the spatial grid for finding nearby units
+  and the seeded random number generator (A-1.14), so that results are
+  deterministic.
 - **A-1.5** Menus, the hub and the in-mission interface are Angular components,
   placed over the canvas during missions.
 - **A-1.18** Interface components are built on Angular CDK and Angular Aria,
@@ -79,16 +79,18 @@ tested by the first playable slice (D-11.1).
   The build fails on a high or critical vulnerability that has a fix.
 - **A-1.25** ESLint, with angular-eslint and typescript-eslint, checks the code,
   and Prettier formats code and documentation.
-- **A-1.26** Unit and component tests run on Vitest. Component tests run
-  through `ng test`. Game logic tests run in Node with their own Vitest config,
-  `vitest.game.config.mts`. Vitest's benchmarks measure the time of a game
-  tick under the load in AC-APP-004.1, as an early warning before testing on a
-  phone.
+- **A-1.26** Unit and component tests run on Vitest. Component tests run through
+  `ng test`. Game logic tests run in Node with their own Vitest config,
+  `vitest.game.config.mts`. Vitest's benchmarks measure the time of a game tick
+  under the load in AC-APP-004.1, as an early warning before testing on a phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
   only, as a desktop and as an emulated phone. CI also runs them on Firefox and
-  WebKit, inside Playwright's own Docker image, which has the browsers and their
-  system packages. Upgrading `@playwright/test` means updating the image's
-  version and digest in `ci.yml` too.
+  WebKit, in two parallel jobs that each run two tests at a time: one for the
+  Chromium projects, one for Firefox and WebKit. A new Playwright project must
+  be added to one of them in `ci.yml`. The jobs run inside Playwright's own
+  Docker image, which has the browsers and their system packages. Upgrading
+  `@playwright/test` means updating the image's version and digest in `ci.yml`
+  too.
 - **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
   check and the build on every push to `master` and every pull request. Linting,
   tests and the build are skipped when the same code has already passed them, in
@@ -112,9 +114,10 @@ tested by the first playable slice (D-11.1).
   drops none. _(My call.)_
 - **A-1.11** The interface over the canvas updates a few times per second, not
   every frame. _(My call.)_
-- **A-1.12** Sprites are pre-rendered at the current zoom level (D-9.11) and reused.
-  Terrain is drawn once per zoom level, in chunks of 16 × 16 tiles, and cached.
-  Chunks that haven't been on screen for long can be dropped to save memory. _(My call.)_
+- **A-1.12** Sprites are pre-rendered at the current zoom level (D-9.11) and
+  reused. Terrain is drawn once per zoom level, in chunks of 16 × 16 tiles, and
+  cached. Chunks that haven't been on screen for long can be dropped to save
+  memory. _(My call.)_
 - **A-1.13** The whole state of a mission is plain data, separate from drawing
   and input, so that saving can be added later without rewriting the game logic.
   _(My call.)_
@@ -127,9 +130,9 @@ tested by the first playable slice (D-11.1).
   the next tick. This keeps missions deterministic, lets orders be given while
   paused, and lets a recorded list of commands replay a mission in a test. _(My
   call.)_
-- **A-1.32** Game logic never reads the clock or `Math.random`. Time comes
-  from the tick count, and chance from the seeded generator (A-1.14). ESLint
-  enforces this in `src/game/`. _(My call.)_
+- **A-1.32** Game logic never reads the clock or `Math.random`. Time comes from
+  the tick count, and chance from the seeded generator (A-1.14). ESLint enforces
+  this in `src/game/`. _(My call.)_
 
 ### Code layout
 

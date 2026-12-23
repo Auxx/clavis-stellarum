@@ -102,6 +102,13 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The browsers are split over two jobs that take about as long as each other.
+    # Every project in playwright.config.ts must be listed here, or CI doesn't
+    # run it. GitHub adds the projects to the name of the job.
+    strategy:
+      fail-fast: false
+      matrix:
+        projects: [chromium mobile-chromium, firefox webkit]
     # The image comes with the browsers and their system packages. Installing
     # those with apt took up to half an hour when the Ubuntu mirror was slow.
     # Its version must match @playwright/test in package.json, or the browsers
@@ -116,14 +123,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run e2e
+      - run: npm run e2e -- --project ${{ matrix.projects }}
         env:
           # Firefox only starts if the user owns the home directory.
           HOME: /root
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report ${{ matrix.projects }}
           path: playwright-report/
           retention-days: 14
 
