@@ -29,6 +29,8 @@ export interface FrameInput {
   footprint?: FootprintOverlay | undefined;
   /** Where the units of the selected production building gather, in tiles, if one is selected. */
   rally?: Readonly<Point> | undefined;
+  /** Whether to outline how far what is selected sees and reaches, as the debug panel asks. */
+  ranges?: boolean | undefined;
 }
 
 /**

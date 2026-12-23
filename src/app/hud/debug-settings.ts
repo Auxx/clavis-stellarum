@@ -10,5 +10,8 @@ export class DebugSettings {
   readonly sections = {
     performance: signal(true),
     resources: signal(false),
+    view: signal(false),
   };
+  /** Whether what is selected shows how far it sees and reaches (AC-APP-006.3). */
+  readonly showRanges = signal(false);
 }

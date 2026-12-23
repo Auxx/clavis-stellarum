@@ -668,7 +668,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-31.5** The outlines are also shown for a selected building, so that a gun turret's range
   can be judged. The green outline is a smooth line at the distance in values.md. What is really
   seen goes by whole tiles (D-27.1), so it can differ from the line by up to about a tile.
-  _(My call.)_
+  A turret that is out of fuel keeps its red outline, which shows the range and not whether it
+  can fire. _(My call.)_
 - **D-31.6** With the fog hidden, a click still follows what the player really sees. A right
   click on an enemy that the fog would hide is an order to move there. _(My call.)_
 - **D-31.7** A raid sent by hand is an extra one. It has the units and the route of the raid it

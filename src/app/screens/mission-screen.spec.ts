@@ -1133,6 +1133,48 @@ describe('MissionScreen', () => {
     });
   });
 
+  describe('showing ranges (AC-APP-006.3)', () => {
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      const nextRanges = () => {
+        nextFrame((time += 100));
+        return rendered.at(-1)?.ranges;
+      };
+      const press = (testId: string) => {
+        (fixture.nativeElement as HTMLElement)
+          .querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+          ?.click();
+        fixture.detectChanges();
+      };
+      return { fixture, nextRanges, press };
+    }
+
+    beforeEach(() => {
+      TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+    });
+
+    it('tells the renderer what the toggle of the debug panel says', async () => {
+      const { nextRanges, press } = await openMission();
+      expect(nextRanges()).toBe(false);
+      press('debug-section-view');
+      press('debug-show-ranges');
+      expect(nextRanges()).toBe(true);
+      press('debug-show-ranges');
+      expect(nextRanges()).toBe(false);
+    });
+
+    it('stays on after a restart, which makes the screen anew', async () => {
+      const first = await openMission();
+      first.press('debug-section-view');
+      first.press('debug-show-ranges');
+      first.fixture.destroy();
+      const { nextRanges } = await openMission();
+      expect(nextRanges()).toBe(true);
+    });
+  });
+
   it('measures the mission for the debug overlay', async () => {
     TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
     let now = 0;
