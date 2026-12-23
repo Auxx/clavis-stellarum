@@ -5,7 +5,7 @@ import type { Faction } from '../faction';
 import { type MissionState, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
 import { missionOn } from '../testing/units';
-import { distanceToBuilding, placeBuilding } from '../buildings/building';
+import { distanceToBuilding, middleOf, placeBuilding } from '../buildings/building';
 import { createUnit, type Unit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
 import { canSee } from './can-see';
@@ -420,6 +420,23 @@ describe('an attacker that waits because it can get no nearer', () => {
     }
   });
 
+  it('tries again though it has another building to fire at meanwhile (D-16.2)', () => {
+    const { state, add } = setUp(GAP);
+    const squad = add('rifleInfantry', 'blue', 9.5);
+    const blocker = add('harvester', 'red', 12.5);
+    const other = placeBuilding(state, 'barracks', 'red', 9, 7, { finished: true });
+    const target = placeBuilding(state, 'barracks', 'red', 25, 4, { finished: true });
+    other.health = target.health = 1e6;
+    vi.mocked(canSee).mockImplementation((_, __, { id }) => id !== blocker.id);
+    tick(state, [{ type: 'attack', faction: 'blue', unitIds: [squad.id], targetId: target.id }]);
+    runTicks(state, secondsToTicks(40));
+    expect(squad.x).toBeLessThan(12);
+    expect(other.health).toBeLessThan(1e6);
+    state.units = state.units.filter((unit) => unit !== blocker);
+    runTicks(state, secondsToTicks(20));
+    expect(squad.targetId).toBe(target.id);
+  });
+
   it('tries again when the blocked tiles change (D-16.2)', () => {
     const { state, add } = setUp(WALL);
     const squad = add('rifleInfantry', 'blue', 9.5);
@@ -524,9 +541,11 @@ describe('attacking a building (REQ-CTL-002)', () => {
     const target = factory(state);
     target.health = 100;
     order(state, target, tank);
-    runTicks(state, 400);
+    for (let i = 0; i < 400 && state.buildings.length > 0; i++) tick(state);
     expect(state.buildings).toEqual([]);
+    // In the same tick, so that nothing is left aiming at what is gone.
     expect(tank).toMatchObject({ order: null, travel: null, targetId: null });
+    tick(state);
     expect(state.events.filter(({ type }) => type === 'fired')).toEqual([]);
   });
 
@@ -611,16 +630,40 @@ describe('a unit with no order and a building in range', () => {
     expect(squad).toMatchObject({ x: 2.5, travel: null });
   });
 
-  it('judges the range from the nearest edge, and takes the nearest building', () => {
+  it('judges the range from the nearest edge, not from the middle', () => {
     const { state, add } = setUp();
-    add('rocketInfantry', 'blue', 2.5);
-    const far = barracks(state, 7, 'red', 1);
-    const near = barracks(state, 6, 'red', 5);
-    const tile = Math.floor(4.5);
-    expect(tile).toBe(4);
-    runTicks(state, 10);
-    expect(near.health).toBeLessThan(VALUES.buildings.barracks.health);
-    expect(far.health).toBe(VALUES.buildings.barracks.health);
+    const squad = add('rifleInfantry', 'blue', 2.5);
+    const target = barracks(state, Math.floor(2.5 + RIFLE_RANGE));
+    const { x, y } = middleOf(target);
+    expect(Math.hypot(x - squad.x, y - squad.y)).toBeGreaterThan(RIFLE_RANGE);
+    tick(state);
+    expect(squad.targetId).toBe(target.id);
+  });
+
+  it('takes the building with the nearest edge, though the middle of another is nearer', () => {
+    const { state, add } = setUp();
+    const squad = add('rocketInfantry', 'blue', 9.5);
+    // To the right, 2.8 tiles to its edge and 3.3 to its middle.
+    const small = placeBuilding(state, 'gunTurret', 'red', 12, 4, { finished: true });
+    // To the left, 2.2 tiles to its edge and 3.7 to its middle.
+    const large = placeBuilding(state, 'campCentre', 'red', 4, 3, { finished: true });
+    squad.x = squad.hold.x = 9.2;
+    expect(distanceToBuilding(large, squad)).toBeLessThan(distanceToBuilding(small, squad));
+    expect(Math.abs(middleOf(large).x - squad.x)).toBeGreaterThan(
+      Math.abs(middleOf(small).x - squad.x),
+    );
+    tick(state);
+    expect(squad.targetId).toBe(large.id);
+  });
+
+  it('takes the lower id of two that are equally near, whatever their order in the state', () => {
+    const { state, add } = setUp();
+    const squad = add('rocketInfantry', 'blue', 10);
+    const first = barracks(state, 12);
+    barracks(state, 6);
+    state.buildings.reverse();
+    tick(state);
+    expect(squad.targetId).toBe(first.id);
   });
 
   it('is not done by a gun turret, which never fires at buildings', () => {

@@ -15,8 +15,9 @@ import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { TURN_RATE } from '../units/unit-sizes';
 import { VALUES, type WeaponType } from '../values';
 import { canSee } from './can-see';
-import { canTarget, chooseTarget } from './choose-target';
+import { canTarget, chooseTarget, isUnit } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
+import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';
 import { ticksBetweenShots, weaponOf } from './weapons';
 
@@ -32,11 +33,6 @@ const RETRY_TICKS = secondsToTicks(5);
 // Scratch space, not mission state: who fires at whom in this tick.
 const shooters: Unit[] = [];
 const targets: (Unit | Building)[] = [];
-
-/** What a unit can attack. Only units have an angle, which is how the two are told apart. */
-function isUnit(target: Unit | Building): target is Unit {
-  return 'hullAngle' in target;
-}
 
 /** The unit or building with the id, if it is there. */
 function find(state: MissionState, index: UnitIndex, id: number): Unit | Building | undefined {
@@ -59,15 +55,16 @@ export function orderAttack(state: MissionState, unit: Unit, target: Unit | Buil
 }
 
 /**
- * Has units chase what they were ordered to attack, and fire at enemies in range. Must
- * run after movement.
+ * Has units chase what they were ordered to attack, and units and gun turrets fire at
+ * enemies in range. Must run after movement.
  */
-export function attackUnits(state: MissionState): void {
+export function attack(state: MissionState): void {
   const index = indexUnits(state);
   shooters.length = 0;
   targets.length = 0;
   // Everyone chooses before anyone fires, so that all who were alive at the start of the
   // tick get to fire, and the order of the units in the state never decides a fight.
+  const turretShots = aimTurrets(state, index);
   for (const unit of state.units) {
     const target = unit.health > 0 ? aim(state, index, unit) : undefined;
     unit.targetId = target?.id ?? null;
@@ -79,6 +76,7 @@ export function attackUnits(state: MissionState): void {
   for (let i = 0; i < shooters.length; i++) {
     shoot(state, shooters[i] as Unit, targets[i] as Unit | Building);
   }
+  for (const shot of turretShots) fireTurret(state, shot);
 }
 
 /** The enemy in range that a unit fires at now, if any. */
@@ -133,8 +131,12 @@ function pursue(
   } else {
     if (!moved && chase.version === state.blocked.version) {
       // It got as near as it could to where the target still is. While it has another
-      // enemy to fire at, that goes before trying again, and may be what is in the way.
-      if (unit.targetId === null) chase.waitedTicks++;
+      // enemy unit to fire at, that goes before trying again, and may be what is in the
+      // way. A building doesn't, because it would keep the unit from its order for long.
+      const { targetId } = unit;
+      if (targetId === null || state.buildings.some(({ id }) => id === targetId)) {
+        chase.waitedTicks++;
+      }
       if (chase.waitedTicks < RETRY_TICKS) return false;
     }
     startTravel(unit, point.x, point.y);

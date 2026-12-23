@@ -8,7 +8,7 @@ export interface MoveOrder {
   y: number;
 }
 
-/** Fire at one enemy unit until it is destroyed or out of sight (AC-UNT-004.1). */
+/** Fire at one enemy unit or building until it is destroyed or out of sight (AC-UNT-004.1). */
 export interface AttackOrder {
   type: 'attack';
   targetId: number;

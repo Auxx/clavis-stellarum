@@ -320,8 +320,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-16.2** An attacker that can get no nearer to its target keeps the order and waits
   where it is. It goes after the target again once that has moved more than a tile, or
   once a building appears or is destroyed. It also tries again after every 5 seconds
-  with nothing to fire at, because units that were in the way may have left. So D-14.5
-  and D-14.7 don't end an attack order. _(My call.)_
+  with no enemy unit to fire at, because units that were in the way may have left. Firing
+  at another building meanwhile doesn't keep it from trying. So D-14.5 and D-14.7 don't
+  end an attack order. _(My call.)_
 - **D-16.3** A main tank that is going after a target fires at other enemies in range on
   the way. A unit that stands with an order to attack fires only at its target while
   that is in range. A unit that chooses for itself stays with its target until its
@@ -331,11 +332,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-16.5** A weapon fires as soon as it is loaded, without waiting for the turret or
   the soldiers to turn to the target. _(My call.)_
 - **D-16.6** A unit at zero health is removed at the end of that tick, after every shot
-  of the tick has counted. Orders to it or at it are ignored from then on. _(My call.)_
-- **D-16.7** A unit with no order fires at an enemy building only when no enemy unit is in
+  of the tick has counted. Units and gun turrets all choose their targets before any of
+  them fires, so those destroyed in a tick still fire in it. Orders to it or at it are ignored from then on. _(My call.)_
+- **D-16.7** A unit that chooses for itself fires at an enemy building only when no enemy unit is in
   range, and then at the building whose nearest edge is nearest. A building is in range
   when its nearest edge is, and a unit ordered to attack one stops as soon as it is.
-  Gun turrets never fire at buildings (AC-UNT-004.4). _(My call.)_
+  Gun turrets never fire at buildings, as they do no damage to them
+  ([values.md](../requirements/values.md)). _(My call.)_
 
 ## D-17 Destruction and alerts
 

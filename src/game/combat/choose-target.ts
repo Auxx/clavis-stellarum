@@ -13,7 +13,12 @@ const nearby: number[] = [];
 /** What picks a target: a unit, or a gun turret, which fires from the middle of its tile. */
 export type Shooter = Pick<Unit, 'x' | 'y' | 'faction'>;
 
-/** Whether a shooter may fire at a unit on its own: an enemy that it can see and that still stands. */
+/** Whether a target is a unit. Only units have an angle, which is how the two are told apart. */
+export function isUnit(target: Unit | Building): target is Unit {
+  return 'hullAngle' in target;
+}
+
+/** Whether a shooter may fire at a target on its own: an enemy that it can see and that still stands. */
 export function canTarget(state: MissionState, shooter: Shooter, target: Unit | Building): boolean {
   return (
     target.faction !== shooter.faction &&

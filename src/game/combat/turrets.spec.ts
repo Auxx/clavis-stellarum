@@ -131,6 +131,18 @@ describe('gun turrets (REQ-BLD-001)', () => {
     expect(shotsOver(state, 10)).toEqual([]);
   });
 
+  it('fire in the tick they are destroyed in, as units do (D-16.6)', () => {
+    const { state, place, add } = setUp();
+    fuel(place);
+    const turret = place('gunTurret', 10, 4);
+    const tank = add('mainTank', 'red', 12.5);
+    turret.health = 1;
+    tank.health = 1;
+    expect(shotsOver(state, 1)).toHaveLength(1);
+    expect(state.buildings).not.toContain(turret);
+    expect(state.units).toEqual([]);
+  });
+
   it('count a shot at a harvester as damage that raises its alert', () => {
     const { state, place, add } = setUp();
     fuel(place);

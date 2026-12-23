@@ -103,7 +103,9 @@ export function middleOf(building: Building): Point {
 
 /** How far a point is from the nearest edge of a building, in tiles. 0 inside it. */
 export function distanceToBuilding(building: Building, point: Point): number {
-  const { x, y, width, height } = footprintOf(building);
+  // Without `footprintOf`, because units looking for a target call this many times a tick.
+  const { x, y } = building;
+  const { width, height } = VALUES.buildings[building.type].size;
   const dx = Math.max(x - point.x, 0, point.x - (x + width));
   const dy = Math.max(y - point.y, 0, point.y - (y + height));
   return Math.hypot(dx, dy);

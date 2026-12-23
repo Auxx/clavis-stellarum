@@ -155,7 +155,8 @@ describe('a building under attack (AC-BLD-004.4)', () => {
 
   it('raises none while nothing damages the building', () => {
     const { state, add } = withBuilding();
-    add('rifleInfantry', 'red', 30.5);
+    // The right edge of the barracks is at 4.
+    add('rifleInfantry', 'red', 4 + VALUES.weapons.rifleInfantry.range + 0.5);
     add('rocketInfantry', 'blue', 6.5);
     expect(alertsOver(state, 100)).toEqual([]);
   });
