@@ -15,18 +15,18 @@ mission pauses by itself when the page is hidden.
 
 ## Tasks
 
-- [ ] **1. Pausing.** Component test: a pause button and the space bar pause and
+- [x] **1. Pausing.** Component test: a pause button and the space bar pause and
       continue (AC-MIS-004.1). Implement it with the clock's pause from #4. The
       frame loop keeps drawing.
-- [ ] **2. Orders while paused.** Test that while paused the camera moves, units
+- [x] **2. Orders while paused.** Test that while paused the camera moves, units
       can be selected and orders are marked, and that the commands are applied
       on the first tick after continuing (AC-MIS-004.2).
-- [ ] **3. Hidden page.** Test that the mission pauses when the page is hidden
+- [x] **3. Hidden page.** Test that the mission pauses when the page is hidden
       and stays paused when it is shown again (AC-MIS-004.3). Implement it with
       `visibilitychange`.
-- [ ] **4. Pause menu.** Component test: the pause menu offers continue, restart
+- [x] **4. Pause menu.** Component test: the pause menu offers continue, restart
       and leave; restart and leave ask for confirmation (AC-MIS-004.4).
       Restart creates the same scenario again, and leave returns to the start
       screen.
-- [ ] **5. e2e.** Pause, order a unit to move, check it hasn't moved, continue,
+- [x] **5. e2e.** Pause, order a unit to move, check it hasn't moved, continue,
       and check it moves.

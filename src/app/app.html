@@ -1,5 +1,7 @@
 @if (screen() === 'start') {
   <app-start-screen (started)="screen.set('mission')" />
 } @else {
-  <app-mission-screen />
+  @for (current of [mission()]; track current.number) {
+    <app-mission-screen (restarted)="restart()" (left)="screen.set('start')" />
+  }
 }

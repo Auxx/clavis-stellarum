@@ -52,6 +52,19 @@ export class FrameLoop {
     this.lastMs = undefined;
   }
 
+  /**
+   * Runs no ticks until `resume`. Frames are still drawn. The time until the next one doesn't
+   * count, because a page that was hidden gets it only when it is shown again.
+   */
+  pause(): void {
+    this.clock.pause();
+    this.lastMs = undefined;
+  }
+
+  resume(): void {
+    this.clock.resume();
+  }
+
   /** Has the next tick apply a command (A-1.31), after those that wait already. */
   send(command: Command): void {
     this.waiting = [...this.waiting, command];

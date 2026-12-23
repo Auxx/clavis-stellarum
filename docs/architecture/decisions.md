@@ -562,3 +562,20 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   wait, 150 seconds for raid 2 and later. Units that were still waiting for a free exit don't
   come any more. Raiders already out when the last target goes stand
   still, fire at what comes in range, and go on when there is a new target.
+
+## D-29 Pausing
+
+- **D-29.1** The pause button is in the upper right corner, below the resource bar and above
+  the debug overlay. While the mission is paused it says "Continue", and the rest of the pause
+  menu hangs from it. The menu covers only that corner and the map keeps working, because the
+  player looks around and gives orders while paused. _(My call.)_
+- **D-29.2** The space bar pauses and continues also when another button has the focus, such as
+  one that was just clicked, and doesn't press that button. Enter does. Only the pause menu's
+  own buttons take the space bar. _(My call.)_
+- **D-29.3** Shots and explosions stand still while the mission is paused. Alerts and the marks
+  of orders fade as usual, because they are about what the player does and sees. The time a
+  page is hidden doesn't count, so an alert from just before is still there. _(My call.)_
+- **D-29.4** What is ordered from a panel while paused, such as making a unit, also waits until
+  the mission continues, and shows only then. An order that can't be carried out by then,
+  because earlier ones used up the substrate or the place, is dropped. _(My call.)_
+- **D-29.5** Restarting starts the same scenario with a new random seed. _(My call.)_

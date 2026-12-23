@@ -1,0 +1,204 @@
+import { TestBed } from '@angular/core/testing';
+import { PauseMenu } from './pause-menu';
+
+describe('PauseMenu', () => {
+  function open(paused = false) {
+    const fixture = TestBed.createComponent(PauseMenu);
+    const set = (value: boolean) => {
+      fixture.componentRef.setInput('paused', value);
+      fixture.detectChanges();
+    };
+    set(paused);
+    const root = fixture.nativeElement as HTMLElement;
+    // In the document, so that focus works.
+    document.body.append(root);
+    const events: string[] = [];
+    const menu = fixture.componentInstance;
+    menu.toggled.subscribe(() => events.push('toggle'));
+    menu.restart.subscribe(() => events.push('restart'));
+    menu.leave.subscribe(() => events.push('leave'));
+    const button = (name: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid="pause-${name}"]`);
+    const press = (name: string) => {
+      button(name)?.click();
+      fixture.detectChanges();
+    };
+    const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent(type, {
+        code: 'Space',
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+      fixture.detectChanges();
+      return event;
+    };
+    const text = () => root.textContent.replace(/\s+/g, ' ').trim();
+    return { fixture, root, set, events, button, press, key, text };
+  }
+
+  afterEach(() => document.body.replaceChildren());
+
+  it('does not press one button after another while Enter is held', () => {
+    const { button, key } = open(true);
+    button('restart')?.focus();
+    expect(key('keydown', { code: 'Enter', key: 'Enter' }).defaultPrevented).toBe(false);
+    expect(key('keydown', { code: 'Enter', key: 'Enter', repeat: true }).defaultPrevented).toBe(
+      true,
+    );
+  });
+
+  it('leaves Enter to the buttons outside it', () => {
+    const { key } = open(true);
+    expect(key('keydown', { code: 'Enter', key: 'Enter', repeat: true }).defaultPrevented).toBe(
+      false,
+    );
+  });
+
+  it('leaves the space bar to its buttons after a key that never went up', () => {
+    const { button, key } = open(true);
+    key('keydown');
+    button('restart')?.focus();
+    key('keydown');
+    expect(key('keyup').defaultPrevented).toBe(false);
+  });
+
+  describe('pausing (AC-MIS-004.1)', () => {
+    it('has one button, which says Pause and then Continue, and keeps the focus', () => {
+      const { set, button, events, press } = open();
+      const toggle = button('toggle');
+      expect(toggle?.textContent.trim()).toBe('Pause');
+      toggle?.focus();
+      press('toggle');
+      expect(events).toEqual(['toggle']);
+      set(true);
+      expect(button('toggle')).toBe(toggle);
+      expect(toggle?.textContent.trim()).toBe('Continue');
+      expect(document.activeElement).toBe(toggle);
+    });
+
+    it('announces that the mission is paused', () => {
+      const { root, set } = open();
+      // Always there, because a screen reader only announces what is added to it.
+      const live = root.querySelector('[aria-live="polite"]');
+      expect(live?.textContent.trim()).toBe('');
+      set(true);
+      expect(live?.textContent.trim()).toBe('Paused');
+      set(false);
+      expect(live?.textContent.trim()).toBe('');
+    });
+
+    it('toggles with the space bar, and keeps it from doing anything else', () => {
+      const { key, events } = open();
+      expect(key('keydown').defaultPrevented).toBe(true);
+      expect(key('keyup').defaultPrevented).toBe(true);
+      expect(events).toEqual(['toggle']);
+    });
+
+    it('does not toggle again while the space bar is held down', () => {
+      const { key, events } = open();
+      key('keydown');
+      expect(key('keydown', { repeat: true }).defaultPrevented).toBe(true);
+      expect(events).toEqual(['toggle']);
+    });
+
+    it('leaves the space bar with Ctrl, Meta or Alt to the browser', () => {
+      const { key, events } = open();
+      for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+        expect(key('keydown', { [modifier]: true }).defaultPrevented).toBe(false);
+      }
+      expect(key('keydown', { code: 'KeyS' }).defaultPrevented).toBe(false);
+      expect(events).toEqual([]);
+    });
+
+    it('takes the space bar from a button of the interface that has the focus', () => {
+      const { key, events } = open();
+      const other = document.body.appendChild(document.createElement('button'));
+      other.focus();
+      expect(key('keydown').defaultPrevented).toBe(true);
+      expect(key('keyup').defaultPrevented).toBe(true);
+      expect(events).toEqual(['toggle']);
+    });
+
+    it('takes the space bar when its own button has the focus, without pressing it too', () => {
+      const { button, key, events } = open(true);
+      button('toggle')?.focus();
+      expect(key('keydown').defaultPrevented).toBe(true);
+      expect(events).toEqual(['toggle']);
+    });
+
+    it('leaves the space bar to its other buttons when one has the focus', () => {
+      const { button, press, key, events } = open(true);
+      const leaveAlone = (name: string) => {
+        button(name)?.focus();
+        expect(key('keydown').defaultPrevented).toBe(false);
+        expect(key('keyup').defaultPrevented).toBe(false);
+      };
+      leaveAlone('restart');
+      leaveAlone('leave');
+      press('leave');
+      leaveAlone('confirm');
+      leaveAlone('cancel');
+      expect(events).toEqual([]);
+    });
+  });
+
+  describe('the menu (AC-MIS-004.4)', () => {
+    it('offers to continue, restart or leave only while paused', () => {
+      const { set, button } = open();
+      expect(button('restart')).toBeNull();
+      expect(button('leave')).toBeNull();
+      set(true);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      expect(button('restart')?.textContent.trim()).toBe('Restart');
+      expect(button('leave')?.textContent.trim()).toBe('Leave');
+    });
+
+    for (const [choice, label, question] of [
+      ['restart', 'Restart', 'Restart the mission? Your progress will be lost.'],
+      ['leave', 'Leave', 'Leave the mission? Your progress will be lost.'],
+    ] as const) {
+      it(`asks before it does: ${choice}`, () => {
+        const { button, press, events, text } = open(true);
+        press(choice);
+        expect(events).toEqual([]);
+        expect(text()).toContain(question);
+        expect(button('restart')).toBeNull();
+        expect(button('leave')).toBeNull();
+        expect(button('confirm')?.textContent.trim()).toBe(label);
+        expect(button('cancel')?.textContent.trim()).toBe('Cancel');
+        expect(document.activeElement).toBe(button('cancel'));
+        press('confirm');
+        expect(events).toEqual([choice]);
+      });
+    }
+
+    it('goes back when cancelled, with the focus on Continue', () => {
+      const { button, press, events, text } = open(true);
+      press('restart');
+      press('cancel');
+      expect(events).toEqual([]);
+      expect(text()).not.toContain('progress');
+      expect(button('restart')).not.toBeNull();
+      expect(document.activeElement).toBe(button('toggle'));
+    });
+
+    it('drops the question when the mission continues', () => {
+      const { set, button, press } = open(true);
+      press('leave');
+      set(false);
+      expect(button('confirm')).toBeNull();
+      set(true);
+      expect(button('confirm')).toBeNull();
+      expect(button('leave')).not.toBeNull();
+    });
+
+    it('opens no menu on a right click', () => {
+      const { root } = open(true);
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      root.querySelector('button')?.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+});

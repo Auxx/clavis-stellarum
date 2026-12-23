@@ -6,6 +6,8 @@ import {
   type ElementRef,
   inject,
   InjectionToken,
+  output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { flareStatus } from '../../game/economy/flares';
@@ -21,6 +23,7 @@ import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
 import { FlareWarning } from '../hud/flare-warning';
+import { PauseMenu } from '../hud/pause-menu';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
 import {
@@ -87,6 +90,7 @@ const EMPTY_HUD: HudSnapshot = {
     DebugOverlay,
     DeployBar,
     FlareWarning,
+    PauseMenu,
     ProductionPanel,
     ResourceBar,
   ],
@@ -95,9 +99,17 @@ const EMPTY_HUD: HudSnapshot = {
     <div class="interface-layer">
       <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
       <app-flare-warning [status]="hud.flare()" />
-      @if (stats) {
-        <app-debug-overlay [stats]="stats" />
-      }
+      <div class="upper-right">
+        <app-pause-menu
+          [paused]="paused()"
+          (toggled)="actions?.setPaused(!paused())"
+          (restart)="restarted.emit()"
+          (leave)="left.emit()"
+        />
+        @if (stats) {
+          <app-debug-overlay [stats]="stats" />
+        }
+      </div>
       <app-deploy-bar
         [stage]="hud.deploy()"
         [fits]="hud.deployFits()"
@@ -168,6 +180,13 @@ const EMPTY_HUD: HudSnapshot = {
       pointer-events: none;
     }
 
+    /* Below the resource bar. Placed by hand, so that it takes no room from the layer. */
+    .upper-right {
+      position: absolute;
+      top: var(--hud-top);
+      right: var(--safe-right);
+    }
+
     /* The production panel or the construction menu takes the rest of a narrow screen. */
     @media (max-width: 30rem) {
       .beside-panel {
@@ -178,6 +197,10 @@ const EMPTY_HUD: HudSnapshot = {
   `,
 })
 export class MissionScreen {
+  /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
+  readonly restarted = output();
+  readonly left = output();
+  protected readonly paused = signal(false);
   /** When the start button had opened the screen, for the debug overlay. */
   private readonly openedMs = performance.now();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -207,6 +230,7 @@ export class MissionScreen {
         make(type: UnitType): void;
         unmake(choice: Unmake): void;
         setPoint(): void;
+        setPaused(paused: boolean): void;
       }
     | undefined;
   private readHud: (() => HudSnapshot) | undefined;
@@ -295,6 +319,11 @@ export class MissionScreen {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
     };
     this.actions = {
+      setPaused: (paused: boolean) => {
+        this.paused.set(paused);
+        if (paused) loop.pause();
+        else loop.resume();
+      },
       goTo,
       clear: () => {
         missionInput.clearSelection();
@@ -359,8 +388,10 @@ export class MissionScreen {
       if (!frame) return;
       input.update(elapsedMs);
       missionInput.update(elapsedMs);
-      shots.update(elapsedMs);
-      explosions.update(elapsedMs);
+      // They belong to what happens in the mission, so they stand still with it.
+      const missionMs = this.paused() ? 0 : elapsedMs;
+      shots.update(missionMs);
+      explosions.update(missionMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
@@ -407,8 +438,14 @@ export class MissionScreen {
 
     observer.observe(canvas);
     loop.start();
+    // Stays paused when shown again, until the player continues (AC-MIS-004.3).
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') this.actions?.setPaused(true);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     this.destroyRef.onDestroy(() => {
       loop.stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       input.disconnect();
       missionInput.disconnect();
       observer.disconnect();

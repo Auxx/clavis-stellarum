@@ -61,8 +61,7 @@ const UPDATE_MS = 250;
     }
   `,
   styles: `
-    /* In the upper right corner. Stays in the flow, so the interface layer's safe area
-       padding applies, which keeps it below the resource bar too. */
+    /* In the upper right corner, where the mission screen places it below the pause button. */
     :host {
       display: block;
       width: fit-content;
