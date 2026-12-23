@@ -6,6 +6,7 @@ import { secondsToTicks } from './clock';
 import { attack } from './combat/attack';
 import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
+import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
 import type { MissionEvent } from './events';
 import type { Faction } from './faction';
@@ -91,6 +92,8 @@ const SYSTEMS: readonly System[] = [
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,
+  // After the shots, so that nothing destroyed delivers, and before what is gone is removed.
+  harvest,
   // Last, so that every shot of the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,

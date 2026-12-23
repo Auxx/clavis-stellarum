@@ -1,0 +1,364 @@
+import type { Building } from '../buildings/building';
+import { isRevealed } from '../buildings/placement';
+import { buildingsOf } from '../buildings/queries';
+import { secondsToTicks } from '../clock';
+import type { Faction } from '../faction';
+import { inBounds, type TilePosition, TileKind } from '../map/map-data';
+import type { MissionState } from '../mission';
+import { nearestTile } from '../path/nearest-tile';
+import { isUnderway, type Point, startTravel, stopHere, type Unit } from '../units/unit';
+import { VALUES } from '../values';
+import { fuelBalance } from './fuel';
+import { dockTiles, isAtRefinery, refineryOf, unloadingTurns } from './refinery-dock';
+
+/** What a harvester is doing (AC-ECO-002.1). */
+export type HarvestPhase =
+  /** Has no field to go to yet, and looks for one. Also when there is none left. */
+  | 'looking'
+  | 'goingToField'
+  | 'gathering'
+  /** On its way to a refinery, or waiting for there to be one. */
+  | 'returning'
+  /** At a refinery, waiting for its turn. */
+  | 'waiting'
+  | 'unloading'
+  /** Told to stop, so it does nothing until the next order. */
+  | 'stopped';
+
+/** The work of a harvester. Plain data (A-1.13). It rests while the unit has an order. */
+export interface Harvest {
+  phase: HarvestPhase;
+  /** How much substrate it carries. Lost with the harvester (AC-ECO-002.6). */
+  load: number;
+  /** Where the player told it to gather, or null for the field nearest to itself. */
+  near: Point | null;
+  /**
+   * The index of the tile it works at or is going to: of the field, or next to the
+   * refinery. Other harvesters choose another one if they can.
+   */
+  tile: number | null;
+  /** The refinery it takes its load to, or null until it has chosen one. */
+  refineryId: number | null;
+  /** The tick on which it got to the refinery. */
+  arrivedTick: number;
+  /** How far along the unloading is, in ticks at full speed. */
+  progress: number;
+  /** The first tick on which it looks for a field or refinery again, after finding none. */
+  retryTick: number;
+  /** Whether the player has been told that there is no field left for it. */
+  toldNoField: boolean;
+}
+
+/**
+ * How near the middle of a field tile a harvester can gather from it, in tiles. More than
+ * the width of a harvester, so that several can share the last tile.
+ */
+const GATHER_REACH = 1.5;
+
+/** How much farther a harvester goes, in tiles, rather than share a tile with another. */
+const DETOUR = 8;
+
+/** How long a harvester that found nowhere to go waits before it looks again. */
+const RETRY_TICKS = secondsToTicks(1);
+
+/** Rounding must not leave a crumb on a tile, or keep a load from being full. */
+const CRUMB = 1e-6;
+
+/** The work of a harvester, made when first needed. */
+function harvestOf(unit: Unit): Harvest {
+  return (unit.harvest ??= {
+    phase: 'looking',
+    load: 0,
+    near: null,
+    tile: null,
+    refineryId: null,
+    arrivedTick: 0,
+    progress: 0,
+    retryTick: 0,
+    toldNoField: false,
+  });
+}
+
+/** Drops what a harvester was doing, but not its load. */
+function restart(unit: Unit, phase: HarvestPhase): Harvest {
+  const harvest = harvestOf(unit);
+  harvest.phase = phase;
+  harvest.near = null;
+  harvest.tile = null;
+  harvest.refineryId = null;
+  harvest.progress = 0;
+  harvest.retryTick = 0;
+  return harvest;
+}
+
+/**
+ * Tells a harvester to start over once it is without an order, as after a move. Other
+ * units ignore it, as they do the orders below.
+ */
+export function resumeHarvesting(unit: Unit): void {
+  if (unit.type === 'harvester') restart(unit, 'looking');
+}
+
+/** Tells a harvester to do nothing until its next order (AC-CTL-002.5). */
+export function stopHarvesting(unit: Unit): void {
+  if (unit.type === 'harvester') restart(unit, 'stopped');
+}
+
+/**
+ * Orders a harvester to gather from the field nearest to a place, in tiles, now and after
+ * each time it has unloaded. If it is full, it unloads first (REQ-CTL-002).
+ */
+export function orderGather(state: MissionState, unit: Unit, x: number, y: number): void {
+  if (unit.type !== 'harvester' || !inBounds(state.map, Math.floor(x), Math.floor(y))) return;
+  unit.order = null;
+  stopHere(unit);
+  restart(unit, 'looking').near = { x, y };
+}
+
+/** Orders a harvester to take what it has to one refinery of its faction (REQ-CTL-002). */
+export function orderUnload(state: MissionState, unit: Unit, buildingId: number): void {
+  if (unit.type !== 'harvester' || !refineryOf(state, unit.faction, buildingId)) return;
+  unit.order = null;
+  stopHere(unit);
+  restart(unit, 'returning').refineryId = buildingId;
+}
+
+/** What every harvester needs to know in a tick. */
+interface Round {
+  state: MissionState;
+  harvesters: readonly Unit[];
+  turns: ReadonlyMap<number, number>;
+  /** The speed at which each faction's refineries work, once it has been needed. */
+  speeds: Map<Faction, number>;
+}
+
+/**
+ * Lets the harvesters that have no order gather substrate and bring it to a refinery
+ * (REQ-ECO-002). Must run after the shots of the tick, so that a destroyed harvester or
+ * refinery no longer delivers anything.
+ */
+export function harvest(state: MissionState): void {
+  const harvesters = state.units.filter(({ type, health }) => type === 'harvester' && health > 0);
+  if (harvesters.length === 0) return;
+  const round: Round = {
+    state,
+    harvesters,
+    turns: unloadingTurns(harvesters),
+    speeds: new Map(),
+  };
+  for (const unit of harvesters) {
+    const work = harvestOf(unit);
+    if (unit.order === null) PHASES[work.phase](round, unit, work);
+  }
+}
+
+const PHASES: Record<HarvestPhase, (round: Round, unit: Unit, work: Harvest) => void> = {
+  looking: (round, unit, work) => {
+    // A new one first goes to the gathering point of its factory.
+    if (!isUnderway(unit) && round.state.tick >= work.retryTick) goToField(round, unit, work);
+  },
+  goingToField: arriveAtField,
+  gathering: gather,
+  returning: arriveAtRefinery,
+  waiting: (round, unit, work) => {
+    const refinery = keepRefinery(round, unit, work);
+    if (refinery && round.turns.get(refinery.id) === unit.id) {
+      work.phase = 'unloading';
+      work.progress = 0;
+    }
+  },
+  unloading: unload,
+  stopped: () => undefined,
+};
+
+function tileOf({ x, y }: Point): TilePosition {
+  return { x: Math.floor(x), y: Math.floor(y) };
+}
+
+/** The middle of a tile. */
+function middleOfTile({ map }: MissionState, index: number): Point {
+  const x = index % map.width;
+  return { x: x + 0.5, y: (index - x) / map.width + 0.5 };
+}
+
+/** Whether another harvester works at a tile or is going there. */
+function isTakenFrom({ harvesters }: Round, unit: Unit): (index: number) => boolean {
+  const taken = new Set(
+    harvesters.map((other) => (other === unit ? null : (other.harvest?.tile ?? null))),
+  );
+  return (index) => taken.has(index);
+}
+
+/** Sends a harvester to a tile. */
+function goTo(state: MissionState, unit: Unit, work: Harvest, tile: number): void {
+  work.tile = tile;
+  const { x, y } = middleOfTile(state, tile);
+  startTravel(unit, x, y);
+}
+
+/** The nearest known tile with substrate, preferably one that no other harvester uses. */
+function findField(round: Round, unit: Unit, from: Point): number | undefined {
+  const { map, blocked } = round.state;
+  const isField = (index: number) =>
+    (map.substrate[index] as number) > 0 &&
+    isRevealed(round.state, unit.faction, tileOf(middleOfTile(round.state, index)));
+  // Without this, everyone would search the whole map again and again once all is gathered.
+  if (!map.substrate.some((amount) => amount > 0)) return undefined;
+  return nearestTile(blocked, tileOf(from), isField, isTakenFrom(round, unit), DETOUR);
+}
+
+/** Sends a harvester to a field, or to a refinery if it is full or there is no field left. */
+function goToField(round: Round, unit: Unit, work: Harvest): void {
+  const { state } = round;
+  work.tile = null;
+  if (work.load >= VALUES.economy.harvesterLoad) {
+    goToRefinery(round, unit, work);
+    return;
+  }
+  let tile = work.near ? findField(round, unit, work.near) : undefined;
+  if (tile === undefined) {
+    work.near = null;
+    tile = findField(round, unit, unit);
+  }
+  if (tile !== undefined) {
+    work.toldNoField = false;
+    work.phase = 'goingToField';
+    goTo(state, unit, work, tile);
+    return;
+  }
+  if (!work.toldNoField) {
+    const { id, faction, x, y } = unit;
+    state.events.push({ type: 'noFieldLeft', id, faction, x, y });
+    work.toldNoField = true;
+  }
+  if (work.load > 0) {
+    goToRefinery(round, unit, work);
+    return;
+  }
+  work.phase = 'looking';
+  work.retryTick = state.tick + RETRY_TICKS;
+}
+
+function arriveAtField(round: Round, unit: Unit, work: Harvest): void {
+  const { state } = round;
+  const tile = work.tile as number;
+  if (state.map.substrate[tile] === 0) {
+    // Others have emptied it in the meantime.
+    goToField(round, unit, work);
+  } else if (isUnderway(unit)) {
+    return;
+  } else if (isAtTile(state, unit, tile)) {
+    work.phase = 'gathering';
+  } else {
+    // Something is in the way. It may be the way to the place the player chose.
+    work.phase = 'looking';
+    work.near = null;
+    work.tile = null;
+    work.retryTick = state.tick + RETRY_TICKS;
+  }
+}
+
+function isAtTile(state: MissionState, unit: Unit, tile: number): boolean {
+  const { x, y } = middleOfTile(state, tile);
+  return Math.hypot(unit.x - x, unit.y - y) <= GATHER_REACH;
+}
+
+/** Takes one tick's worth of substrate from the tile (AC-ECO-002.3). */
+function gather(round: Round, unit: Unit, work: Harvest): void {
+  const { state } = round;
+  const { map } = state;
+  const tile = work.tile as number;
+  if (!isAtTile(state, unit, tile)) {
+    // Pushed away by others. It either goes back by itself, or has lost its place.
+    if (!unit.travel) goToField(round, unit, work);
+    return;
+  }
+  const { harvesterLoad, gatherTime } = VALUES.economy;
+  const amount = map.substrate[tile] as number;
+  const taken = Math.min(harvesterLoad / secondsToTicks(gatherTime), harvesterLoad, amount);
+  const isEmpty = amount - taken < CRUMB;
+  map.substrate[tile] = isEmpty ? 0 : amount - taken;
+  if (isEmpty) map.tiles[tile] = TileKind.Ground;
+  work.load += taken;
+  if (work.load > harvesterLoad - CRUMB) work.load = harvesterLoad;
+  // Full or not, that finds out where to go next.
+  if (isEmpty || work.load === harvesterLoad) goToField(round, unit, work);
+}
+
+/** Sends a harvester to the refinery it has, or else to the nearest. Waits if there is none. */
+function goToRefinery(round: Round, unit: Unit, work: Harvest): void {
+  const { state } = round;
+  work.phase = 'returning';
+  work.tile = null;
+  const isTaken = isTakenFrom(round, unit);
+  // If it can't get to the one it has, any other will do.
+  for (const only of work.refineryId === null ? [null] : [work.refineryId, null]) {
+    const docks = dockTiles(state, unit.faction, only);
+    if (docks.size === 0) continue;
+    const isDock = (index: number) => docks.has(index);
+    const tile = nearestTile(state.blocked, tileOf(unit), isDock, isTaken, DETOUR);
+    if (tile === undefined) continue;
+    work.refineryId = docks.get(tile) as number;
+    goTo(state, unit, work, tile);
+    return;
+  }
+  work.refineryId = null;
+  work.retryTick = state.tick + RETRY_TICKS;
+}
+
+function arriveAtRefinery(round: Round, unit: Unit, work: Harvest): void {
+  const { state } = round;
+  if (work.tile === null) {
+    if (state.tick >= work.retryTick) goToRefinery(round, unit, work);
+    return;
+  }
+  const refinery = refineryOf(state, unit.faction, work.refineryId);
+  if (!refinery) {
+    stopHere(unit);
+    goToRefinery(round, unit, work);
+  } else if (isUnderway(unit)) {
+    return;
+  } else if (!isAtRefinery(refinery, unit)) {
+    // Something is in the way.
+    work.tile = null;
+    work.retryTick = state.tick + RETRY_TICKS;
+  } else if (work.load === 0) {
+    leaveRefinery(round, unit, work);
+  } else {
+    work.phase = 'waiting';
+    work.arrivedTick = state.tick;
+  }
+}
+
+/**
+ * The refinery that a harvester waits or unloads at. If that is gone, or the harvester has
+ * been pushed away from it for good, sends it to one again and gives undefined.
+ */
+function keepRefinery(round: Round, unit: Unit, work: Harvest): Building | undefined {
+  const refinery = refineryOf(round.state, unit.faction, work.refineryId);
+  if (refinery && isAtRefinery(refinery, unit)) return refinery;
+  // While it is on its way back to its place, it only has to wait.
+  if (!refinery || !unit.travel) goToRefinery(round, unit, work);
+  return undefined;
+}
+
+/** Unloads at the speed at which the refinery works (AC-ECO-002.2, 004.3). */
+function unload(round: Round, unit: Unit, work: Harvest): void {
+  if (!keepRefinery(round, unit, work)) return;
+  const { state, speeds } = round;
+  let speed = speeds.get(unit.faction);
+  if (speed === undefined) {
+    speed = fuelBalance(buildingsOf(state, unit.faction), 1).efficiency;
+    speeds.set(unit.faction, speed);
+  }
+  work.progress += speed;
+  if (work.progress < secondsToTicks(VALUES.economy.unloadTime)) return;
+  state.resources[unit.faction].substrate += work.load;
+  work.load = 0;
+  leaveRefinery(round, unit, work);
+}
+
+function leaveRefinery(round: Round, unit: Unit, work: Harvest): void {
+  work.refineryId = null;
+  goToField(round, unit, work);
+}

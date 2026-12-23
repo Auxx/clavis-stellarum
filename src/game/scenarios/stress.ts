@@ -133,6 +133,17 @@ function turnMovers(state: MissionState): Command[] {
   return commands;
 }
 
+/** Has the harvesters stand still, which would otherwise go to work. */
+function stopHarvesters({ units }: MissionState): Command[] {
+  return FACTIONS.map((faction) => ({
+    type: 'stop',
+    faction,
+    unitIds: units
+      .filter((unit) => unit.type === 'harvester' && unit.faction === faction)
+      .map(({ id }) => id),
+  }));
+}
+
 /** Puts a new unit in the place of each fighter that fell. */
 function replaceFallen(state: MissionState): void {
   // Checked first because it is so in nearly every tick.
@@ -162,6 +173,6 @@ export const STRESS: Scenario = {
   units,
   script: (state) => {
     replaceFallen(state);
-    return turnMovers(state);
+    return [...(state.tick === 0 ? stopHarvesters(state) : []), ...turnMovers(state)];
   },
 };

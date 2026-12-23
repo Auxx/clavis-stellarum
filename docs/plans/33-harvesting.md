@@ -16,34 +16,36 @@ refinery. Fields shrink as they are used and never regrow.
 
 - `src/game/economy/harvesting.ts` - the harvester's states and the harvesting system
 - `src/game/economy/refinery-dock.ts` - which harvester is unloading and who waits
-- `src/app/input/order-for-target.ts`
-- `src/app/render/terrain-cache.ts`
+- `src/game/path/nearest-tile.ts` - the nearest field tile or refinery by walking distance
+- `src/game/commands.ts`, `src/game/mission.ts`, `src/game/events.ts`
+- `src/app/input/order-for-target.ts`, `src/app/input/mission-input.ts`
+- `src/app/render/terrain-cache.ts`, `src/app/render/terrain-art.ts`
 - `src/app/hud/alerts.ts`
 - tests next to each file
 
 ## Tasks
 
-- [ ] **1. The loop.** Test that a harvester with no order goes to the nearest
+- [x] **1. The loop.** Test that a harvester with no order goes to the nearest
       known field tile with substrate, gathers a full load in the time in
       `VALUES`, goes to the nearest refinery, unloads, and repeats
       (AC-ECO-002.1). Implement it as states: looking, going to the field,
       gathering, returning, waiting to unload, unloading.
-- [ ] **2. Counting.** Test that substrate is added only when unloading finishes,
+- [x] **2. Counting.** Test that substrate is added only when unloading finishes,
       that unloading is slowed by the fuel efficiency, and that a harvester
       destroyed on the way loses its load (AC-ECO-002.2, 002.6).
-- [ ] **3. Fields shrink.** Test that each tile loses what is gathered from it,
+- [x] **3. Fields shrink.** Test that each tile loses what is gathered from it,
       and that an empty tile becomes ground for good (AC-ECO-002.3). Draw the
       substrate on a tile smaller as it empties, by redrawing that tile's
       terrain chunk when its amount crosses a step. What a tile draws reaches up
       to 2 tiles into the next chunk (#7), so near an edge redraw that one too.
-- [ ] **4. Empty fields.** Test that a harvester whose field runs out moves to the
+- [x] **4. Empty fields.** Test that a harvester whose field runs out moves to the
       next nearest known field, and that with none left it waits and the
       player gets an alert (AC-ECO-002.4).
-- [ ] **5. Sharing.** Test that four harvesters on one field and one refinery all
+- [x] **5. Sharing.** Test that four harvesters on one field and one refinery all
       keep delivering for 5 minutes without getting stuck (AC-ECO-002.5). Only
       one harvester unloads at a refinery at a time; the others wait nearby.
-- [ ] **6. Orders.** Test that tapping a field with harvesters selected sends
+- [x] **6. Orders.** Test that tapping a field with harvesters selected sends
       them to gather there, tapping the player's refinery sends them to unload
       there, and other selected units just move (REQ-CTL-002). Add the rows to
       `orderForTarget`.
-- [ ] **7. Under attack.** Check that the alert from #21 fires for harvesters.
+- [x] **7. Under attack.** Check that the alert from #21 fires for harvesters.

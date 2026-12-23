@@ -1,4 +1,4 @@
-import type { MapData } from '../../game/map/map-data';
+import { type MapData, TileKind } from '../../game/map/map-data';
 import {
   type Camera,
   CHUNK_TILES,
@@ -7,6 +7,7 @@ import {
   visibleTileRange,
   worldToScreen,
 } from './camera';
+import { REACH, substrateStep } from './terrain-art';
 
 /**
  * The longest side of a chunk's canvas, in device pixels, which is 128 pixels per
@@ -49,12 +50,14 @@ interface Chunk {
   size: number;
   /** The number of the last frame that showed it. */
   lastShown: number;
+  /** Whether the terrain in it has changed since it was drawn. */
+  stale: boolean;
 }
 
 /**
  * Draws the terrain once per zoom level, in chunks, and reuses it (A-1.12). While
  * the zoom changes, chunks are scaled. Once it settles they are redrawn, one per
- * frame, to be sharp again.
+ * frame, to be sharp again. So are those in which a field has shrunk (AC-ECO-002.3).
  *
  * Keeps the chunks of one map. Use a new cache for another one.
  */
@@ -62,6 +65,8 @@ export class TerrainCache {
   /** Row by row, with a hole where a chunk isn't drawn. */
   private readonly chunks: (Chunk | undefined)[] = [];
   private frame = 0;
+  /** The tiles that had substrate at the first frame, and the step of each that is drawn. */
+  private field: { index: number; step: number }[] | undefined;
   private lastScale = 0;
   private settledFrames = 0;
   private readonly range: TileRange = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
@@ -75,6 +80,7 @@ export class TerrainCache {
   /** Draws the visible terrain to a context that has no transform. */
   draw(context: CanvasRenderingContext2D, map: MapData, camera: Camera, pixelRatio: number): void {
     this.frame++;
+    this.markShrunkFields(map);
     const scale = camera.zoom * pixelRatio;
     this.settledFrames = scale === this.lastScale ? this.settledFrames + 1 : 0;
     this.lastScale = scale;
@@ -101,7 +107,7 @@ export class TerrainCache {
       for (let column = firstColumn; column <= lastColumn; column++) {
         const index = row * columns + column;
         let chunk = this.chunks[index];
-        if (!chunk || (mayRedraw && chunk.size !== size)) {
+        if (!chunk || (mayRedraw && (chunk.size !== size || chunk.stale))) {
           if (chunk) {
             mayRedraw = false;
             release(chunk);
@@ -141,7 +147,38 @@ export class TerrainCache {
     const maxX = minX + tilesX - 1;
     const maxY = minY + tilesY - 1;
     this.drawTiles(context, map, { minX, minY, maxX, maxY });
-    return { canvas, size, lastShown: this.frame };
+    return { canvas, size, lastShown: this.frame, stale: false };
+  }
+
+  /**
+   * Marks the chunks that show a tile whose substrate has crossed a step, also from a tile
+   * in the next chunk, because what a tile draws reaches out of it.
+   */
+  private markShrunkFields(map: MapData): void {
+    if (!this.field) {
+      this.field = [];
+      for (let index = 0; index < map.tiles.length; index++) {
+        if (map.tiles[index] !== TileKind.Substrate) continue;
+        this.field.push({ index, step: substrateStep(map, index) });
+      }
+    }
+    for (const tile of this.field) {
+      const step = substrateStep(map, tile.index);
+      if (step === tile.step) continue;
+      tile.step = step;
+      const x = tile.index % map.width;
+      const y = (tile.index - x) / map.width;
+      const columns = Math.ceil(map.width / CHUNK_TILES);
+      const lastColumn = Math.min(Math.floor((x + REACH) / CHUNK_TILES), columns - 1);
+      const lastRow = Math.floor((y + REACH) / CHUNK_TILES);
+      for (let row = Math.floor(Math.max(y - REACH, 0) / CHUNK_TILES); row <= lastRow; row++) {
+        const firstColumn = Math.floor(Math.max(x - REACH, 0) / CHUNK_TILES);
+        for (let column = firstColumn; column <= lastColumn; column++) {
+          const chunk = this.chunks[row * columns + column];
+          if (chunk) chunk.stale = true;
+        }
+      }
+    }
   }
 
   /** Forgets the chunks shown longest ago, but never one that is on screen. */

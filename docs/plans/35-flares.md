@@ -24,7 +24,8 @@ player is warned with a countdown, and the light on the map changes.
       value in `VALUES` for both factions, that it goes back to 1 by itself
       afterwards (AC-ECO-005.3, 005.4), and that nothing takes damage
       (AC-ECO-005.5). Feed the factor into the fuel balance from #24, also where
-      `canvas-renderer.ts` works it out to show which buildings are slowed (#26).
+      `canvas-renderer.ts` works it out to show which buildings are slowed (#26), and
+      where `harvesting.ts` works it out for the speed of unloading (#33).
 - [ ] **3. Warning.** Component test: a countdown appears the warning time before
       each flare, and shows that a flare is under way while it lasts
       (AC-ECO-005.2). Implement it from the HUD state.

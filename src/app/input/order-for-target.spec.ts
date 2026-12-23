@@ -1,9 +1,12 @@
-import { orderForTarget } from './order-for-target';
+import { type OrderedUnit, orderForTarget } from './order-for-target';
+
+const squad = (id: number): OrderedUnit => ({ id, type: 'rifleInfantry' });
+const harvester = (id: number): OrderedUnit => ({ id, type: 'harvester' });
 
 describe('orderForTarget', () => {
   it('has the units attack an enemy unit, with the attack mark (REQ-CTL-002)', () => {
     expect(
-      orderForTarget({ kind: 'enemy', id: 9, x: 3.2, y: 4.7 }, 'blue', [{ id: 5 }, { id: 2 }]),
+      orderForTarget({ kind: 'enemy', id: 9, x: 3.2, y: 4.7 }, 'blue', [squad(5), squad(2)]),
     ).toEqual({
       mark: 'attack',
       commands: [{ type: 'attack', faction: 'blue', unitIds: [5, 2], targetId: 9 }],
@@ -11,20 +14,48 @@ describe('orderForTarget', () => {
   });
 
   it('has the units attack an enemy building too, aimed at its middle (REQ-CTL-002)', () => {
-    expect(
-      orderForTarget({ kind: 'enemy', id: 12, x: 26.5, y: 28.5 }, 'blue', [{ id: 5 }]),
-    ).toEqual({
-      mark: 'attack',
-      commands: [{ type: 'attack', faction: 'blue', unitIds: [5], targetId: 12 }],
-    });
+    expect(orderForTarget({ kind: 'enemy', id: 12, x: 26.5, y: 28.5 }, 'blue', [squad(5)])).toEqual(
+      {
+        mark: 'attack',
+        commands: [{ type: 'attack', faction: 'blue', unitIds: [5], targetId: 12 }],
+      },
+    );
   });
 
   it('moves the units to free ground (REQ-CTL-002)', () => {
     expect(
-      orderForTarget({ kind: 'ground', x: 3.2, y: 4.7 }, 'blue', [{ id: 5 }, { id: 2 }]),
+      orderForTarget({ kind: 'ground', x: 3.2, y: 4.7 }, 'blue', [squad(5), harvester(2)]),
     ).toEqual({
       mark: 'move',
       commands: [{ type: 'move', faction: 'blue', unitIds: [5, 2], x: 3.2, y: 4.7 }],
+    });
+  });
+
+  it('has harvesters gather at a substrate field, and moves other units there (REQ-CTL-002)', () => {
+    const field = { kind: 'field', x: 3.2, y: 4.7 } as const;
+    const gather = { type: 'gather', faction: 'blue', x: 3.2, y: 4.7 };
+    const move = { type: 'move', faction: 'blue', x: 3.2, y: 4.7 };
+    expect(orderForTarget(field, 'blue', [harvester(5), squad(2), harvester(7)])).toEqual({
+      mark: 'move',
+      commands: [
+        { ...gather, unitIds: [5, 7] },
+        { ...move, unitIds: [2] },
+      ],
+    });
+    expect(orderForTarget(field, 'blue', [harvester(5)]).commands).toEqual([
+      { ...gather, unitIds: [5] },
+    ]);
+    expect(orderForTarget(field, 'blue', [squad(2)]).commands).toEqual([{ ...move, unitIds: [2] }]);
+  });
+
+  it("has harvesters unload at the player's refinery, and moves other units there (REQ-CTL-002)", () => {
+    const refinery = { kind: 'refinery', id: 9, x: 6.5, y: 4 } as const;
+    expect(orderForTarget(refinery, 'blue', [squad(2), harvester(5)])).toEqual({
+      mark: 'move',
+      commands: [
+        { type: 'unload', faction: 'blue', unitIds: [5], buildingId: 9 },
+        { type: 'move', faction: 'blue', unitIds: [2], x: 6.5, y: 4 },
+      ],
     });
   });
 });
