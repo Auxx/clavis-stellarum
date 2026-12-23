@@ -148,11 +148,14 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
   goToPoint(travel, 0);
 }
 
-/** The tiles of the building that a unit is on its way to attack, if it is. */
+/**
+ * The tiles of the building that a unit is on its way to attack, if it is. One out of sight
+ * may be gone, but the way there mustn't tell (D-27.4).
+ */
 function attackedBuilding(state: MissionState, unit: Unit, travel: Travel): TileRect | undefined {
   const { order } = unit;
   if (order?.type !== 'attack' || travel.returning) return undefined;
-  const building = state.buildings.find(({ id }) => id === order.targetId);
+  const building = order.remembered ?? state.buildings.find(({ id }) => id === order.targetId);
   return building && footprintOf(building);
 }
 

@@ -78,7 +78,8 @@ function march(
     }
     raid.passed.push(raider.id);
   }
-  // An attack order on a target that red can't see would end at once (AC-UNT-004.1).
+  // Red marches to what it can't see. An attack order on a unit would end at once
+  // (AC-UNT-004.1), and so would one on a building that red has never seen.
   if (!canTarget(state, raider, target)) {
     goTo(state, raider, isUnit(target) ? target : middleOf(target));
   } else if (order?.type !== 'attack' || order.targetId !== target.id) {

@@ -676,7 +676,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   A turret that is out of fuel keeps its red outline, which shows the range and not whether it
   can fire. _(My call.)_
 - **D-31.6** With the fog hidden, a click still follows what the player really sees. A right
-  click on an enemy that the fog would hide is an order to move there. _(My call.)_
+  click on an enemy that the fog would hide is an order to move there. One where the player
+  remembers a building is an order to attack it (D-27.4), even if nothing is drawn there because
+  the building is gone. _(My call.)_
 - **D-31.7** A raid sent by hand is an extra one. It has the units and the route of the raid it
   was sent from, changes neither the timer nor the number of the next raid, and can be sent
   several times. It needs a target, like every raid (D-28.2). The development scenario `raids`
