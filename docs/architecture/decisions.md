@@ -495,6 +495,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   isn't busy can still construct. A building that was confirmed while the mission is paused
   counts already, for the menu and for the places that belong to its camp centre (D-22.4).
   _(My call.)_
+- **D-22.8** Confirming a building clears the selection, which closes the construction menu
+  (AC-BLD-002.12), because the camp centre can't construct another one until it is done. The
+  same happens when the building belongs to another camp centre than the one selected.
+  Selecting the busy one shows the disabled menu with the reason (D-22.7). _(My call.)_
 
 ## D-23 Red's guards
 
