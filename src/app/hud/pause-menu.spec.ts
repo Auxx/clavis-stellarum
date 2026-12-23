@@ -121,6 +121,32 @@ describe('PauseMenu', () => {
       expect(events).toEqual(['toggle']);
     });
 
+    it('takes the space bar before a widget that handles its own keys (D-29.2)', () => {
+      const { key, events } = open();
+      const other = document.body.appendChild(document.createElement('button'));
+      const seen: string[] = [];
+      for (const type of ['keydown', 'keyup']) {
+        other.addEventListener(type, (event) => {
+          seen.push((event as KeyboardEvent).code);
+          event.stopPropagation();
+        });
+      }
+      other.focus();
+      key('keydown');
+      key('keyup');
+      expect(events).toEqual(['toggle']);
+      expect(seen).toEqual([]);
+      key('keydown', { code: 'Enter' });
+      expect(seen).toEqual(['Enter']);
+    });
+
+    it('stops listening when it is destroyed', () => {
+      const { fixture, key, events } = open();
+      fixture.destroy();
+      expect(key('keydown').defaultPrevented).toBe(false);
+      expect(events).toEqual([]);
+    });
+
     it('takes the space bar when its own button has the focus, without pressing it too', () => {
       const { button, key, events } = open(true);
       button('toggle')?.focus();

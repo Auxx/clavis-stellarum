@@ -1,4 +1,10 @@
 import {
+  AccordionContent,
+  AccordionGroup,
+  AccordionPanel,
+  AccordionTrigger,
+} from '@angular/aria/accordion';
+import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -6,9 +12,14 @@ import {
   InjectionToken,
   input,
   type OnInit,
+  output,
   signal,
 } from '@angular/core';
+import type { DebugCommand } from '../../game/debug/debug-commands';
+import type { Resources } from '../../game/economy/resources';
+import type { Faction } from '../../game/faction';
 import type { FrameStats, FrameStatsReading } from '../render/frame-stats';
+import { DebugSettings } from './debug-settings';
 
 /** Whether the address has `?debug`, with or without a value. It also works on a phone. */
 export const DEBUG_MODE = new InjectionToken<boolean>('DEBUG_MODE', {
@@ -19,66 +30,181 @@ export const DEBUG_MODE = new InjectionToken<boolean>('DEBUG_MODE', {
 /** Four times a second, not every frame (A-1.11). */
 const UPDATE_MS = 250;
 
+/** How much a button adds (AC-APP-006.2). */
+const ADDED = 1000;
+
 /**
- * The hidden performance readout (AC-APP-004.3). Each number is alone in an
- * element with its own `data-testid`, so that tests can read it.
+ * The debug panel: the hidden performance readout (AC-APP-004.3) and the tools for play testing
+ * (REQ-APP-006), in sections that open and close. Each number is alone in an element with its
+ * own `data-testid`, so that tests can read it, also while its section is closed.
  */
 @Component({
   selector: 'app-debug-overlay',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AccordionContent, AccordionGroup, AccordionPanel, AccordionTrigger],
+  // The right button gives orders on the map, so it opens no menu over it either.
+  host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
-    @if (reading(); as now) {
-      <dl>
-        <dt>Frame rate</dt>
-        <dd>
-          <span data-testid="debug-fps">{{ now.fps.toFixed(1) }}</span> fps
-        </dd>
-        <dt>Tick average</dt>
-        <dd>
-          <span data-testid="debug-tick-average">{{ now.tickAverageMs.toFixed(2) }}</span> ms
-        </dd>
-        <dt>Tick worst</dt>
-        <dd>
-          <span data-testid="debug-tick-worst">{{ now.tickWorstMs.toFixed(2) }}</span> ms
-        </dd>
-        <dt>Time behind</dt>
-        <dd>
-          <span data-testid="debug-behind">{{ now.behindMs.toFixed(0) }}</span> ms
-        </dd>
-        <dt>Time dropped</dt>
-        <dd>
-          <span data-testid="debug-dropped">{{ now.droppedMs.toFixed(0) }}</span> ms
-        </dd>
-        <dt>Units</dt>
-        <dd>
-          <span data-testid="debug-units">{{ now.units }}</span>
-        </dd>
-        <dt>Start</dt>
-        <dd>
-          <span data-testid="debug-start">{{ now.startMs?.toFixed(0) ?? '-' }}</span> ms
-        </dd>
-      </dl>
-    }
+    <div class="panel" ngAccordionGroup>
+      <h2>
+        <button
+          type="button"
+          ngAccordionTrigger
+          data-testid="debug-section-performance"
+          [panel]="performancePanel"
+          [(expanded)]="sections.performance"
+        >
+          Performance
+        </button>
+      </h2>
+      <div ngAccordionPanel #performancePanel="ngAccordionPanel" [preserveContent]="true">
+        <ng-template ngAccordionContent>
+          @if (reading(); as now) {
+            <dl>
+              <dt>Frame rate</dt>
+              <dd>
+                <span data-testid="debug-fps">{{ now.fps.toFixed(1) }}</span> fps
+              </dd>
+              <dt>Tick average</dt>
+              <dd>
+                <span data-testid="debug-tick-average">{{ now.tickAverageMs.toFixed(2) }}</span> ms
+              </dd>
+              <dt>Tick worst</dt>
+              <dd>
+                <span data-testid="debug-tick-worst">{{ now.tickWorstMs.toFixed(2) }}</span> ms
+              </dd>
+              <dt>Time behind</dt>
+              <dd>
+                <span data-testid="debug-behind">{{ now.behindMs.toFixed(0) }}</span> ms
+              </dd>
+              <dt>Time dropped</dt>
+              <dd>
+                <span data-testid="debug-dropped">{{ now.droppedMs.toFixed(0) }}</span> ms
+              </dd>
+              <dt>Units</dt>
+              <dd>
+                <span data-testid="debug-units">{{ now.units }}</span>
+              </dd>
+              <dt>Start</dt>
+              <dd>
+                <span data-testid="debug-start">{{ now.startMs?.toFixed(0) ?? '-' }}</span> ms
+              </dd>
+            </dl>
+          }
+        </ng-template>
+      </div>
+      <h2>
+        <button
+          type="button"
+          ngAccordionTrigger
+          data-testid="debug-section-resources"
+          [panel]="resourcesPanel"
+          [(expanded)]="sections.resources"
+        >
+          Resources
+        </button>
+      </h2>
+      <div ngAccordionPanel #resourcesPanel="ngAccordionPanel">
+        <ng-template ngAccordionContent>
+          <div class="tools">
+            <button type="button" data-testid="debug-add-substrate" (click)="add('substrate')">
+              Add 1,000 substrate
+            </button>
+            <button type="button" data-testid="debug-add-water" (click)="add('water')">
+              Add 1,000 water
+            </button>
+          </div>
+        </ng-template>
+      </div>
+    </div>
   `,
   styles: `
-    /* In the upper right corner, where the mission screen places it below the pause button. */
+    /* On the right, where the mission screen gives it the height that is left between the pause
+       menu and the alerts. */
     :host {
-      display: block;
-      width: fit-content;
-      margin-left: auto;
+      display: flex;
+      min-height: 0;
+      /* The pause menu has its own space below it. */
+      padding: 0 0.25rem 0.25rem;
     }
 
-    /* Light on dark, to stay readable over any terrain. */
-    dl {
-      display: grid;
-      grid-template-columns: auto auto;
-      column-gap: 0.75rem;
-      margin: 0.5rem;
-      padding: 0.25rem 0.5rem;
+    /* Light on dark, to stay readable over any terrain. Takes the pointer and scrolls like the
+       panel in the other corner (panel.css). */
+    .panel {
+      box-sizing: border-box;
+      width: 13rem;
+      overflow-y: auto;
       border-radius: 4px;
       background: rgb(0 0 0 / 75%);
       color: #fff;
       font-size: 0.75rem;
+      pointer-events: auto;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
+    button {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.25rem 0.5rem;
+      color: #fff;
+      font: inherit;
+      text-align: left;
+    }
+
+    h2 button {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      border: 0;
+      background: none;
+    }
+
+    /* Inside the panel, which would cut off an outline around the button. */
+    button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -3px;
+    }
+
+    h2 button::before {
+      content: '▸' / '';
+    }
+
+    h2 button[aria-expanded='true']::before {
+      content: '▾' / '';
+    }
+
+    /* A closed section, whose content may still be there. */
+    [inert] {
+      display: none;
+    }
+
+    .tools {
+      display: grid;
+      gap: 0.25rem;
+      padding: 0 0.5rem 0.5rem;
+    }
+
+    .tools button {
+      border: 1px solid rgb(255 255 255 / 60%);
+      border-radius: 4px;
+      background: rgb(0 0 0 / 75%);
+      font-size: 0.875rem;
+      line-height: 1.35;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: 0.75rem;
+      margin: 0;
+      padding: 0 0.5rem 0.5rem;
       font-variant-numeric: tabular-nums;
     }
 
@@ -87,12 +213,14 @@ const UPDATE_MS = 250;
       text-align: right;
     }
 
-    /* The panels on the left take most of a narrow phone. */
-    @media (max-width: 25rem) {
+    /* Narrow, to fit beside the panel on the left of the smallest phone. */
+    @media (max-width: 30rem) {
+      .panel {
+        width: 9.25rem;
+      }
+
       dl {
         column-gap: 0.375rem;
-        margin: 0.25rem;
-        padding: 0.125rem 0.375rem;
         font-size: 0.6875rem;
       }
     }
@@ -100,6 +228,11 @@ const UPDATE_MS = 250;
 })
 export class DebugOverlay implements OnInit {
   readonly stats = input.required<FrameStats>();
+  /** Whom the tools help. */
+  readonly player = input.required<Faction>();
+  /** A tool that changes the mission was used. */
+  readonly send = output<DebugCommand>();
+  protected readonly sections = inject(DebugSettings).sections;
   protected readonly reading = signal<FrameStatsReading | undefined>(undefined);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -108,5 +241,10 @@ export class DebugOverlay implements OnInit {
     update();
     const timer = setInterval(update, UPDATE_MS);
     this.destroyRef.onDestroy(() => clearInterval(timer));
+  }
+
+  protected add(resource: keyof Resources): void {
+    const added: Resources = { substrate: 0, water: 0, [resource]: ADDED };
+    this.send.emit({ type: 'debugAddResources', faction: this.player(), ...added });
   }
 }

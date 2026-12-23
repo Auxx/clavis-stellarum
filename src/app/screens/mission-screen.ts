@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { DebugCommand } from '../../game/debug/debug-commands';
 import { flareStatus } from '../../game/economy/flares';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
@@ -105,7 +106,7 @@ const EMPTY_HUD: HudSnapshot = {
     <div class="interface-layer" [attr.inert]="result() ? '' : null">
       <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
       <app-flare-warning [status]="hud.flare()" />
-      <div class="upper-right">
+      <div class="right-side">
         <!-- Nothing to continue once the mission is over. -->
         @if (!result()) {
           <app-pause-menu
@@ -116,8 +117,13 @@ const EMPTY_HUD: HudSnapshot = {
           />
         }
         @if (stats) {
-          <app-debug-overlay [stats]="stats" />
+          <app-debug-overlay [stats]="stats" player="blue" (send)="actions?.send($event)" />
         }
+        <app-alerts
+          [class.beside-panel]="!hud.placing() && (hud.production() || hud.buildMenu())"
+          [alerts]="alerts.current()"
+          (show)="actions?.goTo($event)"
+        />
       </div>
       <app-mission-goal [text]="goalText()" (start)="actions?.setPaused(false)" />
       <app-deploy-bar
@@ -155,11 +161,6 @@ const EMPTY_HUD: HudSnapshot = {
         (box)="actions?.box()"
         (home)="actions?.home()"
       />
-      <app-alerts
-        [class.beside-panel]="!hud.placing() && (hud.production() || hud.buildMenu())"
-        [alerts]="alerts.current()"
-        (show)="actions?.goTo($event)"
-      />
     </div>
     @if (result(); as ended) {
       <app-result-screen [result]="ended" (again)="restarted.emit()" (leave)="left.emit()" />
@@ -193,11 +194,35 @@ const EMPTY_HUD: HudSnapshot = {
       pointer-events: none;
     }
 
-    /* Below the resource bar. Placed by hand, so that it takes no room from the layer. */
-    .upper-right {
+    /* The pause menu at the top, the alerts at the bottom, and the debug overlay in the height
+       that is left. Between the resource bar and the action bar, which is a 44 pixel button
+       with 0.5rem around it. Placed by hand, because an absolute box ignores the padding of
+       the layer. */
+    .right-side {
       position: absolute;
       top: var(--hud-top);
       right: var(--safe-right);
+      bottom: calc(var(--safe-bottom) + 44px + 1rem);
+      left: var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    app-pause-menu,
+    app-alerts {
+      flex-shrink: 0;
+    }
+
+    app-alerts {
+      margin-top: auto;
+    }
+
+    /* Too narrow for the deploy buttons beside the alerts, so they go above their row. */
+    @media (max-width: 30rem) {
+      .right-side {
+        bottom: calc(var(--safe-bottom) + 88px + 2rem);
+      }
     }
 
     /* The production panel or the construction menu takes the rest of a narrow screen. */
@@ -248,6 +273,7 @@ export class MissionScreen {
         unmake(choice: Unmake): void;
         setPoint(): void;
         setPaused(paused: boolean): void;
+        send(command: DebugCommand): void;
       }
     | undefined;
   private readHud: (() => HudSnapshot) | undefined;
@@ -343,6 +369,7 @@ export class MissionScreen {
         if (paused) loop.pause();
         else loop.resume();
       },
+      send: (command: DebugCommand) => loop.send(command),
       goTo,
       clear: () => {
         missionInput.clearSelection();

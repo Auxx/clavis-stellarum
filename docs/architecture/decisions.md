@@ -676,3 +676,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-31.9** Shots, explosions and other effects of the mission run at its speed. The camera,
   the alerts and the marks of orders don't, because they belong to the player (D-29.3).
   _(My call.)_
+- **D-31.10** The debug panel gets the height that is left between the pause menu and the alerts,
+  and scrolls. The alerts take their place only while they show. On a low phone in landscape, an
+  open pause menu and three alerts together leave the panel almost no height, for the 5
+  seconds that alerts stay. _(My call.)_
