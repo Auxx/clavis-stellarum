@@ -96,7 +96,7 @@ export function footprintOf({ type, x, y }: Pick<Building, 'type' | 'x' | 'y'>):
 }
 
 /** The middle of a building, in tiles. */
-export function middleOf(building: Building): Point {
+export function middleOf(building: Pick<Building, 'type' | 'x' | 'y'>): Point {
   const { x, y, width, height } = footprintOf(building);
   return { x: x + width / 2, y: y + height / 2 };
 }

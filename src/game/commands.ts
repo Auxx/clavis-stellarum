@@ -3,7 +3,7 @@ import type { Building } from './buildings/building';
 import { cancelConstruction, constructBuilding } from './buildings/construction';
 import { deployCamp } from './buildings/deploy';
 import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
-import { orderAttack } from './combat/attack';
+import { orderAttack, orderAttackRemembered } from './combat/attack';
 import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
 import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
@@ -12,7 +12,7 @@ import type { MissionState } from './mission';
 import { orderMove } from './units/order-move';
 import { settle, type Unit } from './units/unit';
 import type { UnitType } from './values';
-import { canSee } from './vision';
+import { canSee, isPlaceInSight } from './vision';
 
 /** What every command says: who gives it, and to which units. */
 interface UnitCommand {
@@ -28,8 +28,8 @@ export type Command =
   /** Go to a point, in tiles, or as near as possible. */
   | (UnitCommand & { type: 'move'; x: number; y: number })
   /**
-   * Fire at an enemy unit or building, going after it (AC-UNT-004.1). Units without a weapon
-   * ignore it.
+   * Fire at an enemy unit or building, going after it (AC-UNT-004.1). The building may be one
+   * that is only remembered (AC-CTL-002.7). Units without a weapon ignore it.
    */
   | (UnitCommand & { type: 'attack'; targetId: number })
   /**
@@ -138,20 +138,27 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
   }
 }
 
-/** Orders the units that have a weapon to attack, if the target is an enemy they can see. */
+/**
+ * Orders the units that have a weapon to attack, if the target is an enemy they can see or
+ * a building that they remember and don't see.
+ */
 function attack(
   state: MissionState,
   faction: Faction,
   units: readonly Unit[],
   targetId: number,
 ): void {
+  const armed = units.filter((unit) => weaponOf(unit.type) !== null);
   // Units and buildings never share an id.
   const target: Unit | Building | undefined =
     state.units.find(({ id }) => id === targetId) ??
     state.buildings.find(({ id }) => id === targetId);
-  if (!target || target.faction === faction || target.health <= 0) return;
-  if (!canSee(state, faction, target)) return;
-  for (const unit of units) {
-    if (weaponOf(unit.type) !== null) orderAttack(state, unit, target);
+  if (target && target.faction !== faction && target.health > 0 && canSee(state, faction, target)) {
+    for (const unit of armed) orderAttack(state, unit, target);
+    return;
   }
+  // Whether the building still stands makes no difference, or the order would tell.
+  const known = state.vision[faction].remembered.find(({ id }) => id === targetId);
+  if (!known || isPlaceInSight(state, faction, known)) return;
+  for (const unit of armed) orderAttackRemembered(state, unit, targetId, known);
 }

@@ -269,13 +269,13 @@ export class MissionInput {
       return;
     }
     // The mouse gives orders with its right button only (AC-CTL-002.1). A click meant for an
-    // enemy that the player sees doesn't clear the selection, with any pointer (D-13.11).
+    // enemy that the player is shown doesn't clear the selection, with any pointer (D-13.11).
     const isOrder = pointerType !== 'mouse' && this.selectedUnits().length > 0;
     if (isOrder) this.order(screen);
     else if (!this.isEnemyAt(screen)) this.clearSelection();
   }
 
-  /** Whether a place on the screen is meant for an enemy that the player sees (D-13.8). */
+  /** Whether a place on the screen is meant for an enemy that the player is shown (D-13.8). */
   private isEnemyAt(screen: Point): boolean {
     const view = this.view();
     return view !== undefined && this.enemyAt(view, screen) !== undefined;
@@ -359,9 +359,9 @@ export class MissionInput {
 }
 
 /**
- * The buildings that the player sees, and the units that still stand, where they are drawn,
- * so that a tap hits what the player sees. A remembered building is not among them: a tap
- * there is meant for the ground, which is where units have to go to find out more (D-27.4).
+ * The units that the player sees and that still stand, the player's buildings, and the enemy
+ * buildings as remembered, all where they are drawn, so that a tap hits what is on the
+ * screen. A remembered building may be gone, which nothing may show (D-27.4).
  */
 function selectablesOf({ state, alpha }: View, player: Faction): Selectable[] {
   const units = state.units
@@ -376,6 +376,10 @@ function selectablesOf({ state, alpha }: View, player: Faction): Selectable[] {
       width: 2 * UNIT_RADIUS[type],
       height: 2 * UNIT_RADIUS[type],
     }));
-  const buildings = state.buildings.filter((building) => canSee(state, player, building));
+  const buildings = [
+    ...state.buildings.filter(({ faction }) => faction === player),
+    // Up to date for those in sight, also where the debug tools hide the fog.
+    ...state.vision[player].remembered,
+  ];
   return [...units, ...buildings.map(buildingTarget)];
 }

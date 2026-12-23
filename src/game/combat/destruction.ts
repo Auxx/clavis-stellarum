@@ -18,10 +18,15 @@ export function removeDestroyedUnits(state: MissionState): void {
   dropTargets(state, removed);
 }
 
-/** Has units stop aiming at units or buildings that are gone, and drop orders to attack them. */
+/**
+ * Has units stop aiming at units or buildings that are gone, and drop orders to attack them.
+ * An order on a building that is out of sight stands, because its faction didn't see the
+ * end (D-27.4).
+ */
 export function dropTargets(state: MissionState, removed: ReadonlySet<number>): void {
   for (const unit of state.units) {
-    if (unit.order?.type === 'attack' && removed.has(unit.order.targetId)) settle(unit);
+    const { order } = unit;
+    if (order?.type === 'attack' && !order.remembered && removed.has(order.targetId)) settle(unit);
     if (unit.targetId !== null && removed.has(unit.targetId)) unit.targetId = null;
   }
 }

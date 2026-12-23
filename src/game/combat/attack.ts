@@ -2,6 +2,7 @@ import { type Building, distanceToBuilding, middleOf } from '../buildings/buildi
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { turnTowards } from '../units/movement';
+import { orderMove } from '../units/order-move';
 import {
   type AttackOrder,
   isUnderway,
@@ -15,7 +16,7 @@ import {
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { TURN_RATE } from '../units/unit-sizes';
 import type { WeaponType } from '../values';
-import { canSee } from '../vision';
+import { canSee, isPlaceInSight } from '../vision';
 import { canTarget, chooseTarget } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
 import { aimTurrets, fireTurret } from './turrets';
@@ -53,10 +54,33 @@ function pointOf(target: Unit | Building): Point {
 export function orderAttack(state: MissionState, unit: Unit, target: Unit | Building): void {
   const weapon = weaponOf(unit.type);
   if (weapon === null) return;
-  const order: AttackOrder = { type: 'attack', targetId: target.id, chase: null };
+  pursue(state, unit, giveAttackOrder(unit, target.id, null), target, weapon);
+}
+
+/**
+ * The same for a building that is only remembered, which may be gone already. The unit
+ * goes to where it stood.
+ */
+export function orderAttackRemembered(
+  state: MissionState,
+  unit: Unit,
+  targetId: number,
+  { type, x, y }: Pick<Building, 'type' | 'x' | 'y'>,
+): void {
+  if (weaponOf(unit.type) === null) return;
+  const order = giveAttackOrder(unit, targetId, { type, x, y });
+  headFor(state, unit, order, middleOf({ type, x, y }), true);
+}
+
+function giveAttackOrder(
+  unit: Unit,
+  targetId: number,
+  remembered: AttackOrder['remembered'],
+): AttackOrder {
+  const order: AttackOrder = { type: 'attack', targetId, remembered, chase: null };
   unit.order = order;
   stopHere(unit);
-  pursue(state, unit, order, target, weapon);
+  return order;
 }
 
 /**
@@ -65,6 +89,7 @@ export function orderAttack(state: MissionState, unit: Unit, target: Unit | Buil
  */
 export function attack(state: MissionState): void {
   const index = indexUnits(state);
+  moveToWhereGone(state, index);
   shooters.length = 0;
   targets.length = 0;
   // Everyone chooses before anyone fires, so that all who were alive at the start of the
@@ -84,6 +109,27 @@ export function attack(state: MissionState): void {
   for (const shot of turretShots) fireTurret(state, shot);
 }
 
+/**
+ * Turns attacks on buildings that their faction now sees are gone into moves to where they
+ * stood (D-27.4). All who lost the same building move in one order, which keeps them side
+ * by side and searches the map only once.
+ */
+function moveToWhereGone(state: MissionState, index: UnitIndex): void {
+  let lost: Map<string, Point & { unitIds: number[] }> | undefined;
+  for (const unit of state.units) {
+    const { order } = unit;
+    if (unit.health <= 0 || order?.type !== 'attack' || !order.remembered) continue;
+    if (!isPlaceInSight(state, unit.faction, order.remembered)) continue;
+    if (findTarget(state, index, order.targetId)) continue;
+    lost ??= new Map();
+    const key = `${unit.faction} ${order.targetId}`;
+    const group = lost.get(key);
+    if (group) group.unitIds.push(unit.id);
+    else lost.set(key, { ...middleOf(order.remembered), unitIds: [unit.id] });
+  }
+  lost?.forEach(({ unitIds, x, y }) => orderMove(state, unitIds, x, y));
+}
+
 /** The enemy in range that a unit fires at now, if any. */
 function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building | undefined {
   const weapon = weaponOf(unit.type);
@@ -91,8 +137,12 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
   const { order } = unit;
   if (order?.type === 'attack') {
     const target = findTarget(state, index, order.targetId);
-    if (!target || target.health <= 0 || !canSee(state, unit.faction, target)) settle(unit);
-    else if (pursue(state, unit, order, target, weapon)) return target;
+    if (target && target.health > 0 && canSee(state, unit.faction, target)) {
+      order.remembered = null;
+      if (pursue(state, unit, order, target, weapon)) return target;
+    } else {
+      pursueRemembered(state, unit, order);
+    }
   }
   // Infantry have to stop to fire (AC-UNT-004.3).
   if (isUnderway(unit) && !firesOnTheMove(unit)) return undefined;
@@ -125,16 +175,50 @@ function pursue(
     return true;
   }
   const { chase } = order;
-  const point = pointOf(target);
   const moved = !chase || !isWithin(chase, target, REAIM);
+  headFor(state, unit, order, pointOf(target), moved);
+  return false;
+}
+
+/**
+ * Sends an attacker on to where its target building stood, or drops the order if there is
+ * nothing to go to: a unit is not remembered, and neither is a building that is seen to be
+ * gone or destroyed. It doesn't fire on the way, however far its weapon reaches.
+ */
+function pursueRemembered(state: MissionState, unit: Unit, order: AttackOrder): void {
+  const known =
+    order.remembered ??
+    state.vision[unit.faction].remembered.find(({ id }) => id === order.targetId);
+  if (!known || isPlaceInSight(state, unit.faction, known)) {
+    settle(unit);
+    return;
+  }
+  order.remembered ??= { type: known.type, x: known.x, y: known.y };
+  headFor(state, unit, order, middleOf(order.remembered), !order.chase);
+}
+
+/**
+ * Starts or goes on with the way of an attacker to a point, and has it wait and try again
+ * where it can get no nearer. `moved` says whether the target has got away from where the
+ * chase heads, or there is no chase yet.
+ */
+function headFor(
+  state: MissionState,
+  unit: Unit,
+  order: AttackOrder,
+  point: Point,
+  moved: boolean,
+): void {
+  const { travel } = unit;
+  const { chase } = order;
   if (travel && !travel.returning) {
-    if (!moved) return false;
+    if (!moved) return;
     // The unit follows its old path until the new one has been searched.
     travel.x = point.x;
     travel.y = point.y;
     travel.pathVersion = -1;
   } else {
-    if (!moved && chase.version === state.blocked.version) {
+    if (chase && !moved && chase.version === state.blocked.version) {
       // It got as near as it could to where the target still is. While it has another
       // enemy unit to fire at, that goes before trying again, and may be what is in the
       // way. A building doesn't, because it would keep the unit from its order for long.
@@ -142,12 +226,11 @@ function pursue(
       if (targetId === null || state.buildings.some(({ id }) => id === targetId)) {
         chase.waitedTicks++;
       }
-      if (chase.waitedTicks < RETRY_TICKS) return false;
+      if (chase.waitedTicks < RETRY_TICKS) return;
     }
     startTravel(unit, point.x, point.y);
   }
   order.chase = { x: point.x, y: point.y, version: state.blocked.version, waitedTicks: 0 };
-  return false;
 }
 
 /** Whether a point is within a distance of a unit, or of the nearest edge of a building. */

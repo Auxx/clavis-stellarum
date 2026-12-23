@@ -31,7 +31,9 @@ export interface Selectable {
 }
 
 /** A building as the rules see it. */
-export function buildingTarget(building: Building): Selectable {
+export function buildingTarget(
+  building: Pick<Building, 'id' | 'type' | 'faction' | 'x' | 'y'>,
+): Selectable {
   const { width, height } = footprintOf(building);
   const { id, type, faction } = building;
   return { kind: 'building', id, type, faction, ...middleOf(building), width, height };

@@ -10,10 +10,19 @@ export interface MoveOrder {
   y: number;
 }
 
-/** Fire at one enemy unit or building until it is destroyed or out of sight (AC-UNT-004.1). */
+/**
+ * Fire at one enemy unit or building until it is destroyed (AC-UNT-004.1). On a unit it
+ * also ends when the unit is out of sight. A building is gone to as it is remembered, and
+ * the order becomes a move once its faction sees that it isn't there (D-27.4).
+ */
 export interface AttackOrder {
   type: 'attack';
   targetId: number;
+  /**
+   * Where the target building stood, while it is out of sight. Null while the target is in
+   * sight, and always for a unit.
+   */
+  remembered: Pick<Building, 'type' | 'x' | 'y'> | null;
   /**
    * Where the chase of the target is heading, or was when it ended out of range, and
    * the version of the blocked grid then. Also for how many ticks the unit has waited
