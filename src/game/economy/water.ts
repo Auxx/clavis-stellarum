@@ -3,6 +3,7 @@ import { TICK_RATE } from '../clock';
 import { FACTIONS } from '../faction';
 import type { MissionState } from '../mission';
 import { VALUES } from '../values';
+import { flareFactor } from './flares';
 import { fuelBalance } from './fuel';
 
 /** Rounding must not keep a whole unit of water from counting. */
@@ -22,7 +23,7 @@ export function pumpWater(state: MissionState): void {
       if (building.type === 'waterPump' && building.finished && building.health > 0) pumps++;
     }
     if (pumps === 0) continue;
-    const { efficiency } = fuelBalance(buildings, 1);
+    const { efficiency } = fuelBalance(buildings, flareFactor(state));
     const pumped =
       state.pumpedWater[faction] +
       (pumps * VALUES.economy.waterPerPumpPerSecond * efficiency) / TICK_RATE;

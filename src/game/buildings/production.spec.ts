@@ -190,6 +190,26 @@ describe('progress (AC-ECO-004.3)', () => {
     expect(factory.production).toBeUndefined();
   });
 
+  it('builds more slowly during a flare, for both factions (AC-ECO-005.3)', () => {
+    const { state, barracks } = setUp();
+    placeBuilding(state, 'fuelPlant', 'red', 2, 16, { finished: true });
+    const redBarracks = placeBuilding(state, 'barracks', 'red', 10, 16, { finished: true });
+    placeBuilding(state, 'vehicleFactory', 'red', 20, 16, { finished: true });
+    const { fuelPlant, vehicleFactory } = VALUES.buildings;
+    const need = VALUES.buildings.barracks.fuelNeeded + vehicleFactory.fuelNeeded;
+    const efficiency = (fuelPlant.fuelProduced * VALUES.flares.fuelFraction) / need;
+    expect(efficiency).toBeLessThan(1);
+    state.tick = secondsToTicks(VALUES.flares.first);
+    tick(state, [
+      enqueue(barracks, 'rifleInfantry'),
+      { type: 'enqueue', faction: 'red', buildingId: redBarracks.id, unitType: 'rifleInfantry' },
+    ]);
+    run(state, Math.ceil(ticksFor('rifleInfantry') / efficiency) - 2);
+    expect(state.units).toHaveLength(0);
+    run(state, 2);
+    expect(state.units.map(({ faction }) => faction).sort()).toEqual(['blue', 'red']);
+  });
+
   it('makes nothing in an unfinished building', () => {
     const { state, barracks } = setUp();
     tick(state, [enqueue(barracks, 'rifleInfantry')]);

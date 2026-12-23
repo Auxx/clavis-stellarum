@@ -498,3 +498,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-25.2** Stored water is always a whole number. What the pumps add beyond that is kept for
   each faction until it makes a whole unit, so none is lost, and it can't be spent before.
   _(My call.)_
+
+## D-26 Flares
+
+- **D-26.1** The time between flares runs from the end of one to the start of the next, so
+  flares never overlap. _(My call.)_
+- **D-26.2** A flare slows everything that a fuel shortage slows, and stops gun turrets when
+  less than half of the need is left covered (AC-ECO-004.4). _(My call.)_
+- **D-26.3** The light of a flare reddens the ground only, so that units and buildings keep
+  their own colours and stay easy to read. It takes 2 seconds to come and to go. _(My call.)_
+- **D-26.4** The warning counts down to the flare, and then to its end. It is below the
+  resource bar, and on narrow screens in the lower right corner beside the action bar, because
+  the panels leave no room at the top. _(My call.)_

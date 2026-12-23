@@ -9,6 +9,7 @@ import { findPath } from '../path/find-path';
 import { nearestTile } from '../path/nearest-tile';
 import { isUnderway, type Point, startTravel, stopHere, type Unit } from '../units/unit';
 import { VALUES } from '../values';
+import { flareFactor } from './flares';
 import { fuelBalance } from './fuel';
 import { dockTiles, isAtRefinery, refineryOf, unloadingTurns } from './refinery-dock';
 
@@ -398,7 +399,7 @@ function unload(round: Round, unit: Unit, work: Harvest): void {
   const { state, speeds } = round;
   let speed = speeds.get(unit.faction);
   if (speed === undefined) {
-    speed = fuelBalance(buildingsOf(state, unit.faction), 1).efficiency;
+    speed = fuelBalance(buildingsOf(state, unit.faction), flareFactor(state)).efficiency;
     speeds.set(unit.faction, speed);
   }
   work.progress += speed;

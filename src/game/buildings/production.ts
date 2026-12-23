@@ -1,5 +1,6 @@
 import { secondsToTicks } from '../clock';
 import { fuelBalance } from '../economy/fuel';
+import { flareFactor } from '../economy/flares';
 import { missingFor, type Cost, refund, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
@@ -113,7 +114,7 @@ export function produceUnits(state: MissionState): void {
     if (!production || next === undefined || !building.finished || building.health <= 0) continue;
     let speed = efficiency.get(building.faction);
     if (speed === undefined) {
-      speed = fuelBalance(buildingsOf(state, building.faction), 1).efficiency;
+      speed = fuelBalance(buildingsOf(state, building.faction), flareFactor(state)).efficiency;
       efficiency.set(building.faction, speed);
     }
     const needed = secondsToTicks(VALUES.units[next].buildTime);

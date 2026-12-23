@@ -168,6 +168,26 @@ describe('counting substrate (AC-ECO-002.2, 002.6)', () => {
     expect(stored(state)).toBe(harvesterLoad);
   });
 
+  it.each(['blue', 'red'] as const)(
+    'unloads slower during a flare, for %s (AC-ECO-005.3)',
+    (faction) => {
+      const state = openMap([15, 5]);
+      addRefinery(state, 10, 5, faction);
+      placeBuilding(state, 'vehicleFactory', faction, 24, 5, FINISHED);
+      const { substrateRefinery, vehicleFactory, fuelPlant } = VALUES.buildings;
+      const need = substrateRefinery.fuelNeeded + vehicleFactory.fuelNeeded;
+      const production = fuelPlant.fuelProduced * VALUES.flares.fuelFraction;
+      expect(production).toBeLessThan(need);
+      const harvester = addHarvester(state, 15.5, 5.5, faction);
+      runToPhase(state, harvester, 'unloading');
+      state.tick = secondsToTicks(VALUES.flares.first);
+      runTicks(state, Math.ceil((secondsToTicks(unloadTime) * need) / production) - 1);
+      expect(stored(state, faction)).toBe(0);
+      tick(state);
+      expect(stored(state, faction)).toBe(harvesterLoad);
+    },
+  );
+
   it('adds nothing while the harvester is away from the refinery', () => {
     const state = openMap([15, 5]);
     addRefinery(state, 8, 5);

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
+import { secondsToTicks } from '../../game/clock';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { VALUES } from '../../game/values';
 import { createUnit } from '../../game/units/unit';
@@ -649,6 +650,17 @@ describe('MissionScreen', () => {
       state.buildings = state.buildings.filter(({ type }) => type !== 'fuelPlant');
       settle();
       expect(text('fuel')).toBe(`0 / ${barracks.fuelNeeded} Low`);
+    });
+
+    it('warns of a flare, and says when it is under way (AC-ECO-005.2)', async () => {
+      const { state, settle, find } = await openMission();
+      expect(find('flare-warning')).toBeNull();
+      state.tick = secondsToTicks(VALUES.flares.first - 10);
+      settle();
+      expect(find('flare-warning')?.textContent).toContain('Flare in');
+      state.tick = secondsToTicks(VALUES.flares.first + 10);
+      settle();
+      expect(find('flare-warning')?.textContent).toContain('Flare now');
     });
 
     it('places with a mouse: the footprint follows it, and a click builds (AC-BLD-002.4)', async () => {

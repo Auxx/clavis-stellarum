@@ -8,6 +8,7 @@ import {
   InjectionToken,
   viewChild,
 } from '@angular/core';
+import { flareStatus } from '../../game/economy/flares';
 import { createMission } from '../../game/mission';
 import type { UnitType } from '../../game/values';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
@@ -19,6 +20,7 @@ import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
 import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DeployBar } from '../hud/deploy-preview';
+import { FlareWarning } from '../hud/flare-warning';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
 import {
@@ -65,6 +67,7 @@ const EMPTY_HUD: HudSnapshot = {
   needs: needsOf({ buildings: [] }, 'blue'),
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
+  flare: { phase: 'none' },
   placing: undefined,
   site: undefined,
   production: undefined,
@@ -81,6 +84,7 @@ const EMPTY_HUD: HudSnapshot = {
     ConstructionProgress,
     DebugOverlay,
     DeployBar,
+    FlareWarning,
     ProductionPanel,
     ResourceBar,
   ],
@@ -88,6 +92,7 @@ const EMPTY_HUD: HudSnapshot = {
     <canvas #canvas></canvas>
     <div class="interface-layer">
       <app-resource-bar [resources]="hud.resources()" [fuel]="hud.fuel()" />
+      <app-flare-warning [status]="hud.flare()" />
       @if (stats) {
         <app-debug-overlay [stats]="stats" />
       }
@@ -273,6 +278,7 @@ export class MissionScreen {
       needs: needsOf(state, 'blue'),
       resources: state.resources.blue,
       fuel: fuelOf(state, 'blue'),
+      flare: flareStatus(state),
       placing: placement.status(),
       site: siteOf(state, 'blue', missionInput.selection.ids()),
       production: productionOf(

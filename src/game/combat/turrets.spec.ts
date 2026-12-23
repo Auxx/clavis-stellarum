@@ -187,6 +187,25 @@ describe('gun turrets and fuel (AC-ECO-004.4)', () => {
     expect(shotsOver(state, 50).length).toBeGreaterThan(0);
   });
 
+  it.each(['blue', 'red'] as const)(
+    'stop when a flare leaves less than half of the need of %s covered, and start again after it (AC-ECO-005.3, 005.4)',
+    (faction) => {
+      const { state, place, add } = setUp();
+      fuel(place, faction);
+      // 6 turrets need 120: the plant's 100 covers more than half, and 50 covers less.
+      place('gunTurret', 10, 4, faction);
+      for (let i = 0; i < 5; i++) place('gunTurret', 2 + i * 2, 8, faction);
+      add('mainTank', faction === 'blue' ? 'red' : 'blue', 12.5).health = 1e6;
+      const { first, length } = VALUES.flares;
+      expect(shotsOver(state, 50).length).toBeGreaterThan(0);
+      state.tick = secondsToTicks(first) - 1;
+      // Not for the whole flare, in which the tank would destroy turrets and lower the need.
+      expect(shotsOver(state, 50)).toEqual([]);
+      state.tick = secondsToTicks(first + length) - 1;
+      expect(shotsOver(state, 50).length).toBeGreaterThan(0);
+    },
+  );
+
   it('count the fuel of their own faction only', () => {
     const { state, place, add } = setUp();
     place('fuelPlant', 30, 1, 'red');

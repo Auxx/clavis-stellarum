@@ -219,6 +219,8 @@ export const VALUES = {
     length: 30,
     /** The share of fuel production that is kept during a flare. */
     fuelFraction: 0.5,
+    /** Seconds the light takes to change at the start and at the end of a flare. */
+    fade: 2,
   },
 
   guards: {

@@ -1,4 +1,5 @@
 import type { Building } from '../../game/buildings/building';
+import { flareFactor, flareLight } from '../../game/economy/flares';
 import { fuelBalance } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
@@ -16,6 +17,7 @@ import {
 } from './building-sprites';
 import { drawExplosions } from './effects';
 import { drawFootprintOverlay } from './footprint-overlay';
+import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
@@ -101,6 +103,8 @@ export class CanvasRenderer implements Renderer {
     context.fillStyle = PALETTE.outsideMap;
     context.fillRect(0, 0, canvas.width, canvas.height);
     this.terrain.draw(context, state.map, camera, this.pixelRatio);
+    // On the terrain only, so that units and buildings keep their own colours.
+    drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow.
     drawBuildingRings(context, state.buildings, selected, camera, this.pixelRatio);
@@ -145,10 +149,11 @@ export class CanvasRenderer implements Renderer {
       }
     }
     if (visible.length === 0) return;
-    // Flares (#35) will lower the production factor, which is 1 until then (AC-ECO-005.3).
+    // A flare lowers the production factor (AC-ECO-005.3).
+    const factor = flareFactor(state);
     const balances = {
-      blue: fuelBalance(fuelled.blue, 1),
-      red: fuelBalance(fuelled.red, 1),
+      blue: fuelBalance(fuelled.blue, factor),
+      red: fuelBalance(fuelled.red, factor),
     };
     const level = levelFor(scale);
     const ratio = scale / level;
