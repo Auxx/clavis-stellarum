@@ -1,8 +1,9 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { boxOf, setSafeAreaInsets, viewportOf } from './helpers';
+import { boxOf, goHome, press, setSafeAreaInsets, viewportOf } from './helpers';
 
 async function startMission(page: Page) {
-  await page.goto('/');
+  // It has a finished camp centre, whose menu the bar must stay clear of.
+  await page.goto('/?scenario=buildings');
   await page.getByRole('button').click();
   await expect(page.locator('canvas')).toBeVisible();
 }
@@ -25,6 +26,7 @@ for (const [orientation, size] of [
   test(`the resource bar fits on the smallest screen in ${orientation} (AC-APP-003.2, AC-APP-003.3)`, async ({
     page,
     browserName,
+    isMobile,
   }) => {
     test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
     const insets = { top: 24, right: 0, bottom: 16, left: 0 };
@@ -32,6 +34,10 @@ for (const [orientation, size] of [
     await page.setViewportSize(size);
     await setSafeAreaInsets(page, insets);
     await startMission(page);
+    const at = await goHome(page);
+    await press(page, isMobile, at(2.5, 2.5));
+    const menu = page.locator('app-construction-menu section');
+    await expect(menu).toBeVisible();
 
     const bar = page.locator('app-resource-bar dl');
     await expect(bar).toBeVisible();
@@ -65,11 +71,11 @@ for (const [orientation, size] of [
     expect(await bar.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     expect(box.height).toBeLessThan(40);
 
-    // Clear of the action bar and of the construction menu's button.
-    for (const button of await boxesOf(
-      page.locator('app-action-bar button, [data-testid="build-menu"]'),
+    // Clear of the action bar and of the construction menu.
+    for (const other of await boxesOf(
+      page.locator('app-action-bar button, app-construction-menu section'),
     )) {
-      expect(overlaps(box, button)).toBe(false);
+      expect(overlaps(box, other)).toBe(false);
     }
   });
 }

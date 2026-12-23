@@ -73,3 +73,37 @@ export const pictureOf = (page: Page) =>
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return (el as HTMLCanvasElement).toDataURL();
   });
+
+/** The size of the buildings scenario's map, in tiles. */
+const BUILDINGS_MAP = { width: 20, height: 21 };
+
+/**
+ * Takes the camera home in the buildings scenario, and says where a place on its map is on the
+ * screen after that. The home is blue's finished camp centre, with its middle at (2.5, 2.5).
+ */
+export async function goHome(page: Page) {
+  await page.getByTestId('action-home').click();
+  const { width, height } = viewportOf(page);
+  // The start zoom, but never so far out that the map no longer reaches an edge of the screen.
+  const zoom = Math.max(
+    Math.min(width, height) < 600 ? 40 : 24,
+    Math.min(width / BUILDINGS_MAP.width, height / BUILDINGS_MAP.height),
+  );
+  // The camera stops at the map's edge, and centres a map that is smaller than the screen.
+  const centre = (home: number, screen: number, map: number) => {
+    const half = screen / zoom / 2;
+    return 2 * half >= map ? map / 2 : Math.min(Math.max(home, half), map - half);
+  };
+  const x = centre(2.5, width, BUILDINGS_MAP.width);
+  const y = centre(2.5, height, BUILDINGS_MAP.height);
+  return (column: number, row: number) => ({
+    x: width / 2 + (column - x) * zoom,
+    y: height / 2 + (row - y) * zoom,
+  });
+}
+
+/** Taps or clicks a place on the screen. */
+export async function press(page: Page, isMobile: boolean, place: { x: number; y: number }) {
+  if (isMobile) await page.touchscreen.tap(place.x, place.y);
+  else await page.mouse.click(place.x, place.y);
+}

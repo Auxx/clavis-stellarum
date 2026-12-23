@@ -25,6 +25,7 @@ import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
 import {
   type HudSnapshot,
+  buildMenuOf,
   fuelOf,
   HudState,
   homeOf,
@@ -71,6 +72,7 @@ const EMPTY_HUD: HudSnapshot = {
   placing: undefined,
   site: undefined,
   production: undefined,
+  buildMenu: false,
 };
 
 /** The canvas fills the window; the interface layer sits on top of it. */
@@ -115,10 +117,10 @@ const EMPTY_HUD: HudSnapshot = {
         (setPoint)="actions?.setPoint()"
       />
       <app-construction-menu
+        [shown]="hud.buildMenu()"
         [needs]="hud.needs()"
         [resources]="hud.resources()"
         [placing]="hud.placing()"
-        (opened)="hud.refresh()"
         (choose)="actions?.place($event)"
         (confirm)="actions?.confirmBuilding()"
         (dismiss)="actions?.cancelPlacing()"
@@ -132,7 +134,7 @@ const EMPTY_HUD: HudSnapshot = {
         (home)="actions?.home()"
       />
       <app-alerts
-        [class.beside-panel]="!hud.placing() && hud.production()"
+        [class.beside-panel]="!hud.placing() && (hud.production() || hud.buildMenu())"
         [alerts]="alerts.current()"
         (show)="actions?.goTo($event)"
       />
@@ -166,7 +168,7 @@ const EMPTY_HUD: HudSnapshot = {
       pointer-events: none;
     }
 
-    /* The production panel takes the rest of a narrow screen. */
+    /* The production panel or the construction menu takes the rest of a narrow screen. */
     @media (max-width: 30rem) {
       .beside-panel {
         box-sizing: border-box;
@@ -287,6 +289,7 @@ export class MissionScreen {
         missionInput.selection.ids(),
         missionInput.rally.active,
       ),
+      buildMenu: buildMenuOf(state, 'blue', missionInput.selection.ids()),
     });
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
