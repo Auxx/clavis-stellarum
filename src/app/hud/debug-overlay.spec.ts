@@ -193,6 +193,26 @@ describe('DebugOverlay', () => {
     });
   });
 
+  describe('hiding the fog (AC-APP-006.4)', () => {
+    it('has a toggle "Hide fog" in the View section, off at first', () => {
+      const { press, find } = open(new FrameStats());
+      expect(find('hide-fog')).toBeNull();
+      press('section-view');
+      const toggle = find('hide-fog');
+      expect(toggle?.tagName).toBe('BUTTON');
+      expect(toggle?.textContent.trim()).toBe('Hide fog');
+      const state = () => [
+        toggle?.getAttribute('aria-pressed'),
+        TestBed.inject(DebugSettings).hideFog(),
+      ];
+      expect(state()).toEqual(['false', false]);
+      press('hide-fog');
+      expect(state()).toEqual(['true', true]);
+      press('hide-fog');
+      expect(state()).toEqual(['false', false]);
+    });
+  });
+
   it('opens no menu on a right click', () => {
     const { fixture } = open(new FrameStats());
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });

@@ -138,6 +138,14 @@ const ADDED = 1000;
             >
               Show ranges
             </button>
+            <button
+              type="button"
+              data-testid="debug-hide-fog"
+              [attr.aria-pressed]="hideFog()"
+              (click)="hideFog.set(!hideFog())"
+            >
+              Hide fog
+            </button>
           </div>
         </ng-template>
       </div>
@@ -271,6 +279,7 @@ export class DebugOverlay implements OnInit {
   private readonly settings = inject(DebugSettings);
   protected readonly sections = this.settings.sections;
   protected readonly showRanges = this.settings.showRanges;
+  protected readonly hideFog = this.settings.hideFog;
   protected readonly reading = signal<FrameStatsReading | undefined>(undefined);
   private readonly destroyRef = inject(DestroyRef);
 

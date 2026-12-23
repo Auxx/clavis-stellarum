@@ -1,4 +1,5 @@
 import { type Building, placeBuilding } from '../../game/buildings/building';
+import type { Faction } from '../../game/faction';
 import { coveredMissionOn } from '../../game/testing/units';
 import { createUnit } from '../../game/units/unit';
 import { look, rememberBuildings } from '../../game/vision';
@@ -15,24 +16,38 @@ describe('the buildings to draw (AC-MAP-003.3)', () => {
 
   it("are the player's own, and those of enemies that the player remembers", () => {
     const state = setUp();
-    const own: Building[] = [];
+    const byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
     const turret = placeBuilding(state, 'gunTurret', 'blue', 5, 5, FINISHED);
     const seen = placeBuilding(state, 'barracks', 'red', 10, 5, FINISHED);
     placeBuilding(state, 'barracks', 'red', 30, 5, FINISHED);
     look(state);
     rememberBuildings(state);
     const shown: ShownBuilding[] = [];
-    collectShownBuildings(state, 'blue', shown, own);
+    collectShownBuildings(state, 'blue', shown, byFaction);
     expect(shown.map(({ id }) => id)).toEqual([turret.id, seen.id]);
-    expect(own).toEqual([turret]);
-    collectShownBuildings(state, 'blue', shown, own);
+    expect(byFaction.blue).toEqual([turret]);
+    collectShownBuildings(state, 'blue', shown, byFaction);
     expect(shown).toHaveLength(2);
     // Gone out of sight, but the player doesn't know.
     state.buildings = [];
     look(state);
     rememberBuildings(state);
-    collectShownBuildings(state, 'blue', shown, own);
+    collectShownBuildings(state, 'blue', shown, byFaction);
     expect(shown.map(({ id }) => id)).toEqual([seen.id]);
+  });
+
+  it('are all that stand on the map, each once, with the fog hidden (AC-APP-006.4)', () => {
+    const state = setUp();
+    const byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
+    const turret = placeBuilding(state, 'gunTurret', 'blue', 5, 5, FINISHED);
+    const seen = placeBuilding(state, 'barracks', 'red', 10, 5, FINISHED);
+    const unseen = placeBuilding(state, 'barracks', 'red', 30, 5, FINISHED);
+    look(state);
+    rememberBuildings(state);
+    const shown: ShownBuilding[] = [];
+    collectShownBuildings(state, 'blue', shown, byFaction, true);
+    expect(shown).toEqual([turret, seen, unseen]);
+    expect(byFaction).toEqual({ blue: [turret], red: [seen, unseen] });
   });
 
   it('show the fuel an enemy had when they were last seen, and that of the player now', () => {

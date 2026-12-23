@@ -9,6 +9,7 @@ import {
   setDebugSections,
   startMission,
   viewportOf,
+  watchPicture,
 } from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
@@ -39,10 +40,11 @@ test('an order given while paused is carried out on continuing (AC-MIS-004.1, AC
   await press(page, isMobile, tank);
   await expect(page.getByTestId('action-stop')).toBeEnabled();
   const selected = await pictureOf(page);
+  const markShown = await watchPicture(page, target);
   if (isMobile) await page.touchscreen.tap(target.x, target.y);
   else await page.mouse.click(target.x, target.y, { button: 'right' });
   // The mark of the order shows.
-  await expect.poll(() => pictureOf(page)).not.toBe(selected);
+  await markShown();
   // Once it has faded, the picture is as before: the tank hasn't moved.
   await expect.poll(() => pictureOf(page), { timeout: 10_000 }).toBe(selected);
 
@@ -306,7 +308,7 @@ for (const { width, height } of PHONE_SIZES) {
     await page.getByTestId('debug-section-resources').tap();
     await page.getByTestId('debug-section-view').tap();
     await page.getByTestId('pause-toggle').tap();
-    const last = page.getByTestId('debug-show-ranges');
+    const last = page.getByTestId('debug-hide-fog');
     await expect(last).toBeAttached();
     const before = await pictureOf(page);
     const panel = await boxOf(page.locator('app-debug-overlay .panel'));
