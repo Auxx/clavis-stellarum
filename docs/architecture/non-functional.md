@@ -50,6 +50,17 @@ confirmed; they can be revisited cheaply.
   | Reference desktop | About 160, and 137 at worst during fast zooms | 0.15 ms average, 1.8 ms worst |
   | Reference phone   | 60 without touching it, up to 112 while doing | Not noted                     |
 
+  It was measured again on 2026-12-23, once it had a camp for each side, working
+  harvesters, fog and a flare:
+
+  | Device            | Frames per second                             | Tick      |
+  | ----------------- | --------------------------------------------- | --------- |
+  | Reference desktop | 160, and 132 at worst during fast zooms       | Not noted |
+  | Reference phone   | 60 without touching it, up to 120 while doing | Not noted |
+
+  So buildings and fog cost little, and both devices stay well above their targets
+  (AC-APP-004.1).
+
   The phone probably lowers its own refresh rate when nobody touches it, because the
   normal mission with 4 units showed the same 60. The mission started in
   44 ms on the phone (AC-APP-002.2). The desktop with a CPU 4 times slower

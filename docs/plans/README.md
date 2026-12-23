@@ -67,7 +67,7 @@ node tools/ai-tools/src/bin/plans.mjs list
 | #37 | [Red's camp and guards](37-red-camp-guards.md)                     | 6    | #26 #34                 | Sonnet      | Done    |
 | #38 | [Raids](38-raids.md)                                               | 6    | #30 #37                 | Sonnet      | Done    |
 | #39 | [Pausing](39-pausing.md)                                           | 6    | #17 #18                 | Sonnet      | Done    |
-| #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #32 #35 #36 #38 #39 #41 | Sonnet      | -       |
+| #40 | [Mission goal, winning and losing](40-win-lose.md)                 | 6    | #32 #35 #36 #38 #39 #41 | Sonnet      | Done    |
 | #41 | [Build menu on the camp centre](41-camp-build-menu.md)             | 4    | #9 #29 #31              | Sonnet      | Done    |
 
 The **Step** column matches the build order in the
