@@ -20,7 +20,7 @@ import type { FuelLevel } from './hud-state';
         <dt>Water</dt>
         <dd data-testid="resource-water">{{ water() }}</dd>
       </div>
-      <div [class.short]="short()" title="Fuel production / need">
+      <div [class.short]="short()">
         <dt>Fuel</dt>
         <dd data-testid="resource-fuel">
           {{ production() }} / {{ need() }}
