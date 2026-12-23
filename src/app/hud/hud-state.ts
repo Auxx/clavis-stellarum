@@ -70,6 +70,8 @@ export interface HudSnapshot {
   resources: Resources;
   /** The player's fuel production against need. */
   fuel: FuelLevel;
+  /** The water the player's pumps add per second, if there is a finished pump. */
+  waterRate: number | undefined;
   /** Whether a flare is coming or under way (AC-ECO-005.2). */
   flare: FlareStatus;
   /** What is being placed, if anything. */
@@ -230,6 +232,7 @@ export class HudState {
   readonly needs = signal<Needs>(needsOf({ buildings: [] }, 'blue'), { equal: same });
   readonly resources = signal<Resources>({ substrate: 0, water: 0 }, { equal: same });
   readonly fuel = signal<FuelLevel>({ production: 0, need: 0 }, { equal: same });
+  readonly waterRate = signal<number | undefined>(undefined);
   readonly flare = signal<FlareStatus>({ phase: 'none' }, { equal: same });
   readonly placing = signal<PlacingStatus | undefined>(undefined, { equal: same });
   readonly site = signal<Site | undefined>(undefined, { equal: same });
@@ -261,6 +264,7 @@ export class HudState {
     // A copy, because the mission changes its own.
     this.resources.set({ ...snapshot.resources });
     this.fuel.set(snapshot.fuel);
+    this.waterRate.set(snapshot.waterRate);
     this.flare.set(snapshot.flare);
     this.placing.set(snapshot.placing);
     this.site.set(snapshot.site);

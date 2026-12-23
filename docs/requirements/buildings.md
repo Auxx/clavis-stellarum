@@ -48,6 +48,8 @@ The player constructs buildings near a camp centre.
 - **AC-BLD-002.11** While the selected camp centre is constructing a building, every
   building in its construction menu is disabled, and the menu says what is being
   constructed.
+- **AC-BLD-002.12** Once a building is confirmed, the construction menu closes. It stays
+  closed until the player selects a camp centre again. After cancelling, it comes back.
 - **AC-BLD-002.7** Cancelling an unfinished building returns its full cost. _(My
   call.)_
 - **AC-BLD-002.8** A new building never traps a unit. Units in the way move

@@ -500,6 +500,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   isn't busy can still construct. A building that was confirmed while the mission is paused
   counts already, for the menu and for the places that belong to its camp centre (D-22.4).
   _(My call.)_
+- **D-22.8** Confirming a building clears the selection, which closes the construction menu
+  (AC-BLD-002.12), because the camp centre can't construct another one until it is done. The
+  same happens when the building belongs to another camp centre than the one selected.
+  Selecting the busy one shows the disabled menu with the reason (D-22.7). _(My call.)_
 
 ## D-23 Red's guards
 
@@ -543,6 +547,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-25.3** The water per second is what the pumps really add, slowed by a lack of fuel. It
   is shown with one decimal beside the stored water, and only when the player has a
   finished pump. _(My call.)_
+- **D-25.4** On screens up to 30rem wide, the strip has narrower gaps and shows "Sub." for
+  "Substrate", so that long amounts fit. A screen reader still says "Substrate". _(My call.)_
 
 ## D-26 Flares
 
