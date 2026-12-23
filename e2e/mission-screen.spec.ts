@@ -532,3 +532,82 @@ test('the fog can be hidden in the debug panel, also while paused (AC-APP-006.4)
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => pictureOf(page)).toBe(covered);
 });
+
+for (const size of [undefined, { width: 360, height: 640 }]) {
+  const name = size ? `and fit at ${size.width} × ${size.height}` : 'at the size of the device';
+  test(`the weapon ranges are set with sliders in the debug panel, ${name} (AC-APP-006.7)`, async ({
+    page,
+    isMobile,
+    browserName,
+  }) => {
+    test.skip(!!size && !isMobile, 'The narrow screens are phones');
+    if (size) await page.setViewportSize(size);
+    // The clipboard refuses, on every browser alike.
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'clipboard', { value: undefined }),
+    );
+    await startMission(page, '/?scenario=unit-gallery&debug');
+    const activate = (testId: string) =>
+      isMobile ? page.getByTestId(testId).tap() : page.getByTestId(testId).click();
+    await activate('pause-toggle');
+    await setDebugSections(page, false);
+    await activate('debug-section-view');
+    await activate('debug-show-ranges');
+    await activate('debug-section-view');
+    await activate('debug-section-weapon-ranges');
+    const section = page.locator('app-weapon-ranges');
+    await expect(section).toContainText('Select a unit with a weapon');
+
+    // Blue's tank stands on (8.5, 29.5).
+    const { width, height } = viewportOf(page);
+    const zoom = isMobile ? 40 : 24;
+    const left = Math.max(8.5 - width / 2 / zoom, 0);
+    await press(page, isMobile, { x: (8.5 - left) * zoom, y: height / 2 - 3 * zoom });
+    const slider = page.getByRole('slider', { name: 'Main tank' });
+    await expect(slider).toHaveValue('5.5');
+    const before = await pictureOf(page);
+
+    // The outline follows although the mission is paused.
+    const box = await boxOf(slider);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    const y = box.y + box.height / 2;
+    const from = { x: box.x + box.width * 0.42, y };
+    const to = { x: box.x + box.width - 1, y };
+    if (isMobile && browserName === 'chromium') {
+      await drag(page, from, to);
+    } else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 4 });
+      await page.mouse.up();
+    }
+    await expect(slider).toHaveValue('12');
+    await expect(section).toContainText('12 (starts at 5.5)');
+    await expect(section).toContainText('Longer than it sees (7)');
+    await expect.poll(() => pictureOf(page)).not.toBe(before);
+
+    if (!isMobile) {
+      // The arrow keys belong to the slider, and the view stays: the picture comes back.
+      await slider.focus();
+      const far = await pictureOf(page);
+      await page.keyboard.press('ArrowLeft', { delay: 100 });
+      await expect(slider).toHaveValue('11.5');
+      await page.keyboard.press('ArrowRight', { delay: 100 });
+      await expect(slider).toHaveValue('12');
+      await expect.poll(() => pictureOf(page)).toBe(far);
+    }
+
+    await activate('debug-copy-ranges');
+    const field = section.getByRole('textbox');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(/Main tank: 12 \(was 5\.5\)/);
+    // Everything wraps, so that the panel only ever scrolls up and down.
+    const panel = page.locator('app-debug-overlay .panel');
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+    await activate('debug-reset-ranges');
+    await expect(slider).toHaveValue('5.5');
+    await expect.poll(() => pictureOf(page)).toBe(before);
+    await expect(field).toHaveCount(0);
+  });
+}

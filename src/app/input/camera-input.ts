@@ -166,6 +166,8 @@ export class CameraInput {
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     // Ctrl + S and the like belong to the browser.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // The arrow keys move a focused slider, or the cursor in a text field.
+    if (event.code.startsWith('Arrow') && isField(event.target)) return;
     this.keys.press(event.code);
   };
 
@@ -203,6 +205,10 @@ export class CameraInput {
         return zoomAt(camera, intent.factor, intent, this.map);
     }
   }
+}
+
+function isField(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 }
 
 function isCameraIntent(intent: Intent): intent is CameraIntent {

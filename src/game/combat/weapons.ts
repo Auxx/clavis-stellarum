@@ -1,5 +1,6 @@
 import { secondsToTicks } from '../clock';
-import { type UnitType, VALUES, type WeaponType } from '../values';
+import type { MissionState } from '../mission';
+import { type UnitType, VALUES, WEAPON_TYPES, type WeaponType } from '../values';
 
 /** The weapon of each unit, or null for one that can't fight (REQ-UNT-001). */
 const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
@@ -12,6 +13,23 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
 
 export function weaponOf(type: UnitType): WeaponType | null {
   return UNIT_WEAPONS[type];
+}
+
+/** How far each weapon reaches, in tiles. */
+export type WeaponRanges = Record<WeaponType, number>;
+
+/** The ranges from `VALUES`, as a new object that may be changed. */
+export function startingRanges(): WeaponRanges {
+  const ranges = WEAPON_TYPES.map((weapon) => [weapon, VALUES.weapons[weapon].range]);
+  return Object.fromEntries(ranges) as WeaponRanges;
+}
+
+/**
+ * How far a weapon reaches in this mission. The game reads ranges only through this, because
+ * the debug tools can change them (AC-APP-006.7).
+ */
+export function rangeOf(state: MissionState, weapon: WeaponType): number {
+  return state.ranges[weapon];
 }
 
 /** How long a weapon takes to fire again. A weapon fires at a steady rate. */

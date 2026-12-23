@@ -136,6 +136,7 @@ export class CanvasRenderer implements Renderer {
         state.units,
         state.buildings,
         selected,
+        frame.weaponRanges ?? state.ranges,
         camera,
         frame.alpha,
         this.pixelRatio,

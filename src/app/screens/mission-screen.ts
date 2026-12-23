@@ -10,12 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { startingRanges } from '../../game/combat/weapons';
 import type { DebugCommand } from '../../game/debug/debug-commands';
 import { flareStatus } from '../../game/economy/flares';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
-import type { UnitType } from '../../game/values';
+import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
@@ -32,6 +33,7 @@ import { PauseMenu } from '../hud/pause-menu';
 import type { RaidReading } from '../hud/raid-timers';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
+import { selectedWeapons } from '../hud/weapon-ranges';
 import {
   type HudSnapshot,
   buildMenuOf,
@@ -127,6 +129,7 @@ const EMPTY_HUD: HudSnapshot = {
             [stats]="stats"
             player="blue"
             [readRaids]="readRaids"
+            [readWeapons]="readWeapons"
             (send)="actions?.send($event)"
           />
         }
@@ -293,6 +296,9 @@ export class MissionScreen {
   private raidReading: (() => RaidReading) | undefined;
   /** For the debug panel, which reads it while its raids are open (AC-APP-006.5). */
   protected readonly readRaids = () => this.raidReading?.();
+  private weaponReading: (() => readonly WeaponType[]) | undefined;
+  /** For the debug panel, which reads it while its weapon ranges are open (AC-APP-006.7). */
+  protected readonly readWeapons = () => this.weaponReading?.() ?? [];
 
   constructor() {
     afterNextRender(() => this.run(this.canvas().nativeElement));
@@ -386,6 +392,7 @@ export class MissionScreen {
       ),
     });
     this.raidReading = () => ({ next: nextRaids(state), onTheWay: raidsOnTheWay(state) });
+    this.weaponReading = () => selectedWeapons(state, missionInput.selection.ids());
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
     };
@@ -456,6 +463,23 @@ export class MissionScreen {
       },
     };
 
+    // As a new mission has them.
+    let sentRanges = startingRanges();
+    /**
+     * Tells the mission the ranges of the debug panel that it doesn't have yet. Once a frame at
+     * most, so that dragging a slider sends only where it is now.
+     */
+    const sendRanges = () => {
+      const ranges = this.debugSettings.weaponRanges();
+      // The settings replace the object to change it, so most frames end here.
+      if (ranges === sentRanges) return;
+      for (const weapon of WEAPON_TYPES) {
+        const range = ranges[weapon];
+        if (range !== sentRanges[weapon]) loop.send({ type: 'debugSetRange', weapon, range });
+      }
+      sentRanges = ranges;
+    };
+
     let wasPlacing = false;
     let wasSettingPoint = false;
     const draw = (alpha: number, elapsedMs: number) => {
@@ -475,6 +499,9 @@ export class MissionScreen {
       frame.rally = missionInput.rallyPoint();
       frame.ranges = this.debugSettings.showRanges();
       frame.fogHidden = this.debugSettings.hideFog();
+      // From the settings, to outline it at once, also while the command waits (D-31.3).
+      frame.weaponRanges = this.debugSettings.weaponRanges();
+      sendRanges();
       // Placing ends by a click, a key or what happens in the mission, and shows at once.
       if (wasPlacing !== placement.active) {
         wasPlacing = placement.active;
@@ -507,6 +534,8 @@ export class MissionScreen {
       for (const command of scenario.script?.(state) ?? []) loop.send(command);
     };
     runScript();
+    // Before the first tick, because a restarted mission starts with those of `VALUES` (D-31.4).
+    sendRanges();
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;

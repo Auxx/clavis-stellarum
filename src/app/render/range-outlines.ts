@@ -1,7 +1,7 @@
 import type { Building } from '../../game/buildings/building';
-import { weaponOf } from '../../game/combat/weapons';
+import { type WeaponRanges, weaponOf } from '../../game/combat/weapons';
 import type { Unit } from '../../game/units/unit';
-import { VALUES, type WeaponType } from '../../game/values';
+import { VALUES } from '../../game/values';
 import type { Camera, Viewport } from './camera';
 import { blend } from './interpolate';
 import { RANGE_INK } from './palette';
@@ -22,6 +22,7 @@ export function drawRangeOutlines(
   units: readonly Unit[],
   buildings: readonly Building[],
   selected: ReadonlySet<number>,
+  ranges: Readonly<WeaponRanges>,
   camera: Camera,
   alpha: number,
   pixelRatio: number,
@@ -38,7 +39,7 @@ export function drawRangeOutlines(
     strokeCircle(context, viewport, x, y, vision, RANGE_INK.sight);
     const weapon = weaponOf(unit.type);
     if (weapon === null) continue;
-    strokeCircle(context, viewport, x, y, reachOf(weapon, zoom), RANGE_INK.reach);
+    strokeCircle(context, viewport, x, y, reachOf(ranges[weapon], zoom), RANGE_INK.reach);
   }
   for (const building of buildings) {
     if (!selected.has(building.id)) continue;
@@ -67,13 +68,13 @@ export function drawRangeOutlines(
     if (type !== 'gunTurret' || !building.finished) continue;
     const x = left + (width * zoom) / 2;
     const y = top + (height * zoom) / 2;
-    strokeCircle(context, viewport, x, y, reachOf('gunTurret', zoom), RANGE_INK.reach);
+    strokeCircle(context, viewport, x, y, reachOf(ranges.gunTurret, zoom), RANGE_INK.reach);
   }
 }
 
-/** The radius of the red outline, in CSS pixels. The one place where the outlines read a range. */
-function reachOf(weapon: WeaponType, zoom: number): number {
-  return Math.max(VALUES.weapons[weapon].range * zoom - REACH_INSET, 0);
+/** The radius of the red outline for a range, in CSS pixels. */
+function reachOf(range: number, zoom: number): number {
+  return Math.max(range * zoom - REACH_INSET, 0);
 }
 
 /** Whether a box in CSS pixels has any part on the screen. */

@@ -14,13 +14,13 @@ import {
 } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { TURN_RATE } from '../units/unit-sizes';
-import { VALUES, type WeaponType } from '../values';
+import type { WeaponType } from '../values';
 import { canSee } from '../vision';
 import { canTarget, chooseTarget } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
 import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';
-import { ticksBetweenShots, weaponOf } from './weapons';
+import { rangeOf, ticksBetweenShots, weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
 const REAIM = 1;
@@ -99,7 +99,7 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
   // It stays with its target until the weapon is loaded again, and then chooses anew.
   const current = unit.targetId === null ? undefined : findTarget(state, index, unit.targetId);
   if (current && unit.nextShotTick > state.tick) {
-    const { range } = VALUES.weapons[weapon];
+    const range = rangeOf(state, weapon);
     if (canTarget(state, unit, current) && isWithin(unit, current, range)) return current;
   }
   return chooseTarget(state, index, unit, weapon);
@@ -116,7 +116,7 @@ function pursue(
   target: Unit | Building,
   weapon: WeaponType,
 ): boolean {
-  const { range } = VALUES.weapons[weapon];
+  const range = rangeOf(state, weapon);
   const { travel } = unit;
   if (isWithin(unit, target, range)) {
     order.chase = null;

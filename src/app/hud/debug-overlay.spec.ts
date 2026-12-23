@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { Command } from '../../game/commands';
+import type { WeaponType } from '../../game/values';
 import { FrameStats } from '../render/frame-stats';
 import { DEBUG_MODE, DebugOverlay } from './debug-overlay';
 import { DebugSettings } from './debug-settings';
@@ -34,11 +35,16 @@ describe('DebugOverlay', () => {
     vi.restoreAllMocks();
   });
 
-  function open(stats: FrameStats, readRaids: () => RaidReading | undefined = () => undefined) {
+  function open(
+    stats: FrameStats,
+    readRaids: () => RaidReading | undefined = () => undefined,
+    readWeapons: () => readonly WeaponType[] = () => [],
+  ) {
     const fixture = TestBed.createComponent(DebugOverlay);
     fixture.componentRef.setInput('stats', stats);
     fixture.componentRef.setInput('player', 'blue');
     fixture.componentRef.setInput('readRaids', readRaids);
+    fixture.componentRef.setInput('readWeapons', readWeapons);
     const sent: Command[] = [];
     fixture.componentInstance.send.subscribe((command) => sent.push(command));
     fixture.detectChanges();
@@ -212,6 +218,36 @@ describe('DebugOverlay', () => {
       expect(state()).toEqual(['true', true]);
       press('hide-fog');
       expect(state()).toEqual(['false', false]);
+    });
+  });
+
+  describe('the Weapon ranges section (AC-APP-006.7)', () => {
+    it('is closed at first, and reads nothing while it is', () => {
+      const read = vi.fn(() => []);
+      const { heading, isOpen, pass, fixture } = open(new FrameStats(), undefined, read);
+      expect(heading('weapon-ranges')?.textContent.trim()).toBe('Weapon ranges');
+      expect(isOpen('weapon-ranges')).toBe(false);
+      expect(fixture.nativeElement.querySelector('app-weapon-ranges')).toBeNull();
+      pass(1000);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('has a slider for what is selected once it is opened, and reads no more once closed', () => {
+      const read = vi.fn(() => ['mainTank'] as const);
+      const { press, find, pass } = open(new FrameStats(), undefined, read);
+      press('section-weapon-ranges');
+      expect(find('range-mainTank')).not.toBeNull();
+      press('section-weapon-ranges');
+      read.mockClear();
+      pass(1000);
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it('is open again after a restart, if it was left open (D-31.4)', () => {
+      const first = open(new FrameStats());
+      first.press('section-weapon-ranges');
+      first.fixture.destroy();
+      expect(open(new FrameStats()).isOpen('weapon-ranges')).toBe(true);
     });
   });
 

@@ -1,6 +1,7 @@
 import { type Building, placeBuilding } from '../../game/buildings/building';
 import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import type { Unit } from '../../game/units/unit';
 import { type BuildingType, type UnitType, VALUES } from '../../game/values';
 import { type Camera, MAX_ZOOM } from './camera';
@@ -34,11 +35,13 @@ interface Scene {
   view?: Camera;
   alpha?: number;
   pixelRatio?: number;
+  ranges?: WeaponRanges;
 }
 
 /** The outlines of everything given, unless `selected` names only some of it. */
 function draw(scene: Scene) {
   const { units = [], buildings = [], view = camera, alpha = 0, pixelRatio = 1 } = scene;
+  const { ranges = startingRanges() } = scene;
   const selected = scene.selected ?? [...units, ...buildings].map(({ id }) => id);
   const screen = fakeCanvas();
   const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -51,7 +54,7 @@ function draw(scene: Scene) {
     if (!shape) throw new Error('no shape');
     lines.push({ ink: context.strokeStyle, width: context.lineWidth, ...shape });
   };
-  drawRangeOutlines(context, units, buildings, new Set(selected), view, alpha, pixelRatio);
+  drawRangeOutlines(context, units, buildings, new Set(selected), ranges, view, alpha, pixelRatio);
   return { ...screen, lines };
 }
 
@@ -105,15 +108,31 @@ describe('range outlines of units (AC-APP-006.3)', () => {
   });
 });
 
+describe('the red outline with ranges set in the debug panel (AC-APP-006.7)', () => {
+  const reach = (ranges: WeaponRanges, scene: Scene) =>
+    draw({ ...scene, ranges })
+      .lines.filter(({ ink }) => ink === RANGE_INK.reach)
+      .map(({ steps }) => steps);
+
+  it('is as far as the range it is given, for units and gun turrets', () => {
+    const ranges = { ...startingRanges(), mainTank: 9, gunTurret: 3 };
+    const units = unitsAt(
+      { type: 'mainTank', x: 24, y: 24 },
+      { type: 'rifleInfantry', x: 25, y: 24 },
+    );
+    expect(reach(ranges, { units })).toEqual([
+      circle(80, 60, 9 * 20 - 2),
+      circle(100, 60, VALUES.weapons.rifleInfantry.range * 20 - 2),
+    ]);
+    const mission = createMission({ scenario: TEST_MISSION, seed: 1 });
+    mission.buildings = [];
+    const turret = placeBuilding(mission, 'gunTurret', 'blue', 25, 23, { finished: true });
+    expect(reach(ranges, { buildings: [turret] })).toEqual([circle(110, 50, 3 * 20 - 2)]);
+  });
+});
+
 describe('the red outline inside the green one (AC-APP-006.3)', () => {
-  const weapon = VALUES.weapons.mainTank;
-  const { range } = weapon;
-  beforeEach(() => {
-    weapon.range = VALUES.units.mainTank.vision;
-  });
-  afterEach(() => {
-    weapon.range = range;
-  });
+  const ranges = { ...startingRanges(), mainTank: VALUES.units.mainTank.vision };
 
   /** The smallest zoom shows the whole of a 64 tile map on the smallest phone. */
   const zooms = [360 / 64, MAX_ZOOM];
@@ -125,6 +144,7 @@ describe('the red outline inside the green one (AC-APP-006.3)', () => {
         units: unitsAt({ type: 'mainTank', x: 24, y: 24 }),
         view: { ...camera, zoom },
         pixelRatio,
+        ranges,
       });
       const [green, red] = lines.map(({ steps, transform: [scale = 0] }) => {
         const [, , , radius] = (steps[0] ?? '').split(' ');
