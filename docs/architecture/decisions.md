@@ -439,3 +439,22 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   leave one between buildings. _(My call.)_
 - **D-21.10** One harvester per tick looks for a field or refinery, and the others wait for
   their turn, because a search in vain goes through the whole map (NF-4.3). _(My call.)_
+
+## D-22 Construction menu and placing
+
+- **D-22.1** The build button is in the upper right corner, and its menu lists the buildings
+  below it. A building that isn't available or can't be paid for can't be chosen.
+  _(My call.)_
+- **D-22.2** How a building was chosen decides how it is placed: with a mouse it follows the
+  pointer, and by touch it starts in the middle of the screen and has a confirm button. Using
+  the other on the map switches. Chosen by keyboard, the device decides. A mouse has to leave
+  the place where it chose the building before a click builds, so that a double click on the
+  menu builds nothing. _(My call.)_
+- **D-22.3** While a building is being placed, the map gives no orders, selects nothing and
+  draws no box. A finger on the building drags it, and also one within 22 CSS pixels of its
+  middle; anywhere else it moves the map. A tap does nothing. _(My call.)_
+- **D-22.4** A place is shown as blocked, with the reason in words, also while the camp centre
+  it would belong to is constructing another building, or the player can't afford it. A click
+  or the confirm button then does nothing. _(My call.)_
+- **D-22.5** Escape cancels placing or closes the menu, and leaves the selection alone.
+  _(My call.)_

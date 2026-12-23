@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { VALUES } from '../../game/values';
 import { createUnit } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
 import { DEBUG_MODE } from '../hud/debug-overlay';
@@ -556,6 +557,186 @@ describe('MissionScreen', () => {
       root.querySelector<HTMLButtonElement>('[data-testid="action-home"]')?.click();
       settle();
       expect(lastCamera()?.centre).toEqual({ x: 8.5, y: 32.5 });
+    });
+  });
+
+  describe('constructing buildings (REQ-BLD-002)', () => {
+    async function openMission() {
+      const fixture = await open();
+      resizeTo(400, 800);
+      nextFrame(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const send = (type: string, x: number, y: number, pointerType = 'touch') =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType,
+            clientX: x,
+            clientY: y,
+            button: type === 'pointermove' ? -1 : 0,
+          }),
+        );
+      const tap = (x: number, y: number, pointerType = 'touch') =>
+        ['pointerdown', 'pointerup'].forEach((type) => send(type, x, y, pointerType));
+      const find = (testId: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+      let time = 0;
+      const settle = (elapsedMs = 300) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      // Out of the way, so that a tap on the camp centre selects it.
+      state.units = [];
+      // On 6..8 x 30..32, left of and above the middle of the screen, (8.5, 32.5).
+      placeBuilding(state, 'campCentre', 'blue', 6, 30, { finished: true });
+      /** Where a place on the map is on the screen. */
+      const at = (x: number, y: number) => ({
+        x: (x - 8.5) * 40 + 200,
+        y: (y - 32.5) * 40 + 400,
+      });
+      const press = (testId: string, pointerType = 'touch') => {
+        find(testId)?.dispatchEvent(new PointerEvent('click', { pointerType, bubbles: true }));
+        fixture.detectChanges();
+      };
+      const choose = (type: string, pointerType = 'touch') => {
+        press('build-menu');
+        press(`build-${type}`, pointerType);
+        settle();
+      };
+      const corner = () => {
+        const [first] = rendered.at(-1)?.footprint?.tiles ?? [];
+        return first && { x: first.x, y: first.y };
+      };
+      return { fixture, root, state, send, tap, find, press, settle, choose, corner, at };
+    }
+
+    it('lists the buildings from what the mission has now (AC-BLD-002.1, AC-ECO-001.3)', async () => {
+      const { state, press, find } = await openMission();
+      press('build-menu');
+      expect(find('build-fuelPlant')?.disabled).toBe(false);
+      expect(find('build-barracks')?.disabled).toBe(true);
+      state.resources.blue.substrate = 0;
+      press('build-menu');
+      press('build-menu');
+      expect(find('build-fuelPlant')?.disabled).toBe(true);
+      expect(find('build-fuelPlant')?.textContent).toContain('Not enough substrate');
+    });
+
+    it('places with a mouse: the footprint follows it, and a click builds (AC-BLD-002.4)', async () => {
+      const { state, send, tap, choose, settle, corner, at, find } = await openMission();
+      choose('fuelPlant', 'mouse');
+      expect(find('build-confirm')).toBeNull();
+      const { x, y } = at(11, 31);
+      send('pointermove', x, y, 'mouse');
+      settle(20);
+      expect(corner()).toEqual({ x: 10, y: 30 });
+      tap(x, y, 'mouse');
+      settle(60);
+      settle(60);
+      expect(state.buildings.at(-1)).toMatchObject({
+        type: 'fuelPlant',
+        x: 10,
+        y: 30,
+        finished: false,
+      });
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+      settle();
+      expect(find('build-cancel')).toBeNull();
+      expect(find('build-menu')).not.toBeNull();
+    });
+
+    it('cancels with Escape, and shows the build button at once', async () => {
+      const { choose, settle, find } = await openMission();
+      choose('fuelPlant', 'mouse');
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+      settle(20);
+      expect(find('build-cancel')).toBeNull();
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+    });
+
+    it('places by touch: dragging moves the building and not the map, and confirming builds it (AC-BLD-002.4)', async () => {
+      const { state, send, choose, settle, corner, at, find, press } = await openMission();
+      choose('fuelPlant');
+      // In the middle of the screen.
+      expect(corner()).toEqual({ x: 8, y: 32 });
+      // On the camp centre, so it can't be confirmed there.
+      expect(find('build-confirm')?.disabled).toBe(true);
+      const camera = { ...lastCamera()?.centre };
+      const from = at(9, 33);
+      const to = at(11, 31);
+      send('pointerdown', from.x, from.y);
+      send('pointermove', to.x, to.y);
+      send('pointerup', to.x, to.y);
+      settle(20);
+      expect(lastCamera()?.centre).toEqual(camera);
+      expect(corner()).toEqual({ x: 10, y: 30 });
+      expect(find('build-confirm')?.disabled).toBe(false);
+      press('build-confirm');
+      settle(60);
+      settle(60);
+      expect(state.buildings.at(-1)).toMatchObject({ type: 'fuelPlant', x: 10, y: 30 });
+      expect(find('build-confirm')).toBeNull();
+    });
+
+    it('drops the building by its cancel button, and builds nothing', async () => {
+      const { state, choose, settle, find, press } = await openMission();
+      choose('fuelPlant');
+      press('build-cancel');
+      settle(60);
+      expect(state.buildings).toHaveLength(1);
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+      expect(find('build-cancel')).toBeNull();
+    });
+
+    it('turns off box selection, which a drag would otherwise do', async () => {
+      const { find, press, choose } = await openMission();
+      press('action-box');
+      expect(find('action-box')?.getAttribute('aria-pressed')).toBe('true');
+      choose('fuelPlant');
+      expect(find('action-box')?.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('stops placing when the camp centre that it needs is destroyed', async () => {
+      const { state, choose, settle, find } = await openMission();
+      choose('fuelPlant');
+      state.buildings = [];
+      // Long enough for a tick, which is when the mission changes.
+      settle(60);
+      expect(find('build-cancel')).toBeNull();
+      expect(rendered.at(-1)?.footprint).toBeUndefined();
+    });
+
+    it('shows the progress of a selected unfinished building, and cancels it (AC-BLD-002.7)', async () => {
+      const { state, tap, find, settle, at, press, root } = await openMission();
+      placeBuilding(state, 'fuelPlant', 'blue', 10, 30, { finished: false });
+      const { x, y } = at(11, 31);
+      tap(x, y);
+      settle();
+      expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
+      press('site-cancel');
+      settle(60);
+      settle(60);
+      expect(state.buildings).toHaveLength(1);
+      expect(state.resources.blue.substrate).toBe(
+        VALUES.start.substrate + VALUES.buildings.fuelPlant.substrate,
+      );
+      settle();
+      expect(find('site-cancel')).toBeNull();
+    });
+
+    it('has no cancel button for a camp centre that is still deploying (AC-BLD-001.3)', async () => {
+      const { state, tap, find, settle, at, root } = await openMission();
+      placeBuilding(state, 'campCentre', 'blue', 10, 30, { finished: false });
+      const { x, y } = at(11.5, 31.5);
+      tap(x, y);
+      settle();
+      expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
+      expect(find('site-cancel')).toBeNull();
     });
   });
 

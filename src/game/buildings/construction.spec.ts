@@ -10,6 +10,7 @@ import { createUnit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { availability, type ConstructibleType } from './availability';
 import { placeBuilding } from './building';
+import { checkConstruction } from './construction';
 import { buildingAt, buildingsOf } from './queries';
 
 const WIDE = Array.from({ length: 24 }, (_, y) =>
@@ -422,5 +423,32 @@ describe('losing the camp centre (AC-BLD-004.3)', () => {
     tick(state);
     tick(state, [cancel(barracks?.id ?? 0)]);
     expect(substrate(state)).toBe(VALUES.start.substrate);
+  });
+});
+
+describe('checking a construction before it is ordered', () => {
+  const refusalAt = (state: MissionState, type: ConstructibleType, x: number, y: number) =>
+    checkConstruction(state, 'blue', type, x, y).refusal;
+
+  it('refuses nothing where the command would start the building, and changes nothing', () => {
+    const { state, centre } = setUp();
+    const before = JSON.stringify(state);
+    const { refusal, place } = checkConstruction(state, 'blue', 'barracks', 14, 11);
+    expect(refusal).toBeNull();
+    expect(place).toMatchObject({ allowed: true, campId: centre.id });
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it('says why a building would be refused', () => {
+    const { state } = setUp();
+    expect(refusalAt(state, 'gunTurret', 14, 11)).toBe('unavailable');
+    expect(refusalAt(state, 'barracks', 14, 8)).toBe('occupied');
+    expect(refusalAt(state, 'barracks', 35, 18)).toBe('outOfArea');
+    state.resources.blue.substrate = 0;
+    expect(refusalAt(state, 'barracks', 14, 11)).toBe('cost');
+    tick(state);
+    state.resources.blue.substrate = 1000;
+    tick(state, [construct('barracks', 14, 11)]);
+    expect(refusalAt(state, 'barracks', 17, 11)).toBe('busy');
   });
 });

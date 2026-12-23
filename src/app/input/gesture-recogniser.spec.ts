@@ -453,3 +453,58 @@ describe('GestureRecogniser', () => {
     });
   });
 });
+
+describe('GestureRecogniser with something to drag', () => {
+  let recogniser: GestureRecogniser;
+
+  beforeEach(() => {
+    recogniser = new GestureRecogniser();
+    recogniser.grabs = ({ x }) => x < 100;
+  });
+
+  const play = (...events: PointerInput[]): Intent[] =>
+    events.flatMap((event) => recogniser.pointer(event));
+  const types = (intents: Intent[]) => intents.map(({ type }) => type);
+
+  it('drags what a finger goes down on, at once and instead of the map', () => {
+    expect(
+      play(pointer('down', 1, 50, 50), pointer('move', 1, 53, 50), pointer('move', 1, 90, 70)),
+    ).toEqual([
+      { type: 'grab', x: 50, y: 50 },
+      { type: 'drag', x: 53, y: 50 },
+      { type: 'drag', x: 90, y: 70 },
+    ]);
+    // No tap, however short.
+    expect(play(pointer('up', 1, 90, 70))).toEqual([{ type: 'drop' }]);
+    expect(play(pointer('down', 1, 50, 50), pointer('up', 1, 50, 50))).toEqual([
+      { type: 'grab', x: 50, y: 50 },
+      { type: 'drop' },
+    ]);
+  });
+
+  it('pans by a finger that goes down elsewhere', () => {
+    expect(types(play(pointer('down', 1, 200, 50), pointer('move', 1, 240, 50)))).toEqual(['pan']);
+  });
+
+  it('does not let a mouse drag', () => {
+    const mouse = { pointerType: 'mouse' };
+    expect(types(play(pointer('down', 1, 50, 50, mouse), pointer('up', 1, 50, 50, mouse)))).toEqual(
+      ['tap'],
+    );
+  });
+
+  it('lets go when the browser takes the finger away', () => {
+    play(pointer('down', 1, 50, 50));
+    expect(play(pointer('cancel', 1, 0, 0))).toEqual([{ type: 'drop' }]);
+    expect(play(pointer('move', 1, 60, 60))).toEqual([]);
+  });
+
+  it('lets go for a pinch, and moves the map with the finger that is left', () => {
+    play(pointer('down', 1, 50, 50));
+    expect(play(pointer('down', 2, 250, 50))).toEqual([{ type: 'drop' }]);
+    expect(types(play(pointer('move', 2, 350, 50)))).toEqual([]);
+    expect(types(recogniser.frame(0))).toEqual(['pan', 'zoom']);
+    play(pointer('up', 2, 350, 50));
+    expect(types(play(pointer('move', 1, 60, 50)))).toEqual(['pan']);
+  });
+});

@@ -1,5 +1,5 @@
 import { type Camera, screenToWorld } from '../render/camera';
-import { CameraInput, type MissionIntent } from './camera-input';
+import { CameraInput, type MissionIntent, type PlacingPointer } from './camera-input';
 import { KEYBOARD_PAN_SPEED } from './keyboard-pan';
 
 const map = { width: 64, height: 64 };
@@ -310,5 +310,99 @@ describe('CameraInput', () => {
     send('pointermove', 100, 0);
     expect(wheel(100).defaultPrevented).toBe(false);
     expect(camera).toMatchObject({ centre: { x: 32, y: 32 }, zoom: 20 });
+  });
+});
+
+describe('CameraInput while a building is placed', () => {
+  let element: HTMLElement;
+  let input: CameraInput;
+  let camera: Camera;
+  let passedOn: MissionIntent[];
+  let placing: PlacingPointer & { followed: unknown[]; touches: number };
+  let active: boolean;
+
+  beforeEach(() => {
+    camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
+    element = document.createElement('div');
+    element.setPointerCapture = () => undefined;
+    passedOn = [];
+    active = true;
+    placing = {
+      followed: [],
+      touches: 0,
+      get active() {
+        return active;
+      },
+      grabs: ({ x }) => active && x < 100,
+      follow({ x, y }) {
+        this.followed.push({ x, y });
+      },
+      touch() {
+        this.touches++;
+      },
+    };
+    input = new CameraInput(
+      element,
+      map,
+      (change) => (camera = change(camera)),
+      (intent) => passedOn.push(intent),
+      placing,
+    );
+  });
+
+  afterEach(() => input.disconnect());
+
+  const send = (type: string, x: number, y: number, init: PointerEventInit = {}) =>
+    element.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: x,
+        clientY: y,
+        button: type === 'pointermove' ? -1 : 0,
+        ...init,
+      }),
+    );
+
+  it('tells where the mouse is as it moves, without a button held', () => {
+    send('pointermove', 40, 50, { pointerType: 'mouse' });
+    send('pointermove', 60, 70);
+    expect(placing.followed).toEqual([{ x: 40, y: 50 }]);
+  });
+
+  it('tells when a finger goes down, and not when a mouse button does', () => {
+    send('pointerdown', 200, 100, { pointerType: 'mouse' });
+    send('pointerup', 200, 100, { pointerType: 'mouse' });
+    expect(placing.touches).toBe(0);
+    send('pointerdown', 200, 100);
+    expect(placing.touches).toBe(1);
+  });
+
+  it('drags the building and not the map', () => {
+    const before = camera;
+    send('pointerdown', 50, 50);
+    send('pointermove', 90, 80);
+    send('pointerup', 90, 80);
+    expect(camera).toEqual(before);
+    expect(passedOn.map(({ type }) => type)).toEqual(['grab', 'drag', 'drop']);
+  });
+
+  it('moves the map by a drag elsewhere, also after a long hold, which draws no box', () => {
+    send('pointerdown', 200, 100);
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 2000);
+    input.boxNext = true;
+    input.update(16);
+    send('pointermove', 240, 100);
+    expect(camera.centre.x).toBeLessThan(32);
+    expect(passedOn).toEqual([]);
+    vi.restoreAllMocks();
+  });
+
+  it('draws boxes again once placing has ended', () => {
+    active = false;
+    send('pointerdown', 200, 100);
+    input.boxNext = true;
+    send('pointermove', 240, 100);
+    expect(passedOn.map(({ type }) => type)).toEqual(['box']);
   });
 });

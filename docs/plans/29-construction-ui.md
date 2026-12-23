@@ -20,21 +20,21 @@ with a mouse or by touch.
 
 ## Tasks
 
-- [ ] **1. Menu.** Component test: a build button opens a menu that lists every
+- [x] **1. Menu.** Component test: a build button opens a menu that lists every
       building with its cost, and says what is needed first for one that isn't
       available (AC-BLD-002.1), or which resource is missing (AC-ECO-001.3).
       Implement it.
-- [ ] **2. Placing with a mouse.** Test, with intents, that choosing a building
+- [x] **2. Placing with a mouse.** Test, with intents, that choosing a building
       starts placing mode, the footprint follows the pointer with allowed and
       blocked tiles shown (AC-BLD-002.4), a left click on an allowed place sends
       `construct`, and a right click or Escape cancels. Implement
       `PlacementMode`, using the footprint overlay from #27.
-- [ ] **3. Placing by touch.** Test that on touch the footprint appears in the
+- [x] **3. Placing by touch.** Test that on touch the footprint appears in the
       middle of the screen, dragging it moves it instead of the map, and
       confirm and cancel buttons finish (AC-BLD-002.4). Implement it.
-- [ ] **4. Rising building.** Component test: selecting an unfinished building
+- [x] **4. Rising building.** Component test: selecting an unfinished building
       shows its progress and a cancel button, which sends the cancel command. A
       camp centre that is still deploying shows its progress but no cancel
       button (AC-BLD-001.3).
-- [ ] **5. e2e.** On the phone: deploy, open the menu, place a fuel plant and see
+- [x] **5. e2e.** On the phone: deploy, open the menu, place a fuel plant and see
       it rise.
