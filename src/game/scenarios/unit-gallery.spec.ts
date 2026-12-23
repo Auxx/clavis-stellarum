@@ -34,4 +34,9 @@ describe('the unit gallery', () => {
   it('uses the test map', () => {
     expect(UNIT_GALLERY.map).toBe(TEST_MAP);
   });
+
+  it('shows all of it to the player (D-27.8)', () => {
+    const shown = createMission({ scenario: UNIT_GALLERY, seed: 1 });
+    expect(shown.vision.blue.watchers.every((count) => count > 0)).toBe(true);
+  });
 });

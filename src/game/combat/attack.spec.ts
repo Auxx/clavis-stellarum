@@ -8,9 +8,12 @@ import { missionOn } from '../testing/units';
 import { distanceToBuilding, middleOf, placeBuilding } from '../buildings/building';
 import { createUnit, type Unit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
-import { canSee } from './can-see';
+import { canSee } from '../vision';
 
-vi.mock('./can-see', () => ({ canSee: vi.fn(() => true) }));
+vi.mock('../vision', async (original) => ({
+  ...(await original<typeof import('../vision')>()),
+  canSee: vi.fn(() => true),
+}));
 
 afterEach(() => vi.mocked(canSee).mockImplementation(() => true));
 

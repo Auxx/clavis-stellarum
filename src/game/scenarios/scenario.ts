@@ -48,6 +48,11 @@ export interface Scenario {
   /** Leave out for none. */
   buildings?: ScenarioBuilding[];
   /**
+   * Lets every faction see the whole map all the time, for a development scenario that
+   * shows how things look, and for tests.
+   */
+  uncovered?: boolean;
+  /**
    * Keeps a development scenario going. Called before the first tick and after every
    * one. It may add units, and returns the commands for the next tick. It works only
    * from the state, so that the mission can still be repeated.

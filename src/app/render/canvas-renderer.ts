@@ -1,7 +1,7 @@
-import type { Building } from '../../game/buildings/building';
 import { flareFactor, flareLight } from '../../game/economy/flares';
 import { fuelBalance } from '../../game/economy/fuel';
-import { FACTIONS, type Faction } from '../../game/faction';
+import type { Building } from '../../game/buildings/building';
+import type { Faction } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
 import {
   BUILDING_ART,
@@ -16,11 +16,13 @@ import {
   stepOf,
 } from './building-sprites';
 import { drawExplosions } from './effects';
+import { Fog } from './fog';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE, SHADOW_OPACITY } from './palette';
+import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
 import { drawSelectionBox } from './selection-box';
 import {
@@ -33,6 +35,7 @@ import { drawShots } from './shots';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
 import { VALUES } from '../../game/values';
+import { canSee } from '../../game/vision';
 import { drawTerrain } from './terrain-art';
 import {
   type CanvasFactory,
@@ -68,9 +71,12 @@ export class CanvasRenderer implements Renderer {
   private readonly sprites: SpriteCache;
   private readonly buildingSprites: BuildingSpriteCache;
   /** The buildings on screen in this frame, so that they are found once for all their passes. */
-  private readonly visibleBuildings: Building[] = [];
-  /** Each faction's buildings, which decide how much fuel it has. Reused in every frame. */
-  private readonly fuelled: Record<Faction, Building[]> = { blue: [], red: [] };
+  private readonly visibleBuildings: ShownBuilding[] = [];
+  /** All buildings the player knows. Reused in every frame. */
+  private readonly known: ShownBuilding[] = [];
+  /** The player's own among them, which decide how much fuel there is. Reused too. */
+  private readonly own: Building[] = [];
+  private readonly fog: Fog;
   /** The units on screen in this frame, so that they are found once and not three times. */
   private readonly visible: Unit[] = [];
   private pixelRatio = 1;
@@ -80,13 +86,17 @@ export class CanvasRenderer implements Renderer {
     canvasFactory: CanvasFactory = createCanvas,
     drawTiles: DrawTiles = drawTerrain,
     art: SpriteArt = UNIT_ART,
-    /** Units of the other factions get the mark of an enemy. The player is blue for now. */
+    /**
+     * Only what this faction sees is drawn, and what is of others gets the mark of an enemy.
+     * The player is blue for now.
+     */
     private readonly playerFaction: Faction = 'blue',
     buildingArt: BuildingArt = BUILDING_ART,
   ) {
     this.context = get2d(canvas);
     this.terrain = new TerrainCache(canvasFactory, drawTiles);
     this.sprites = new SpriteCache(canvasFactory, art);
+    this.fog = new Fog(canvasFactory, playerFaction);
     this.buildingSprites = new BuildingSpriteCache(canvasFactory, buildingArt);
   }
 
@@ -110,10 +120,13 @@ export class CanvasRenderer implements Renderer {
     drawBuildingRings(context, state.buildings, selected, camera, this.pixelRatio);
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
+    this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
+    // Over all that stands on the map, and under what tells the player something. Shots and
+    // explosions need no hiding: in every one the player has a part, or sees it.
+    this.fog.draw(context, state, camera, this.pixelRatio);
     drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
     context.globalAlpha = 1;
-    this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
     if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);
@@ -126,19 +139,18 @@ export class CanvasRenderer implements Renderer {
   }
 
   /**
-   * Draws the buildings on screen: every shadow first, so that none lies over a roof,
-   * then each building, with its gun if it is a turret. They are under the units.
+   * Draws the buildings on screen, those of enemies as last seen: every shadow first, so
+   * that none lies over a roof, then each building, with its gun if it is a turret. They
+   * are under the units.
    */
   private drawBuildings({ camera, state }: FrameInput, scale: number): void {
-    const { context, visibleBuildings: visible, fuelled } = this;
+    const { context, visibleBuildings: visible, known, own } = this;
     visible.length = 0;
-    if (state.buildings.length === 0) return;
-    for (const faction of FACTIONS) fuelled[faction].length = 0;
+    collectShownBuildings(state, this.playerFaction, known, own);
     const { centre, zoom, viewport } = camera;
     const halfWidth = viewport.width / 2 / zoom;
     const halfHeight = viewport.height / 2 / zoom;
-    for (const building of state.buildings) {
-      fuelled[building.faction].push(building);
+    for (const building of known) {
       const { width, height } = VALUES.buildings[building.type].size;
       const margin = buildingMargin(building.type);
       if (
@@ -150,11 +162,7 @@ export class CanvasRenderer implements Renderer {
     }
     if (visible.length === 0) return;
     // A flare lowers the production factor (AC-ECO-005.3).
-    const factor = flareFactor(state);
-    const balances = {
-      blue: fuelBalance(fuelled.blue, factor),
-      red: fuelBalance(fuelled.red, factor),
-    };
+    const fuel = fuelBalance(own, flareFactor(state));
     const level = levelFor(scale);
     const ratio = scale / level;
     const originX = (viewport.width / 2) * this.pixelRatio;
@@ -182,7 +190,7 @@ export class CanvasRenderer implements Renderer {
       const { type, faction } = building;
       const step = stepOf(building);
       // A building that is rising does nothing, so it needs no fuel and shows none.
-      const look = step < BUILDING_STEPS ? 'full' : fuelLookOf(type, balances[faction]);
+      const look = step < BUILDING_STEPS ? 'full' : fuelLookOf(type, shownFuel(building, fuel));
       const { width, height } = VALUES.buildings[type].size;
       const x = (building.x + width / 2 - centre.x) * scale + originX;
       const y = (building.y + height / 2 - centre.y) * scale + originY;
@@ -247,9 +255,9 @@ export class CanvasRenderer implements Renderer {
   }
 
   /**
-   * Draws the units on screen in three passes, so that no shadow on the ground lies
-   * over a unit: shadows, then the other layers, then the marks of enemies. Nothing is
-   * allocated for each unit, because this runs in every frame.
+   * Draws the units on screen that the player sees, in three passes, so that no shadow on
+   * the ground lies over a unit: shadows, then the other layers, then the marks of enemies.
+   * Nothing is allocated for each unit, because this runs in every frame.
    */
   private drawUnits({ camera, state, alpha }: FrameInput, scale: number): void {
     const { context, visible } = this;
@@ -258,6 +266,7 @@ export class CanvasRenderer implements Renderer {
     const halfWidth = viewport.width / 2 / zoom;
     const halfHeight = viewport.height / 2 / zoom;
     for (const unit of state.units) {
+      if (!canSee(state, this.playerFaction, unit)) continue;
       // A unit just off the screen still shows if its sprite or shadow reaches in.
       const margin = UNIT_MARGIN[unit.type];
       const x = blend(unit.prevX, unit.x, alpha);

@@ -5,6 +5,7 @@ import { turnTowards } from '../units/movement';
 import {
   type AttackOrder,
   isUnderway,
+  isUnit,
   type Point,
   settle,
   startTravel,
@@ -14,8 +15,8 @@ import {
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { TURN_RATE } from '../units/unit-sizes';
 import { VALUES, type WeaponType } from '../values';
-import { canSee } from './can-see';
-import { canTarget, chooseTarget, isUnit } from './choose-target';
+import { canSee } from '../vision';
+import { canTarget, chooseTarget } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
 import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';

@@ -6,7 +6,7 @@ import type { Faction } from '../faction';
 import { tileAt, tileIndex, TileKind } from '../map/map-data';
 import { type MissionState, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
-import { missionOn } from '../testing/units';
+import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import type { HarvestPhase } from './harvesting';
@@ -574,5 +574,55 @@ describe('orders to a harvester (REQ-CTL-002)', () => {
     expect(tank).toMatchObject({ order: null, travel: null });
     expect(tank.harvest).toBeUndefined();
     expect(phaseOf(harvester)).toBe('stopped');
+  });
+});
+
+describe('fields that have not been seen (AC-ECO-002.1)', () => {
+  /** The same as `openMap`, but blue knows only what it has seen. */
+  function covered(...field: [x: number, y: number][]): MissionState {
+    const rows = Array.from({ length: 12 }, (_, y) =>
+      Array.from({ length: 40 }, (_, x) =>
+        x === 0 && y === 0
+          ? 'B'
+          : x === 39 && y === 11
+            ? 'R'
+            : field.some(([a, b]) => a === x && b === y)
+              ? 's'
+              : '.',
+      ).join(''),
+    );
+    return coveredMissionOn(...rows);
+  }
+
+  it('are not gone to, and count as none left', () => {
+    const state = covered([20, 6]);
+    const harvester = addHarvester(state, 5.5, 6.5);
+    tick(state);
+    expect(state.events).toMatchObject([{ type: 'noFieldLeft', id: harvester.id }]);
+    runTicks(state, 60);
+    expect(harvester.travel).toBeNull();
+  });
+
+  it('are gone to once anyone has seen them, also when they are out of sight again', () => {
+    const state = covered([20, 6]);
+    const harvester = addHarvester(state, 5.5, 6.5);
+    const scout = createUnit(state, 'rifleInfantry', 'blue', 24.5, 6.5);
+    tick(state);
+    expect(harvester.harvest).toMatchObject({
+      phase: 'goingToField',
+      tile: tileIndex(state.map, 20, 6),
+    });
+    state.units = state.units.filter((unit) => unit !== scout);
+    const later = addHarvester(state, 5.5, 8.5);
+    runTicks(state, 3);
+    expect(phaseOf(later)).toBe('goingToField');
+  });
+
+  it('are passed over for a known one that is farther away', () => {
+    const state = covered([12, 6], [28, 6]);
+    const harvester = addHarvester(state, 5.5, 6.5);
+    createUnit(state, 'rifleInfantry', 'blue', 28.5, 6.5);
+    tick(state);
+    expect(harvester.harvest?.tile).toBe(tileIndex(state.map, 28, 6));
   });
 });

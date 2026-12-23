@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { missionOn } from '../testing/units';
+import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
+import { look } from '../vision';
 import { placeBuilding } from './building';
 import { checkDeploy } from './deploy';
-import { canPlace, isRevealed } from './placement';
+import { canPlace } from './placement';
 
 const WIDE = Array.from({ length: 24 }, (_, y) =>
   y === 0 ? 'B' + '.'.repeat(39) : y === 23 ? '.'.repeat(39) + 'R' : '.'.repeat(40),
@@ -154,10 +155,35 @@ describe('a water pump (AC-BLD-002.3)', () => {
   });
 });
 
-describe('revealed ground', () => {
-  it('counts every tile as revealed until vision exists (#36)', () => {
-    const { state } = setUp();
-    expect(isRevealed(state, 'blue', { x: 39, y: 23 })).toBe(true);
+describe('revealed ground (AC-BLD-002.3)', () => {
+  it('is all that takes a building', () => {
+    const state = coveredMissionOn(...WIDE);
+    placeBuilding(state, 'campCentre', 'blue', 10, 8, { finished: true });
+    // The corner of the area, which is farther than the camp centre sees.
+    const corner = () => canPlace(state, 'blue', 'gunTurret', 20, 18);
+    look(state);
+    expect(corner()).toEqual({
+      allowed: false,
+      blocked: [{ x: 20, y: 18 }],
+      reason: 'notRevealed',
+      campId: null,
+    });
+    const scout = createUnit(state, 'rifleInfantry', 'blue', 22.5, 18.5);
+    look(state);
+    expect(corner().allowed).toBe(true);
+    // It doesn't have to be in sight any more.
+    scout.x = 38.5;
+    look(state);
+    expect(corner().allowed).toBe(true);
+  });
+
+  it("doesn't tell what is in the way where nobody has looked", () => {
+    const state = coveredMissionOn(...WIDE);
+    placeBuilding(state, 'campCentre', 'blue', 10, 8, { finished: true });
+    placeBuilding(state, 'gunTurret', 'red', 20, 18, { finished: true });
+    look(state);
+    expect(canPlace(state, 'blue', 'gunTurret', 20, 18).reason).toBe('notRevealed');
+    expect(canPlace(state, 'blue', 'gunTurret', 40, 18).reason).toBe('occupied');
   });
 });
 

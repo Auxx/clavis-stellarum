@@ -1,11 +1,13 @@
+import { onTestFinished } from 'vitest';
 import { type Building, placeBuilding } from '../../game/buildings/building';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
 import { tileIndex, TileKind } from '../../game/map/map-data';
 import { tick } from '../../game/mission';
-import { missionOn } from '../../game/testing/units';
+import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
+import { look, rememberBuildings } from '../../game/vision';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
 import { MissionInput } from './mission-input';
@@ -859,5 +861,84 @@ describe('MissionInput while a building is placed', () => {
   it('sends the cancel command of an unfinished building', () => {
     input.cancelConstruction(7);
     expect(sent).toEqual([{ type: 'cancelConstruction', faction: 'blue', buildingId: 7 }]);
+  });
+});
+
+describe('MissionInput where the player sees only part of the map (REQ-MAP-003)', () => {
+  function setUp() {
+    const row = '.'.repeat(63);
+    const state = coveredMissionOn(`B${row}`, ...Array<string>(62).fill(`.${row}`), `${row}R`);
+    const camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
+    const sent: Command[] = [];
+    const input = new MissionInput(
+      () => ({ camera, state, alpha: 1 }),
+      (command) => sent.push(command),
+    );
+    onTestFinished(() => input.disconnect());
+    const tap = (place: Point) =>
+      input.handle({ type: 'tap', ...worldToScreen(camera, place), pointerType: 'touch' });
+    return { state, sent, input, tap };
+  }
+
+  it('gives a move order where an unseen enemy stands (AC-MAP-003.2)', () => {
+    const { state, sent, input, tap } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 25.5, 30.5);
+    const enemy = createUnit(state, 'mainTank', 'red', 38.5, 30.5);
+    look(state);
+    tap(tank);
+    tap(enemy);
+    expect(sent).toMatchObject([{ type: 'move', x: 38.5, y: 30.5 }]);
+    expect(input.marks.current).toMatchObject([{ kind: 'move' }]);
+    createUnit(state, 'rifleInfantry', 'blue', 34.5, 30.5);
+    look(state);
+    tap(enemy);
+    expect(sent.at(-1)).toMatchObject({ type: 'attack', targetId: enemy.id });
+  });
+
+  it("selects the player's unit although an unseen enemy is closer to the tap", () => {
+    const { state, input, tap } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 30.5, 30.5);
+    createUnit(state, 'mainTank', 'red', 31.5, 30.5);
+    look(state);
+    const between = { x: 31.2, y: 30.5 };
+    tap(between);
+    expect([...input.selection.ids()]).toEqual([]);
+    // Next to each other the two would see each other, so what blue sees is taken away.
+    state.vision.blue.watchers.fill(0);
+    tap(between);
+    expect([...input.selection.ids()]).toEqual([tank.id]);
+  });
+
+  it('gives a move order on a building that is only remembered (AC-MAP-003.3)', () => {
+    const { state, sent, tap } = setUp();
+    const tank = createUnit(state, 'mainTank', 'blue', 31.5, 30.5);
+    const barracks = placeBuilding(state, 'barracks', 'red', 37, 30, { finished: true });
+    look(state);
+    rememberBuildings(state);
+    tap(tank);
+    tap({ x: 38, y: 31 });
+    expect(sent).toMatchObject([{ type: 'attack', targetId: barracks.id }]);
+    tank.x = tank.prevX = 25.5;
+    look(state);
+    rememberBuildings(state);
+    expect(state.vision.blue.remembered).toHaveLength(1);
+    tap({ x: 38, y: 31 });
+    expect(sent.at(-1)).toMatchObject({ type: 'move', x: 38, y: 31 });
+  });
+
+  it('sends harvesters to a field only once it has been seen (AC-ECO-002.1)', () => {
+    const { state, sent, tap } = setUp();
+    const harvester = createUnit(state, 'harvester', 'blue', 25.5, 30.5);
+    const field = tileIndex(state.map, 36, 30);
+    state.map.tiles[field] = TileKind.Substrate;
+    state.map.substrate[field] = 100;
+    look(state);
+    tap(harvester);
+    tap({ x: 36.5, y: 30.5 });
+    expect(sent.at(-1)).toMatchObject({ type: 'move' });
+    createUnit(state, 'rifleInfantry', 'blue', 40.5, 34.5);
+    look(state);
+    tap({ x: 36.5, y: 30.5 });
+    expect(sent.at(-1)).toMatchObject({ type: 'gather' });
   });
 });
