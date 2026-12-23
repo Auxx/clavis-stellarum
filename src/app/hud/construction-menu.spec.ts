@@ -131,7 +131,7 @@ describe('ConstructionMenu', () => {
     });
 
     it('works again when it is finished, cancelled or destroyed, without selecting anew', () => {
-      const { button, set, text, root } = open();
+      const { button, set, root } = open();
       set('constructing', 'barracks');
       set('constructing', undefined);
       expect(button('fuelPlant')?.disabled).toBe(false);
