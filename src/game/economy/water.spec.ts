@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { canPlace } from '../buildings/placement';
-import { buildingAt } from '../buildings/queries';
+import type { ConstructibleType } from '../buildings/availability';
+import { buildingAt, buildingsOf } from '../buildings/queries';
 import { secondsToTicks, TICK_RATE } from '../clock';
+import type { Command } from '../commands';
 import type { Faction } from '../faction';
-import { type MissionState, tick } from '../mission';
+import { createMission, type MissionState, tick } from '../mission';
+import { TEST_MISSION } from '../scenarios/test-mission';
 import { missionOn } from '../testing/units';
 import { VALUES } from '../values';
+import { waterPerSecond } from './water';
 
 /** Ice at 10..11 × 4..5, between the two starts. */
 const MAP = [
@@ -138,5 +142,124 @@ describe('a lost pump (AC-ECO-003.2)', () => {
     const before = waterOf(state, faction);
     run(state, secondsToTicks(4));
     expect(waterOf(state, faction)).toBe(before + 4 * RATE);
+  });
+});
+
+describe('the water per second (AC-ECO-003.3, D-25.3)', () => {
+  it('is nothing to show without a finished pump of the faction', () => {
+    expect(waterPerSecond(setUp({ finished: false }).state, 'blue')).toBeUndefined();
+    expect(waterPerSecond(setUp().state, 'red')).toBeUndefined();
+  });
+
+  it('is what the finished pumps add, and follows a second and a lost one', () => {
+    const { state, pump } = setUp();
+    expect(waterPerSecond(state, 'blue')).toBe(RATE);
+    placeBuilding(state, 'waterPump', 'blue', 10, 6, { finished: true });
+    expect(waterPerSecond(state, 'blue')).toBe(2 * RATE);
+    pump.health = 0;
+    expect(waterPerSecond(state, 'blue')).toBe(RATE);
+  });
+
+  it('is zero when the pumps stand still for lack of fuel', () => {
+    expect(waterPerSecond(setUp({ fuel: false }).state, 'blue')).toBe(0);
+  });
+
+  it('is slowed by the fuel efficiency, and by a flare (AC-ECO-005.3)', () => {
+    const { state } = setUp();
+    const { fuelProduced } = VALUES.buildings.fuelPlant;
+    const { fuelNeeded } = VALUES.buildings.barracks;
+    // Barracks that use up the rest of the plant's fuel, so that a flare leaves a shortage.
+    const barracks = (fuelProduced - VALUES.buildings.waterPump.fuelNeeded) / fuelNeeded;
+    for (let i = 0; i < barracks; i++) {
+      placeBuilding(state, 'barracks', 'blue', 2 * i, 7, { finished: true });
+    }
+    expect(waterPerSecond(state, 'blue')).toBe(RATE);
+    state.tick = state.flare.startTick;
+    expect(waterPerSecond(state, 'blue')).toBeCloseTo(RATE * VALUES.flares.fuelFraction);
+    state.tick = state.flare.endTick;
+    expect(waterPerSecond(state, 'blue')).toBe(RATE);
+  });
+
+  it('is what is added during a flare', () => {
+    const { state } = setUp();
+    placeBuilding(state, 'barracks', 'blue', 0, 7, { finished: true });
+    placeBuilding(state, 'vehicleFactory', 'blue', 3, 6, { finished: true });
+    placeBuilding(state, 'vehicleFactory', 'blue', 6, 6, { finished: true });
+    state.tick = state.flare.startTick;
+    const rate = waterPerSecond(state, 'blue') ?? 0;
+    expect(rate).toBeLessThan(RATE);
+    const before = waterOf(state) + state.pumpedWater.blue;
+    run(state, secondsToTicks(5));
+    expect(waterOf(state) + state.pumpedWater.blue - before).toBeCloseTo(5 * rate);
+  });
+});
+
+describe('a second pump in the test mission (AC-ECO-003.3, AC-ECO-004.3)', () => {
+  const build = (buildingType: ConstructibleType, x: number, y: number): Command => ({
+    type: 'construct',
+    faction: 'blue',
+    buildingType,
+    x,
+    y,
+  });
+  const finish = (state: MissionState, type: ConstructibleType, ...commands: Command[]) => {
+    tick(state, commands);
+    run(state, secondsToTicks(VALUES.buildings[type].buildTime));
+  };
+  const finishedPumps = (state: MissionState) =>
+    buildingsOf(state, 'blue', 'waterPump').filter(({ finished }) => finished).length;
+  /** The water blue gains in a time, the part that isn't a whole unit yet included. */
+  const gained = (state: MissionState, seconds: number) => {
+    const total = () => waterOf(state) + state.pumpedWater.blue;
+    const before = total();
+    run(state, secondsToTicks(seconds));
+    return total() - before;
+  };
+
+  /**
+   * Blue's camp at the start with a fuel plant and a pump on the near deposit, and a second
+   * camp centre by the deposit in the middle of the map, with no pump yet.
+   */
+  function onePump() {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    const mobileCamp = state.units.find(
+      ({ faction, type }) => faction === 'blue' && type === 'mobileCamp',
+    );
+    tick(state, [{ type: 'deploy', faction: 'blue', unitIds: [mobileCamp?.id ?? 0] }]);
+    run(state, secondsToTicks(VALUES.buildings.campCentre.buildTime));
+    // There is only one mobile camp, so the second camp centre is put there.
+    placeBuilding(state, 'campCentre', 'blue', 33, 39, { finished: true });
+    finish(state, 'fuelPlant', build('fuelPlant', 4, 31));
+    finish(state, 'waterPump', build('waterPump', 10, 24));
+    expect(finishedPumps(state)).toBe(1);
+    return state;
+  }
+  const addSecondPump = (state: MissionState) => {
+    finish(state, 'waterPump', build('waterPump', 30, 40));
+    expect(finishedPumps(state)).toBe(2);
+  };
+
+  it('doubles the water when fuel covers the need', () => {
+    const state = onePump();
+    const one = gained(state, 60);
+    expect(one).toBeCloseTo(60 * RATE);
+    addSecondPump(state);
+    expect(gained(state, 60)).toBeCloseTo(2 * one);
+  });
+
+  it('doubles only the share that is covered, which slows the first pump too', () => {
+    const state = onePump();
+    const plant = VALUES.buildings.fuelPlant.fuelProduced;
+    const pumpNeed = VALUES.buildings.waterPump.fuelNeeded;
+    const barracksNeed = VALUES.buildings.barracks.fuelNeeded;
+    // Barracks that use up the rest of the plant's fuel, so that one pump is just covered.
+    const barracks = (plant - pumpNeed) / barracksNeed;
+    for (let i = 0; i < barracks; i++) {
+      placeBuilding(state, 'barracks', 'blue', 3 + 2 * i, 35, { finished: true });
+    }
+    expect(gained(state, 60)).toBeCloseTo(60 * RATE);
+    addSecondPump(state);
+    const covered = plant / (plant + pumpNeed);
+    expect(gained(state, 60)).toBeCloseTo(2 * 60 * RATE * covered);
   });
 });

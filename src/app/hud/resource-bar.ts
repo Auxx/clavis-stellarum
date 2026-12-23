@@ -4,8 +4,9 @@ import type { FuelLevel } from './hud-state';
 
 /**
  * The player's substrate and water, and fuel as production against need, always in view
- * (AC-APP-003.3). Warns when the need is higher (AC-ECO-004.1). It only shows what it is
- * given, and taps go through it to the map.
+ * (AC-APP-003.3). Shows what the pumps add per second (AC-ECO-003.3), and warns when the
+ * need for fuel is higher than production (AC-ECO-004.1). It only shows what it is given,
+ * and taps go through it to the map.
  */
 @Component({
   selector: 'app-resource-bar',
@@ -13,12 +14,23 @@ import type { FuelLevel } from './hud-state';
   template: `
     <dl aria-label="Resources">
       <div>
-        <dt>Substrate</dt>
+        <dt>
+          <span class="full">Substrate</span>
+          <span class="abbreviated" aria-hidden="true">Sub.</span>
+        </dt>
         <dd data-testid="resource-substrate">{{ substrate() }}</dd>
       </div>
       <div>
         <dt>Water</dt>
-        <dd data-testid="resource-water">{{ water() }}</dd>
+        <dd>
+          <span data-testid="resource-water">{{ water() }}</span>
+          @if (rate(); as perSecond) {
+            <span data-testid="resource-water-rate">
+              <span aria-hidden="true">+{{ perSecond }}/s</span>
+              <span class="spoken">{{ perSecond }} water per second</span>
+            </span>
+          }
+        </dd>
       </div>
       <div [class.short]="short()">
         <dt>Fuel</dt>
@@ -71,6 +83,8 @@ import type { FuelLevel } from './hud-state';
     }
 
     dd {
+      display: flex;
+      gap: 0.25rem;
       margin: 0;
     }
 
@@ -81,15 +95,56 @@ import type { FuelLevel } from './hud-state';
     strong {
       font-weight: 700;
     }
+
+    .abbreviated {
+      display: none;
+    }
+
+    /* Narrow screens have no room for long amounts beside the whole word, so the gaps are
+       narrower and the word is short. A screen reader still says it in full. */
+    @media (max-width: 30rem) {
+      dl {
+        gap: 0.5rem;
+        padding: 0 0.375rem;
+      }
+
+      .abbreviated {
+        display: inline;
+      }
+
+      /* For screen readers only, like .spoken. */
+      .full {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+
+    /* For screen readers only. */
+    .spoken {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   `,
 })
 export class ResourceBar {
   readonly resources = input.required<Resources>();
   readonly fuel = input.required<FuelLevel>();
+  /** The water the pumps add per second, if there is a finished pump (D-25.3). */
+  readonly waterRate = input.required<number | undefined>();
 
   // Whole numbers only: production falls by a share during a flare.
   protected readonly substrate = computed(() => Math.floor(this.resources().substrate));
   protected readonly water = computed(() => Math.floor(this.resources().water));
+  // Text, so that a rate of zero still shows.
+  protected readonly rate = computed(() => this.waterRate()?.toFixed(1));
   protected readonly production = computed(() => Math.floor(this.fuel().production));
   protected readonly need = computed(() => Math.ceil(this.fuel().need));
   protected readonly short = computed(() => this.fuel().need > this.fuel().production);
