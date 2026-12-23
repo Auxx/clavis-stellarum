@@ -17,13 +17,18 @@ const NEEDS: Needs = {
 };
 
 describe('ConstructionMenu', () => {
-  function open({ touch = false, resources = { substrate: 1000, water: 200 } as Resources } = {}) {
+  function open({
+    touch = false,
+    shown = true,
+    resources = { substrate: 1000, water: 200 } as Resources,
+  } = {}) {
     TestBed.configureTestingModule({ providers: [{ provide: TOUCH_DEVICE, useValue: touch }] });
     const fixture = TestBed.createComponent(ConstructionMenu);
     const set = (name: string, value: unknown) => {
       fixture.componentRef.setInput(name, value);
       fixture.detectChanges();
     };
+    fixture.componentRef.setInput('shown', shown);
     fixture.componentRef.setInput('needs', NEEDS);
     fixture.componentRef.setInput('placing', undefined);
     set('resources', resources);
@@ -34,7 +39,6 @@ describe('ConstructionMenu', () => {
       element?.textContent?.replace(/\s+/g, ' ').trim();
     const events: unknown[] = [];
     const menu = fixture.componentInstance;
-    menu.opened.subscribe(() => events.push('opened'));
     menu.choose.subscribe((choice) => events.push(choice));
     menu.confirm.subscribe(() => events.push('confirm'));
     menu.dismiss.subscribe(() => events.push('cancel'));
@@ -50,20 +54,18 @@ describe('ConstructionMenu', () => {
     return { fixture, root, set, button, press, click, text, events, listed };
   }
 
-  it('has a build button that opens and closes the menu', () => {
-    const { button, press, listed, events } = open();
-    expect(button('menu')?.getAttribute('aria-expanded')).toBe('false');
+  it('shows nothing and has no build button without a camp centre selected', () => {
+    const { root, button, listed } = open({ shown: false });
     expect(listed()).toEqual([]);
-    press('menu');
-    expect(button('menu')?.getAttribute('aria-expanded')).toBe('true');
-    expect(events).toEqual(['opened']);
-    press('menu');
-    expect(listed()).toEqual([]);
+    expect(button('menu')).toBeNull();
+    expect(root.querySelector('button')).toBeNull();
+    expect(root.textContent?.trim()).toBe('');
   });
 
-  it('lists every building with its cost (AC-BLD-002.1)', () => {
-    const { button, press, listed, text } = open();
-    press('menu');
+  it('is headed Camp centre and lists every building with its cost, without a press (AC-BLD-002.1)', () => {
+    const { root, button, listed, text } = open();
+    expect(text(root.querySelector('h2'))).toBe('Camp centre');
+    expect(button('menu')).toBeNull();
     expect(listed()).toEqual(CONSTRUCTIBLE_TYPES);
     for (const type of CONSTRUCTIBLE_TYPES) {
       expect(text(button(type))).toContain(`${VALUES.buildings[type].substrate} substrate`);
@@ -72,8 +74,7 @@ describe('ConstructionMenu', () => {
   });
 
   it('says what is needed first for a building that is not available (AC-BLD-002.1)', () => {
-    const { button, press, text } = open();
-    press('menu');
+    const { button, text } = open();
     expect(button('fuelPlant')?.disabled).toBe(false);
     expect(text(button('fuelPlant'))).not.toContain('Needs');
     expect(button('gunTurret')?.disabled).toBe(true);
@@ -83,16 +84,14 @@ describe('ConstructionMenu', () => {
 
   it('says which resource is missing, and cannot be chosen (AC-ECO-001.3)', () => {
     const { button, press, text, events } = open({ resources: { substrate: 99, water: 0 } });
-    press('menu');
     expect(text(button('fuelPlant'))).toContain('Not enough substrate');
     expect(button('fuelPlant')?.disabled).toBe(true);
     press('fuelPlant');
-    expect(events).toEqual(['opened']);
+    expect(events).toEqual([]);
   });
 
-  it('stays up to date while it is open', () => {
-    const { button, press, set, text } = open({ resources: { substrate: 0, water: 0 } });
-    press('menu');
+  it('stays up to date while it is shown', () => {
+    const { button, set, text } = open({ resources: { substrate: 0, water: 0 } });
     set('resources', { substrate: 100, water: 0 });
     expect(button('fuelPlant')?.disabled).toBe(false);
     expect(text(button('fuelPlant'))).not.toContain('Not enough');
@@ -101,16 +100,10 @@ describe('ConstructionMenu', () => {
     expect(text(button('fuelPlant'))).toContain('Needs camp centre first');
   });
 
-  it('says what was chosen and with what, and closes', () => {
-    const { press, click, listed, events } = open();
-    press('menu');
+  it('says what was chosen and with what', () => {
+    const { click, events } = open();
     click('fuelPlant', 'mouse');
-    expect(events).toEqual([
-      'opened',
-      { type: 'fuelPlant', byTouch: false, mouse: { x: 0, y: 0 } },
-    ]);
-    expect(listed()).toEqual([]);
-    press('menu');
+    expect(events).toEqual([{ type: 'fuelPlant', byTouch: false, mouse: { x: 0, y: 0 } }]);
     click('fuelPlant', 'touch');
     expect(events.at(-1)).toEqual({ type: 'fuelPlant', byTouch: true });
   });
@@ -118,47 +111,23 @@ describe('ConstructionMenu', () => {
   it.each([true, false])(
     'goes by the device when chosen by keyboard (touchscreen: %s)',
     (touch) => {
-      const { press, click, events } = open({ touch });
-      press('menu');
+      const { click, events } = open({ touch });
       click('fuelPlant', '');
       expect(events.at(-1)).toEqual({ type: 'fuelPlant', byTouch: touch });
     },
   );
 
-  it('closes with Escape, which goes no further', () => {
-    const { press, listed, fixture } = open();
-    const further = vi.fn();
-    window.addEventListener('keydown', further);
-    document.body.append(fixture.nativeElement as HTMLElement);
-    const escape = () => {
-      document.body.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
-      );
-      fixture.detectChanges();
-    };
-    press('menu');
-    escape();
-    expect(listed()).toEqual([]);
-    expect(further).not.toHaveBeenCalled();
-    // With nothing to close, the key is for others.
-    escape();
-    expect(further).toHaveBeenCalledOnce();
-    window.removeEventListener('keydown', further);
-    (fixture.nativeElement as HTMLElement).remove();
-  });
-
   describe('while a building is being placed', () => {
     const placing: PlacingStatus = { type: 'fuelPlant', byTouch: true, refusal: null };
 
     it('has confirm and cancel buttons instead of the menu, by touch (AC-BLD-002.4)', () => {
-      const { button, press, set, events, listed } = open();
-      press('menu');
+      const { root, press, set, events, listed } = open();
       set('placing', placing);
       expect(listed()).toEqual([]);
-      expect(button('menu')).toBeNull();
+      expect(root.querySelector('h2')).toBeNull();
       press('confirm');
       press('cancel');
-      expect(events).toEqual(['opened', 'confirm', 'cancel']);
+      expect(events).toEqual(['confirm', 'cancel']);
     });
 
     it('has only a cancel button with a mouse, which places by clicking', () => {
@@ -191,21 +160,102 @@ describe('ConstructionMenu', () => {
       expect(status?.textContent).toContain('Fuel plant');
     });
 
-    it('keeps the focus on its buttons as they change', () => {
-      const { root, press, set, button } = open();
-      document.body.append(root);
-      press('menu');
-      button('fuelPlant')?.focus();
-      press('fuelPlant');
-      set('placing', placing);
-      expect(document.activeElement).toBe(button('cancel'));
-      set('placing', undefined);
-      expect(document.activeElement).toBe(button('menu'));
-      // But it takes the focus from nothing else.
-      button('menu')?.blur();
-      set('placing', placing);
-      expect(document.activeElement).toBe(document.body);
-      root.remove();
+    describe('the keyboard focus', () => {
+      /** Opens the menu in the document, so that it can have the focus. */
+      function choose(type: string) {
+        const menu = open();
+        document.body.append(menu.root);
+        menu.set('needs', { ...NEEDS, barracks: null });
+        menu.button(type)?.focus();
+        menu.press(type);
+        menu.set('placing', placing);
+        return menu;
+      }
+
+      afterEach(() => document.body.replaceChildren());
+
+      it('goes to the cancel button while placing, and back to the chosen building', () => {
+        const { set, button } = choose('barracks');
+        expect(document.activeElement).toBe(button('cancel'));
+        set('placing', undefined);
+        expect(document.activeElement).toBe(button('barracks'));
+      });
+
+      it('goes to the first building that can be chosen if the last one cannot', () => {
+        const { set, button } = choose('barracks');
+        set('needs', NEEDS);
+        set('placing', undefined);
+        expect(document.activeElement).toBe(button('fuelPlant'));
+      });
+
+      it('stays in the menu when no building can be chosen', () => {
+        const { set, root } = choose('barracks');
+        set('resources', { substrate: 0, water: 0 });
+        set('placing', undefined);
+        expect(document.activeElement).toBe(root.querySelector('section'));
+      });
+
+      it('moves on when the building it returned to can no longer be paid for', () => {
+        const { set, button, root } = choose('barracks');
+        set('placing', undefined);
+        expect(document.activeElement).toBe(button('barracks'));
+        // The cost is taken a moment after the menu is back.
+        set('resources', { substrate: 100, water: 0 });
+        expect(document.activeElement).toBe(button('fuelPlant'));
+        set('resources', { substrate: 0, water: 0 });
+        expect(document.activeElement).toBe(root.querySelector('section'));
+      });
+
+      it('is taken from nothing else', () => {
+        const { set } = open();
+        set('placing', placing);
+        expect(document.activeElement).toBe(document.body);
+        set('placing', undefined);
+        expect(document.activeElement).toBe(document.body);
+      });
+
+      it('is let go when the menu goes', () => {
+        const { set, button, root } = open();
+        document.body.append(root);
+        button('fuelPlant')?.focus();
+        set('shown', false);
+        expect(document.activeElement).toBe(document.body);
+      });
+    });
+
+    describe('just after it', () => {
+      afterEach(() => vi.restoreAllMocks());
+
+      /** Finishes placing, and gives a way to press the menu some time after that. */
+      function finish() {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        const menu = open();
+        menu.set('placing', placing);
+        now.mockReturnValue(5000);
+        menu.set('placing', undefined);
+        const clickAfter = (ms: number, pointerType: string) => {
+          now.mockReturnValue(5000 + ms);
+          menu.click('fuelPlant', pointerType);
+        };
+        return { ...menu, clickAfter };
+      }
+
+      it.each(['touch', 'mouse'])(
+        'ignores the second press of a double one, which lands on the menu (%s)',
+        (pointerType) => {
+          const { clickAfter, events } = finish();
+          clickAfter(100, pointerType);
+          expect(events).toEqual([]);
+          clickAfter(400, pointerType);
+          expect(events).toHaveLength(1);
+        },
+      );
+
+      it('takes a key press at once', () => {
+        const { clickAfter, events } = finish();
+        clickAfter(0, '');
+        expect(events).toHaveLength(1);
+      });
     });
 
     it('says that a water pump goes on ice', () => {

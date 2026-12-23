@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, pictureOf, viewportOf } from './helpers';
+import { boxOf, drag, goHome, pictureOf, press, viewportOf } from './helpers';
 
 /** Where a place on the map is on the screen, with the camera where the mission starts. */
 function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
@@ -11,16 +11,22 @@ function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
   return { x: middle.x + (x - middle.column) * zoom, y: height / 2 + (y - 32.5) * zoom };
 }
 
-/** Starts the mission and deploys the mobile camp where it stands. */
+/** Starts the mission, deploys the mobile camp where it stands and selects the camp centre. */
 async function deploy(page: Page, isMobile: boolean) {
   await page.goto('/');
   await page.getByRole('button').click();
   await expect(page.locator('canvas')).toBeVisible();
   const camp = onScreen(page, isMobile, 8.5, 32.5);
-  if (isMobile) await page.touchscreen.tap(camp.x, camp.y);
-  else await page.mouse.click(camp.x, camp.y);
+  await press(page, isMobile, camp);
   await page.getByTestId('deploy-start').click();
   await page.getByTestId('deploy-confirm').click();
+  // The camp centre is there from the next tick. Selected while it rises, it shows its
+  // progress, and then the menu.
+  await expect(async () => {
+    await press(page, isMobile, camp);
+    await expect(page.locator('app-construction-progress progress')).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(page.locator('app-construction-menu section')).toBeVisible({ timeout: 15_000 });
 }
 
 test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD-002.4, 002.5)', async ({
@@ -30,12 +36,10 @@ test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD
 }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
   await deploy(page, true);
-  await page.getByTestId('build-menu').tap();
   const fuelPlant = page.getByTestId('build-fuelPlant');
   await expect(page.getByTestId('build-barracks')).toBeDisabled();
   await expect(page.getByTestId('build-barracks')).toContainText('Needs fuel plant first');
-  // Once the camp centre has risen.
-  await expect(fuelPlant).toBeEnabled({ timeout: 15_000 });
+  await expect(fuelPlant).toBeEnabled();
   for (const button of await page.locator('app-construction-menu button').all()) {
     const box = await boxOf(button);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -63,7 +67,8 @@ test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD
 
   await confirm.tap();
   await expect(confirm).toHaveCount(0);
-  await expect(page.getByTestId('build-menu')).toBeVisible();
+  // The camp centre is still selected.
+  await expect(fuelPlant).toBeVisible();
   // Selecting it shows how far it has risen.
   const place = onScreen(page, true, 12, 33);
   await page.touchscreen.tap(place.x, place.y);
@@ -84,11 +89,11 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
 }) => {
   test.skip(isMobile, 'Phones have no mouse');
   await deploy(page, false);
-  await page.getByTestId('build-menu').click();
   const fuelPlant = page.getByTestId('build-fuelPlant');
-  await expect(fuelPlant).toBeEnabled({ timeout: 15_000 });
+  await expect(fuelPlant).toBeEnabled();
   await fuelPlant.click();
-  const place = onScreen(page, false, 12, 33);
+  // Right of the menu, which comes back after placing.
+  const place = onScreen(page, false, 13, 33);
   await page.mouse.move(place.x, place.y);
   const cancel = page.getByTestId('build-cancel');
   await expect(cancel).toBeVisible();
@@ -96,7 +101,8 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
   await page.mouse.click(place.x, place.y, { button: 'right' });
   await expect(cancel).toHaveCount(0);
 
-  await page.getByTestId('build-menu').click();
+  // Longer than the menu ignores the second click of a double click.
+  await page.waitForTimeout(500);
   await fuelPlant.click();
   await page.mouse.move(place.x, place.y);
   await page.mouse.click(place.x, place.y);
@@ -104,4 +110,62 @@ test('a fuel plant is placed with a mouse, and a right click cancels (AC-BLD-002
   await page.waitForTimeout(400);
   await page.mouse.click(place.x, place.y);
   await expect(page.getByTestId('site-cancel')).toBeVisible();
+});
+
+test('the whole list can be reached on the smallest phone, in both orientations (AC-APP-003.2)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 640, height: 360 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto('/?scenario=buildings');
+    await page.getByRole('button').click();
+    const at = await goHome(page);
+    await press(page, true, at(2.5, 2.5));
+    const list = page.locator('app-construction-menu section');
+    await expect(list).toBeVisible();
+
+    // Inside the screen, and above the action bar.
+    const box = await boxOf(list);
+    const actions = await boxOf(page.getByTestId('action-clear'));
+    expect(box.y + box.height).toBeLessThanOrEqual(actions.y);
+
+    // A finger scrolls it to the last building.
+    const last = page.getByTestId('build-gunTurret');
+    const finger = { x: box.x + box.width / 2, y: box.y + box.height - 20 };
+    await expect(async () => {
+      await drag(page, finger, { x: finger.x, y: box.y + 20 }, 0, 100);
+      const button = await boxOf(last);
+      expect(button.y + button.height).toBeLessThanOrEqual(box.y + box.height);
+    }).toPass();
+  }
+});
+
+test('a double tap on cancel does not choose from the menu that comes back (D-22.6)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs a touchscreen');
+  // On a low screen the menu reaches down over the buttons.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/?scenario=buildings');
+  await page.getByRole('button').click();
+  const at = await goHome(page);
+  await press(page, true, at(2.5, 2.5));
+  await page.getByTestId('build-fuelPlant').tap();
+  const cancel = page.getByTestId('build-cancel');
+  const box = await boxOf(cancel);
+  const finger = { x: box.x + box.width / 2, y: box.y + 10 };
+  await page.touchscreen.tap(finger.x, finger.y);
+  await page.touchscreen.tap(finger.x, finger.y);
+  await expect(page.locator('app-construction-menu section')).toBeVisible();
+  // Long enough for the interface to show what a second tap would have chosen.
+  await page.waitForTimeout(300);
+  await expect(cancel).toHaveCount(0);
 });

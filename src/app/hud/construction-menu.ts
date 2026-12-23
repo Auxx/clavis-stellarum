@@ -8,7 +8,6 @@ import {
   inject,
   input,
   output,
-  signal,
 } from '@angular/core';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from '../../game/buildings/availability';
 import { type ConstructionRefusal, costOf } from '../../game/buildings/construction';
@@ -41,28 +40,59 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
 };
 
 /**
- * The button that opens the construction menu, the menu (AC-BLD-002.1), and while a building
- * is being placed, the buttons that finish. It only shows what it is given and says what was
- * pressed.
+ * How long the menu ignores presses after placing ends. A bit longer than a double tap, whose
+ * second press would otherwise choose what comes back under the finger.
+ */
+const SETTLE_MS = 400;
+
+/**
+ * The construction menu of a selected camp centre (AC-BLD-002.1), and while a building is
+ * being placed, its name and the buttons that finish. It only shows what it is given and
+ * says what was pressed.
  */
 @Component({
   selector: 'app-construction-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CostLabel],
-  host: {
-    '(contextmenu)': '$event.preventDefault()',
-    '(document:keydown.escape)': 'onEscape($event)',
-  },
+  host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
-    <!-- Always there, because a screen reader only announces what is added to it. -->
-    <div class="status" role="status">
-      @if (placing(); as now) {
-        <p>
-          {{ names[now.type] }}
-          @if (refusal(); as why) {
-            <span class="why">{{ why }}</span>
-          }
-        </p>
+    <div class="corner">
+      <!-- Always there, because a screen reader only announces what is added to it. -->
+      <div class="status" role="status">
+        @if (placing(); as now) {
+          <p>
+            {{ names[now.type] }}
+            @if (refusal(); as why) {
+              <span class="why">{{ why }}</span>
+            }
+          </p>
+        }
+      </div>
+      @if (shown() && !placing()) {
+        <section tabindex="-1" [attr.aria-label]="names.campCentre">
+          <h2>{{ names.campCentre }}</h2>
+          <ul aria-label="Buildings">
+            @for (item of items(); track item.type) {
+              <li>
+                <button
+                  type="button"
+                  class="option"
+                  [attr.data-testid]="'build-' + item.type"
+                  [disabled]="item.disabled"
+                  (click)="pick(item.type, $event)"
+                >
+                  <span class="name">{{ names[item.type] }}</span>
+                  &ngsp;
+                  @if (item.needs) {
+                    <span class="needs">Needs {{ names[item.needs].toLowerCase() }} first</span>
+                    &ngsp;
+                  }
+                  <app-cost-label [cost]="item.cost" [resources]="resources()" />
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
       }
     </div>
     @if (placing(); as now) {
@@ -87,77 +117,12 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
           Cancel
         </button>
       </div>
-    } @else {
-      <button
-        type="button"
-        class="toggle"
-        data-testid="build-menu"
-        [attr.aria-controls]="open() ? 'construction-list' : null"
-        [attr.aria-expanded]="open()"
-        (click)="toggle()"
-      >
-        Build
-      </button>
-      @if (open()) {
-        <ul id="construction-list" aria-label="Buildings">
-          @for (item of items(); track item.type) {
-            <li>
-              <button
-                type="button"
-                [attr.data-testid]="'build-' + item.type"
-                [disabled]="item.disabled"
-                (click)="pick(item.type, $event)"
-              >
-                <span class="name">{{ names[item.type] }}</span>
-                &ngsp;
-                @if (item.needs) {
-                  <span class="needs">Needs {{ names[item.needs].toLowerCase() }} first</span>
-                  &ngsp;
-                }
-                <app-cost-label [cost]="item.cost" [resources]="resources()" />
-              </button>
-            </li>
-          }
-        </ul>
-      }
     }
   `,
+  styleUrl: './panel.css',
   styles: `
-    /* The menu hangs from the upper right corner. While placing, what is wrong is said
-       there, clear of the alerts, and the buttons are above the action bar, where a thumb
-       reaches. Placed by hand, because an absolute box ignores the interface layer's padding. */
-    .toggle,
-    ul,
-    .status {
-      position: absolute;
-      right: calc(var(--safe-right) + 0.5rem);
-    }
-
-    .toggle {
-      top: calc(var(--hud-top) + 0.5rem);
-    }
-
-    ul {
-      /* Over an alert, which would hide the last buildings on a low screen. */
-      z-index: 1;
-      top: calc(var(--hud-top) + 0.5rem + 44px + 0.5rem);
-      /* Leaves the action bar free, and scrolls what doesn't fit. */
-      max-height: calc(100% - var(--hud-top) - var(--safe-bottom) - 44px - 44px - 2.5rem);
-      overflow-y: auto;
-      width: min(16rem, calc(100% - 1rem));
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      /* A finger scrolls the list, although the page doesn't move (AC-APP-003.5). */
-      pointer-events: auto;
-      touch-action: pan-y;
-      overscroll-behavior: contain;
-    }
-
-    li + li {
-      margin-top: 0.25rem;
-    }
-
+    /* While placing, what is wrong is said where the menu was, clear of the alerts, and the
+       buttons are above the action bar, where a thumb reaches. */
     .placing {
       position: absolute;
       left: var(--safe-left);
@@ -167,8 +132,16 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
       padding: 0.5rem;
     }
 
+    .placing button {
+      padding: 0 0.75rem;
+      text-align: center;
+    }
+
+    .placing button:disabled {
+      opacity: 0.4;
+    }
+
     .status {
-      top: calc(var(--hud-top) + 0.5rem);
       max-width: 14rem;
     }
 
@@ -179,34 +152,9 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
       background: rgb(0 0 0 / 75%);
       color: #fff;
       font-size: 0.875rem;
-      text-align: right;
     }
 
-    .why {
-      display: block;
-    }
-
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.75rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
-      font-size: 0.875rem;
-    }
-
-    li button {
-      width: 100%;
-      padding: 0.25rem 0.75rem;
-      text-align: left;
-      line-height: 1.35;
-    }
-
-    .name,
+    .why,
     .needs {
       display: block;
     }
@@ -214,42 +162,35 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
     .needs {
       font-size: 0.75rem;
     }
-
-    .placing button:disabled {
-      opacity: 0.4;
-    }
-
-    /* Dimmed by colour, so that why it is disabled stays readable. */
-    li button:disabled {
-      border-color: rgb(255 255 255 / 25%);
-    }
-
-    li button:disabled .name {
-      color: #a8a8a8;
-    }
   `,
 })
 export class ConstructionMenu {
+  /** Whether a camp centre is selected, so that the menu shows. */
+  readonly shown = input.required<boolean>();
   /** The building each one still needs, or null if it is available. */
   readonly needs = input.required<Needs>();
   readonly resources = input.required<Resources>();
   /** What is being placed, if anything. */
   readonly placing = input.required<PlacingStatus | undefined>();
-  /** The menu was opened, so what it shows should be up to date. */
-  readonly opened = output();
   readonly choose = output<BuildChoice>();
   readonly confirm = output();
   readonly dismiss = output();
 
   protected readonly names = NAMES;
-  protected readonly open = signal(false);
   private readonly touch = inject(TOUCH_DEVICE);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** Whether a button that is about to be replaced has the focus. */
   private hadFocus = false;
+  /** When placing last ended. */
+  private placedMs = -Infinity;
+  /** What was chosen last, where the focus returns after placing. */
+  private chosen: ConstructibleType | undefined;
 
   constructor() {
-    const buttons = computed(() => `${this.placing() !== undefined} ${this.open()}`);
+    // What can take the focus: the buttons that show, and which of them are disabled.
+    const buttons = computed(() =>
+      [this.placing() !== undefined, this.shown(), ...this.items().map((i) => i.disabled)].join(),
+    );
     // Runs before the buttons change, and the other one after. Without them, the focus would
     // be lost with the button that had it.
     effect(() => {
@@ -258,11 +199,35 @@ export class ConstructionMenu {
     });
     afterRenderEffect(() => {
       buttons();
-      if (!this.hadFocus || this.host.contains(document.activeElement)) return;
-      this.host
-        .querySelector<HTMLElement>('[data-testid="build-cancel"], [data-testid="build-menu"]')
-        ?.focus({ preventScroll: true });
+      if (!this.hadFocus || this.keepsFocus()) return;
+      this.focusTarget()?.focus();
     });
+    let wasPlacing = false;
+    effect(() => {
+      const isPlacing = this.placing() !== undefined;
+      if (wasPlacing && !isPlacing) this.placedMs = performance.now();
+      wasPlacing = isPlacing;
+    });
+  }
+
+  /** Whether the focus is still in here, and not on a button that has just been disabled. */
+  private keepsFocus(): boolean {
+    const focused = document.activeElement;
+    return this.host.contains(focused) && !focused?.matches(':disabled');
+  }
+
+  /**
+   * The cancel button while placing. In the menu the building chosen last, or else the first
+   * that can be chosen, or else the panel. Nothing if the menu is gone.
+   */
+  private focusTarget(): HTMLElement | null {
+    const find = (selector: string) => this.host.querySelector<HTMLElement>(selector);
+    return (
+      find('[data-testid="build-cancel"]') ??
+      find(`[data-testid="build-${this.chosen}"]:enabled`) ??
+      find('.option:enabled') ??
+      find('section')
+    );
   }
 
   protected readonly items = computed(() => {
@@ -284,26 +249,15 @@ export class ConstructionMenu {
     return REFUSALS[placing.refusal];
   });
 
-  protected toggle(): void {
-    this.open.set(!this.open());
-    if (this.open()) this.opened.emit();
-  }
-
   protected pick(type: ConstructibleType, event: Event): void {
     // A click from the keyboard has no pointer, and the device decides.
     const { pointerType, clientX, clientY } = event as PointerEvent;
-    this.open.set(false);
+    if (pointerType && performance.now() - this.placedMs < SETTLE_MS) return;
+    this.chosen = type;
     this.choose.emit({
       type,
       byTouch: pointerType ? pointerType !== 'mouse' : this.touch,
       mouse: pointerType === 'mouse' ? { x: clientX, y: clientY } : undefined,
     });
-  }
-
-  protected onEscape(event: Event): void {
-    if (!this.open()) return;
-    // Otherwise it would also clear the selection.
-    event.stopPropagation();
-    this.open.set(false);
   }
 }
