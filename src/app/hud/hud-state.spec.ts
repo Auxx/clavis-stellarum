@@ -4,6 +4,7 @@ import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
 import {
   buildMenuOf,
+  constructingOf,
   fuelOf,
   HudState,
   type HudSnapshot,
@@ -27,6 +28,7 @@ const NO_DEPLOY = {
   site: undefined,
   production: undefined,
   buildMenu: false,
+  constructing: undefined,
 } as const;
 
 describe('HudState', () => {
@@ -81,6 +83,12 @@ describe('HudState', () => {
     snapshot = { ...snapshot, buildMenu: true };
     hud.update(16);
     expect(hud.buildMenu()).toBe(true);
+  });
+
+  it('follows what the selected camp centre is constructing', () => {
+    snapshot = { ...snapshot, constructing: 'fuelPlant' };
+    hud.update(16);
+    expect(hud.constructing()).toBe('fuelPlant');
   });
 
   it('keeps showing the last reading between reads', () => {
@@ -448,5 +456,62 @@ describe('buildMenuOf', () => {
     const { state } = setUp();
     const barracks = placeBuilding(state, 'barracks', 'blue', 10, 37, { finished: true });
     expect(shows(state, barracks.id)).toBe(false);
+  });
+});
+
+describe('constructingOf (AC-BLD-002.11, D-22.7)', () => {
+  function setUp() {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    state.buildings = [];
+    const centre = placeBuilding(state, 'campCentre', 'blue', 3, 37, { finished: true });
+    return { state, centre };
+  }
+  const of = (
+    state: ReturnType<typeof setUp>['state'],
+    ids: number[],
+    pending: { campId: number; type: 'fuelPlant' }[] = [],
+  ) => constructingOf(state, 'blue', new Set(ids), pending);
+
+  it('says what the selected camp centre is constructing', () => {
+    const { state, centre } = setUp();
+    expect(of(state, [centre.id])).toBeUndefined();
+    placeBuilding(state, 'fuelPlant', 'blue', 8, 37, { finished: false, campId: centre.id });
+    expect(of(state, [centre.id])).toBe('fuelPlant');
+  });
+
+  it('is nothing once it is finished or destroyed', () => {
+    const { state, centre } = setUp();
+    const plant = placeBuilding(state, 'fuelPlant', 'blue', 8, 37, {
+      finished: false,
+      campId: centre.id,
+    });
+    plant.health = 0;
+    expect(of(state, [centre.id])).toBeUndefined();
+    plant.health = 1;
+    plant.finished = true;
+    expect(of(state, [centre.id])).toBeUndefined();
+  });
+
+  it('is nothing unless a camp centre is the only thing selected', () => {
+    const { state, centre } = setUp();
+    placeBuilding(state, 'fuelPlant', 'blue', 8, 37, { finished: false, campId: centre.id });
+    expect(of(state, [])).toBeUndefined();
+    expect(of(state, [centre.id, state.units[0]?.id ?? -1])).toBeUndefined();
+  });
+
+  it('only counts the selected camp centre when there are several', () => {
+    const { state, centre } = setUp();
+    const second = placeBuilding(state, 'campCentre', 'blue', 30, 37, { finished: true });
+    placeBuilding(state, 'fuelPlant', 'blue', 8, 37, { finished: false, campId: centre.id });
+    expect(of(state, [centre.id])).toBe('fuelPlant');
+    expect(of(state, [second.id])).toBeUndefined();
+  });
+
+  it('counts a building that was confirmed and not yet started (D-22.7)', () => {
+    const { state, centre } = setUp();
+    const second = placeBuilding(state, 'campCentre', 'blue', 30, 37, { finished: true });
+    const pending = [{ campId: centre.id, type: 'fuelPlant' as const }];
+    expect(of(state, [centre.id], pending)).toBe('fuelPlant');
+    expect(of(state, [second.id], pending)).toBeUndefined();
   });
 });
