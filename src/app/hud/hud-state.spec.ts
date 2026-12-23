@@ -2,7 +2,7 @@ import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
-import { HudState, type HudSnapshot, homeOf, needsOf, siteOf } from './hud-state';
+import { HudState, type HudSnapshot, homeOf, needsOf, productionOf, siteOf } from './hud-state';
 import { secondsToTicks } from '../../game/clock';
 import { VALUES } from '../../game/values';
 
@@ -14,6 +14,7 @@ const NO_DEPLOY = {
   resources: { substrate: 0, water: 0 },
   placing: undefined,
   site: undefined,
+  production: undefined,
 } as const;
 
 describe('HudState', () => {
@@ -106,13 +107,56 @@ describe('the construction of a mission', () => {
       needs: needsOf({ buildings: [] }, 'blue'),
       placing: { type: 'fuelPlant', byTouch: true, refusal: null },
       site: { id: 1, type: 'barracks', percent: 3, cancellable: true },
+      production: {
+        id: 2,
+        type: 'barracks',
+        options: ['rifleInfantry'],
+        queue: ['rifleInfantry'],
+        percent: 10,
+        settingPoint: false,
+      },
     }));
     hud.refresh();
-    const [needs, placing, site] = [hud.needs(), hud.placing(), hud.site()];
+    const [needs, placing, site, production] = [
+      hud.needs(),
+      hud.placing(),
+      hud.site(),
+      hud.production(),
+    ];
     hud.refresh();
+    expect(hud.production()).toBe(production);
     expect(hud.needs()).toBe(needs);
     expect(hud.placing()).toBe(placing);
     expect(hud.site()).toBe(site);
+  });
+});
+
+describe('the production of a mission', () => {
+  it.each([
+    ['the progress', { percent: 11 }],
+    ['which building it is', { id: 3 }],
+    ['the queue', { queue: ['rifleInfantry', 'rifleInfantry'] }],
+    ['whether it waits for a gathering point', { settingPoint: true }],
+  ] as const)('follows %s when nothing else changes (AC-BLD-003.4)', (_, change) => {
+    let production: HudSnapshot['production'] = {
+      id: 2,
+      type: 'barracks',
+      options: ['rifleInfantry'],
+      queue: ['rifleInfantry'],
+      percent: 10,
+      settingPoint: false,
+    };
+    const hud = new HudState(() => ({
+      hasSelection: true,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+      production,
+    }));
+    hud.refresh();
+    production = { ...production, ...change };
+    hud.refresh();
+    expect(hud.production()).toEqual(production);
   });
 });
 
@@ -230,5 +274,60 @@ describe('siteOf', () => {
     expect(siteWith(state, enemy.id)).toBeUndefined();
     plant.finished = true;
     expect(siteWith(state, plant.id)).toBeUndefined();
+  });
+});
+
+describe('productionOf', () => {
+  function barracks() {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    state.buildings = [];
+    const building = placeBuilding(state, 'barracks', 'blue', 3, 37, { finished: true });
+    return { state, building, selected: new Set([building.id]) };
+  }
+
+  it('says what the selected production building makes and has queued (AC-BLD-003.1)', () => {
+    const { state, building, selected } = barracks();
+    expect(productionOf(state, 'blue', selected, false)).toEqual({
+      id: building.id,
+      type: 'barracks',
+      options: ['rifleInfantry', 'rocketInfantry'],
+      queue: [],
+      percent: 0,
+      settingPoint: false,
+    });
+    const factory = placeBuilding(state, 'vehicleFactory', 'blue', 10, 37, { finished: true });
+    expect(productionOf(state, 'blue', new Set([factory.id]), true)).toMatchObject({
+      options: ['mainTank', 'harvester', 'mobileCamp'],
+      settingPoint: true,
+    });
+  });
+
+  it('gives the progress of the first unit in whole percent (AC-BLD-003.4)', () => {
+    const { state, building, selected } = barracks();
+    const ticks = secondsToTicks(VALUES.units.rocketInfantry.buildTime);
+    building.production = {
+      queue: ['rocketInfantry', 'rifleInfantry'],
+      progress: ticks / 4 + 0.3,
+      rally: null,
+    };
+    const shown = productionOf(state, 'blue', selected, false);
+    expect(shown?.queue).toEqual(['rocketInfantry', 'rifleInfantry']);
+    expect(shown?.percent).toBe(25);
+  });
+
+  it('copies the queue, which the mission changes by itself', () => {
+    const { state, building, selected } = barracks();
+    building.production = { queue: ['rifleInfantry'], progress: 0, rally: null };
+    const shown = productionOf(state, 'blue', selected, false);
+    building.production.queue.push('rifleInfantry');
+    expect(shown?.queue).toEqual(['rifleInfantry']);
+  });
+
+  it('is nothing for what is not a finished production building of the faction', () => {
+    const { state, selected } = barracks();
+    expect(productionOf(state, 'red', selected, false)).toBeUndefined();
+    expect(productionOf(state, 'blue', new Set(), false)).toBeUndefined();
+    const unfinished = placeBuilding(state, 'barracks', 'blue', 10, 37, { finished: false });
+    expect(productionOf(state, 'blue', new Set([unfinished.id]), false)).toBeUndefined();
   });
 });

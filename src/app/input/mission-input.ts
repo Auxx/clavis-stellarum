@@ -7,6 +7,7 @@ import type { Faction } from '../../game/faction';
 import { refineryOf } from '../../game/economy/refinery-dock';
 import { inBounds, tileIndex } from '../../game/map/map-data';
 import type { Unit } from '../../game/units/unit';
+import type { UnitType } from '../../game/values';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
 import { type Point, screenToWorld } from '../render/camera';
 import { blend } from '../render/interpolate';
@@ -18,6 +19,7 @@ import type { MissionIntent } from './camera-input';
 import { type DeployStage, deployPreviewOf } from './deploy-preview';
 import { orderForTarget, type OrderTarget } from './order-for-target';
 import { PlacementMode } from './placement-mode';
+import { RallyMode } from './rally-mode';
 import {
   boxSelect,
   buildingTarget,
@@ -41,7 +43,9 @@ export class MissionInput {
   readonly marks = new TargetMarks();
   /** The building that is being placed. While one is, the map's gestures are about it. */
   readonly placement: PlacementMode;
-  /** Whether the latest tap was about the building being placed. */
+  /** Where the units of the selected production building gather, and the button that sets it. */
+  readonly rally: RallyMode;
+  /** Whether the latest tap was about a building being placed or a gathering point. */
   private tapPlaced = false;
   private drawnBox: SelectionBox | undefined;
   /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
@@ -60,6 +64,7 @@ export class MissionInput {
     private readonly player: Faction = 'blue',
   ) {
     this.placement = new PlacementMode(view, send, player);
+    this.rally = new RallyMode(view, send, () => this.selection.ids(), player);
     window.addEventListener('keydown', this.onKeyDown, { signal: this.listeners.signal });
   }
 
@@ -71,6 +76,10 @@ export class MissionInput {
   handle(intent: MissionIntent): void {
     if (this.placement.active) {
       this.placement.handle(intent);
+      if (intent.type === 'tap') this.tapPlaced = true;
+      return;
+    }
+    if (this.rally.handle(intent)) {
       if (intent.type === 'tap') this.tapPlaced = true;
       return;
     }
@@ -105,6 +114,7 @@ export class MissionInput {
   update(elapsedMs: number): void {
     this.marks.update(elapsedMs);
     this.placement.update();
+    this.rally.update();
     const view = this.view();
     if (view) this.selection.dropMissing(view.state.units, view.state.buildings);
     // The preview follows the camp, and ends with it or with its selection.
@@ -123,7 +133,29 @@ export class MissionInput {
     if (!this.placement.start(type, byTouch, mouse)) return false;
     this.deployingId = undefined;
     this.drawnBox = undefined;
+    this.rally.cancel();
     return true;
+  }
+
+  /** Waits for a place on the map for the gathering point, and says whether it does (AC-BLD-003.5). */
+  startRally(): boolean {
+    if (this.placement.active) return false;
+    return this.rally.start();
+  }
+
+  /** Where the units of the selected production building gather, if one is selected. */
+  rallyPoint(): Readonly<Point> | undefined {
+    return this.rally.point();
+  }
+
+  /** Sends what the player chose to make, in the building that is selected (AC-BLD-003.2). */
+  enqueue(buildingId: number, unitType: UnitType): void {
+    this.send({ type: 'enqueue', faction: this.player, buildingId, unitType });
+  }
+
+  /** Takes a unit out of the queue of a building (AC-BLD-003.3). */
+  dequeue(buildingId: number, index: number, unitType: UnitType): void {
+    this.send({ type: 'dequeue', faction: this.player, buildingId, index, unitType });
   }
 
   /** Cancels an unfinished building (AC-BLD-002.7). */
@@ -210,6 +242,7 @@ export class MissionInput {
     // Held down, it would go on to clear the selection after it cancelled placing.
     if (event.code !== 'Escape' || event.repeat) return;
     if (this.placement.active) this.placement.cancel();
+    else if (this.rally.active) this.rally.cancel();
     else this.clearSelection();
   };
 

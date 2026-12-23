@@ -446,6 +446,107 @@ describe('MissionInput', () => {
       expect(selected()).toEqual([tank.id, squad.id]);
     });
 
+    describe('and its gathering point (AC-BLD-003.5)', () => {
+      const setRally = (buildingId: number, x: number, y: number) => ({
+        type: 'setRally',
+        faction: 'blue',
+        buildingId,
+        x,
+        y,
+      });
+
+      it('sets it by the button and then a tap on the map, which does not select or order', () => {
+        const barracks = add('blue', 25, 27);
+        tap({ x: 26, y: 28 });
+        expect(input.startRally()).toBe(true);
+        tap(tank);
+        expect(sent).toEqual([setRally(barracks.id, 30, 30)]);
+        expect(selected()).toEqual([barracks.id]);
+        expect(input.rally.active).toBe(false);
+        expect(input.marks.current).toEqual([]);
+        // The second click of a double click is not about the map either.
+        doubleTap(squad, 'mouse');
+        expect(selected()).toEqual([barracks.id]);
+        expect(sent).toHaveLength(1);
+      });
+
+      it('sets it by a right click on the map when only the building is selected', () => {
+        const barracks = add('blue', 25, 27);
+        rightClick(ground);
+        expect(sent).toEqual([]);
+        tap({ x: 26, y: 28 }, 'mouse');
+        rightClick(ground);
+        expect(sent).toEqual([setRally(barracks.id, 26, 36)]);
+        expect(selected()).toEqual([barracks.id]);
+      });
+
+      it('does not set it by a tap with touch, which is only meant for the button', () => {
+        add('blue', 25, 27);
+        tap({ x: 26, y: 28 });
+        tap(ground);
+        expect(sent).toEqual([]);
+      });
+
+      it('leaves a right click to the units when they are selected', () => {
+        add('blue', 25, 27);
+        tap(tank);
+        rightClick(ground);
+        expect(sent).toEqual([moveTo(26, 36, tank.id)]);
+      });
+
+      it('sends what is made and what is taken out of the queue (AC-BLD-003.2, 003.3)', () => {
+        input.enqueue(9, 'rifleInfantry');
+        input.dequeue(9, 1, 'rifleInfantry');
+        expect(sent).toEqual([
+          { type: 'enqueue', faction: 'blue', buildingId: 9, unitType: 'rifleInfantry' },
+          { type: 'dequeue', faction: 'blue', buildingId: 9, index: 1, unitType: 'rifleInfantry' },
+        ]);
+      });
+
+      it('is not started while a building is placed, and ends when one is', () => {
+        add('blue', 25, 27);
+        if (frame) placeBuilding(frame.state, 'campCentre', 'blue', 40, 40, { finished: true });
+        tap({ x: 26, y: 28 });
+        input.startRally();
+        input.startPlacing('fuelPlant', false);
+        expect(input.rally.active).toBe(false);
+        expect(input.startRally()).toBe(false);
+      });
+
+      it('starts only for a production building', () => {
+        expect(input.startRally()).toBe(false);
+        tap(tank);
+        expect(input.startRally()).toBe(false);
+      });
+
+      it('is left by Escape, which keeps the selection, and when the selection changes', () => {
+        const barracks = add('blue', 25, 27);
+        tap({ x: 26, y: 28 });
+        input.startRally();
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+        expect(input.rally.active).toBe(false);
+        expect(selected()).toEqual([barracks.id]);
+        input.startRally();
+        input.clearSelection();
+        tap(tank);
+        expect(input.rally.active).toBe(false);
+        expect(selected()).toEqual([tank.id]);
+        tap(ground);
+        expect(sent).toEqual([moveTo(26, 36, tank.id)]);
+      });
+
+      it('shows the point while the building is selected', () => {
+        const barracks = add('blue', 25, 27);
+        expect(input.rallyPoint()).toBeUndefined();
+        tap({ x: 26, y: 28 });
+        expect(input.rallyPoint()).toBeDefined();
+        barracks.production = { queue: [], progress: 0, rally: { x: 3, y: 4 } };
+        expect(input.rallyPoint()).toEqual({ x: 3, y: 4 });
+        input.clearSelection();
+        expect(input.rallyPoint()).toBeUndefined();
+      });
+    });
+
     it('keeps a building selected until it is gone', () => {
       const barracks = add('blue', 25, 27);
       tap({ x: 26, y: 28 });

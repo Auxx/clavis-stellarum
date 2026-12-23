@@ -16,16 +16,16 @@ way to set its gathering point.
 
 ## Tasks
 
-- [ ] **1. Panel.** Component test: selecting a production building shows the
+- [x] **1. Panel.** Component test: selecting a production building shows the
       units it can make, each with its cost and what is missing (AC-BLD-003.1,
       AC-ECO-001.3), using the cost label from #29. Pressing one sends
       `enqueue`. Implement it.
-- [ ] **2. Queue.** Component test: the panel shows the queue, with progress on
+- [x] **2. Queue.** Component test: the panel shows the queue, with progress on
       the first unit (AC-BLD-003.4), and pressing a queued unit sends
       `dequeue`.
-- [ ] **3. Gathering point.** Test that the gathering point button, then a tap or
+- [x] **3. Gathering point.** Test that the gathering point button, then a tap or
       click on the map, sends `setRally`. On desktop, a right click on the map
       with only a production building selected does the same. Implement it,
       and draw the gathering point while the building is selected.
-- [ ] **4. e2e.** On the phone: build a barracks in the buildings scenario,
+- [x] **4. e2e.** On the phone: build a barracks in the buildings scenario,
       queue a squad, and see it walk to a gathering point set by hand.

@@ -740,6 +740,130 @@ describe('MissionScreen', () => {
       expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
       expect(find('site-cancel')).toBeNull();
     });
+
+    describe('producing units (REQ-BLD-003)', () => {
+      async function openBarracks() {
+        const mission = await openMission();
+        const { state, tap, at, settle } = mission;
+        // On 10..12 x 30..32.
+        const barracks = placeBuilding(state, 'barracks', 'blue', 10, 30, { finished: true });
+        const select = () => {
+          const { x, y } = at(11.5, 31.5);
+          tap(x, y);
+          settle();
+        };
+        return { ...mission, barracks, select };
+      }
+
+      it('shows what the selected barracks makes, and queues what is pressed (AC-BLD-003.1, 003.2)', async () => {
+        const { state, barracks, select, find, press, settle } = await openBarracks();
+        expect(find('make-rifleInfantry')).toBeNull();
+        select();
+        expect(find('make-rifleInfantry')?.textContent).toContain('Rifle infantry');
+        expect(find('make-mainTank')).toBeNull();
+        press('make-rifleInfantry');
+        settle(60);
+        settle(60);
+        expect(barracks.production?.queue).toEqual(['rifleInfantry']);
+        expect(state.resources.blue.water).toBe(
+          VALUES.start.water - VALUES.units.rifleInfantry.water,
+        );
+        settle();
+        expect(find('queued-0')?.textContent).toContain('Rifle infantry');
+      });
+
+      it('takes a queued unit out, which gives its cost back (AC-BLD-003.3)', async () => {
+        const { state, barracks, select, find, press, settle } = await openBarracks();
+        select();
+        press('make-rifleInfantry');
+        press('make-rocketInfantry');
+        settle(60);
+        settle(60);
+        settle();
+        press('queued-1');
+        settle(60);
+        settle(60);
+        expect(barracks.production?.queue).toEqual(['rifleInfantry']);
+        expect(state.resources.blue.water).toBe(
+          VALUES.start.water - VALUES.units.rifleInfantry.water,
+        );
+        settle();
+        expect(find('queued-1')).toBeNull();
+      });
+
+      it('sets the gathering point by the button and then a tap on the map (AC-BLD-003.5)', async () => {
+        const { barracks, select, find, press, tap, at, settle } = await openBarracks();
+        select();
+        expect(rendered.at(-1)?.rally).toBeDefined();
+        press('rally-start');
+        settle();
+        expect(find('rally-start')?.getAttribute('aria-pressed')).toBe('true');
+        const { x, y } = at(14, 34);
+        tap(x, y);
+        settle(60);
+        settle(60);
+        expect(barracks.production?.rally).toEqual({ x: 14, y: 34 });
+        expect(rendered.at(-1)?.rally).toEqual({ x: 14, y: 34 });
+        settle();
+        expect(find('rally-start')?.getAttribute('aria-pressed')).toBe('false');
+      });
+
+      it('sets it by a right click with the mouse, and stops showing it when deselected', async () => {
+        const { state, barracks, select, root, at, settle } = await openBarracks();
+        select();
+        const { x, y } = at(15, 29);
+        root.querySelector('canvas')?.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            pointerId: 2,
+            pointerType: 'mouse',
+            clientX: x,
+            clientY: y,
+            button: 2,
+            buttons: 2,
+          }),
+        );
+        settle(60);
+        settle(60);
+        expect(barracks.production?.rally).toEqual({ x: 15, y: 29 });
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+        settle(60);
+        expect(rendered.at(-1)?.rally).toBeUndefined();
+        expect(state.buildings).toContain(barracks);
+      });
+
+      it('leaves the gathering point when the button is pressed again', async () => {
+        const { barracks, select, find, press, tap, at, settle } = await openBarracks();
+        select();
+        press('rally-start');
+        settle();
+        press('rally-start');
+        settle();
+        expect(find('rally-start')?.getAttribute('aria-pressed')).toBe('false');
+        const { x, y } = at(14, 34);
+        tap(x, y);
+        settle(60);
+        settle(60);
+        expect(barracks.production?.rally ?? null).toBeNull();
+      });
+
+      it('leaves the gathering point with Escape, and keeps the selection', async () => {
+        const { select, find, press, settle } = await openBarracks();
+        select();
+        press('rally-start');
+        settle();
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+        settle(20);
+        expect(find('rally-start')?.getAttribute('aria-pressed')).toBe('false');
+        expect(find('make-rifleInfantry')).not.toBeNull();
+      });
+
+      it('shows no production panel while a building is placed', async () => {
+        const { select, find, choose } = await openBarracks();
+        select();
+        choose('fuelPlant');
+        expect(find('make-rifleInfantry')).toBeNull();
+      });
+    });
   });
 
   it('rounds the zoom for the pixel ratio, so that the terrain does not shimmer', async () => {
