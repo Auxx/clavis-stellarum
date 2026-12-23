@@ -74,8 +74,14 @@ describe('homeOf', () => {
     expect(homeOf(state, 'blue')).toEqual({ x: 8.5, y: 32.5 });
   });
 
+  it("is red's camp centre in the test mission", () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    expect(homeOf(state, 'red')).toEqual({ x: 55.5, y: 32.5 });
+  });
+
   it('is nothing when the faction has no camp', () => {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    state.buildings = [];
     expect(homeOf(state, 'red')).toBeUndefined();
     state.units = state.units.filter(({ type }) => type !== 'mobileCamp');
     expect(homeOf(state, 'blue')).toBeUndefined();
@@ -109,6 +115,7 @@ describe('homeOf', () => {
 
     it('ignores other buildings and other factions', () => {
       const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+      state.buildings = [];
       state.units = state.units.filter(({ type }) => type !== 'mobileCamp');
       placeBuilding(state, 'fuelPlant', 'blue', 3, 37, { finished: true });
       placeBuilding(state, 'campCentre', 'red', 50, 40, { finished: true });

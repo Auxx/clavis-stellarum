@@ -221,6 +221,13 @@ export const VALUES = {
     fuelFraction: 0.5,
   },
 
+  guards: {
+    /** Red's guards attack a blue unit this near the middle of red's camp centre. */
+    alertRange: 10,
+    /** They give up a chase of a unit that gets this far from it. Beyond the alert range. */
+    chaseLimit: 15,
+  },
+
   raids: {
     /** Raids 1 to 4, at fixed times in seconds of mission time. */
     scheduled: [

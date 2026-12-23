@@ -4,6 +4,7 @@ import { removeDestroyedBuildings } from './buildings/destruction';
 import { produceUnits } from './buildings/production';
 import { secondsToTicks } from './clock';
 import { attack } from './combat/attack';
+import { defend } from './enemy/guards';
 import { removeDestroyedUnits } from './combat/destruction';
 import { applyCommands, type Command } from './commands';
 import { harvest } from './economy/harvesting';
@@ -31,6 +32,11 @@ export interface MissionState extends UnitStore, BuildingStore {
   map: MapData;
   /** Each faction's stored substrate and water. Each faction has its own object. */
   resources: Record<Faction, Resources>;
+  /**
+   * The ids of the blue units that red's guards are after: those that came near red's
+   * camp or damaged one of its buildings or guards, until they are destroyed or get away.
+   */
+  guardTargets: number[];
   /** What happened in the last tick. */
   events: MissionEvent[];
 }
@@ -52,27 +58,24 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     units: [],
     buildings: [],
     nextId: 1,
+    guardTargets: [],
     events: [],
   };
   // Units stand in the middle of their tile.
-  for (const { type, faction, dx, dy, angle = 0 } of scenario.units) {
-    const x = map.blueStart.x + dx + 0.5;
-    const y = map.blueStart.y + dy + 0.5;
+  for (const { type, faction, dx, dy, from, guard, angle = 0 } of scenario.units) {
+    const origin = from === 'red' ? map.redStart : map.blueStart;
+    const x = origin.x + dx + 0.5;
+    const y = origin.y + dy + 0.5;
     const unit = createUnit(state, type, faction, x, y);
+    if (guard) unit.guardPost = { x, y };
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
   }
-  for (const { type, faction, dx, dy, built } of scenario.buildings ?? []) {
-    const building = placeBuilding(
-      state,
-      type,
-      faction,
-      map.blueStart.x + dx,
-      map.blueStart.y + dy,
-      {
-        finished: built === undefined,
-      },
-    );
+  for (const { type, faction, dx, dy, from, built } of scenario.buildings ?? []) {
+    const origin = from === 'red' ? map.redStart : map.blueStart;
+    const building = placeBuilding(state, type, faction, origin.x + dx, origin.y + dy, {
+      finished: built === undefined,
+    });
     if (built !== undefined) {
       building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
     }
@@ -89,6 +92,8 @@ const SYSTEMS: readonly System[] = [
   moveUnits,
   // After movement, so that ranges are judged from where the units are now.
   attack,
+  // After the shots, so that it sees who damaged red's guards and buildings.
+  defend,
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,

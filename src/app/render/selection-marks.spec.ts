@@ -162,6 +162,8 @@ describe('selection marks of buildings (AC-CTL-001.7)', () => {
   /** A barracks (2 x 2 tiles) at tile (26, 24) and a fuel plant at (30, 24), which is off the screen. */
   function buildings(): Building[] {
     const mission = createMission({ scenario: TEST_MISSION, seed: 1 });
+    // Only these two, not red's camp.
+    mission.buildings = [];
     placeBuilding(mission, 'barracks', 'blue', 26, 24, { finished: true });
     placeBuilding(mission, 'fuelPlant', 'blue', 30, 24, { finished: true });
     return mission.buildings;

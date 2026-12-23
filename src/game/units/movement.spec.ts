@@ -113,7 +113,10 @@ describe('moving', () => {
   it('reaches random places on the test map without getting stuck (AC-UNT-003.1)', () => {
     const random = createRandom(3);
     for (let round = 0; round < 40; round++) {
-      const state = createMission({ scenario: { ...TEST_MISSION, units: [] }, seed: 1 });
+      const state = createMission({
+        scenario: { ...TEST_MISSION, units: [], buildings: [] },
+        seed: 1,
+      });
       const place = () => {
         for (;;) {
           const x = nextInt(random, state.map.width);
@@ -136,7 +139,10 @@ describe('moving', () => {
 describe('corners', () => {
   it('gets round a corner from anywhere in a tile, and not only from its middle', () => {
     for (const x of [44.1, 44.4, 44.9, 45.1, 45.9, 46.05]) {
-      const state = createMission({ scenario: { ...TEST_MISSION, units: [] }, seed: 1 });
+      const state = createMission({
+        scenario: { ...TEST_MISSION, units: [], buildings: [] },
+        seed: 1,
+      });
       const unit = createUnit(state, 'mainTank', 'blue', x, 30.6);
       orderMove(state, [unit.id], 42.5, 51.5);
       runUntilStill(state, 600);
@@ -149,7 +155,10 @@ describe('crowds', () => {
   it('brings 40 units of one faction near the place each was given, whatever the way', () => {
     const random = createRandom(11);
     for (let round = 0; round < 5; round++) {
-      const state = createMission({ scenario: { ...TEST_MISSION, units: [] }, seed: 1 });
+      const state = createMission({
+        scenario: { ...TEST_MISSION, units: [], buildings: [] },
+        seed: 1,
+      });
       const place = () => {
         for (;;) {
           const x = nextInt(random, state.map.width);

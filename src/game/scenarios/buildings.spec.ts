@@ -73,8 +73,9 @@ describe('the buildings scenario', () => {
     expect(Math.abs(state.map.blueStart.x + 0.5 - middle)).toBeLessThan(1);
   });
 
-  it('has no units, and leaves the test mission without buildings', () => {
+  it('has no units, and leaves blue without buildings in the test mission', () => {
     expect(state.units).toEqual([]);
-    expect(createMission({ scenario: TEST_MISSION, seed: 1 }).buildings).toEqual([]);
+    const test = createMission({ scenario: TEST_MISSION, seed: 1 });
+    expect(test.buildings.filter(({ faction }) => faction === 'blue')).toEqual([]);
   });
 });
