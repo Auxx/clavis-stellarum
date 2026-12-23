@@ -332,10 +332,13 @@ export class MissionScreen {
         if (frame) frame.camera = change(frame.camera);
       },
       (intent) => {
+        const hadSelection = missionInput.selection.ids().size > 0;
         missionInput.handle(intent);
         // Turns the box button off at once, so that a press does what the button shows.
-        // And after a building was dragged, the confirm button must fit its new place.
-        if (intent.type === 'boxEnd' || intent.type === 'drop') this.hud.refresh();
+        // After a building was dragged, the confirm button must fit its new place. And a
+        // click on an empty place clears the selection, and closes the panels with it.
+        const cleared = hadSelection && missionInput.selection.ids().size === 0;
+        if (intent.type === 'boxEnd' || intent.type === 'drop' || cleared) this.hud.refresh();
       },
       placement,
     );

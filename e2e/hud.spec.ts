@@ -48,6 +48,21 @@ test('the buttons stop and clear a selection on a phone (AC-CTL-001.6, AC-CTL-00
   await expect.poll(() => pictureOf(page)).not.toBe(stopped);
 });
 
+test('a left click on empty ground clears the selection on a desktop (AC-CTL-001.6)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A tap on the ground is an order to selected units');
+  await startMission(page);
+  const tank = await selectTank(page, false);
+  await expect(page.getByTestId('action-clear')).toBeEnabled();
+  // Not so soon that it makes a double click.
+  await page.waitForTimeout(400);
+  await page.mouse.click(tank.x + 3 * tank.zoom, tank.y + 2 * tank.zoom);
+  await expect(page.getByTestId('action-clear')).toBeDisabled();
+  await expect(page.getByTestId('action-stop')).toBeDisabled();
+});
+
 test('the buttons are at least 44 × 44 CSS pixels and inside the screen (AC-APP-003.4)', async ({
   page,
   isMobile,
