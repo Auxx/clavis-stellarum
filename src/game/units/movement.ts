@@ -23,6 +23,12 @@ import { MAX_UNIT_RADIUS, TURN_RATE, UNIT_RADIUS } from './unit-sizes';
 
 /** How many paths are searched in one tick. The other units wait for the next ones. */
 const SEARCHES_PER_TICK = 4;
+/**
+ * After this many ticks without coming nearer, a unit goes on to its next point as soon as
+ * nothing is in the way, even without room beside it. Others in the crowd keep it from the
+ * point. Alone, a unit takes less than this to turn.
+ */
+const HELD_UP_TICKS = TICK_RATE / 2;
 /** What counts as coming nearer to a point, in tiles. Less than any unit moves in a tick. */
 const PROGRESS = 0.02;
 /** After this many ticks without coming nearer, a unit looks for a new path. */
@@ -152,11 +158,38 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
   // point can lead too near to a corner.
   const [first] = path;
   if (first && !hasRoomToWalk(state.blocked, unit, first, clearance)) {
-    path.unshift({ x: start.x + 0.5, y: start.y + 0.5 });
+    path.unshift(wayIn(state, unit, travel, first, { x: start.x + 0.5, y: start.y + 0.5 }));
   }
   travel.path = path;
   travel.pathVersion = state.blocked.version;
   goToPoint(travel, 0);
+}
+
+/**
+ * Where a unit goes first when it has no room to go straight to the first point of its new
+ * path: on to the point it was going to, or else to the middle of its tile. That can be
+ * behind it, so that it would turn round for nothing whenever it looks for a new path.
+ */
+function wayIn(
+  state: MissionState,
+  unit: Unit,
+  travel: Travel,
+  first: Point,
+  middle: Point,
+): Point {
+  const heading = travel.path?.[travel.next];
+  if (!heading) return middle;
+  const clearance = clearanceOf(unit);
+  const isDetour = lengthVia(unit, heading, first) > lengthVia(unit, middle, first);
+  return !isDetour &&
+    hasRoomToWalk(state.blocked, unit, heading, clearance) &&
+    hasRoomToWalk(state.blocked, heading, first, clearance)
+    ? heading
+    : middle;
+}
+
+function lengthVia(from: Point, via: Point, to: Point): number {
+  return Math.hypot(via.x - from.x, via.y - from.y) + Math.hypot(to.x - via.x, to.y - via.y);
 }
 
 /**
@@ -260,7 +293,8 @@ function skipPoints(
     const after = path[travel.next + 1];
     if (!point || !after) return;
     const isThere = Math.hypot(point.x - unit.x, point.y - unit.y) <= IN_PLACE;
-    if (!isThere && !hasRoomToWalk(state.blocked, unit, after, clearanceOf(unit))) return;
+    const clearance = travel.stuckTicks < HELD_UP_TICKS ? clearanceOf(unit) : 0;
+    if (!isThere && !hasRoomToWalk(state.blocked, unit, after, clearance)) return;
     goToPoint(travel, travel.next + 1);
   }
 }

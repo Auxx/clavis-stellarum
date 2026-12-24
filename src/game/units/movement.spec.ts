@@ -220,13 +220,13 @@ describe('steering (AC-UNT-003.7)', () => {
       const unit = createUnit(state, type, 'blue', 5.5, 5.5);
       stopHarvesting(unit);
       orderMove(state, [unit.id], 11.5, 11.5);
-      const { hullAngle } = unit;
       let turningAndMoving = 0;
       while (unit.order) {
         tick(state);
-        if (unit.hullAngle !== unit.prevHullAngle && ahead(unit) > 0) turningAndMoving++;
+        // Not the tick in which it comes to face the place, because it goes straight in that.
+        const off = Math.atan2(11.5 - unit.prevY, 11.5 - unit.prevX) - unit.hullAngle;
+        if (Math.abs(off) > 0.05 && ahead(unit) > 0.01) turningAndMoving++;
       }
-      expect(unit.hullAngle).not.toBe(hullAngle);
       expect(turningAndMoving, type).toBeGreaterThan(0);
     }
   });
@@ -299,6 +299,62 @@ describe('steering (AC-UNT-003.7)', () => {
         expectToDrive(state, unit, to.x, to.y, 2400);
       }
       state.units.length = 0;
+    }
+  });
+
+  it('leaves for the next point as soon as it has room, and not only at the corner', () => {
+    for (const type of UNIT_TYPES) {
+      // The rock ends at x = 5, so the way turns in the tile after it.
+      const state = missionOn('B.........', '..........', '#####.....', '#####.....', '#####....R');
+      const unit = createUnit(state, type, 'blue', 0.5, 1.5);
+      stopHarvesting(unit);
+      orderMove(state, [unit.id], 5.5, 3.5);
+      let nearest = Infinity;
+      while (unit.order) {
+        tick(state);
+        nearest = Math.min(nearest, distanceTo(unit, 5.5, 1.5));
+      }
+      expect(nearest, type).toBeGreaterThan(0.04);
+    }
+  });
+
+  it('does not turn back when it looks for a new path on the way', () => {
+    const random = createRandom(23);
+    for (const type of UNIT_TYPES) {
+      for (let round = 0; round < 12; round++) {
+        const state = createMission({
+          scenario: { ...TEST_MISSION, units: [], buildings: [] },
+          seed: 1,
+        });
+        const place = () => {
+          for (;;) {
+            const x = nextInt(random, state.map.width);
+            const y = nextInt(random, state.map.height);
+            if (!isBlocked(state.blocked, x, y)) return { x: x + 0.5, y: y + 0.5 };
+          }
+        };
+        const [from, to] = [place(), place()];
+        const drive = (searchEvery: number) => {
+          state.units.length = 0;
+          const unit = createUnit(state, type, 'blue', from.x, from.y);
+          stopHarvesting(unit);
+          orderMove(state, [unit.id], to.x, to.y);
+          let ticks = 0;
+          let turnedBack = 0;
+          const angles: number[] = [];
+          while (unit.order) {
+            tick(state);
+            angles.push(unit.hullAngle);
+            const before = angles.at(-20) ?? unit.hullAngle;
+            if (Math.cos(unit.hullAngle - before) < 0) turnedBack++;
+            // As when a building appears somewhere else.
+            if (++ticks % searchEvery === 0) state.blocked.version++;
+          }
+          return turnedBack;
+        };
+        // Corners that turn it by more than a quarter count in both.
+        expect(drive(30), `${type} ${round}`).toBeLessThanOrEqual(drive(Infinity) + 5);
+      }
     }
   });
 
@@ -520,6 +576,32 @@ describe('narrow gaps', () => {
       expect(unit.x).toBeGreaterThan(15);
       expect(distanceTo(unit, place.x, place.y), `unit ${unit.id}`).toBeLessThan(2.5);
     });
+  });
+
+  it('lets two units into a lane one tile wide that get to its corner together', () => {
+    for (const type of UNIT_TYPES) {
+      const state = missionOn(
+        'B..........R',
+        '............',
+        '...#########',
+        '............',
+        '...#########',
+        '............',
+        '............',
+      );
+      const a = createUnit(state, type, 'blue', 1.5, 1.5);
+      const b = createUnit(state, 'harvester', 'blue', 1.5, 5.5);
+      stopHarvesting(a);
+      stopHarvesting(b);
+      orderMove(state, [a.id], 8.5, 3.5);
+      orderMove(state, [b.id], 10.5, 3.5);
+      let ticks = 0;
+      while (a.x < 4 || b.x < 4) {
+        tick(state);
+        // The mobile camp needs about 5 seconds alone.
+        expect(++ticks, type).toBeLessThan(secondsToTicks(10));
+      }
+    }
   });
 
   it('lets two groups through the same gap in opposite directions', () => {

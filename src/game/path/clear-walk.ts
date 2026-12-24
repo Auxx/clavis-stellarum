@@ -70,7 +70,7 @@ export function hasRoomToWalk(
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
-  if (length === 0) return true;
+  if (length === 0 || clearance === 0) return true;
   const sideX = (-dy / length) * (clearance - ROUNDING);
   const sideY = (dx / length) * (clearance - ROUNDING);
   return (

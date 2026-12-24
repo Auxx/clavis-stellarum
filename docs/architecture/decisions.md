@@ -333,7 +333,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   and forgets the first. If a building in the way is destroyed later, it needs a new
   order to go on. _(My call.)_
 - **D-14.8** Paths keep 0.4 tiles from rock and buildings for units of every size, so that
-  nobody is pushed off a corner on the way past it. _(My call.)_
+  nobody is pushed off a corner on the way past it. A unit that others keep from a turning
+  point for half a second goes on without that room, so that two units that want the same
+  corner don't block each other. _(My call.)_
 
 ## D-15 Mission HUD
 
