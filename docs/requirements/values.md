@@ -133,6 +133,8 @@ Times count from when the player first has a target for the raids
 | Value                                                              | Amount            |
 | ------------------------------------------------------------------ | ----------------- |
 | Most time for the last radio messages after the last goal, seconds | 20                |
+| Most characters of a radio message (AC-STO-002.1)                  | 90                |
+| Most characters of a goal (AC-STO-003.1)                           | 40                |
 | Mission 2: packs come after the rig is repaired, seconds           | 20, 90 and 170    |
 | Mission 2: the flare is announced after, seconds                   | 120               |
 | Mission 3: substrate and water at the start                        | 1000 and 200      |
