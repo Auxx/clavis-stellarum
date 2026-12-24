@@ -94,8 +94,8 @@ tested by the first playable slice (D-11.1).
   too.
 - **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
   check and the build on every push to `master` and every pull request. Linting,
-  tests and the build are skipped when the same code has already passed them, in
-  any branch. Everything except documentation (`docs/`, `prototypes/` and
+  tests and the build are skipped when a pull request changes only documentation,
+  or when the same code has already passed them, in any branch. Everything except documentation (`docs/`, `prototypes/` and
   Markdown files) counts as code. A pass is remembered for 30 days. A forced run
   ignores earlier passes, and removes them if it fails (see "Continuous
   integration" in the [README](../../README.md)). Actions are pinned to commit

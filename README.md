@@ -60,9 +60,9 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of the command.
 
 ## Continuous integration
 
-CI skips linting, tests and the build when the same code has already passed
-them, so a documentation change, or a merge of a tested pull request, doesn't
-run them again. The formatting, tools and vulnerability checks always run.
+CI skips linting, tests and the build when a pull request changes only
+documentation, or when the same code has already passed them, as after merging a
+tested pull request. The formatting, tools and vulnerability checks always run.
 
 To run everything anyway, for example to look for flaky tests:
 
