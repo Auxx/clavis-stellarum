@@ -5,6 +5,7 @@ import * as mission from './mission';
 import * as stress from './scenarios/stress';
 import * as unit from './units/unit';
 import * as values from './values';
+import * as packs from './wildlife/packs';
 
 // Copy exports to locals: reading them through the module runner on every call
 // would be measured too.
@@ -13,6 +14,7 @@ const { placeBuilding } = buildings;
 const { STRESS } = stress;
 const { createUnit } = unit;
 const { VALUES } = values;
+const { sendPack } = packs;
 
 /**
  * The most milliseconds a tick of the stress scenario may take in Node on the reference
@@ -32,6 +34,35 @@ test('a mission under full load', async ({ bench }) => {
   }).run({ iterations: 4000 });
   expect(state.units).toHaveLength(80);
   // Not the slowest tick of all, which may only have been interrupted.
+  expect(latency.p99).toBeLessThan(TICK_BUDGET_MS);
+});
+
+test('a mission under full load with packs of nippers', async ({ bench }) => {
+  const state = createMission({ scenario: STRESS, seed: 1 });
+  let commands = STRESS.script?.(state) ?? [];
+  const nest = { x: state.map.blueStart.x + 20, y: state.map.blueStart.y - 20 };
+  state.map.nests.push(nest);
+  let most = 0;
+  let sum = 0;
+  let ticks = 0;
+
+  const { latency } = await bench('a tick of the stress scenario with 24 nippers', () => {
+    // Nobody but nippers falls, or there would be fewer units with time.
+    for (const unit of state.units) {
+      if (unit.faction !== 'wildlife') unit.health = 1e6;
+    }
+    // A new pack as soon as there is room for one, so that there are about 24 all the time.
+    let nippers = state.packs.reduce((count, { unitIds }) => count + unitIds.length, 0);
+    for (; nippers + 6 <= 24; nippers += 6) sendPack(state, nest, 6);
+    most = Math.max(most, nippers);
+    sum += nippers;
+    ticks++;
+    tick(state, commands);
+    commands = STRESS.script?.(state) ?? [];
+  }).run({ iterations: 4000 });
+  expect(most).toBe(24);
+  expect(state.units.filter(({ faction }) => faction !== 'wildlife')).toHaveLength(80);
+  expect(sum / ticks).toBeGreaterThan(18);
   expect(latency.p99).toBeLessThan(TICK_BUDGET_MS);
 });
 

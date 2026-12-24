@@ -195,6 +195,7 @@ describe('WeaponRangesPanel (AC-APP-006.7)', () => {
     'Main tank: 5.5',
     'Gun turret: 7',
     'Scout vehicle: 4.5',
+    'Nipper: 1',
   ].join('\n');
 
   it('copies one line for each weapon, and says so until the ranges change', async () => {

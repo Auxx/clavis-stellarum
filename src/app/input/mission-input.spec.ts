@@ -217,6 +217,21 @@ describe('MissionInput', () => {
     expect(input.marks.current).toEqual([]);
   });
 
+  it('never selects an animal, but attacks it with the selected units (AC-WLD-001.2)', () => {
+    if (!frame) throw new Error('no frame');
+    const nipper = createUnit(frame.state, 'nipper', 'wildlife', 26, 28);
+    look(frame.state);
+    tap(nipper);
+    expect(selected()).toEqual([]);
+    input.handle({ type: 'boxEnd', from: at({ x: 25, y: 27 }), to: at({ x: 27, y: 29 }) });
+    expect(selected()).toEqual([]);
+    tap(tank);
+    tap(nipper);
+    expect(sent).toEqual([
+      { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: nipper.id },
+    ]);
+  });
+
   describe('at an enemy unit (REQ-CTL-002)', () => {
     const attack = () => ({
       type: 'attack',

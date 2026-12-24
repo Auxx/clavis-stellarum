@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { missionOn } from '../testing/units';
-import { UNIT_TYPES, VALUES, WEAPON_TYPES } from '../values';
+import { ALL_UNIT_TYPES, VALUES, WEAPON_TYPES } from '../values';
 import { hasTurret, rangeOf, startingRanges, ticksBetweenShots, weaponOf } from './weapons';
 
 describe('weaponOf', () => {
   it('gives each fighting unit its own weapon, and the others none (REQ-UNT-001)', () => {
-    const weapons = UNIT_TYPES.map((type) => [type, weaponOf(type)]);
+    const weapons = ALL_UNIT_TYPES.map((type) => [type, weaponOf(type)]);
     expect(Object.fromEntries(weapons)).toEqual({
       rifleInfantry: 'rifleInfantry',
       rocketInfantry: 'rocketInfantry',
@@ -14,13 +14,14 @@ describe('weaponOf', () => {
       harvester: null,
       mobileCamp: null,
       scoutVehicle: 'scoutVehicle',
+      nipper: 'nipper',
     });
   });
 });
 
 describe('hasTurret', () => {
   it('is so for main tanks and scout vehicles only (AC-UNT-004.3)', () => {
-    expect(UNIT_TYPES.filter(hasTurret)).toEqual(['mainTank', 'scoutVehicle']);
+    expect(ALL_UNIT_TYPES.filter(hasTurret)).toEqual(['mainTank', 'scoutVehicle']);
   });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import type { Command } from '../commands';
 import { nextRaids, routeOf, sendRaid } from '../enemy/raids';
-import { createUnit, type Unit } from '../units/unit';
+import { createUnit, type FactionUnit, type Unit } from '../units/unit';
 import { type MissionState, tick } from '../mission';
 import { countOf, setup, startRaid } from '../testing/raid-setup';
 import { missionOn } from '../testing/units';
@@ -239,7 +239,7 @@ describe('debugSetRange (AC-APP-006.7)', () => {
   const enemyOf = (faction: Faction): Faction => (faction === 'blue' ? 'red' : 'blue');
   const shooters = (state: MissionState) =>
     state.events.flatMap((event) => (event.type === 'fired' ? [event.shooterId] : []));
-  const attack = (unit: Unit, target: Unit): Command => ({
+  const attack = (unit: FactionUnit, target: Unit): Command => ({
     type: 'attack',
     faction: unit.faction,
     unitIds: [unit.id],

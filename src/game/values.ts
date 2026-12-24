@@ -14,7 +14,13 @@ export const UNIT_TYPES = [
   'mobileCamp',
   'scoutVehicle',
 ] as const;
-export type UnitType = (typeof UNIT_TYPES)[number];
+
+/** The animals (REQ-WLD-002). They follow the same rules as units, but nobody can make them. */
+export const ANIMAL_TYPES = ['nipper'] as const;
+
+/** Every type a unit can have, whichever side it is on. */
+export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
+export type UnitType = (typeof ALL_UNIT_TYPES)[number];
 
 /** The buildings a camp can hold in this version (REQ-BLD-002). */
 export const BUILDING_TYPES = [
@@ -35,6 +41,7 @@ export const WEAPON_TYPES = [
   'mainTank',
   'gunTurret',
   'scoutVehicle',
+  'nipper',
 ] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
 
@@ -111,6 +118,8 @@ export const VALUES = {
       speed: 3.5,
       vision: 10,
     },
+    // Nobody makes an animal, so it has no cost and no time.
+    nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
   } satisfies Record<UnitType, UnitValues>,
 
   buildings: {
@@ -231,6 +240,12 @@ export const VALUES = {
       range: 4.5,
       damageMultiplier: { infantry: 1, lightVehicle: 0.6, heavy: 0.15, building: 0.15 },
     },
+    nipper: {
+      damagePerSecond: 8,
+      timeBetweenShots: 0.5,
+      range: 1,
+      damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
+    },
   } satisfies Record<WeaponType, WeaponValues>,
 
   flares: {
@@ -282,6 +297,17 @@ export const VALUES = {
     alertRange: 10,
     /** They give up a chase of a unit that gets this far from it. Beyond the alert range. */
     chaseLimit: 15,
+  },
+
+  packs: {
+    /** How many nippers come together (AC-WLD-002.1). */
+    size: { min: 4, max: 6 },
+    /** A nipper more than this many tiles ahead of another waits for it, until the pack attacks. */
+    spread: 2.5,
+    /** The longest the first wait, in seconds, because one that is stuck never comes. */
+    patience: 10,
+    /** How many seconds a pack is after somebody who attacked it, since they last hit it. */
+    grudge: 5,
   },
 
   raids: {

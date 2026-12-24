@@ -54,6 +54,9 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   drawIce(context, map, around);
   drawStones(context, map, around);
   drawTracks(context, map.tracks, range);
+  for (const { x, y } of map.nests) {
+    if (x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1) drawNest(context, x, y);
+  }
   // An object draws its own rock, so it isn't drawn as part of a cliff too.
   const objects = objectsNear(map, range);
   const ofObjects = new Set(objects.flatMap(objectTiles).map(({ x, y }) => tileIndex(map, x, y)));
@@ -540,4 +543,35 @@ function drawWreck(context: Context): void {
     box(x + 1.5, y + 2, size * 2, size * 1.4, 0.6, PALETTE.shadow);
     box(x, y, size * 2, size * 1.4, 0.6, PALETTE.wreckScrap);
   }
+}
+
+/** A nest in the middle of its tile, from the tutorial prototype, in its units (REQ-WLD-004). */
+function drawNest(context: Context, tileX: number, tileY: number): void {
+  context.save();
+  context.translate(tileX + 0.5, tileY + 0.5);
+  context.scale(1 / ART_UNITS, 1 / ART_UNITS);
+  const sand = points([-15, -3], [-6, -11], [7, -10], [15, -1], [9, 9], [-4, 11], [-13, 6]);
+  const mound = points([-11, -3], [-4, -8], [6, -7], [11, 0], [6, 6], [-4, 8], [-10, 4]);
+  fill(context, smoothPath(sand), PALETTE.nestSand);
+  fill(context, smoothPath(mound), PALETTE.nestMound);
+  const oval = (x: number, y: number, rx: number, ry: number, colour: string) => {
+    const path = new Path2D();
+    path.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+    fill(context, path, colour);
+  };
+  oval(0.4, 0.3, 6.4, 4.8, PALETTE.nestRim);
+  oval(1, 0.9, 4.8, 3.4, PALETTE.nestHole);
+  for (const [x, y, size] of [
+    [-9, 3, 1.7],
+    [8, -4, 1.4],
+    [5, 7, 1.2],
+  ] as const) {
+    const crystal = new Path2D();
+    addPolygon(crystal, x, y, size, [-1, 0, 0, 1.1, 1, 0, 0, -1.5]);
+    fill(context, crystal, PALETTE.crystal);
+    const lit = new Path2D();
+    addPolygon(lit, x, y, size, [-1, 0, 0, 0.3, 0.2, -0.2, 0, -1.5]);
+    fill(context, lit, PALETTE.crystalLight);
+  }
+  context.restore();
 }

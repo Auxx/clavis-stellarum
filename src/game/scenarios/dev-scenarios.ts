@@ -8,6 +8,7 @@ import type { Scenario } from './scenario';
 import { SHELTER } from './shelter';
 import { STRESS } from './stress';
 import { UNIT_GALLERY } from './unit-gallery';
+import { WILDLIFE } from './wildlife';
 
 /**
  * Scenarios for checking the game while building it, by name. They are started
@@ -24,6 +25,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [RAIDS.name]: RAIDS,
   [MOVEMENT.name]: MOVEMENT,
   [SHELTER.name]: SHELTER,
+  [WILDLIFE.name]: WILDLIFE,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,
 };

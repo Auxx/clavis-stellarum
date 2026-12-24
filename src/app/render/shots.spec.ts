@@ -56,6 +56,12 @@ describe('Shots', () => {
     expect(shots.current.map(({ event }) => event.weapon)).toEqual(['rifleInfantry', 'mainTank']);
   });
 
+  it('leaves out bites, which nothing flies through the air from', () => {
+    const shots = new Shots();
+    shots.record([fired('nipper'), fired()]);
+    expect(shots.current.map(({ event }) => event.weapon)).toEqual(['rifleInfantry']);
+  });
+
   it('keeps the shots of several ticks that ran in one frame', () => {
     const shots = new Shots();
     shots.record([fired()]);

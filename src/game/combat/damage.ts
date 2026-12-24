@@ -1,13 +1,13 @@
 import { TICK_RATE } from '../clock';
 import type { Building } from '../buildings/building';
-import type { Faction } from '../faction';
+import type { Side } from '../faction';
 import type { Unit } from '../units/unit';
 import { type TargetKind, type UnitType, VALUES, type WeaponType } from '../values';
 import { ticksBetweenShots, weaponOf } from './weapons';
 
 export type Armour = 'light' | 'heavy';
 
-/** Infantry and scout vehicles are lightly armoured, and other vehicles heavily (REQ-UNT-001). */
+/** Infantry, scout vehicles and nippers are lightly armoured, and other vehicles heavily (REQ-UNT-001, REQ-WLD-002). */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
   rifleInfantry: 'light',
   rocketInfantry: 'light',
@@ -15,6 +15,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   harvester: 'heavy',
   mobileCamp: 'heavy',
   scoutVehicle: 'light',
+  nipper: 'light',
 };
 
 /** Light armour is not enough to know the damage: weapons tell these apart (D-33.3). */
@@ -25,6 +26,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   harvester: 'heavy',
   mobileCamp: 'heavy',
   scoutVehicle: 'lightVehicle',
+  nipper: 'infantry',
 };
 
 export function armourOf(type: UnitType): Armour {
@@ -47,7 +49,7 @@ export function damagePerShot(weapon: WeaponType, targetKind: TargetKind): numbe
 }
 
 /** The damage of one shot at a unit: none to the shooter's own faction (AC-UNT-004.5). */
-export function damageToUnit(weapon: WeaponType, shooterFaction: Faction, target: Unit): number {
+export function damageToUnit(weapon: WeaponType, shooterFaction: Side, target: Unit): number {
   if (target.faction === shooterFaction) return 0;
   return damagePerShot(weapon, targetKindOf(target.type));
 }
@@ -56,11 +58,7 @@ export function damageToUnit(weapon: WeaponType, shooterFaction: Faction, target
  * Takes the damage of one shot off a building's health: none from the building's own
  * faction (AC-UNT-004.5). At zero health it is removed at the end of the tick.
  */
-export function damageBuilding(
-  weapon: WeaponType,
-  shooterFaction: Faction,
-  target: Building,
-): void {
+export function damageBuilding(weapon: WeaponType, shooterFaction: Side, target: Building): void {
   if (target.faction === shooterFaction) return;
   target.health = Math.max(0, target.health - damagePerShot(weapon, 'building'));
 }

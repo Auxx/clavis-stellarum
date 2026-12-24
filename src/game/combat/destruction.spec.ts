@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Faction } from '../faction';
 import { type MissionState, tick } from '../mission';
 import { missionOn } from '../testing/units';
-import { createUnit, type Unit } from '../units/unit';
+import { createUnit, type FactionUnit, type Unit } from '../units/unit';
 import type { UnitType } from '../values';
 
 /** 40 by 9 tiles of open ground. */
@@ -17,7 +17,7 @@ function setUp() {
 
 const destroyed = (state: MissionState) => state.events.filter(({ type }) => type === 'destroyed');
 
-function orderAt(state: MissionState, target: Unit, ...units: Unit[]): void {
+function orderAt(state: MissionState, target: Unit, ...units: FactionUnit[]): void {
   tick(state, [
     {
       type: 'attack',

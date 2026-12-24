@@ -2,7 +2,7 @@ import { type TileRect, rectCentredOn, tilesOfRect } from '../map/map-checks';
 import { type TilePosition, tileAt, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
-import { settle, type Unit } from '../units/unit';
+import { type FactionUnit, settle } from '../units/unit';
 import { VALUES } from '../values';
 import { placeBuilding } from './building';
 import { cutsOffTooMuch, pushAside } from './push-aside';
@@ -12,8 +12,8 @@ export interface DeployCheck {
   /** The tiles the camp centre would take, centred on the tile the mobile camp stands on. */
   footprint: TileRect;
   /**
-   * The tiles of the footprint that are rock, under a building, off the map, or ice, substrate
-   * or shelter, which a camp centre may not cover (D-18.8, D-19.3, AC-MAP-004.2).
+   * The tiles of the footprint that are rock, under a building, off the map, or ice, substrate,
+   * shelter or a nest, which a camp centre may not cover (D-18.8, D-19.3, AC-MAP-004.2, AC-WLD-004.1).
    */
   blocked: TilePosition[];
   /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */
@@ -47,7 +47,7 @@ export function checkDeploy(state: MissionState, unitId: number): DeployCheck | 
  * Turns a mobile camp into a camp centre that is still rising, and moves units off its
  * tiles (AC-BLD-001.3). Does nothing if it doesn't fit. Says whether it deployed.
  */
-export function deployCamp(state: MissionState, camp: Unit): boolean {
+export function deployCamp(state: MissionState, camp: FactionUnit): boolean {
   const check = checkDeploy(state, camp.id);
   if (!check?.fits) return false;
   state.units = state.units.filter((unit) => unit !== camp);

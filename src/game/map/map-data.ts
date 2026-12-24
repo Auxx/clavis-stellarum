@@ -6,6 +6,8 @@ export const TileKind = {
   Ice: 3,
   /** The shade of a map object, which protects units from flares (REQ-MAP-004). */
   Shelter: 4,
+  /** Where packs of nippers come from (REQ-WLD-004). */
+  Nest: 5,
 } as const;
 export type TileKind = (typeof TileKind)[keyof typeof TileKind];
 
@@ -86,6 +88,8 @@ export interface MapData {
   routeMarkers1: TilePosition[];
   /** Tiles marked `2`, used by raid routes. */
   routeMarkers2: TilePosition[];
+  /** Tiles marked `n`, the nests that packs come from. */
+  nests: TilePosition[];
   /** The rock overhangs and wrecks. Their tiles are in `tiles` too. */
   objects: MapObject[];
   /** What lies about and blocks nothing. */

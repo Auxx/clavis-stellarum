@@ -1,7 +1,7 @@
 import { FACTIONS } from '../../game/faction';
 import { hasTurret } from '../../game/combat/weapons';
 import { UNIT_TYPES, VALUES } from '../../game/values';
-import { FACTION_SHADES, SHADOW_INK, UNIT_INK } from './palette';
+import { FACTION_SHADES, MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
 import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 import {
   ART_SCALE,
@@ -41,6 +41,9 @@ function record(key: SpriteKey) {
     },
     arc: (x: number, y: number, r: number) => {
       points.push([x - r, y - r], [x + r, y + r]);
+    },
+    ellipse: (x: number, y: number, rx: number, ry: number) => {
+      points.push([x - rx, y - ry], [x + rx, y + ry]);
     },
     fill: () => {
       fills++;
@@ -439,6 +442,61 @@ describe('the gear of a unit (AC-APP-005.4)', () => {
           expect(Math.max(Math.abs(x), Math.abs(y)), type).toBeLessThanOrEqual(reach);
         }
       }
+    }
+  });
+});
+
+describe('the nipper (AC-WLD-001.4)', () => {
+  const layers = ['shade', 'body', 'top'] as const;
+  const legs = (frame: number) => gearOf('nipper', frame).points;
+
+  it('is plum, with crystals of the substrate, and has no colour of a faction (D-33.2)', () => {
+    const used = layers.flatMap((layer) => [
+      ...record(keyOf('nipper', layer, 'hull', 0, 'wildlife')).colours,
+    ]);
+    for (const shade of SIDE_SHADES.wildlife) expect(used).toContain(shade);
+    expect(used).toContain(PALETTE.crystal);
+    for (const faction of FACTIONS) {
+      for (const shade of FACTION_SHADES[faction]) expect(used).not.toContain(shade);
+    }
+  });
+
+  it('has the mark of an enemy in a colour of its own', () => {
+    const { colours } = record(keyOf('nipper', 'body', 'mark', 0, 'wildlife'));
+    expect(colours).toContain(MARK_INK.wildlife);
+    expect(new Set(Object.values(MARK_INK)).size).toBe(3);
+  });
+
+  it('is lit alike on both sides, because it turns (D-9.3)', () => {
+    for (const layer of layers) {
+      const { points } = record(keyOf('nipper', layer, 'hull', 0, 'wildlife'));
+      const ys = points.map(([, y]) => y);
+      expect(Math.min(...ys) + Math.max(...ys), layer).toBeCloseTo(0);
+    }
+  });
+
+  it('runs on legs that move in every frame, and stand still when it does', () => {
+    const run = Array.from({ length: 200 }, (_, i) => gearFrame('nipper', i * 0.01, true));
+    expect(new Set(run).size).toBe(WALK_FRAMES);
+    expect(run).not.toContain(gearFrame('nipper', 0.7, false));
+    expect(gearFrame('nipper', 0.7, false)).toBe(gearFrame('nipper', 0, false));
+    for (let frame = 1; frame < WALK_FRAMES; frame++) {
+      expect(legs(frame)).not.toEqual(legs(frame + 1));
+    }
+  });
+
+  it('is within its reach in every part and frame, so that nothing is cut off', () => {
+    const inside = (key: SpriteKey) => {
+      const reach = UNIT_ART.reach(key);
+      for (const [x, y] of record(key).points) {
+        expect(Math.max(Math.abs(x), Math.abs(y)), key.part).toBeLessThanOrEqual(reach);
+      }
+    };
+    for (const layer of ['shadow', ...layers] as const) {
+      inside(keyOf('nipper', layer, 'hull', 0, 'wildlife'));
+    }
+    for (let frame = 0; frame <= WALK_FRAMES; frame++) {
+      inside(keyOf('nipper', 'shade', 'gear', 0, 'wildlife', frame));
     }
   });
 });

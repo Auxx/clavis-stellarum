@@ -2,6 +2,7 @@ import { orderUnload } from '../economy/harvesting';
 import { FACTIONS } from '../faction';
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
+import { isFactionUnit } from '../units/unit';
 import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
@@ -49,7 +50,7 @@ const HARVESTER = { x: BLUE_COLUMN + 3, y: FINISHED_ROW + 3 };
  * of the scenario stay as they are. An order of the player's ends it.
  */
 function keepUnloading(state: MissionState): [] {
-  const harvester = state.units.find(({ type }) => type === 'harvester');
+  const harvester = state.units.filter(isFactionUnit).find(({ type }) => type === 'harvester');
   if (!harvester) return [];
   if (state.tick === 0) {
     const refinery = state.buildings.find(

@@ -1,6 +1,6 @@
-import type { ShotFired } from '../../game/events';
+import type { FiringWeapon } from '../../game/combat/weapons';
 import { createUnit, type Unit, type UnitStore } from '../../game/units/unit';
-import { type UnitType, VALUES, type WeaponType } from '../../game/values';
+import { type UnitType, VALUES } from '../../game/values';
 import { drawMuzzleFlashes } from './muzzle-flash';
 import { FLASH_INK } from './palette';
 import type { Shot } from './shots';
@@ -9,11 +9,11 @@ import { ART_SCALE, MUZZLE, soldierSlots } from './unit-sprites';
 
 // The middle of the screen is (10, 10), at 20 pixels per tile.
 const camera = { centre: { x: 10, y: 10 }, zoom: 20, viewport: { width: 400, height: 300 } };
-type Shooter = Exclude<WeaponType, 'gunTurret'>;
+type Shooter = Exclude<FiringWeapon, 'gunTurret'>;
 
 /** A shot of a unit at (8, 10) towards a target 4 tiles below it. */
-function shot(weapon: WeaponType, shooterId = 1, ageMs = 0): Shot {
-  const event: ShotFired = {
+function shot(weapon: FiringWeapon, shooterId = 1, ageMs = 0): Shot {
+  const event: Shot['event'] = {
     type: 'fired',
     weapon,
     faction: 'blue',

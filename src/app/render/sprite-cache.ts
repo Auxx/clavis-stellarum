@@ -1,5 +1,5 @@
-import { FACTIONS, type Faction } from '../../game/faction';
-import { UNIT_TYPES, type UnitType } from '../../game/values';
+import { type Side, SIDES } from '../../game/faction';
+import { ALL_UNIT_TYPES, type UnitType } from '../../game/values';
 import type { CanvasFactory } from './terrain-cache';
 
 /**
@@ -18,7 +18,7 @@ export type SpriteLayer = 'shadow' | 'shade' | 'body' | 'top';
 /** Everything that makes one sprite differ from another. */
 export interface SpriteKey {
   type: UnitType;
-  faction: Faction;
+  faction: Side;
   /** The soldiers of a squad shown. 0 for what isn't a squad. */
   soldiers: number;
   part: SpritePart;
@@ -52,7 +52,7 @@ const MAX_SOLDIERS = 4;
 
 /**
  * Draws each sprite once per zoom level and reuses it (A-1.12). Sprites point
- * right and are rotated when drawn, so there is one for each unit type, faction,
+ * right and are rotated when drawn, so there is one for each unit type, side,
  * number of soldiers, part, layer and frame, and not one for each angle. Changing the
  * level drops them all.
  */
@@ -78,7 +78,7 @@ export class SpriteCache {
   get(
     level: number,
     type: UnitType,
-    faction: Faction,
+    faction: Side,
     soldiers: number,
     part: SpritePart,
     layer: SpriteLayer,
@@ -91,8 +91,8 @@ export class SpriteCache {
     // Numbers as keys, because a string made for each lookup would be garbage.
     // The frame comes first, so that there is no highest one.
     const index =
-      ((((frame * UNIT_TYPES.length + UNIT_TYPES.indexOf(type)) * FACTIONS.length +
-        FACTIONS.indexOf(faction)) *
+      ((((frame * ALL_UNIT_TYPES.length + ALL_UNIT_TYPES.indexOf(type)) * SIDES.length +
+        SIDES.indexOf(faction)) *
         (MAX_SOLDIERS + 1) +
         soldiers) *
         PARTS.length +
@@ -109,7 +109,7 @@ export class SpriteCache {
 
   private draw(
     type: UnitType,
-    faction: Faction,
+    faction: Side,
     soldiers: number,
     part: SpritePart,
     layer: SpriteLayer,

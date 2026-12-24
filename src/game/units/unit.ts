@@ -1,6 +1,6 @@
 import type { Building } from '../buildings/building';
 import type { Harvest } from '../economy/harvesting';
-import type { Faction } from '../faction';
+import { type Faction, isFaction, type Side } from '../faction';
 import { type UnitType, VALUES } from '../values';
 
 /** Go to a place, in tiles. */
@@ -64,6 +64,8 @@ export interface Travel {
   anchorX: number;
   anchorY: number;
   anchorTicks: number;
+  /** Whether it stands and waits on its way, as the first of a pack do for the last. */
+  paused: boolean;
 }
 
 /**
@@ -76,7 +78,8 @@ export interface Travel {
 export interface Unit {
   id: number;
   type: UnitType;
-  faction: Faction;
+  /** The side it belongs to, which for an animal is the wildlife. */
+  faction: Side;
   x: number;
   y: number;
   prevX: number;
@@ -107,6 +110,13 @@ export interface Unit {
   harvest?: Harvest;
 }
 
+/** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */
+export type FactionUnit = Unit & { faction: Faction };
+
+export function isFactionUnit(unit: Unit): unit is FactionUnit {
+  return isFaction(unit.faction);
+}
+
 /** The part of the mission state that holds units. */
 export interface UnitStore {
   units: Unit[];
@@ -120,14 +130,14 @@ export function isUnit(target: Unit | Building): target is Unit {
 }
 
 /** Adds a unit at full health, standing at a position in tiles, and returns it. */
-export function createUnit(
+export function createUnit<Owner extends Side>(
   state: UnitStore,
   type: UnitType,
-  faction: Faction,
+  faction: Owner,
   x: number,
   y: number,
-): Unit {
-  const unit: Unit = {
+): Unit & { faction: Owner } {
+  const unit: Unit & { faction: Owner } = {
     id: state.nextId++,
     type,
     faction,
@@ -165,6 +175,7 @@ export function startTravel(unit: Unit, x: number, y: number, returning = false)
     anchorX: unit.x,
     anchorY: unit.y,
     anchorTicks: 0,
+    paused: false,
   };
 }
 

@@ -6,7 +6,15 @@ import { inBounds, type TilePosition, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { findPath } from '../path/find-path';
 import { nearestTile } from '../path/nearest-tile';
-import { isUnderway, type Point, startTravel, stopHere, type Unit } from '../units/unit';
+import {
+  type FactionUnit,
+  isFactionUnit,
+  isUnderway,
+  type Point,
+  startTravel,
+  stopHere,
+  type Unit,
+} from '../units/unit';
 import { VALUES } from '../values';
 import { isRevealed } from '../vision';
 import { flareFactor } from './flares';
@@ -127,7 +135,7 @@ export function orderGather(state: MissionState, unit: Unit, x: number, y: numbe
 }
 
 /** Orders a harvester to take what it has to one refinery of its faction (REQ-CTL-002). */
-export function orderUnload(state: MissionState, unit: Unit, buildingId: number): void {
+export function orderUnload(state: MissionState, unit: FactionUnit, buildingId: number): void {
   if (unit.type !== 'harvester' || !refineryOf(state, unit.faction, buildingId)) return;
   const work = harvestOf(unit);
   const isThere = work.phase === 'waiting' || work.phase === 'unloading';
@@ -144,7 +152,7 @@ export function orderUnload(state: MissionState, unit: Unit, buildingId: number)
 /** What every harvester needs to know in a tick. */
 interface Round {
   state: MissionState;
-  harvesters: readonly Unit[];
+  harvesters: readonly FactionUnit[];
   turns: ReadonlyMap<number, number>;
   /** The speed at which each faction's refineries work, once it has been needed. */
   speeds: Map<Faction, number>;
@@ -158,7 +166,9 @@ interface Round {
  * refinery no longer delivers anything.
  */
 export function harvest(state: MissionState): void {
-  const harvesters = state.units.filter(({ type, health }) => type === 'harvester' && health > 0);
+  const harvesters = state.units
+    .filter(isFactionUnit)
+    .filter(({ type, health }) => type === 'harvester' && health > 0);
   if (harvesters.length === 0) return;
   const round: Round = {
     state,
@@ -169,13 +179,13 @@ export function harvest(state: MissionState): void {
   };
   for (let i = 0; i < harvesters.length; i++) {
     // Another one is first in each tick, so that everyone gets to look.
-    const unit = harvesters[(i + state.tick) % harvesters.length] as Unit;
+    const unit = harvesters[(i + state.tick) % harvesters.length] as FactionUnit;
     const work = harvestOf(unit);
     if (unit.order === null) PHASES[work.phase](round, unit, work);
   }
 }
 
-const PHASES: Record<HarvestPhase, (round: Round, unit: Unit, work: Harvest) => void> = {
+const PHASES: Record<HarvestPhase, (round: Round, unit: FactionUnit, work: Harvest) => void> = {
   looking: (round, unit, work) => {
     // A new one first goes to the gathering point of its factory.
     if (!isUnderway(unit) && round.state.tick >= work.retryTick) goToField(round, unit, work);
@@ -206,7 +216,7 @@ function middleOfTile({ map }: MissionState, index: number): Point {
 }
 
 /** Whether another harvester works at a tile or is going there. */
-function isTakenFrom({ harvesters }: Round, unit: Unit): (index: number) => boolean {
+function isTakenFrom({ harvesters }: Round, unit: FactionUnit): (index: number) => boolean {
   const taken = new Set(
     harvesters.map((other) => (other === unit ? null : (other.harvest?.tile ?? null))),
   );
@@ -214,14 +224,14 @@ function isTakenFrom({ harvesters }: Round, unit: Unit): (index: number) => bool
 }
 
 /** Sends a harvester to a tile. */
-function goTo(state: MissionState, unit: Unit, work: Harvest, tile: number): void {
+function goTo(state: MissionState, unit: FactionUnit, work: Harvest, tile: number): void {
   work.tile = tile;
   const { x, y } = middleOfTile(state, tile);
   startTravel(unit, x, y);
 }
 
 /** The nearest known tile with substrate, preferably one that no other harvester uses. */
-function findField(round: Round, unit: Unit, from: Point): number | undefined {
+function findField(round: Round, unit: FactionUnit, from: Point): number | undefined {
   const { map, blocked } = round.state;
   const isField = (index: number) =>
     (map.substrate[index] as number) > 0 &&
@@ -230,7 +240,7 @@ function findField(round: Round, unit: Unit, from: Point): number | undefined {
 }
 
 /** Whether a harvester may search in this tick. If not, it stops and does so in a later one. */
-function maySearch(round: Round, unit: Unit): boolean {
+function maySearch(round: Round, unit: FactionUnit): boolean {
   if (round.searchesLeft > 0) {
     round.searchesLeft--;
     return true;
@@ -239,7 +249,7 @@ function maySearch(round: Round, unit: Unit): boolean {
   return false;
 }
 
-function canReach(state: MissionState, unit: Unit, tile: number): boolean {
+function canReach(state: MissionState, unit: FactionUnit, tile: number): boolean {
   const target = tileOf(middleOfTile(state, tile));
   const start = tileOf(unit);
   if (start.x === target.x && start.y === target.y) return true;
@@ -248,7 +258,7 @@ function canReach(state: MissionState, unit: Unit, tile: number): boolean {
 }
 
 /** Sends a harvester to a field, or to a refinery if it is full or there is no field left. */
-function goToField(round: Round, unit: Unit, work: Harvest): void {
+function goToField(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state } = round;
   work.tile = null;
   if (work.load >= VALUES.economy.harvesterLoad) {
@@ -288,7 +298,7 @@ function goToField(round: Round, unit: Unit, work: Harvest): void {
   work.retryTick = state.tick + RETRY_TICKS;
 }
 
-function arriveAtField(round: Round, unit: Unit, work: Harvest): void {
+function arriveAtField(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state } = round;
   const tile = work.tile as number;
   if (state.map.substrate[tile] === 0) {
@@ -307,13 +317,13 @@ function arriveAtField(round: Round, unit: Unit, work: Harvest): void {
   }
 }
 
-function isAtTile(state: MissionState, unit: Unit, tile: number): boolean {
+function isAtTile(state: MissionState, unit: FactionUnit, tile: number): boolean {
   const { x, y } = middleOfTile(state, tile);
   return Math.hypot(unit.x - x, unit.y - y) <= GATHER_REACH;
 }
 
 /** Takes one tick's worth of substrate from the tile (AC-ECO-002.3). */
-function gather(round: Round, unit: Unit, work: Harvest): void {
+function gather(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state } = round;
   const { map } = state;
   const tile = work.tile as number;
@@ -339,7 +349,7 @@ function gather(round: Round, unit: Unit, work: Harvest): void {
 }
 
 /** Sends a harvester to the refinery it has, or else to the nearest. Waits if there is none. */
-function goToRefinery(round: Round, unit: Unit, work: Harvest): void {
+function goToRefinery(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state } = round;
   work.phase = 'returning';
   work.tile = null;
@@ -361,7 +371,7 @@ function goToRefinery(round: Round, unit: Unit, work: Harvest): void {
   work.retryTick = state.tick + RETRY_TICKS;
 }
 
-function arriveAtRefinery(round: Round, unit: Unit, work: Harvest): void {
+function arriveAtRefinery(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state } = round;
   if (work.tile === null) {
     if (state.tick >= work.retryTick) goToRefinery(round, unit, work);
@@ -389,7 +399,7 @@ function arriveAtRefinery(round: Round, unit: Unit, work: Harvest): void {
  * The refinery that a harvester waits or unloads at. If that is gone, or the harvester has
  * been pushed away from it for good, sends it to one again and gives undefined.
  */
-function keepRefinery(round: Round, unit: Unit, work: Harvest): Building | undefined {
+function keepRefinery(round: Round, unit: FactionUnit, work: Harvest): Building | undefined {
   const refinery = refineryOf(round.state, unit.faction, work.refineryId);
   if (refinery && isAtRefinery(refinery, unit)) return refinery;
   // While it is on its way back to its place, it only has to wait.
@@ -401,7 +411,7 @@ function keepRefinery(round: Round, unit: Unit, work: Harvest): Building | undef
  * Unloads bit by bit, at the speed at which the refinery works (AC-ECO-002.2, 004.3). What
  * has arrived is the player's at once (D-21.11).
  */
-function unload(round: Round, unit: Unit, work: Harvest): void {
+function unload(round: Round, unit: FactionUnit, work: Harvest): void {
   if (!keepRefinery(round, unit, work)) return;
   const { state, speeds } = round;
   let speed = speeds.get(unit.faction);
@@ -426,7 +436,7 @@ function unload(round: Round, unit: Unit, work: Harvest): void {
   leaveRefinery(round, unit, work);
 }
 
-function leaveRefinery(round: Round, unit: Unit, work: Harvest): void {
+function leaveRefinery(round: Round, unit: FactionUnit, work: Harvest): void {
   work.refineryId = null;
   goToField(round, unit, work);
 }

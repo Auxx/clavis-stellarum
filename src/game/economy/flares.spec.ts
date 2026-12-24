@@ -312,6 +312,15 @@ describe('the damage of a flare (REQ-ECO-006)', () => {
     expect(red.health).toBeCloseTo(left);
   });
 
+  it('takes nothing from an animal, though its armour is light (AC-WLD-001.3)', () => {
+    const state = burning();
+    const nipper = createUnit(state, 'nipper', 'wildlife', OPEN.x, OPEN.y);
+    tick(state);
+    expect(isHurtByFlare(state, nipper)).toBe(false);
+    run(state, secondsToTicks(length));
+    expect(nipper.health).toBe(VALUES.units.nipper.health);
+  });
+
   it.each(HEAVY_TYPES)('takes nothing from a %s in the open', (type) => {
     const state = burning();
     const unit = createUnit(state, type, 'blue', OPEN.x, OPEN.y);
