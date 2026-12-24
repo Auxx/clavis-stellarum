@@ -15,7 +15,7 @@ import { startingRanges, type WeaponRanges, weaponOf } from '../../game/combat/w
 import { RANGE_LIMITS } from '../../game/debug/debug-commands';
 import type { MissionState } from '../../game/mission';
 import { VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 import { DebugSettings } from './debug-settings';
 
 /** Four times a second, not every frame (A-1.11). */

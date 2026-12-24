@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { missingFor, type Resources } from '../../game/economy/resources';
 import { type UnitType, VALUES } from '../../game/values';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 import { CostLabel } from './cost-label';
 import type { Production } from './hud-state';
 
@@ -24,7 +24,11 @@ export interface Unmake {
   template: `
     @if (production(); as now) {
       <div class="corner">
-        <section [attr.aria-label]="names[now.type]">
+        <section
+          animate.enter="slide-in"
+          animate.leave="slide-out"
+          [attr.aria-label]="names[now.type]"
+        >
           <h2>{{ names[now.type] }}</h2>
           <button
             type="button"

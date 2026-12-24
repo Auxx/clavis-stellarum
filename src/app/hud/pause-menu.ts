@@ -32,17 +32,17 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
     <button
       #toggleButton
       type="button"
-      class="button"
+      class="button text"
       data-testid="pause-toggle"
       (click)="toggled.emit()"
     >
       {{ paused() ? 'Continue' : 'Pause' }}
     </button>
     <!-- Always there, because a screen reader only announces what is added to it. -->
-    <div class="announcement" aria-live="polite">{{ paused() ? 'Paused' : '' }}</div>
+    <div class="announcement" aria-live="polite">{{ paused() ? 'Game paused' : '' }}</div>
     @if (paused()) {
       <section class="panel" role="dialog" aria-labelledby="pause-title">
-        <h2 id="pause-title">Paused</h2>
+        <h2 id="pause-title">Game paused</h2>
         <!-- Cancel takes the place of the button that was pressed, so that a second press of
              a double one does no harm. -->
         @if (asking(); as choice) {
@@ -111,7 +111,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
       position: fixed;
       /* Between the resource bar and the actions at the bottom. */
       inset: var(--hud-top) var(--safe-right) var(--hud-bottom) var(--safe-left);
-      z-index: 1;
+      z-index: var(--layer-dialog);
       box-sizing: border-box;
       display: grid;
       gap: 0.75rem;

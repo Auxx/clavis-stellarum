@@ -11,6 +11,7 @@ import {
   startMission,
   viewportOf,
   zoomOf,
+  slidIn,
 } from './helpers';
 
 async function fillsViewport(page: Page) {
@@ -52,7 +53,8 @@ test('the interface layer lets pointer events through except on its buttons', as
     button.style.cssText = 'position: absolute; left: 100px; top: 100px; width: 50px; height: 50px';
     document.querySelector('.interface-layer')?.append(button);
     return [
-      document.elementFromPoint(10, 10)?.tagName,
+      // Below the top bar, which takes them.
+      document.elementFromPoint(10, 60)?.tagName,
       document.elementFromPoint(125, 125)?.tagName,
     ];
   });
@@ -150,8 +152,8 @@ test('the interface layer keeps its content clear of the notch (AC-APP-003.4)', 
   });
   const box = await boxOf(page.locator('#content'));
   const size = viewportOf(page);
-  // Below the resource bar too, which is 2rem high and keeps clear of the notch itself.
-  const bar = 32;
+  // Below the resource bar too, which is 2.75rem high and keeps clear of the notch itself.
+  const bar = 44;
   expect(box).toEqual({
     x: 40,
     y: 50 + bar,
@@ -342,6 +344,7 @@ for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height
     /** The overlay is in its corner, and leaves the panel free, with every section open. */
     async function expectClearOf(panel: Locator) {
       await expect(panel).toBeVisible();
+      await slidIn(page);
       await setDebugSections(page, true);
       const box = await boxOf(overlay);
       const bar = await boxOf(page.locator('app-resource-bar dl'));

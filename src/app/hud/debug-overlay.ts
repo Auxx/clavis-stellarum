@@ -227,7 +227,7 @@ const ADDED = 1000;
        Over the dialog of a pause, so that all of it can be used while paused. */
     :host {
       position: relative;
-      z-index: 2;
+      z-index: var(--layer-debug);
       display: flex;
       min-height: 0;
       padding: 0 0.25rem 0.25rem;

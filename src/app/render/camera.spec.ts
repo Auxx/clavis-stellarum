@@ -125,6 +125,18 @@ describe('clampCamera (AC-MAP-002.3)', () => {
     return { left: min.x, top: min.y, right: max.x, bottom: max.y };
   }
 
+  it('lets the edge of the map come down to a bar that covers the top (D-35.6)', () => {
+    const viewport = { ...camera.viewport, top: 48 };
+    const up = clampCamera({ ...camera, viewport, centre: { x: 20, y: -100 } }, map);
+    expect(worldToScreen(up, { x: 0, y: 0 }).y).toBeCloseTo(48);
+    const down = clampCamera({ ...camera, viewport, centre: { x: 20, y: 1000 } }, map);
+    expect(worldToScreen(down, { x: 0, y: map.height }).y).toBeCloseTo(600);
+    // Zoomed out as far as it goes, the whole map fits below the bar.
+    const far = clampCamera({ ...camera, viewport, zoom: 0.01 }, map);
+    expect(worldToScreen(far, { x: 0, y: 0 }).y).toBeGreaterThanOrEqual(48 - 1e-9);
+    expect(worldToScreen(far, { x: 0, y: map.height }).y).toBeLessThanOrEqual(600 + 1e-9);
+  });
+
   function expectOnMap(view: Camera) {
     const { left, top, right, bottom } = edges(view);
     expect(left).toBeGreaterThanOrEqual(-1e-9);

@@ -27,6 +27,8 @@ export interface Point {
 export interface Viewport {
   width: number;
   height: number;
+  /** How much of it is covered along the top, by a bar that the map is never drawn under for good. */
+  top?: number;
 }
 
 /**
@@ -70,7 +72,10 @@ export function pan(camera: Camera, dx: number, dy: number): Camera {
 
 /** Keeps a zoom between "the whole map fits" and `MAX_ZOOM`. */
 function limitZoom(zoom: number, viewport: Viewport, map: MapSize): number {
-  const wholeMap = Math.min(viewport.width / map.width, viewport.height / map.height);
+  const wholeMap = Math.min(
+    viewport.width / map.width,
+    (viewport.height - (viewport.top ?? 0)) / map.height,
+  );
   return Math.min(Math.max(zoom, wholeMap), MAX_ZOOM);
 }
 
@@ -121,12 +126,15 @@ function clampAxis(centre: number, viewTiles: number, mapTiles: number): number 
 export function clampCamera(camera: Camera, map: MapSize): Camera {
   const { viewport } = camera;
   const zoom = limitZoom(camera.zoom, viewport, map);
+  // The middle of what isn't covered is this much lower than the middle of the viewport.
+  const covered = (viewport.top ?? 0) / zoom;
+  const lower = covered / 2;
   return {
     viewport,
     zoom,
     centre: {
       x: clampAxis(camera.centre.x, viewport.width / zoom, map.width),
-      y: clampAxis(camera.centre.y, viewport.height / zoom, map.height),
+      y: clampAxis(camera.centre.y + lower, viewport.height / zoom - covered, map.height) - lower,
     },
   };
 }

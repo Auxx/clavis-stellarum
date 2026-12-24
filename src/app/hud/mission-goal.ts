@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 
 /**
- * Tells the player the goal when the mission opens (AC-MIS-001.4). The mission is paused
+ * A dialog that stops the mission until it is closed. Tells the player the goal when the mission opens (AC-MIS-001.4). The mission is paused
  * until the button here starts it. Modal, and covers the whole screen, because nothing else
  * can be done until then (AC-MIS-001.5, D-30.8). It only shows what it is given and says
  * that it was closed.
@@ -33,7 +33,7 @@ import {
         aria-describedby="goal-text"
         (keydown.enter)="ignoreHeld($event)"
       >
-        <h2 id="goal-title">Goal</h2>
+        <h2 id="goal-title">{{ title() }}</h2>
         <p id="goal-text">{{ goal }}</p>
         <button
           #startButton
@@ -42,7 +42,7 @@ import {
           data-testid="goal-start"
           (click)="start.emit()"
         >
-          Start
+          {{ action() }}
         </button>
       </section>
     }
@@ -88,6 +88,17 @@ import {
       margin: 0;
     }
 
+    /* A long text scrolls, above the button. */
+    p {
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 9rem);
+      overflow-y: auto;
+      /* Room for a line that is a part of a pixel too high, or it would scroll already. */
+      padding: 1px 0;
+      white-space: pre-line;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
     h2 {
       font-size: 1rem;
     }
@@ -96,6 +107,9 @@ import {
 export class MissionGoal {
   /** What to tell. Nothing is shown without it. */
   readonly text = input<string>();
+  /** What stands above it, and on the button that closes it. */
+  readonly title = input('Goal');
+  readonly action = input('Start');
   /** The player closed it. */
   readonly start = output();
 

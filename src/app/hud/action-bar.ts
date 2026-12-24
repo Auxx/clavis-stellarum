@@ -25,7 +25,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   template: `
     <button
       type="button"
-      class="button"
+      class="button text"
       data-testid="action-home"
       aria-label="Go to camp"
       (click)="home.emit()"
@@ -35,7 +35,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
     @if (touch) {
       <button
         type="button"
-        class="button"
+        class="button text"
         data-testid="action-box"
         aria-label="Select with a box"
         [attr.aria-pressed]="boxNext()"

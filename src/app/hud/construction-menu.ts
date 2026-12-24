@@ -10,12 +10,12 @@ import {
   output,
 } from '@angular/core';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from '../../game/buildings/availability';
-import { type ConstructionRefusal, costOf } from '../../game/buildings/construction';
+import { costOf } from '../../game/buildings/construction';
 import { missingFor, type Resources } from '../../game/economy/resources';
 import type { PlacingStatus } from '../input/placement-mode';
 import type { Point } from '../render/camera';
 import { TOUCH_DEVICE } from './action-bar';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 import { CostLabel } from './cost-label';
 import type { Needs } from './hud-state';
 import { SETTLE_MS } from './settle';
@@ -29,20 +29,9 @@ export interface BuildChoice {
   mouse: Point | undefined;
 }
 
-const REFUSALS: Record<ConstructionRefusal, string> = {
-  occupied: 'Something is in the way',
-  terrain: "Can't build on this ground",
-  notRevealed: 'Not explored yet',
-  outOfArea: 'Too far from a camp centre',
-  cutsMap: 'Would cut off part of the map',
-  unavailable: 'Not available',
-  busy: 'The camp centre is already building',
-  cost: 'Not enough substrate',
-};
-
 /**
  * The construction menu of a selected camp centre (AC-BLD-002.1), and while a building is
- * being placed, its name and the buttons that finish. It only shows what it is given and
+ * being placed, the buttons that finish. It only shows what it is given and
  * says what was pressed.
  */
 @Component({
@@ -54,20 +43,18 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
     <div class="corner">
       <!-- Always there, because a screen reader only announces what is added to it. -->
       <div class="status" role="status">
-        @if (placing(); as now) {
-          <p>
-            {{ names[now.type] }}
-            @if (refusal(); as why) {
-              <span class="why">{{ why }}</span>
-            }
-          </p>
-        } @else if (shown() && constructing()) {
+        @if (shown() && !placing() && constructing()) {
           <!-- The menu comes back with its line already in it, which would not be announced. -->
           <span class="announcement">Constructing: {{ names[constructing()!].toLowerCase() }}</span>
         }
       </div>
       @if (shown() && !placing()) {
-        <section tabindex="-1" [attr.aria-label]="names.campCentre">
+        <section
+          tabindex="-1"
+          animate.enter="slide-in"
+          animate.leave="slide-out"
+          [attr.aria-label]="names.campCentre"
+        >
           <h2>{{ names.campCentre }}</h2>
           @if (constructing(); as type) {
             <p class="busy" aria-hidden="true">Constructing: {{ names[type].toLowerCase() }}</p>
@@ -124,8 +111,8 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
   `,
   styleUrl: './panel.css',
   styles: `
-    /* While placing, what is wrong is said where the menu was, and the buttons take the place
-       of the unit actions, where a thumb reaches. */
+    /* While placing, the buttons take the place of the unit actions, where a thumb reaches. What
+       is wrong is a notification. */
     .placing {
       position: absolute;
       right: var(--safe-right);
@@ -137,22 +124,8 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
       padding: 0.5rem;
     }
 
-    .status {
-      max-width: 14rem;
-    }
-
-    p {
-      margin: 0;
-      padding: 0.25rem 0.75rem;
-      border-radius: 4px;
-      background: var(--ui-panel);
-      color: var(--ui-text);
-      font-size: 0.875rem;
-    }
-
     .busy {
-      padding: 0.25rem 0;
-      background: none;
+      margin: 0;
     }
 
     /* For screen readers only. */
@@ -165,7 +138,6 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
       white-space: nowrap;
     }
 
-    .why,
     .needs {
       display: block;
     }
@@ -253,14 +225,6 @@ export class ConstructionMenu {
       const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
       return { type, cost, needs: missing, disabled };
     });
-  });
-
-  protected readonly refusal = computed(() => {
-    const placing = this.placing();
-    if (!placing?.refusal) return undefined;
-    if (placing.type === 'waterPump' && placing.refusal === 'terrain')
-      return 'Water pumps go on ice';
-    return REFUSALS[placing.refusal];
   });
 
   protected pick(type: ConstructibleType, event: Event): void {

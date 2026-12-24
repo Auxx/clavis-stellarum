@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, goHome, pictureOf, press, startMission, viewportOf } from './helpers';
+import { boxOf, drag, goHome, pictureOf, press, startMission, viewportOf, slidIn } from './helpers';
 
 /** Where a place on the map is on the screen, with the camera where the mission starts. */
 function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
@@ -22,7 +22,7 @@ async function deploy(page: Page, isMobile: boolean) {
   // progress, and then the menu.
   await expect(async () => {
     await press(page, isMobile, camp);
-    await expect(page.locator('app-construction-progress progress')).toBeVisible({ timeout: 500 });
+    await expect(page.locator('app-notification-area progress')).toBeVisible({ timeout: 500 });
   }).toPass();
   await expect(page.locator('app-construction-menu section')).toBeVisible({ timeout: 15_000 });
 }
@@ -56,7 +56,7 @@ test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD
   // It appears in the middle of the screen, which the camp centre takes.
   const confirm = page.getByTestId('build-confirm');
   await expect(confirm).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText('Something is in the way');
+  await expect(page.getByTestId('notice-info')).toContainText('Something is in the way');
   const before = await pictureOf(page);
   const dragTo = (from: number, to: number) =>
     drag(page, onScreen(page, true, from, 33), onScreen(page, true, to, 33), 0, 200);
@@ -75,7 +75,7 @@ test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD
   // Selecting it shows how far it has risen.
   const place = onScreen(page, true, 12, 33);
   await page.touchscreen.tap(place.x, place.y);
-  const progress = page.locator('app-construction-progress progress');
+  const progress = page.locator('app-notification-area progress');
   await expect(progress).toBeVisible();
   const first = await progress.evaluate((el) => (el as HTMLProgressElement).value);
   await expect
@@ -146,6 +146,7 @@ test('the whole list can be reached on the smallest phone, in both orientations 
     await press(page, true, at(2.5, 2.5));
     const list = page.locator('app-construction-menu section');
     await expect(list).toBeVisible();
+    await slidIn(page);
 
     // Inside the screen, and above the action bar.
     const box = await boxOf(list);

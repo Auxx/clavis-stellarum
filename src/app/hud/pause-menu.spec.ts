@@ -84,7 +84,7 @@ describe('PauseMenu', () => {
       const live = root.querySelector('[aria-live="polite"]');
       expect(live?.textContent.trim()).toBe('');
       set(true);
-      expect(live?.textContent.trim()).toBe('Paused');
+      expect(live?.textContent.trim()).toBe('Game paused');
       set(false);
       expect(live?.textContent.trim()).toBe('');
     });

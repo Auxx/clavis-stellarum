@@ -220,27 +220,10 @@ describe('ConstructionMenu', () => {
       expect(button('cancel')).not.toBeNull();
     });
 
-    it.each([
-      ['occupied', 'Something is in the way'],
-      ['terrain', "Can't build on this ground"],
-      ['outOfArea', 'Too far from a camp centre'],
-      ['cutsMap', 'Would cut off part of the map'],
-      ['busy', 'The camp centre is already building'],
-      ['cost', 'Not enough substrate'],
-    ] as const)('says why it cannot be confirmed: %s', (refusal, words) => {
-      const { button, set, root, text } = open();
-      set('placing', { ...placing, refusal });
+    it('cannot be confirmed where the building may not go', () => {
+      const { button, set } = open();
+      set('placing', { ...placing, refusal: 'occupied' });
       expect(button('confirm')?.disabled).toBe(true);
-      expect(text(root.querySelector('[role="status"]'))).toContain(words);
-    });
-
-    it('has its status element before there is anything to announce', () => {
-      const { set, root } = open();
-      const status = root.querySelector('[role="status"]');
-      expect(status?.textContent?.trim()).toBe('');
-      set('placing', placing);
-      expect(root.querySelector('[role="status"]')).toBe(status);
-      expect(status?.textContent).toContain('Fuel plant');
     });
 
     describe('the keyboard focus', () => {
@@ -339,12 +322,6 @@ describe('ConstructionMenu', () => {
         clickAfter(0, '');
         expect(events).toHaveLength(1);
       });
-    });
-
-    it('says that a water pump goes on ice', () => {
-      const { set, root, text } = open();
-      set('placing', { type: 'waterPump', byTouch: true, refusal: 'terrain' });
-      expect(text(root.querySelector('[role="status"]'))).toContain('Water pumps go on ice');
     });
   });
 });

@@ -13,7 +13,7 @@ import { TICK_RATE } from '../../game/clock';
 import type { NextRaid, RaidForecast, RaidOnTheWay } from '../../game/enemy/raids';
 import type { RaidTarget } from '../../game/scenarios/scenario';
 import type { BuildingType, RaidForce, UnitType } from '../../game/values';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 
 /** What the list shows of the mission's raids. */
 export interface RaidReading {

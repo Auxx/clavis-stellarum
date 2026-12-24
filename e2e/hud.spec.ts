@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, pictureOf, setSafeAreaInsets, startMission, viewportOf } from './helpers';
+import {
+  boxOf,
+  drag,
+  pictureOf,
+  postNotices,
+  setSafeAreaInsets,
+  startMission,
+  viewportOf,
+} from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
 function tankOnScreen(page: Page, isMobile: boolean) {
@@ -205,18 +213,12 @@ test('an alert leaves the deploy buttons free on the smallest screen (AC-APP-003
   await page.getByTestId('deploy-start').tap();
   const cancel = await boxOf(page.getByTestId('deploy-cancel'));
 
-  // No enemy attacks within the test, so put an alert in the place where they appear.
-  await page.locator('app-alerts > div').evaluate((log) => {
-    const alert = document.createElement('button');
-    // Angular scopes the styles of a component with an attribute.
-    for (const { name } of log.attributes) {
-      if (name.startsWith('_ngcontent')) alert.setAttribute(name, '');
-    }
-    alert.dataset['testid'] = 'alert';
-    alert.textContent = 'Mobile camp under attack Show';
-    log.append(alert);
+  await postNotices(page, {
+    urgency: 'alert',
+    text: 'Mobile camp under attack',
+    place: { x: 5, y: 5 },
   });
-  const alert = await boxOf(page.getByTestId('alert'));
+  const alert = await boxOf(page.getByTestId('notice-open'));
   expect(alert.height).toBeGreaterThanOrEqual(44);
   expect(alert.x).toBeGreaterThanOrEqual(0);
   const apart = alert.x >= cancel.x + cancel.width || alert.y + alert.height <= cancel.y;

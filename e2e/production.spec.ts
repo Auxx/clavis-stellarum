@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, emptyQueue, viewportOf } from './helpers';
+import { boxOf, drag, emptyQueue, postNotices, viewportOf } from './helpers';
 
 /**
  * Where a place on the buildings scenario's map is on a phone's screen. The map is 20 tiles
@@ -8,7 +8,10 @@ import { boxOf, drag, emptyQueue, viewportOf } from './helpers';
  */
 function onScreen(page: Page, x: number, y: number) {
   const { height } = viewportOf(page);
-  return { x: x * 40, y: height / 2 + (y - 10.5) * 40 };
+  // On a screen higher than the map, it is in the middle of what the top bar leaves.
+  const bar = 44;
+  const lower = height - bar >= 21 * 40 ? bar / 2 : 0;
+  return { x: x * 40, y: height / 2 + lower + (y - 10.5) * 40 };
 }
 
 /** What is on the canvas in a square round a place on the screen, as a string. */
@@ -56,7 +59,7 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   // Placing closed the menu, so the barracks can be tapped at once (AC-BLD-002.12).
   await expect(page.getByTestId('build-barracks')).toHaveCount(0);
   await page.touchscreen.tap(barracks.x, barracks.y);
-  await expect(page.locator('app-construction-progress progress')).toBeVisible();
+  await expect(page.locator('app-notification-area progress')).toBeVisible();
 
   // Once it has risen, it can make units.
   const rifle = page.getByTestId('make-rifleInfantry');
@@ -120,17 +123,8 @@ test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-00
   await expect(page.getByTestId('queued-4')).toBeVisible();
   expect((await boxOf(rifle)).y).toBe(before.y);
 
-  // No enemy attacks within the test, so put an alert in the place where they appear.
-  await page.locator('app-alerts > div').evaluate((log) => {
-    const alert = document.createElement('button');
-    // Angular scopes the styles of a component with an attribute.
-    for (const { name } of log.attributes) {
-      if (name.startsWith('_ngcontent')) alert.setAttribute(name, '');
-    }
-    alert.dataset['testid'] = 'alert';
-    alert.textContent = 'Substrate refinery under attack Show';
-    log.append(alert);
-  });
+  // While the panel is open, only the icon of the notifications shows.
+  await postNotices(page, { urgency: 'alert', text: 'Substrate refinery under attack' });
   const section = page.locator('app-production-panel section');
   for (const size of [
     { width: 360, height: 640 },
@@ -142,7 +136,7 @@ test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-00
     const point = await boxOf(page.getByTestId('rally-start'));
     expect(point.y).toBeGreaterThanOrEqual(panel.y);
     expect(point.y + point.height).toBeLessThanOrEqual(panel.y + panel.height);
-    const alert = await boxOf(page.getByTestId('alert'));
+    const alert = await boxOf(page.getByTestId('notifications-expand'));
     expect(alert.x, JSON.stringify({ alert, panel })).toBeGreaterThanOrEqual(panel.x + panel.width);
     expect(alert.x + alert.width).toBeLessThanOrEqual(size.width);
   }

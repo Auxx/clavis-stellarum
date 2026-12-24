@@ -1,0 +1,17 @@
+import type { BuildingType, UnitType } from '../../game/values';
+
+/** What units and buildings are called in the interface. */
+export const NAMES: Record<UnitType | BuildingType, string> = {
+  rifleInfantry: 'Rifle infantry',
+  rocketInfantry: 'Rocket infantry',
+  mainTank: 'Main tank',
+  harvester: 'Harvester',
+  mobileCamp: 'Mobile camp',
+  campCentre: 'Camp centre',
+  fuelPlant: 'Fuel plant',
+  substrateRefinery: 'Substrate refinery',
+  waterPump: 'Water pump',
+  barracks: 'Barracks',
+  vehicleFactory: 'Vehicle factory',
+  gunTurret: 'Gun turret',
+};
