@@ -81,7 +81,7 @@ export function flareNotice(status: FlareStatus, inTheOpen: number): Notice | un
     case 'under way':
       return {
         urgency: 'warning',
-        // Without "left" when more follows, so that it stays on one line, clear of the pause menu.
+        // Without "left" when more follows, so that it mostly fits on one line.
         text: `Flare now, ${status.seconds} s${inTheOpenText(inTheOpen) || ' left'}`,
         spoken: some
           ? 'A flare is under way and cuts fuel production, and units in the open are hurt'
