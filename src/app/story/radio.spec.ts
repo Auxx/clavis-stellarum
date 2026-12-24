@@ -220,12 +220,13 @@ describe('Radio (REQ-STO-002)', () => {
       expect(radio.sent.map(({ text }) => text)).toEqual(['first']);
     });
 
-    it('has the one that happened last', () => {
-      const { radio, run } = setUp(LOSSES, [at('units', 1), at('rig', 3)], {
-        lost: happened('rig'),
-      });
+    it.each([
+      ['rig', 'units'],
+      ['units', 'rig'],
+    ])('has the one that happened last: %s, then %s', (first, last) => {
+      const { radio, run } = setUp(LOSSES, [at(first, 1), at(last, 3)], { lost: happened(last) });
       run(3);
-      expect(radio.lossMessage()?.text).toBe('rig gone');
+      expect(radio.lossMessage()?.text).toBe(`${last} gone`);
     });
 
     it('says nothing of it in a mission that goes on or is won', () => {
