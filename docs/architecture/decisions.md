@@ -332,7 +332,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-13.12** A tap or right click outside the map, which shows when zoomed out, gives
   no order. One on rock sends the units as near as they can get. _(My call.)_
 - **D-13.13** A right click on one of the player's own units moves the selected units
-  there, like one on the ground. _(My call.)_
+  there, like one on the ground, except where a repair bot has something to repair
+  (D-33.25). _(My call.)_
 - **D-13.14** A double tap is about the unit that its first tap selected, even if that
   has moved on since. _(My call.)_
 - **D-13.15** A tap also reaches a building from up to 8 CSS pixels outside its edge,
@@ -896,6 +897,20 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   aren't finished. _(My call.)_
 - **D-33.24** Walls join up only with walls of the same faction, also while they rise. The
   development scenario `walls` shows every shape in both colours, and a line that rises. _(My call.)_
+- **D-33.25** A tap or right click is about something damaged only if one of the selected repair
+  bots can repair it, and reaches as far as one that selects. The others move to its middle, also
+  harvesters if it stands on a field. Without such a bot it does what it did before. Two quick taps
+  by touch that send bots to a vehicle are two orders, and don't select all vehicles of its type.
+  _(My call.)_
+- **D-33.26** One tap or right click on a damaged refinery gives harvesters and repair bots each
+  their order: the harvesters unload and the bots repair. _(My call.)_
+- **D-33.27** A repair shows once the bot is within reach, not on its way there, and goes on showing
+  while the bot is up to half a tile behind a vehicle that drives. The bot has sparks at its claw.
+  What it repairs has a wrench and its health bar, once however many bots work on it. The wrench is
+  in the upper left corner of a building, because the spinner of a busy one has the upper right, and
+  left of the health bar of a vehicle. _(My call.)_
+- **D-33.28** The development scenario `repairs` shows a bot at work, and a damaged barracks and tank that
+  only an order has repaired.
 
 ## D-34 Tutorial missions
 
