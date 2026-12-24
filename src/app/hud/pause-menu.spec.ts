@@ -200,6 +200,13 @@ describe('PauseMenu', () => {
       });
     }
 
+    it('continues from the dialog too, which is not modal (AC-MIS-004.2)', () => {
+      const { root, press, events } = open(true);
+      expect(root.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBeNull();
+      press('continue');
+      expect(events).toEqual(['toggle']);
+    });
+
     it('goes back when cancelled, with the focus on Continue', () => {
       const { button, press, events, text } = open(true);
       press('restart');

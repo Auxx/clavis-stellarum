@@ -144,8 +144,8 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
       padding: 0 0.75rem;
       border: 1px solid #ff6a4d;
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font: inherit;
       font-size: 0.875rem;
     }

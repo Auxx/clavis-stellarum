@@ -23,6 +23,7 @@ import type { Site } from './hud-state';
       @if (now.cancellable) {
         <button
           type="button"
+          class="button text"
           data-testid="site-cancel"
           aria-label="Cancel construction"
           (click)="cancelSite.emit(now.id)"
@@ -33,42 +34,28 @@ import type { Site } from './hud-state';
     }
   `,
   styles: `
-    /* Above the action bar, placed by hand in the same way. */
+    /* The mission screen places the button among the unit actions. */
     :host {
-      position: absolute;
-      left: var(--safe-left);
-      bottom: calc(var(--safe-bottom) + 3.75rem);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem;
+      display: contents;
     }
 
+    /* In the middle at the bottom, between the global actions and the unit actions. */
     .progress {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--safe-bottom) + 0.5rem);
+      translate: -50% 0;
       display: grid;
       padding: 0.25rem 0.75rem;
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font-size: 0.875rem;
       font-variant-numeric: tabular-nums;
     }
 
     progress {
       width: 9rem;
-    }
-
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.75rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
-      font-size: 0.875rem;
     }
   `,
 })

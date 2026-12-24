@@ -6,7 +6,9 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   template: `
     <main>
       <h1>Clavis Stellarum</h1>
-      <button type="button" (click)="started.emit()">Start test mission</button>
+      <button type="button" class="button primary" (click)="started.emit()">
+        Start test mission
+      </button>
     </main>
   `,
   styles: `
@@ -34,11 +36,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
     }
 
     button {
-      min-width: 44px;
-      min-height: 44px;
       padding: 0.5rem 1.5rem;
-      font: inherit;
-      cursor: pointer;
     }
   `,
 })

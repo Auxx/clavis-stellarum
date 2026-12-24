@@ -65,8 +65,8 @@ import type { FuelLevel } from './hud-state';
       margin: 0;
       padding: 0 0.75rem;
       border-radius: 0 0 4px 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font-size: 0.8125rem;
       line-height: 1.75rem;
       white-space: nowrap;
@@ -79,7 +79,7 @@ import type { FuelLevel } from './hud-state';
     }
 
     dt {
-      color: rgb(255 255 255 / 70%);
+      color: rgb(var(--ui-light) / 70%);
     }
 
     dd {

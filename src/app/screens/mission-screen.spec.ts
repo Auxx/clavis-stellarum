@@ -348,17 +348,17 @@ describe('MissionScreen', () => {
       ).not.toBeNull();
     });
 
-    it('has its selection buttons disabled until something is selected, a few times a second', async () => {
+    it('shows its selection buttons once something is selected, a few times a second', async () => {
       const { button, tap, settle, fixture } = await openMission();
       fixture.detectChanges();
-      expect(button('stop')?.disabled).toBe(true);
+      expect(button('stop')).toBeNull();
       tap(200, 480);
       // The mission knows, but the interface looks again only every quarter second.
       settle(100);
-      expect(button('stop')?.disabled).toBe(true);
+      expect(button('stop')).toBeNull();
       settle(300);
-      expect(button('stop')?.disabled).toBe(false);
-      expect(button('clear')?.disabled).toBe(false);
+      expect(button('stop')).not.toBeNull();
+      expect(button('clear')).not.toBeNull();
     });
 
     it('clears the selection with its button (AC-CTL-001.6)', async () => {
@@ -369,7 +369,7 @@ describe('MissionScreen', () => {
       settle(310);
       expect(rendered.at(-1)?.selected.size).toBe(0);
       // At once, without waiting for the next look.
-      expect(button('clear')?.disabled).toBe(true);
+      expect(button('clear')).toBeNull();
     });
 
     it('stops the selected units with its button, and keeps them selected (AC-CTL-002.5)', async () => {
@@ -723,7 +723,8 @@ describe('MissionScreen', () => {
       selectCentre();
       expect(menu()?.querySelector('h2')?.textContent).toBe('Camp centre');
       expect(find('build-fuelPlant')).not.toBeNull();
-      press('action-clear');
+      // From the keyboard, as a second tap this soon would be ignored (D-35.4).
+      press('action-clear', '');
       settle();
       expect(menu()).toBeNull();
     });
@@ -788,7 +789,7 @@ describe('MissionScreen', () => {
         expect(state.buildings).toHaveLength(options.paused ? 1 : 2);
         expect(menu()).toBeNull();
         expect(find('build-cancel')).toBeNull();
-        expect(find('action-clear')?.disabled).toBe(true);
+        expect(find('action-clear')).toBeNull();
         expect(rendered.at(-1)?.selected?.size).toBe(0);
       },
     );
@@ -889,7 +890,8 @@ describe('MissionScreen', () => {
       expect(narrowed()).toBe(false);
       press('build-cancel');
       expect(narrowed()).toBe(true);
-      press('action-clear');
+      // From the keyboard, as a second tap this soon would be ignored (D-35.4).
+      press('action-clear', '');
       settle();
       expect(narrowed()).toBe(false);
     });
@@ -1626,7 +1628,7 @@ describe('MissionScreen', () => {
         next(300);
         tap(200, 480);
         next(waitMs);
-        expect(find('action-stop')?.disabled).toBe(!updated);
+        expect(find('action-stop') !== null).toBe(updated);
       },
     );
 

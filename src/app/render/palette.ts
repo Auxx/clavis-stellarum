@@ -106,34 +106,37 @@ export const BUILDING_INK = {
 export const SHADOW_INK = '#3c200a';
 export const SHADOW_OPACITY = 0.28;
 
-/** What the interface draws over the map: marks for orders, the selection box and what is selected. */
+/**
+ * What the interface draws over the map: marks for orders, the selection box and what is selected.
+ * Nothing is brighter than the text of the interface, so that flashes and explosions are (D-35.1).
+ */
 export const INTERFACE_INK = {
-  move: '#e4f4fa',
+  move: '#d6e5e9',
   attack: '#ff6a4d',
   /** Under a mark, so that it shows on light ground too. */
   under: 'rgba(51,36,26,.75)',
-  boxEdge: '#e4f4fa',
-  boxFill: 'rgba(228,244,250,.16)',
+  boxEdge: '#d6e5e9',
+  boxFill: 'rgba(214,229,233,.16)',
   /** The ring under a selected unit. */
-  select: '#e4f4fa',
+  select: '#d6e5e9',
   /** The disc under a busy building's spinner, and the arc that turns on it. */
   busyDisc: 'rgba(33,24,17,.8)',
-  busyArc: '#f6e9b8',
+  busyArc: '#e9dcae',
   healthGood: '#7bd96b',
   healthHurt: '#f0b93a',
   healthBad: '#ff6a4d',
   /** A tile where a building may go, and one where it can't. */
   allowed: 'rgba(123,217,107,.45)',
   blocked: 'rgba(255,106,77,.55)',
-  blockedCross: '#fff1ee',
+  blockedCross: '#e9dbd8',
   /** The border round a building's place, if it may go there and if it can't. */
   allowedEdge: '#1d7a2f',
   blockedEdge: '#a32c17',
   /** The ground where the building that is being placed can go. */
   ground: 'rgba(110,235,110,.28)',
   /** The area where a building allows construction. */
-  areaFill: 'rgba(228,244,250,.1)',
-  areaEdge: 'rgba(228,244,250,.85)',
+  areaFill: 'rgba(214,229,233,.1)',
+  areaEdge: 'rgba(214,229,233,.85)',
 } as const;
 
 /** The outlines of how far the selected units and buildings see and reach, in the debug panel. */

@@ -18,6 +18,7 @@ import { TOUCH_DEVICE } from './action-bar';
 import { NAMES } from './alerts';
 import { CostLabel } from './cost-label';
 import type { Needs } from './hud-state';
+import { SETTLE_MS } from './settle';
 
 /** The building the player chose to place. */
 export interface BuildChoice {
@@ -38,12 +39,6 @@ const REFUSALS: Record<ConstructionRefusal, string> = {
   busy: 'The camp centre is already building',
   cost: 'Not enough substrate',
 };
-
-/**
- * How long the menu ignores presses after placing ends. A bit longer than a double tap, whose
- * second press would otherwise choose what comes back under the finger.
- */
-const SETTLE_MS = 400;
 
 /**
  * The construction menu of a selected camp centre (AC-BLD-002.1), and while a building is
@@ -82,7 +77,7 @@ const SETTLE_MS = 400;
               <li>
                 <button
                   type="button"
-                  class="option"
+                  class="button option"
                   [attr.data-testid]="'build-' + item.type"
                   [disabled]="item.disabled"
                   (click)="pick(item.type, $event)"
@@ -106,6 +101,7 @@ const SETTLE_MS = 400;
         @if (now.byTouch) {
           <button
             type="button"
+            class="button text"
             data-testid="build-confirm"
             aria-label="Confirm building"
             [disabled]="now.refusal !== null"
@@ -116,6 +112,7 @@ const SETTLE_MS = 400;
         }
         <button
           type="button"
+          class="button text"
           data-testid="build-cancel"
           aria-label="Cancel building"
           (click)="dismiss.emit()"
@@ -127,24 +124,17 @@ const SETTLE_MS = 400;
   `,
   styleUrl: './panel.css',
   styles: `
-    /* While placing, what is wrong is said where the menu was, clear of the alerts, and the
-       buttons are above the action bar, where a thumb reaches. */
+    /* While placing, what is wrong is said where the menu was, and the buttons take the place
+       of the unit actions, where a thumb reaches. */
     .placing {
       position: absolute;
-      left: var(--safe-left);
-      bottom: calc(var(--safe-bottom) + 3.75rem);
+      right: var(--safe-right);
+      bottom: var(--safe-bottom);
       display: flex;
+      flex-direction: var(--actions-direction);
+      align-items: flex-end;
       gap: 0.5rem;
       padding: 0.5rem;
-    }
-
-    .placing button {
-      padding: 0 0.75rem;
-      text-align: center;
-    }
-
-    .placing button:disabled {
-      opacity: 0.4;
     }
 
     .status {
@@ -155,8 +145,8 @@ const SETTLE_MS = 400;
       margin: 0;
       padding: 0.25rem 0.75rem;
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font-size: 0.875rem;
     }
 

@@ -107,10 +107,10 @@ const UPDATE_MS = 250;
       min-width: 44px;
       min-height: 44px;
       padding: 0.25rem;
-      border: 1px solid rgb(255 255 255 / 60%);
+      border: 1px solid rgb(var(--ui-light) / 60%);
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font: inherit;
       line-height: 1.35;
     }
@@ -121,7 +121,7 @@ const UPDATE_MS = 250;
 
     /* Inside the panel, which would cut off an outline around the button. */
     button:focus-visible {
-      outline: 2px solid #fff;
+      outline: 2px solid var(--ui-text);
       outline-offset: -3px;
     }
 
@@ -133,7 +133,7 @@ const UPDATE_MS = 250;
     }
 
     ul[aria-label='Raids on their way'] {
-      border-top: 1px solid rgb(255 255 255 / 60%);
+      border-top: 1px solid rgb(var(--ui-light) / 60%);
     }
   `,
 })

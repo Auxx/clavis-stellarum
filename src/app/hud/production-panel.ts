@@ -28,7 +28,7 @@ export interface Unmake {
           <h2>{{ names[now.type] }}</h2>
           <button
             type="button"
-            class="point"
+            class="button point"
             data-testid="rally-start"
             [attr.aria-pressed]="now.settingPoint"
             (click)="setPoint.emit()"
@@ -42,7 +42,7 @@ export interface Unmake {
                 <li>
                   <button
                     type="button"
-                    class="option"
+                    class="button option"
                     [attr.data-testid]="'make-' + item.type"
                     [disabled]="item.disabled"
                     (click)="make.emit(item.type)"
@@ -59,6 +59,7 @@ export interface Unmake {
                   <li>
                     <button
                       type="button"
+                      class="button"
                       [attr.data-testid]="'queued-' + $index"
                       [attr.aria-label]="'Remove ' + names[type].toLowerCase() + ' from the queue'"
                       (click)="unmake.emit({ index: $index, unitType: type })"
@@ -106,11 +107,6 @@ export interface Unmake {
 
     progress {
       width: 5rem;
-    }
-
-    .point[aria-pressed='true'] {
-      background: #e4f4fa;
-      color: #1b1b1b;
     }
   `,
 })

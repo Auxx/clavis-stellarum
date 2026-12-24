@@ -30,7 +30,7 @@ async function deploy(page: Page, isMobile: boolean) {
 /** Placing closed the menu and cleared the selection, so the map is free (AC-BLD-002.12). */
 async function expectMapFree(page: Page) {
   await expect(page.locator('app-construction-menu section')).toHaveCount(0);
-  await expect(page.getByTestId('action-clear')).toBeDisabled();
+  await expect(page.getByTestId('action-clear')).toHaveCount(0);
 }
 
 test('a fuel plant is dragged into place on a phone, confirmed and rises (AC-BLD-002.4, 002.5)', async ({
@@ -125,7 +125,7 @@ test('a left click on empty ground clears a selected camp centre and closes its 
   await expect(page.getByTestId('action-clear')).toBeEnabled();
   const ground = onScreen(page, false, 14, 38);
   await page.mouse.click(ground.x, ground.y);
-  await expect(page.getByTestId('action-clear')).toBeDisabled();
+  await expect(page.getByTestId('action-clear')).toHaveCount(0);
   await expect(page.locator('app-construction-menu section')).toHaveCount(0);
 });
 

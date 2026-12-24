@@ -550,7 +550,6 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
     await startMission(page, '/?scenario=unit-gallery&debug');
     const activate = (testId: string) =>
       isMobile ? page.getByTestId(testId).tap() : page.getByTestId(testId).click();
-    await activate('pause-toggle');
     await setDebugSections(page, false);
     await activate('debug-section-view');
     await activate('debug-show-ranges');
@@ -566,6 +565,8 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
     await press(page, isMobile, { x: (8.5 - left) * zoom, y: height / 2 - 3 * zoom });
     const slider = page.getByRole('slider', { name: 'Main tank' });
     await expect(slider).toHaveValue('5.5');
+    // Not before, because on a phone the dialog covers the tank.
+    await activate('pause-toggle');
     const before = await pictureOf(page);
 
     // The outline follows although the mission is paused.

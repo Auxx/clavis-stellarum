@@ -74,8 +74,8 @@ test('nothing but Start works while the goal shows (AC-MIS-001.5)', async ({ pag
   const before = await pictureOf(page);
   const expectUntouched = async () => {
     expect(await pictureOf(page)).toBe(before);
-    await expect(page.getByTestId('action-stop')).toBeDisabled();
-    await expect(page.getByTestId('action-clear')).toBeDisabled();
+    await expect(page.getByTestId('action-stop')).toHaveCount(0);
+    await expect(page.getByTestId('action-clear')).toHaveCount(0);
   };
 
   await press(page, isMobile, tank);

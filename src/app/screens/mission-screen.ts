@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   type ElementRef,
   inject,
@@ -34,6 +35,7 @@ import { PauseMenu } from '../hud/pause-menu';
 import type { RaidReading } from '../hud/raid-timers';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
+import { UnitActions } from '../hud/unit-actions';
 import { selectedWeapons } from '../hud/weapon-ranges';
 import {
   type HudSnapshot,
@@ -78,6 +80,7 @@ function chooseScenario(search: string): Scenario {
 
 const EMPTY_HUD: HudSnapshot = {
   hasSelection: false,
+  hasUnits: false,
   boxNext: false,
   home: undefined,
   deploy: 'none',
@@ -111,6 +114,7 @@ const EMPTY_HUD: HudSnapshot = {
     ProductionPanel,
     ResourceBar,
     ResultScreen,
+    UnitActions,
   ],
   template: `
     <canvas #canvas></canvas>
@@ -123,15 +127,6 @@ const EMPTY_HUD: HudSnapshot = {
       />
       <app-flare-warning [status]="hud.flare()" />
       <div class="right-side">
-        <!-- Nothing to continue before the mission has started, or once it is over. -->
-        @if (!goalText() && !result()) {
-          <app-pause-menu
-            [paused]="paused()"
-            (toggled)="actions?.setPaused(!paused())"
-            (restart)="restarted.emit()"
-            (leave)="left.emit()"
-          />
-        }
         @if (stats) {
           <app-debug-overlay
             [stats]="stats"
@@ -142,22 +137,11 @@ const EMPTY_HUD: HudSnapshot = {
           />
         }
         <app-alerts
-          [class.beside-panel]="!hud.placing() && (hud.production() || hud.buildMenu())"
+          [class.beside-panel]="besidePanel()"
           [alerts]="alerts.current()"
           (show)="actions?.goTo($event)"
         />
       </div>
-      <app-deploy-bar
-        [stage]="hud.deploy()"
-        [fits]="hud.deployFits()"
-        (start)="actions?.startDeploy()"
-        (confirm)="actions?.confirmDeploy()"
-        (dismiss)="actions?.cancelDeploy()"
-      />
-      <app-construction-progress
-        [site]="hud.placing() ? undefined : hud.site()"
-        (cancelSite)="actions?.cancelConstruction($event)"
-      />
       <app-production-panel
         [production]="hud.placing() ? undefined : hud.production()"
         [resources]="hud.resources()"
@@ -175,14 +159,44 @@ const EMPTY_HUD: HudSnapshot = {
         (confirm)="actions?.confirmBuilding()"
         (dismiss)="actions?.cancelPlacing()"
       />
-      <app-action-bar
-        [hasSelection]="hud.hasSelection()"
-        [boxNext]="hud.boxNext()"
-        (clear)="actions?.clear()"
-        (stop)="actions?.stop()"
-        (box)="actions?.box()"
-        (home)="actions?.home()"
-      />
+      <div class="actions global">
+        <!-- Nothing to continue before the mission has started, or once it is over. -->
+        @if (!goalText() && !result()) {
+          <app-pause-menu
+            [class.beside-panel]="besidePanel()"
+            [paused]="paused()"
+            (toggled)="actions?.setPaused(!paused())"
+            (restart)="restarted.emit()"
+            (leave)="left.emit()"
+          />
+        }
+        <app-action-bar [boxNext]="hud.boxNext()" (box)="actions?.box()" (home)="actions?.home()" />
+      </div>
+      <!-- Placing a building has buttons of its own here. The one nearest to the corner always
+           clears or cancels. -->
+      @if (!hud.placing()) {
+        <div class="actions unit">
+          <app-deploy-bar
+            [stage]="hud.deploy()"
+            [fits]="hud.deployFits()"
+            (start)="actions?.startDeploy()"
+            (confirm)="actions?.confirmDeploy()"
+            (dismiss)="actions?.cancelDeploy()"
+          />
+          <app-construction-progress
+            [site]="hud.site()"
+            (cancelSite)="actions?.cancelConstruction($event)"
+          />
+          @if (hud.deploy() !== 'previewing') {
+            <app-unit-actions
+              [hasSelection]="hud.hasSelection()"
+              [hasUnits]="hud.hasUnits()"
+              (clear)="actions?.clear()"
+              (stop)="actions?.stop()"
+            />
+          }
+        </div>
+      }
     </div>
     <app-mission-goal [text]="goalText()" (start)="actions?.start()" />
     @if (result(); as ended) {
@@ -217,35 +231,41 @@ const EMPTY_HUD: HudSnapshot = {
       pointer-events: none;
     }
 
-    /* The pause menu at the top, the alerts at the bottom, and the debug overlay in the height
-       that is left. Between the resource bar and the action bar, which is a 44 pixel button
-       with 0.5rem around it. Placed by hand, because an absolute box ignores the padding of
-       the layer. */
+    /* The alerts, below the debug overlay if there is one, between the resource bar and the
+       actions. Placed by hand, because an absolute box ignores the padding of the layer. */
     .right-side {
       position: absolute;
-      top: var(--hud-top);
+      top: calc(var(--hud-top) + 0.5rem);
       right: var(--safe-right);
-      bottom: calc(var(--safe-bottom) + 44px + 1rem);
+      bottom: var(--hud-bottom);
       left: var(--safe-left);
       display: flex;
       flex-direction: column;
       align-items: flex-end;
     }
 
-    app-pause-menu,
     app-alerts {
       flex-shrink: 0;
     }
 
-    app-alerts {
-      margin-top: auto;
+    /* What needs no selection on the left, and what is done with the selection on the right.
+       Under each other on a phone held upright (D-35.4). */
+    .actions {
+      position: absolute;
+      bottom: var(--safe-bottom);
+      display: flex;
+      flex-direction: var(--actions-direction);
+      gap: 0.5rem;
+      padding: 0.5rem;
     }
 
-    /* Too narrow for the deploy buttons beside the alerts, so they go above their row. */
-    @media (max-width: 30rem) {
-      .right-side {
-        bottom: calc(var(--safe-bottom) + 88px + 2rem);
-      }
+    .global {
+      left: var(--safe-left);
+    }
+
+    .unit {
+      right: var(--safe-right);
+      align-items: flex-end;
     }
 
     /* The production panel or the construction menu takes the rest of a narrow screen. */
@@ -276,6 +296,10 @@ export class MissionScreen {
   protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
   /** What the buttons show, a few times a second. Empty until the mission has started. */
   protected readonly hud = new HudState(() => this.readHud?.() ?? EMPTY_HUD);
+  /** Whether the construction menu or the production panel takes the left side. */
+  protected readonly besidePanel = computed(
+    () => !this.hud.placing() && (!!this.hud.production() || this.hud.buildMenu()),
+  );
   /** The player is blue for now. */
   protected readonly alerts = new AlertLog('blue');
   /** What the buttons do. Exists once the mission has started. */
@@ -379,6 +403,7 @@ export class MissionScreen {
 
     this.readHud = () => ({
       hasSelection: missionInput.selection.ids().size > 0,
+      hasUnits: missionInput.hasUnits(),
       boxNext: input.boxNext,
       // The player is blue for now.
       home: homeOf(state, 'blue'),

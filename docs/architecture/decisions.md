@@ -765,3 +765,30 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   down below 16 frames per second (A-1.10), while shots and explosions keep to the frame's time
   and end a little early. The heading of the section takes 44 pixels more of
   the map, also while the panel's sections are closed. _(My call.)_
+
+## D-35 HUD redesign
+
+The first round of the redesign in D-11.4, from Aux's feedback. More rounds follow.
+
+- **D-35.1** Nothing in the interface is pure white or pure black. The brightest colour is
+  `#e9e9e9`, so that flashes and explosions stand out, and the darkest is `#14181f`. _(The dark
+  colour: my call.)_ Shadows and see-through layers may start from black. The marks the interface
+  draws on the map keep to the same limit. _(The last sentence: my call.)_
+- **D-35.2** The HUD is minimalist and unobtrusive, as in modern games.
+- **D-35.3** There are three types of button. A blue one is what a dialog is there for, a plain
+  grey one without a border is for everything else, and bold text with a dark outline, without a
+  background or border, is for unit actions. All are at least 44 × 44 CSS pixels. _(The looks of
+  the first two: my call.)_
+- **D-35.4** The global actions (Pause, Camp, Box) are at the bottom left. The unit actions are
+  at the bottom right, and only show while a unit or a building is selected. They include Deploy,
+  Stop, Clear, and confirming and cancelling. Both groups are stacked vertically on a phone held
+  upright, and side by side elsewhere. Stop shows only for units. Clear or Cancel is always
+  nearest to the corner, and Clear ignores the second tap of a double one on Cancel. _(The last
+  two sentences: my call.)_
+- **D-35.5** Pausing opens a dialog like the goal's, but nothing covers the map around it, so
+  the player goes on giving orders (AC-MIS-004.2). On a screen up to 640 pixels wide it makes way
+  for the construction menu or the production panel, and Continue at the bottom left stays.
+  The debug panel goes over it. _(The last two sentences: my call.)_
+- **D-35.6** The alerts move to the top right, where the pause button was. On narrow screens the
+  flare warning is in the middle at the bottom, above the progress of a construction. _(My
+  call.)_

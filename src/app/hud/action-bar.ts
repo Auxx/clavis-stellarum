@@ -14,9 +14,8 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
 });
 
 /**
- * Buttons for what a touch player can't do otherwise: clear the selection, stop,
- * switch on box selection and go back to the camp. It only shows what it is given
- * and says what was pressed.
+ * The global actions besides pausing, which need no selection: go back to the camp and, on
+ * touch, switch on box selection. It only shows what it is given and says what was pressed.
  */
 @Component({
   selector: 'app-action-bar',
@@ -26,25 +25,17 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   template: `
     <button
       type="button"
-      data-testid="action-clear"
-      aria-label="Clear selection"
-      [disabled]="!hasSelection()"
-      (click)="clear.emit()"
+      class="button"
+      data-testid="action-home"
+      aria-label="Go to camp"
+      (click)="home.emit()"
     >
-      Clear
-    </button>
-    <button
-      type="button"
-      data-testid="action-stop"
-      aria-label="Stop"
-      [disabled]="!hasSelection()"
-      (click)="stop.emit()"
-    >
-      Stop
+      Camp
     </button>
     @if (touch) {
       <button
         type="button"
+        class="button"
         data-testid="action-box"
         aria-label="Select with a box"
         [attr.aria-pressed]="boxNext()"
@@ -53,51 +44,17 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
         Box
       </button>
     }
-    <button type="button" data-testid="action-home" aria-label="Go to camp" (click)="home.emit()">
-      Camp
-    </button>
   `,
   styles: `
-    /* Placed by hand because an absolute box ignores the interface layer's padding.
-       The layer lets events through, and so does the gap between buttons. */
+    /* The mission screen places the buttons with the pause button. */
     :host {
-      position: absolute;
-      left: var(--safe-left);
-      bottom: var(--safe-bottom);
-      display: flex;
-      gap: 0.5rem;
-      padding: 0.5rem;
-    }
-
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.75rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
-      font-size: 0.875rem;
-    }
-
-    button:disabled {
-      opacity: 0.4;
-    }
-
-    button[aria-pressed='true'] {
-      background: #245c9c;
-      border-color: #fff;
+      display: contents;
     }
   `,
 })
 export class ActionBar {
-  readonly hasSelection = input.required<boolean>();
   /** Whether box selection is on. */
   readonly boxNext = input.required<boolean>();
-  readonly clear = output();
-  readonly stop = output();
   readonly box = output();
   readonly home = output();
   /** Fixed for the life of the screen: a touchscreen is rarely added or removed. */

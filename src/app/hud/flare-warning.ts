@@ -47,7 +47,7 @@ import type { FlareStatus } from '../../game/economy/flares';
       margin: 0.25rem 0 0;
       padding: 0.25rem 0.75rem;
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
+      background: var(--ui-panel);
       color: #ffd24d;
       font-size: 0.8125rem;
       line-height: 1.25rem;
@@ -55,20 +55,16 @@ import type { FlareStatus } from '../../game/economy/flares';
       font-variant-numeric: tabular-nums;
     }
 
-    /* The panels on both sides leave no room at the top, so it goes in the corner beside
-       the action bar and below the alerts, on two lines. */
+    /* The panels on both sides leave no room at the top, so it goes in the middle at the
+       bottom, between the actions on both sides and above the progress of a construction. */
     @media (max-width: 56rem) {
       :host {
         top: auto;
-        left: auto;
-        right: calc(var(--safe-right) + 0.5rem);
-        bottom: calc(var(--safe-bottom) + 0.5rem);
+        bottom: calc(var(--safe-bottom) + 4.25rem);
       }
 
       p {
-        max-width: 4.25rem;
         margin: 0;
-        padding: 0.125rem 0.5rem;
       }
     }
 

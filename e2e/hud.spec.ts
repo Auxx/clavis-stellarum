@@ -24,8 +24,8 @@ test('the buttons stop and clear a selection on a phone (AC-CTL-001.6, AC-CTL-00
   await startMission(page);
   const stop = page.getByTestId('action-stop');
   const clear = page.getByTestId('action-clear');
-  await expect(stop).toBeDisabled();
-  await expect(clear).toBeDisabled();
+  await expect(stop).toHaveCount(0);
+  await expect(clear).toHaveCount(0);
 
   const tank = await selectTank(page, true);
   // Not so soon that it makes a double tap.
@@ -42,8 +42,8 @@ test('the buttons stop and clear a selection on a phone (AC-CTL-001.6, AC-CTL-00
   await expect(clear).toBeEnabled();
 
   await clear.tap();
-  await expect(stop).toBeDisabled();
-  await expect(clear).toBeDisabled();
+  await expect(stop).toHaveCount(0);
+  await expect(clear).toHaveCount(0);
   // The ring and the health bar are gone.
   await expect.poll(() => pictureOf(page)).not.toBe(stopped);
 });
@@ -59,8 +59,8 @@ test('a left click on empty ground clears the selection on a desktop (AC-CTL-001
   // Not so soon that it makes a double click.
   await page.waitForTimeout(400);
   await page.mouse.click(tank.x + 3 * tank.zoom, tank.y + 2 * tank.zoom);
-  await expect(page.getByTestId('action-clear')).toBeDisabled();
-  await expect(page.getByTestId('action-stop')).toBeDisabled();
+  await expect(page.getByTestId('action-clear')).toHaveCount(0);
+  await expect(page.getByTestId('action-stop')).toHaveCount(0);
 });
 
 test('the buttons are at least 44 × 44 CSS pixels and inside the screen (AC-APP-003.4)', async ({
@@ -68,6 +68,7 @@ test('the buttons are at least 44 × 44 CSS pixels and inside the screen (AC-APP
   isMobile,
 }) => {
   await startMission(page);
+  await selectTank(page, isMobile);
   const names = isMobile ? ['clear', 'stop', 'box', 'home'] : ['clear', 'stop', 'home'];
   const size = viewportOf(page);
   for (const name of names) {
@@ -164,11 +165,11 @@ test('a mobile camp is deployed after a preview, and the camp button then finds 
   await expect(deploy).toHaveCount(0);
   const previewing = await pictureOf(page);
   expect(previewing).not.toBe(selected);
-  // Clear of the action bar below it, and at least 44 × 44.
+  // On the other side of the global actions, and at least 44 × 44.
   const confirmBox = await boxOf(confirm);
   const homeBox = await boxOf(page.getByTestId('action-home'));
   expect(confirmBox.height).toBeGreaterThanOrEqual(44);
-  expect(confirmBox.y + confirmBox.height).toBeLessThanOrEqual(homeBox.y);
+  expect(confirmBox.x).toBeGreaterThanOrEqual(homeBox.x + homeBox.width);
   await press('deploy-cancel');
   await expect(deploy).toBeVisible();
   await expect(confirm).toHaveCount(0);
@@ -179,7 +180,7 @@ test('a mobile camp is deployed after a preview, and the camp button then finds 
   await press('deploy-confirm');
   await expect(confirm).toHaveCount(0);
   await expect(deploy).toHaveCount(0);
-  await expect(page.getByTestId('action-stop')).toBeDisabled();
+  await expect(page.getByTestId('action-stop')).toHaveCount(0);
   await expect.poll(() => pictureOf(page)).not.toBe(previewing);
   await expect.poll(() => pictureOf(page)).not.toBe(selected);
 

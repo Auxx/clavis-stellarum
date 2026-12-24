@@ -25,7 +25,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## HUD
 
-- What should the redesign of the mission HUD in 0.3.0 change (D-11.4)?
+- What else should the redesign of the mission HUD in 0.3.0 change (D-11.4)? The first round is
+  D-35.
 
 ## Hub
 

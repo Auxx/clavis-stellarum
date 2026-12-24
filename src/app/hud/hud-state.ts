@@ -55,8 +55,10 @@ export interface FuelLevel {
 
 /** What the interface shows of the mission. */
 export interface HudSnapshot {
-  /** Whether any unit is selected. */
+  /** Whether a unit or a building is selected. */
   hasSelection: boolean;
+  /** Whether a unit is selected. */
+  hasUnits: boolean;
   /** Whether the next drag draws a box. */
   boxNext: boolean;
   /** The camp centre, or the mobile camp if there is none, in tiles. */
@@ -225,6 +227,7 @@ const sameProduction: ValueEqualityFn<Production | undefined> = (a, b) =>
  */
 export class HudState {
   readonly hasSelection = signal(false);
+  readonly hasUnits = signal(false);
   readonly boxNext = signal(false);
   readonly home = signal<Point | undefined>(undefined);
   readonly deploy = signal<DeployStage>('none');
@@ -254,8 +257,9 @@ export class HudState {
   refresh(): void {
     this.waitMs = UPDATE_MS;
     const snapshot = this.read();
-    const { hasSelection, boxNext, home, deploy, deployFits } = snapshot;
+    const { hasSelection, hasUnits, boxNext, home, deploy, deployFits } = snapshot;
     this.hasSelection.set(hasSelection);
+    this.hasUnits.set(hasUnits);
     this.boxNext.set(boxNext);
     this.home.set(home);
     this.deploy.set(deploy);

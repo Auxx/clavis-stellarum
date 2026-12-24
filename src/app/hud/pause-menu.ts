@@ -25,36 +25,33 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
   selector: 'app-pause-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '[class.paused]': 'paused()',
     '(contextmenu)': '$event.preventDefault()',
   },
   template: `
-    <div class="panel">
-      <div class="top">
-        <!-- The same button in both states, so that it keeps the focus. -->
-        <button #toggleButton type="button" data-testid="pause-toggle" (click)="toggled.emit()">
-          {{ paused() ? 'Continue' : 'Pause' }}
-        </button>
-        <div class="text">
-          <!-- Always there, because a screen reader only announces what is added to it. -->
-          <div aria-live="polite">
-            @if (paused()) {
-              <p class="title">Paused</p>
-            }
-          </div>
-          @if (asking(); as choice) {
-            <p id="pause-question">{{ labels[choice] }} the mission? Your progress will be lost.</p>
-          }
-        </div>
-      </div>
-      @if (paused()) {
+    <!-- The same button in both states, so that it keeps the focus. -->
+    <button
+      #toggleButton
+      type="button"
+      class="button"
+      data-testid="pause-toggle"
+      (click)="toggled.emit()"
+    >
+      {{ paused() ? 'Continue' : 'Pause' }}
+    </button>
+    <!-- Always there, because a screen reader only announces what is added to it. -->
+    <div class="announcement" aria-live="polite">{{ paused() ? 'Paused' : '' }}</div>
+    @if (paused()) {
+      <section class="panel" role="dialog" aria-labelledby="pause-title">
+        <h2 id="pause-title">Paused</h2>
         <!-- Cancel takes the place of the button that was pressed, so that a second press of
              a double one does no harm. -->
         @if (asking(); as choice) {
+          <p id="pause-question">{{ labels[choice] }} the mission? Your progress will be lost.</p>
           <div class="choices" [class.swapped]="choice === 'leave'">
             <button
               #cancelButton
               type="button"
+              class="button"
               data-testid="pause-cancel"
               aria-describedby="pause-question"
               (click)="cancel()"
@@ -63,7 +60,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
             </button>
             <button
               type="button"
-              class="confirm"
+              class="button primary confirm"
               data-testid="pause-confirm"
               aria-describedby="pause-question"
               (click)="confirm(choice)"
@@ -72,106 +69,107 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
             </button>
           </div>
         } @else {
+          <button
+            type="button"
+            class="button primary"
+            data-testid="pause-continue"
+            (click)="toggled.emit()"
+          >
+            Continue
+          </button>
           <div class="choices">
-            <button type="button" data-testid="pause-restart" (click)="asking.set('restart')">
+            <button
+              type="button"
+              class="button"
+              data-testid="pause-restart"
+              (click)="asking.set('restart')"
+            >
               Restart
             </button>
-            <button type="button" data-testid="pause-leave" (click)="asking.set('leave')">
+            <button
+              type="button"
+              class="button"
+              data-testid="pause-leave"
+              (click)="asking.set('leave')"
+            >
               Leave
             </button>
           </div>
         }
-      }
-    </div>
+      </section>
+    }
   `,
   styles: `
-    /* The mission screen places it in the upper right corner, above the debug overlay. */
+    /* The mission screen places the button with the other global actions. */
     :host {
-      display: block;
-      width: fit-content;
-      margin-left: auto;
+      display: contents;
     }
 
+    /* Looks like the goal, but nothing covers the map around it, so that the player can go on
+       giving orders (AC-MIS-004.2). */
     .panel {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      margin: 0.25rem;
-      padding: 0.25rem;
-      border-radius: 4px;
-      color: #fff;
-      font-size: 0.875rem;
-      line-height: 1.25rem;
-      text-align: center;
-    }
-
-    /* Narrow, to fit beside the panel on the left of the smallest phone. */
-    :host(.paused) .panel {
+      position: fixed;
+      /* Between the resource bar and the actions at the bottom. */
+      inset: var(--hud-top) var(--safe-right) var(--hud-bottom) var(--safe-left);
+      z-index: 1;
       box-sizing: border-box;
-      width: 9.5rem;
-      background: rgb(0 0 0 / 75%);
+      display: grid;
+      gap: 0.75rem;
+      width: min(18rem, calc(100% - 1rem));
+      height: fit-content;
+      margin: auto;
+      padding: 1rem;
+      border-radius: 8px;
+      background: var(--ui-dialog);
+      color: var(--ui-text);
+      font-size: 0.9375rem;
+      line-height: 1.375rem;
+      text-align: center;
+      text-wrap: balance;
       pointer-events: auto;
     }
 
-    .top {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 0.25rem;
-    }
-
-    .text {
-      align-self: stretch;
-      text-wrap: balance;
-    }
-
+    h2,
     p {
       margin: 0;
     }
 
-    .title {
-      font-weight: 700;
+    h2 {
+      font-size: 1rem;
     }
 
     .choices {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.25rem;
+      gap: 0.5rem;
     }
 
     .swapped .confirm {
       order: -1;
     }
 
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.5rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
+    /* A menu on the left needs the room. On a narrow phone the dialog makes way for it, and the
+       button at the bottom still continues. */
+    @media (max-width: 56rem) {
+      :host(.beside-panel) .panel {
+        left: calc(var(--safe-left) + 18rem);
+      }
     }
 
-    /* A phone in landscape has width to spare and little height, so the text goes beside
-       the button, clear of the alerts below. */
-    @media (orientation: landscape) and (max-height: 30rem) {
-      :host(.paused) .panel {
-        /* Not over the panel on the left, which is up to 18rem wide. */
-        width: min(18rem, calc(100vw - 19rem - var(--safe-left) - var(--safe-right)));
+    @media (max-width: 40rem) {
+      :host(.beside-panel) .panel {
+        display: none;
       }
+    }
 
-      .top {
-        flex-direction: row-reverse;
-        align-items: center;
-        gap: 0.5rem;
-      }
-
-      .text {
-        flex: 1;
-      }
+    /* For screen readers only. */
+    .announcement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   `,
 })

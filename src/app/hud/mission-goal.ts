@@ -35,7 +35,13 @@ import {
       >
         <h2 id="goal-title">Goal</h2>
         <p id="goal-text">{{ goal }}</p>
-        <button #startButton type="button" data-testid="goal-start" (click)="start.emit()">
+        <button
+          #startButton
+          type="button"
+          class="button primary"
+          data-testid="goal-start"
+          (click)="start.emit()"
+        >
           Start
         </button>
       </section>
@@ -49,7 +55,7 @@ import {
       display: none;
       place-items: center;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-      background: rgb(0 0 0 / 55%);
+      background: var(--ui-cover);
       pointer-events: auto;
       /* A finger dragged over it must not pan the page. */
       touch-action: none;
@@ -68,9 +74,9 @@ import {
       gap: 0.5rem;
       max-width: min(20rem, calc(100% - 1rem));
       padding: 0.75rem;
-      border-radius: 4px;
-      background: rgb(0 0 0 / 85%);
-      color: #fff;
+      border-radius: 8px;
+      background: var(--ui-dialog);
+      color: var(--ui-text);
       font-size: 0.9375rem;
       line-height: 1.375rem;
       text-align: center;
@@ -84,18 +90,6 @@ import {
 
     h2 {
       font-size: 1rem;
-    }
-
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 1rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
     }
   `,
 })
