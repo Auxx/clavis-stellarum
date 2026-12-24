@@ -1,11 +1,13 @@
+import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { MissionScreen } from './screens/mission-screen';
 import { StartScreen } from './screens/start-screen';
+import { devPageFor } from './story/dev-conversations';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StartScreen, MissionScreen],
+  imports: [NgComponentOutlet, StartScreen, MissionScreen],
   styleUrl: './app.css',
   templateUrl: './app.html',
   host: {
@@ -15,6 +17,8 @@ import { StartScreen } from './screens/start-screen';
   },
 })
 export class App {
+  /** A page for development, in place of the app. Never in the production build. */
+  protected readonly devPage = devPageFor(window.location.search);
   protected readonly screen = signal<'start' | 'mission'>('start');
   /** Counts the missions, so that restarting makes a new screen (AC-MIS-004.4). */
   protected readonly mission = signal({ number: 1 });

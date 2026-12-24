@@ -794,6 +794,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   and Magic or Arc Raiders, but in the game's own flat vector style. No people are drawn in it.
   Places the player can visit have markers, and choosing one opens a dialog. On a phone the view
   scrolls sideways.
+- **D-32.6** A conversation is a dialog at the bottom of the screen, over a dimmed screen. Its button
+  goes on, not a tap anywhere, so that a stray tap skips nothing. "Leave" is there at every line, and
+  Escape does the same. Only the button on the last line counts as having read it to the end. _(My
+  call.)_
+- **D-32.7** Until the campaign opens them, `?conversation=arrivalFee` lists the conversations of a
+  mission, in the development build and in previews of pull requests like the development scenarios
+  (D-10.5). `firstInstalment` and `foundation` work too. _(My call.)_
 
 ## D-33 New units, wildlife and walls
 

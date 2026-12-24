@@ -33,6 +33,10 @@
                 {
                   "replace": "src/game/scenarios/dev-scenarios.ts",
                   "with": "src/game/scenarios/dev-scenarios.production.ts"
+                },
+                {
+                  "replace": "src/app/story/dev-conversations.ts",
+                  "with": "src/app/story/dev-conversations.production.ts"
                 }
               ],
               "budgets": [
