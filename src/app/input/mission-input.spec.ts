@@ -1314,6 +1314,25 @@ describe('MissionInput while a building is placed', () => {
     expect(input.box).toBeUndefined();
   });
 
+  it('selects nothing with the rest of a drag whose line of walls was cancelled', () => {
+    const drag = { from: at({ x: 8, y: 3 }), to: at({ x: 30, y: 20 }) };
+    input.startPlacing('wall', false);
+    input.handle({ type: 'box', ...drag });
+    escape();
+    expect(input.placement.active).toBe(false);
+    input.handle({ type: 'box', ...drag });
+    expect(input.box).toBeUndefined();
+    const before = selected();
+    input.selection.clear();
+    input.handle({ type: 'boxEnd', ...drag });
+    expect(selected()).toEqual([]);
+    // The next one is a box again.
+    input.handle({ type: 'box', ...drag });
+    expect(input.box).toEqual(drag);
+    input.handle({ type: 'boxEnd', ...drag });
+    expect(selected()).toEqual(before);
+  });
+
   it('offers no deployment meanwhile, and stops showing one', () => {
     if (!frame) throw new Error('no frame');
     const camp = createUnit(frame.state, 'mobileCamp', 'blue', 24, 15);
