@@ -78,6 +78,11 @@ export interface Scenario {
    */
   uncovered?: boolean;
   /**
+   * Makes flares damage light units in the open (REQ-ECO-006). Leave out for flares that
+   * only cut fuel, as in the practice battle (AC-TUT-005.3).
+   */
+  flaresHurtUnits?: boolean;
+  /**
    * `'announced'` for a mission with only the flares that its script announces
    * (AC-TUT-001.7). Random ones if left out (AC-ECO-005.1).
    */

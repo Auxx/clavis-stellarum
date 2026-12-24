@@ -2,6 +2,7 @@ import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import type { ShotFired } from '../../game/events';
+import { objectTiles, tileIndex, TileKind } from '../../game/map/map-data';
 import { createMission, type MissionState, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
@@ -12,7 +13,7 @@ import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
 import { FLARE_TINT } from './lighting';
-import { INTERFACE_INK, PALETTE, RANGE_INK, SHADOW_OPACITY } from './palette';
+import { FLARE_INK, INTERFACE_INK, PALETTE, RANGE_INK, SHADOW_OPACITY } from './palette';
 import { Recoil } from './recoil';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings } from '../../game/vision';
@@ -1765,5 +1766,85 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
     });
     const inOrder = painted.filter((name, i) => name !== painted[i - 1]);
     expect(inOrder).toEqual(['terrain', 'marks', 'flare', 'building', 'unit', 'fog']);
+  });
+});
+
+describe('CanvasRenderer during a flare (REQ-ECO-006)', () => {
+  // Shows x from 20 to 28 and y from 21 to 27, at 20 pixels per tile.
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+  const OBJECT = { kind: 'overhang', x: 22, y: 22 } as const;
+
+  /** A mission with an overhang, in which a flare is under way and hurts units. */
+  function burning(): MissionState {
+    const rows = TEST_MISSION.map.rows.map((row) => [...row]);
+    for (const { x, y, kind } of objectTiles(OBJECT)) {
+      (rows[y] as string[])[x] = kind === TileKind.Rock ? '#' : 'h';
+    }
+    const state = createMission({
+      scenario: {
+        ...TEST_MISSION,
+        map: { ...TEST_MISSION.map, rows: rows.map((row) => row.join('')), objects: [OBJECT] },
+        flaresHurtUnits: true,
+      },
+      seed: 1,
+    });
+    state.units = [];
+    state.buildings = [];
+    state.tick = (state.flare?.startTick ?? NaN) + 5;
+    return state;
+  }
+
+  function render(state: MissionState, fogHidden = false) {
+    const screen = fakeCanvas();
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, art);
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state,
+      alpha: 0,
+      marks: [],
+      shots: [],
+      explosions: [],
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      box: undefined,
+      selected: new Set<number>(),
+      fogHidden,
+    });
+    return screen;
+  }
+
+  it('marks the shelter the player has discovered, over the fog (AC-MAP-004.4)', () => {
+    const state = burning();
+    state.vision.blue.revealed[tileIndex(state.map, 24, 24)] = true;
+    const { order, shapeInks } = render(state);
+    expect(shapeInks).toContain(INTERFACE_INK.select);
+    // The fog is the last image, so a shape after it is over it.
+    expect(order.lastIndexOf('image')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('shape')).toBeGreaterThan(order.lastIndexOf('image'));
+    expect(render(burning()).shapes).toEqual([]);
+    expect(render(burning(), true).shapes).not.toEqual([]);
+  });
+
+  it('shows heat and a health bar over a unit in the open that the player sees (AC-ECO-006.4)', () => {
+    const state = burning();
+    createUnit(state, 'rifleInfantry', 'blue', 26.5, 22.5);
+    createUnit(state, 'rifleInfantry', 'red', 21.5, 25.5);
+    // Seen: the fog is only over what nobody sees.
+    state.vision.blue.watchers.fill(1);
+    state.vision.blue.revealed.fill(true);
+    const seen = render(state);
+    expect(seen.shapeInks.filter((ink) => ink === FLARE_INK.heat)).toHaveLength(6);
+    expect(seen.rectInks.filter((ink) => ink === INTERFACE_INK.healthGood)).toHaveLength(2);
+    state.flaresHurtUnits = false;
+    expect(render(state).shapeInks).not.toContain(FLARE_INK.heat);
+  });
+
+  it('shows no heat over an enemy that the fog hides', () => {
+    const state = burning();
+    createUnit(state, 'rifleInfantry', 'red', 26.5, 22.5);
+    expect(render(state).shapeInks).not.toContain(FLARE_INK.heat);
+    expect(render(state, true).shapeInks).toContain(FLARE_INK.heat);
   });
 });

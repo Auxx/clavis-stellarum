@@ -25,6 +25,7 @@ const NO_DEPLOY = {
   fuel: { production: 0, need: 0 },
   waterRate: undefined,
   flare: { phase: 'none' },
+  inTheOpen: 0,
   placing: undefined,
   site: undefined,
   production: undefined,

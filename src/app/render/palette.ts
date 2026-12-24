@@ -155,6 +155,13 @@ export const INTERFACE_INK = {
   areaEdge: 'rgba(214,229,233,.85)',
 } as const;
 
+/** The heat over a unit that a flare is hurting (AC-ECO-006.4). */
+export const FLARE_INK = {
+  heat: '#e9dcae',
+  /** Under each line of heat, so that it shows on light ground too. */
+  heatUnder: 'rgba(51,36,26,.75)',
+} as const;
+
 /** The outlines of how far the selected units and buildings see and reach, in the debug panel. */
 export const RANGE_INK = {
   sight: '#2fc43f',

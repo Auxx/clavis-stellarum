@@ -3,14 +3,24 @@ import { placeBuilding } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { createMission, type MissionState, tick } from '../mission';
 import { missionOn } from '../testing/units';
-import { createUnit } from '../units/unit';
-import { VALUES } from '../values';
-import { announceFlare, flareFactor, flareLight, flareStatus } from './flares';
+import { armourOf } from '../combat/damage';
+import { TEST_MISSION } from '../scenarios/test-mission';
+import { createUnit, soldiersShown } from '../units/unit';
+import { UNIT_TYPES, VALUES } from '../values';
+import {
+  announceFlare,
+  flareFactor,
+  flareLight,
+  flareStatus,
+  isHurtByFlare,
+  unitsInTheOpen,
+} from './flares';
 
 // The game's code is compiled without the DOM's types, where this is declared.
 declare function structuredClone<T>(value: T): T;
 
-const { first, intervalMin, intervalMax, warning, length, fuelFraction } = VALUES.flares;
+const { first, intervalMin, intervalMax, warning, length, fuelFraction, damagePerSecond } =
+  VALUES.flares;
 
 const MAP = [
   'B...................',
@@ -254,5 +264,223 @@ describe('flares that the script announces (AC-TUT-001.7)', () => {
   it('refuses to announce one in a mission with random flares', () => {
     const state = missionOn(...MAP);
     expect(() => announceFlare(state)).toThrow(/random/);
+  });
+});
+
+/** A rock overhang whose shade is the four tiles from (3, 4) to (6, 4), and (6, 3). */
+const SHELTER_MAP = [
+  'B...................',
+  '....................',
+  '..####..............',
+  '..####h.............',
+  '...hhhh.............',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '...................R',
+];
+const SHADE = { x: 4.5, y: 4.5 };
+const OPEN = { x: 4.5, y: 7.5 };
+const LIGHT_TYPES = UNIT_TYPES.filter((type) => armourOf(type) === 'light');
+const HEAVY_TYPES = UNIT_TYPES.filter((type) => armourOf(type) === 'heavy');
+
+/** A mission in which the first tick is the first of a flare. */
+function burning({ hurt = true, startTick = 1 } = {}): MissionState {
+  const state = createMission({
+    scenario: {
+      name: 'test',
+      map: { name: 'test', rows: SHELTER_MAP, objects: [{ kind: 'overhang', x: 2, y: 2 }] },
+      units: [],
+      uncovered: true,
+      ...(hurt ? { flaresHurtUnits: true } : {}),
+    },
+    seed: 1,
+  });
+  state.flare = { startTick, endTick: startTick + secondsToTicks(length) };
+  return state;
+}
+
+describe('the damage of a flare (REQ-ECO-006)', () => {
+  it.each(LIGHT_TYPES)('takes health from a %s in the open, of both factions', (type) => {
+    const state = burning();
+    const blue = createUnit(state, type, 'blue', 1.5, 7.5);
+    const red = createUnit(state, type, 'red', 18.5, 1.5);
+    run(state, secondsToTicks(10));
+    const left = VALUES.units[type].health - 10 * damagePerSecond;
+    expect(blue.health).toBeCloseTo(left);
+    expect(red.health).toBeCloseTo(left);
+  });
+
+  it.each(HEAVY_TYPES)('takes nothing from a %s in the open', (type) => {
+    const state = burning();
+    const unit = createUnit(state, type, 'blue', OPEN.x, OPEN.y);
+    run(state, secondsToTicks(length));
+    expect(unit.health).toBe(VALUES.units[type].health);
+  });
+
+  it('takes nothing in shelter, and starts and stops as the unit leaves and enters it', () => {
+    const state = burning();
+    const unit = createUnit(state, 'rifleInfantry', 'blue', SHADE.x, SHADE.y);
+    const full = unit.health;
+    const goTo = ({ x, y }: { x: number; y: number }) => {
+      Object.assign(unit, { x, y, hold: { x, y } });
+      run(state, secondsToTicks(5));
+    };
+    goTo(SHADE);
+    expect(unit.health).toBe(full);
+    goTo(OPEN);
+    expect(unit.health).toBeCloseTo(full - 5 * damagePerSecond);
+    const hurt = unit.health;
+    goTo(SHADE);
+    expect(unit.health).toBe(hurt);
+  });
+
+  it('takes health in every tick of the flare and in no other', () => {
+    const state = burning({ startTick: 5 });
+    const unit = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    const full = unit.health;
+    run(state, 4);
+    expect(unit.health).toBe(full);
+    run(state, 1);
+    expect(unit.health).toBeCloseTo(full - damagePerSecond / TICK_RATE);
+    run(state, secondsToTicks(length) - 1);
+    const after = unit.health;
+    expect(after).toBeCloseTo(full - length * damagePerSecond);
+    run(state, secondsToTicks(5));
+    expect(unit.health).toBe(after);
+  });
+
+  it('does nothing in a mission that does not say so, such as the practice battle (AC-TUT-005.3)', () => {
+    const state = burning({ hurt: false });
+    const unit = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    expect(isHurtByFlare(state, unit)).toBe(false);
+    run(state, secondsToTicks(length));
+    expect(unit.health).toBe(VALUES.units.rifleInfantry.health);
+    expect(createMission({ scenario: TEST_MISSION, seed: 1 }).flaresHurtUnits).toBe(false);
+  });
+
+  it('never destroys a unit that had full health (AC-ECO-006.5)', () => {
+    for (const type of UNIT_TYPES) {
+      const state = burning();
+      const unit = createUnit(state, type, 'blue', OPEN.x, OPEN.y);
+      run(state, secondsToTicks(length) + 1);
+      expect(state.units, type).toContain(unit);
+      expect(unit.health, type).toBeGreaterThan(0);
+    }
+  });
+
+  it('takes exactly half of a squad of rifle infantry, and the rest in a second flare (D-34.4)', () => {
+    const state = burning();
+    const squad = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    run(state, secondsToTicks(length));
+    expect(squad.health).toBe(VALUES.units.rifleInfantry.health / 2);
+    expect(soldiersShown(squad)).toBe(2);
+    state.flare = { startTick: state.tick + 1, endTick: state.tick + 1 + secondsToTicks(length) };
+    run(state, secondsToTicks(length));
+    expect(state.units).not.toContain(squad);
+  });
+
+  it('destroys a unit that is nearly gone in the same tick, and never goes below zero', () => {
+    const state = burning();
+    const unit = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    unit.health = damagePerSecond / TICK_RATE / 2;
+    tick(state);
+    expect(unit.health).toBe(0);
+    expect(state.units).not.toContain(unit);
+    expect(state.events).toMatchObject([{ type: 'destroyed', id: unit.id }]);
+  });
+
+  it('adds to the shots of the same tick, after they are fired', () => {
+    const shotOnly = burning({ hurt: false });
+    const target = createUnit(shotOnly, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    createUnit(shotOnly, 'rifleInfantry', 'red', OPEN.x + 3, OPEN.y);
+    tick(shotOnly);
+    const shot = VALUES.units.rifleInfantry.health - target.health;
+    expect(shot).toBeGreaterThan(0);
+
+    const state = burning();
+    const weak = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    const enemy = createUnit(state, 'rifleInfantry', 'red', OPEN.x + 3, OPEN.y);
+    // Neither the shot nor the flare is enough alone. It still fires, so the flare comes later.
+    weak.health = shot + damagePerSecond / TICK_RATE / 2;
+    tick(state);
+    expect(state.units).toEqual([enemy]);
+    expect(enemy.health).toBeCloseTo(
+      VALUES.units.rifleInfantry.health - shot - damagePerSecond / TICK_RATE,
+    );
+  });
+
+  it('spares buildings (AC-ECO-005.5)', () => {
+    const state = burning();
+    const plant = placeBuilding(state, 'fuelPlant', 'blue', 10, 6, { finished: true });
+    run(state, secondsToTicks(length));
+    expect(plant.health).toBe(VALUES.buildings.fuelPlant.health);
+  });
+
+  it('raises no alert, whatever it hurts (AC-ECO-006.6)', () => {
+    const state = burning();
+    UNIT_TYPES.forEach((type, i) => createUnit(state, type, 'blue', 2.5 + 2 * i, 7.5));
+    for (let i = 0; i < secondsToTicks(length); i++) {
+      tick(state);
+      expect(state.events.filter(({ type }) => type === 'underAttack')).toEqual([]);
+    }
+  });
+
+  it.each(['harvester', 'mobileCamp'] as const)(
+    'leaves the alert for a %s that is fired at (AC-UNT-006.3)',
+    (type) => {
+      const state = burning();
+      const unit = createUnit(state, type, 'blue', OPEN.x, OPEN.y);
+      createUnit(state, 'rifleInfantry', 'red', OPEN.x + 3, OPEN.y);
+      tick(state);
+      expect(state.events).toContainEqual(
+        expect.objectContaining({ type: 'underAttack', id: unit.id }),
+      );
+    },
+  );
+});
+
+describe('isHurtByFlare (AC-ECO-006.4)', () => {
+  it('is so only for a light unit in the open while a flare is under way', () => {
+    const state = burning({ startTick: 5 });
+    const squad = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    const hidden = createUnit(state, 'scoutVehicle', 'blue', SHADE.x, SHADE.y);
+    const tank = createUnit(state, 'mainTank', 'blue', 10.5, 7.5);
+    const hurt = () => [squad, hidden, tank].map((unit) => isHurtByFlare(state, unit));
+    state.tick = 4;
+    expect(hurt()).toEqual([false, false, false]);
+    state.tick = 5;
+    expect(hurt()).toEqual([true, false, false]);
+    state.tick = state.flare?.endTick ?? NaN;
+    expect(hurt()).toEqual([false, false, false]);
+  });
+});
+
+describe('unitsInTheOpen (AC-ECO-006.4)', () => {
+  it("counts a faction's light units outside shelter, while a flare is announced or under way", () => {
+    const startTick = secondsToTicks(warning) + 5;
+    const state = burning({ startTick });
+    createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    createUnit(state, 'scoutVehicle', 'blue', 8.5, 7.5);
+    createUnit(state, 'rocketInfantry', 'blue', SHADE.x, SHADE.y);
+    createUnit(state, 'mainTank', 'blue', 10.5, 7.5);
+    createUnit(state, 'rifleInfantry', 'red', 16.5, 7.5);
+    state.tick = 4;
+    expect(unitsInTheOpen(state, 'blue')).toBe(0);
+    for (const at of [5, startTick, (state.flare?.endTick ?? NaN) - 1]) {
+      state.tick = at;
+      expect(unitsInTheOpen(state, 'blue')).toBe(2);
+      expect(unitsInTheOpen(state, 'red')).toBe(1);
+    }
+    state.tick = state.flare?.endTick ?? NaN;
+    expect(unitsInTheOpen(state, 'blue')).toBe(0);
+  });
+
+  it('is none where flares hurt nobody', () => {
+    const state = burning({ hurt: false });
+    createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    state.tick = 5;
+    expect(unitsInTheOpen(state, 'blue')).toBe(0);
   });
 });

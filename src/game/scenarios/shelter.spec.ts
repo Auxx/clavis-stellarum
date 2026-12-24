@@ -3,6 +3,8 @@ import { isInShelter, MAP_OBJECT_KINDS } from '../map/map-data';
 import { createMission } from '../mission';
 import { applyCommands } from '../commands';
 import { isOnFreeTile, runUntilStill } from '../testing/units';
+import { flareStatus } from '../economy/flares';
+import { secondsToTicks } from '../clock';
 import { UNIT_TYPES } from '../values';
 import { DEV_SCENARIOS } from './dev-scenarios';
 import { SHELTER } from './shelter';
@@ -40,5 +42,16 @@ describe('the shelter scenario', () => {
     applyCommands(state, [{ ...order, x: x + 2.5, y: y + 2.5 }]);
     runUntilStill(state, 1000);
     expect(isInShelter(state.map, walker)).toBe(true);
+  });
+
+  it('has a flare that hurts units, announced after 5 seconds', () => {
+    const state = start();
+    expect(state.flaresHurtUnits).toBe(true);
+    SHELTER.script?.(state);
+    expect(state.flare?.startTick).toBe(secondsToTicks(25));
+    state.tick = secondsToTicks(5);
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20 });
+    state.tick = secondsToTicks(4);
+    expect(flareStatus(state)).toEqual({ phase: 'none' });
   });
 });

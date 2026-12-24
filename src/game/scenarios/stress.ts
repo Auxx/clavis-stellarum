@@ -1,9 +1,9 @@
-import { secondsToTicks } from '../clock';
 import type { Command } from '../commands';
+import { bringFlareForward } from '../economy/flares';
 import { FACTIONS, type Faction } from '../faction';
 import type { MissionState } from '../mission';
 import { createUnit, type Point } from '../units/unit';
-import { type BuildingType, type UnitType, VALUES } from '../values';
+import type { BuildingType, UnitType } from '../values';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenario';
 import { TEST_MISSION } from './test-mission';
 
@@ -172,15 +172,6 @@ function turnMovers(state: MissionState): Command[] {
   return commands;
 }
 
-/**
- * Brings the first flare forward, because the real one comes after five minutes. Later
- * flares come as in a mission.
- */
-function startFlareSoon(state: MissionState): void {
-  const startTick = secondsToTicks(FLARE_AT);
-  state.flare = { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
-}
-
 /** Puts a new unit in the place of each fighter that fell. */
 function replaceFallen(state: MissionState): void {
   // Checked first because it is so in nearly every tick.
@@ -212,7 +203,7 @@ export const STRESS: Scenario = {
   buildings,
   script: (state) => {
     replaceFallen(state);
-    if (state.tick === 0) startFlareSoon(state);
+    if (state.tick === 0) bringFlareForward(state, FLARE_AT);
     return turnMovers(state);
   },
 };

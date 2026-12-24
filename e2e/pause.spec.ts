@@ -271,7 +271,10 @@ for (const { width, height } of PHONE_SIZES) {
     test.skip(!isMobile, 'The narrow and low screens are phones');
     await page.setViewportSize({ width, height });
     await startMission(page);
-    await postNotices(page, { urgency: 'warning', text: 'Flare now, 30 s left' });
+    await postNotices(page, {
+      urgency: 'warning',
+      text: 'Flare now, 30 s, 12 units in the open',
+    });
     const others = ['[data-testid="notice-warning"]'];
     await page.getByTestId('pause-toggle').tap();
     await expectClear(page, others);

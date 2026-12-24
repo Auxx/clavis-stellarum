@@ -146,8 +146,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-7.7** Buildings that are not finished neither produce nor need fuel.
   _(My call.)_
 - **D-7.8** In missions near the hot side, a flare also slowly damages infantry and light
-  vehicles in the open. Rock overhangs and wrecks protect them. The game doesn't do this yet; it
-  comes with 0.3.0.
+  vehicles in the open. Rock overhangs and wrecks protect them.
 
 ## D-8 Units and mission buildings
 
@@ -619,6 +618,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-26.4** The warning counts down to the flare, and then to its end. It is below the
   resource bar, and on narrow screens in the lower right corner beside the action bar, because
   the panels leave no room at the top. _(My call.)_
+- **D-26.5** Shelter counts as discovered once any tile of its shade has been seen, and the whole
+  shade is then marked. The marks lie over the fog, so that shelter out of sight can be found too,
+  and also come with a flare that hurts nobody. _(My call.)_
+- **D-26.6** Heat and a health bar also show over enemies that a flare hurts, if the player sees them.
+  _(My call.)_
+- **D-26.7** The warning counts only light units, because a flare does nothing to the others, and
+  says nothing about units when none is in the open. _(My call.)_
 
 ## D-27 Vision and fog
 
@@ -642,7 +648,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   sight while the guards stood by. _(My call.)_
 - **D-27.7** The fog has the colour of the surroundings of the map. It covers what hasn't been
   revealed completely and dims what is out of sight, with an edge that fades over about 2
-  tiles. Shots, muzzle flashes and explosions show over it. _(My call.)_
+  tiles. Shots, muzzle flashes and explosions show over it. An enemy that a flare destroys out
+  of sight shows no explosion and leaves no scorch mark. _(My call.)_
 - **D-27.8** The `buildings` and `unit-gallery` development scenarios have no fog, because
   they are there to show how things look. _(My call.)_
 - **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.
@@ -844,6 +851,14 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
   no flare is coming any more, and what is said while one burns, once it is over. The way a mission was lost is a trigger of its script, whose message
   goes to the result and never to the radio. _(My call.)_
+- **D-34.10** A flare that a script announces while another is announced or under way waits until that
+  one is over, and then gets its whole warning. None is lost. _(The whole warning: my call.)_
+- **D-34.11** Units from the edge of the map appear on the tiles in the outermost row or column with the
+  shortest walk to where they are going. Those that find no room out of the player's sight come as
+  soon as there is some. Reinforcements for the player follow the same rule. _(My call.)_
+- **D-34.12** A scenario that lists nothing to make offers everything there is, so that a new unit or
+  building is in the practice battle at once. What a mission doesn't offer is refused for both
+  factions, but red's raids don't go through its queues and come all the same. _(My call.)_
 
 ## D-35 HUD redesign
 

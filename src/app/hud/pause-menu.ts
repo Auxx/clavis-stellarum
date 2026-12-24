@@ -162,6 +162,13 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
       }
     }
 
+    /* On a low screen it goes right above the actions, clear of a warning of two lines. */
+    @media (max-height: 26rem) {
+      .panel {
+        margin-bottom: 0;
+      }
+    }
+
     /* For screen readers only. */
     .announcement {
       position: absolute;

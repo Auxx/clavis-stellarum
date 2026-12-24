@@ -55,22 +55,37 @@ export function postEvents(
   }
 }
 
-/** Warns of a flare with a countdown, and says so while it lasts (AC-ECO-005.2). */
-export function flareNotice(status: FlareStatus): Notice | undefined {
+/** Says how many units are in the open, or nothing for none (AC-ECO-006.4). */
+function inTheOpenText(inTheOpen: number): string {
+  if (inTheOpen === 0) return '';
+  return `, ${inTheOpen} ${inTheOpen === 1 ? 'unit' : 'units'} in the open`;
+}
+
+/**
+ * Warns of a flare with a countdown, and says so while it lasts (AC-ECO-005.2), and how many
+ * of the player's units it will hurt (AC-ECO-006.4). What is spoken says only whether there
+ * are any, never how many, so that `Notifications.keep` speaks it again only when the
+ * number changes to or from none.
+ */
+export function flareNotice(status: FlareStatus, inTheOpen: number): Notice | undefined {
+  const some = inTheOpen > 0;
   switch (status.phase) {
     case 'none':
       return undefined;
     case 'coming':
       return {
         urgency: 'warning',
-        text: `Flare in ${status.seconds} s`,
-        spoken: 'A flare is coming',
+        text: `Flare in ${status.seconds} s${inTheOpenText(inTheOpen)}`,
+        spoken: some ? 'A flare is coming, and units are in the open' : 'A flare is coming',
       };
     case 'under way':
       return {
         urgency: 'warning',
-        text: `Flare now, ${status.seconds} s left`,
-        spoken: 'A flare is under way and cuts fuel production',
+        // Without "left" when more follows, so that it mostly fits on one line.
+        text: `Flare now, ${status.seconds} s${inTheOpenText(inTheOpen) || ' left'}`,
+        spoken: some
+          ? 'A flare is under way and cuts fuel production, and units in the open are hurt'
+          : 'A flare is under way and cuts fuel production',
       };
   }
 }

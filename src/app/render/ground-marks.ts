@@ -2,7 +2,7 @@ import { TICK_RATE } from '../../game/clock';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import type { UnitType } from '../../game/values';
-import { canSee } from '../../game/vision';
+import { canSee, sawDestroyed } from '../../game/vision';
 import type { Camera } from './camera';
 import { blend, blendAngle } from './interpolate';
 import { PALETTE } from './palette';
@@ -177,7 +177,7 @@ export class GroundMarks {
    * while the player sees it, because they would tell where it went.
    */
   record(state: MissionState, motion: UnitMotion, player: Faction): void {
-    this.recordScorches(state);
+    this.recordScorches(state, player);
     const { trails } = this;
     const seen = ++this.records;
     let vehicles = 0;
@@ -228,12 +228,13 @@ export class GroundMarks {
     for (const [id, trail] of trails) if (trail.seen !== seen) trails.delete(id);
   }
 
-  /** These need no check of what is in sight, like the explosions they are left by. */
-  private recordScorches({ events, tick }: MissionState): void {
+  /** Only where the player saw the end of the vehicle, like the explosions they are left by. */
+  private recordScorches(state: MissionState, player: Faction): void {
+    const { events, tick } = state;
     for (const event of events) {
       if (event.type !== 'destroyed' || event.kind !== 'unit') continue;
       const vehicle = VEHICLES[event.unitType];
-      if (!vehicle) continue;
+      if (!vehicle || !sawDestroyed(state, player, event)) continue;
       if (this.scorches.length === SCORCH_LIMIT) this.scorches.dropOldest();
       const mark = this.scorches.add();
       mark.x = event.x;
