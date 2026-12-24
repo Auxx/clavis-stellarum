@@ -23,14 +23,15 @@ on D-7.3.
 
 - **AC-ECO-002.1** A harvester without an order goes to the nearest known field,
   gathers until it is full, unloads at the nearest refinery and repeats.
-- **AC-ECO-002.2** Substrate counts only once it is unloaded.
+- **AC-ECO-002.2** Substrate counts only once it is unloaded. It is unloaded bit by
+  bit, so the player's substrate rises while a harvester unloads.
 - **AC-ECO-002.3** Each field tile holds a limited amount, visibly shrinks as it
   is used, and never regrows.
 - **AC-ECO-002.4** When a field is empty, the harvester moves to the next
   nearest known field. If there is none, it waits, and the player is told.
 - **AC-ECO-002.5** Several harvesters share a field and a refinery without
   getting stuck.
-- **AC-ECO-002.6** A destroyed harvester loses what it carries.
+- **AC-ECO-002.6** A destroyed harvester loses what it still carries.
 
 ## REQ-ECO-003 Water
 

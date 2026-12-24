@@ -325,11 +325,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-14.5** Units don't make way for enemies, and enemies aren't part of path
   finding. A unit that can't get a tile farther for 30 seconds gives up its order.
   _(My call.)_
-- **D-14.6** A unit turns as it goes: it moves slower while it faces another way, and
-  waits while it faces backwards. _(My call.)_
+- **D-14.6** A unit goes only the way it faces. It drives a curve towards where it is
+  going, slower the more it has to turn. Where it has no room for the curve, or faces
+  away, it turns on the spot, also on wheels. It never drives backwards. A unit that goes
+  back to its place after making way moves straight there while it turns. _(My call.)_
 - **D-14.7** A unit ordered to a place it can't reach is sent to the nearest one it can,
   and forgets the first. If a building in the way is destroyed later, it needs a new
   order to go on. _(My call.)_
+- **D-14.8** Paths keep 0.4 tiles from rock and buildings for units of every size, so that
+  nobody is pushed off a corner on the way past it. _(My call.)_
 
 ## D-15 Mission HUD
 
@@ -440,7 +444,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-20.4** Cancelling names the place in the queue and the type of unit there. If the
   queue has moved on and another type is there, nothing is cancelled. _(My call.)_
 - **D-20.5** The spinner of a busy building turns at one speed, whatever the fuel, and also
-  while a finished unit waits at a blocked exit. A building that is still rising has none,
+  while a finished unit waits at a blocked exit. A refinery has it only while a harvester
+  unloads, not while one waits for its turn. A building that is still rising has none,
   because its rising shows, and neither has an enemy's, because it would tell what the
   enemy is doing. _(My call.)_
 
@@ -473,6 +478,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   leave one between buildings. _(My call.)_
 - **D-21.10** One harvester per tick looks for a field or refinery, and the others wait for
   their turn, because a search in vain goes through the whole map (NF-4.3). _(My call.)_
+- **D-21.11** Substrate arrives in whole units while a harvester unloads, and can be spent at
+  once. What has arrived stays with the player if the unloading is interrupted. The harvester
+  keeps the rest, and unloading that takes the full time again (D-21.5). _(My call.)_
 
 ## D-22 Construction menu and placing
 

@@ -42,6 +42,9 @@ Units find their own way around obstacles.
   adjust their route.
 - **AC-UNT-003.6** A unit that is standing still makes way for a moving unit of
   its own faction.
+- **AC-UNT-003.7** A unit on its way goes only in the direction it faces, and turns
+  round the corners of rock and buildings without sliding sideways. Only other units
+  can push it aside.
 
 ## REQ-UNT-004 Attacking
 
