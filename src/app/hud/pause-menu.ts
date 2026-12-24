@@ -68,7 +68,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
         }
         <div class="controls">
           <!-- Cancel takes the place of the button that was pressed, so that a second press of
-             a double one does no harm. -->
+               a double one does no harm. -->
           @if (asking(); as choice) {
             <p id="pause-question">{{ labels[choice] }} the mission? Your progress will be lost.</p>
             <div class="choices" [class.swapped]="choice === 'leave'">

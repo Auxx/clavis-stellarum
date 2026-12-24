@@ -155,8 +155,8 @@ describe('MissionScreen', () => {
   describe('the goals (REQ-STO-003)', () => {
     afterEach(() => history.replaceState(null, '', '/'));
 
-    async function openGoals() {
-      history.replaceState(null, '', '/?scenario=goals');
+    async function openGoals(scenario = 'goals') {
+      history.replaceState(null, '', `/?scenario=${scenario}`);
       const fixture = await open();
       resizeTo(400, 800);
       const state = rendered.at(-1)?.state;
@@ -184,6 +184,11 @@ describe('MissionScreen', () => {
       return { root, state, wait, goals, press, finishFirst };
     }
 
+    it('takes the words of a story mission from its dialogue (AC-STO-003.1)', async () => {
+      const { goals } = await openGoals('arrival-fee');
+      expect(goals()).toEqual(['Reach the survey beacon']);
+    });
+
     it('keeps a goal that is done for about 4 seconds of play (AC-STO-003.4)', async () => {
       const { goals, wait, press, finishFirst } = await openGoals();
       expect(goals()).toEqual(['Take a squad to the mark']);
@@ -209,7 +214,6 @@ describe('MissionScreen', () => {
       const { state, wait, press } = await openGoals();
       const goal = state.story?.goals[0];
       if (!goal) throw new Error('no goal');
-      goal.done = false;
       press('goal');
       wait(10);
       expect(lastCamera()?.centre.y).toBeCloseTo(goal.place?.y ?? NaN);

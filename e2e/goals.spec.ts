@@ -192,11 +192,23 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
   isMobile,
 }) => {
   await page.setViewportSize({ width: 412, height: 915 });
+  await page.addInitScript(() => {
+    const slid: string[] = [];
+    Object.assign(window, { slid });
+    document.addEventListener('animationstart', ({ target }) => {
+      if (target instanceof HTMLLIElement && target.closest('app-goal-list')) {
+        slid.push(target.textContent.trim());
+      }
+    });
+  });
+  /** The goals that slid in so far, in order. */
+  const slidGoals = () => page.evaluate(() => (window as unknown as { slid: string[] }).slid);
   await startMission(page, '/?scenario=goals');
   const mark = page.getByRole('button', { name: 'Take a squad to the mark' });
   await expect(mark).toBeVisible();
   await expect(goals(page)).toHaveCount(1);
   await slidIn(page);
+  expect(await slidGoals()).toEqual(['Take a squad to the mark']);
 
   // Choosing it moves the camera to its place.
   await press(page, isMobile, await middleOf(page));
@@ -212,6 +224,10 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
   const done = page.getByRole('button', { name: 'Done: Take a squad to the mark' });
   await expect(done).toBeVisible({ timeout: 15_000 });
   await expect(goals(page).last()).toContainText(/Wait for the signal\s*0:0\d/);
+  expect(await slidGoals()).toEqual([
+    'Take a squad to the mark',
+    expect.stringContaining('Wait for the signal'),
+  ]);
   await expect(done).toHaveCount(0, { timeout: 8000 });
   await expect(goals(page)).toHaveCount(1);
   await expect(goals(page).last()).toContainText(/meeting point\s*0\/2/, { timeout: 15_000 });

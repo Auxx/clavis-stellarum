@@ -48,7 +48,8 @@ import type { FuelLevel } from './hud-state';
     </div>
   `,
   styles: `
-    /* Along the whole top, the notch included. Placed by hand, because an absolute box ignores the interface layer's padding. */
+    /* Along the whole top, the notch included. Placed by hand, because an absolute box ignores
+       the interface layer's padding. */
     :host {
       position: absolute;
       top: 0;
