@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { coveredMissionOn, missionOn } from '../testing/units';
+import type { MissionState } from '../mission';
 import { createUnit } from '../units/unit';
-import { VALUES } from '../values';
+import { type BuildingType, VALUES } from '../values';
 import { look } from '../vision';
 import { placeBuilding } from './building';
 import { checkDeploy } from './deploy';
-import { canPlace } from './placement';
+import { canPlace, placeableTiles } from './placement';
 
 const WIDE = Array.from({ length: 24 }, (_, y) =>
   y === 0 ? 'B' + '.'.repeat(39) : y === 23 ? '.'.repeat(39) + 'R' : '.'.repeat(40),
@@ -283,5 +284,97 @@ describe('closing the last way (AC-BLD-002.10, D-18.7)', () => {
     // Something else closes the way first, so that nothing is left to close.
     placeBuilding(state, 'gunTurret', 'red', 9, 2, { finished: true });
     expect(canPlace(state, 'blue', 'gunTurret', 8, 2).allowed).toBe(true);
+  });
+});
+
+describe('the tiles where a building can go (AC-BLD-002.13, D-22.9)', () => {
+  const tilesFor = (state: MissionState, type: BuildingType) =>
+    placeableTiles(state, 'blue', type).map(({ x, y }) => `${x},${y}`);
+
+  /** The same tiles, found by asking about every place on the map. */
+  function askedOneByOne(state: MissionState, type: BuildingType): string[] {
+    const { width, height } = VALUES.buildings[type].size;
+    const tiles = new Set<number>();
+    for (let y = 0; y < state.map.height; y++) {
+      for (let x = 0; x < state.map.width; x++) {
+        if (!canPlace(state, 'blue', type, x, y).allowed) continue;
+        for (let dy = 0; dy < height; dy++) {
+          for (let dx = 0; dx < width; dx++) tiles.add((y + dy) * state.map.width + x + dx);
+        }
+      }
+    }
+    return [...tiles]
+      .sort((a, b) => a - b)
+      .map((index) => `${index % state.map.width},${Math.floor(index / state.map.width)}`);
+  }
+
+  it('are those within 8 tiles of the edge of a camp centre, without its own', () => {
+    const { state } = setUp();
+    const tiles = tilesFor(state, 'fuelPlant');
+    // 19 × 19 round the camp centre at 10..12 × 8..10, which takes 9.
+    expect(tiles).toHaveLength(19 * 19 - 9);
+    for (const corner of ['2,0', '20,0', '2,18', '20,18']) expect(tiles).toContain(corner);
+    for (const outside of ['1,9', '21,9', '11,19', '11,9']) expect(tiles).not.toContain(outside);
+  });
+
+  it('are none without a finished camp centre of the player', () => {
+    const state = missionOn(...WIDE);
+    placeBuilding(state, 'campCentre', 'blue', 10, 8, { finished: false });
+    placeBuilding(state, 'campCentre', 'red', 20, 8, { finished: true });
+    expect(tilesFor(state, 'fuelPlant')).toEqual([]);
+  });
+
+  /** Rock, substrate and ice, a gap of one tile between rocks, and two areas that overlap. */
+  const MIXED = [
+    'B.........................',
+    '....#.#......ss...........',
+    '....#.#......ss....iii....',
+    '....#.#............iii....',
+    '..........................',
+    '..........................',
+    '..........................',
+    '.............#............',
+    '..........................',
+    '.........................R',
+  ];
+
+  function mixed() {
+    const { state } = withCamp(MIXED, 8, 5);
+    placeBuilding(state, 'campCentre', 'blue', 20, 6, { finished: true });
+    placeBuilding(state, 'fuelPlant', 'blue', 12, 4, { finished: false });
+    return state;
+  }
+
+  it('leave out a gap that is too narrow for the building', () => {
+    const state = mixed();
+    expect(tilesFor(state, 'gunTurret')).toContain('5,2');
+    expect(tilesFor(state, 'fuelPlant')).not.toContain('5,2');
+  });
+
+  it('are ice only for a water pump, and never ice for anything else', () => {
+    const state = mixed();
+    expect(tilesFor(state, 'waterPump')).toEqual(['19,2', '20,2', '21,2', '19,3', '20,3', '21,3']);
+    expect(tilesFor(state, 'gunTurret')).not.toContain('20,2');
+  });
+
+  it.each(['fuelPlant', 'waterPump', 'vehicleFactory', 'gunTurret'] as const)(
+    'are those of every place that is allowed for a %s',
+    (type) => {
+      const state = mixed();
+      const tiles = tilesFor(state, type);
+      expect(tiles.length).toBeGreaterThan(0);
+      expect(tiles).toEqual(askedOneByOne(state, type));
+    },
+  );
+
+  it('are only on ground that was revealed', () => {
+    const state = coveredMissionOn(...WIDE);
+    placeBuilding(state, 'campCentre', 'blue', 10, 8, { finished: true });
+    look(state);
+    expect(tilesFor(state, 'gunTurret')).not.toContain('20,18');
+    expect(tilesFor(state, 'gunTurret')).toEqual(askedOneByOne(state, 'gunTurret'));
+    createUnit(state, 'rifleInfantry', 'blue', 22.5, 18.5);
+    look(state);
+    expect(tilesFor(state, 'gunTurret')).toContain('20,18');
   });
 });

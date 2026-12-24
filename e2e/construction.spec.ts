@@ -187,6 +187,52 @@ test('a double tap on cancel does not choose from the menu that comes back (D-22
   await expect(cancel).toHaveCount(0);
 });
 
+test('the ground where a building can go is tinted while it is placed (AC-BLD-002.13)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Placing by touch is tried on a phone above');
+  await deploy(page, false);
+  /** The colour in the middle of a tile, once any change made before has been drawn. */
+  const colourAt = (column: number, row: number) =>
+    page.locator('canvas').evaluate(
+      async (el, { x, y }) => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const canvas = el as HTMLCanvasElement;
+        const ratio = canvas.width / canvas.clientWidth;
+        const copy = document.createElement('canvas');
+        copy.width = copy.height = 1;
+        const context = copy.getContext('2d');
+        if (!context) throw new Error('no context');
+        context.drawImage(canvas, x * ratio, y * ratio, 1, 1, 0, 0, 1, 1);
+        return context.getImageData(0, 0, 1, 1).data.join();
+      },
+      onScreen(page, false, column, row),
+    );
+  // The camp centre covers 7..9 × 31..33, so its area ends at column 17.
+  const inside = () => colourAt(14.5, 33.5);
+  const outside = () => colourAt(19.5, 33.5);
+  const before = { inside: await inside(), outside: await outside() };
+
+  const fuelPlant = page.getByTestId('build-fuelPlant');
+  const place = onScreen(page, false, 13, 38);
+  await fuelPlant.click();
+  await page.mouse.move(place.x, place.y);
+  await expect.poll(inside).not.toBe(before.inside);
+  expect(await outside()).toBe(before.outside);
+  await page.keyboard.press('Escape');
+  await expect.poll(inside).toBe(before.inside);
+
+  // The menu that came back ignores the mouse for 0.4 seconds (D-22.6).
+  await page.waitForTimeout(500);
+  await fuelPlant.click();
+  await page.mouse.move(place.x, place.y);
+  await expect.poll(inside).not.toBe(before.inside);
+  await page.mouse.click(place.x, place.y);
+  await expectMapFree(page);
+  await expect.poll(inside).toBe(before.inside);
+});
+
 test('the menu is disabled with the reason while a building rises, and works again after (AC-BLD-002.11)', async ({
   page,
   isMobile,

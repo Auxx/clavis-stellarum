@@ -504,6 +504,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   (AC-BLD-002.12), because the camp centre can't construct another one until it is done. The
   same happens when the building belongs to another camp centre than the one selected.
   Selecting the busy one shows the disabled menu with the reason (D-22.7). _(My call.)_
+- **D-22.9** The tint of AC-BLD-002.13 covers a tile if some place for the chosen building
+  covers it, so a gap that is too narrow has none, and a water pump tints ice only. Places
+  that belong to a busy camp centre have none either. The price doesn't change the tint, and
+  neither does the rule against closing the last way through the map (AC-BLD-002.10), which
+  is too slow to ask for every place. For both, the building's own tiles show that the place
+  is refused (D-22.4). _(My call.)_
+- **D-22.10** The tiles of a building that is being placed have a border of 2 pixels with
+  slightly rounded corners, so that they stand out from the tinted ground. It is dark green
+  where the building can go. It is dark red where it can't, and the space for a camp centre
+  has it too when a mobile camp deploys. _(The last sentence: my call.)_
 
 ## D-23 Red's guards
 

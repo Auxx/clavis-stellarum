@@ -3,6 +3,7 @@ import {
   checkConstruction,
   type ConstructionCheck,
   type ConstructionRefusal,
+  constructibleTiles,
 } from '../../game/buildings/construction';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
@@ -72,6 +73,8 @@ interface Checked {
 export class PlacementMode {
   private placing: Placing | undefined;
   private checked: Checked | undefined;
+  /** Where the building can go, found once a tick. */
+  private ground: { tick: number; tiles: readonly TilePosition[] } | undefined;
   /** What was confirmed since the last tick, one for each camp centre at most. */
   private confirmed: { tick: number; buildings: PendingConstruction[] } | undefined;
 
@@ -94,6 +97,7 @@ export class PlacementMode {
     const view = this.view();
     if (!view || !availability(view.state, this.player, type).available) return false;
     this.checked = undefined;
+    this.ground = undefined;
     const tile = this.tileAround(view, type, view.camera.centre);
     this.placing = {
       type,
@@ -110,6 +114,7 @@ export class PlacementMode {
   cancel(): void {
     this.placing = undefined;
     this.checked = undefined;
+    this.ground = undefined;
   }
 
   /** Ends placing a building that can't be built any more. Call once per frame. */
@@ -245,8 +250,25 @@ export class PlacementMode {
     const last = this.checked;
     if (last && last.tick === tick && last.x === x && last.y === y) return last;
     const check = this.checkAt(view, placing.type, x, y);
-    this.checked = { tick, x, y, check, overlay: overlayOf(placing.type, x, y, check) };
+    const overlay = {
+      tiles: footprintTiles(placing.type, x, y, check),
+      area: undefined,
+      ground: this.groundFor(view, placing.type),
+    };
+    this.checked = { tick, x, y, check, overlay };
     return this.checked;
+  }
+
+  /** Where the building can go (AC-BLD-002.13), the same list until the next tick. */
+  private groundFor({ state }: View, type: ConstructibleType): readonly TilePosition[] {
+    if (this.ground?.tick !== state.tick) {
+      const busy = this.pending().map(({ campId }) => campId);
+      this.ground = {
+        tick: state.tick,
+        tiles: constructibleTiles(state, this.player, type, busy),
+      };
+    }
+    return this.ground.tiles;
   }
 
   /** Asks the game, and counts a camp centre with a confirmed building as busy (D-22.7). */
@@ -285,19 +307,18 @@ function onMap(
 }
 
 /** A tile is shown as blocked if it is in the way, or if the whole place is refused. */
-function overlayOf(
+function footprintTiles(
   type: ConstructibleType,
   x: number,
   y: number,
   { place, refusal }: ConstructionCheck,
-): FootprintOverlay {
+): FootprintOverlay['tiles'] {
   const { size } = VALUES.buildings[type];
-  const tiles = tilesOfRect({ x, y, ...size }).map((tile) => ({
+  return tilesOfRect({ x, y, ...size }).map((tile) => ({
     ...tile,
     allowed:
       refusal === null ||
       // With nothing wrong with the place itself, the camp centre or the price is.
       (!place.allowed && !place.blocked.some(({ x, y }) => x === tile.x && y === tile.y)),
   }));
-  return { tiles, area: undefined };
 }

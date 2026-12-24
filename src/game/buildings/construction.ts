@@ -1,6 +1,7 @@
 import { secondsToTicks } from '../clock';
 import { missingFor, refund, spend } from '../economy/resources';
 import type { Faction } from '../faction';
+import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { freeRect } from '../path/blocked-grid';
 import { createUnit } from '../units/unit';
@@ -9,7 +10,7 @@ import { VALUES } from '../values';
 import { availability, type ConstructibleType, NEEDS } from './availability';
 import { type Building, footprintOf, placeBuilding } from './building';
 import { ringAround } from './exit';
-import { canPlace, type PlaceCheck, type PlaceReason } from './placement';
+import { canPlace, type PlaceCheck, placeableTiles, type PlaceReason } from './placement';
 import { mainPartBeside, pushAside } from './push-aside';
 
 /** What a building costs. Only substrate, in this version. */
@@ -68,6 +69,25 @@ export function checkConstruction(
 ): ConstructionCheck {
   const place = canPlace(state, faction, type, tileX, tileY);
   return { place, refusal: refusalOf(state, faction, type, place) };
+}
+
+/**
+ * The tiles where a building of a type can be constructed now, to show the player
+ * (AC-BLD-002.13, D-22.9). Leaves out the places of a camp centre that is busy, and those of
+ * the ones in `alsoBusy`. Whether the player can afford the building makes no difference.
+ */
+export function constructibleTiles(
+  state: MissionState,
+  faction: Faction,
+  type: ConstructibleType,
+  alsoBusy: readonly number[] = [],
+): TilePosition[] {
+  return placeableTiles(
+    state,
+    faction,
+    type,
+    (campId) => !isBusy(state, campId) && !alsoBusy.includes(campId),
+  );
 }
 
 function refusalOf(

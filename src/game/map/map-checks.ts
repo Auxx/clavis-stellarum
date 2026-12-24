@@ -114,7 +114,7 @@ export function connectedRegions(map: MapData, kind: TileKind): TilePosition[][]
 }
 
 /** The smallest rectangle that holds all the tiles. */
-export function boundingRect(tiles: TilePosition[]): TileRect {
+export function boundingRect(tiles: readonly TilePosition[]): TileRect {
   const xs = tiles.map((t) => t.x);
   const ys = tiles.map((t) => t.y);
   const x = Math.min(...xs);
