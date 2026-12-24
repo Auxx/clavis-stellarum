@@ -3,6 +3,7 @@ import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
+import { GOALS } from '../../game/scenarios/goals';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { STRESS } from '../../game/scenarios/stress';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
@@ -19,7 +20,7 @@ import { DEBUG_SPEEDS, DebugSettings, type DebugSpeed } from '../hud/debug-setti
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
 import type { Notifications } from '../hud/notifications';
-import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
+import { LESS_MOTION, MissionScreen, RENDERER_FACTORY } from './mission-screen';
 import { PRESS_DELAY_MS } from './result-screen';
 
 describe('MissionScreen', () => {
@@ -30,6 +31,9 @@ describe('MissionScreen', () => {
   let lastHandle: number;
   let rendered: FrameInput[];
   let sizes: number[][];
+  let lessMotion: boolean;
+  /** Tells the screen that the list of goals has another height. */
+  let resizeGoals: () => void;
   /** What the screen is given to play. */
   let scenario: Scenario;
 
@@ -39,15 +43,19 @@ describe('MissionScreen', () => {
     lastHandle = 0;
     rendered = [];
     sizes = [];
+    lessMotion = false;
     observing = false;
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: (entries: unknown[]) => void) {
           resizeTo = (width, height) => callback([{ contentRect: { width, height } }]);
+          resizeGoals = () => callback([{ target: this.goals }]);
         }
-        observe() {
+        private goals: Element | undefined;
+        observe(element: Element) {
           observing = true;
+          if (element.localName === 'app-goal-list') this.goals = element;
         }
         disconnect() {
           observing = false;
@@ -68,6 +76,7 @@ describe('MissionScreen', () => {
       providers: [
         { provide: RENDERER_FACTORY, useValue: () => renderer },
         { provide: TOUCH_DEVICE, useValue: true },
+        { provide: LESS_MOTION, useValue: () => lessMotion },
       ],
     });
   });
@@ -126,10 +135,9 @@ describe('MissionScreen', () => {
       const element = host.querySelector(selector);
       if (!element) throw new Error(`no ${selector}`);
       for (const [name, value] of Object.entries(sizes)) {
-        Object.defineProperty(element, name, { value });
+        Object.defineProperty(element, name, { value, configurable: true });
       }
     };
-    place('app-resource-bar', { offsetHeight: 44 });
     place('.right-side', { offsetTop: 44, offsetHeight: 596, offsetLeft: 20 });
     resizeTo(400, 800);
     expect(lastCamera()?.viewport).toEqual({
@@ -138,6 +146,97 @@ describe('MissionScreen', () => {
       top: 44,
       bottom: 160,
       sides: 20,
+    });
+    // On a phone held upright, the rows of goals push down what is under the bar.
+    place('app-goal-list', { offsetHeight: 96 });
+    place('.right-side', { offsetTop: 140, offsetHeight: 500, offsetLeft: 20 });
+    resizeGoals();
+    const layer = host.querySelector<HTMLElement>('.interface-layer');
+    expect(layer?.style.getPropertyValue('--goals-height')).toBe('96px');
+    expect(lastCamera()?.viewport).toMatchObject({
+      width: 400,
+      height: 800,
+      top: 140,
+      bottom: 160,
+    });
+  });
+
+  describe('the goals (REQ-STO-003)', () => {
+    async function openGoals(played = GOALS) {
+      scenario = played;
+      const fixture = await open();
+      resizeTo(400, 800);
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      const root = fixture.nativeElement as HTMLElement;
+      let time = 0;
+      const wait = (ms: number) => {
+        for (let left = ms; left > 0; left -= 100) nextFrame((time += Math.min(100, left)));
+        fixture.detectChanges();
+      };
+      nextFrame(0);
+      wait(300);
+      const goals = () =>
+        [...root.querySelectorAll('[data-testid="goal"]')].map((row) =>
+          row.textContent.replace(/\s+/g, ' ').trim(),
+        );
+      const press = (testId: string) => {
+        root.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.click();
+        fixture.detectChanges();
+      };
+      const finishFirst = () => {
+        Object.assign(state.units[0] ?? {}, state.story?.goals[0]?.place);
+        wait(400);
+      };
+      return { root, state, wait, goals, press, finishFirst };
+    }
+
+    it('takes the words of a story mission from its dialogue (AC-STO-003.1)', async () => {
+      const { goals } = await openGoals(ARRIVAL_FEE);
+      expect(goals()).toEqual(['Reach the survey beacon']);
+    });
+
+    it('keeps a goal that is done for about 4 seconds of play (AC-STO-003.4)', async () => {
+      const { goals, wait, press, finishFirst } = await openGoals();
+      expect(goals()).toEqual(['Take a squad to the mark']);
+      finishFirst();
+      expect(goals()).toEqual(['Done: Take a squad to the mark', expect.stringMatching(/0:0\d$/)]);
+      press('pause-toggle');
+      wait(10_000);
+      expect(goals()).toHaveLength(2);
+      press('pause-toggle');
+      wait(4000);
+      expect(goals()).toEqual([expect.stringMatching(/^Wait for the signal 0:0\d$/)]);
+    });
+
+    it('lists those that have gone too in the dialog of a paused game (AC-STO-003.5)', async () => {
+      const { root, wait, press, finishFirst } = await openGoals();
+      finishFirst();
+      wait(4000);
+      press('pause-toggle');
+      expect(root.querySelectorAll('app-pause-menu li')).toHaveLength(2);
+    });
+
+    it('takes the camera to the place of the goal that is chosen (AC-STO-003.3)', async () => {
+      const { state, wait, press } = await openGoals();
+      const goal = state.story?.goals[0];
+      if (!goal) throw new Error('no goal');
+      press('goal');
+      wait(10);
+      expect(lastCamera()?.centre.y).toBeCloseTo(goal.place?.y ?? NaN);
+    });
+
+    it('pulses in real time, also while paused, but not when the device asks for less motion', async () => {
+      const { wait, press } = await openGoals();
+      const pulse = () => rendered.at(-1)?.goalPulse;
+      press('pause-toggle');
+      wait(100);
+      const before = pulse() ?? NaN;
+      wait(200);
+      expect(pulse()).toBeCloseTo((before + 200 / 1800) % 1);
+      lessMotion = true;
+      wait(10);
+      expect(pulse()).toBeUndefined();
     });
   });
 

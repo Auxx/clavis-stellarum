@@ -6,6 +6,7 @@ import {
   buildMenuOf,
   constructingOf,
   fuelOf,
+  goalsOf,
   HudState,
   type HudSnapshot,
   homeOf,
@@ -14,6 +15,8 @@ import {
   siteOf,
 } from './hud-state';
 import { secondsToTicks } from '../../game/clock';
+import { SCRIPTS } from '../../game/story/script';
+import { missionWithScript } from '../../game/testing/story';
 import { VALUES } from '../../game/values';
 
 /** What these tests are not about. */
@@ -31,6 +34,7 @@ const NO_DEPLOY = {
   production: undefined,
   buildMenu: false,
   constructing: undefined,
+  goals: [],
 } as const;
 
 describe('HudState', () => {
@@ -51,6 +55,22 @@ describe('HudState', () => {
       reads++;
       return snapshot;
     });
+  });
+
+  it('changes the goals only when one of them does', () => {
+    const goal = { id: 'a', text: 'A', done: false, amount: '0/2', place: { x: 1, y: 2 } };
+    snapshot = { ...snapshot, goals: [goal] };
+    hud.refresh();
+    const before = hud.goals();
+    expect(before).toEqual([goal]);
+    snapshot = { ...snapshot, goals: [{ ...goal, place: { x: 1, y: 2 } }] };
+    hud.refresh();
+    expect(hud.goals()).toBe(before);
+    for (const change of [{ amount: '1/2' }, { done: true }, { place: { x: 1, y: 3 } }]) {
+      snapshot = { ...snapshot, goals: [{ ...goal, ...change }] };
+      hud.refresh();
+      expect(hud.goals()).toEqual([{ ...goal, ...change }]);
+    }
   });
 
   it('starts empty, and takes the first reading at once', () => {
@@ -478,6 +498,52 @@ describe('productionOf', () => {
     expect(productionOf(state, 'blue', new Set(), false)).toBeUndefined();
     const unfinished = placeBuilding(state, 'barracks', 'blue', 10, 37, { finished: false });
     expect(productionOf(state, 'blue', new Set([unfinished.id]), false)).toBeUndefined();
+  });
+});
+
+describe('goalsOf (REQ-STO-003)', () => {
+  afterEach(() => {
+    delete SCRIPTS['test'];
+  });
+
+  const setUp = () =>
+    missionWithScript({
+      goals: [
+        [
+          { id: 'plain', done: () => false, place: () => ({ x: 3, y: 4 }) },
+          { id: 'counted', count: () => 1, needed: 2 },
+          { id: 'timed', seconds: 65 },
+        ],
+      ],
+    });
+
+  it('has the text, the amount and the place of each goal, in order', () => {
+    const goals = goalsOf(setUp(), { plain: 'Go there', counted: 'Get two', timed: 'Wait' });
+    expect(goals).toEqual([
+      { id: 'plain', text: 'Go there', done: false, amount: undefined, place: { x: 3, y: 4 } },
+      { id: 'counted', text: 'Get two', done: false, amount: '1/2', place: undefined },
+      { id: 'timed', text: 'Wait', done: false, amount: '1:05', place: undefined },
+    ]);
+  });
+
+  it('counts a second that has started as a whole one', () => {
+    const state = setUp();
+    const timed = state.story?.goals[2];
+    if (!timed) throw new Error('no goal');
+    timed.ticksLeft = 1;
+    expect(goalsOf(state, {})[2]?.amount).toBe('0:01');
+  });
+
+  it('has every goal that came up, also those that are done', () => {
+    const state = setUp();
+    const [first] = state.story?.goals ?? [];
+    if (!first) throw new Error('no goal');
+    first.done = true;
+    expect(goalsOf(state, {}).map(({ done }) => done)).toEqual([true, false, false]);
+  });
+
+  it('is empty for a mission without a story', () => {
+    expect(goalsOf(createMission({ scenario: TEST_MISSION, seed: 1 }), {})).toEqual([]);
   });
 });
 

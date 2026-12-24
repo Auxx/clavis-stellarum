@@ -10,6 +10,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { GoalSign } from './goal-sign';
+import type { GoalView } from './hud-state';
 
 type Choice = 'restart' | 'leave';
 
@@ -18,12 +20,14 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
 /**
  * The button and the space bar that pause and continue (AC-MIS-004.1), and while paused the
  * menu that restarts or leaves after asking (AC-MIS-004.4). Not modal, because the player
- * goes on looking around and giving orders (AC-MIS-004.2). It only shows what it is given
+ * goes on looking around and giving orders (AC-MIS-004.2). In a story mission it lists the goals
+ * so far (AC-STO-003.5). It only shows what it is given
  * and says what was pressed.
  */
 @Component({
   selector: 'app-pause-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [GoalSign],
   host: {
     '(contextmenu)': '$event.preventDefault()',
   },
@@ -41,61 +45,82 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
     <!-- Always there, because a screen reader only announces what is added to it. -->
     <div class="announcement" aria-live="polite">{{ paused() ? 'Game paused' : '' }}</div>
     @if (paused()) {
-      <section class="panel" role="dialog" aria-labelledby="pause-title">
+      <section
+        class="panel"
+        role="dialog"
+        aria-labelledby="pause-title"
+        [class.with-goals]="goals().length > 0"
+      >
         <h2 id="pause-title">Game paused</h2>
-        <!-- Cancel takes the place of the button that was pressed, so that a second press of
-             a double one does no harm. -->
-        @if (asking(); as choice) {
-          <p id="pause-question">{{ labels[choice] }} the mission? Your progress will be lost.</p>
-          <div class="choices" [class.swapped]="choice === 'leave'">
-            <button
-              #cancelButton
-              type="button"
-              class="button"
-              data-testid="pause-cancel"
-              aria-describedby="pause-question"
-              (click)="cancel()"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="button primary confirm"
-              data-testid="pause-confirm"
-              aria-describedby="pause-question"
-              (click)="confirm(choice)"
-            >
-              {{ labels[choice] }}
-            </button>
-          </div>
-        } @else {
-          <button
-            type="button"
-            class="button primary"
-            data-testid="pause-continue"
-            (click)="toggled.emit()"
-          >
-            Continue
-          </button>
-          <div class="choices">
-            <button
-              type="button"
-              class="button"
-              data-testid="pause-restart"
-              (click)="asking.set('restart')"
-            >
-              Restart
-            </button>
-            <button
-              type="button"
-              class="button"
-              data-testid="pause-leave"
-              (click)="asking.set('leave')"
-            >
-              Leave
-            </button>
-          </div>
+        @if (goals().length > 0) {
+          <ul aria-label="Goals">
+            @for (goal of goals(); track goal.id) {
+              <li [class.done]="goal.done">
+                <app-goal-sign [done]="goal.done" />
+                <span>{{ goal.text }}</span>
+                &ngsp;
+                @if (!goal.done && goal.amount) {
+                  <span class="amount">{{ goal.amount }}</span>
+                }
+              </li>
+            }
+          </ul>
         }
+        <div class="controls">
+          <!-- Cancel takes the place of the button that was pressed, so that a second press of
+               a double one does no harm. -->
+          @if (asking(); as choice) {
+            <p id="pause-question">{{ labels[choice] }} the mission? Your progress will be lost.</p>
+            <div class="choices" [class.swapped]="choice === 'leave'">
+              <button
+                #cancelButton
+                type="button"
+                class="button"
+                data-testid="pause-cancel"
+                aria-describedby="pause-question"
+                (click)="cancel()"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="button primary confirm"
+                data-testid="pause-confirm"
+                aria-describedby="pause-question"
+                (click)="confirm(choice)"
+              >
+                {{ labels[choice] }}
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="button primary"
+              data-testid="pause-continue"
+              (click)="toggled.emit()"
+            >
+              Continue
+            </button>
+            <div class="choices">
+              <button
+                type="button"
+                class="button"
+                data-testid="pause-restart"
+                (click)="asking.set('restart')"
+              >
+                Restart
+              </button>
+              <button
+                type="button"
+                class="button"
+                data-testid="pause-leave"
+                (click)="asking.set('leave')"
+              >
+                Leave
+              </button>
+            </div>
+          }
+        </div>
       </section>
     }
   `,
@@ -138,6 +163,59 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
       font-size: 1rem;
     }
 
+    .controls {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    /* The goals scroll if there is no room for all. The buttons always show. */
+    .with-goals {
+      display: flex;
+      flex-direction: column;
+      width: min(20rem, calc(100% - 1rem));
+      max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom) - 0.5rem);
+    }
+
+    .with-goals .controls {
+      flex: none;
+    }
+
+    ul {
+      display: grid;
+      gap: 0.375rem;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      list-style: none;
+      text-align: left;
+      text-wrap: wrap;
+      /* A finger scrolls it, although the page doesn't move (AC-APP-003.5). */
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    li app-goal-sign {
+      margin-top: 0.125rem;
+    }
+
+    li.done {
+      color: rgb(var(--ui-light) / 65%);
+    }
+
+    .amount {
+      flex: none;
+      margin-left: auto;
+      color: var(--ui-goal);
+      font-variant-numeric: tabular-nums;
+    }
+
     .choices {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -148,11 +226,44 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
       order: -1;
     }
 
+    /* On a low screen the goals are beside the buttons. */
+    @media (max-height: 30rem) {
+      .with-goals {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 13rem;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 0.5rem 1rem;
+        width: min(36rem, calc(100% - 1rem));
+        padding: 0.75rem;
+      }
+
+      .with-goals h2 {
+        grid-column: 1 / -1;
+      }
+
+      ul,
+      .with-goals .controls {
+        align-content: start;
+      }
+
+      .with-goals .controls {
+        gap: 0.5rem;
+      }
+    }
+
     /* A menu on the left needs the room. On a narrow phone the dialog makes way for it, and the
        button at the bottom still continues. */
     @media (max-width: 56rem) {
       :host(.beside-panel) .panel {
         left: calc(var(--safe-left) + 18rem);
+      }
+    }
+
+    /* With the goals beside the buttons it is wider, and meets the menu sooner. */
+    @media (max-width: 72rem) and (max-height: 30rem) {
+      :host(.beside-panel) .with-goals {
+        left: calc(var(--safe-left) + 18rem);
+        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 19rem);
       }
     }
 
@@ -182,6 +293,8 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
 })
 export class PauseMenu {
   readonly paused = input.required<boolean>();
+  /** Every goal so far, the oldest first. None in a mission without a story. */
+  readonly goals = input<readonly GoalView[]>([]);
   /** The button or the space bar asks to pause or to continue. */
   readonly toggled = output();
   readonly restart = output();

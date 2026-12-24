@@ -164,8 +164,9 @@ export async function screenPlaces(
   target: { x: number; y: number },
 ) {
   const { width, height } = viewportOf(page);
-  // The bar covers the top, and the map is not drawn under it for good.
-  const bar = (await page.locator('app-resource-bar').boundingBox())?.height ?? 0;
+  // The bar covers the top, with the goals that are a part of it on a phone held upright, and the
+  // map is not drawn under it for good.
+  const bar = (await page.locator('.right-side').boundingBox())?.y ?? 0;
   // The start zoom, but never so far out that the map no longer reaches an edge of the screen.
   const zoom = Math.max(
     Math.min(width, height) < 600 ? 40 : 24,

@@ -8,6 +8,11 @@ const DIAMOND_RADIUS = 7;
 /** The outline round it has the same shape. */
 const RING_RADIUS = 16;
 const RING_WIDTH = 2;
+/** How large the ring is at the start and at the end of its pulse, against its size at rest. */
+const PULSE_FROM = 0.5;
+const PULSE_TO = 1.7;
+/** How long one pulse of the ring takes, in milliseconds of real time. */
+export const GOAL_PULSE_MS = 1800;
 /** As wide as the mark that it takes the place of. */
 const SPINNER_RADIUS = 16;
 /** From the tip of the arrow to its back corners, and to the notch between them. */
@@ -28,7 +33,8 @@ const EDGE_GAP = 24;
  *
  * Once the last goal is done, the mission waits for the last words. Until it ends, a spinner turns
  * over the place of that goal, so that the player knows they are in the right place (AC-STO-003.9).
- * Allocates nothing, because this runs in every frame. Leaves the transform changed.
+ * The ring grows and fades with `pulse`, in [0, 1), and is still without it. Allocates nothing,
+ * because this runs in every frame. Leaves the transform changed.
  */
 export function drawGoalMarks(
   context: CanvasRenderingContext2D,
@@ -36,6 +42,7 @@ export function drawGoalMarks(
   { centre, zoom, viewport }: Camera,
   alpha: number,
   pixelRatio: number,
+  pulse?: number,
 ): void {
   if (!story) return;
   const { goals, endsAt } = story;
@@ -60,7 +67,7 @@ export function drawGoalMarks(
     const beyond = Math.max(Math.abs(dx) / reachX, Math.abs(dy) / reachY);
     if (beyond <= 1) {
       moveTo(context, middleX + dx, middleY + dy, 1, 0, pixelRatio);
-      drawPlaceMark(context);
+      drawPlaceMark(context, pulse);
     } else {
       const length = Math.hypot(dx, dy);
       const x = middleX + dx / beyond;
@@ -90,14 +97,19 @@ function moveTo(
   );
 }
 
-function drawPlaceMark(context: CanvasRenderingContext2D): void {
-  traceDiamond(context, RING_RADIUS);
+function drawPlaceMark(context: CanvasRenderingContext2D, pulse?: number): void {
+  // Fast at first, then slower.
+  const spread = pulse === undefined ? undefined : pulse * (2 - pulse);
+  const scale = spread === undefined ? 1 : PULSE_FROM + (PULSE_TO - PULSE_FROM) * spread;
+  context.globalAlpha = 1 - (spread ?? 0);
+  traceDiamond(context, RING_RADIUS * scale);
   context.strokeStyle = INTERFACE_INK.under;
   context.lineWidth = RING_WIDTH + UNDER_WIDTH / 2;
   context.stroke();
   context.strokeStyle = INTERFACE_INK.goal;
   context.lineWidth = RING_WIDTH;
   context.stroke();
+  context.globalAlpha = 1;
 
   traceDiamond(context, DIAMOND_RADIUS);
   fillOverDark(context);

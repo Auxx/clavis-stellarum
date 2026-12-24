@@ -9,10 +9,10 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { TICK_RATE } from '../../game/clock';
 import type { NextRaid, RaidForecast, RaidOnTheWay } from '../../game/enemy/raids';
 import type { RaidTarget } from '../../game/scenarios/scenario';
 import type { BuildingType, RaidForce, UnitType } from '../../game/values';
+import { countdown } from './countdown';
 import { NAMES } from './names';
 
 /** What the list shows of the mission's raids. */
@@ -190,10 +190,4 @@ function targetName(target: RaidTarget): string {
   const type = 'unit' in target ? target.unit : target.building;
   if (type === 'any') return 'unit' in target ? 'a unit' : 'a building';
   return isMass(type) ? nameOf(type) : `a ${nameOf(type)}`;
-}
-
-/** Mission time as minutes and seconds. A second that has started counts as a whole one. */
-function countdown(ticks: number): string {
-  const seconds = Math.ceil(ticks / TICK_RATE);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }

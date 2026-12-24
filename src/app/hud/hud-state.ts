@@ -15,6 +15,7 @@ import type { DeployStage } from '../input/deploy-preview';
 import type { PendingConstruction, PlacingStatus } from '../input/placement-mode';
 import { selectedProduction } from '../input/rally-mode';
 import type { Point } from '../render/camera';
+import { countdown } from './countdown';
 
 /**
  * The building each one still needs, or null if it is available (AC-BLD-002.1). Holds only
@@ -52,6 +53,17 @@ export interface FuelLevel {
   need: number;
 }
 
+/** A goal as the interface shows it (REQ-STO-003). */
+export interface GoalView {
+  id: string;
+  text: string;
+  done: boolean;
+  /** Its count, such as 1/2, or its countdown, such as 1:05. */
+  amount: string | undefined;
+  /** In tiles. */
+  place: Point | undefined;
+}
+
 /** What the interface shows of the mission. */
 export interface HudSnapshot {
   /** Whether a unit or a building is selected. */
@@ -87,6 +99,8 @@ export interface HudSnapshot {
   buildMenu: boolean;
   /** What the selected camp centre is constructing, which disables its menu (AC-BLD-002.11). */
   constructing: ConstructibleType | undefined;
+  /** Every goal so far, the oldest first. None in a mission without a story. */
+  goals: readonly GoalView[];
 }
 
 /** Four times a second, not every frame (A-1.11). */
@@ -207,6 +221,24 @@ export function constructingOf(
   return pending.find(({ campId }) => campId === id)?.type;
 }
 
+/** Every goal so far, with its text by its id. */
+export function goalsOf(
+  { story }: Pick<MissionState, 'story'>,
+  texts: Readonly<Record<string, string>>,
+): GoalView[] {
+  return (story?.goals ?? []).map(({ id, done, count, ticksLeft, place }) => {
+    const left = ticksLeft === null ? undefined : countdown(ticksLeft);
+    return {
+      id,
+      text: texts[id] ?? id,
+      done,
+      amount: count ? `${count.now}/${count.needed}` : left,
+      // A copy, because the mission changes its own.
+      place: place ? { x: place.x, y: place.y } : undefined,
+    };
+  });
+}
+
 /** Whether two plain objects have the same values, so that a signal isn't changed for nothing. */
 const same: ValueEqualityFn<object | undefined> = (a, b) =>
   a === b ||
@@ -214,6 +246,19 @@ const same: ValueEqualityFn<object | undefined> = (a, b) =>
     b !== undefined &&
     Object.keys(a).length === Object.keys(b).length &&
     Object.entries(a).every(([key, value]) => (b as Record<string, unknown>)[key] === value));
+
+const sameGoals: ValueEqualityFn<readonly GoalView[]> = (a, b) =>
+  a.length === b.length &&
+  a.every((goal, index) => {
+    const other = b[index];
+    return (
+      goal.id === other?.id &&
+      goal.text === other.text &&
+      goal.done === other.done &&
+      goal.amount === other.amount &&
+      same(goal.place, other.place)
+    );
+  });
 
 const sameProduction: ValueEqualityFn<Production | undefined> = (a, b) =>
   a === b ||
@@ -247,6 +292,7 @@ export class HudState {
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
   readonly buildMenu = signal(false);
   readonly constructing = signal<ConstructibleType | undefined>(undefined);
+  readonly goals = signal<readonly GoalView[]>([], { equal: sameGoals });
   /** Time until the next reading. Zero until the first one. */
   private waitMs = 0;
 
@@ -281,5 +327,6 @@ export class HudState {
     this.production.set(snapshot.production);
     this.buildMenu.set(snapshot.buildMenu);
     this.constructing.set(snapshot.constructing);
+    this.goals.set(snapshot.goals);
   }
 }
