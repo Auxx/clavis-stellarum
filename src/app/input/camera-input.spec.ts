@@ -49,6 +49,23 @@ describe('CameraInput', () => {
   const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}) =>
     window.dispatchEvent(new KeyboardEvent(type, { code, ...init }));
 
+  it('takes no keys while they are ignored, but still notices one that goes up', () => {
+    const before = camera;
+    input.ignoreKeys = true;
+    key('keydown', 'KeyD');
+    input.update(50);
+    expect(camera).toBe(before);
+    input.ignoreKeys = false;
+    input.update(50);
+    expect(camera).toBe(before);
+    key('keydown', 'KeyD');
+    input.ignoreKeys = true;
+    key('keyup', 'KeyD');
+    input.ignoreKeys = false;
+    input.update(50);
+    expect(camera).toBe(before);
+  });
+
   it('passes on what is not about the camera, and nothing else', () => {
     const passedOn: MissionIntent[] = [];
     input.disconnect();

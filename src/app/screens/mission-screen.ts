@@ -114,8 +114,8 @@ const EMPTY_HUD: HudSnapshot = {
   ],
   template: `
     <canvas #canvas></canvas>
-    <!-- Out of reach of the keyboard too, once the result covers it. -->
-    <div class="interface-layer" [attr.inert]="result() ? '' : null">
+    <!-- Out of reach of the keyboard too, while the goal or the result covers it. -->
+    <div class="interface-layer" [attr.inert]="goalText() || result() ? '' : null">
       <app-resource-bar
         [resources]="hud.resources()"
         [fuel]="hud.fuel()"
@@ -123,8 +123,8 @@ const EMPTY_HUD: HudSnapshot = {
       />
       <app-flare-warning [status]="hud.flare()" />
       <div class="right-side">
-        <!-- Nothing to continue once the mission is over. -->
-        @if (!result()) {
+        <!-- Nothing to continue before the mission has started, or once it is over. -->
+        @if (!goalText() && !result()) {
           <app-pause-menu
             [paused]="paused()"
             (toggled)="actions?.setPaused(!paused())"
@@ -147,7 +147,6 @@ const EMPTY_HUD: HudSnapshot = {
           (show)="actions?.goTo($event)"
         />
       </div>
-      <app-mission-goal [text]="goalText()" (start)="actions?.setPaused(false)" />
       <app-deploy-bar
         [stage]="hud.deploy()"
         [fits]="hud.deployFits()"
@@ -185,6 +184,7 @@ const EMPTY_HUD: HudSnapshot = {
         (home)="actions?.home()"
       />
     </div>
+    <app-mission-goal [text]="goalText()" (start)="actions?.start()" />
     @if (result(); as ended) {
       <app-result-screen [result]="ended" (again)="restarted.emit()" (leave)="left.emit()" />
     }
@@ -296,6 +296,7 @@ export class MissionScreen {
         make(type: UnitType): void;
         unmake(choice: Unmake): void;
         setPoint(): void;
+        start(): void;
         setPaused(paused: boolean): void;
         send(command: DebugCommand): void;
       }
@@ -409,11 +410,18 @@ export class MissionScreen {
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
     };
+    /** Shows the goal or closes it. While it shows, the keys of the window do nothing. */
+    const setGoal = (text: string | undefined) => {
+      this.goalText.set(text);
+      input.ignoreKeys = missionInput.ignoreKeys = text !== undefined;
+    };
     this.actions = {
+      start: () => {
+        setGoal(undefined);
+        this.actions?.setPaused(false);
+      },
       setPaused: (paused: boolean) => {
         this.paused.set(paused);
-        // Continuing closes the goal too: it was only the reason for the first pause.
-        if (!paused) this.goalText.set(undefined);
         if (paused) loop.pause();
         else loop.resume();
       },
@@ -571,9 +579,9 @@ export class MissionScreen {
     });
 
     observer.observe(canvas);
-    // The mission opens paused behind its goal, with the pause the pause menu uses.
+    // The mission opens paused behind its goal, which is all that can be used (AC-MIS-001.5).
     if (scenario.goal) {
-      this.goalText.set(scenario.goal);
+      setGoal(scenario.goal);
       this.actions.setPaused(true);
     }
     // A restarted mission runs at the speed set in the panel from its first frame (D-31.4).

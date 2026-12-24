@@ -39,6 +39,8 @@ type View = Pick<FrameInput, 'camera' | 'state' | 'alpha'>;
  */
 export class MissionInput {
   readonly selection = new Selection();
+  /** Set while nothing but the goal may be used (AC-MIS-001.5), so that Escape does nothing. */
+  ignoreKeys = false;
   /** The targets of the latest orders. */
   readonly marks = new TargetMarks();
   /** The building that is being placed. While one is, the map's gestures are about it. */
@@ -259,7 +261,7 @@ export class MissionInput {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     // Held down, it would go on to clear the selection after it cancelled placing.
-    if (event.code !== 'Escape' || event.repeat) return;
+    if (this.ignoreKeys || event.code !== 'Escape' || event.repeat) return;
     if (this.placement.active) this.placement.cancel();
     else if (this.rally.active) this.rally.cancel();
     else this.clearSelection();

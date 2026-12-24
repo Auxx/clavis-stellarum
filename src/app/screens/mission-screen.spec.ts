@@ -2081,8 +2081,6 @@ describe('MissionScreen', () => {
       expect(root.querySelector('app-mission-goal')?.textContent).toContain(
         "Set up a camp, survive red's raids and destroy its camp centre.",
       );
-      // The same pause as the pause menu's.
-      expect(find('pause-toggle')?.textContent.trim()).toBe('Continue');
       for (let i = 0; i < 10; i++) settle(1000);
       expect(state.tick).toBe(0);
       find('goal-start')?.click();
@@ -2094,27 +2092,10 @@ describe('MissionScreen', () => {
       expect(state.tick).toBeGreaterThan(0);
     });
 
-    it('is closed also by continuing from the pause menu or with the space bar', async () => {
-      for (const how of ['button', 'space'] as const) {
-        const { fixture, state, settle, find } = await openGoal();
-        if (how === 'button') find('pause-toggle')?.click();
-        else {
-          for (const type of ['keydown', 'keyup']) {
-            window.dispatchEvent(new KeyboardEvent(type, { code: 'Space' }));
-          }
-        }
-        fixture.detectChanges();
-        expect(find('goal-start')).toBeNull();
-        settle();
-        settle();
-        expect(state.tick).toBeGreaterThan(0);
-        fixture.destroy();
-      }
-    });
-
     it('is not shown again after pausing and continuing', async () => {
       const { fixture, find } = await openGoal();
       find('goal-start')?.click();
+      fixture.detectChanges();
       find('pause-toggle')?.click();
       fixture.detectChanges();
       expect(find('goal-start')).toBeNull();
@@ -2132,32 +2113,72 @@ describe('MissionScreen', () => {
       expect(state.tick).toBeGreaterThan(0);
     });
 
-    it('can still be looked around in, and given orders in, like any pause (AC-MIS-004.2)', async () => {
-      const { root, state, settle, find } = await openGoal();
-      const before = lastCamera()?.centre.x ?? 0;
-      const canvas = root.querySelector('canvas');
-      const tank = state.units.find(({ type }) => type === 'mainTank');
-      if (!canvas || !tank) throw new Error('no canvas or tank');
-      canvas.setPointerCapture = () => undefined;
-      const tap = (clientX: number, clientY: number) => {
-        for (const type of ['pointerdown', 'pointerup']) {
-          canvas.dispatchEvent(
-            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX, clientY }),
-          );
-        }
-      };
-      tap(200, 480);
-      settle(400);
-      expect(rendered.at(-1)?.selected).toEqual(new Set([tank.id]));
-      tap(320, 600);
-      settle();
-      expect(rendered.at(-1)?.marks).toMatchObject([{ kind: 'move' }]);
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
-      settle();
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD' }));
-      expect(lastCamera()?.centre.x).toBeGreaterThan(before);
-      expect(find('goal-start')).not.toBeNull();
+    /** What shows that only the goal can be used. */
+    function expectOnlyGoal(root: HTMLElement) {
+      const layer = root.querySelector('.interface-layer');
+      expect(layer?.hasAttribute('inert')).toBe(true);
+      expect(root.querySelector('app-mission-goal [data-testid="goal-start"]')).not.toBeNull();
+      expect(layer?.querySelector('app-mission-goal')).toBeNull();
+      expect(root.querySelector('app-pause-menu')).toBeNull();
+    }
+
+    it('leaves nothing but the goal to use, until it is closed (AC-MIS-001.5)', async () => {
+      const { fixture, root, find } = await openGoal();
+      expectOnlyGoal(root);
+      find('goal-start')?.click();
+      fixture.detectChanges();
+      const layer = root.querySelector('.interface-layer');
+      expect(layer?.hasAttribute('inert')).toBe(false);
+      expect(root.querySelector('[data-testid="goal-start"]')).toBeNull();
+      expect(find('pause-toggle')).not.toBeNull();
+    });
+
+    it('stays, with the mission paused, when the page is hidden', async () => {
+      const visibility = vi.spyOn(document, 'visibilityState', 'get');
+      const { fixture, root, state, settle } = await openGoal();
+      for (const next of ['hidden', 'visible'] as const) {
+        visibility.mockReturnValue(next);
+        document.dispatchEvent(new Event('visibilitychange'));
+        fixture.detectChanges();
+      }
+      settle(1000);
+      expectOnlyGoal(root);
       expect(state.tick).toBe(0);
+    });
+
+    it('takes no Escape and no keys that move the map, until it is closed', async () => {
+      const { root, fixture, find, settle } = await openGoal();
+      const press = (code: string) => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+        settle(50);
+        window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+      };
+      const canvas = root.querySelector('canvas');
+      const before = lastCamera();
+      const tank = rendered.at(-1)?.state.units.find(({ type }) => type === 'mainTank');
+      if (!canvas || !before || !tank) throw new Error('no canvas, camera or tank');
+      canvas.setPointerCapture = () => undefined;
+      // Sent straight to the canvas, past the cover, to have a selection that Escape would clear.
+      for (const type of ['pointerdown', 'pointerup']) {
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'touch',
+            clientX: (tank.x - before.centre.x) * before.zoom + 200,
+            clientY: (tank.y - before.centre.y) * before.zoom + 400,
+          }),
+        );
+      }
+      for (const code of ['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Escape']) press(code);
+      expect(lastCamera()?.centre).toEqual(before.centre);
+      expect(rendered.at(-1)?.selected.size).toBe(1);
+
+      find('goal-start')?.click();
+      fixture.detectChanges();
+      press('KeyD');
+      expect(lastCamera()?.centre.x).toBeGreaterThan(before.centre.x);
+      press('Escape');
+      expect(rendered.at(-1)?.selected.size).toBe(0);
     });
 
     it('has the focus on its button, so that Enter starts the mission', async () => {
