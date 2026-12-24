@@ -252,3 +252,61 @@ describe('on the way (AC-MIS-002.3)', () => {
     expect(attacks(target.id)).toBe(true);
   });
 });
+
+describe('walls (AC-BLD-006.5, AC-BLD-006.6)', () => {
+  /** A line of walls down the whole map at column 15, with a gap at rows 18 and 19. */
+  function wallOff(state: MissionState) {
+    const rows = Array.from({ length: 22 }, (_, i) => i + 1).filter((y) => y !== 18 && y !== 19);
+    return rows.map((y) => placeBuilding(state, 'wall', 'blue', 15, y, { finished: true }));
+  }
+
+  it('are never what a raid heads for, though any building is', () => {
+    const state = setup();
+    placeBuilding(state, 'wall', 'blue', 30, 12, { finished: true });
+    expect(nearestRaidTarget(state)).toBeNull();
+    const plant = placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    expect(nearestRaidTarget(state)).toBe(plant.id);
+  });
+
+  it('are walked round, through the gap', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    const walls = wallOff(state);
+    const raiders = startRaid(state, 0);
+    const crossings: number[] = [];
+    for (let i = 0; i < 60 * 20; i++) {
+      tick(state);
+      for (const { prevX, x, y } of raiders) if (prevX >= 15.5 && x < 15.5) crossings.push(y);
+    }
+    expect(crossings).toHaveLength(raiders.length);
+    for (const y of crossings) {
+      expect(y).toBeGreaterThan(18);
+      expect(y).toBeLessThan(20);
+    }
+    expect(target.health).toBeLessThan(VALUES.buildings.fuelPlant.health);
+    // Infantry can't fire while it walks, and it doesn't stop for a wall.
+    for (const wall of walls) expect(wall.health).toBe(VALUES.buildings.wall.health);
+  });
+
+  it('are fired at in passing only, and only with nothing else in range', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    // It mustn't fall, because raiders without a target stand still.
+    target.health = 1e6;
+    const ids = new Set(wallOff(state).map(({ id }) => id));
+    // Raid 3, which has a main tank.
+    const raiders = startRaid(state, 2);
+    let atWalls = 0;
+    for (let i = 0; i < 75 * 20; i++) {
+      tick(state);
+      for (const { order, targetId, travel } of raiders) {
+        expect(order?.type === 'attack' && ids.has(order.targetId)).toBe(false);
+        if (targetId === null || !ids.has(targetId)) continue;
+        atWalls++;
+        expect(travel).not.toBeNull();
+      }
+    }
+    expect(atWalls).toBeGreaterThan(0);
+    expect(target.health).toBeLessThan(1e6);
+  });
+});
