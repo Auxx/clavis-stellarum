@@ -223,11 +223,9 @@ test('the ground where a building can go is tinted while it is placed (AC-BLD-00
   await page.keyboard.press('Escape');
   await expect.poll(inside).toBe(before.inside);
 
-  // The menu that came back ignores the mouse for a moment (D-22.6).
-  await expect(async () => {
-    await fuelPlant.click({ timeout: 500 });
-    await expect(page.getByTestId('build-cancel')).toBeVisible({ timeout: 500 });
-  }).toPass();
+  // The menu that came back ignores the mouse for 0.4 seconds (D-22.6).
+  await page.waitForTimeout(500);
+  await fuelPlant.click();
   await page.mouse.move(place.x, place.y);
   await expect.poll(inside).not.toBe(before.inside);
   await page.mouse.click(place.x, place.y);
