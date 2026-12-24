@@ -24,7 +24,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
     <button type="button" class="button text" data-testid="action-home" (click)="home.emit()">
-      Center camp
+      Show camp
     </button>
     @if (touch) {
       <button

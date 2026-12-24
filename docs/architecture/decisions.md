@@ -767,7 +767,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-35 HUD redesign
 
-The first three rounds of the redesign in D-11.4, from Aux's feedback. More rounds follow.
+The redesign in D-11.4, from four rounds of Aux's feedback.
 
 - **D-35.1** Nothing in the interface is pure white or pure black. The brightest colour is
   `#e9e9e9`, so that flashes and explosions stand out, and the darkest is `#0c0f14`, of the top
@@ -779,7 +779,7 @@ The first three rounds of the redesign in D-11.4, from Aux's feedback. More roun
   text with a dark outline, without a background or border, is for the actions at the bottom. All
   are at least 44 × 44 CSS pixels, except in the training queue (D-35.11). _(The looks of the first
   two: my call.)_
-- **D-35.4** The global actions (Pause, Center camp, Select units) are at the bottom
+- **D-35.4** The global actions (Pause, Show camp, Select units) are at the bottom
   left. The unit actions are at the bottom right, and only show while a unit or a building is selected. They include Deploy,
   Stop, Clear, and confirming and cancelling. Both groups are stacked vertically on a phone held
   upright, and side by side elsewhere. Stop shows only for units. Clear or Cancel is always
@@ -816,3 +816,8 @@ The first three rounds of the redesign in D-11.4, from Aux's feedback. More roun
   queue short. _(The height: my call.)_
 - **D-35.12** What pressing a notification does (Show, Read) is beside its first line, so that long
   and short ones look alike.
+- **D-35.13** Everything the player reads, and the documentation, is in British English, such as
+  "camp centre", "armour" and "grey". Code and CSS keep the names of their own languages.
+- **D-35.14** The start screen has a "Full screen" button. While the browser is full screen it says
+  "Exit full screen", and where a browser can't do it, it is not there. _(The last sentence: my
+  call.)_

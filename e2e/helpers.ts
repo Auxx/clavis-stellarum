@@ -111,7 +111,7 @@ export async function watchPicture(page: Page, place: { x: number; y: number }) 
  */
 export async function startMission(page: Page, address = '/') {
   await page.goto(address);
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   if (!address.includes('scenario=')) {
     await page.getByTestId('goal-start').click();

@@ -25,8 +25,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## HUD
 
-- What else should the redesign of the mission HUD in 0.3.0 change (D-11.4)? The first three rounds
-  are D-35.
+- How do the mission's goals, portraits of who speaks and a list of the messages so far look
+  (D-35.10)? The rest of the redesign is agreed (D-35).
 
 ## Hub
 

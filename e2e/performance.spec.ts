@@ -39,7 +39,7 @@ async function measure(page: Page, view: View, slowdown: number) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
   await page.goto('/?scenario=stress&debug');
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.getByTestId('debug-units')).toHaveText('80');
   if (view === 'whole map') {
     const { width, height } = viewportOf(page);

@@ -21,7 +21,7 @@ describe('ActionBar', () => {
   it('says what each button does', () => {
     const { button } = open();
     expect(button('box')?.textContent.trim()).toBe('Select units');
-    expect(button('home')?.textContent.trim()).toBe('Center camp');
+    expect(button('home')?.textContent.trim()).toBe('Show camp');
   });
 
   it('tells what each button asks for when pressed', () => {

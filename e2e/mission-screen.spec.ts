@@ -89,7 +89,7 @@ test('a pinch does not zoom the page, on either screen (AC-APP-003.5)', async ({
   await pinchOut(page);
   expect(await zoomOf(page)).toBe(1);
 
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   await pinchOut(page);
   expect(await zoomOf(page)).toBe(1);
@@ -132,7 +132,7 @@ test('a touchpad pinch does not zoom the page, on either screen (AC-APP-003.5)',
 
   await page.goto('/');
   await pinchIsPrevented();
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   await pinchIsPrevented();
 });
@@ -337,7 +337,7 @@ for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height
     const insets = { top: 24, right: 8, bottom: 16, left: 0 };
     await setSafeAreaInsets(page, insets);
     await page.goto('/?scenario=buildings&debug');
-    await page.getByRole('button').click();
+    await page.getByRole('button', { name: 'Start test mission' }).click();
     const overlay = page.locator('app-debug-overlay .panel');
     await expect(page.locator('app-debug-overlay dl')).toBeVisible();
 
