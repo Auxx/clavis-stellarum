@@ -132,7 +132,7 @@ Times count from when the player first has a target for the raids
 
 | Value                                                              | Amount            |
 | ------------------------------------------------------------------ | ----------------- |
-| Most time for the last radio messages after the last goal, seconds | 20                |
+| Most time for the last radio messages after the last goal, seconds | 30                |
 | Time to read a radio message, seconds of real time (AC-STO-002.4)  | 4                 |
 | The same, added for each character                                 | 0.06              |
 | Most characters of a radio message (AC-STO-002.1)                  | 90                |

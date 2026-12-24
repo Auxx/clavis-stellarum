@@ -1,7 +1,7 @@
 import { secondsToTicks } from '../../game/clock';
 import { applyCommands, type Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
-import type { RadioEntry } from '../../game/story/dialogue';
+import { DIALOGUE, type RadioEntry } from '../../game/story/dialogue';
 import { SCRIPTS } from '../../game/story/script';
 import { happened, type Trigger } from '../../game/story/triggers';
 import { runTicks } from '../../game/testing/run-ticks';
@@ -179,6 +179,16 @@ describe('Radio (REQ-STO-002)', () => {
     expect(shown()).toEqual(['first']);
     expect(state.result?.outcome).toBe('won');
   });
+
+  it.each(Object.values(DIALOGUE))(
+    'leaves time to read what is said after the last goal of "$name" (D-34.8)',
+    ({ goals, radio }) => {
+      const last = radio.find(({ when }) => when === goals.at(-1)?.id);
+      const ms = last?.lines.reduce((sum, line) => sum + readingMs(line), 0);
+      expect(ms).toBeGreaterThan(0);
+      expect(ms).toBeLessThan(VALUES.story.lastWords * 1000);
+    },
+  );
 
   describe('after the last goal (D-34.8)', () => {
     it('says that all was heard once the last message was read', () => {

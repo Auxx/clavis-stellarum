@@ -169,8 +169,8 @@ describe('losing a mission with goals (AC-TUT-001.3)', () => {
 });
 
 describe('the last words', () => {
-  it('last 20 seconds at most', () => {
-    expect(VALUES.story.lastWords).toBe(20);
+  it('last 30 seconds at most', () => {
+    expect(VALUES.story.lastWords).toBe(30);
     const state = missionWithScript({ goals: [wonAt(5)] });
     runTicks(state, 5 + LAST_WORDS - 1);
     expect(state.result).toBeUndefined();

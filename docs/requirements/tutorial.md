@@ -70,7 +70,7 @@ Teaches fighting, and which units beat which. It takes a new player 8 to 12 minu
 - **AC-TUT-003.6** "Look over the east ridge" is done when any unit reaches the ridge. That uncovers
   a large El Mandato camp behind the ridge, with at least 40 units. It is out of range and out of
   reach, and doesn't react. The mission ends once the radio messages about it have been shown, and
-  no later than 20 seconds after the unit gets there.
+  no later than 30 seconds after the unit gets there.
 - **AC-TUT-003.7** The mission is lost when the rig is destroyed or every unit is lost. A repair bot
   alone counts as every unit lost, because it can't fight.
 - **AC-TUT-003.8** The survey rig belongs to the player. It is a building that can't be constructed,

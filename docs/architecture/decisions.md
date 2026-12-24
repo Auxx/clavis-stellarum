@@ -823,9 +823,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   then its count goes down as well as up. _(My call.)_
 - **D-34.7** Goals and triggers are looked at once a tick, after everything destroyed is gone: first
   the goals, then the triggers in the order of the script. Each has a name and happens once. _(My call.)_
-- **D-34.8** After the last goal, the mission goes on for at most 20 seconds of mission time, so that the
+- **D-34.8** After the last goal, the mission goes on for at most 30 seconds of mission time, so that the
   last radio messages can be heard. Nothing can lose it then. That time counts in the time the
-  mission took, and units lost in it count as lost. _(The last sentence: my call.)_
+  mission took, and units lost in it count as lost. It is 30 seconds
+  and not 20, because the closing messages of missions 2 and 3 take 23 and 24 seconds to read.
+  _(The 30 seconds, and what the time counts for: my call.)_
 - **D-34.9** A radio message is shown for exactly the time it takes to read, and the next one comes
   when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
   no flare is coming any more, and what is said while one burns, once it is over. The way a mission was lost is a trigger of its script, whose message

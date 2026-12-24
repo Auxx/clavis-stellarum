@@ -1965,7 +1965,7 @@ describe('MissionScreen', () => {
       next(50);
       wait(4000);
       expect(state?.result).toBeUndefined();
-      // Two messages, both read well before the 20 seconds are over.
+      // Two messages, both read well before the 30 seconds are over.
       wait(14_000);
       expect(state?.result?.outcome).toBe('won');
     });
