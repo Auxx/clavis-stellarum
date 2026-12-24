@@ -787,6 +787,28 @@ describe('CanvasRenderer buildings', () => {
     expect(shadow).toMatchObject({ x: 140, y: 80 });
   });
 
+  it('draws a wall with the sprite of the sides that join up with a wall (AC-BLD-006.1)', () => {
+    const drawn = setUp([
+      { type: 'wall', x: 24, y: 24 },
+      { type: 'wall', x: 25, y: 24, built: 0.5 },
+      { type: 'wall', x: 25, y: 25 },
+      { type: 'wall', x: 26, y: 24, faction: 'red' },
+      { type: 'wall', x: 24, y: 20 },
+      // Not on the screen, but the wall beside it is.
+      { type: 'wall', x: 24, y: 19 },
+      { type: 'gunTurret', x: 25, y: 23 },
+    ]).sprites();
+    const joins = (part: string) =>
+      drawn
+        .filter(({ key }) => key?.part === part && key.type === 'wall')
+        .map(({ key }) => key?.joins);
+    // In the order placed, the wall of the enemy last, because it comes from what is remembered,
+    // and without the wall that is off the screen.
+    expect(joins('body')).toEqual([2, 8 | 4, 1, 1, 0]);
+    expect(joins('shadow')).toEqual([2, 8 | 4, 1, 1, 0]);
+    expect(drawn.find(({ key }) => key?.type === 'gunTurret')?.key?.joins).toBe(0);
+  });
+
   it('draws every shadow before any building, so that no shadow lies over a roof', () => {
     const drawn = setUp([barracks, { type: 'fuelPlant', x: 22, y: 22 }]).sprites();
     expect(drawn.map(({ key }) => key?.part)).toEqual(['shadow', 'shadow', 'body', 'body']);

@@ -39,6 +39,7 @@ const PLACES: Record<BuildingType, { x: number; y: number }> = {
   gunTurret: { x: 7, y: 4 },
   waterPump: { x: 0, y: 7 },
   barracks: { x: 4, y: 7 },
+  wall: { x: 7, y: 7 },
 };
 
 /** Where blue's harvester stands: at the upper right of its finished refinery. */

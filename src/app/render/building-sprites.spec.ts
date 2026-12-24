@@ -13,6 +13,7 @@ import {
   FUEL_DIMMING,
   fuelLookOf,
   stepOf,
+  WALL_OVERLAP,
 } from './building-sprites';
 import { BUILDING_INK, FACTION_SHADES, SHADOW_INK } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
@@ -91,8 +92,9 @@ function keyOf(
   type: BuildingType,
   part: BuildingPart = 'body',
   faction: BuildingKey['faction'] = 'blue',
+  joins = 0,
 ): BuildingKey {
-  return { type, faction, step: 10, look: 'full', part };
+  return { type, faction, step: 10, look: 'full', part, joins };
 }
 
 describe('drawBuildingSprite', () => {
@@ -168,6 +170,90 @@ describe('drawBuildingSprite', () => {
   });
 });
 
+describe('a wall (AC-BLD-006.1)', () => {
+  const SHAPES = Array.from({ length: 16 }, (_, joins) => joins);
+  const bodyOf = (joins: number, faction: BuildingKey['faction'] = 'blue') =>
+    record(keyOf('wall', 'body', faction, joins));
+
+  it.each(FACTIONS)('has 16 shapes that differ, in %s', (faction) => {
+    for (const part of ['body', 'shadow'] as const) {
+      const drawings = SHAPES.map((joins) =>
+        record(keyOf('wall', part, faction, joins)).shapes.join('|'),
+      );
+      expect(new Set(drawings).size, part).toBe(16);
+    }
+  });
+
+  it.each(FACTIONS)("shows its faction's mid and light shade in every shape, in %s", (faction) => {
+    const other = FACTIONS.find((f) => f !== faction) ?? 'blue';
+    const [light, mid] = FACTION_SHADES[faction];
+    for (const joins of SHAPES) {
+      const { colours } = bodyOf(joins, faction);
+      expect(colours, `joins ${joins}`).toContain(mid);
+      expect(colours, `joins ${joins}`).toContain(light);
+      for (const shade of FACTION_SHADES[other]) expect(colours).not.toContain(shade);
+    }
+  });
+
+  it('has a stud on a straight run, and a post with a cap everywhere else', () => {
+    const size = (joins: number) => {
+      const xs = bodyOf(joins).points.map(([x]) => x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    // The post is 0.6 wide, so a line with a post across is wider than one of arms only.
+    expect(size(0)).toBeCloseTo(0.6);
+    expect(size(1 | 4)).toBeLessThan(0.4);
+    expect(size(2 | 8)).toBeCloseTo(1 + 2 * WALL_OVERLAP);
+    expect(size(1 | 2)).toBeGreaterThan(0.6);
+  });
+
+  it('stands on the ground without a pad', () => {
+    for (const joins of SHAPES) {
+      const { colours } = bodyOf(joins);
+      expect(colours).not.toContain(BUILDING_INK.pad);
+      expect(colours).not.toContain(BUILDING_INK.padEdge);
+    }
+  });
+
+  it('ends every arm a hair beyond its tile on a side that joins, and its shadow at the edge plus the shadow offset', () => {
+    // Sides: [bit, axis, sign].
+    const sides = [
+      [1, 1, -1],
+      [2, 0, 1],
+      [4, 1, 1],
+      [8, 0, -1],
+    ] as const;
+    // The shadow of a wall falls by 0.8 of its length across and its length down.
+    const length = 0.07;
+    const offset = [length * 0.8, length];
+    for (let joins = 0; joins < 16; joins++) {
+      for (const [bit, axis, sign] of sides) {
+        if ((joins & bit) === 0) continue;
+        const reached = (part: 'body' | 'shadow') =>
+          Math.max(
+            ...record(keyOf('wall', part, 'blue', joins)).points.map(
+              (point) => sign * (point[axis] as number),
+            ),
+          );
+        expect(reached('body'), `joins ${joins} side ${bit}`).toBeCloseTo(0.5 + WALL_OVERLAP);
+        // The shadow is the same arm moved by the offset, so that the shadows of two walls meet.
+        expect(reached('shadow'), `joins ${joins} side ${bit} shadow`).toBeCloseTo(
+          0.5 + sign * (offset[axis] as number),
+        );
+      }
+    }
+  });
+
+  it('is drawn rising, with the frame, from the ground up, in each shape', () => {
+    for (const joins of SHAPES) {
+      const key = { ...keyOf('wall', 'body', 'blue', joins), step: 3 };
+      const sprite = record(key);
+      expect(sprite.clips).toHaveLength(1);
+      expect(sprite.colours).toContain(BUILDING_INK.scaffold);
+    }
+  });
+});
+
 describe('BuildingSpriteCache', () => {
   function setUp() {
     const drawn: { key: BuildingKey; width: number }[] = [];
@@ -205,6 +291,26 @@ describe('BuildingSpriteCache', () => {
     }
     expect(sprites.size).toBe(BUILDING_TYPES.length * FACTIONS.length * 3);
     expect(drawn).toHaveLength(sprites.size);
+  });
+
+  it('draws a wall once for each way it joins up, and passes the joins on', () => {
+    const { cache, drawn } = setUp();
+    const sprites = new Set<unknown>();
+    for (let joins = 0; joins < 16; joins++) {
+      for (const faction of FACTIONS) {
+        const sprite = cache.get(100, 'wall', faction, 10, 'full', 'body', joins);
+        expect(cache.get(100, 'wall', faction, 10, 'full', 'body', joins)).toBe(sprite);
+        sprites.add(sprite);
+      }
+    }
+    expect(sprites.size).toBe(32);
+    expect(drawn.map(({ key }) => key.joins)).toEqual(
+      Array.from({ length: 16 }, (_, joins) => [joins, joins]).flat(),
+    );
+    // Without joins, as for every other building, it is the one with none.
+    expect(cache.get(100, 'wall', 'blue', 10, 'full', 'body')).toBe(
+      cache.get(100, 'wall', 'blue', 10, 'full', 'body', 0),
+    );
   });
 
   it('makes a canvas that holds the sprite at the zoom level', () => {

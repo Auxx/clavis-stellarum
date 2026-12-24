@@ -14,7 +14,11 @@ const NEEDS: Needs = {
   barracks: 'fuelPlant',
   vehicleFactory: 'substrateRefinery',
   gunTurret: 'barracks',
+  wall: null,
 };
+
+/** Walls are placed in lines, so the menu leaves them out until it can place a line. */
+const MENU_TYPES = CONSTRUCTIBLE_TYPES.filter((type) => type !== 'wall');
 
 describe('ConstructionMenu', () => {
   function open({
@@ -67,8 +71,8 @@ describe('ConstructionMenu', () => {
     const { root, button, listed, text } = open();
     expect(text(root.querySelector('h2'))).toBe('Camp centre');
     expect(button('menu')).toBeNull();
-    expect(listed()).toEqual(CONSTRUCTIBLE_TYPES);
-    for (const type of CONSTRUCTIBLE_TYPES) {
+    expect(listed()).toEqual(MENU_TYPES);
+    for (const type of MENU_TYPES) {
       expect(text(button(type))).toContain(`${VALUES.buildings[type].substrate} substrate`);
     }
     expect(text(button('substrateRefinery'))).toContain('Substrate refinery');
@@ -79,6 +83,12 @@ describe('ConstructionMenu', () => {
     set('needs', { barracks: 'fuelPlant', fuelPlant: null } satisfies Needs);
     expect(listed()).toEqual(['fuelPlant', 'barracks']);
     expect(root.querySelectorAll('.option')).toHaveLength(2);
+  });
+
+  it('does not list walls, though the mission offers them and nothing is missing', () => {
+    const { button, listed } = open();
+    expect(button('wall')).toBeNull();
+    expect(listed()).not.toContain('wall');
   });
 
   it('says what is needed first for a building that is not available (AC-BLD-002.1)', () => {
@@ -104,7 +114,7 @@ describe('ConstructionMenu', () => {
       const line = () => root.querySelector('.busy');
       expect(line()).toBeNull();
       set('constructing', 'fuelPlant');
-      for (const type of CONSTRUCTIBLE_TYPES) expect(button(type)?.disabled).toBe(true);
+      for (const type of MENU_TYPES) expect(button(type)?.disabled).toBe(true);
       expect(text(line())).toBe('Constructing: fuel plant');
       expect(root.querySelector('h2')?.nextElementSibling).toBe(line());
     });

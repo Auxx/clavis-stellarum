@@ -1,20 +1,26 @@
 import { secondsToTicks } from '../clock';
-import { missingFor, refund, spend } from '../economy/resources';
+import { missingFor, refund, type Cost, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { freeRect } from '../path/blocked-grid';
 import { createUnit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
-import { VALUES } from '../values';
+import { type BuildingType, VALUES } from '../values';
 import { availability, type ConstructibleType, NEEDS } from './availability';
 import { type Building, footprintOf, placeBuilding } from './building';
 import { ringAround } from './exit';
-import { canPlace, type PlaceCheck, placeableTiles, type PlaceReason } from './placement';
+import {
+  canPlace,
+  type LineReason,
+  type PlaceCheck,
+  placeableTiles,
+  type PlaceReason,
+} from './placement';
 import { mainPartBeside, pushAside } from './push-aside';
 
 /** What a building costs. Only substrate, in this version. */
-export function costOf(type: ConstructibleType) {
+export function costOf(type: BuildingType) {
   return { substrate: VALUES.buildings[type].substrate };
 }
 
@@ -34,7 +40,7 @@ export function constructionOf(
 }
 
 /** Whether the camp centre is already constructing a building (AC-BLD-002.6). */
-function isBusy(state: MissionState, campId: number): boolean {
+export function isBusy(state: MissionState, campId: number): boolean {
   return constructionOf(state, campId) !== undefined;
 }
 
@@ -68,7 +74,8 @@ export function checkConstruction(
   tileY: number,
 ): ConstructionCheck {
   const place = canPlace(state, faction, type, tileX, tileY);
-  return { place, refusal: refusalOf(state, faction, type, place) };
+  const { reason, campId } = place;
+  return { place, refusal: refusalOf(state, faction, type, reason, campId, costOf(type)) };
 }
 
 /**
@@ -99,16 +106,23 @@ export function mayConstruct(
   return state.canMake.buildings.includes(type) && availability(state, faction, type).available;
 }
 
-function refusalOf(
+/**
+ * The first thing that stops a construction, or null: the building isn't available, the place
+ * is refused, the camp centre is busy, or the cost can't be paid. The same for a building and
+ * for a line of walls, whose place may also be refused as no line.
+ */
+export function refusalOf<Reason extends LineReason>(
   state: MissionState,
   faction: Faction,
   type: ConstructibleType,
-  { reason, campId }: PlaceCheck,
-): ConstructionRefusal | null {
+  reason: Reason | null,
+  campId: number | null,
+  cost: Cost,
+): Reason | Exclude<ConstructionRefusal, PlaceReason> | null {
   if (!mayConstruct(state, faction, type)) return 'unavailable';
   if (reason !== null || campId === null) return reason;
   if (isBusy(state, campId)) return 'busy';
-  return missingFor(state.resources[faction], costOf(type)).length > 0 ? 'cost' : null;
+  return missingFor(state.resources[faction], cost).length > 0 ? 'cost' : null;
 }
 
 /**
@@ -136,7 +150,7 @@ export function constructBuilding(
     finished: false,
     campId: place.campId,
   });
-  pushAside(state, footprintOf(building));
+  pushAside(state, [footprintOf(building)]);
   return building;
 }
 
@@ -153,9 +167,21 @@ export function cancelConstruction(
   const building = state.buildings.find(({ id }) => id === buildingId);
   if (!building || building.faction !== faction || building.finished) return false;
   if (building.type === 'campCentre') return false;
-  state.buildings = state.buildings.filter((other) => other !== building);
-  freeRect(state.blocked, footprintOf(building));
-  refund(state.resources[faction], costOf(building.type));
+  // A line of walls is one construction, so it is cancelled as a whole (AC-BLD-006.3). It is
+  // the unfinished walls of the camp centre, which constructs one thing at a time.
+  const { campId } = building;
+  const cancelled =
+    building.type === 'wall' && campId !== undefined
+      ? state.buildings.filter(
+          (other) => other.type === 'wall' && !other.finished && other.campId === campId,
+        )
+      : [building];
+  const gone = new Set(cancelled);
+  state.buildings = state.buildings.filter((other) => !gone.has(other));
+  for (const one of cancelled) {
+    freeRect(state.blocked, footprintOf(one));
+    if (one.health > 0) refund(state.resources[faction], costOf(one.type));
+  }
   return true;
 }
 
@@ -165,16 +191,21 @@ export function cancelConstruction(
  * constructing stops rising when the camp centre is gone, and stays unfinished
  * (AC-BLD-004.3). A finished refinery comes with a harvester (AC-BLD-002.9).
  *
+ * Of the unfinished buildings of one camp centre, which are the walls of a line, only the
+ * first rises, and the next starts in the tick after it is finished (AC-BLD-006.3).
+ *
  * What was destroyed earlier in the tick is still in the list, but no longer counts.
  */
 export function riseBuildings(state: MissionState): void {
+  /** The camp centres that have had their turn in this tick. */
+  const seen = new Set<number>();
   for (const building of state.buildings) {
     if (building.finished || building.health <= 0) continue;
-    if (
-      building.campId !== undefined &&
-      !state.buildings.some(({ id, health }) => id === building.campId && health > 0)
-    ) {
-      continue;
+    const { campId } = building;
+    if (campId !== undefined) {
+      if (seen.has(campId)) continue;
+      seen.add(campId);
+      if (!state.buildings.some(({ id, health }) => id === campId && health > 0)) continue;
     }
     building.builtTicks++;
     if (building.builtTicks < secondsToTicks(VALUES.buildings[building.type].buildTime)) continue;

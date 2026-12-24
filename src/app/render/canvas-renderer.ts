@@ -31,6 +31,7 @@ import { blend, blendAngle } from './interpolate';
 import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import { drawRepairs } from './repair-sparks';
+import { WallJoins } from './wall-joins';
 import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
 import { drawShelterMarks } from './shelter-marks';
@@ -99,6 +100,7 @@ export class CanvasRenderer implements Renderer {
   private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
   /** The fuel in this frame of the player, and of the others with the fog hidden. Reused too. */
   private readonly fuel = {} as Record<Faction, FuelBalance>;
+  private readonly joins = new WallJoins();
   private readonly fog: Fog;
   /** The units on screen in this frame, so that they are found once and not three times. */
   private readonly visible: Unit[] = [];
@@ -215,9 +217,11 @@ export class CanvasRenderer implements Renderer {
    * with its gun if it is a turret. They are under the units.
    */
   private drawBuildings({ camera, state, fogHidden }: FrameInput, scale: number): void {
-    const { context, visibleBuildings: visible, known, byFaction, fuel } = this;
+    const { context, visibleBuildings: visible, known, byFaction, fuel, joins } = this;
     visible.length = 0;
     collectShownBuildings(state, this.playerFaction, known, byFaction, fogHidden);
+    // From all of them, because a wall just off the screen still joins one on it.
+    this.joins.fill(known, state.map);
     const { centre, zoom, viewport } = camera;
     const halfWidth = viewport.width / 2 / zoom;
     const halfHeight = viewport.height / 2 / zoom;
@@ -250,7 +254,7 @@ export class CanvasRenderer implements Renderer {
       const { type, faction } = building;
       const { width, height } = VALUES.buildings[type].size;
       const step = stepOf(building);
-      const sprite = sprites.get(level, type, faction, step, 'full', 'shadow');
+      const sprite = sprites.get(level, type, faction, step, 'full', 'shadow', joins.of(building));
       context.setTransform(
         ratio,
         0,
@@ -271,7 +275,7 @@ export class CanvasRenderer implements Renderer {
       const { width, height } = VALUES.buildings[type].size;
       const x = (building.x + width / 2 - centre.x) * scale + originX;
       const y = (building.y + height / 2 - centre.y) * scale + originY;
-      const sprite = sprites.get(level, type, faction, step, look, 'body');
+      const sprite = sprites.get(level, type, faction, step, look, 'body', joins.of(building));
       context.setTransform(ratio, 0, 0, ratio, x, y);
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
       if (type !== 'gunTurret' || step < BUILDING_STEPS) continue;

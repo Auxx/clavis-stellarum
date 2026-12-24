@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { placeBuilding } from '../buildings/building';
 import type { Faction } from '../faction';
 import { missionOn } from '../testing/units';
 import { createUnit } from '../units/unit';
@@ -55,5 +56,34 @@ describe('chooseTarget (AC-UNT-004.4)', () => {
     add('mainTank', 'red', 12.5, 10.5).health = 0;
     add('mainTank', 'red', 17.5, 10.5);
     expect(choose('mainTank')).toBeUndefined();
+  });
+});
+
+describe('an enemy wall (AC-BLD-006.6)', () => {
+  const wall = (state: ReturnType<typeof setUp>['state'], x: number, y: number) =>
+    placeBuilding(state, 'wall', 'red', x, y, { finished: true });
+
+  it('is chosen when nothing else is in range, the nearest one first', () => {
+    const { state, choose } = setUp();
+    wall(state, 14, 10);
+    const near = wall(state, 12, 10);
+    // Out of range.
+    placeBuilding(state, 'fuelPlant', 'red', 20, 10, { finished: true });
+    expect(choose('mainTank')).toBe(near);
+  });
+
+  it.each([true, false])('comes after a building that is farther (finished: %s)', (finished) => {
+    const { state, choose } = setUp();
+    wall(state, 12, 10);
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 14, 10, { finished });
+    wall(state, 10, 12);
+    expect(choose('mainTank')).toBe(plant);
+  });
+
+  it('comes after a unit that the weapon hardly hurts', () => {
+    const { state, add, choose } = setUp();
+    wall(state, 12, 10);
+    const tank = add('mainTank', 'red', 14.5, 10.5);
+    expect(choose('rifleInfantry')).toBe(tank);
   });
 });

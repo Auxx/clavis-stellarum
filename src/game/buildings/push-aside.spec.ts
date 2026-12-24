@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
-import { missionOn } from '../testing/units';
-import { deepestOverlap } from '../testing/units';
+import { deepestOverlap, missionOn } from '../testing/units';
 import { createUnit, startTravel, type Unit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 import { tick } from '../mission';
 import { placeBuilding } from './building';
-import { pushAside } from './push-aside';
+import { cutsOffTooMuch, pushAside } from './push-aside';
 
 const OPEN = [
   'B..........',
@@ -25,7 +24,7 @@ const ROOM = ['###########', '#B........#', '#.........#', '#........R#', '#####
 /** Places a camp centre on the 3 × 3 tiles from a tile and pushes units aside. */
 function build(state: MissionState, x: number, y: number) {
   placeBuilding(state, 'campCentre', 'blue', x, y, { finished: false });
-  pushAside(state, { x, y, width: 3, height: 3 });
+  pushAside(state, [{ x, y, width: 3, height: 3 }]);
 }
 
 /** Whether the unit stands where nothing blocks it, with room to spare for rock and buildings. */
@@ -199,5 +198,39 @@ describe('moving units aside (AC-BLD-002.8)', () => {
     for (let i = 0; i < 100; i++) tick(state);
     for (const unit of units) expect(stands(state, unit)).toBe(true);
     expect(deepestOverlap(state.units)).toBeLessThan(1e-3);
+  });
+});
+
+describe('several rectangles at once (AC-BLD-006.5)', () => {
+  /** A rock-bound room of three rows, which a column of three tiles closes. */
+  const GAPPED = ['###########', '#B........#', '#.........#', '#........R#', '###########'];
+  const column = (y: number) => ({ x: 5, y, width: 1, height: 1 });
+
+  it('cuts the map only when they close it together, though none does alone', () => {
+    const state = missionOn(...GAPPED);
+    const maxPocket = 4;
+    expect(cutsOffTooMuch(state.blocked, [column(1)], maxPocket)).toBe(false);
+    expect(cutsOffTooMuch(state.blocked, [column(2)], maxPocket)).toBe(false);
+    expect(cutsOffTooMuch(state.blocked, [column(3)], maxPocket)).toBe(false);
+    expect(cutsOffTooMuch(state.blocked, [column(1), column(2), column(3)], maxPocket)).toBe(true);
+    expect(cutsOffTooMuch(state.blocked, [column(1), column(2)], maxPocket)).toBe(false);
+  });
+
+  it('ignores the parts that are off the map', () => {
+    const state = missionOn(...GAPPED);
+    const off = { x: -2, y: -2, width: 3, height: 3 };
+    expect(cutsOffTooMuch(state.blocked, [off, { x: 20, y: 1, width: 2, height: 2 }], 4)).toBe(
+      false,
+    );
+  });
+
+  it('pushes units off all of them, in one search', () => {
+    const state = missionOn(...OPEN);
+    const units = [3.5, 4.5, 5.5].map((x) => createUnit(state, 'rifleInfantry', 'blue', x, 3.5));
+    const rects = [3, 4, 5].map((x) => ({ x, y: 3, width: 1, height: 1 }));
+    for (const rect of rects)
+      placeBuilding(state, 'wall', 'blue', rect.x, rect.y, { finished: false });
+    pushAside(state, rects);
+    for (const unit of units) expect(stands(state, unit)).toBe(true);
   });
 });

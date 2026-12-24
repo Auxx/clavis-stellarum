@@ -27,6 +27,11 @@ and the question is removed. Suggestions waiting for a yes or no are in
   spread out round the place by distance alone, and in mission 1 one of the three usually stops
   just outside the shade and is hurt by the flare.
 
+## Walls
+
+- Should a line of walls under attack raise one alert? Now each wall raises its own, as any building
+  does, so a tank that passes a line can fill the list.
+
 ## Enemy AI
 
 - In the full game, does the enemy play by the same rules as the player, or
