@@ -116,13 +116,13 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The browsers are split over two jobs that take about as long as each other.
+    # Firefox and WebKit are the slowest, so each has a job of its own.
     # Every project in playwright.config.ts must be listed here, or CI doesn't
     # run it. GitHub adds the projects to the name of the job.
     strategy:
       fail-fast: false
       matrix:
-        projects: [chromium mobile-chromium, firefox webkit]
+        projects: [chromium mobile-chromium, firefox, webkit]
     # The image comes with the browsers and their system packages. Installing
     # those with apt took up to half an hour when the Ubuntu mirror was slow.
     # Its version must match @playwright/test in package.json, or the browsers
