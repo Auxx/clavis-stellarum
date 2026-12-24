@@ -10,19 +10,19 @@ import { canSee } from '../vision';
 /** Something a script asks of the mission at the end of a tick. Changes nothing. */
 export type Condition = (state: MissionState) => boolean;
 
-/** Something that can happen once in a mission. */
+/** Something that can happen in a mission, once unless it says otherwise. */
 export interface Trigger {
   /** Unlike that of any other trigger or goal of the script. */
   name: string;
   /** It happens in the first tick at the end of which this is true. */
   when: Condition;
+  /**
+   * Once this is true, it counts as not having happened, and can happen again. Leave out for
+   * what happens only once.
+   */
+  until?: Condition;
   /** What the script does then. It may change the mission. */
   then?: (state: MissionState) => void;
-  /**
-   * For what is so for a while: it has happened only as long as it is true, since the tick in
-   * which it became true. So it can happen again, and `then` is done each time.
-   */
-  lasting?: true;
 }
 
 /** The part of the story that what happened is kept in. */
@@ -49,12 +49,9 @@ export function pullTriggers(
   story: HappenedStore,
   triggers: readonly Trigger[],
 ): void {
-  for (const { name, when, then, lasting } of triggers) {
-    if (story.happened[name] !== null) {
-      if (lasting && !when(state)) story.happened[name] = null;
-      continue;
-    }
-    if (!when(state)) continue;
+  for (const { name, when, until, then } of triggers) {
+    if (story.happened[name] !== null && until?.(state)) story.happened[name] = null;
+    if (story.happened[name] !== null || !when(state)) continue;
     record(state, story, name);
     then?.(state);
   }
@@ -77,15 +74,6 @@ export function justHappened(name: string): Condition {
   return (state) => tickOf(state, name) === state.tick;
 }
 
-/** All of these are true. Asked in this order, and not further than the first that isn't. */
-export function all(...conditions: Condition[]): Condition {
-  return (state) => conditions.every((condition) => condition(state));
-}
-
-export function not(condition: Condition): Condition {
-  return (state) => !condition(state);
-}
-
 /** A number of seconds have passed since something happened, or since the mission started. */
 export function after(seconds: number, name?: string): Condition {
   const ticks = secondsToTicks(seconds);
@@ -99,6 +87,25 @@ export function after(seconds: number, name?: string): Condition {
 export function unitNear({ x, y }: Point, tiles: number): Condition {
   return ({ units }) =>
     units.some((unit) => unit.faction === PLAYER && Math.hypot(unit.x - x, unit.y - y) <= tiles);
+}
+
+/** All of these are true. Asked in this order, and not further than the first that isn't. */
+export function all(...conditions: Condition[]): Condition {
+  return (state) => conditions.every((condition) => condition(state));
+}
+
+export function not(condition: Condition): Condition {
+  return (state) => !condition(state);
+}
+
+/** A slab is on its feet and after somebody. */
+export function slabProvoked({ units }: MissionState): boolean {
+  return units.some(({ grazing }) => grazing?.mood === 'provoked');
+}
+
+/** No nipper is left on the map. */
+export function noPackLeft({ packs }: MissionState): boolean {
+  return packs.length === 0;
 }
 
 /** No flare is about to start: it isn't announced yet, or it has started. */

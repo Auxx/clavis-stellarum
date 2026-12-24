@@ -21,7 +21,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
 ## Mission 3
 
 - Should somebody on the radio say so when the player is given substrate because they have run out
-  (D-34.19)? It would suit Penrose, but nothing is written yet.
+  (D-34.24)? It would suit Penrose, but nothing is written yet.
 - Is the second wave too hard for a new player? A script that trains infantry all the time and sends
   them out without care won, but lost 19 units.
 

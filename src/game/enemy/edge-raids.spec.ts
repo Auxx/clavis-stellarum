@@ -5,6 +5,7 @@ import { createMission, type MissionState, tick } from '../mission';
 import { countOf } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
 import { createUnit, type Unit } from '../units/unit';
+import { VALUES } from '../values';
 import { raidsOnTheWay, sendRaidFromEdge } from './raids';
 
 /** 60 x 24 open tiles up to the edges, with neither a camp of red nor a marker. */
@@ -79,5 +80,18 @@ describe('a raid from the edge of the map (AC-TUT-004.6, AC-TUT-001.6)', () => {
     runTicks(state, 2);
     expect(red(state)).toHaveLength(5);
     expect(raidsOnTheWay(state)).toMatchObject([{ left: 5, waiting: 0 }]);
+  });
+
+  it('comes in sight if the player watches the edge for too long', () => {
+    const state = start();
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    for (const y of [4, 12, 20]) createUnit(state, 'scoutVehicle', 'blue', 57.5, y);
+    tick(state);
+    send(state);
+    const patience = secondsToTicks(VALUES.story.arrivalPatience);
+    runTicks(state, patience);
+    expect(red(state)).toEqual([]);
+    runTicks(state, 1);
+    expect(red(state)).toHaveLength(5);
   });
 });

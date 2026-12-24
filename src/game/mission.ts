@@ -38,7 +38,7 @@ import { arrive, type Arrival } from './story/reinforcements';
 import { advanceStory, startStory, type StoryState } from './story/script';
 import { moveUnits } from './units/movement';
 import { repair } from './units/repair';
-import { createUnit, type UnitStore } from './units/unit';
+import { createUnit, type Unit, type UnitStore } from './units/unit';
 import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 import { createHarvestPacks, drawPacks, type HarvestPacks } from './wildlife/harvest-packs';
@@ -83,6 +83,12 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   flaresHurtUnits: boolean;
   /** The units that are still to come in from an edge of the map (AC-TUT-001.6). */
   arrivals: Arrival[];
+  /**
+   * Units that are only there to be seen, such as those of a camp that is out of reach. They are
+   * not in `units`, so no system spends time on them, and nobody can select or attack them. They
+   * are drawn where the player sees the ground they stand on.
+   */
+  bystanders: Unit[];
   /** The buildings and units that can be made in this mission (AC-TUT-001.2). */
   canMake: { buildings: ConstructibleType[]; units: UnitType[] };
   /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
@@ -121,6 +127,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     waitingFlares: 0,
     flaresHurtUnits: scenario.flaresHurtUnits ?? false,
     arrivals: [],
+    bystanders: [],
     canMake: {
       buildings: [...(scenario.canMake?.buildings ?? CONSTRUCTIBLE_TYPES)],
       units: [...(scenario.canMake?.units ?? Object.values(PRODUCES).flat())],
@@ -134,16 +141,18 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
   // Raids are measured from red's camp, so a map without one fails here and not later.
   if (state.raids.targets.length > 0) redStartOf(map);
   // Units stand in the middle of their tile.
-  for (const { type, faction, dx, dy, from, guard, angle = 0 } of scenario.units) {
+  for (const { type, faction, dx, dy, from, guard, bystander, angle = 0 } of scenario.units) {
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
     const unit = createUnit(state, type, faction, x, y);
+    // Made like any other, so that its id is its own too.
+    if (bystander) state.bystanders.push(...state.units.splice(-1));
     if (guard) unit.guardPost = { x, y };
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
   }
-  for (const { type, faction, dx, dy, from, built, queue } of scenario.buildings ?? []) {
+  for (const { type, faction, dx, dy, from, built, health, queue } of scenario.buildings ?? []) {
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const building = placeBuilding(state, type, faction, origin.x + dx, origin.y + dy, {
       finished: built === undefined,
@@ -151,6 +160,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     if (built !== undefined) {
       building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
     }
+    if (health !== undefined) building.health *= health;
     if (queue) building.production = { queue: [...queue], progress: 0, rally: null };
   }
   startJudging(state);

@@ -7,7 +7,7 @@ import { blockRect, freeRect } from '../path/blocked-grid';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, deepestOverlap, isOnFreeTile } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
-import type { UnitType } from '../values';
+import { type UnitType, VALUES } from '../values';
 import { isTileInSight, look } from '../vision';
 import { type MapEdge, sendFromEdge } from './reinforcements';
 
@@ -134,6 +134,43 @@ describe('units from the edge of the map (AC-TUT-001.6)', () => {
   });
 });
 
+describe('units with a target', () => {
+  it('go for it as one raid, and attack what they meet on the way', () => {
+    const state = coveredMissionOn(...OPEN);
+    const target = placeBuilding(state, 'barracks', 'blue', 5, 15, { finished: true });
+    const met = createUnit(state, 'harvester', 'blue', 25.5, 15.5);
+    met.health = 50;
+    sendFromEdge(state, {
+      faction: 'red',
+      units: PATROL,
+      edge: 'east',
+      to: { x: 6, y: 16 },
+      target: target.id,
+    });
+    const group = newcomers(state).map(({ id }) => id);
+    expect(state.raids.active).toMatchObject([{ targetId: target.id, unitIds: group }]);
+    runTicks(state, secondsToTicks(30));
+    expect(state.units).not.toContain(met);
+    expect(target.health).toBeLessThan(VALUES.buildings.barracks.health);
+    for (const unit of state.units.filter(({ id }) => group.includes(id))) {
+      expect(unit.x).toBeLessThan(15);
+    }
+  });
+
+  it('are in the same raid when some of them come later', () => {
+    // One way in, a tile wide.
+    const state = coveredMissionOn(...OPEN.map((row, y) => (y === 15 ? row : row.slice(1) + '#')));
+    const target = placeBuilding(state, 'barracks', 'blue', 5, 15, { finished: true });
+    const to = { x: 6, y: 16 };
+    sendFromEdge(state, { faction: 'red', units: PATROL, edge: 'east', to, target: target.id });
+    expect(newcomers(state)).toHaveLength(1);
+    runTicks(state, secondsToTicks(8));
+    const red = state.units.filter(({ faction }) => faction === 'red').map(({ id }) => id);
+    expect(red).toHaveLength(3);
+    expect(state.raids.active.map(({ unitIds }) => [...unitIds].sort())).toEqual([red.sort()]);
+  });
+});
+
 describe('out of sight', () => {
   it('never lets one appear where the player sees, wherever the player stands at the edge', () => {
     for (let y = 0; y < HEIGHT; y++) {
@@ -164,6 +201,23 @@ describe('out of sight', () => {
     put(watcher, 20.5, 3.5);
     expect(newcomers(state)).toHaveLength(3);
   });
+
+  it.each(['red', 'blue'] as Faction[])(
+    'comes in sight after 15 seconds, if the player goes on watching all of the edge: %s',
+    (faction) => {
+      const state = coveredMissionOn(...LOW);
+      const watcher = createUnit(state, 'rifleInfantry', 'blue', 1.5, 3.5);
+      // They would fight otherwise.
+      watcher.nextShotTick = Infinity;
+      expect(VALUES.story.arrivalPatience).toBe(15);
+      const units: UnitType[] = ['harvester'];
+      sendFromEdge(state, { faction, units, edge: 'west', to: { x: 12.5, y: 3.5 } });
+      for (let i = 0; i < secondsToTicks(15); i++) expect(newcomers(state)).toEqual([]);
+      const [unit] = newcomers(state);
+      expect(unit?.type).toBe('harvester');
+      expect(isAtEdge(unit as Unit, 'west', state)).toBe(true);
+    },
+  );
 
   it.each([
     ['before', ['blue', 'red']],

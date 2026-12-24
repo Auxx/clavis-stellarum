@@ -5,7 +5,7 @@ import { secondsToTicks } from '../clock';
 import { redStartOf } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
-import { enterFromEdge, type MapEdge } from '../story/reinforcements';
+import { type EdgeGroup, enterFromEdge, type MapEdge } from '../story/reinforcements';
 import type { Point } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
 import { marchRaids } from './raid-behaviour';
@@ -20,6 +20,8 @@ export interface RaidEntry {
    */
   from: Point;
   targets: RaidTarget[];
+  /** The ticks in which none of its units found a place at the edge. */
+  waited: number;
 }
 
 /** One raid on its way. Plain data (A-1.13). */
@@ -300,7 +302,7 @@ function addRaid(
 }
 
 /** A raid that a mission's script sends. */
-export interface EdgeRaid extends Readonly<Omit<RaidEntry, 'targets'>> {
+export interface EdgeRaid extends Readonly<Omit<RaidEntry, 'targets' | 'waited'>> {
   /** Which raid of the mission it is, counting from 1. */
   number: number;
   units: RaidForce;
@@ -309,25 +311,33 @@ export interface EdgeRaid extends Readonly<Omit<RaidEntry, 'targets'>> {
 
 /**
  * Sends a raid in from an edge of the map, for a mission without a camp of red (AC-TUT-004.6). Its
- * units appear when `raid` runs, once the player doesn't see where. Otherwise it is a raid
+ * units appear when `raid` runs, where the player doesn't see it if there is such a place. Otherwise it is a raid
  * like any other.
  */
 export function sendRaidFromEdge(
   state: MissionState,
   { number, units, edge, from, targets }: EdgeRaid,
 ): void {
-  const entry = { edge, from: { ...from }, targets: targets.map((target) => ({ ...target })) };
+  const entry: RaidEntry = {
+    edge,
+    from: { ...from },
+    targets: targets.map((target) => ({ ...target })),
+    waited: 0,
+  };
   const targetId = nearestTarget(state, targets, from);
   addRaid(state, units, { byHand: false, entry, number, route: routeOf(number - 1), targetId });
 }
 
 /** Lets the units of a raid that still wait in from its edge, as many as find room. */
-function comeIn(state: MissionState, one: Raid, { edge, from }: RaidEntry): void {
+function comeIn(state: MissionState, one: Raid, entry: RaidEntry): void {
+  const { edge, from, waited } = entry;
   const target =
     state.units.find(({ id }) => id === one.targetId) ??
     state.buildings.find(({ id }) => id === one.targetId);
   const to = !target ? from : 'hullAngle' in target ? target : middleOf(target);
-  one.unitIds.push(...enterFromEdge(state, { faction: 'red', units: one.waiting, edge, to }));
+  const group: EdgeGroup = { faction: 'red', units: one.waiting, edge, to, waited };
+  one.unitIds.push(...enterFromEdge(state, group));
+  entry.waited = group.waited;
 }
 
 /**
@@ -340,6 +350,38 @@ export function sendRaid(state: MissionState, number: number): void {
   const targetId = nearestRaidTarget(state);
   if (targetId === null) return;
   makeRaid(state, number - 1, targetId, true);
+}
+
+/**
+ * Has units that came from the edge of the map go for a target as a raid, and returns its key.
+ * They join the raid with the given key if it still has raiders. It isn't one of the raids that
+ * the timer sends, so it doesn't count among those.
+ */
+export function joinRaid(
+  state: MissionState,
+  key: number | undefined,
+  unitIds: readonly number[],
+  targetId: number,
+): number {
+  const { raids } = state;
+  const raid = raids.active.find((one) => one.key === key);
+  if (raid) {
+    raid.unitIds.push(...unitIds);
+    return raid.key;
+  }
+  const made = ++raids.made;
+  raids.active.push({
+    key: made,
+    byHand: false,
+    entry: null,
+    number: made,
+    route: 1,
+    unitIds: [...unitIds],
+    waiting: [],
+    passed: [],
+    targetId,
+  });
+  return made;
 }
 
 /**

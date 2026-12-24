@@ -3,8 +3,8 @@ import { secondsToTicks } from '../clock';
 import { FACTIONS } from '../faction';
 import { TileKind, tileAt } from '../map/map-data';
 import { createMission, tick } from '../mission';
-import { BUILDING_TYPES, VALUES } from '../values';
-import { BUILDINGS } from './buildings';
+import { VALUES } from '../values';
+import { BUILDINGS, CAMP_BUILDINGS } from './buildings';
 import { DEV_SCENARIOS } from './dev-scenarios';
 import { TEST_MISSION } from './test-mission';
 
@@ -16,12 +16,12 @@ describe('the buildings scenario', () => {
     expect(BUILDINGS.name).toBe('buildings');
   });
 
-  it('has every building type of both factions, finished and rising, once each', () => {
+  it('has every building type of a camp for both factions, finished and rising, once each', () => {
     const kinds = state.buildings.map(
       (building) => `${building.faction} ${building.type} ${building.finished ? 'done' : 'rising'}`,
     );
     const expected = FACTIONS.flatMap((faction) =>
-      BUILDING_TYPES.flatMap((type) => [`${faction} ${type} done`, `${faction} ${type} rising`]),
+      CAMP_BUILDINGS.flatMap((type) => [`${faction} ${type} done`, `${faction} ${type} rising`]),
     );
     expect(kinds.sort()).toEqual(expected.sort());
   });
@@ -39,7 +39,7 @@ describe('the buildings scenario', () => {
         (building) =>
           building.builtTicks / secondsToTicks(VALUES.buildings[building.type].buildTime),
       );
-    expect(new Set(shares.map((share) => share.toFixed(2))).size).toBe(BUILDING_TYPES.length);
+    expect(new Set(shares.map((share) => share.toFixed(2))).size).toBe(CAMP_BUILDINGS.length);
   });
 
   it('gives only the finished barracks of blue a queue, to show the spinner', () => {

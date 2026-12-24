@@ -2,26 +2,11 @@ import { expect, type Page, test } from '@playwright/test';
 import { FOUNDATION_MAP } from '../src/game/map/foundation-map';
 import { DIALOGUE } from '../src/game/story/dialogue';
 import { type BuildingType, VALUES } from '../src/game/values';
-import { press, screenPlaces, setDebugSections, startMission } from './helpers';
+import { press, setDebugSections, showPlace, startMission } from './helpers';
 
 const MAP = { width: FOUNDATION_MAP.rows[0]?.length ?? 0, height: FOUNDATION_MAP.rows.length };
 /** Where the mobile camp stands, and its camp centre after it. */
 const CAMP = { x: 8.5, y: 23.5 };
-
-/** The mission screen, through Angular's tools for debugging, which only a development build has. */
-interface Screen {
-  actions: { goTo(place: { x: number; y: number }): void };
-}
-
-/** Sends the camera to a place, and says where it is on the screen then. */
-async function showPlace(page: Page, place: { x: number; y: number }) {
-  await page.evaluate(({ x, y }) => {
-    const { ng } = window as unknown as { ng: { getComponent(el: Element | null): Screen } };
-    ng.getComponent(document.querySelector('app-mission-screen')).actions.goTo({ x, y });
-  }, place);
-  const at = await screenPlaces(page, MAP, place);
-  return at(place.x, place.y);
-}
 
 /**
  * Constructs a building with its top-left tile at a place, once the camp centre is free for it. By
@@ -33,18 +18,22 @@ async function build(page: Page, isMobile: boolean, type: BuildingType, x: numbe
   const choice = page.getByTestId(`build-${type}`);
   const cancel = page.getByTestId('build-cancel');
   await expect(async () => {
-    await press(page, isMobile, await showPlace(page, CAMP));
+    // A slow browser may show this only after an attempt gave up. A press on the camp would then
+    // be taken for the place of the building.
+    if (await cancel.isVisible()) return;
+    await press(page, isMobile, await showPlace(page, MAP, CAMP));
     await expect(choice).toBeEnabled({ timeout: 1_000 });
-    await showPlace(page, middle);
+    await showPlace(page, MAP, middle);
     // The menu may close or move meanwhile, as the mission runs fast.
     if (isMobile) await choice.tap({ timeout: 1_000 });
     else await choice.click({ timeout: 1_000 });
     await expect(cancel).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 40_000 });
   if (isMobile) await page.getByTestId('build-confirm').tap({ timeout: 10_000 });
-  else await press(page, false, await showPlace(page, middle));
+  else await press(page, false, await showPlace(page, MAP, middle));
   await expect(cancel).toHaveCount(0);
 }
+
 test('mission 3 can be played to the end with taps (REQ-TUT-004)', async ({ page, isMobile }) => {
   test.setTimeout(240_000);
   // The size of a phone everywhere, which a browser without a graphics card also draws faster.
@@ -60,7 +49,7 @@ test('mission 3 can be played to the end with taps (REQ-TUT-004)', async ({ page
   const goals = page.locator('app-goal-list');
   const texts = DIALOGUE.foundation.goals.map(({ text }) => text);
   await expect(goals).toContainText(texts[0] ?? '');
-  await press(page, isMobile, await showPlace(page, CAMP));
+  await press(page, isMobile, await showPlace(page, MAP, CAMP));
   await page.getByTestId('deploy-start').click();
   await page.getByTestId('deploy-confirm').click();
   await expect(goals).toContainText(texts[1] ?? '');

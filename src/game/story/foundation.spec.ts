@@ -210,22 +210,15 @@ describe('a new harvester (AC-TUT-004.4)', () => {
     expect(state.arrivals).toEqual([]);
   });
 
-  it('comes only once when it had to wait and the refinery was lost meanwhile', () => {
+  it('comes in sight when the player watches the whole edge (AC-TUT-001.6)', () => {
     const state = robbed();
-    const watchers = [4, 14, 24, 34, 44].map((y) =>
-      createUnit(state, 'scoutVehicle', 'blue', 0.5, y),
-    );
+    for (const y of [4, 14, 24, 34, 44]) createUnit(state, 'scoutVehicle', 'blue', 0.5, y);
     run(state, foundation.newHarvester + 1);
+    expect(harvesters(state)).toEqual([]);
     expect(state.arrivals).toHaveLength(1);
-    const refinery = state.buildings.find(({ type }) => type === 'substrateRefinery');
-    if (refinery) refinery.health = 0;
-    run(state, 1);
-    build(state, 'substrateRefinery');
-    run(state, foundation.newHarvester + 1);
-    expect(state.arrivals).toHaveLength(1);
-    destroy(watchers);
-    run(state, 1);
+    run(state, VALUES.story.arrivalPatience);
     expect(harvesters(state)).toHaveLength(1);
+    expect(state.arrivals).toEqual([]);
   });
 
   it('comes each time, and not only for the first', () => {
@@ -580,7 +573,7 @@ describe('playing mission 3 with orders', () => {
           state.buildings.filter((building) => building.type === type).length <
           order.slice(0, i + 1).filter((other) => other === type).length,
       );
-      if (next && next !== 'campCentre') {
+      if (next && next !== 'campCentre' && next !== 'surveyRig') {
         const taken = state.buildings.filter(({ type }) => type === next).map(({ x, y }) => [x, y]);
         const place = PLACES[next]?.find(([x, y]) => !taken.some((t) => t[0] === x && t[1] === y));
         if (place) {

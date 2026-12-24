@@ -9,7 +9,7 @@ import { runTicks } from './testing/run-ticks';
 import { coveredMissionOn, missionOn } from './testing/units';
 import { createUnit, type Unit } from './units/unit';
 import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
-import { canSee, isRevealed, isTileInSight, look, rememberBuildings } from './vision';
+import { canSee, isRevealed, isTileInSight, look, rememberBuildings, uncover } from './vision';
 
 /** 40 by 24 tiles of open ground, with the starts in two corners. */
 const OPEN = [
@@ -216,6 +216,50 @@ describe('seeing (AC-MAP-003.1)', () => {
     runTicks(state, 50);
     runTicks(copy, 50);
     expect(copy.vision).toEqual(state.vision);
+  });
+});
+
+describe('uncovering a part of the map (AC-TUT-003.6)', () => {
+  const rect = { x: 30, y: 10, width: 5, height: 4 };
+
+  it('has one side see it from now on, and nothing around it', () => {
+    const state = setUp();
+    const { version } = state.vision.blue;
+    uncover(state, 'blue', rect);
+    expect(state.vision.blue.version).toBeGreaterThan(version);
+    for (const [x, y, isIn] of [
+      [30, 10, true],
+      [34, 13, true],
+      [29, 10, false],
+      [35, 13, false],
+      [30, 9, false],
+      [34, 14, false],
+    ] as const) {
+      expect(isTileInSight(state, 'blue', x, y), `${x}, ${y}`).toBe(isIn);
+      expect(isRevealed(state, 'blue', { x, y }), `${x}, ${y}`).toBe(isIn);
+      expect(isTileInSight(state, 'red', x, y)).toBe(false);
+    }
+  });
+
+  it('lasts, also after a unit was there and left', () => {
+    const state = setUp();
+    uncover(state, 'blue', rect);
+    const squad = createUnit(state, 'rifleInfantry', 'blue', 31.5, 11.5);
+    runTicks(state, 1);
+    jump(state, squad, 5.5, 20.5);
+    runTicks(state, 5);
+    expect(isTileInSight(state, 'blue', 31, 11)).toBe(true);
+    expect(isTileInSight(state, 'blue', 28, 11)).toBe(false);
+  });
+
+  it('ignores the part outside the map', () => {
+    const state = setUp();
+    const { length } = state.vision.blue.watchers;
+    uncover(state, 'blue', { x: 38, y: -2, width: 10, height: 4 });
+    expect(state.vision.blue.watchers).toHaveLength(length);
+    expect(isTileInSight(state, 'blue', 39, 1)).toBe(true);
+    // Not on the other side.
+    expect(isTileInSight(state, 'blue', 0, 1)).toBe(false);
   });
 });
 

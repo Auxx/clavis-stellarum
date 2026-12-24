@@ -19,7 +19,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it('lists exactly the eight building types in REQ-BLD-002', () => {
+  it('lists exactly the eight building types in REQ-BLD-002, and the rig of mission 2', () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -29,6 +29,7 @@ describe('value types', () => {
       'vehicleFactory',
       'gunTurret',
       'wall',
+      'surveyRig',
     ]);
   });
 
@@ -257,6 +258,40 @@ describe('statements of account', () => {
         },
         foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
       },
+    });
+  });
+});
+
+describe('the values of mission 2', () => {
+  it('has a survey rig that costs nothing and needs no fuel (values.md)', () => {
+    expect(VALUES.buildings.surveyRig).toEqual({
+      substrate: 0,
+      buildTime: 0,
+      health: 800,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 6,
+    });
+  });
+
+  it('has the distances, times and groups of the mission (values.md)', () => {
+    expect(VALUES.firstInstalment).toEqual({
+      depositNear: 5,
+      ridgeNear: 3,
+      rigHealth: 0.3,
+      botReplacement: 20,
+      firstPack: { near: 10, size: 4 },
+      reading: 240,
+      packs: [
+        { time: 20, size: 4 },
+        { time: 90, size: 5 },
+        { time: 170, size: 6 },
+      ],
+      flare: 120,
+      patrolDelay: 30,
+      patrol: ['mainTank', 'rifleInfantry', 'rifleInfantry'],
+      help: ['rocketInfantry', 'rocketInfantry'],
     });
   });
 });

@@ -68,11 +68,6 @@ const packSeen =
   };
 
 function sendHarvester(state: MissionState): void {
-  // One may still wait for a place out of sight, although the refinery it was for is gone.
-  const isOnItsWay = state.arrivals.some(
-    ({ faction, units }) => faction === 'blue' && units.includes('harvester'),
-  );
-  if (isOnItsWay) return;
   const refinery = buildingsOf(state, 'blue', 'substrateRefinery').find(({ finished }) => finished);
   if (!refinery) return;
   const to = middleOf(refinery);
@@ -126,6 +121,14 @@ function substrateLacking(state: MissionState): number {
   return isHarvesting ? 0 : cost;
 }
 
+const isOutOfSubstrate: Condition = all(
+  happened('campDeployed'),
+  not(happened('turretsBuilt')),
+  // So that the wait begins anew after each time, also when it was spent at once.
+  not(happened('substrateAdvanced')),
+  (state) => substrateLacking(state) > 0,
+);
+
 /**
  * Mission 3 of the tutorial, "Foundation" (REQ-TUT-004). What is said is in `DIALOGUE`. The flare
  * and the raid come however little the player has built, so that the mission always goes on.
@@ -150,29 +153,23 @@ export const FOUNDATION_SCRIPT: MissionScript = {
     { name: 'missionStarted', when: () => true },
     { name: 'refineryFinished', when: buildingFinished('substrateRefinery') },
 
-    // Both hold again and again, for each harvester that is lost.
-    { name: 'onlyHarvesterLost', when: noHarvester, lasting: true },
+    // Both happen again with each harvester that is lost.
+    { name: 'onlyHarvesterLost', when: noHarvester, until: not(noHarvester) },
     {
       name: 'harvesterSent',
       when: after(newHarvester, 'onlyHarvesterLost'),
-      lasting: true,
+      until: not(noHarvester),
       then: sendHarvester,
     },
     {
       name: 'outOfSubstrate',
-      when: all(
-        happened('campDeployed'),
-        not(happened('turretsBuilt')),
-        // So that the wait begins anew after each time, also when it was spent at once.
-        not(happened('substrateAdvanced')),
-        (state) => substrateLacking(state) > 0,
-      ),
-      lasting: true,
+      when: isOutOfSubstrate,
+      until: not(isOutOfSubstrate),
     },
     {
       name: 'substrateAdvanced',
       when: after(substrateAdvance, 'outOfSubstrate'),
-      lasting: true,
+      until: not(happened('outOfSubstrate')),
       then: (state) => {
         state.resources.blue.substrate = substrateLacking(state);
       },
