@@ -47,6 +47,8 @@ interface Placing {
   tile: TilePosition;
   /** The end of a line of walls that stays. Without it, there is one wall. */
   from: TilePosition | undefined;
+  /** Where the mouse began to draw a line of walls, until its button is let go. */
+  start: TilePosition | undefined;
   /** Where the mouse is on the screen, if it decides the place. */
   mouse: Point | undefined;
   /** Where the mouse was when the building was chosen, once that is known. */
@@ -128,6 +130,7 @@ export class PlacementMode {
       byTouch,
       tile,
       from: undefined,
+      start: undefined,
       mouse,
       mouseFrom: mouse,
       mouseMoved: false,
@@ -169,6 +172,9 @@ export class PlacementMode {
     if (!view || !this.placing) return;
     this.placing.tile = this.tileOf(view, this.placing);
     this.placing.mouse = undefined;
+    this.placing.start = undefined;
+    // A second finger is there to zoom, so the first one was no tap.
+    this.placing.taken = undefined;
     this.placing.byTouch = true;
   }
 
@@ -177,11 +183,14 @@ export class PlacementMode {
     const view = this.view();
     if (!view || !this.placing) return false;
     const { x, y, width, height } = this.rectOf(view, this.placing);
+    const isWall = this.placing.type === 'wall';
     const point = screenToWorld(view.camera, screen);
     const reach = GRAB_REACH_PX / view.camera.zoom;
+    // Of a line, every wall has a middle, so that its ends are as easy to take as one wall.
+    const within = (size: number) => Math.max(size / 2, reach + (isWall ? (size - 1) / 2 : 0));
     return (
-      Math.abs(point.x - (x + width / 2)) <= Math.max(width / 2, reach) &&
-      Math.abs(point.y - (y + height / 2)) <= Math.max(height / 2, reach)
+      Math.abs(point.x - (x + width / 2)) <= within(width) &&
+      Math.abs(point.y - (y + height / 2)) <= within(height)
     );
   }
 
@@ -212,15 +221,20 @@ export class PlacementMode {
       case 'drag':
         this.drag(this.placing, intent);
         break;
+      case 'drop':
+        this.drop(this.placing);
+        break;
       case 'box':
         this.drawLine(this.placing, intent.from, intent.to);
         break;
       case 'boxEnd':
+        this.placing.start = undefined;
         // Only a box that is large enough to be a line ends like this.
         if (!this.placing.from) return;
         if (!this.confirm()) this.placing.from = undefined;
         break;
       case 'boxCancel':
+        this.placing.start = undefined;
         // Not if a finger took over from the mouse, which leaves the line on the ground.
         if (this.placing.mouse) this.placing.from = undefined;
         break;
@@ -310,15 +324,27 @@ export class PlacementMode {
     placing.tile = lineEnd(placing.from, under);
   }
 
+  /** A finger that took a wall from beside it and drew nothing was a tap on the tile there. */
+  private drop(placing: Placing): void {
+    const view = this.view();
+    const { taken } = placing;
+    placing.taken = undefined;
+    if (!view || !taken || placing.type !== 'wall') return;
+    const { x, y, width, height } = this.rectOf(view, placing);
+    const tile = this.tileAround(view, 'wall', screenToWorld(view.camera, taken));
+    const onLine = tile.x >= x && tile.x < x + width && tile.y >= y && tile.y < y + height;
+    if (!onLine) this.moveWall(placing, taken);
+  }
+
   /** The mouse draws a line of walls between these places on the screen, with its button held. */
   private drawLine(placing: Placing, from: Point, to: Point): void {
     const view = this.view();
     if (!view || placing.type !== 'wall') return;
     this.follow(to);
-    // Too short, it is a click, or the player gave up on the line.
-    if (!isLine(from, to)) placing.from = undefined;
     // Kept as a tile, because the map may move meanwhile.
-    else placing.from ??= this.tileAround(view, 'wall', screenToWorld(view.camera, from));
+    placing.start ??= this.tileAround(view, 'wall', screenToWorld(view.camera, from));
+    // Too short, it is a click, or the player gave up on the line.
+    placing.from = isLine(from, to) ? placing.start : undefined;
   }
 
   /** Puts one wall on the tile at a place on the screen, in place of the line. */

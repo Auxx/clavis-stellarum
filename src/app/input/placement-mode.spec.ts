@@ -542,6 +542,36 @@ describe('PlacementMode', () => {
         expect(grabs({ x: 7.5, y: 16.5 })).toBe(false);
       });
 
+      it('can be taken within 22 pixels of the middle of each wall, also beyond the ends', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 9.5, y: 14.5 });
+        drop();
+        const end = at({ x: 9.5, y: 14.5 });
+        expect(mode.grabs({ x: end.x + 21, y: end.y })).toBe(true);
+        expect(mode.grabs({ x: end.x + 23, y: end.y })).toBe(false);
+      });
+
+      it('move to the next tile by a tap there, though it is near enough to take the wall', () => {
+        expect(grabs({ x: 6.4, y: 14.5 })).toBe(true);
+        grab({ x: 6.4, y: 14.5 });
+        drop();
+        expect(shown()).toEqual(['6,14']);
+        // A tap on the line itself leaves it as it is.
+        grab({ x: 6.5, y: 14.5 });
+        drag({ x: 8.5, y: 14.5 });
+        drop();
+        grab({ x: 7.5, y: 14.5 });
+        drop();
+        expect(shown()).toEqual(['6,14', '7,14', '8,14']);
+      });
+
+      it('do not move when a second finger joins one beside the wall', () => {
+        grab({ x: 6.4, y: 14.5 });
+        mode.touch();
+        drop();
+        expect(shown()).toEqual(['5,14']);
+      });
+
       it('change at the end that is nearer to the finger that takes the line', () => {
         grab({ x: 5.5, y: 14.5 });
         drag({ x: 9.5, y: 14.5 });
@@ -651,6 +681,25 @@ describe('PlacementMode', () => {
         frame.camera = { ...frame.camera, centre: { x: 17, y: 12 } };
         expect(shown()[0]).toBe('5,14');
         expect(shown().at(-1)).toBe('9,14');
+      });
+
+      it('start on the same ground when the pointer passes its start after the map moved', () => {
+        box(from, to);
+        const pressed = at(from);
+        frame.camera = { ...frame.camera, centre: { x: 18, y: 12 } };
+        const point = (x: number) => ({ x: pressed.x + x, y: pressed.y });
+        mode.handle({ type: 'box', from: pressed, to: point(2) });
+        mode.handle({ type: 'box', from: pressed, to: point(60) });
+        expect(shown()[0]).toBe('5,14');
+        mode.handle({ type: 'boxEnd', from: pressed, to: point(60) });
+        expect(sent).toEqual([line({ x: 5, y: 14 }, { x: 10, y: 14 })]);
+      });
+
+      it('start anew with the next press', () => {
+        box(from, to);
+        mode.handle({ type: 'boxCancel' });
+        box({ x: 5.5, y: 16.5 }, { x: 7.5, y: 16.5 });
+        expect(shown()).toEqual(['5,16', '6,16', '7,16']);
       });
 
       it('are not placed when the pointer returns to where it started', () => {

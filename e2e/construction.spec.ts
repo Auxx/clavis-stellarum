@@ -352,7 +352,14 @@ test('a line of walls is drawn across a rock on a phone and confirmed (AC-BLD-00
   await expect(confirm).toHaveCount(0);
   await expectMapFree(page);
   await expect.poll(substrate).toBe(before - 80);
-  // The last wall beyond the rock is there, unfinished.
+  // The walls on both sides of the rock are there, whether they have risen yet or not.
+  for (const x of [8.5, 10.5]) {
+    const wall = at(x, 11.5);
+    await page.touchscreen.tap(wall.x, wall.y);
+    await page.getByTestId('action-clear').tap();
+    await expect(page.getByTestId('action-clear')).toHaveCount(0);
+  }
+  // The last one is still unfinished.
   const last = at(11.5, 11.5);
   await page.touchscreen.tap(last.x, last.y);
   await expect(page.getByTestId('site-cancel')).toBeVisible();

@@ -104,7 +104,7 @@ export class GestureRecogniser {
 
   /** Whether a finger that goes down here drags something, instead of the map or a box. */
   grabs: ((point: Point) => boolean) | undefined;
-  /** Turned off where a box would be no use, so that a long press goes on to move the map. */
+  /** Turned off where a finger draws no box, so that a long press goes on to move the map. */
   boxes = true;
 
   private readonly tracker = new PointerTracker();

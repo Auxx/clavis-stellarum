@@ -899,7 +899,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   development scenario `walls` shows every shape in both colours, and a line that rises. _(My call.)_
 - **D-33.25** By touch, a tap says where a line of walls starts, because a drag on the wall draws the
   line and can't move it. The line stays when the finger lifts, and a drag that starts on it changes
-  the end nearer to the finger. With a mouse, the line is drawn with the left button held and is
+  the end nearer to the finger. It can be taken within 22 CSS pixels of the middle of any of its walls,
+  but a tap there on another tile still moves the wall. With a mouse, the line is drawn with the left button held and is
   confirmed by letting go, as a click confirms a building. The number of walls and the cost are then
   beside the Cancel button. Taking the pointer back to where the line began places nothing.
   _(My call.)_
