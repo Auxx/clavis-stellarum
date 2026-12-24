@@ -202,6 +202,23 @@ describe('out of sight', () => {
     expect(newcomers(state)).toHaveLength(3);
   });
 
+  it.each(['red', 'blue'] as Faction[])(
+    'comes in sight after 15 seconds, if the player goes on watching all of the edge: %s',
+    (faction) => {
+      const state = coveredMissionOn(...LOW);
+      const watcher = createUnit(state, 'rifleInfantry', 'blue', 1.5, 3.5);
+      // They would fight otherwise.
+      watcher.nextShotTick = Infinity;
+      expect(VALUES.story.arrivalPatience).toBe(15);
+      const units: UnitType[] = ['harvester'];
+      sendFromEdge(state, { faction, units, edge: 'west', to: { x: 12.5, y: 3.5 } });
+      for (let i = 0; i < secondsToTicks(15); i++) expect(newcomers(state)).toEqual([]);
+      const [unit] = newcomers(state);
+      expect(unit?.type).toBe('harvester');
+      expect(isAtEdge(unit as Unit, 'west', state)).toBe(true);
+    },
+  );
+
   it.each([
     ['before', ['blue', 'red']],
     ['after', ['red', 'blue']],

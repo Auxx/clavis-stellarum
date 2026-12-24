@@ -349,6 +349,18 @@ describe('the patrol (AC-TUT-003.5)', () => {
     expect(state.story?.goals.at(-1)?.count?.now).toBe(0);
   });
 
+  it('comes although somebody watches both roads from the east (AC-TUT-001.5)', () => {
+    const { state } = read();
+    const { width } = state.map;
+    for (const y of [5.5, 25.5]) {
+      createUnit(state, 'rifleInfantry', 'blue', width - 2.5, y).nextShotTick = Infinity;
+    }
+    run(state, patrolDelay + VALUES.story.arrivalPatience - 0.1);
+    expect(sideOf(state, 'red')).toEqual([]);
+    run(state, 0.3);
+    expect(sideOf(state, 'red')).toHaveLength(patrol.length);
+  });
+
   it('attacks what it meets, and then the rig', () => {
     const { state } = read();
     run(state, patrolDelay + 0.2);

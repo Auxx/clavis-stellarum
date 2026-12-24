@@ -144,9 +144,9 @@ from here, so change it here first.
 | The second pack is seen     | Anselm Dietz      | More of them, from the north! Stay close to the rig!                            |
 | Halfway through the reading | Dr Amélie Roux    | They run straight past you. I don't think you're what they're angry at.         |
 | The reading is done         | Ilse Brandt       | We have a reading. The board is applauding. Wait. Vehicles, from the east.      |
+| Right after                 | Ilse Brandt       | Two rocket squads are on their way to you. The transport is on your account.    |
 | The patrol is seen          | El Mandato patrol | Squatters. This ground belongs to El Mandato. So does the next hill.            |
 | Right after                 | Anselm Dietz      | Rifles on their infantry, rockets on that tank. Don't mix it up!                |
-| Right after                 | Ilse Brandt       | Two rocket squads are on their way to you. The transport is on your account.    |
 | The patrol is defeated      | Ilse Brandt       | Patrol down. Now take a look over the east ridge, Recon. Quietly.               |
 | A unit reaches the ridge    | Anselm Dietz      | … Boss. That's no patrol down there. That's an army.                            |
 | Right after                 | Anselm Dietz      | They've got roads. They've got street lights. How long have they been here?     |

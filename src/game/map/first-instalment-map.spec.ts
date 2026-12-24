@@ -199,12 +199,22 @@ describe('the camp behind the ridge (AC-TUT-003.6)', () => {
     const { ridgeNear } = VALUES.firstInstalment;
     const state = start();
     const sight = VALUES.units.scoutVehicle.vision + 0.5;
+    const camp = [
+      ...state.bystanders.map(tileOf),
+      ...state.buildings
+        .filter(({ faction }) => faction === 'red')
+        .flatMap(({ type, x, y }) => {
+          const { width, height } = VALUES.buildings[type].size;
+          return Array.from({ length: width * height }, (_, i) => ({
+            x: x + (i % width),
+            y: y + Math.floor(i / width),
+          }));
+        }),
+    ];
     const before = ground.filter(
       ({ x, y }) => distance({ x: x + 0.5, y: y + 0.5 }, RIDGE) > ridgeNear + 1,
     );
-    const seen = before.filter((tile) =>
-      state.bystanders.some((unit) => distance(tileOf(unit), tile) <= sight),
-    );
+    const seen = before.filter((tile) => camp.some((thing) => distance(tile, thing) <= sight));
     expect(seen).toEqual([]);
   });
 });

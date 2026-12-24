@@ -20,7 +20,7 @@ What people say, and exactly when, is in the
   once when its goal comes up.
 - **AC-TUT-001.5** No mission can get stuck: as long as it isn't lost, the player can still win.
 - **AC-TUT-001.6** Reinforcements and enemies come in from the edge of the map, out of the player's
-  sight.
+  sight. If the player watches every way in at that edge for 15 seconds, they come in sight.
 - **AC-TUT-001.7** A flare that belongs to a goal is announced when the units get to a place, or
   when a goal comes up, as described for each mission. The random flares of AC-ECO-005.1 come only
   in the practice battle.

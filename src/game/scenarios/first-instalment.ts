@@ -18,7 +18,7 @@ const CAMP: [BuildingType, number, number][] = [
   ['barracks', 7, 5],
   ['vehicleFactory', -5, 0],
   ['vehicleFactory', 0, 5],
-  ['gunTurret', -9, 0],
+  ['gunTurret', -9, 3],
   ['gunTurret', 9, 3],
 ];
 

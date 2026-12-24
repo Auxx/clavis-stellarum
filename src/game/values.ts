@@ -314,6 +314,8 @@ export const VALUES = {
   story: {
     /** The most time after the last goal for the last radio messages, before the mission ends. */
     lastWords: 30,
+    /** While the player watches all of an edge, units from there wait this long, and then come in sight. */
+    arrivalPatience: 15,
     /** How long a radio message takes to read, in seconds of real time (AC-STO-002.4). */
     readingTime: { base: 4, perCharacter: 0.06 },
     /** The most characters of a radio message (AC-STO-002.1). */

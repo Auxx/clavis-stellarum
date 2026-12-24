@@ -994,7 +994,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   seen after the unit has left. It is visited when a unit gets there, also before the goal is given. _(My call.)_
 - **D-34.20** The patrol goes for the rig as a raid does (AC-MIS-002.3), so it attacks what it meets. There are two ways in
   from the east, too far apart for one unit to see both, so that a unit posted at the edge can't
-  keep the patrol from coming (AC-TUT-001.6). _(My call.)_
+  hold the patrol up. Whoever watches both, or the only way in from the west, sees the units come in
+  after 15 seconds (AC-TUT-001.6). Otherwise the mission would stand still without telling why. _(My call.)_
 - **D-34.21** Below half its health, the survey rig has holes and its lamp is out. Its drill turns only
   during the reading. That it was repaired is seen without selecting it. _(My call.)_
 - **D-34.22** In mission 2, no place is shown for "Find the fuel deposit", which is a search, nor for

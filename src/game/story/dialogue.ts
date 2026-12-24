@@ -362,6 +362,10 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
             who: 'brandt',
             text: 'We have a reading. The board is applauding. Wait. Vehicles, from the east.',
           },
+          {
+            who: 'brandt',
+            text: 'Two rocket squads are on their way to you. The transport is on your account.',
+          },
         ],
       },
       {
@@ -375,10 +379,6 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
           {
             who: 'dietz',
             text: "Rifles on their infantry, rockets on that tank. Don't mix it up!",
-          },
-          {
-            who: 'brandt',
-            text: 'Two rocket squads are on their way to you. The transport is on your account.',
           },
         ],
       },
