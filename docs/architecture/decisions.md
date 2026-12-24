@@ -248,6 +248,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   or holds something in a state to look at, between two ticks, which A-1.31 otherwise
   forbids. It uses only the mission state, so the mission still repeats exactly when the
   script runs again. _(My call.)_
+- **D-10.7** The production build fails when what is loaded at the start is larger than 1.25 MB
+  before compression, instead of 1 MB. The city of the hub took it 4 kB over that. Compressed it is
+  about 230 kB. _(My call.)_
 
 ## D-11 Process
 
@@ -839,6 +842,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     middle stays there.
   - On a screen up to 608 pixels high the labels are closer to their points, and the one of Airlock 4
     is to the left of it, because the places are close to each other there.
+  - An arrow keeps its sign until the whole marker with the news is on the screen.
+  - A drag with the mouse that begins on a marker doesn't scroll. The press belongs to the marker.
   - The dark shapes in front don't slide for players who ask their device for less motion.
 
 ## D-33 New units, wildlife and walls

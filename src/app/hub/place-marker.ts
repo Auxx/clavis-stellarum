@@ -25,9 +25,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   styles: `
     :host {
       /* From the point to the middle of the label's lower edge. */
-      --right: 28px;
+      --right: 20px;
       --up: 50px;
-      --line: 58px;
+      --line: 54px;
+      --lean: 22deg;
       /* The part of the label that is to the left of that. */
       --anchor: 50%;
       position: absolute;
@@ -41,6 +42,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         --right: 11px;
         --up: 20px;
         --line: 23px;
+        --lean: 29deg;
       }
 
       /* The label makes way for the one on its right. */
@@ -75,7 +77,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       height: var(--line);
       margin: calc(-1 * var(--line)) 0 0 -1px;
       background: var(--ui-text);
-      transform: rotate(29deg);
+      transform: rotate(var(--lean));
       transform-origin: bottom;
     }
 

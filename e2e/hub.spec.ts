@@ -7,11 +7,10 @@ const PHONE = { width: 360, height: 640 };
 const newsOf = (page: Page, id: string) => page.getByTestId(`hub-${id}`).getByTestId('news');
 const scrolled = (page: Page) => page.getByTestId('hub-pan').evaluate((pan) => pan.scrollLeft);
 
-/** Whether the middle of a marker's label is on the screen. */
+/** Whether a marker's label is on the screen, with its sign. */
 async function inView(page: Page, person: string) {
   const { x, width } = await boxOf(page.getByTestId(`hub-${person}`));
-  const middle = x + width / 2;
-  return middle > 0 && middle < viewportOf(page).width;
+  return x >= 0 && x + width + 10 <= viewportOf(page).width;
 }
 
 for (const size of [
@@ -20,6 +19,7 @@ for (const size of [
   { width: 915, height: 412 },
   // Just too high for the labels of a low screen, where the places are closest.
   { width: 1000, height: 612 },
+  { width: 600, height: 609 },
   { width: 1440, height: 900 },
   // So wide that the top of the city is cut off.
   { width: 2560, height: 400 },
@@ -28,20 +28,21 @@ for (const size of [
     page,
   }) => {
     await page.setViewportSize(size);
-    await openHub(page);
+    // With both buttons of the next mission, which take the most room.
+    await openHub(page, { ...AFTER_MISSION_1, briefingSeen: true });
     const bar = await boxOf(page.locator('app-hub-screen .bar'));
     const next = await boxOf(page.getByTestId('hub-next'));
     const pan = page.getByTestId('hub-pan');
-    const [offset, width] = await pan.evaluate((el) => [el.scrollLeft, el.scrollWidth] as const);
+    const offset = await pan.evaluate((el) => el.scrollLeft);
+    const { width } = await boxOf(page.locator('app-city-view'));
     const boxes = [];
     for (const person of PEOPLE) {
       const label = await boxOf(page.getByTestId(`hub-${person}`));
-      const sign = await boxOf(newsOf(page, person));
-      // With its sign, which sticks out at the top and on the right.
+      // With the sign of news, which sticks out by 10 pixels at the top and on the right.
       boxes.push({
         left: label.x,
-        top: sign.y,
-        right: sign.x + sign.width,
+        top: label.y - 10,
+        right: label.x + label.width + 10,
         bottom: label.y + label.height,
       });
     }
@@ -147,4 +148,20 @@ test('the focus of the keyboard brings its place into view (AC-HUB-001.6)', asyn
       })
       .toBe(true);
   }
+});
+
+test('the keyboard keeps its place on an arrow at the end of the city (AC-HUB-001.3)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(PHONE);
+  await openHub(page);
+  const right = page.getByTestId('hub-right');
+  await right.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(right).toHaveAttribute('aria-disabled', 'true');
+  await expect(right).toBeFocused();
 });

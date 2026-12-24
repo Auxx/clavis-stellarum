@@ -184,26 +184,42 @@ describe('HubScreen', () => {
     show(1480, 900, 1480);
     expect(find('hub-left')).toBeNull();
     show(1480, 900, 400);
-    expect(find('hub-left')?.disabled).toBe(false);
-    expect(find('hub-right')?.disabled).toBe(false);
+    expect(find('hub-left')?.getAttribute('aria-disabled')).toBe('false');
+    expect(find('hub-right')?.getAttribute('aria-disabled')).toBe('false');
   });
 
   it('marks an arrow while a place out of sight on its side has news (AC-HUB-001.6)', () => {
     const { fixture, find, news, show, scrollTo } = open('arrivalFee', 'firstInstalment');
     const arrows = () => news().filter((id) => id === 'left' || id === 'right');
     show(1480, 900, 400);
+    const atEnd = (id: string) => find(`hub-${id}`)?.getAttribute('aria-disabled') === 'true';
     // It opens in the middle, with nobody but Penrose near.
     expect(arrows()).toEqual(['left', 'right']);
     scrollTo(0);
-    expect(find('hub-left')?.disabled).toBe(true);
+    expect(atEnd('left')).toBe(true);
     expect(arrows()).toEqual(['right']);
     scrollTo(1080);
-    expect(find('hub-right')?.disabled).toBe(true);
+    expect(atEnd('right')).toBe(true);
+    // Still there for the keyboard.
+    expect(find('hub-right')?.disabled).toBe(false);
     expect(arrows()).toEqual(['left']);
     fixture.componentRef.setInput('read', ['dietz', 'penrose']);
     fixture.componentRef.setInput('briefingSeen', true);
     fixture.detectChanges();
     expect(arrows()).toEqual([]);
+  });
+
+  it('leaves the sign on an arrow until the whole marker is on the screen', () => {
+    const { news, show, scrollTo } = open('arrivalFee', 'firstInstalment', true, [
+      'dietz',
+      'penrose',
+    ]);
+    // Roux's point is at about 1326, and her sign ends less than 95 pixels after it.
+    show(1480, 900, 400);
+    scrollTo(1000);
+    expect(news()).toEqual(['roux', 'right']);
+    scrollTo(1030);
+    expect(news()).toEqual(['roux']);
   });
 
   it('keeps the middle of the view where it was when the screen turns', () => {
@@ -212,6 +228,11 @@ describe('HubScreen', () => {
     const pan = root.querySelector('.pan') as HTMLElement;
     expect(pan.scrollLeft).toBe(540);
     scrollTo(940);
+    show(740, 450, 300);
+    expect(pan.scrollLeft).toBe(420);
+    // Also after a screen that shows all of it.
+    show(640, 308, 640);
+    scrollTo(0);
     show(740, 450, 300);
     expect(pan.scrollLeft).toBe(420);
   });

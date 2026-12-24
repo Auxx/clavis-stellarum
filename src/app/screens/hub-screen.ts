@@ -28,6 +28,8 @@ const PERSON_AT: Readonly<Record<PlaceId, PersonId>> = {
 };
 /** Room for a label over its point, on a screen so low and wide that the city's top is cut off. */
 const LABEL_ROOM = 80;
+/** How far a marker reaches from its point to the left, and to the right with its sign of news. */
+const REACH = { left: 45, right: 95 } as const;
 /** How much of what is on the screen an arrow moves on by. */
 const STEP = 0.7;
 /** How many pixels from an edge of the city count as being there. */
@@ -62,10 +64,11 @@ interface Talk {
         </button>
       </div>
       <div class="view">
-        <!-- Touch scrolls it by itself, a mouse drags it. -->
+        <!-- Touch scrolls it by itself, a mouse drags it. Firefox would stop at it with Tab. -->
         <div
           #pan
           class="pan"
+          tabindex="-1"
           [class.wide]="!fits()"
           [class.dragged]="grabbed() !== undefined"
           data-testid="hub-pan"
@@ -102,7 +105,7 @@ interface Talk {
                   class="button"
                   [attr.data-testid]="'hub-' + arrow.id"
                   [attr.aria-label]="arrow.label"
-                  [disabled]="arrow.atEnd"
+                  [attr.aria-disabled]="arrow.atEnd"
                   (click)="turn(arrow.way)"
                 >
                   <!-- chevron-left and chevron-right from Lucide (lucide.dev), ISC licence. -->
@@ -205,6 +208,11 @@ interface Talk {
       touch-action: pan-x;
     }
 
+    /* It only gets the focus from a press. */
+    .pan:focus {
+      outline: none;
+    }
+
     .pan.wide {
       cursor: grab;
     }
@@ -251,9 +259,9 @@ interface Talk {
       padding: 0;
     }
 
-    /* Dimmed by colour, because the city would show through. */
-    .arrows .button:disabled {
-      opacity: 1;
+    /* At the end of the city. It isn't disabled, because the keyboard would lose its place. */
+    .arrows .button[aria-disabled='true'] {
+      cursor: default;
       background: var(--ui-button-off);
       color: #7c7c7c;
     }
@@ -390,8 +398,9 @@ export class HubScreen {
       way,
       shape,
       atEnd,
-      news: hasNews,
-      label: `Look ${id}${hasNews ? ', new conversation' : ''}`,
+      // At the end of the city everything on that side is on the screen.
+      news: hasNews && !atEnd,
+      label: `Look ${id}${hasNews && !atEnd ? ', new conversation' : ''}`,
     });
     return [
       arrow(
@@ -399,14 +408,14 @@ export class HubScreen {
         -1,
         'm15 18-6-6 6-6',
         from < NEARLY,
-        news.some(({ x }) => x < from),
+        news.some(({ x }) => x - REACH.left < from),
       ),
       arrow(
         'right',
         1,
         'm9 18 6-6-6-6',
         this.ahead() < NEARLY,
-        news.some(({ x }) => x > to),
+        news.some(({ x }) => x + REACH.right > to),
       ),
     ];
   });
@@ -435,7 +444,8 @@ export class HubScreen {
     const { width, shown } = this.size();
     const { scrollLeft } = this.pan().nativeElement;
     this.scrolled.set(scrollLeft);
-    if (width > 0) this.centre = (scrollLeft + shown / 2) / width;
+    // While all of it is there, the place to come back to stays.
+    if (!this.fits()) this.centre = (scrollLeft + shown / 2) / width;
   }
 
   /**
@@ -448,10 +458,13 @@ export class HubScreen {
     }
   }
 
+  /** Moves the city on by a step, or to its end if little would be left after that. */
   protected turn(way: -1 | 1): void {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step = STEP * this.size().shown;
+    const rest = way < 0 ? this.scrolled() : this.ahead();
     this.pan().nativeElement.scrollBy({
-      left: way * STEP * this.size().shown,
+      left: way * (rest < 1.5 * step ? rest : step),
       behavior: calm ? 'auto' : 'smooth',
     });
   }
