@@ -25,7 +25,7 @@ const BUILDINGS: [BuildingType, number, number][] = [
   ['vehicleFactory', 1, 1],
   ['campCentre', 5, 1],
   ['fuelPlant', 5, 5],
-  // The one that the second bot repairs from the start.
+  // The one that the bot which is there repairs from the start.
   ['waterPump', 7, 8],
   // Too far from where new bots stop for them to repair it by themselves (AC-UNT-008.2).
   ['barracks', 1, 13],

@@ -1,5 +1,6 @@
 import type { Building } from '../../game/buildings/building';
 import { TICK_RATE } from '../../game/clock';
+import { isHurtByFlare } from '../../game/economy/flares';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import { repairedBy } from '../../game/units/repair';
@@ -71,8 +72,10 @@ export function drawRepairs(
   context.globalAlpha = 1;
   // Over the sparks, which would hide them.
   for (const target of repaired) {
-    if (isUnit(target)) markVehicle(context, target, selected, camera, alpha, pixelRatio);
-    else markBuilding(context, target, selected, camera, pixelRatio);
+    if (isUnit(target)) {
+      const isHurt = isHurtByFlare(state, target);
+      markVehicle(context, target, isHurt, selected, camera, alpha, pixelRatio);
+    } else markBuilding(context, target, selected, camera, pixelRatio);
   }
   repaired.clear();
   // As it was, for what is drawn after it.
@@ -132,6 +135,7 @@ function drawSparks(
 function markVehicle(
   context: CanvasRenderingContext2D,
   unit: Unit,
+  isHurt: boolean,
   selected: ReadonlySet<number>,
   camera: Camera,
   alpha: number,
@@ -146,7 +150,8 @@ function markVehicle(
   ) {
     return;
   }
-  if (!selected.has(unit.id)) drawHealthBar(context, unit, camera, alpha, pixelRatio);
+  // The heat over a unit that a flare is hurting comes with the bar too.
+  if (!selected.has(unit.id) && !isHurt) drawHealthBar(context, unit, camera, alpha, pixelRatio);
   const radius = busySignSize(zoom, 2 * UNIT_RADIUS[unit.type]) / 2;
   const left = (x - centre.x) * zoom + viewport.width / 2 - unitBarWidth(unit.type, zoom) / 2;
   const top = (y - centre.y) * zoom + viewport.height / 2 - unitBarRise(unit.type, zoom);

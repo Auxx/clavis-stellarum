@@ -31,6 +31,11 @@ const HALF_SQUARE = Math.ceil(searchRange) + DETOUR;
 const SQUARE = 2 * HALF_SQUARE + 1;
 /** How far a target may get from where a bot heads before it heads anew, in tiles. */
 const REAIM = 1;
+/**
+ * How far beyond reach a bot may be of a target that drives, in tiles, and still count as
+ * repairing it. It stops to repair and then has to catch up, several times a second.
+ */
+const CATCH_UP = 0.5;
 /** A bot this near its place is in it, in tiles. */
 const IN_PLACE = 0.05;
 
@@ -77,14 +82,16 @@ function canRepair(bot: Unit, target: Unit | Building): boolean {
 }
 
 /**
- * What a bot is repairing now: the target of its order, once it is within reach. The app
- * shows it by this too (AC-UNT-008.6).
+ * What a bot is repairing now, for the app to show (AC-UNT-008.6): the target of its order,
+ * once it is within reach, or as good as that while the target drives.
  */
 export function repairedBy(state: MissionState, bot: Unit): Unit | Building | undefined {
   const { order } = bot;
   if (bot.health <= 0 || order?.type !== 'repair') return undefined;
   const target = findById(state, order.targetId);
-  return target && canRepair(bot, target) && distanceTo(bot, target) <= reach ? target : undefined;
+  if (!target || !canRepair(bot, target)) return undefined;
+  const near = isUnit(target) && isUnderway(target) ? reach + CATCH_UP : reach;
+  return distanceTo(bot, target) <= near ? target : undefined;
 }
 
 function findById(state: MissionState, id: number): Unit | Building | undefined {

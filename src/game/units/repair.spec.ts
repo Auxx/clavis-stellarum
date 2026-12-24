@@ -618,6 +618,26 @@ describe('what a bot is repairing now (AC-UNT-008.6)', () => {
     expect(repairedBy(state, bot)).toBe(barracks);
   });
 
+  it.each(['mobileCamp', 'harvester'] as const)(
+    'is a %s all the time that the bot keeps up with it, so that what shows it does not blink',
+    (type) => {
+      const state = openGround();
+      const vehicle = add(state, type, 4.5, 5.5, 100);
+      const bot = add(state, 'repairBot', 2.9, 5.5);
+      startTravel(vehicle, 20.5, 5.5);
+      tick(state, [repair(vehicle.id, bot)]);
+      runUntil(state, () => toEdge(bot, vehicle) <= reach);
+      let away = 0;
+      for (let i = 0; i < 5 * TICK_RATE; i++) {
+        runTicks(state, 1);
+        if (toEdge(bot, vehicle) > reach) away++;
+        expect(repairedBy(state, bot)).toBe(vehicle);
+      }
+      // It did have to catch up.
+      expect(away).toBeGreaterThan(0);
+    },
+  );
+
   it('is nothing for a bot that is destroyed, has another order or is no bot', () => {
     const state = openGround();
     const tank = add(state, 'mainTank', 6.5, 5.5, 100);

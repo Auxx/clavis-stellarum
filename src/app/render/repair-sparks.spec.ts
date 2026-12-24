@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Building, placeBuilding } from '../../game/buildings/building';
+import { secondsToTicks } from '../../game/clock';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
+import { VALUES } from '../../game/values';
 import { look } from '../../game/vision';
 import { INTERFACE_INK, REPAIR_INK } from './palette';
 import { drawRepairs } from './repair-sparks';
@@ -160,6 +162,19 @@ describe('showing repairs (AC-UNT-008.6)', () => {
     expect(two.sparks).toHaveLength(2 * one.sparks.length);
     expect(two.discs).toHaveLength(1);
     expect(two.bars).toHaveLength(1);
+  });
+
+  it('leaves the health bar of a target that a flare hurts to the heat over it', () => {
+    const state = openGround();
+    const scout = createUnit(state, 'scoutVehicle', 'blue', 15, 15);
+    scout.health -= 50;
+    atWork(state, scout, 13.8, 15);
+    const during = secondsToTicks(VALUES.flares.first + 5);
+    expect(draw(state, { tick: during }).bars).toHaveLength(1);
+    state.flaresHurtUnits = true;
+    const { bars, discs } = draw(state, { tick: during });
+    expect(bars).toHaveLength(0);
+    expect(discs).toHaveLength(1);
   });
 
   it('leaves the health bar of a selected target to the selection', () => {
