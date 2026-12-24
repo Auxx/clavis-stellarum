@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks } from '../clock';
+import { checkWalls } from '../buildings/walls';
 import type { Faction } from '../faction';
 import { createMission, type MissionState, tick } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { VALUES } from '../values';
 import { DEV_SCENARIOS } from './dev-scenarios';
-import { LINE, WALLS } from './walls';
+import { LINE, ROCK, WALLS } from './walls';
 
 const start = () => createMission({ scenario: WALLS, seed: 1 });
 
@@ -53,6 +54,13 @@ describe('the walls scenario', () => {
       expect(wall.finished).toBe(true);
       expect(isBlocked(state.blocked, wall.x, wall.y)).toBe(true);
     }
+  });
+
+  it('has a rock that a line can go across (AC-BLD-006.2)', () => {
+    const { x, y } = ROCK;
+    const { place } = checkWalls(start(), 'blue', { x: x - 2, y }, { x: x + 2, y });
+    expect(place.tiles).toHaveLength(4);
+    expect(place.blocked).toEqual([ROCK]);
   });
 
   it('has the camp centres of both factions, finished, and nothing else', () => {

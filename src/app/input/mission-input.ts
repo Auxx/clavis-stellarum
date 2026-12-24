@@ -51,6 +51,8 @@ export class MissionInput {
   readonly rally: RallyMode;
   /** Whether the latest tap was about a building being placed or a gathering point. */
   private tapPlaced = false;
+  /** Whether the box that is being drawn began as a line of walls, which may have ended since. */
+  private boxPlaces = false;
   private drawnBox: SelectionBox | undefined;
   /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
   private deployingId: number | undefined;
@@ -91,7 +93,13 @@ export class MissionInput {
     if (this.placement.active) {
       this.placement.handle(intent);
       if (intent.type === 'tap') this.tapPlaced = true;
+      this.boxPlaces = intent.type === 'box';
       return;
+    }
+    // The rest of a drag that drew a line of walls until it was cancelled selects nothing.
+    if (this.boxPlaces) {
+      this.boxPlaces = intent.type === 'box';
+      if (intent.type === 'box' || intent.type === 'boxEnd' || intent.type === 'boxCancel') return;
     }
     if (this.rally.handle(intent)) {
       if (intent.type === 'tap') this.tapPlaced = true;

@@ -23,7 +23,7 @@ export type MissionIntent = Exclude<Intent, CameraIntent>;
 
 /** A building that is being placed, which the pointer moves instead of the map. */
 export interface PlacingPointer {
-  /** Whether one is being placed. Boxes are then no use, so none are drawn. */
+  /** Whether one is being placed. Fingers then draw no box, and that of a mouse is a line of walls. */
   readonly active: boolean;
   /** Whether a finger that goes down here drags the building. */
   grabs(screen: Point): boolean;

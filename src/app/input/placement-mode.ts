@@ -3,12 +3,12 @@ import {
   checkConstruction,
   type ConstructionCheck,
   mayConstruct,
-  type ConstructionRefusal,
   constructibleTiles,
 } from '../../game/buildings/construction';
+import { checkWalls, type WallsCheck, type WallsRefusal } from '../../game/buildings/walls';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
-import { tilesOfRect } from '../../game/map/map-checks';
+import { boundingRect, type TileRect, tilesOfRect } from '../../game/map/map-checks';
 import type { TilePosition } from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import { type Point, screenToWorld } from '../render/camera';
@@ -22,7 +22,11 @@ export interface PlacingStatus {
   type: ConstructibleType;
   /** Whether it is placed by touch, which needs a confirm button (AC-BLD-002.4). */
   byTouch: boolean;
-  refusal: ConstructionRefusal | null;
+  refusal: WallsRefusal | null;
+  /** How many walls the line has, without the tiles that are left out. Only for walls. */
+  walls?: number;
+  /** What those walls cost together. Only for walls. */
+  substrate?: number;
 }
 
 /** A building that was confirmed, and that the mission has not started yet (D-22.7). */
@@ -39,8 +43,12 @@ type View = Pick<FrameInput, 'camera' | 'state'>;
 interface Placing {
   readonly type: ConstructibleType;
   byTouch: boolean;
-  /** The top-left tile, unless the mouse says where. */
+  /** The top-left tile, or the end of a line of walls that moves, unless the mouse says where. */
   tile: TilePosition;
+  /** The end of a line of walls that stays. Without it, there is one wall. */
+  from: TilePosition | undefined;
+  /** Where the mouse began to draw a line of walls, until its button is let go. */
+  start: TilePosition | undefined;
   /** Where the mouse is on the screen, if it decides the place. */
   mouse: Point | undefined;
   /** Where the mouse was when the building was chosen, once that is known. */
@@ -49,6 +57,8 @@ interface Placing {
   mouseMoved: boolean;
   /** How far from its top-left corner the finger took it, in tiles. */
   grip: Point | undefined;
+  /** Where on the screen a finger took a line of walls, until it has moved away from there. */
+  taken: Point | undefined;
 }
 
 /**
@@ -60,16 +70,30 @@ const GRAB_REACH_PX = 22;
 /** What was last asked of the game, kept because every frame asks. */
 interface Checked {
   tick: number;
-  x: number;
-  y: number;
-  check: ConstructionCheck;
+  from: TilePosition;
+  to: TilePosition;
+  answer: Answer;
   overlay: FootprintOverlay;
+}
+
+/** What the game says about a building or a line of walls at a place. */
+interface Answer {
+  refusal: WallsRefusal | null;
+  /** The camp centre it would belong to. */
+  campId: number | null;
+  tiles: FootprintOverlay['tiles'];
+  /** For a line of walls, how many there are and what they cost. */
+  line: { walls: number; substrate: number } | undefined;
 }
 
 /**
  * Lets the player put a building down (AC-BLD-002.4). With a mouse it follows the pointer
  * and a left click places it. By touch it is dragged, and then confirmed. Only reads the
  * mission; the command changes it (A-1.31).
+ *
+ * Walls come in lines (AC-BLD-006.2, D-33.29). With a mouse, a line is drawn while the left
+ * button is held, which arrives here as a box, and is placed when it is let go. By touch, a tap
+ * says where the first wall goes, and a drag that starts on it draws the line.
  */
 export class PlacementMode {
   private placing: Placing | undefined;
@@ -105,10 +129,13 @@ export class PlacementMode {
       type,
       byTouch,
       tile,
+      from: undefined,
+      start: undefined,
       mouse,
       mouseFrom: mouse,
       mouseMoved: false,
       grip: undefined,
+      taken: undefined,
     };
     return true;
   }
@@ -122,12 +149,14 @@ export class PlacementMode {
   /** Ends placing a building that can't be built any more. Call once per frame. */
   update(): void {
     // Asked once a tick, as the mission only changes then.
-    if (this.check()?.check.refusal === 'unavailable') this.cancel();
+    if (this.check()?.answer.refusal === 'unavailable') this.cancel();
   }
 
   /** The mouse is here, on the screen. */
   follow(screen: Point): void {
     if (!this.placing) return;
+    // A line that a finger drew ends when the mouse takes over, as the wall goes to the mouse.
+    if (!this.placing.mouse) this.placing.from = undefined;
     this.placing.byTouch = false;
     this.placing.mouse = { x: screen.x, y: screen.y };
     this.placing.mouseFrom ??= this.placing.mouse;
@@ -143,6 +172,9 @@ export class PlacementMode {
     if (!view || !this.placing) return;
     this.placing.tile = this.tileOf(view, this.placing);
     this.placing.mouse = undefined;
+    this.placing.start = undefined;
+    // A second finger is there to zoom, so the first one was no tap.
+    this.placing.taken = undefined;
     this.placing.byTouch = true;
   }
 
@@ -150,13 +182,15 @@ export class PlacementMode {
   grabs(screen: Point): boolean {
     const view = this.view();
     if (!view || !this.placing) return false;
-    const { x, y } = this.tileOf(view, this.placing);
-    const { width, height } = VALUES.buildings[this.placing.type].size;
+    const { x, y, width, height } = this.rectOf(view, this.placing);
+    const isWall = this.placing.type === 'wall';
     const point = screenToWorld(view.camera, screen);
     const reach = GRAB_REACH_PX / view.camera.zoom;
+    // Of a line, every wall has a middle, so that its ends are as easy to take as one wall.
+    const within = (size: number) => Math.max(size / 2, reach + (isWall ? (size - 1) / 2 : 0));
     return (
-      Math.abs(point.x - (x + width / 2)) <= Math.max(width / 2, reach) &&
-      Math.abs(point.y - (y + height / 2)) <= Math.max(height / 2, reach)
+      Math.abs(point.x - (x + width / 2)) <= within(width) &&
+      Math.abs(point.y - (y + height / 2)) <= within(height)
     );
   }
 
@@ -170,6 +204,8 @@ export class PlacementMode {
         // A finger drags the building and confirms with a button.
         if (intent.pointerType !== 'mouse') {
           this.touch();
+          // Where a line of walls starts. On the wall itself, a finger drags instead.
+          if (this.placing.type === 'wall') this.moveWall(this.placing, intent);
           return;
         }
         // Where the mouse is now, which is what the player sees, and not where the button went
@@ -185,6 +221,23 @@ export class PlacementMode {
       case 'drag':
         this.drag(this.placing, intent);
         break;
+      case 'drop':
+        this.drop(this.placing);
+        break;
+      case 'box':
+        this.drawLine(this.placing, intent.from, intent.to);
+        break;
+      case 'boxEnd':
+        this.placing.start = undefined;
+        // Only a box that is large enough to be a line ends like this.
+        if (!this.placing.from) return;
+        if (!this.confirm()) this.placing.from = undefined;
+        break;
+      case 'boxCancel':
+        this.placing.start = undefined;
+        // Not if a finger took over from the mouse, which leaves the line on the ground.
+        if (this.placing.mouse) this.placing.from = undefined;
+        break;
     }
   }
 
@@ -193,13 +246,19 @@ export class PlacementMode {
     const view = this.view();
     const placing = this.placing;
     if (!view || !placing) return false;
-    const { x, y } = this.tileOf(view, placing);
+    const { type } = placing;
+    const to = this.tileOf(view, placing);
+    const from = placing.from ?? to;
     // Asked anew, because the mission may have changed since the last frame.
-    const { place, refusal } = this.checkAt(view, placing.type, x, y);
-    if (refusal !== null || place.campId === null) return false;
-    const buildings = [...this.pending(), { campId: place.campId, type: placing.type }];
+    const { campId, refusal } = this.ask(view, type, from, to);
+    if (refusal !== null || campId === null) return false;
+    const buildings = [...this.pending(), { campId, type }];
     this.confirmed = { tick: view.state.tick, buildings };
-    this.send({ type: 'construct', faction: this.player, buildingType: placing.type, x, y });
+    this.send(
+      type === 'wall'
+        ? { type: 'constructWalls', faction: this.player, from, to }
+        : { type: 'construct', faction: this.player, buildingType: type, x: to.x, y: to.y },
+    );
     this.cancel();
     return true;
   }
@@ -218,7 +277,7 @@ export class PlacementMode {
     const checked = this.check();
     if (!this.placing || !checked) return undefined;
     const { type, byTouch } = this.placing;
-    return { type, byTouch, refusal: checked.check.refusal };
+    return { type, byTouch, refusal: checked.answer.refusal, ...checked.answer.line };
   }
 
   /** The tiles to draw over the map. */
@@ -230,6 +289,7 @@ export class PlacementMode {
     const view = this.view();
     if (!view) return;
     this.touch();
+    placing.taken = { x: screen.x, y: screen.y };
     const point = screenToWorld(view.camera, screen);
     placing.grip = { x: point.x - placing.tile.x, y: point.y - placing.tile.y };
   }
@@ -238,9 +298,61 @@ export class PlacementMode {
     const view = this.view();
     // A drag that began before this building was chosen has no grip on it.
     if (!view || !placing.grip) return;
+    if (placing.type === 'wall') {
+      this.dragLine(view, placing, screen);
+      return;
+    }
     const point = screenToWorld(view.camera, screen);
     const { x, y } = placing.grip;
     placing.tile = onMap(view.state.map, placing.type, point.x - x, point.y - y);
+  }
+
+  /** Draws a line of walls to the tile under the finger, from the end that is further from it. */
+  private dragLine(view: View, placing: Placing, screen: Point): void {
+    const { taken } = placing;
+    if (taken) {
+      // A finger is never quite still, and may be near the edge of the tile.
+      if (!isLine(taken, screen)) return;
+      const finger = screenToWorld(view.camera, taken);
+      const { from, tile } = placing;
+      if (!from) placing.from = tile;
+      else if (distanceTo(from, finger) < distanceTo(tile, finger)) placing.from = tile;
+      placing.taken = undefined;
+    }
+    if (!placing.from) return;
+    const under = this.tileAround(view, 'wall', screenToWorld(view.camera, screen));
+    placing.tile = lineEnd(placing.from, under);
+  }
+
+  /** A finger that took a wall from beside it and drew nothing was a tap on the tile there. */
+  private drop(placing: Placing): void {
+    const view = this.view();
+    const { taken } = placing;
+    placing.taken = undefined;
+    if (!view || !taken || placing.type !== 'wall') return;
+    const { x, y, width, height } = this.rectOf(view, placing);
+    const tile = this.tileAround(view, 'wall', screenToWorld(view.camera, taken));
+    const onLine = tile.x >= x && tile.x < x + width && tile.y >= y && tile.y < y + height;
+    if (!onLine) this.moveWall(placing, taken);
+  }
+
+  /** The mouse draws a line of walls between these places on the screen, with its button held. */
+  private drawLine(placing: Placing, from: Point, to: Point): void {
+    const view = this.view();
+    if (!view || placing.type !== 'wall') return;
+    this.follow(to);
+    // Kept as a tile, because the map may move meanwhile.
+    placing.start ??= this.tileAround(view, 'wall', screenToWorld(view.camera, from));
+    // Too short, it is a click, or the player gave up on the line.
+    placing.from = isLine(from, to) ? placing.start : undefined;
+  }
+
+  /** Puts one wall on the tile at a place on the screen, in place of the line. */
+  private moveWall(placing: Placing, screen: Point): void {
+    const view = this.view();
+    if (!view) return;
+    placing.from = undefined;
+    placing.tile = this.tileAround(view, 'wall', screenToWorld(view.camera, screen));
   }
 
   private check(): Checked | undefined {
@@ -248,16 +360,18 @@ export class PlacementMode {
     const placing = this.placing;
     if (!view || !placing) return undefined;
     const { tick } = view.state;
-    const { x, y } = this.tileOf(view, placing);
+    const to = this.tileOf(view, placing);
+    const from = placing.from ?? to;
     const last = this.checked;
-    if (last && last.tick === tick && last.x === x && last.y === y) return last;
-    const check = this.checkAt(view, placing.type, x, y);
+    if (last?.tick === tick && isSame(last.from, from) && isSame(last.to, to)) return last;
+    const answer = this.ask(view, placing.type, from, to);
     const overlay = {
-      tiles: footprintTiles(placing.type, x, y, check),
+      tiles: answer.tiles,
+      leavesOut: answer.line !== undefined && answer.refusal === null,
       area: undefined,
       ground: this.groundFor(view, placing.type),
     };
-    this.checked = { tick, x, y, check, overlay };
+    this.checked = { tick, from, to, answer, overlay };
     return this.checked;
   }
 
@@ -273,18 +387,46 @@ export class PlacementMode {
     return this.ground.tiles;
   }
 
-  /** Asks the game, and counts a camp centre with a confirmed building as busy (D-22.7). */
-  private checkAt({ state }: View, type: ConstructibleType, x: number, y: number) {
-    const check = checkConstruction(state, this.player, type, x, y);
+  /** Asks the game about a building, whose place is `to`, or about a line of walls. */
+  private ask(
+    { state }: View,
+    type: ConstructibleType,
+    from: TilePosition,
+    to: TilePosition,
+  ): Answer {
+    if (type === 'wall') {
+      const check = this.withPending(checkWalls(state, this.player, from, to));
+      const { place, cost, refusal } = check;
+      const line = { walls: place.tiles.length, substrate: cost.substrate ?? 0 };
+      return { refusal, campId: place.campId, tiles: lineTiles(check), line };
+    }
+    const check = this.withPending(checkConstruction(state, this.player, type, to.x, to.y));
+    const { place, refusal } = check;
+    const tiles = footprintTiles(type, to.x, to.y, check);
+    return { refusal, campId: place.campId, tiles, line: undefined };
+  }
+
+  /** Counts a camp centre with a confirmed building as busy (D-22.7). */
+  private withPending<Check extends ConstructionCheck | WallsCheck>(check: Check): Check {
     // What is wrong with the place itself comes first, as in the game.
     if (check.refusal !== null && check.refusal !== 'cost') return check;
     const busy = this.pending().some(({ campId }) => campId === check.place.campId);
-    return busy ? { ...check, refusal: 'busy' as const } : check;
+    return busy ? { ...check, refusal: 'busy' } : check;
   }
 
-  private tileOf(view: View, { type, mouse, tile }: Placing): TilePosition {
+  /** The top-left tile of a building, or the end of a line of walls that moves. */
+  private tileOf(view: View, { type, mouse, tile, from }: Placing): TilePosition {
+    if (!mouse) return tile;
     // The map may have moved under the mouse.
-    return mouse ? this.tileAround(view, type, screenToWorld(view.camera, mouse)) : tile;
+    const under = this.tileAround(view, type, screenToWorld(view.camera, mouse));
+    return from ? lineEnd(from, under) : under;
+  }
+
+  /** All the tiles of a building, or of a line of walls. */
+  private rectOf(view: View, placing: Placing): TileRect {
+    const tile = this.tileOf(view, placing);
+    if (placing.type === 'wall') return boundingRect([placing.from ?? tile, tile]);
+    return { ...tile, ...VALUES.buildings[placing.type].size };
   }
 
   /** The top-left tile of a building whose middle is nearest to a point, on the map. */
@@ -292,6 +434,39 @@ export class PlacementMode {
     const { width, height } = VALUES.buildings[type].size;
     return onMap(state.map, type, middle.x - width / 2, middle.y - height / 2);
   }
+}
+
+/** Whether a pointer that moved between two places on the screen draws a line of walls. */
+function isLine(from: Point, to: Point): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) > GESTURE_LIMITS.tapPx;
+}
+
+/** The end of the line of walls from a tile towards another, along the longer direction. */
+function lineEnd(from: TilePosition, towards: TilePosition): TilePosition {
+  const dx = towards.x - from.x;
+  const dy = towards.y - from.y;
+  const most = VALUES.construction.maxWallLine - 1;
+  const cut = (distance: number) => Math.min(Math.max(distance, -most), most);
+  return Math.abs(dx) >= Math.abs(dy)
+    ? { x: from.x + cut(dx), y: from.y }
+    : { x: from.x, y: from.y + cut(dy) };
+}
+
+/** How far a point is from the middle of a tile, in tiles. */
+function distanceTo({ x, y }: TilePosition, point: Point): number {
+  return Math.hypot(point.x - (x + 0.5), point.y - (y + 0.5));
+}
+
+function isSame(a: TilePosition, b: TilePosition): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+/** The tiles of a line of walls. Those that are left out are blocked, or all if it is refused. */
+function lineTiles({ place, refusal }: WallsCheck): FootprintOverlay['tiles'] {
+  return [
+    ...place.tiles.map((tile) => ({ ...tile, allowed: refusal === null })),
+    ...place.blocked.map((tile) => ({ ...tile, allowed: false })),
+  ];
 }
 
 /** The tile nearest to a top-left corner where the whole building is on the map. */

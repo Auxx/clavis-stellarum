@@ -68,6 +68,19 @@ describe('footprint overlay', () => {
     expect(refused.shapeInks.at(-1)).toBe(INTERFACE_INK.blockedEdge);
   });
 
+  it('has a green border round a line that only leaves tiles out, which have a cross (AC-BLD-006.2)', () => {
+    const { shapes, shapeInks } = draw({
+      area: undefined,
+      leavesOut: true,
+      tiles: [
+        { x: 24, y: 24, allowed: true },
+        { x: 25, y: 24, allowed: false },
+      ],
+    });
+    expect(shapes).toHaveLength(2);
+    expect(shapeInks).toEqual([INTERFACE_INK.blockedCross, INTERFACE_INK.allowedEdge]);
+  });
+
   it('fills the ground where the building can go, under its own tiles (AC-BLD-002.13)', () => {
     const { rects, rectInks } = draw({
       area: undefined,

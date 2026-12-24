@@ -535,7 +535,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   menu builds nothing. _(My call.)_
 - **D-22.3** While a building is being placed, the map gives no orders, selects nothing and
   draws no box. A finger on the building drags it, and also one within 22 CSS pixels of its
-  middle; anywhere else it moves the map. A tap does nothing. _(My call.)_
+  middle; anywhere else it moves the map. A tap does nothing, except for walls (D-33.29).
+  _(My call.)_
 - **D-22.4** A place is shown as blocked, with the reason in words, also while the camp centre
   it would belong to is constructing another building, or the player can't afford it. A click
   or the confirm button then does nothing. _(My call.)_
@@ -911,6 +912,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   left of the health bar of a vehicle. _(My call.)_
 - **D-33.28** The development scenario `repairs` shows a bot at work, and a damaged barracks and tank that
   only an order has repaired.
+- **D-33.29** By touch, a tap says where a line of walls starts, because a drag on the wall draws the
+  line and can't move it. The line stays when the finger lifts, and a drag that starts on it changes
+  the end nearer to the finger. It can be taken within 22 CSS pixels of the middle of any of its walls,
+  but a tap there on another tile still moves the wall. With a mouse, the line is drawn with the left
+  button held and is confirmed by letting go, as a click confirms a building. The number of walls and
+  the cost are then beside the Cancel button. Taking the pointer back to where the line began places
+  nothing.
+  _(My call.)_
+- **D-33.30** A drag of up to 10 CSS pixels draws no line, so a click or a tap means one wall. A line
+  that only leaves tiles out has the green border of a place that is allowed, with a cross on those
+  tiles. If the whole line is refused, all its tiles have a cross. _(My call.)_
 
 ## D-34 Tutorial missions
 
