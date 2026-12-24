@@ -74,7 +74,9 @@ test('goes on in memory when the browser refuses, and says so once (AC-SAV-001.5
   page,
 }) => {
   await page.addInitScript(() => {
-    indexedDB.open = () => {
+    // On the prototype, because WebKit forgets what is set on `indexedDB` itself once it has
+    // collected garbage.
+    IDBFactory.prototype.open = () => {
       throw new DOMException('Refused', 'SecurityError');
     };
   });
