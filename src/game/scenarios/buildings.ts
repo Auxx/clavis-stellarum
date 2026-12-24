@@ -1,5 +1,7 @@
+import { orderUnload } from '../economy/harvesting';
 import { FACTIONS } from '../faction';
 import type { MapDefinition } from '../map/load-map';
+import type { MissionState } from '../mission';
 import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
@@ -38,20 +40,53 @@ const PLACES: Record<BuildingType, { x: number; y: number }> = {
   barracks: { x: 4, y: 7 },
 };
 
+/** Where blue's harvester stands: at the upper right of its finished refinery. */
+const HARVESTER = { x: BLUE_COLUMN + 3, y: FINISHED_ROW + 3 };
+
+/**
+ * Holds blue's harvester in the middle of unloading at its finished refinery, which shows the
+ * spinner of a busy building for good (REQ-BLD-005). It delivers nothing, so that the amounts
+ * of the scenario stay as they are. An order of the player's ends it.
+ */
+function keepUnloading(state: MissionState): [] {
+  const harvester = state.units.find(({ type }) => type === 'harvester');
+  if (!harvester) return [];
+  if (state.tick === 0) {
+    const refinery = state.buildings.find(
+      (building) =>
+        building.type === 'substrateRefinery' && building.faction === 'blue' && building.finished,
+    );
+    if (refinery) orderUnload(state, harvester, refinery.id);
+    if (harvester.harvest) harvester.harvest.phase = 'unloading';
+  }
+  // Never far enough to be done. It carries nothing, so nothing arrives on the way.
+  if (harvester.harvest?.phase === 'unloading') harvester.harvest.progress = 0;
+  return [];
+}
+
 /**
  * A development scenario that shows every building type of both factions, finished
  * and rising, to check how they look (AC-APP-005.2). Blue is in the left column and
  * red in the right one; in each, the finished buildings are above the rising ones,
  * which start built to a different share each and finish within their build time, so
  * reload to see them rise again. Blue's finished barracks starts with a full queue, to
- * show the spinner of a busy building. Start it with `?scenario=buildings`.
+ * show the spinner of a busy building, and a harvester of blue's unloads at its finished
+ * refinery all the time, to show that spinner too. Start it with `?scenario=buildings`.
  * It isn't part of a player's path.
  */
 export const BUILDINGS: Scenario = {
   name: 'buildings',
   map: MAP,
   uncovered: true,
-  units: [],
+  units: [
+    {
+      type: 'harvester',
+      faction: 'blue',
+      dx: HARVESTER.x - START.x,
+      dy: HARVESTER.y - START.y,
+    },
+  ],
+  script: keepUnloading,
   buildings: FACTIONS.flatMap((faction, column): ScenarioBuilding[] => {
     const left = column === 0 ? BLUE_COLUMN : RED_COLUMN;
     return [FINISHED_ROW, RISING_ROW].flatMap((top) =>

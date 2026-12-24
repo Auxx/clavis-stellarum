@@ -45,6 +45,8 @@ export interface Harvest {
   arrivedTick: number;
   /** How far along the unloading is, in ticks at full speed. */
   progress: number;
+  /** The load it had when it began to unload, of which `progress` says how much has moved. */
+  unloadingLoad: number;
   /** The first tick on which it looks for a field or refinery again, after finding none. */
   retryTick: number;
   /** Whether the player has been told that there is no field left for it. */
@@ -82,6 +84,7 @@ function harvestOf(unit: Unit): Harvest {
     refineryId: null,
     arrivedTick: 0,
     progress: 0,
+    unloadingLoad: 0,
     retryTick: 0,
     toldNoField: false,
   });
@@ -185,6 +188,7 @@ const PHASES: Record<HarvestPhase, (round: Round, unit: Unit, work: Harvest) => 
     if (refinery && round.turns.get(refinery.id) === unit.id) {
       work.phase = 'unloading';
       work.progress = 0;
+      work.unloadingLoad = work.load;
     }
   },
   unloading: unload,
@@ -393,7 +397,10 @@ function keepRefinery(round: Round, unit: Unit, work: Harvest): Building | undef
   return undefined;
 }
 
-/** Unloads at the speed at which the refinery works (AC-ECO-002.2, 004.3). */
+/**
+ * Unloads bit by bit, at the speed at which the refinery works (AC-ECO-002.2, 004.3). What
+ * has arrived is the player's at once (D-21.11).
+ */
 function unload(round: Round, unit: Unit, work: Harvest): void {
   if (!keepRefinery(round, unit, work)) return;
   const { state, speeds } = round;
@@ -403,8 +410,18 @@ function unload(round: Round, unit: Unit, work: Harvest): void {
     speeds.set(unit.faction, speed);
   }
   work.progress += speed;
-  if (work.progress < secondsToTicks(VALUES.economy.unloadTime)) return;
-  state.resources[unit.faction].substrate += work.load;
+  const fullTime = secondsToTicks(VALUES.economy.unloadTime);
+  const resources = state.resources[unit.faction];
+  if (work.progress < fullTime) {
+    // Whole units only, because fractions don't add up to the whole load. The rounding of
+    // what has moved so far keeps a crumb of an earlier subtraction from counting.
+    const moved = Math.floor((work.unloadingLoad * work.progress) / fullTime);
+    const more = moved - Math.round(work.unloadingLoad - work.load);
+    resources.substrate += more;
+    work.load -= more;
+    return;
+  }
+  resources.substrate += work.load;
   work.load = 0;
   leaveRefinery(round, unit, work);
 }

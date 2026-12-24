@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type Building, placeBuilding } from '../../game/buildings/building';
 import { TICK_RATE } from '../../game/clock';
+import { type Harvest, orderUnload } from '../../game/economy/harvesting';
 import { createMission, type MissionState } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { createUnit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import { busySignAngle, busySignSize, drawBusySigns, isBusy, SIGN_SIZE } from './busy-signs';
 import { INTERFACE_INK } from './palette';
@@ -217,6 +219,105 @@ describe('busy signs (REQ-BLD-005)', () => {
       context.lineCap = 'butt';
       drawBusySigns(context, state, 'blue', camera, 0, 1);
       expect(context.lineCap).toBe('butt');
+    });
+  });
+
+  describe('a refinery (AC-BLD-005.1, D-20.5)', () => {
+    /** A refinery, and a harvester of its faction that is unloading at it. */
+    function unloading(state: MissionState, faction: Building['faction'] = 'blue') {
+      const refinery = add(state, 'substrateRefinery', { faction });
+      const harvester = createUnit(state, 'harvester', faction, refinery.x, refinery.y);
+      orderUnload(state, harvester, refinery.id);
+      const work = harvester.harvest as Harvest;
+      work.phase = 'unloading';
+      return { refinery, harvester, work };
+    }
+
+    it('is busy while a harvester is unloading at it', () => {
+      const state = fresh();
+      const { refinery } = unloading(state);
+      expect(isBusy(state, refinery)).toBe(true);
+    });
+
+    it('is not busy while harvesters are only on their way or waiting for their turn', () => {
+      const state = fresh();
+      const { refinery, work } = unloading(state);
+      for (const phase of ['returning', 'waiting', 'goingToField', 'stopped'] as const) {
+        work.phase = phase;
+        expect(isBusy(state, refinery), phase).toBe(false);
+      }
+    });
+
+    it('is not busy while the one unloading has another order', () => {
+      const state = fresh();
+      const { refinery, harvester } = unloading(state);
+      harvester.order = { type: 'move', x: 1, y: 1 };
+      expect(isBusy(state, refinery)).toBe(false);
+    });
+
+    it('is not busy when the one unloading was destroyed', () => {
+      const state = fresh();
+      const { refinery, harvester } = unloading(state);
+      harvester.health = 0;
+      expect(isBusy(state, refinery)).toBe(false);
+    });
+
+    it('is not busy when it is destroyed or still rising itself', () => {
+      const state = fresh();
+      const { refinery } = unloading(state);
+      refinery.health = 0;
+      expect(isBusy(state, refinery)).toBe(false);
+      refinery.health = 1;
+      refinery.finished = false;
+      expect(isBusy(state, refinery)).toBe(false);
+    });
+
+    it('is the only one that is busy: the one that is used', () => {
+      const state = fresh();
+      const idle = add(state, 'substrateRefinery');
+      const { refinery } = unloading(state);
+      expect(isBusy(state, idle)).toBe(false);
+      expect(isBusy(state, refinery)).toBe(true);
+    });
+
+    it('has the spinner drawn, for the player only', () => {
+      for (const [faction, shapes] of [
+        ['blue', 2],
+        ['red', 0],
+      ] as const) {
+        const state = fresh();
+        const { refinery } = unloading(state, faction);
+        Object.assign(refinery, { x: 24, y: 24 });
+        const screen = fakeCanvas();
+        const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+        const camera = {
+          centre: { x: 24, y: 24 },
+          zoom: 20,
+          viewport: { width: 160, height: 120 },
+        };
+        drawBusySigns(context, state, 'blue', camera, 0, 1);
+        expect(screen.shapes.length, faction).toBe(shapes);
+      }
+    });
+
+    it('looks through the units for refineries only', () => {
+      const state = fresh();
+      const others = (['campCentre', 'barracks', 'vehicleFactory', 'fuelPlant'] as const).map(
+        (type) => add(state, type),
+      );
+      const refinery = add(state, 'substrateRefinery');
+      let looks = 0;
+      const watched = {
+        buildings: state.buildings,
+        get units() {
+          looks++;
+          return state.units;
+        },
+      };
+      for (const building of others) isBusy(watched, building);
+      expect(looks).toBe(0);
+      isBusy(watched, refinery);
+      expect(looks).toBe(1);
     });
   });
 

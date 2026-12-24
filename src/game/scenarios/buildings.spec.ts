@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { secondsToTicks } from '../clock';
 import { FACTIONS } from '../faction';
 import { TileKind, tileAt } from '../map/map-data';
-import { createMission } from '../mission';
+import { createMission, tick } from '../mission';
 import { BUILDING_TYPES, VALUES } from '../values';
 import { BUILDINGS } from './buildings';
 import { DEV_SCENARIOS } from './dev-scenarios';
@@ -80,8 +80,33 @@ describe('the buildings scenario', () => {
     expect(Math.abs(state.map.blueStart.x + 0.5 - middle)).toBeLessThan(1);
   });
 
-  it('has no units, and leaves blue without buildings in the test mission', () => {
-    expect(state.units).toEqual([]);
+  it('keeps a harvester unloading at the finished refinery of blue, to show its spinner', () => {
+    const mission = createMission({ scenario: BUILDINGS, seed: 1 });
+    const script = () => BUILDINGS.script?.(mission) ?? [];
+    let commands = script();
+    const [harvester] = mission.units;
+    const refinery = mission.buildings.find(
+      ({ type, faction, finished }) =>
+        type === 'substrateRefinery' && faction === 'blue' && finished,
+    );
+    if (!harvester || !refinery) throw new Error('not there');
+    const { x, y } = harvester;
+    const stored = mission.resources.blue.substrate;
+    for (let i = 0; i < secondsToTicks(4 * VALUES.economy.unloadTime); i++) {
+      tick(mission, commands);
+      commands = script();
+      expect(harvester.harvest).toMatchObject({ phase: 'unloading', refineryId: refinery.id });
+      expect(mission.events).toEqual([]);
+    }
+    expect({ x: harvester.x, y: harvester.y }).toEqual({ x, y });
+    // It delivers nothing, so that the scenario's amounts stay as they are.
+    expect(mission.resources.blue.substrate).toBe(stored);
+  });
+
+  it('has no other units, and leaves blue without buildings in the test mission', () => {
+    expect(state.units.map(({ type, faction }) => ({ type, faction }))).toEqual([
+      { type: 'harvester', faction: 'blue' },
+    ]);
     const test = createMission({ scenario: TEST_MISSION, seed: 1 });
     expect(test.buildings.filter(({ faction }) => faction === 'blue')).toEqual([]);
   });
