@@ -1,4 +1,18 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { CampaignSave } from '../src/app/campaign/save';
+import { TICK_RATE } from '../src/game/clock';
+import type { MissionResult } from '../src/game/mission-result';
+import type { TutorialMission } from '../src/game/story/dialogue';
+import { statementOf } from '../src/game/story/statement';
+import { VALUES } from '../src/game/values';
+
+const WON: MissionResult = {
+  outcome: 'won',
+  ticks: 5 * 60 * TICK_RATE,
+  flares: 2,
+  unitsLost: 0,
+  enemiesDestroyed: 0,
+};
 
 /** The element's box, failing the test if it has none. */
 export async function boxOf(locator: Locator) {
@@ -106,14 +120,15 @@ export async function watchPicture(page: Page, place: { x: number; y: number }) 
 }
 
 /**
- * Opens the address, starts the mission and, in the test mission, which opens paused behind its
- * goal, closes the goal so that the mission runs. Development scenarios have no goal.
+ * Opens the address, starts the practice battle or the scenario of the address in its place, and
+ * closes the goal that a mission opens behind, so that it runs. Development scenarios have no goal,
+ * except the missions of the campaign.
  */
 export async function startMission(page: Page, address = '/') {
   await page.goto(address);
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
-  if (!address.includes('scenario=')) {
+  if (!address.includes('scenario=') || address.includes('scenario=arrival-fee')) {
     await page.getByTestId('goal-start').click();
     await expect(page.getByTestId('goal-start')).toHaveCount(0);
   }
@@ -224,4 +239,91 @@ export async function emptyQueue(page: Page) {
     await queued.last().click();
     await expect.poll(() => queued.count()).toBeLessThan(left);
   }
+}
+
+/** The bills of the first two missions, from the balance that a campaign opens with. */
+const FIRST_BILL = billOf('arrivalFee', VALUES.statements.openingBalance);
+const SECOND_BILL = billOf('firstInstalment', FIRST_BILL.newBalance);
+
+function billOf(mission: TutorialMission, oldBalance: number) {
+  return statementOf(mission, oldBalance, WON);
+}
+
+/** The save of a player who has just won mission 1, and mission 2. */
+export const AFTER_MISSION_1: CampaignSave = {
+  nextMission: 'firstInstalment',
+  statements: [FIRST_BILL],
+  conversationsRead: [],
+  briefingSeen: false,
+};
+export const AFTER_MISSION_2: CampaignSave = {
+  nextMission: 'foundation',
+  statements: [FIRST_BILL, SECOND_BILL],
+  conversationsRead: [],
+  briefingSeen: false,
+};
+
+/**
+ * Puts something in the place of the save, or reads what is there, without the game's help.
+ * The game must have opened the database before, which makes it.
+ */
+export function storedSave(page: Page, put?: { data: unknown }): Promise<unknown> {
+  return page.evaluate(
+    (put) =>
+      new Promise((resolve, reject) => {
+        const opening = indexedDB.open('clavis-stellarum');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const transaction = database.transaction('save', put ? 'readwrite' : 'readonly');
+          const store = transaction.objectStore('save');
+          const request = put ? store.put(put.data, 'campaign') : store.get('campaign');
+          transaction.oncomplete = () => {
+            database.close();
+            resolve(request.result);
+          };
+          transaction.onabort = () => reject(transaction.error);
+        };
+      }),
+    put,
+  );
+}
+
+/** Opens the start screen of a player who has this save. */
+export async function openWithSave(page: Page, data: unknown) {
+  await page.goto('/');
+  // The choices are there once the game has opened the database.
+  await expect(page.getByTestId('new-campaign')).toBeVisible();
+  await storedSave(page, { data });
+  await page.reload();
+  await expect(page.getByTestId('new-campaign')).toBeVisible();
+}
+
+/** Goes through a conversation to its end. */
+export async function readToTheEnd(page: Page) {
+  const next = page.getByTestId('conversation-next');
+  const [, lines] = (await page.getByTestId('conversation-count').innerText()).split(' of ');
+  for (let line = Number(lines); line > 0; line--) await next.click();
+  await expect(next).toHaveCount(0);
+}
+
+/** From the start screen into mission 1 of a new campaign, which waits behind its goal. */
+export async function startCampaign(page: Page) {
+  await page.getByTestId('new-campaign').click();
+  await readToTheEnd(page);
+  await expect(page.getByTestId('goal-start')).toBeVisible();
+}
+
+/**
+ * Wins the story mission that is played, which takes too long to play to its end. Goes through
+ * Angular's tools for debugging, which only a development build has.
+ */
+export async function winMission(page: Page) {
+  await page.evaluate((result) => {
+    const { ng } = window as unknown as {
+      ng: { getComponent(el: Element | null): { end(result: MissionResult): void } };
+    };
+    ng.getComponent(document.querySelector('app-mission-screen')).end(result);
+  }, WON);
+  await expect(page.getByTestId('statement')).toBeVisible();
 }

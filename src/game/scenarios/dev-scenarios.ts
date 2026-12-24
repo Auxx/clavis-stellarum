@@ -18,7 +18,7 @@ import { WILDLIFE } from './wildlife';
  * (D-10.5), and are not part of the production build.
  */
 export const DEV_SCENARIOS: Record<string, Scenario> = {
-  // A mission of the game, which is only here until the campaign leads to it.
+  // A mission of the campaign, to play it without changing the save.
   [ARRIVAL_FEE.name]: ARRIVAL_FEE,
   [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,

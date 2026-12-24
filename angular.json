@@ -39,10 +39,6 @@
                   "with": "src/app/story/dev-conversations.production.ts"
                 },
                 {
-                  "replace": "src/app/campaign/dev-save.ts",
-                  "with": "src/app/campaign/dev-save.production.ts"
-                },
-                {
                   "replace": "src/app/hub/dev-city.ts",
                   "with": "src/app/hub/dev-city.production.ts"
                 }

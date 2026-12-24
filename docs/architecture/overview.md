@@ -150,6 +150,6 @@ tested by the first playable slice (D-11.1).
   | `src/app/input/`    | Pointer, keyboard and gesture recognition            | `src/game/`, `src/app/render/` |
   | `src/app/hud/`      | Angular components over the canvas during a mission  | All of the above               |
   | `src/app/story/`    | Portraits, conversations and radio messages          | `src/game/`, `src/app/hud/`    |
-  | `src/app/campaign/` | What the campaign remembers, and saving it           | `src/game/`                    |
+  | `src/app/campaign/` | The way through the campaign, and saving it          | `src/game/`                    |
   | `src/app/hub/`      | The view of the central city                         | `src/game/`, `src/app/render/` |
-  | `src/app/screens/`  | The start screen, the mission screen and the results | All of the above               |
+  | `src/app/screens/`  | The start, briefing, hub, mission and result screens | All of the above               |

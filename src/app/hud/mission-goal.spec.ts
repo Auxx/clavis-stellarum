@@ -38,6 +38,31 @@ describe('MissionGoal', () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBeTruthy();
   });
 
+  it('gives the focus back when it is taken away', () => {
+    const under = document.createElement('button');
+    document.body.append(under);
+    under.focus();
+    const { fixture, root, button } = open('Not saved');
+    document.body.append(root);
+    button()?.focus();
+    expect(document.activeElement).toBe(button());
+    fixture.destroy();
+    expect(document.activeElement).toBe(under);
+    under.remove();
+  });
+
+  it('is named by its own title while another one is open', () => {
+    const names = ['Arrival fee', 'Not saved'].map((title) => {
+      const { fixture, root } = open('Text');
+      fixture.componentRef.setInput('title', title);
+      fixture.detectChanges();
+      document.body.append(root);
+      const id = root.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby') ?? '';
+      return document.getElementById(id)?.textContent;
+    });
+    expect(names).toEqual(['Arrival fee', 'Not saved']);
+  });
+
   it('takes no press beside the dialog, which would take the focus from the button', () => {
     const { root } = open('Goal');
     // The browser moves the focus and opens its menu by default.
@@ -79,5 +104,23 @@ describe('MissionGoal', () => {
     };
     expect(press(true)).toBe(true);
     expect(press(false)).toBe(false);
+  });
+
+  it('takes no press at first where it may come in the middle of play', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const fixture = TestBed.createComponent(MissionGoal);
+    fixture.componentRef.setInput('text', 'Not saved');
+    fixture.componentRef.setInput('delayMs', 600);
+    document.body.append(fixture.nativeElement as HTMLElement);
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button');
+    vi.advanceTimersByTime(599);
+    fixture.detectChanges();
+    expect(button?.disabled).toBe(true);
+    vi.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(button?.disabled).toBe(false);
+    expect(document.activeElement).toBe(button);
   });
 });

@@ -151,7 +151,7 @@ test('the whole list can be reached on the smallest phone, in both orientations 
   ]) {
     await page.setViewportSize(size);
     await page.goto('/?scenario=buildings');
-    await page.getByRole('button', { name: 'Start test mission' }).click();
+    await page.getByRole('button', { name: 'Practice battle' }).click();
     const at = await goHome(page);
     await press(page, true, at(2.5, 2.5));
     const list = page.locator('app-construction-menu section');
@@ -183,7 +183,7 @@ test('a double tap on cancel does not choose from the menu that comes back (D-22
   // On a low screen the menu reaches down over the buttons.
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   const at = await goHome(page);
   await press(page, true, at(2.5, 2.5));
   await page.getByTestId('build-fuelPlant').tap();

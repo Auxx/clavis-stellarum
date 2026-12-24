@@ -5,7 +5,7 @@ test('the mission opens paused behind its goal, and closing it starts the missio
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   const goal = page.locator('app-mission-goal');
   await expect(goal).toContainText(
@@ -20,7 +20,7 @@ test('the mission opens paused behind its goal, and closing it starts the missio
 /** Opens the test mission, which shows its goal. */
 async function openGoal(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.getByTestId('goal-start')).toBeVisible();
 }
 
@@ -226,5 +226,5 @@ test('the start screen button returns to the start screen (AC-MIS-003.4)', async
   await playToTheEnd(page, 'ending-won');
   await page.getByTestId('result-leave').click();
   await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Start test mission' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Practice battle' })).toBeVisible();
 });

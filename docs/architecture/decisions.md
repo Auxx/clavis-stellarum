@@ -807,7 +807,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   goes on, not a tap anywhere, so that a stray tap skips nothing. "Leave" is there at every line, and
   Escape does the same. Only the button on the last line counts as having read it to the end. _(My
   call.)_
-- **D-32.7** Until the campaign opens them, `?conversation=arrivalFee` lists the conversations of a
+- **D-32.7** `?conversation=arrivalFee` lists the conversations of a
   mission, in the development build and in previews of pull requests like the development scenarios
   (D-10.5). `firstInstalment` and `foundation` work too. _(My call.)_
 - **D-32.8** The city differs from the prototype in these places, from Aux's feedback on the view:
@@ -1058,5 +1058,27 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-36.4** A save that can't be read, and one from a newer version of the game, are treated alike.
   _(My call.)_
 - **D-36.5** The debt isn't saved by itself. It is the new balance of the last statement. _(My call.)_
-- **D-36.6** Until the campaign saves by itself, `?save` opens a page to try saving, in the
-  development build and in previews of pull requests (D-10.5). _(My call.)_
+- **D-36.6** _(Replaced.)_ There was a page at `?save` to try saving, until the campaign saved by
+  itself.
+
+## D-37 The way through the campaign
+
+- **D-37.1** The mission that comes next is saved also while it isn't in the game yet. The hub then says
+  that the story goes on in a later version, and the same save goes on once the mission is there.
+  _(My call.)_
+- **D-37.2** Until the hub is open, the briefing of mission 1 has a plain page behind it. Whoever leaves
+  the briefing or the mission gets there, and can hear the briefing again, go back to the start
+  screen, or start at once after having seen the briefing to the end. _(My call.)_
+- **D-37.3** Before mission 1 is won there is nothing to save, so closing the page during it leads to the
+  start screen, and a new campaign begins with the briefing again. So does one that is started from the start
+  screen without closing the page. _(My call.)_
+- **D-37.4** The start screen shows its choices together once the save is loaded, so that none moves
+  under a finger. A save that can't be read counts as one that a new campaign would replace, so it
+  asks too. _(My call.)_
+- **D-37.5** That the browser refused to save is said in a dialog over whatever is on the screen. Its
+  button takes no press at first, as on the result, because it can come in the middle of play. _(My
+  call.)_
+- **D-37.6** `?scenario=` opens its scenario in place of the practice battle, and like that it never
+  changes the save, not even with a mission of the campaign. _(My call.)_
+- **D-37.7** Nobody is at Dispatch in the hub while there is neither a briefing nor a conversation for
+  it. _(My call.)_

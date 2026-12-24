@@ -1,9 +1,64 @@
 @if (devPage) {
   <ng-container *ngComponentOutlet="devPage" />
-} @else if (screen() === 'start') {
-  <app-start-screen (started)="screen.set('mission')" />
 } @else {
-  @for (current of [mission()]; track current.number) {
-    <app-mission-screen (restarted)="restart()" (left)="screen.set('start')" />
+  @let place = campaign.place();
+  <!-- Out of reach of the keyboard too, while the message below covers it. -->
+  <div class="screen" [attr.inert]="store.refused() ? '' : null">
+    @switch (place.at) {
+      @case ('start') {
+        <app-start-screen
+          [saved]="campaign.saved()"
+          [next]="savedNextName()"
+          (resumed)="campaign.resume()"
+          (startedNew)="campaign.startNew()"
+          (practised)="practise()"
+        />
+      }
+      @case ('briefing') {
+        @if (campaign.next(); as mission) {
+          <app-briefing-screen
+            [mission]="mission"
+            [seen]="campaign.briefingSeen()"
+            (started)="campaign.startMission()"
+            (left)="campaign.toStart()"
+          />
+        }
+      }
+      @case ('mission') {
+        <!-- Another object each time it starts, so that restarting makes a new screen (AC-MIS-004.4). -->
+        @for (played of [place]; track played) {
+          <app-mission-screen
+            [scenario]="played.scenario"
+            [balance]="played.balance"
+            (won)="campaign.won($event)"
+            (restarted)="campaign.restart()"
+            (left)="campaign.leaveMission()"
+          />
+        }
+      }
+      @case ('hub') {
+        @if (campaign.lastWon(); as last) {
+          <app-hub-screen
+            [last]="last"
+            [next]="campaign.next()"
+            [briefingSeen]="campaign.briefingSeen()"
+            (talked)="campaign.talked($event)"
+            (started)="campaign.startMission()"
+            (left)="campaign.toStart()"
+          />
+        }
+      }
+    }
+  </div>
+  @if (store.refused()) {
+    <!-- It can come in the middle of play, when a mission is won. -->
+    <app-mission-goal
+      class="refused"
+      title="Not saved"
+      text="Your browser refused to save. You can go on playing, but what you have reached is lost when you close the page."
+      action="OK"
+      [delayMs]="pressDelayMs"
+      (start)="store.told()"
+    />
   }
 }
