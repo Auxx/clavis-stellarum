@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 
 /**
- * Tells the player the goal when the mission opens (AC-MIS-001.4). The mission is paused
+ * A dialog that stops the mission until it is closed. Tells the player the goal when the mission opens (AC-MIS-001.4). The mission is paused
  * until the button here starts it. Modal, and covers the whole screen, because nothing else
  * can be done until then (AC-MIS-001.5, D-30.8). It only shows what it is given and says
  * that it was closed.
@@ -33,10 +33,16 @@ import {
         aria-describedby="goal-text"
         (keydown.enter)="ignoreHeld($event)"
       >
-        <h2 id="goal-title">Goal</h2>
+        <h2 id="goal-title">{{ title() }}</h2>
         <p id="goal-text">{{ goal }}</p>
-        <button #startButton type="button" data-testid="goal-start" (click)="start.emit()">
-          Start
+        <button
+          #startButton
+          type="button"
+          class="button primary"
+          data-testid="goal-start"
+          (click)="start.emit()"
+        >
+          {{ action() }}
         </button>
       </section>
     }
@@ -49,7 +55,7 @@ import {
       display: none;
       place-items: center;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-      background: rgb(0 0 0 / 55%);
+      background: var(--ui-cover);
       pointer-events: auto;
       /* A finger dragged over it must not pan the page. */
       touch-action: none;
@@ -68,9 +74,9 @@ import {
       gap: 0.5rem;
       max-width: min(20rem, calc(100% - 1rem));
       padding: 0.75rem;
-      border-radius: 4px;
-      background: rgb(0 0 0 / 85%);
-      color: #fff;
+      border-radius: 8px;
+      background: var(--ui-dialog);
+      color: var(--ui-text);
       font-size: 0.9375rem;
       line-height: 1.375rem;
       text-align: center;
@@ -82,26 +88,28 @@ import {
       margin: 0;
     }
 
-    h2 {
-      font-size: 1rem;
+    /* A long text scrolls, above the button. */
+    p {
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 9rem);
+      overflow-y: auto;
+      /* Room for a line that is a part of a pixel too high, or it would scroll already. */
+      padding: 1px 0;
+      white-space: pre-line;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
     }
 
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 1rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
+    h2 {
+      font-size: 1rem;
     }
   `,
 })
 export class MissionGoal {
   /** What to tell. Nothing is shown without it. */
   readonly text = input<string>();
+  /** What stands above it, and on the button that closes it. */
+  readonly title = input('Goal');
+  readonly action = input('Start');
   /** The player closed it. */
   readonly start = output();
 

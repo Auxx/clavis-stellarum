@@ -223,12 +223,13 @@ const ADDED = 1000;
     </div>
   `,
   styles: `
-    /* On the right, where the mission screen gives it the height that is left between the pause
-       menu and the alerts. */
+    /* On the right, where the mission screen gives it the height that is left above the alerts.
+       Over the dialog of a pause, so that all of it can be used while paused. */
     :host {
+      position: relative;
+      z-index: var(--layer-debug);
       display: flex;
       min-height: 0;
-      /* The pause menu has its own space below it. */
       padding: 0 0.25rem 0.25rem;
     }
 
@@ -239,8 +240,8 @@ const ADDED = 1000;
       width: 13rem;
       overflow-y: auto;
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font-size: 0.75rem;
       pointer-events: auto;
       touch-action: pan-y;
@@ -257,7 +258,7 @@ const ADDED = 1000;
       width: 100%;
       min-height: 44px;
       padding: 0.25rem 0.5rem;
-      color: #fff;
+      color: var(--ui-text);
       font: inherit;
       text-align: left;
     }
@@ -272,7 +273,7 @@ const ADDED = 1000;
 
     /* Inside the panel, which would cut off an outline around the button. */
     button:focus-visible {
-      outline: 2px solid #fff;
+      outline: 2px solid var(--ui-text);
       outline-offset: -3px;
     }
 
@@ -296,9 +297,9 @@ const ADDED = 1000;
     }
 
     .tools button {
-      border: 1px solid rgb(255 255 255 / 60%);
+      border: 1px solid rgb(var(--ui-light) / 60%);
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
+      background: var(--ui-panel);
       font-size: 0.875rem;
       line-height: 1.35;
     }
@@ -315,13 +316,13 @@ const ADDED = 1000;
 
     /* A toggle that is on. */
     .tools button[aria-pressed='true'] {
-      background: #fff;
-      color: #000;
+      background: var(--ui-text);
+      color: var(--ui-dark);
     }
 
     /* White around a white button would not show. */
     .tools button[aria-pressed='true']:focus-visible {
-      outline-color: #000;
+      outline-color: var(--ui-dark);
     }
 
     dl {

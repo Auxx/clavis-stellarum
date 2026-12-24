@@ -2,8 +2,10 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
-  type ElementRef,
+  effect,
+  ElementRef,
   inject,
   InjectionToken,
   output,
@@ -22,18 +24,20 @@ import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { ActionBar } from '../hud/action-bar';
-import { AlertLog, Alerts } from '../hud/alerts';
+import { CancelSite } from '../hud/cancel-site';
 import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
-import { ConstructionProgress } from '../hud/construction-progress';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DebugSettings } from '../hud/debug-settings';
 import { DeployBar } from '../hud/deploy-preview';
-import { FlareWarning } from '../hud/flare-warning';
 import { MissionGoal } from '../hud/mission-goal';
+import { flareNotice, placingNotice, postEvents, siteNotice } from '../hud/notices';
+import { NotificationArea } from '../hud/notification-area';
+import { type Notification, Notifications } from '../hud/notifications';
 import { PauseMenu } from '../hud/pause-menu';
 import type { RaidReading } from '../hud/raid-timers';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
+import { UnitActions } from '../hud/unit-actions';
 import { selectedWeapons } from '../hud/weapon-ranges';
 import {
   type HudSnapshot,
@@ -78,6 +82,7 @@ function chooseScenario(search: string): Scenario {
 
 const EMPTY_HUD: HudSnapshot = {
   hasSelection: false,
+  hasUnits: false,
   boxNext: false,
   home: undefined,
   deploy: 'none',
@@ -100,38 +105,37 @@ const EMPTY_HUD: HudSnapshot = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ActionBar,
-    Alerts,
+    CancelSite,
     ConstructionMenu,
-    ConstructionProgress,
     DebugOverlay,
     DeployBar,
-    FlareWarning,
     MissionGoal,
+    NotificationArea,
     PauseMenu,
     ProductionPanel,
     ResourceBar,
     ResultScreen,
+    UnitActions,
   ],
+  providers: [Notifications],
   template: `
     <canvas #canvas></canvas>
     <!-- Out of reach of the keyboard too, while the goal or the result covers it. -->
-    <div class="interface-layer" [attr.inert]="goalText() || result() ? '' : null">
+    <div class="interface-layer" [attr.inert]="goalText() || reading() || result() ? '' : null">
       <app-resource-bar
+        #bar
         [resources]="hud.resources()"
         [fuel]="hud.fuel()"
         [waterRate]="hud.waterRate()"
       />
-      <app-flare-warning [status]="hud.flare()" />
       <div class="right-side">
-        <!-- Nothing to continue before the mission has started, or once it is over. -->
-        @if (!goalText() && !result()) {
-          <app-pause-menu
-            [paused]="paused()"
-            (toggled)="actions?.setPaused(!paused())"
-            (restart)="restarted.emit()"
-            (leave)="left.emit()"
-          />
-        }
+        <app-notification-area
+          [notices]="notifications.current()"
+          [collapsed]="besidePanel()"
+          (show)="actions?.goTo($event)"
+          (read)="actions?.read($event)"
+          (expand)="actions?.clear()"
+        />
         @if (stats) {
           <app-debug-overlay
             [stats]="stats"
@@ -141,23 +145,7 @@ const EMPTY_HUD: HudSnapshot = {
             (send)="actions?.send($event)"
           />
         }
-        <app-alerts
-          [class.beside-panel]="!hud.placing() && (hud.production() || hud.buildMenu())"
-          [alerts]="alerts.current()"
-          (show)="actions?.goTo($event)"
-        />
       </div>
-      <app-deploy-bar
-        [stage]="hud.deploy()"
-        [fits]="hud.deployFits()"
-        (start)="actions?.startDeploy()"
-        (confirm)="actions?.confirmDeploy()"
-        (dismiss)="actions?.cancelDeploy()"
-      />
-      <app-construction-progress
-        [site]="hud.placing() ? undefined : hud.site()"
-        (cancelSite)="actions?.cancelConstruction($event)"
-      />
       <app-production-panel
         [production]="hud.placing() ? undefined : hud.production()"
         [resources]="hud.resources()"
@@ -175,16 +163,51 @@ const EMPTY_HUD: HudSnapshot = {
         (confirm)="actions?.confirmBuilding()"
         (dismiss)="actions?.cancelPlacing()"
       />
-      <app-action-bar
-        [hasSelection]="hud.hasSelection()"
-        [boxNext]="hud.boxNext()"
-        (clear)="actions?.clear()"
-        (stop)="actions?.stop()"
-        (box)="actions?.box()"
-        (home)="actions?.home()"
-      />
+      <div class="actions global">
+        <!-- Nothing to continue before the mission has started, or once it is over. -->
+        @if (!goalText() && !reading() && !result()) {
+          <app-pause-menu
+            [class.beside-panel]="besidePanel()"
+            [paused]="paused()"
+            (toggled)="actions?.setPaused(!paused())"
+            (restart)="restarted.emit()"
+            (leave)="left.emit()"
+          />
+        }
+        <app-action-bar [boxNext]="hud.boxNext()" (box)="actions?.box()" (home)="actions?.home()" />
+      </div>
+      <!-- Placing a building has buttons of its own here. The one nearest to the corner always
+           clears or cancels. -->
+      @if (!hud.placing()) {
+        <div class="actions unit">
+          <app-deploy-bar
+            [stage]="hud.deploy()"
+            [fits]="hud.deployFits()"
+            (start)="actions?.startDeploy()"
+            (confirm)="actions?.confirmDeploy()"
+            (dismiss)="actions?.cancelDeploy()"
+          />
+          <app-cancel-site [site]="hud.site()" (cancelSite)="actions?.cancelConstruction($event)" />
+          @if (hud.deploy() !== 'previewing') {
+            <app-unit-actions
+              [hasSelection]="hud.hasSelection()"
+              [hasUnits]="hud.hasUnits()"
+              (clear)="actions?.clear()"
+              (stop)="actions?.stop()"
+            />
+          }
+        </div>
+      }
     </div>
     <app-mission-goal [text]="goalText()" (start)="actions?.start()" />
+    @if (reading(); as more) {
+      <app-mission-goal
+        [title]="more.title"
+        [text]="more.text"
+        action="Close"
+        (start)="actions?.read(undefined)"
+      />
+    }
     @if (result(); as ended) {
       <app-result-screen [result]="ended" (again)="restarted.emit()" (leave)="left.emit()" />
     }
@@ -211,49 +234,54 @@ const EMPTY_HUD: HudSnapshot = {
     /* Lets pointer events through to the canvas. styles.css excepts its buttons. */
     .interface-layer {
       position: absolute;
+      /* Keeps the layers in it below the dialogs that cover the screen. */
+      z-index: 0;
       inset: 0;
       /* Below the resource bar. */
       padding: var(--hud-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       pointer-events: none;
     }
 
-    /* The pause menu at the top, the alerts at the bottom, and the debug overlay in the height
-       that is left. Between the resource bar and the action bar, which is a 44 pixel button
-       with 0.5rem around it. Placed by hand, because an absolute box ignores the padding of
-       the layer. */
+    /* The notifications, and the debug overlay below them if there is one, between the top bar and
+       the actions. Placed by hand, because an absolute box ignores the padding of the layer. */
     .right-side {
       position: absolute;
       top: var(--hud-top);
-      right: var(--safe-right);
-      bottom: calc(var(--safe-bottom) + 44px + 1rem);
+      right: 0;
+      bottom: var(--hud-bottom);
       left: var(--safe-left);
       display: flex;
       flex-direction: column;
       align-items: flex-end;
     }
 
-    app-pause-menu,
-    app-alerts {
+    app-notification-area {
       flex-shrink: 0;
     }
 
-    app-alerts {
-      margin-top: auto;
+    app-debug-overlay {
+      margin: 0.5rem var(--safe-right) 0 0;
     }
 
-    /* Too narrow for the deploy buttons beside the alerts, so they go above their row. */
-    @media (max-width: 30rem) {
-      .right-side {
-        bottom: calc(var(--safe-bottom) + 88px + 2rem);
-      }
+    /* What needs no selection on the left, and what is done with the selection on the right.
+       Under each other on a phone held upright (D-35.4). */
+    .actions {
+      position: absolute;
+      bottom: var(--safe-bottom);
+      display: flex;
+      flex-direction: var(--actions-direction);
+      gap: 0.5rem;
+      padding: 0.5rem;
     }
 
-    /* The production panel or the construction menu takes the rest of a narrow screen. */
-    @media (max-width: 30rem) {
-      .beside-panel {
-        box-sizing: border-box;
-        max-width: 43%;
-      }
+    .global {
+      left: var(--safe-left);
+      align-items: flex-start;
+    }
+
+    .unit {
+      right: var(--safe-right);
+      align-items: flex-end;
     }
   `,
 })
@@ -268,6 +296,7 @@ export class MissionScreen {
   protected readonly result = signal<MissionResult | undefined>(undefined);
   /** When the start button had opened the screen, for the debug overlay. */
   private readonly openedMs = performance.now();
+  private readonly bar = viewChild.required('bar', { read: ElementRef<HTMLElement> });
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly debugSettings = inject(DebugSettings);
@@ -276,8 +305,15 @@ export class MissionScreen {
   protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
   /** What the buttons show, a few times a second. Empty until the mission has started. */
   protected readonly hud = new HudState(() => this.readHud?.() ?? EMPTY_HUD);
+  /** Whether the construction menu or the production panel takes the left side. */
+  protected readonly besidePanel = computed(
+    () => !this.hud.placing() && (!!this.hud.production() || this.hud.buildMenu()),
+  );
   /** The player is blue for now. */
-  protected readonly alerts = new AlertLog('blue');
+  private readonly player = 'blue';
+  protected readonly notifications = inject(Notifications);
+  /** The text of a notification that the player reads in a dialog, while the mission waits. */
+  protected readonly reading = signal<Notification['more']>(undefined);
   /** What the buttons do. Exists once the mission has started. */
   protected actions:
     | {
@@ -286,6 +322,7 @@ export class MissionScreen {
         box(): void;
         home(): void;
         goTo(place: Point): void;
+        read(notification: Notification | undefined): void;
         startDeploy(): void;
         confirmDeploy(): void;
         cancelDeploy(): void;
@@ -310,6 +347,9 @@ export class MissionScreen {
   protected readonly readWeapons = () => this.weaponReading?.() ?? [];
 
   constructor() {
+    effect(() => this.notifications.keep('flare', flareNotice(this.hud.flare())));
+    effect(() => this.notifications.keep('site', siteNotice(this.hud.site())));
+    effect(() => this.notifications.keep('placing', placingNotice(this.hud.placing())));
     afterNextRender(() => this.run(this.canvas().nativeElement));
   }
 
@@ -379,6 +419,7 @@ export class MissionScreen {
 
     this.readHud = () => ({
       hasSelection: missionInput.selection.ids().size > 0,
+      hasUnits: missionInput.hasUnits(),
       boxNext: input.boxNext,
       // The player is blue for now.
       home: homeOf(state, 'blue'),
@@ -415,6 +456,15 @@ export class MissionScreen {
       this.goalText.set(text);
       input.ignoreKeys = missionInput.ignoreKeys = text !== undefined;
     };
+    /** Opens the text of a notification, or closes it and goes on as before (D-35.9). */
+    const read = (notification: Notification | undefined) => {
+      this.reading.set(notification?.more);
+      input.ignoreKeys = missionInput.ignoreKeys = notification !== undefined;
+      if (notification) {
+        loop.pause();
+        this.notifications.withdraw(notification.id);
+      } else if (!this.paused()) loop.resume();
+    };
     this.actions = {
       start: () => {
         setGoal(undefined);
@@ -427,6 +477,7 @@ export class MissionScreen {
       },
       send: (command: DebugCommand) => loop.send(command),
       goTo,
+      read,
       clear: () => {
         missionInput.clearSelection();
         this.hud.refresh();
@@ -509,7 +560,7 @@ export class MissionScreen {
       missionInput.update(elapsedMs);
       // They belong to what happens in the mission, so they run at its speed and stand still with
       // it (D-31.9). The rest of the frame keeps to real time.
-      const missionMs = this.paused() ? 0 : elapsedMs * loop.speed;
+      const missionMs = this.paused() || this.reading() ? 0 : elapsedMs * loop.speed;
       shots.update(missionMs);
       recoil.update(missionMs);
       explosions.update(missionMs);
@@ -538,7 +589,10 @@ export class MissionScreen {
         this.hud.refresh();
       }
       this.hud.update(elapsedMs);
-      this.alerts.update(elapsedMs);
+      this.notifications.update(
+        elapsedMs,
+        !this.paused() && !this.reading() && !this.besidePanel(),
+      );
       renderer.render(frame);
     };
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
@@ -551,7 +605,7 @@ export class MissionScreen {
         // The player is blue for now.
         groundMarks.record(state, motion, 'blue');
       }
-      this.alerts.record(state.events);
+      postEvents(this.notifications, state.events, this.player);
       runScript();
       // The mission is over: it stops, and the last frames still show what happened.
       if (state.result && !this.result()) {
@@ -574,7 +628,7 @@ export class MissionScreen {
       // Drawn at once: resizing clears the canvas, and the browser shows it before
       // the next frame of the loop.
       const isFirst = !frame;
-      renderer.render(resize({ width, height }));
+      renderer.render(resize({ width, height, top: this.bar().nativeElement.offsetHeight }));
       if (isFirst) this.stats?.recordStart(performance.now() - this.openedMs);
     });
 

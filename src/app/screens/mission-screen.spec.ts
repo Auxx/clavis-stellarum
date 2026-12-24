@@ -12,6 +12,7 @@ import { DEBUG_MODE } from '../hud/debug-overlay';
 import { DebugSettings, type DebugSpeed } from '../hud/debug-settings';
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
+import type { Notifications } from '../hud/notifications';
 import { MissionScreen, RENDERER_FACTORY } from './mission-screen';
 import { PRESS_DELAY_MS } from './result-screen';
 
@@ -173,7 +174,7 @@ describe('MissionScreen', () => {
     createUnit(state, 'rifleInfantry', 'red', 17.5, camp.y);
     const alert = () =>
       (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-        '.interface-layer app-alerts button',
+        '.interface-layer [data-testid="notice-alert"] button',
       );
     nextFrame(0);
     // The squad fires on the first tick of the three that are run now.
@@ -348,17 +349,17 @@ describe('MissionScreen', () => {
       ).not.toBeNull();
     });
 
-    it('has its selection buttons disabled until something is selected, a few times a second', async () => {
+    it('shows its selection buttons once something is selected, a few times a second', async () => {
       const { button, tap, settle, fixture } = await openMission();
       fixture.detectChanges();
-      expect(button('stop')?.disabled).toBe(true);
+      expect(button('stop')).toBeNull();
       tap(200, 480);
       // The mission knows, but the interface looks again only every quarter second.
       settle(100);
-      expect(button('stop')?.disabled).toBe(true);
+      expect(button('stop')).toBeNull();
       settle(300);
-      expect(button('stop')?.disabled).toBe(false);
-      expect(button('clear')?.disabled).toBe(false);
+      expect(button('stop')).not.toBeNull();
+      expect(button('clear')).not.toBeNull();
     });
 
     it('clears the selection with its button (AC-CTL-001.6)', async () => {
@@ -369,7 +370,7 @@ describe('MissionScreen', () => {
       settle(310);
       expect(rendered.at(-1)?.selected.size).toBe(0);
       // At once, without waiting for the next look.
-      expect(button('clear')?.disabled).toBe(true);
+      expect(button('clear')).toBeNull();
     });
 
     it('stops the selected units with its button, and keeps them selected (AC-CTL-002.5)', async () => {
@@ -723,7 +724,8 @@ describe('MissionScreen', () => {
       selectCentre();
       expect(menu()?.querySelector('h2')?.textContent).toBe('Camp centre');
       expect(find('build-fuelPlant')).not.toBeNull();
-      press('action-clear');
+      // From the keyboard, as a second tap this soon would be ignored (D-35.4).
+      press('action-clear', '');
       settle();
       expect(menu()).toBeNull();
     });
@@ -788,7 +790,7 @@ describe('MissionScreen', () => {
         expect(state.buildings).toHaveLength(options.paused ? 1 : 2);
         expect(menu()).toBeNull();
         expect(find('build-cancel')).toBeNull();
-        expect(find('action-clear')?.disabled).toBe(true);
+        expect(find('action-clear')).toBeNull();
         expect(rendered.at(-1)?.selected?.size).toBe(0);
       },
     );
@@ -875,24 +877,82 @@ describe('MissionScreen', () => {
       tap(x, y);
       settle();
       expect(menu()).toBeNull();
-      expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
+      expect(root.querySelector('app-notification-area progress')).not.toBeNull();
     });
 
-    it('narrows the alerts beside the menu, as beside the production panel', async () => {
-      const { root, choose, selectCentre, press, settle } = await openMission();
-      const narrowed = () => root.querySelector('app-alerts')?.classList.contains('beside-panel');
-      expect(narrowed()).toBe(false);
+    it('shows the notifications as an icon while a menu is open (D-35.8)', async () => {
+      const { root, choose, selectCentre, press, settle, find, fixture } = await openMission();
+      const { notifications } = fixture.componentInstance as unknown as {
+        notifications: Notifications;
+      };
+      notifications.post({ urgency: 'info', text: 'Hello' });
+      fixture.detectChanges();
+      const list = () => root.querySelector('[data-testid="notifications"]');
+      const icon = () => find('notifications-expand');
+      expect(list()?.textContent).toContain('Hello');
+      expect(icon()).toBeNull();
       selectCentre();
-      expect(narrowed()).toBe(true);
+      expect(list()).toBeNull();
+      expect(icon()).not.toBeNull();
       // While placing there is no menu to make room for.
       choose('fuelPlant');
-      expect(narrowed()).toBe(false);
+      expect(list()).not.toBeNull();
       press('build-cancel');
-      expect(narrowed()).toBe(true);
-      press('action-clear');
+      expect(list()).toBeNull();
+      // Closes the menu, and shows them again.
+      press('notifications-expand');
       settle();
-      expect(narrowed()).toBe(false);
+      expect(list()?.textContent).toContain('Hello');
+      expect(icon()).toBeNull();
     });
+
+    it('keeps a message until the player could read it, but not an alert (D-35.8)', async () => {
+      const { root, selectCentre, press, settle, fixture } = await openMission();
+      const { notifications } = fixture.componentInstance as unknown as {
+        notifications: Notifications;
+      };
+      selectCentre();
+      notifications.post({ urgency: 'info', text: 'Hello', lifetimeMs: 1000 });
+      notifications.post({ urgency: 'alert', text: 'Attack', lifetimeMs: 1000 });
+      for (let i = 0; i < 8; i++) settle(200);
+      expect(notifications.current().map(({ text }) => text)).toEqual(['Hello']);
+      press('notifications-expand');
+      for (let i = 0; i < 8; i++) settle(200);
+      expect(root.querySelector('[data-testid="notifications"]')).toBeNull();
+    });
+
+    it.each([false, true])(
+      'opens a long message in a dialog while the mission waits, paused before: %s (D-35.9)',
+      async (paused) => {
+        const { root, state, press, settle, find, fixture } = await openMission();
+        const { notifications } = fixture.componentInstance as unknown as {
+          notifications: Notifications;
+        };
+        notifications.post({
+          urgency: 'info',
+          text: 'In short',
+          more: { title: 'Story', text: 'At length' },
+        });
+        if (paused) press('pause-toggle');
+        fixture.detectChanges();
+        press('notice-open');
+        const dialog = () => root.querySelector('[aria-modal="true"]');
+        expect(dialog()?.textContent).toContain('At length');
+        expect(root.querySelector('.interface-layer')?.hasAttribute('inert')).toBe(true);
+        expect(notifications.current()).toEqual([]);
+        const { tick } = state;
+        settle(300);
+        settle(300);
+        expect(state.tick).toBe(tick);
+        press('goal-start');
+        expect(dialog()).toBeNull();
+        expect(find('pause-toggle')?.textContent.trim()).toBe(paused ? 'Continue' : 'Pause');
+        settle(300);
+        settle(300);
+        if (paused) expect(state.tick).toBe(tick);
+        else expect(state.tick).toBeGreaterThan(tick);
+      },
+    );
 
     it("shows the player's resources and fuel in the bar (AC-APP-003.3, AC-ECO-004.1)", async () => {
       const { state, settle, find } = await openMission();
@@ -928,13 +988,13 @@ describe('MissionScreen', () => {
 
     it('warns of a flare, and says when it is under way (AC-ECO-005.2)', async () => {
       const { state, settle, find } = await openMission();
-      expect(find('flare-warning')).toBeNull();
+      expect(find('notice-warning')).toBeNull();
       state.tick = secondsToTicks(VALUES.flares.first - 10);
       settle();
-      expect(find('flare-warning')?.textContent).toContain('Flare in');
+      expect(find('notice-warning')?.textContent).toContain('Flare in');
       state.tick = secondsToTicks(VALUES.flares.first + 10);
       settle();
-      expect(find('flare-warning')?.textContent).toContain('Flare now');
+      expect(find('notice-warning')?.textContent).toContain('Flare now');
     });
 
     it('places with a mouse: the footprint follows it, and a click builds (AC-BLD-002.4)', async () => {
@@ -1062,7 +1122,7 @@ describe('MissionScreen', () => {
       const { x, y } = at(11, 31);
       tap(x, y);
       settle();
-      expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
+      expect(root.querySelector('app-notification-area progress')).not.toBeNull();
       press('site-cancel');
       settle(60);
       settle(60);
@@ -1080,7 +1140,7 @@ describe('MissionScreen', () => {
       const { x, y } = at(11.5, 31.5);
       tap(x, y);
       settle();
-      expect(root.querySelector('app-construction-progress progress')).not.toBeNull();
+      expect(root.querySelector('app-notification-area progress')).not.toBeNull();
       expect(find('site-cancel')).toBeNull();
     });
 
@@ -1594,7 +1654,7 @@ describe('MissionScreen', () => {
       if (!camp) throw new Error('no camp');
       camp.x = camp.hold.x = 14.5;
       createUnit(state, 'rifleInfantry', 'red', 17.5, camp.y);
-      const alerts = () => root.querySelectorAll('app-alerts button').length;
+      const alerts = () => root.querySelectorAll('[data-testid="notice-alert"]').length;
       next(60);
       const before = alerts();
       expect(before).toBeGreaterThan(0);
@@ -1626,7 +1686,7 @@ describe('MissionScreen', () => {
         next(300);
         tap(200, 480);
         next(waitMs);
-        expect(find('action-stop')?.disabled).toBe(!updated);
+        expect(find('action-stop') !== null).toBe(updated);
       },
     );
 
@@ -2027,7 +2087,8 @@ describe('MissionScreen', () => {
       camp.x = camp.hold.x = 14.5;
       createUnit(state, 'rifleInfantry', 'red', 17.5, camp.y);
       const alerts = () =>
-        (fixture.nativeElement as HTMLElement).querySelectorAll('app-alerts button').length;
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="notice-alert"]')
+          .length;
       settle(160);
       const before = alerts();
       expect(before).toBeGreaterThan(0);

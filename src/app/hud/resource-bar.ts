@@ -6,80 +6,97 @@ import type { FuelLevel } from './hud-state';
  * The player's substrate and water, and fuel as production against need, always in view
  * (AC-APP-003.3). Shows what the pumps add per second (AC-ECO-003.3), and warns when the
  * need for fuel is higher than production (AC-ECO-004.1). It only shows what it is given,
- * and taps go through it to the map.
+ * and keeps taps from the map under it.
  */
 @Component({
   selector: 'app-resource-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The right button gives orders on the map, so it opens no menu over it either.
+  host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
-    <dl aria-label="Resources">
-      <div>
-        <dt>
-          <span class="full">Substrate</span>
-          <span class="abbreviated" aria-hidden="true">Sub.</span>
-        </dt>
-        <dd data-testid="resource-substrate">{{ substrate() }}</dd>
-      </div>
-      <div>
-        <dt>Water</dt>
-        <dd>
-          <span data-testid="resource-water">{{ water() }}</span>
-          @if (rate(); as perSecond) {
-            <span data-testid="resource-water-rate">
-              <span aria-hidden="true">+{{ perSecond }}/s</span>
-              <span class="spoken">{{ perSecond }} water per second</span>
-            </span>
-          }
-        </dd>
-      </div>
-      <div [class.short]="short()">
-        <dt>Fuel</dt>
-        <dd data-testid="resource-fuel">
-          {{ production() }} / {{ need() }}
-          @if (short()) {
-            <strong data-testid="fuel-warning">Low</strong>
-          }
-        </dd>
-      </div>
-    </dl>
+    <div class="bar">
+      <dl aria-label="Resources">
+        <div>
+          <dt>
+            <span class="full">Substrate</span>
+            <span class="abbreviated" aria-hidden="true">Sub.</span>
+          </dt>
+          <dd data-testid="resource-substrate">{{ substrate() }}</dd>
+        </div>
+        <div>
+          <dt>Water</dt>
+          <dd>
+            <span data-testid="resource-water">{{ water() }}</span>
+            @if (rate(); as perSecond) {
+              <span data-testid="resource-water-rate">
+                <span aria-hidden="true">+{{ perSecond }}/s</span>
+                <span class="spoken">{{ perSecond }} water per second</span>
+              </span>
+            }
+          </dd>
+        </div>
+        <div [class.short]="short()">
+          <dt>Fuel</dt>
+          <dd data-testid="resource-fuel">
+            {{ production() }} / {{ need() }}
+            @if (short()) {
+              <strong data-testid="fuel-warning">Low</strong>
+            }
+          </dd>
+        </div>
+      </dl>
+    </div>
   `,
   styles: `
-    /* A strip along the top, as high as the space that --hud-top leaves for it, so that
-       what hangs from the top goes below it. Placed by hand, because an absolute box
-       ignores the interface layer's padding. */
+    /* Along the whole top, as high as the space that --hud-top leaves for it, the notch
+       included. Placed by hand, because an absolute box ignores the interface layer's padding. */
     :host {
       position: absolute;
-      top: var(--safe-top);
-      left: var(--safe-left);
-      right: var(--safe-right);
-      height: calc(var(--hud-top) - var(--safe-top));
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--hud-top);
+    }
+
+    /* The shadow falls on the map, but not on what hangs from the bar. */
+    :host::before {
+      content: '';
+      position: absolute;
+      z-index: var(--layer-shadow);
+      inset: 0;
+      box-shadow: var(--ui-shadow);
+    }
+
+    .bar {
+      position: absolute;
+      z-index: var(--layer-bar);
+      inset: 0;
       display: flex;
       justify-content: center;
       align-items: center;
+      padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+      background: var(--ui-bar);
+      color: var(--ui-text);
+      pointer-events: auto;
     }
 
-    /* Light on dark, to stay readable over any terrain. */
     dl {
       display: flex;
-      gap: 0.75rem;
+      gap: 1.25rem;
       margin: 0;
-      padding: 0 0.75rem;
-      border-radius: 0 0 4px 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
       line-height: 1.75rem;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
 
-    div {
+    dl > div {
       display: flex;
       gap: 0.25rem;
     }
 
     dt {
-      color: rgb(255 255 255 / 70%);
+      color: rgb(var(--ui-light) / 70%);
     }
 
     dd {
@@ -105,7 +122,7 @@ import type { FuelLevel } from './hud-state';
     @media (max-width: 30rem) {
       dl {
         gap: 0.5rem;
-        padding: 0 0.375rem;
+        font-size: 0.8125rem;
       }
 
       .abbreviated {

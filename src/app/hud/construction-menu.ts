@@ -10,14 +10,15 @@ import {
   output,
 } from '@angular/core';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from '../../game/buildings/availability';
-import { type ConstructionRefusal, costOf } from '../../game/buildings/construction';
+import { costOf } from '../../game/buildings/construction';
 import { missingFor, type Resources } from '../../game/economy/resources';
 import type { PlacingStatus } from '../input/placement-mode';
 import type { Point } from '../render/camera';
 import { TOUCH_DEVICE } from './action-bar';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 import { CostLabel } from './cost-label';
 import type { Needs } from './hud-state';
+import { SETTLE_MS } from './settle';
 
 /** The building the player chose to place. */
 export interface BuildChoice {
@@ -28,26 +29,9 @@ export interface BuildChoice {
   mouse: Point | undefined;
 }
 
-const REFUSALS: Record<ConstructionRefusal, string> = {
-  occupied: 'Something is in the way',
-  terrain: "Can't build on this ground",
-  notRevealed: 'Not explored yet',
-  outOfArea: 'Too far from a camp centre',
-  cutsMap: 'Would cut off part of the map',
-  unavailable: 'Not available',
-  busy: 'The camp centre is already building',
-  cost: 'Not enough substrate',
-};
-
-/**
- * How long the menu ignores presses after placing ends. A bit longer than a double tap, whose
- * second press would otherwise choose what comes back under the finger.
- */
-const SETTLE_MS = 400;
-
 /**
  * The construction menu of a selected camp centre (AC-BLD-002.1), and while a building is
- * being placed, its name and the buttons that finish. It only shows what it is given and
+ * being placed, the buttons that finish. It only shows what it is given and
  * says what was pressed.
  */
 @Component({
@@ -59,20 +43,18 @@ const SETTLE_MS = 400;
     <div class="corner">
       <!-- Always there, because a screen reader only announces what is added to it. -->
       <div class="status" role="status">
-        @if (placing(); as now) {
-          <p>
-            {{ names[now.type] }}
-            @if (refusal(); as why) {
-              <span class="why">{{ why }}</span>
-            }
-          </p>
-        } @else if (shown() && constructing()) {
+        @if (shown() && !placing() && constructing()) {
           <!-- The menu comes back with its line already in it, which would not be announced. -->
           <span class="announcement">Constructing: {{ names[constructing()!].toLowerCase() }}</span>
         }
       </div>
       @if (shown() && !placing()) {
-        <section tabindex="-1" [attr.aria-label]="names.campCentre">
+        <section
+          tabindex="-1"
+          animate.enter="slide-in"
+          animate.leave="slide-out"
+          [attr.aria-label]="names.campCentre"
+        >
           <h2>{{ names.campCentre }}</h2>
           @if (constructing(); as type) {
             <p class="busy" aria-hidden="true">Constructing: {{ names[type].toLowerCase() }}</p>
@@ -82,7 +64,7 @@ const SETTLE_MS = 400;
               <li>
                 <button
                   type="button"
-                  class="option"
+                  class="button option"
                   [attr.data-testid]="'build-' + item.type"
                   [disabled]="item.disabled"
                   (click)="pick(item.type, $event)"
@@ -106,6 +88,7 @@ const SETTLE_MS = 400;
         @if (now.byTouch) {
           <button
             type="button"
+            class="button text"
             data-testid="build-confirm"
             aria-label="Confirm building"
             [disabled]="now.refusal !== null"
@@ -116,6 +99,7 @@ const SETTLE_MS = 400;
         }
         <button
           type="button"
+          class="button text"
           data-testid="build-cancel"
           aria-label="Cancel building"
           (click)="dismiss.emit()"
@@ -127,42 +111,21 @@ const SETTLE_MS = 400;
   `,
   styleUrl: './panel.css',
   styles: `
-    /* While placing, what is wrong is said where the menu was, clear of the alerts, and the
-       buttons are above the action bar, where a thumb reaches. */
+    /* While placing, the buttons take the place of the unit actions, where a thumb reaches. What
+       is wrong is a notification. */
     .placing {
       position: absolute;
-      left: var(--safe-left);
-      bottom: calc(var(--safe-bottom) + 3.75rem);
+      right: var(--safe-right);
+      bottom: var(--safe-bottom);
       display: flex;
+      flex-direction: var(--actions-direction);
+      align-items: flex-end;
       gap: 0.5rem;
       padding: 0.5rem;
     }
 
-    .placing button {
-      padding: 0 0.75rem;
-      text-align: center;
-    }
-
-    .placing button:disabled {
-      opacity: 0.4;
-    }
-
-    .status {
-      max-width: 14rem;
-    }
-
-    p {
-      margin: 0;
-      padding: 0.25rem 0.75rem;
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font-size: 0.875rem;
-    }
-
     .busy {
-      padding: 0.25rem 0;
-      background: none;
+      margin: 0;
     }
 
     /* For screen readers only. */
@@ -175,7 +138,6 @@ const SETTLE_MS = 400;
       white-space: nowrap;
     }
 
-    .why,
     .needs {
       display: block;
     }
@@ -263,14 +225,6 @@ export class ConstructionMenu {
       const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
       return { type, cost, needs: missing, disabled };
     });
-  });
-
-  protected readonly refusal = computed(() => {
-    const placing = this.placing();
-    if (!placing?.refusal) return undefined;
-    if (placing.type === 'waterPump' && placing.refusal === 'terrain')
-      return 'Water pumps go on ice';
-    return REFUSALS[placing.refusal];
   });
 
   protected pick(type: ConstructibleType, event: Event): void {

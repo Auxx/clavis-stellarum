@@ -1,24 +1,23 @@
 /*
- * The look and place of the panel in the upper left corner, which the construction menu and
- * the production panel share. Only one of them shows at a time, as each needs its own
- * building to be the only thing selected.
+ * The look and place of the panel on the left, which the construction menu and the production
+ * panel share. It hangs from the top bar like a submenu of it (D-35.7). Only one of them shows at
+ * a time, as each needs its own building to be the only thing selected.
  */
 
-/* Hangs from the top. Placed by hand, because an absolute box ignores the interface layer's
-   padding. */
+/* Placed by hand, because an absolute box ignores the interface layer's padding. */
 .corner {
   position: absolute;
-  left: var(--safe-left);
+  z-index: var(--layer-submenu);
+  left: 0;
   top: var(--hud-top);
   box-sizing: border-box;
   max-width: min(18rem, 100%);
-  padding: 0.5rem;
 }
 
-/* Leaves room for the alerts beside it, which the mission screen narrows to match. */
+/* Leaves some of the battle in view. */
 @media (max-width: 30rem) {
   .corner {
-    max-width: 57%;
+    max-width: 55%;
   }
 }
 
@@ -26,14 +25,15 @@ section {
   box-sizing: border-box;
   display: grid;
   gap: 0.25rem;
-  /* Leaves the action bar free, and scrolls what doesn't fit. The dynamic height, because
-     the browser's own bars stay, as the page never scrolls. */
-  max-height: calc(100dvh - var(--hud-top) - var(--safe-bottom) - 5rem);
+  /* Leaves the actions at the bottom free, and scrolls what doesn't fit. The dynamic height,
+     because the browser's own bars stay, as the page never scrolls. */
+  max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom) - 0.5rem);
   overflow-y: auto;
-  padding: 0.5rem;
-  border-radius: 4px;
-  background: rgb(0 0 0 / 75%);
-  color: #fff;
+  padding: 0.5rem 0.5rem 0.5rem calc(var(--safe-left) + 0.5rem);
+  border-radius: 0 0 8px;
+  background: var(--ui-bar);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
   font-size: 0.875rem;
   /* Takes the pointer, so that a tap on it is not a tap on the map. A finger scrolls
      it, although the page doesn't move (AC-APP-003.5). */
@@ -56,17 +56,9 @@ ol {
   list-style: none;
 }
 
-/* At least 44 × 44 CSS pixels (AC-APP-003.4). */
+/* In a list, the names start at the same place. */
 button {
-  min-width: 44px;
-  min-height: 44px;
   padding: 0.25rem 0.75rem;
-  border: 1px solid rgb(255 255 255 / 60%);
-  border-radius: 4px;
-  background: rgb(0 0 0 / 75%);
-  color: #fff;
-  font: inherit;
-  font-size: 0.875rem;
   text-align: left;
 }
 
@@ -81,10 +73,11 @@ li > button.option {
 }
 
 /* Dimmed by colour, so that why it is disabled stays readable. */
-button:disabled {
-  border-color: rgb(255 255 255 / 25%);
+.option:disabled {
+  opacity: 1;
+  background: var(--ui-button-off);
 }
 
-button:disabled .name {
+.option:disabled .name {
   color: #a8a8a8;
 }

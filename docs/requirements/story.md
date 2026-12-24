@@ -20,7 +20,7 @@ the screen belongs to the redesign of the mission HUD.
 
 ## REQ-STO-002 Radio messages
 
-Radio messages are notifications, shown in the notification area of the mission HUD together with alerts, warnings and hints. The order, place and look of notifications belong to the HUD (D-35).
+Radio messages are notifications, shown in the notification area of the mission HUD together with alerts, warnings and hints. The order, place and look of notifications belong to the HUD (D-35.8).
 
 - **AC-STO-002.1** A radio message shows the speaker's portrait, name and at most 90 characters of text. It can have more text, which opens in a dialog when the player asks for it.
 - **AC-STO-002.2** Its arrival never stops the mission, moves the map, changes the selection or takes a tap meant for the map.

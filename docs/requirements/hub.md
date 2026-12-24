@@ -14,6 +14,8 @@ The first version of the central city, based on D-5.1, D-5.10 and D-11.4. The
   by mouse and by keyboard. Everything in it can also be reached from a row of buttons, so that
   nobody has to look sideways to find a person.
 - **AC-HUB-001.4** From it, the player can go back to the start screen.
+- **AC-HUB-001.5** Its buttons and colours follow the rules of the HUD (D-35.1, D-35.3), where the
+  prototype differs from them.
 
 ## REQ-HUB-002 People
 

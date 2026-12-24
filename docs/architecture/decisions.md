@@ -747,12 +747,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-31.9** Shots, explosions and other effects of the mission run at its speed. The camera,
   the alerts and the marks of orders don't, because they belong to the player (D-29.3).
   _(My call.)_
-- **D-31.10** The debug panel gets the height that is left between the pause menu and the alerts,
-  and scrolls. The alerts take their place only while they show. On a low phone in landscape, an
-  open pause menu and three alerts together leave the panel almost no height, for the 5
-  seconds that alerts stay. The panel can't be used until the goal is closed (D-30.8). The arrow
-  keys move the map also when a heading of the panel has the focus, and up and down then go to
-  the next heading too. _(My call.)_
+- **D-31.10** The debug panel gets the height that is left between the notifications and
+  the actions at the bottom, and scrolls. The notifications take their place only while
+  they show. The panel can't be used until the goal is closed (D-30.8). The arrow keys
+  move the map also when a heading of the panel has the focus, and up and down then go
+  to the next heading too. _(My call.)_
 - **D-31.11** The list of raids shows the units a raid has when it starts, also after red's
   barracks or vehicle factory is destroyed, although those units then never come (D-28.1).
   _(My call.)_
@@ -804,3 +803,60 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the repair bot something to repair and wildlife something to attack. _(My call.)_
 - **D-34.4** A whole flare takes half the health of a squad of rifle infantry in the open. That punishes
   ignoring it, but forgives one mistake. _(My call.)_
+
+## D-35 HUD redesign
+
+The redesign in D-11.4, from four rounds of Aux's feedback.
+
+- **D-35.1** Nothing in the interface is pure white or pure black. The brightest colour is
+  `#e9e9e9`, so that flashes and explosions stand out, and the darkest is `#0c0f14`, of the top
+  bar. _(The dark colour: my call.)_ Shadows and see-through layers may start from black. The marks
+  the interface draws on the map keep to the same limit. _(The last sentence: my call.)_
+- **D-35.2** The HUD is minimalist and unobtrusive, as in modern games.
+- **D-35.3** There are three types of button. A blue one is what a dialog is there for. A grey one
+  without a border is for other choices in dialogs and menus. Both have a solid background. Bold
+  text with a dark outline, without a background or border, is for the actions at the bottom. All
+  are at least 44 × 44 CSS pixels, except in the training queue (D-35.11). _(The looks of the first
+  two: my call.)_
+- **D-35.4** The global actions (Pause, Show camp, Select units) are at the bottom
+  left. The unit actions are at the bottom right, and only show while a unit or a building is selected. They include Deploy,
+  Stop, Clear, and confirming and cancelling. Both groups are stacked vertically on a phone held
+  upright, and side by side elsewhere. Stop shows only for units. Clear or Cancel is always
+  nearest to the corner, and Clear ignores the second tap of a double one on Cancel. _(The last
+  two sentences: my call.)_
+- **D-35.5** Pausing opens a dialog, "Game paused", like the goal's, but nothing covers the map
+  around it, so the player goes on giving orders (AC-MIS-004.2). On a screen up to 640 pixels wide
+  it makes way for the construction menu or the production panel, and Continue at the bottom left
+  stays. The debug panel goes over it. _(The last two sentences: my call.)_
+- **D-35.6** The resources are in a bar over the full width, dark and not see-through, with a small
+  shadow on the map. The map can be moved down until its edge meets the bar, so that the bar never
+  hides a part of it for good. _(The last sentence: my call.)_
+- **D-35.7** The construction menu and the production panel slide out of the bar on the left, and
+  look like a part of it.
+- **D-35.8** Everything the player is told is a notification, in a list that slides out of the bar on
+  the right: alerts, warnings, the progress of a selected construction, why a building can't go
+  where it is, hints, and messages of the story.
+  - Alerts have a red tint and warnings a yellow one. Alerts come first, then warnings, then
+    everything else, and of the same kind the newest is on top. The list scrolls.
+  - While a menu is open on the left, the list is only an icon, `circle-exclamation-point` from
+    Lucide, and comes back when the menu closes. The icon has the colour of the most urgent
+    notification, and pressing it closes the menu. _(The last sentence: my call.)_
+  - Alerts stay for 5 seconds, as before. The lifetime of the others stops while the game is paused
+    or the list is an icon, so that nobody misses a message by building. The one who sends a
+    notification can withdraw it, and is told when it is gone. _(My call.)_
+- **D-35.9** A notification can open a dialog with more text than fits in the list. The mission
+  waits while the player reads it, and goes on by itself afterwards unless it was paused before.
+  _(The last sentence: my call.)_
+- **D-35.10** Still to design: portraits of who speaks, a list of the messages so far, and the
+  mission's goals, which must stay visible while a menu is open.
+- **D-35.11** The training queue stands a little apart from the units that can be made, with one
+  unit to a row over the full width of the menu. The background of the first one fills up as it is
+  trained. The rows are 36 pixels high instead of 44, an exception to AC-APP-003.4, to keep a full
+  queue short. _(The height: my call.)_
+- **D-35.12** What pressing a notification does (Show, Read) is beside its first line, so that long
+  and short ones look alike.
+- **D-35.13** Everything the player reads, and the documentation, is in British English, such as
+  "camp centre", "armour" and "grey". Code and CSS keep the names of their own languages.
+- **D-35.14** The start screen has a "Full screen" button. While the browser is full screen it says
+  "Exit full screen", and where a browser can't do it, it is not there. _(The last sentence: my
+  call.)_

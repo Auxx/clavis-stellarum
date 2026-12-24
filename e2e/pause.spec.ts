@@ -5,9 +5,11 @@ import {
   emptyQueue,
   goHome,
   PHONE_SIZES,
+  postNotices,
   pictureOf,
   press,
   setDebugSections,
+  slidIn,
   startMission,
   viewportOf,
   watchPicture,
@@ -133,7 +135,7 @@ test('restart asks first and starts the same scenario again (AC-MIS-004.4)', asy
   await expect(page.getByTestId('pause-toggle')).toHaveCount(0);
   await activate(page, isMobile, 'goal-start');
   await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
-  await expect(page.getByTestId('action-stop')).toBeDisabled();
+  await expect(page.getByTestId('action-stop')).toHaveCount(0);
   await expect.poll(() => pictureOf(page)).toBe(start);
 });
 
@@ -201,20 +203,12 @@ async function expectClear(
   }
 }
 
-/** Puts as many alerts as there can be in their place, as no enemy attacks within a test. */
-async function addAlerts(page: Page) {
-  await page.locator('app-alerts > div').evaluate((log) => {
-    for (let i = 0; i < 3; i++) {
-      const alert = document.createElement('button');
-      // Angular scopes the styles of a component with an attribute.
-      for (const { name } of log.attributes) {
-        if (name.startsWith('_ngcontent')) alert.setAttribute(name, '');
-      }
-      alert.textContent = 'Substrate refinery under attack Show';
-      log.append(alert);
-    }
-  });
-}
+/** Enough alerts to fill the list. */
+const ALERTS = Array.from({ length: 6 }, () => ({
+  urgency: 'alert' as const,
+  text: 'Substrate refinery under attack',
+  place: { x: 5, y: 5 },
+}));
 
 for (const { width, height } of PHONE_SIZES) {
   test(`the pause menu is clear of the rest of the interface at ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
@@ -223,66 +217,69 @@ for (const { width, height } of PHONE_SIZES) {
   }) => {
     test.skip(!isMobile, 'The narrow and low screens are phones');
     await page.setViewportSize({ width, height });
-    await startMission(page, '/?scenario=buildings&debug');
-    const at = await goHome(page);
+    // Without the debug panel, which goes over the dialog.
+    await startMission(page, '/?scenario=buildings');
     const parts = [
       'app-resource-bar dl',
-      ...['clear', 'stop', 'box', 'home'].map((name) => `[data-testid="action-${name}"]`),
+      ...['box', 'home'].map((name) => `[data-testid="action-${name}"]`),
+      '[data-testid="pause-toggle"]',
     ];
-    /** The menu and the debug panel are clear of each other and of the rest. */
-    const expectBothClear = async (panel: string) => {
-      await expectClear(page, [...parts, panel, 'app-debug-overlay .panel']);
-      await expectClear(page, [...parts, panel, 'app-pause-menu .panel'], 'app-debug-overlay');
-    };
+    const dialog = page.locator('app-pause-menu .panel');
+    // With nothing selected.
+    await page.getByTestId('pause-toggle').tap();
+    await expectClear(page, parts);
+    await page.getByTestId('pause-leave').tap();
+    await expectClear(page, parts);
+    await expect(page.getByTestId('pause-confirm')).toHaveText('Leave');
+    await page.getByTestId('pause-cancel').tap();
+    await page.getByTestId('pause-restart').tap();
+    await expectClear(page, parts);
+    await page.getByTestId('pause-toggle').tap();
+    await expect(dialog).toHaveCount(0);
+
+    await startMission(page, '/?scenario=buildings&debug');
+    const at = await goHome(page);
     // The finished camp centre, and then the finished barracks, with what each shows.
     for (const [building, panel] of [
       [at(2.5, 2.5), 'app-construction-menu section'],
       [at(6, 9), 'app-production-panel section'],
     ] as const) {
-      await page.getByTestId('action-clear').tap({ force: true });
+      // The barracks is below the edge of the lowest screen.
+      if (building.y > height) continue;
+      const clear = page.getByTestId('action-clear');
+      if ((await clear.count()) > 0) await clear.tap();
       await setDebugSections(page, false);
       await press(page, true, building);
       await expect(page.locator(panel)).toBeVisible();
+      await slidIn(page);
       // With every section open, the debug panel is as high as it gets.
       await setDebugSections(page, true);
-      await expectBothClear(panel);
+      const others = [...parts, panel, '[data-testid="action-clear"]'];
+      await expectClear(page, others, 'app-debug-overlay');
       await page.getByTestId('pause-toggle').tap();
-      await expectBothClear(panel);
-      await page.getByTestId('pause-leave').tap();
-      await expectBothClear(panel);
-      await expect(page.getByTestId('pause-confirm')).toHaveText('Leave');
-      await page.getByTestId('pause-cancel').tap();
-      await page.getByTestId('pause-restart').tap();
-      await expectBothClear(panel);
+      // On a narrow phone it makes way for the panel, and the button still continues.
+      if (width <= 640) await expect(dialog).toBeHidden();
+      else await expectClear(page, others);
       await page.getByTestId('pause-toggle').tap();
     }
   });
 
-  test(`the pause menu is clear of the alerts and the flare warning at ${width} × ${height}`, async ({
+  test(`the pause menu is clear of the flare warning at ${width} × ${height}`, async ({
     page,
     isMobile,
   }) => {
     test.skip(!isMobile, 'The narrow and low screens are phones');
     await page.setViewportSize({ width, height });
     await startMission(page);
-    await addAlerts(page);
-    // No flare comes within the test either, so put the warning in its place.
-    await page.locator('app-flare-warning').evaluate((host) => {
-      const warning = document.createElement('p');
-      for (const { name } of host.querySelector('div')?.attributes ?? []) {
-        if (name.startsWith('_ngcontent')) warning.setAttribute(name, '');
-      }
-      warning.textContent = 'Flare now, 30 s left';
-      host.append(warning);
-    });
-    const others = ['app-flare-warning p', 'app-alerts button'];
+    await postNotices(page, { urgency: 'warning', text: 'Flare now, 30 s left' });
+    const others = ['[data-testid="notice-warning"]'];
     await page.getByTestId('pause-toggle').tap();
     await expectClear(page, others);
     await page.getByTestId('pause-restart').tap();
     await expectClear(page, others);
   });
 
-  test(`the debug panel ends above the alerts at ${width} × ${height} (AC-APP-006.1)`, async ({
+  test(`the debug panel is clear of the notifications at ${width} × ${height} (AC-APP-006.1)`, async ({
     page,
     isMobile,
   }) => {
@@ -291,8 +288,8 @@ for (const { width, height } of PHONE_SIZES) {
     await startMission(page, '/?debug');
     await page.getByTestId('debug-section-resources').tap();
     await expect(page.getByTestId('debug-add-water')).toBeAttached();
-    await addAlerts(page);
-    const others = ['app-pause-menu .panel', 'app-alerts button'];
+    await postNotices(page, ...ALERTS);
+    const others = ['[data-testid="pause-toggle"]', '[data-testid="notifications"]'];
     await expectClear(page, others, 'app-debug-overlay');
     // Still of use: at least a heading fits.
     expect((await boxOf(page.locator('app-debug-overlay .panel'))).height).toBeGreaterThan(44);

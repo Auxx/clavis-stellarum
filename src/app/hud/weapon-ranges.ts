@@ -15,7 +15,7 @@ import { startingRanges, type WeaponRanges, weaponOf } from '../../game/combat/w
 import { RANGE_LIMITS } from '../../game/debug/debug-commands';
 import type { MissionState } from '../../game/mission';
 import { VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 import { DebugSettings } from './debug-settings';
 
 /** Four times a second, not every frame (A-1.11). */
@@ -133,7 +133,7 @@ function asText(ranges: Readonly<WeaponRanges>): string {
       width: 100%;
       height: 44px;
       margin: 0;
-      accent-color: #fff;
+      accent-color: var(--ui-text);
     }
 
     .note {
@@ -143,10 +143,10 @@ function asText(ranges: Readonly<WeaponRanges>): string {
     button {
       min-height: 44px;
       padding: 0.25rem 0.5rem;
-      border: 1px solid rgb(255 255 255 / 60%);
+      border: 1px solid rgb(var(--ui-light) / 60%);
       border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
+      background: var(--ui-panel);
+      color: var(--ui-text);
       font: inherit;
       font-size: 0.875rem;
       line-height: 1.35;
@@ -156,10 +156,10 @@ function asText(ranges: Readonly<WeaponRanges>): string {
     textarea {
       box-sizing: border-box;
       width: 100%;
-      border: 1px solid rgb(255 255 255 / 60%);
+      border: 1px solid rgb(var(--ui-light) / 60%);
       border-radius: 4px;
-      background: #000;
-      color: #fff;
+      background: var(--ui-dark);
+      color: var(--ui-text);
       font: inherit;
       /* Safari on a phone zooms in on a smaller field that gets the focus (AC-APP-003.5). */
       font-size: 1rem;
@@ -171,7 +171,7 @@ function asText(ranges: Readonly<WeaponRanges>): string {
     input:focus-visible,
     button:focus-visible,
     textarea:focus-visible {
-      outline: 2px solid #fff;
+      outline: 2px solid var(--ui-text);
       outline-offset: -2px;
     }
   `,

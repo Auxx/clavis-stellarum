@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { boxOf, goHome, press, setSafeAreaInsets, viewportOf } from './helpers';
+import { boxOf, goHome, press, setSafeAreaInsets, slidIn, viewportOf } from './helpers';
 
 async function startMission(page: Page) {
   // It has a finished camp centre, whose menu the bar must stay clear of.
   await page.goto('/?scenario=buildings');
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.locator('canvas')).toBeVisible();
 }
 
@@ -38,6 +38,7 @@ for (const [orientation, size] of [
     await press(page, isMobile, at(2.5, 2.5));
     const menu = page.locator('app-construction-menu section');
     await expect(menu).toBeVisible();
+    await slidIn(page);
 
     const bar = page.locator('app-resource-bar dl');
     await expect(bar).toBeVisible();
