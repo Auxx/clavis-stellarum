@@ -144,4 +144,5 @@ tested by the first playable slice (D-11.1).
   | `src/app/render/`  | The `Renderer`, sprites, terrain and the camera      | `src/game/`                    |
   | `src/app/input/`   | Pointer, keyboard and gesture recognition            | `src/game/`, `src/app/render/` |
   | `src/app/hud/`     | Angular components over the canvas during a mission  | All of the above               |
+  | `src/app/story/`   | What people say during a mission                     | `src/game/`, `src/app/hud/`    |
   | `src/app/screens/` | The start screen, the mission screen and the results | All of the above               |

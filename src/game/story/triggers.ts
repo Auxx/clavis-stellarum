@@ -1,5 +1,6 @@
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
+import { flareStatus } from '../economy/flares';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
 import type { Point, Unit } from '../units/unit';
@@ -75,6 +76,16 @@ export function after(seconds: number, name?: string): Condition {
 export function unitNear({ x, y }: Point, tiles: number): Condition {
   return ({ units }) =>
     units.some((unit) => unit.faction === PLAYER && Math.hypot(unit.x - x, unit.y - y) <= tiles);
+}
+
+/** No flare is about to start: it isn't announced yet, or it has started. */
+export function noFlareComing(state: MissionState): boolean {
+  return flareStatus(state).phase !== 'coming';
+}
+
+/** No flare is burning: it hasn't started yet, or it is over. */
+export function noFlareUnderWay(state: MissionState): boolean {
+  return flareStatus(state).phase !== 'under way';
 }
 
 /** The player has a number of finished buildings of a type. */

@@ -62,6 +62,7 @@ import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
 import { UnitMotion } from '../render/unit-motion';
+import { Radio, radioOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
 
 /** Creates what draws the mission, so that it can be replaced (A-1.4). */
@@ -606,6 +607,7 @@ export class MissionScreen {
         groundMarks.record(state, motion, 'blue');
       }
       postEvents(this.notifications, state.events, this.player);
+      radio.afterTick();
       runScript();
       // The mission is over: it stops, and the last frames still show what happened.
       if (state.result && !this.result()) {
@@ -613,6 +615,9 @@ export class MissionScreen {
         this.result.set(state.result);
       }
     });
+    const radio = new Radio(state, radioOf(state), this.notifications, (command) =>
+      loop.send(command),
+    );
     /** Lets a development scenario act between two ticks. */
     const runScript = () => {
       for (const command of scenario.script?.(state) ?? []) loop.send(command);

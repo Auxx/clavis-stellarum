@@ -67,7 +67,8 @@ export interface Scenario {
   raidTargets?: readonly RaidTarget[];
   /**
    * The name of the script in `SCRIPTS` with the mission's goals and how it is lost. Leave out
-   * for a mission without a story, which is decided by the camps (REQ-MIS-003).
+   * for a mission without a story, which is decided by the camps (REQ-MIS-003). What people say
+   * on the radio is found in `DIALOGUE` by the same name.
    */
   story?: string;
   /**
