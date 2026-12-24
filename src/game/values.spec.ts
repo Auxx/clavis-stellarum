@@ -133,6 +133,7 @@ describe('value tables', () => {
     expect(VALUES.flares.warning).toBe(20);
     expect(VALUES.flares.length).toBe(30);
     expect(VALUES.flares.fuelFraction).toBe(0.5);
+    expect(VALUES.flares.damagePerSecond).toBe(2);
   });
 
   it('has raids 1 to 4 at their times, with raid 3 at 540 seconds', () => {

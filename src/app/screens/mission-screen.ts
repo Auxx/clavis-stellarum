@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { startingRanges } from '../../game/combat/weapons';
 import type { DebugCommand } from '../../game/debug/debug-commands';
-import { flareStatus } from '../../game/economy/flares';
+import { flareStatus, unitsInTheOpen } from '../../game/economy/flares';
 import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
@@ -93,6 +93,7 @@ const EMPTY_HUD: HudSnapshot = {
   fuel: { production: 0, need: 0 },
   waterRate: undefined,
   flare: { phase: 'none' },
+  inTheOpen: 0,
   placing: undefined,
   site: undefined,
   production: undefined,
@@ -348,7 +349,9 @@ export class MissionScreen {
   protected readonly readWeapons = () => this.weaponReading?.() ?? [];
 
   constructor() {
-    effect(() => this.notifications.keep('flare', flareNotice(this.hud.flare())));
+    effect(() =>
+      this.notifications.keep('flare', flareNotice(this.hud.flare(), this.hud.inTheOpen())),
+    );
     effect(() => this.notifications.keep('site', siteNotice(this.hud.site())));
     effect(() => this.notifications.keep('placing', placingNotice(this.hud.placing())));
     afterNextRender(() => this.run(this.canvas().nativeElement));
@@ -431,6 +434,7 @@ export class MissionScreen {
       fuel: fuelOf(state, 'blue'),
       waterRate: waterPerSecond(state, 'blue'),
       flare: flareStatus(state),
+      inTheOpen: unitsInTheOpen(state, 'blue'),
       placing: placement.status(),
       site: siteOf(state, 'blue', missionInput.selection.ids()),
       production: productionOf(
@@ -599,7 +603,7 @@ export class MissionScreen {
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
       shots.record(state.events);
       recoil.record(state.events);
-      explosions.record(state.events);
+      explosions.record(state, this.player, this.debugSettings.hideFog());
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) {
         motion.record(state.units);

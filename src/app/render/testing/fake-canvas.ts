@@ -30,6 +30,12 @@ export interface FakeCanvas {
   }[];
   /** The fill colour in force for each of `rects`. */
   rectInks: string[];
+  /** The line width in force for each of `shapes`. */
+  shapeWidths: number[];
+  /** The dash pattern in force for each of `shapes`. */
+  shapeDashes: number[][];
+  /** The dash pattern of every `setLineDash` call, in order. */
+  dashes: number[][];
   /** What was last put on it with `putImageData`, 4 numbers for each pixel. */
   pixels: () => number[];
   /** The kind of every call that painted, in order. */
@@ -44,6 +50,10 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
   const rects: FakeCanvas['rects'] = [];
   const rectInks: FakeCanvas['rectInks'] = [];
   const order: FakeCanvas['order'] = [];
+  const dashes: FakeCanvas['dashes'] = [];
+  const shapeWidths: number[] = [];
+  const shapeDashes: number[][] = [];
+  let dash: number[] = [];
   let steps: string[] = [];
   let pixels: number[] = [];
   const step =
@@ -53,6 +63,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     };
   const paint = (ink: string) => {
     shapeInks.push(ink);
+    shapeWidths.push(context.lineWidth);
+    shapeDashes.push([...dash]);
     order.push('shape');
     shapes.push({ steps: [...steps], transform: [...transform], alpha: context.globalAlpha });
   };
@@ -75,6 +87,11 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 1,
+    lineDashOffset: 0,
+    setLineDash: (pattern: number[]) => {
+      dash = [...pattern];
+      dashes.push(dash);
+    },
     globalAlpha: 1,
     setTransform: (...matrix: number[]) => {
       transform = matrix;
@@ -113,7 +130,19 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     },
   };
   Object.assign(canvas, { getContext: () => context });
-  return { canvas, images, shapes, shapeInks, rects, rectInks, order, pixels: () => pixels };
+  return {
+    canvas,
+    images,
+    shapes,
+    shapeInks,
+    rects,
+    rectInks,
+    order,
+    dashes,
+    shapeWidths,
+    shapeDashes,
+    pixels: () => pixels,
+  };
 }
 
 export const fakeCanvasFactory: CanvasFactory = (width, height) => fakeCanvas(width, height).canvas;

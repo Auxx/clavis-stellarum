@@ -1000,6 +1000,20 @@ describe('MissionScreen', () => {
       expect(find('notice-warning')?.textContent).toContain('Flare now');
     });
 
+    it('says how many of the player’s units are in the open (AC-ECO-006.4)', async () => {
+      const { state, settle, find } = await openMission();
+      state.tick = secondsToTicks(VALUES.flares.first - 10);
+      settle();
+      expect(find('notice-warning')?.textContent).not.toContain('in the open');
+      state.flaresHurtUnits = true;
+      state.units = state.units.filter(({ type }) => type === 'mobileCamp');
+      const camp = state.buildings.find(({ faction }) => faction === 'blue');
+      if (!camp) throw new Error('no building of blue');
+      createUnit(state, 'rifleInfantry', 'blue', camp.x, camp.y - 1.5);
+      settle();
+      expect(find('notice-warning')?.textContent).toContain(', 1 unit in the open');
+    });
+
     it('places with a mouse: the footprint follows it, and a click builds (AC-BLD-002.4)', async () => {
       const { state, send, tap, choose, settle, corner, at, find } = await openMission();
       choose('fuelPlant', 'mouse');
@@ -2438,15 +2452,15 @@ describe('MissionScreen', () => {
     it('shows the explosions of the tick that decided it, and no more ticks', async () => {
       const { state, settle } = await openMission();
       redCamp(state).health = 0;
-      const enemy = state.units.find(({ faction }) => faction === 'red');
-      if (!enemy) throw new Error('no enemy');
-      enemy.health = 0;
+      const tank = state.units.find((u) => u.type === 'mainTank' && u.faction === 'blue');
+      if (!tank) throw new Error('no tank');
+      tank.health = 0;
       // A frame that runs several ticks: the first decides it.
       nextFrame(1000);
       expect(state.tick).toBeGreaterThan(0);
       const decidedAt = state.result?.ticks;
       expect(decidedAt).toBe(state.tick);
-      expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([enemy.id]);
+      expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([tank.id]);
       settle(0);
     });
 

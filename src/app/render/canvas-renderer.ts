@@ -19,6 +19,7 @@ import {
 import { drawBusySigns } from './busy-signs';
 import { drawExplosions } from './effects';
 import { Fog } from './fog';
+import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGroundMarks } from './ground-marks';
 import { drawFlareLight } from './lighting';
@@ -30,6 +31,7 @@ import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
+import { drawShelterMarks } from './shelter-marks';
 import { drawSelectionBox } from './selection-box';
 import {
   drawBuildingHealthBars,
@@ -140,10 +142,20 @@ export class CanvasRenderer implements Renderer {
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
-    // Over all that stands on the map, and under what tells the player something. Shots and
-    // explosions need no hiding: in every one the player has a part, or sees it. Nor do the
-    // flashes at the muzzles, which show with the shots.
+    // Over all that stands on the map, and under what tells the player something. Shots need no
+    // hiding: in every one the player has a part, or sees it. Nor do the flashes at the muzzles,
+    // which show with the shots, nor explosions, which are recorded only if the player saw them.
     if (!frame.fogHidden) this.fog.draw(context, state, camera, this.pixelRatio);
+    // Over the fog, so that the shelter the player has found shows on dimmed ground too. It
+    // is only for discovered shelter, so that it doesn't give away what isn't.
+    drawShelterMarks(
+      context,
+      state,
+      this.playerFaction,
+      camera,
+      frame.fogHidden === true,
+      this.pixelRatio,
+    );
     // Over the fog, because a unit sees and reaches into what is covered too.
     if (frame.ranges) {
       drawRangeOutlines(
@@ -166,6 +178,8 @@ export class CanvasRenderer implements Renderer {
     // Over the fog, because it shows what the player's own buildings are doing, and under the
     // bars, which say more.
     drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
+    // Of the units that are seen, and only those, and with the bars that the selection doesn't draw.
+    drawFlareHeat(context, state, this.visible, selected, camera, frame.alpha, this.pixelRatio);
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
     if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);
