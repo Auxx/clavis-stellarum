@@ -2,6 +2,10 @@
 
 > Status: **Draft**
 
+This is the practice battle, which was called the test mission. The story missions are in
+[tutorial.md](tutorial.md). What is said here about raids, the text at the start and pausing holds for
+them too, unless tutorial.md says otherwise.
+
 ## REQ-MIS-001 Start
 
 - **AC-MIS-001.1** The player starts with one mobile camp, two squads of rifle

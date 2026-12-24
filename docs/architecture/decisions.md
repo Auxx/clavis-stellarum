@@ -269,7 +269,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
   Research, build mode and the supply hack wait for 0.4.0. The supply hack opens after mission 3,
   so in 0.3.0 there would be no mission for its boost. Mission 3 is played without research. Its
-  requirements aren't written yet, so there is nothing to plan from until they are.
+  requirements are in [docs/requirements](../requirements/README.md), starting with
+  [tutorial.md](../requirements/tutorial.md).
 
 ## D-12 Camera
 
@@ -765,3 +766,41 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   down below 16 frames per second (A-1.10), while shots and explosions keep to the frame's time
   and end a little early. The heading of the section takes 44 pixels more of
   the map, also while the panel's sections are closed. _(My call.)_
+
+## D-32 Story and people
+
+- **D-32.1** Four people carry blue's story in the hub and on the radio: Ilse Brandt (dispatcher),
+  Tobiah Penrose (quartermaster), Anselm Dietz (leads the second rifle squad) and Dr Amélie Roux
+  (survey scientist). _(My call.)_
+- **D-32.2** Blue's protagonist has no name, gender or age. The corporation calls them by their
+  account number, 7741, and they are shown with a closed helmet. _(My call.)_
+- **D-32.3** Every story mission ends with a statement of account, on which the debt always grows. The
+  debt is only story and is never spent. _(My call.)_
+- **D-32.4** Dialogue is kept in [docs/product/dialogue](../product/dialogue/), one document per part
+  of a campaign, and the game takes its text from there. _(My call.)_
+
+## D-33 New units, wildlife and walls
+
+- **D-33.1** The two animals are called **nipper** (small, in packs) and **slab** (big and slow).
+  Packs come from nests. _(My call.)_
+- **D-33.2** Wildlife is plum-coloured, unlike any faction, and carries the crystals of the substrate
+  fields, as a first hint that they are connected (D-2.5). _(My call.)_
+- **D-33.3** The damage table tells infantry and light vehicles apart, although both have light armour.
+  With one column for both, rocket infantry would do only 40% damage to a scout vehicle, which the
+  game design says they are strong against. _(My call.)_
+- **D-33.4** Packs are drawn by harvesting: the more substrate the player brings in, the more of them
+  come. This builds only mission 3's discovery, not the wider idea of local hostility, which is
+  still proposed. _(My call.)_
+- **D-33.5** Walls are placed in lines, and can never close an area off completely. _(My call.)_
+- **D-33.6** The scout vehicle, repair bot and wall can be made in the practice battle, although the
+  vehicle factory reaches the campaign only in mission 4. _(My call.)_
+
+## D-34 Tutorial missions
+
+- **D-34.1** Mission 1 has no enemies at all. The only danger is the flares. _(My call.)_
+- **D-34.2** Flares in the tutorial missions come at fixed points, such as when a unit gets near a
+  shelter, so that everybody learns the same thing in the same order. _(My call.)_
+- **D-34.3** In mission 2, the player protects a survey rig that stands on the fuel deposit, which gives
+  the repair bot something to repair and wildlife something to attack. _(My call.)_
+- **D-34.4** A whole flare takes half the health of a squad of rifle infantry in the open. That punishes
+  ignoring it, but forgives one mistake. _(My call.)_

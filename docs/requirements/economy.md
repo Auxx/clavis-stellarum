@@ -75,4 +75,19 @@ less. _(My call.)_
 - **AC-ECO-005.3** During a flare, the light on the map changes and fuel
   production drops for both factions.
 - **AC-ECO-005.4** Afterwards, production returns to normal by itself.
-- **AC-ECO-005.5** Flares don't damage units or buildings.
+- **AC-ECO-005.5** Flares don't damage buildings. What they do to units is in REQ-ECO-006.
+
+## REQ-ECO-006 Flares and units
+
+Based on D-7.8. In a mission near the hot side, a flare slowly damages light units in the open.
+
+- **AC-ECO-006.1** During a flare, every unit with light armour that isn't in shelter (REQ-MAP-004)
+  loses health at the rate in values.md. Units with heavy armour don't.
+- **AC-ECO-006.2** It applies to every faction alike. The enemy doesn't look for shelter in this
+  version. _(The last sentence: my call.)_
+- **AC-ECO-006.3** Each mission says whether its flares damage units. In the tutorial missions they do,
+  and in the practice battle they don't (AC-TUT-005.3).
+- **AC-ECO-006.4** A unit that is losing health to a flare shows it, and the flare warning says how many
+  of the player's units are in the open.
+- **AC-ECO-006.5** One whole flare never destroys a unit that had full health.
+- **AC-ECO-006.6** Damage from a flare raises no "under attack" alert.

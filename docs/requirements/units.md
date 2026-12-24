@@ -13,6 +13,8 @@ Costs, strengths and speeds are in [values.md](values.md).
 | Main tank       | Vehicle factory | Heavy  | Yes    |
 | Harvester       | Vehicle factory | Heavy  | No     |
 | Mobile camp     | Vehicle factory | Heavy  | No     |
+| Scout vehicle   | Vehicle factory | Light  | Yes    |
+| Repair bot      | Vehicle factory | Light  | No     |
 
 - **AC-UNT-001.1** Both factions use the same units with the same values.
 
@@ -53,7 +55,7 @@ Units find their own way around obstacles.
   out of sight is remembered, so the order stands (AC-CTL-002.7).
 - **AC-UNT-004.2** A unit with no order fires at enemies in range and doesn't
   chase them.
-- **AC-UNT-004.3** Main tanks can fire while moving. Infantry must stop, so
+- **AC-UNT-004.3** Main tanks and scout vehicles can fire while moving. Infantry must stop, so
   infantry with a move order keep going without firing. _(My call.)_
 - **AC-UNT-004.4** Units that choose their own target prefer the one they do
   most damage to, and pick the nearest if several are equal.
@@ -61,8 +63,9 @@ Units find their own way around obstacles.
 
 ## REQ-UNT-005 Damage and armour
 
-Damage depends on the weapon and on what it hits: light armour, heavy armour or
-a building. Based on D-8.3.
+Damage depends on the weapon and on what it hits: infantry, a light vehicle, heavy armour or
+a building. Infantry and light vehicles both have light armour (D-8.3), but weapons can do different
+damage to them (D-33.3).
 
 - **AC-UNT-005.1** Damage follows the table in values.md.
 - **AC-UNT-005.2** One main tank beats one squad of rifle infantry.
@@ -76,6 +79,28 @@ a building. Based on D-8.3.
 
 - **AC-UNT-006.1** A unit at zero health is destroyed and removed, with a
   visible effect.
-- **AC-UNT-006.2** Units don't heal in this version.
+- **AC-UNT-006.2** Units don't heal by themselves. A repair bot repairs vehicles (REQ-UNT-008).
 - **AC-UNT-006.3** The player is told when a harvester or mobile camp is under
   attack, with a way to jump to it.
+
+## REQ-UNT-007 Scout vehicle
+
+- **AC-UNT-007.1** It is the fastest unit and sees the furthest.
+- **AC-UNT-007.2** One scout vehicle beats one squad of rifle infantry. It loses against one squad of
+  rocket infantry and against one main tank. As in AC-UNT-005.2, everyone starts in range at full
+  health.
+
+## REQ-UNT-008 Repair bot
+
+- **AC-UNT-008.1** A repair bot ordered to one of the player's damaged vehicles or buildings goes
+  there and repairs it until it is at full health. The order is the same tap or right click as any
+  other.
+- **AC-UNT-008.2** A repair bot without an order repairs damaged vehicles and buildings within 4 tiles
+  by itself, and goes back to its place afterwards. _(My call.)_
+- **AC-UNT-008.3** Repairs cost nothing. _(My call.)_
+- **AC-UNT-008.4** Several repair bots on one target repair it faster. A repair bot can't repair
+  itself, but another one can.
+- **AC-UNT-008.5** It can't repair infantry, buildings that are still rising, or anything of the enemy's.
+- **AC-UNT-008.6** While it repairs, both the bot and what it repairs show it.
+- **AC-UNT-008.7** It can't hijack buildings in this version. No tutorial mission has a building to
+  hijack, and mission 5 is the first that needs it. _(My call.)_

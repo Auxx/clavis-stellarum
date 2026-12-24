@@ -42,3 +42,19 @@ The player sees only what their units and buildings can see. _(My call.)_
 - **AC-MAP-003.4** Units don't fire at enemies the player can't see. They can be
   ordered to attack a remembered building, and then go and look for it
   (AC-CTL-002.7).
+
+## REQ-MAP-004 Shelter
+
+Places that protect units from flares (REQ-ECO-006). Based on D-7.8.
+
+- **AC-MAP-004.1** Shelter is the shade of a rock overhang or a wreck. The star never moves, so the
+  shade is always on the lower right (D-9.3).
+- **AC-MAP-004.2** Units can enter shelter tiles. Nothing can be constructed on them. The rock or
+  wreck itself blocks movement.
+- **AC-MAP-004.3** A unit is in shelter when the tile it stands on is one. Units in it are drawn over
+  the shade and stay easy to see and select.
+- **AC-MAP-004.4** While a flare is announced or under way, shelter the player has discovered is marked
+  on the map, not by colour alone.
+- **AC-MAP-004.5** In the story missions, from every place on the way to a goal there is a shelter at
+  most 20 tiles of walking away, with room for all the units the mission starts with. A squad of
+  infantry that sets out at the announcement gets there in time.

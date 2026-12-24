@@ -17,8 +17,8 @@ anything. Based on D-1.4, D-1.5 and NF-1.1.
 Opening the game shows a start screen instead of going straight into battle.
 _(My call.)_
 
-- **AC-APP-002.1** The start screen shows the game's name and one button that
-  starts the test mission.
+- **AC-APP-002.1** The start screen shows the game's name and the choices of
+  REQ-SAV-002.
 - **AC-APP-002.2** The mission starts within 5 seconds of pressing the button on
   the reference phone (NF-4.2).
 

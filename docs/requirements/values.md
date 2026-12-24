@@ -38,6 +38,8 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Barracks           | 150       | 15         | 700    | Needs 20     | 2 × 2 | 5      |
 | Vehicle factory    | 300       | 25         | 1000   | Needs 40     | 3 × 3 | 5      |
 | Gun turret         | 120       | 12         | 400    | Needs 20     | 1 × 1 | 8      |
+| Wall               | 20        | 2          | 300    | None         | 1 × 1 | None   |
+| Survey rig         | None      | None       | 800    | None         | 2 × 2 | 6      |
 
 - The camp centre's build time is the time a mobile camp takes to deploy.
 - Buildings can be constructed within 8 tiles of the edge of a camp centre.
@@ -54,15 +56,24 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Main tank       | 200       | 20    | 20         | 400    | 2.0                     | 7      |
 | Harvester       | 200       | 10    | 20         | 500    | 1.5                     | 4      |
 | Mobile camp     | 500       | 50    | 40         | 600    | 1.0                     | 5      |
+| Scout vehicle   | 80        | 15    | 12         | 160    | 3.5                     | 10     |
+| Repair bot      | 100       | 20    | 15         | 100    | 1.6                     | 5      |
+
+A repair bot repairs 10 health per second, at a distance of up to 1 tile from the edge of its target.
 
 ## Weapons
 
-| Weapon          | Damage per second | Time between shots | Range | Light armour | Heavy armour | Building |
-| --------------- | ----------------- | ------------------ | ----- | ------------ | ------------ | -------- |
-| Rifle infantry  | 12                | 0.5                | 5     | 100%         | 25%          | 25%      |
-| Rocket infantry | 24                | 1.5                | 6     | 40%          | 100%         | 100%     |
-| Main tank       | 30                | 1.0                | 5.5   | 50%          | 100%         | 100%     |
-| Gun turret      | 25                | 0.8                | 7     | 100%         | 100%         | None     |
+| Weapon          | Damage per second | Time between shots | Range | Infantry | Light vehicle | Heavy armour | Building |
+| --------------- | ----------------- | ------------------ | ----- | -------- | ------------- | ------------ | -------- |
+| Rifle infantry  | 12                | 0.5                | 5     | 100%     | 100%          | 25%          | 25%      |
+| Rocket infantry | 24                | 1.5                | 6     | 40%      | 100%          | 100%         | 100%     |
+| Main tank       | 30                | 1.0                | 5.5   | 50%      | 100%          | 100%         | 100%     |
+| Gun turret      | 25                | 0.8                | 7     | 100%     | 100%          | 100%         | None     |
+| Scout vehicle   | 14                | 0.2                | 4.5   | 100%     | 60%           | 15%          | 15%      |
+| Nipper          | 8                 | 0.5                | 1     | 100%     | 50%           | 25%          | 25%      |
+| Slab            | 40                | 1.0                | 1.5   | 100%     | 100%          | 100%         | 100%     |
+
+Nippers count as infantry when they are hit, and slabs as heavy armour.
 
 Damage per second is an average. Each shot does the damage that builds up in the
 time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
@@ -75,14 +86,17 @@ time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 
 ## Flares
 
-| Value                          | Amount     |
-| ------------------------------ | ---------- |
-| First flare                    | 300        |
-| End of a flare to the next one | 180 to 240 |
-| Warning before a flare         | 20         |
-| Length of a flare              | 30         |
-| Fuel production during a flare | 50%        |
-| Fade of the light at each end  | 2          |
+| Value                                                      | Amount     |
+| ---------------------------------------------------------- | ---------- |
+| First flare                                                | 300        |
+| End of a flare to the next one                             | 180 to 240 |
+| Warning before a flare                                     | 20         |
+| Length of a flare                                          | 30         |
+| Fuel production during a flare                             | 50%        |
+| Fade of the light at each end                              | 2          |
+| Damage per second to light units in the open (REQ-ECO-006) | 2          |
+
+A whole flare costs a unit in the open 60 health: half of a squad of rifle infantry.
 
 ## Red's guards
 
@@ -106,3 +120,45 @@ Times count from when the player first has a target for the raids
 | 3           | 540  | 2              | 1               | 1          |
 | 4           | 690  | 3              | 2               | 1          |
 | 5 and later | +150 | 3              | 2               | 2          |
+
+## Wildlife
+
+| Animal | Health | Speed, tiles per second | Vision |
+| ------ | ------ | ----------------------- | ------ |
+| Nipper | 40     | 2.6                     | 6      |
+| Slab   | 600    | 0.7                     | 4      |
+
+## Tutorial missions
+
+| Value                                                    | Amount            |
+| -------------------------------------------------------- | ----------------- |
+| Mission 2: packs come after the rig is repaired, seconds | 20, 90 and 170    |
+| Mission 2: the flare is announced after, seconds         | 120               |
+| Mission 3: substrate and water at the start              | 1000 and 200      |
+| Mission 3: substrate unloaded for each pack              | 400               |
+| Mission 3: size of the packs                             | 4, then 5, then 6 |
+
+| Raid of mission 3 | Time after the first wave | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks |
+| ----------------- | ------------------------- | -------------- | --------------- | -------------- | ---------- |
+| First wave        | 0                         | 2              | None            | 1              | None       |
+| Second wave       | 100                       | 2              | 2               | None           | 1          |
+
+## Statements of account
+
+Amounts are in credits, and are only story (AC-STO-004.5). The campaign starts with a balance of 96,400.
+The balance is rounded up to a multiple of 5, with its own line if that changes it.
+
+| Charge                                | Mission 1 | Mission 2 | Mission 3 |
+| ------------------------------------- | --------- | --------- | --------- |
+| Passage to Proxima b, one way         | 310,000   | None      | None      |
+| Arrival fee                           | 950       | None      | None      |
+| Suit hire                             | 4,200     | None      | None      |
+| Lease of survey recorder              | 530       | None      | None      |
+| Interest                              | None      | 1.2%      | 1.2%      |
+| Transport of two rocket squads        | None      | 1,200     | None      |
+| Wear of survey rig                    | None      | 428       | None      |
+| Lease of camp centre                  | None      | None      | 18,000    |
+| Air, for each minute begun            | 70        | 70        | 70        |
+| Company shade, for each flare         | 150       | 150       | 150       |
+| Early termination, for each unit lost | 650       | 650       | 650       |
+| **Pay**                               | 1,500     | 5,000     | 7,000     |

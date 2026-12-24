@@ -1,0 +1,30 @@
+# Saving
+
+> Status: **Draft**
+
+Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) and asking players to install the game
+(NF-3.3) are not part of this version.
+
+## REQ-SAV-001 Saving the campaign
+
+- **AC-SAV-001.1** The game saves by itself when a mission is won, before the statement is shown, and
+  when a conversation in the hub has been read to the end.
+- **AC-SAV-001.2** The save holds the next mission, the statements so far with the debt, and which
+  conversations were read since the last mission.
+- **AC-SAV-001.3** There is one save. _(My call.)_
+- **AC-SAV-001.4** A mission in progress isn't saved. Closing the page during a mission leads back to
+  the hub or briefing before it.
+- **AC-SAV-001.5** If the browser refuses to save, the player is told once and can go on playing.
+- **AC-SAV-001.6** The save has a version number and is checked when it is loaded (A-1.20). One that
+  can't be read is never deleted without asking: the player is told, and can start a new campaign.
+
+## REQ-SAV-002 Start screen
+
+Replaces AC-APP-002.1.
+
+- **AC-SAV-002.1** The start screen offers "Continue", "New campaign" and "Practice battle".
+  "Continue" is there only when there is a save, and then comes first and names the next mission.
+- **AC-SAV-002.2** "Continue" opens the hub.
+- **AC-SAV-002.3** "New campaign" asks for confirmation if it would replace a save. The old save is
+  replaced only when mission 1 of the new campaign is won. _(The last sentence: my call.)_
+- **AC-SAV-002.4** The practice battle never changes the save.

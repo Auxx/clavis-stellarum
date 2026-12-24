@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tutorial story prototype</title>
+<meta name="claude:search" content="Prototype of the story tutorial of a cyberpunk real-time strategy game. A corporate city at permanent sunset where you tap people to talk, a small desert battlefield with solar flares, pack animals and a boulder-like beast, a sheet of new vector sprites, a satirical debt statement, and the radio script of three missions.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b1519;--deep:#1d0e12;--card:#43242a;--line:#7a4a48;--ink:#fbe9d2;--soft:#dcb99d;--lamp:#ffd257;--blue:#7db8f0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(16px,calc(50vw - 600px))}
+.band.alt{background:var(--deep)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,5vw,36px);line-height:1.05}h2{font-size:clamp(24px,4vw,32px);line-height:1.1;margin-bottom:8px}h3{font-size:18px;line-height:1.2}
+.lead{max-width:68ch;color:var(--soft);margin-bottom:16px}
+button{font:inherit;color:inherit;min-height:44px;padding:6px 14px;border:0;border-radius:8px;background:var(--card);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button[aria-pressed=true]{background:var(--ink);color:var(--deep);font-weight:700}
+.go{background:var(--lamp);color:#33241a;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#top{padding:14px max(16px,calc(50vw - 600px));display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+/* The hub: a game screen, so it fills the width */
+#hub{position:relative;height:clamp(520px,78vh,720px);background:#1d0e12;overflow:hidden}
+#pan{position:absolute;inset:0 0 124px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}
+#pan svg{display:block;height:100%;width:100%;min-width:calc((clamp(520px,78vh,720px) - 124px)*1.72)}
+.who{cursor:pointer}.who:focus-visible{outline:none}.who:focus-visible .halo{stroke:var(--blue);stroke-width:4}
+.halo{fill:transparent}.tag rect{fill:#1d0e12}.tag text{fill:var(--ink);font:700 15px Saira,sans-serif;text-anchor:middle}
+.dot{fill:var(--lamp)}.done .dot{display:none}
+#money{position:absolute;top:12px;left:12px;background:rgba(29,14,18,.88);border-radius:8px;padding:6px 12px;line-height:1.25;pointer-events:none}
+#money b{display:block;font-size:22px;color:var(--lamp);font-variant-numeric:tabular-nums}
+#desk{position:absolute;inset:auto 0 0;height:124px;background:var(--deep);padding:10px max(12px,calc(50vw - 600px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#folk{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px}
+#folk button{display:grid;justify-items:center;gap:2px;flex:none;width:86px;padding:6px 4px;font-size:14px;line-height:1.1;position:relative}
+#folk svg{width:52px;height:52px;border-radius:50%;background:#6b3a35}
+#folk .new::after{content:"";position:absolute;top:6px;right:14px;width:12px;height:12px;border-radius:50%;background:var(--lamp);border:2px solid var(--card)}
+#brief{max-width:250px;line-height:1.2;text-align:left;padding:10px 16px}#brief small{display:block;font-size:14px;font-weight:500}
+@media(max-width:640px){#hub{height:620px}#desk{height:172px;grid-template-columns:minmax(0,1fr)}#pan{bottom:172px}#pan svg{min-width:770px}#visits{flex:1 0 100%;flex-wrap:nowrap}#visits button{flex:1;padding:6px;font-size:14px;line-height:1.2}#brief{max-width:none;padding:7px 14px}#folk{justify-content:space-between}#folk button{width:auto;flex:1 0 74px}}
+#talk{position:absolute;inset:auto 0 0;background:var(--deep);border-top:3px solid var(--blue);padding:16px max(14px,calc(50vw - 480px));display:grid;grid-template-columns:clamp(84px,15vw,150px) minmax(0,1fr);gap:6px 18px;min-height:210px;align-content:start}
+#talk svg{width:100%;aspect-ratio:1;border-radius:12px;background:#7c4038;grid-row:1/3}
+#talk .name{font-weight:700;font-size:18px;line-height:1.2}#talk .name span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+#say{font-size:18px;line-height:1.4;min-height:4.2em;grid-column:2}
+#talk .bar{grid-column:1/-1;justify-content:flex-end}#talk .bar span{margin-right:auto;font-size:14px;color:var(--soft)}
+@media(max-width:640px){#say{grid-column:1/-1;font-size:17px;min-height:5.6em}#talk svg{grid-row:1}#talk{align-items:center}}
+[hidden]{display:none!important}
+#field{display:block;width:100%;aspect-ratio:480/320;border-radius:12px;margin-bottom:12px}
+#state{min-height:3em;max-width:70ch;color:var(--soft)}
+#sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;margin:16px 0 0;padding:0;list-style:none}
+#sheet li{background:#dbae6c;color:#33241a;border-radius:12px;padding:8px 14px 14px;line-height:1.35;font-size:15px}#sheet canvas{display:block;width:100%;aspect-ratio:1.45}#sheet h3{margin-bottom:3px}
+@media(max-width:640px){#sheet{grid-template-columns:repeat(2,minmax(0,1fr))}#sheet li{padding:6px 10px 12px;font-size:14px}}
+.two{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(20px,5vw,64px);align-items:center}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+#bill{background:#f6f1e6;color:#2a2320;padding:22px 20px 30px;font-size:15px;line-height:1.35;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),95% 100%,90% calc(100% - 9px),85% 100%,80% calc(100% - 9px),75% 100%,70% calc(100% - 9px),65% 100%,60% calc(100% - 9px),55% 100%,50% calc(100% - 9px),45% 100%,40% calc(100% - 9px),35% 100%,30% calc(100% - 9px),25% 100%,20% calc(100% - 9px),15% 100%,10% calc(100% - 9px),5% 100%,0 calc(100% - 9px))}
+#bill h3{font-size:22px}#bill dl{margin:14px 0 0}#bill dl div{display:flex;justify-content:space-between;gap:16px;padding:4px 0;border-top:1px solid #cfc5b4}
+#bill dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}#bill .pay{color:#245c9c;font-weight:700}#bill .sum{font-size:20px;font-weight:700;border-top:3px solid #2a2320}
+.goals{margin:12px 0 18px;padding-left:20px}
+#script{list-style:none;margin:0;padding:0;display:grid;gap:4px 40px;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+#script li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid #4d2c30;line-height:1.4}
+#script svg{width:48px;height:48px;border-radius:50%;background:#6b3a35}#script small{display:block;color:var(--soft);font-size:14px}
+</style></head><body>
+<header id="top"><h1>Tutorial story prototype</h1><div class="bar" id="visits" role="group" aria-label="Which visit to the hub"></div></header>
+<section id="hub" aria-label="The hub">
+ <div id="pan"></div>
+ <div id="money"><span>Your debt</span><b id="debt"></b></div>
+ <div id="desk"><div id="folk"></div><button id="brief" class="go"></button></div>
+ <div id="talk" role="dialog" aria-labelledby="speaker" hidden><div id="face" style="display:contents"></div><div class="name" id="speaker"></div><p id="say" aria-live="polite"></p><div class="bar"><span id="count"></span><button id="leave">Leave</button><button id="next" class="go">Next</button></div></div>
+</section>
+<section class="band"><h2>Flares and wildlife</h2>
+ <p class="lead">The star never moves, so the shade is always on the lower right of a rock or a wreck. Try each event. The scout vehicle is slow to react in this demo, to show what a flare does in the open.</p>
+ <canvas id="field" role="img" aria-label="Two rifle squads, a scout vehicle and a repair bot around a survey rig, with a rock overhang, a wreck, a nest and a slab"></canvas>
+ <div class="bar" style="margin-bottom:8px"><button id="flare">Start a flare</button><button id="pack">Send a pack</button><button id="wake">Provoke the slab</button><button id="pause">Pause</button></div>
+ <p id="state" aria-live="polite"></p></section>
+<section class="band alt"><h2>New sprites</h2><p class="lead">Drawn by code in the style of the art set. Wildlife is plum, so that it can't be mistaken for a faction, and carries the crystals of the substrate fields.</p><ul id="sheet"></ul></section>
+<section class="band"><div class="two"><div id="bill"></div><div><h2>Every mission ends with a bill</h2><p class="lead">The result screen of a story mission is a statement of account. Pay goes up, and the debt goes up faster. It is only story: the player never spends or loses anything by it. Air and shade depend on how the mission went.</p><div class="bar" id="bills" role="group" aria-label="Which statement"></div></div></div></section>
+<section class="band alt"><h2>What is said before and during missions</h2><p class="lead">Each mission starts with a briefing. After that come its goals and radio messages, which have at most 90 characters and never stop the game.</p><div class="bar" id="missions" role="group" aria-label="Which mission"></div><ol class="goals" id="goals"></ol><ul id="script"></ul></section>
+<script src="dialogue.js"></script><script src="art.js"></script><script src="hub.js"></script><script src="field.js"></script>
+</body></html>

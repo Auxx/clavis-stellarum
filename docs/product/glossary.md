@@ -24,9 +24,19 @@ rather than alphabetically.
 | Protagonist         | The person the player plays as in a campaign, one per faction                                                                  | Hero, commander         |
 | Campaign            | One faction's story, played as a series of missions                                                                            |                         |
 | Mission             | One real-time strategy battle                                                                                                  | Level                   |
+| Practice battle     | The separate battle against a small El Mandato camp, outside the story                                                         | Test mission, skirmish  |
+| Goal                | One thing the player has to do in a mission                                                                                    | Objective, quest        |
+| Radio message       | A short message from a person during a mission, which never stops the game                                                     |                         |
+| Briefing            | The conversation before a mission that says what it is about                                                                   |                         |
+| Statement           | The bill at the end of a story mission, which shows how the debt has grown                                                     | Score                   |
 | Ending              | How a campaign closes: the protagonist **obeys** the system or **turns on it**                                                 | Good ending, bad ending |
 | Wildlife            | The planet's native animals, which belong to one connected ecosystem                                                           | Aliens, monsters        |
+| Nipper              | The small, fast animal that attacks in packs                                                                                   |                         |
+| Slab                | The big, slow animal that looks like a boulder and leaves units alone until provoked                                           |                         |
+| Pack                | A group of nippers that attacks together                                                                                       | Swarm, horde            |
+| Nest                | A place packs come from                                                                                                        | Hive, burrow            |
 | Flare               | A burst from the star that cuts fuel production for a while, and hurts exposed units near the hot side                         |                         |
+| Shelter             | The shade of a rock overhang or a wreck, which protects units from a flare                                                     | Cover                   |
 
 ## City hub
 
@@ -66,18 +76,19 @@ rather than alphabetically.
 
 ## Units
 
-| Term         | Meaning                                                                          | Avoid                 |
-| ------------ | -------------------------------------------------------------------------------- | --------------------- |
-| Shared unit  | A unit every faction has                                                         |                       |
-| Unique unit  | A unit only one faction has                                                      |                       |
-| Showpiece    | A faction's strongest unique unit, limited to one at a time per player           | Hero unit, super unit |
-| Light, heavy | The two kinds of armour                                                          | Medium armour         |
-| Deploy       | To turn permanently into something that can't move, as mechs and mobile camps do | Unpack, siege mode    |
-| Repair bot   | The unit that repairs buildings and vehicles, and can hijack an enemy building   | Engineer              |
-| Hijack       | To take over an enemy building with a repair bot, which is used up               | Hack, capture         |
-| Hack         | Used only for the supply hack mini game. No unit hacks on the battlefield        |                       |
-| Fanatic      | Red's early unique unit                                                          | Enforcer              |
-| Arc bot      | Blue's early unique unit                                                         | Arc trooper           |
+| Term         | Meaning                                                                                      | Avoid                 |
+| ------------ | -------------------------------------------------------------------------------------------- | --------------------- |
+| Shared unit  | A unit every faction has                                                                     |                       |
+| Unique unit  | A unit only one faction has                                                                  |                       |
+| Showpiece    | A faction's strongest unique unit, limited to one at a time per player                       | Hero unit, super unit |
+| Light, heavy | The two kinds of armour                                                                      | Medium armour         |
+| Deploy       | To turn permanently into something that can't move, as mechs and mobile camps do             | Unpack, siege mode    |
+| Repair bot   | The unit that repairs buildings and vehicles, and can hijack an enemy building               | Engineer              |
+| Survey rig   | The drill on the fuel deposit that the player protects in mission 2. It can't be constructed |                       |
+| Hijack       | To take over an enemy building with a repair bot, which is used up                           | Hack, capture         |
+| Hack         | Used only for the supply hack mini game. No unit hacks on the battlefield                    |                       |
+| Fanatic      | Red's early unique unit                                                                      | Enforcer              |
+| Arc bot      | Blue's early unique unit                                                                     | Arc trooper           |
 
 ## Faction rules
 
