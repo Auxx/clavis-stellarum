@@ -83,6 +83,11 @@ export function noFlareComing(state: MissionState): boolean {
   return flareStatus(state).phase !== 'coming';
 }
 
+/** No flare is burning: it hasn't started yet, or it is over. */
+export function noFlareUnderWay(state: MissionState): boolean {
+  return flareStatus(state).phase !== 'under way';
+}
+
 /** The player has a number of finished buildings of a type. */
 export function buildingFinished(type: BuildingType, count = 1): Condition {
   return (state) =>

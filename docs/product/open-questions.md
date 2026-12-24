@@ -17,6 +17,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 - Can the player dismiss a radio message before its time is up, and how? AC-STO-002.4 allows it, and
   the next message then comes at once, but nothing on the screen does it yet.
+- Is 20 seconds enough for the last messages (D-34.8, AC-TUT-003.6)? At the reading time of
+  AC-STO-002.4, those after the last goal take 23 seconds in mission 2 and 24 in mission 3, so the
+  result cuts off the last one. 30 seconds would do, unless older messages still wait.
 
 ## Units
 

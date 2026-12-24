@@ -4,7 +4,7 @@
  * it there first. A test keeps the two the same.
  */
 import type { PersonId } from './people';
-import { type Condition, noFlareComing } from './triggers';
+import { type Condition, noFlareComing, noFlareUnderWay } from './triggers';
 
 export interface Line {
   who: PersonId;
@@ -110,10 +110,12 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'firstFlareStartedAllInShade',
+        tooLate: noFlareUnderWay,
         lines: [{ who: 'dietz', text: "Everyone's in. Listen to that. Like rain on a tin roof." }],
       },
       {
         when: 'firstFlareStartedUnitInOpen',
+        tooLate: noFlareUnderWay,
         lines: [
           { who: 'dietz', text: "We've got people in the open! It's cooking them in their suits!" },
         ],
@@ -549,6 +551,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'turretsStopped',
+        tooLate: noFlareUnderWay,
         lines: [
           {
             who: 'dietz',

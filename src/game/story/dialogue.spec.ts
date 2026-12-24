@@ -4,7 +4,7 @@ import { differences, gameScript, readDocument } from '../testing/dialogue-docum
 import { VALUES } from '../values';
 import { DIALOGUE } from './dialogue';
 import { PEOPLE } from './people';
-import { noFlareComing } from './triggers';
+import { noFlareComing, noFlareUnderWay } from './triggers';
 
 const missions = Object.values(DIALOGUE);
 
@@ -43,6 +43,17 @@ describe('dialogue', () => {
       ['firstFlareAnnounced', 'secondFlareAnnounced'],
       [],
       ['firstFlareAnnounced'],
+    ]);
+  });
+
+  it('drops what is said about a flare that is over (AC-STO-002.5)', () => {
+    const dropped = missions.map(({ radio }) =>
+      radio.filter(({ tooLate }) => tooLate === noFlareUnderWay).map(({ when }) => when),
+    );
+    expect(dropped).toEqual([
+      ['firstFlareStartedAllInShade', 'firstFlareStartedUnitInOpen'],
+      [],
+      ['turretsStopped'],
     ]);
   });
 

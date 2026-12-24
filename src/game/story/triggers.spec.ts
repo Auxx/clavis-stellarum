@@ -14,6 +14,7 @@ import {
   type Condition,
   happened,
   noFlareComing,
+  noFlareUnderWay,
   unitNear,
   unitSeen,
 } from './triggers';
@@ -137,6 +138,20 @@ describe('no flare coming', () => {
     const announced = startTick - secondsToTicks(VALUES.flares.warning);
     const at = (tick: number) => noFlareComing({ ...state, tick });
     expect([announced - 1, announced, startTick - 1, startTick].map(at)).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
+  });
+});
+
+describe('no flare under way', () => {
+  it('is false from the start of a flare until its end', () => {
+    const state = missionWhere(() => false);
+    const { startTick, endTick } = state.flare;
+    const at = (tick: number) => noFlareUnderWay({ ...state, tick });
+    expect([startTick - 1, startTick, endTick - 1, endTick].map(at)).toEqual([
       true,
       false,
       false,

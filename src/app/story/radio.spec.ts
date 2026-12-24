@@ -1,11 +1,13 @@
-import type { Command } from '../../game/commands';
+import { secondsToTicks } from '../../game/clock';
+import { applyCommands, type Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
-import { applyCommands } from '../../game/commands';
 import type { RadioEntry } from '../../game/story/dialogue';
 import { SCRIPTS } from '../../game/story/script';
 import { happened, type Trigger } from '../../game/story/triggers';
 import { runTicks } from '../../game/testing/run-ticks';
 import { missionWithScript } from '../../game/testing/story';
+import { createUnit } from '../../game/units/unit';
+import { VALUES } from '../../game/values';
 import { Notifications } from '../hud/notifications';
 import { Radio, radioOf, readingMs } from './radio';
 
@@ -155,6 +157,27 @@ describe('Radio (REQ-STO-002)', () => {
       { who: 'dietz', text: 'one', tick: 2 },
       { who: 'dietz', text: 'two', tick: 5 },
     ]);
+  });
+
+  it('has people go on talking when every unit is lost (AC-STO-002.8)', () => {
+    const { state, run, shown } = setUp([says('it', 'still here')], [at('it', 3)]);
+    createUnit(state, 'rifleInfantry', 'blue', 10.5, 10.5);
+    run(1);
+    for (const unit of state.units) unit.health = 0;
+    run(2);
+    expect(state.units).toEqual([]);
+    expect(shown()).toEqual(['still here']);
+  });
+
+  it('lets a player win who never reads a message (AC-STO-002.7)', () => {
+    const { state, run, wait, shown } = setUp([says('it', 'first', 'later')], [at('it', 1)], {
+      endAt: 2,
+    });
+    run(2);
+    wait(60_000, false);
+    run(secondsToTicks(VALUES.story.lastWords));
+    expect(shown()).toEqual(['first']);
+    expect(state.result?.outcome).toBe('won');
   });
 
   describe('after the last goal (D-34.8)', () => {

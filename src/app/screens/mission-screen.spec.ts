@@ -12,7 +12,7 @@ import { TOUCH_DEVICE } from '../hud/action-bar';
 import type { Command } from '../../game/commands';
 import { startingRanges } from '../../game/combat/weapons';
 import { DEBUG_MODE } from '../hud/debug-overlay';
-import { DebugSettings, type DebugSpeed } from '../hud/debug-settings';
+import { DEBUG_SPEEDS, DebugSettings, type DebugSpeed } from '../hud/debug-settings';
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
 import type { Notifications } from '../hud/notifications';
@@ -1906,7 +1906,7 @@ describe('MissionScreen', () => {
       return { next, wait, tap, message, pause };
     }
 
-    it.each([0.25, 1, 4] as const)(
+    it.each(DEBUG_SPEEDS)(
       'come one after another in real time, at speed %s (AC-STO-002.3, 002.4)',
       async (speed) => {
         const { next, wait, message } = await openMission(speed);
