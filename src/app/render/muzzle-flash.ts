@@ -1,6 +1,6 @@
-import { hasTurret } from '../../game/combat/weapons';
+import { type FiringWeapon, hasTurret } from '../../game/combat/weapons';
 import { soldiersShown, type Unit } from '../../game/units/unit';
-import { VALUES, type WeaponType } from '../../game/values';
+import { VALUES } from '../../game/values';
 import type { Camera } from './camera';
 import { blend, blendAngle } from './interpolate';
 import { FLASH_INK } from './palette';
@@ -17,7 +17,7 @@ const FLASH_MS = 80;
 const TURRET_EDGE = VALUES.buildings.gunTurret.size.width / 2;
 
 /** How far each weapon's flash reaches, in the art set's units. */
-const RADIUS: Record<WeaponType, number> = {
+const RADIUS: Record<FiringWeapon, number> = {
   rifleInfantry: 2.6,
   rocketInfantry: 5,
   mainTank: 5,
@@ -87,7 +87,7 @@ export function drawMuzzleFlashes(
  */
 function drawFlash(
   context: CanvasRenderingContext2D,
-  weapon: WeaponType,
+  weapon: FiringWeapon,
   x: number,
   y: number,
   angle: number,

@@ -39,6 +39,7 @@ import { moveUnits } from './units/movement';
 import { createUnit, type UnitStore } from './units/unit';
 import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
+import { hunt, type Pack } from './wildlife/packs';
 
 /**
  * The whole state of a mission. Plain data, so it can be copied with
@@ -61,6 +62,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   guardTargets: number[];
   /** Red's raids: what they head for, when the next one starts, and those on their way. */
   raids: RaidState;
+  /** The packs of nippers that are still alive (REQ-WLD-002). */
+  packs: Pack[];
   /**
    * The flare that is under way, or else the next one (REQ-ECO-005). Null while none is
    * planned, which only happens without random flares.
@@ -105,6 +108,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     nextId: 1,
     guardTargets: [],
     raids: createRaidState(scenario.raidTargets),
+    packs: [],
     flare: randomFlares ? firstFlare() : null,
     randomFlares,
     waitingFlares: 0,
@@ -166,6 +170,8 @@ const SYSTEMS: readonly System[] = [
   defend,
   // After the shots, so that raiders see who is in range now. Raiders made here move next tick.
   raid,
+  // After the shots too, so that packs see who attacked them.
+  hunt,
   // After `look`, so that nobody appears in sight. Units that arrive here move next tick.
   arrive,
   riseBuildings,

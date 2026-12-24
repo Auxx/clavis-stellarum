@@ -202,7 +202,7 @@ describe('the order of events within a tick', () => {
     expect(state.result).toEqual(decided);
     expect(state.events).toEqual([]);
     expect(state.units.some((unit) => unit.type === 'mobileCamp')).toBe(true);
-    expect(state.destroyed).toEqual({ blue: 0, red: 0 });
+    expect(state.destroyed).toEqual({ blue: 0, red: 0, wildlife: 0 });
   });
 
   it('judges what is left after destruction, not what was in the way of a shot', () => {
@@ -225,9 +225,9 @@ describe('statistics (AC-MIS-003.3)', () => {
     const theirs = createUnit(state, 'mainTank', 'red', 40, 5);
     for (const unit of [...mine, theirs]) unit.health = 0;
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 2, red: 1 });
+    expect(state.destroyed).toEqual({ blue: 2, red: 1, wildlife: 0 });
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 2, red: 1 });
+    expect(state.destroyed).toEqual({ blue: 2, red: 1, wildlife: 0 });
   });
 
   it('counts a unit lost to any cause, such as a harvester or a mobile camp', () => {
@@ -237,12 +237,23 @@ describe('statistics (AC-MIS-003.3)', () => {
     expect(state.destroyed.blue).toBe(2);
   });
 
+  it('counts animals apart, and among the enemies destroyed', () => {
+    const state = missionWith();
+    createUnit(state, 'nipper', 'wildlife', 10, 5).health = 0;
+    createUnit(state, 'mainTank', 'red', 40, 5).health = 0;
+    tick(state);
+    expect(state.destroyed).toEqual({ blue: 0, red: 1, wildlife: 1 });
+    destroy(state, 'red');
+    tick(state);
+    expect(state.result).toMatchObject({ unitsLost: 0, enemiesDestroyed: 2 });
+  });
+
   it('does not count a deployed mobile camp, or buildings', () => {
     const state = missionWith();
     tick(state, [{ type: 'deploy', faction: 'blue', unitIds: [blueCamp(state).id] }]);
     destroy(state, 'red');
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 0, red: 0 });
+    expect(state.destroyed).toEqual({ blue: 0, red: 0, wildlife: 0 });
   });
 
   it('is in the result, with the time taken', () => {

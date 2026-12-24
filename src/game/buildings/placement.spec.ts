@@ -128,10 +128,13 @@ describe('where a building may go (AC-BLD-002.3)', () => {
   });
 });
 
-describe('shelter (AC-MAP-004.2)', () => {
+describe.each([
+  ['shelter (AC-MAP-004.2)', TileKind.Shelter],
+  ['a nest (AC-WLD-004.1)', TileKind.Nest],
+])('%s', (_, kind) => {
   it('is refused for every type of building, and never tinted as a place for one', () => {
     const { state } = setUp();
-    state.map.tiles[tileIndex(state.map, 14, 8)] = TileKind.Shelter;
+    state.map.tiles[tileIndex(state.map, 14, 8)] = kind;
     for (const type of BUILDING_TYPES) {
       expect(canPlace(state, 'blue', type, 14, 8)).toMatchObject({
         allowed: false,

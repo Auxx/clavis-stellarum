@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from './clock';
-import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
+import { ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
 
 describe('value types', () => {
   it('lists exactly the six unit types there are so far in values.md', () => {
@@ -12,6 +12,10 @@ describe('value types', () => {
       'mobileCamp',
       'scoutVehicle',
     ]);
+  });
+
+  it('lists the animals apart from the units that factions have', () => {
+    expect(ANIMAL_TYPES).toEqual(['nipper']);
   });
 
   it('lists exactly the seven building types in REQ-BLD-002', () => {
@@ -26,13 +30,14 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the five weapons there are so far in values.md', () => {
+  it('lists exactly the six weapons there are so far in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
       'mainTank',
       'gunTurret',
       'scoutVehicle',
+      'nipper',
     ]);
   });
 });
@@ -71,6 +76,11 @@ describe('value tables', () => {
       vision: 10,
     });
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
+  });
+
+  it('has the values of the nipper', () => {
+    expect(VALUES.units.nipper).toMatchObject({ health: 45, speed: 2.6, vision: 6 });
+    expect(VALUES.packs.size).toEqual({ min: 4, max: 6 });
   });
 
   it('has building values, with a refinery of size 3 × 2', () => {
@@ -123,6 +133,12 @@ describe('value tables', () => {
         range: 4.5,
         damageMultiplier: { infantry: 1, lightVehicle: 0.6, heavy: 0.15, building: 0.15 },
       },
+      nipper: {
+        damagePerSecond: 8,
+        timeBetweenShots: 0.5,
+        range: 1,
+        damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
+      },
     });
   });
 
@@ -167,6 +183,14 @@ describe('value consistency', () => {
     for (const type of UNIT_TYPES.filter((type) => type !== 'scoutVehicle')) {
       expect(VALUES.units[type].speed, type).toBeLessThan(speed);
       expect(VALUES.units[type].vision, type).toBeLessThan(vision);
+    }
+  });
+
+  it('makes a nipper faster than every unit except the scout vehicle (AC-WLD-002.3)', () => {
+    const { speed } = VALUES.units.nipper;
+    for (const type of UNIT_TYPES) {
+      if (type === 'scoutVehicle') expect(VALUES.units[type].speed).toBeGreaterThan(speed);
+      else expect(VALUES.units[type].speed, type).toBeLessThan(speed);
     }
   });
 

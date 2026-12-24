@@ -1,0 +1,218 @@
+import { type Building, middleOf } from '../buildings/building';
+import { isClear } from '../buildings/exit';
+import { secondsToTicks } from '../clock';
+import { findStanding, fightOnTheWay, goForTarget } from '../combat/fight-on-the-way';
+import { weaponOf } from '../combat/weapons';
+import type { TilePosition } from '../map/map-data';
+import type { MissionState } from '../mission';
+import { hasRoomToWalk } from '../path/clear-walk';
+import { clearanceOf, isTooNearRock } from '../units/rock-clearance';
+import { createUnit, isFactionUnit, isUnit, type Point, settle, type Unit } from '../units/unit';
+import { indexUnits, type UnitIndex } from '../units/unit-index';
+import { UNIT_RADIUS } from '../units/unit-sizes';
+import { VALUES } from '../values';
+
+/** A group of nippers that hunts together (REQ-WLD-002). Plain data (A-1.13). */
+export interface Pack {
+  /** The ids of the nippers that are still alive. */
+  unitIds: number[];
+  /** The unit or building the pack heads for, or null while there is none. */
+  targetId: number | null;
+  /** Who attacked the pack, and the tick of the last hit. The pack turns on them first. */
+  attacker: { id: number; tick: number } | null;
+  /** For how many ticks in a row some have waited for others. */
+  waitedTicks: number;
+}
+
+/** How far apart nippers appear, in tiles: a little more than they need. */
+const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
+
+/**
+ * Has a pack of nippers appear at a nest and go for a unit or building, or for the nearest
+ * unit without one (AC-WLD-002.1, 002.2). Throws if there is no nest at the place, or if the
+ * size isn't that of a pack, because that is a mistake in the mission.
+ */
+export function sendPack(
+  state: MissionState,
+  nest: TilePosition,
+  size: number,
+  targetId: number | null = null,
+): Pack {
+  if (!state.map.nests.some(({ x, y }) => x === nest.x && y === nest.y)) {
+    throw new Error(`Map "${state.map.name}" has no nest at ${nest.x}, ${nest.y}`);
+  }
+  const { min, max } = VALUES.packs.size;
+  if (!Number.isInteger(size) || size < min || size > max) {
+    throw new Error(`A pack has ${min} to ${max} nippers, not ${size}`);
+  }
+  const middle = { x: nest.x + 0.5, y: nest.y + 0.5 };
+  const target = findStanding(state, indexUnits(state), targetId) ?? nearestUnit(state, middle);
+  const pack: Pack = {
+    unitIds: [],
+    targetId: target?.id ?? null,
+    attacker: null,
+    waitedTicks: 0,
+  };
+  for (const { x, y } of placesRound(state, middle, size)) {
+    const nipper = createUnit(state, 'nipper', 'wildlife', x, y);
+    if (target) {
+      const to = placeOf(target);
+      const angle = Math.atan2(to.y - y, to.x - x);
+      nipper.hullAngle = nipper.prevHullAngle = angle;
+      nipper.turretAngle = nipper.prevTurretAngle = angle;
+    }
+    pack.unitIds.push(nipper.id);
+  }
+  state.packs.push(pack);
+  return pack;
+}
+
+/**
+ * Where the nippers of a pack appear: side by side round the middle of the nest, where they
+ * can walk to from there, and clear of units first. In the middle if there is no room.
+ */
+function placesRound(state: MissionState, middle: Point, size: number): Point[] {
+  const clearance = clearanceOf({ type: 'nipper' });
+  const free: Point[] = [];
+  const crowded: Point[] = [];
+  const steps = [0, 1, -1, 2, -2].map((step) => step * SPACING);
+  const places = steps.flatMap((dy) => steps.map((dx) => ({ x: middle.x + dx, y: middle.y + dy })));
+  const away = ({ x, y }: Point) => Math.hypot(x - middle.x, y - middle.y);
+  for (const place of places.sort((a, b) => away(a) - away(b))) {
+    if (isTooNearRock(state.blocked, place, clearance)) continue;
+    if (!hasRoomToWalk(state.blocked, middle, place, clearance)) continue;
+    (isClear(state, 'nipper', place.x, place.y) ? free : crowded).push(place);
+  }
+  const usable = [...free, ...crowded];
+  // Units in the same place are pushed apart when they move.
+  return Array.from({ length: size }, (_, i) => usable[i] ?? middle);
+}
+
+/**
+ * Moves every pack. Must run after `attack`, which records who hurt whom. The nippers of a
+ * pack bite what is in their way, turn on who attacks them, and then go on to their target
+ * (AC-WLD-002.2).
+ */
+export function hunt(state: MissionState): void {
+  if (state.packs.length === 0) return;
+  const index = indexUnits(state);
+  for (const pack of state.packs) {
+    pack.unitIds = pack.unitIds.filter((id) => (index.byId.get(id)?.health ?? 0) > 0);
+  }
+  state.packs = state.packs.filter(({ unitIds }) => unitIds.length > 0);
+  noticeAttackers(state, index);
+  for (const pack of state.packs) huntTogether(state, index, pack);
+}
+
+/** Notes who fired at each pack in this tick. A pack stays with the first until it lets go. */
+function noticeAttackers(state: MissionState, index: UnitIndex): void {
+  const grudge = secondsToTicks(VALUES.packs.grudge);
+  for (const pack of state.packs) {
+    const { attacker } = pack;
+    if (!attacker) continue;
+    const isOver = state.tick - attacker.tick > grudge;
+    if (isOver || !findStanding(state, index, attacker.id)) pack.attacker = null;
+  }
+  for (const event of state.events) {
+    if (event.type !== 'fired' || event.faction === 'wildlife') continue;
+    const { shooterId, targetId } = event;
+    // The last nipper of a pack may just have fallen, and then there is nobody to notice.
+    const pack = state.packs.find(({ unitIds }) => unitIds.includes(targetId));
+    if (!pack || !findStanding(state, index, shooterId)) continue;
+    pack.attacker ??= { id: shooterId, tick: state.tick };
+    if (pack.attacker.id === shooterId) pack.attacker.tick = state.tick;
+  }
+}
+
+function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
+  const nippers = pack.unitIds.map((id) => index.byId.get(id) as Unit);
+  if (!findStanding(state, index, pack.targetId)) {
+    pack.targetId = nearestUnit(state, middleOfAll(nippers))?.id ?? null;
+  }
+  const attacker = findStanding(state, index, pack.attacker?.id ?? null);
+  const wanted = attacker ?? findStanding(state, index, pack.targetId);
+  /**
+   * What they stop for: any unit that is so near that it is in the way, but while they are
+   * attacked only one that can hurt them. They run past buildings, unless they want one.
+   */
+  const minds = (enemy: Unit | Building) =>
+    enemy === wanted || (isUnit(enemy) && (!attacker || weaponOf(enemy.type) !== null));
+
+  let isAttacking = false;
+  for (const nipper of nippers) {
+    if (fightOnTheWay(state, index, nipper, minds)) isAttacking = true;
+    else if (wanted) goForTarget(state, nipper, wanted);
+    else if (nipper.order) settle(nipper);
+  }
+  keepTogether(pack, nippers, wanted && !isAttacking ? placeOf(wanted) : null);
+}
+
+/**
+ * Has the first of a pack on its way to a place wait for the last (AC-WLD-002.1). Nobody
+ * waits without a place, which is so once the pack attacks.
+ */
+function keepTogether(pack: Pack, nippers: readonly Unit[], to: Point | null): void {
+  for (const { travel } of nippers) if (travel) travel.paused = false;
+  const { spread, patience } = VALUES.packs;
+  const isFar = (a: Unit, b: Unit) => distance(a, b) > spread;
+  if (!to || !nippers.some((a) => nippers.some((b) => isFar(a, b)))) {
+    pack.waitedTicks = 0;
+    return;
+  }
+  // One that is stuck mustn't hold the others up for ever.
+  if (pack.waitedTicks >= secondsToTicks(patience)) return;
+  pack.waitedTicks++;
+  const left = nippers.map((nipper) => wayLeft(nipper, to));
+  nippers.forEach((nipper, i) => {
+    if (!nipper.travel) return;
+    nipper.travel.paused = nippers.some(
+      (other, j) => (left[j] as number) > (left[i] as number) && isFar(nipper, other),
+    );
+  });
+}
+
+/** How far a nipper still has to go: along its path if it has one, or else in a straight line. */
+function wayLeft(nipper: Unit, to: Point): number {
+  const { travel } = nipper;
+  if (!travel?.path) return distance(nipper, to);
+  let left = 0;
+  let from: Point = nipper;
+  for (let i = travel.next; i < travel.path.length; i++) {
+    const point = travel.path[i] as Point;
+    left += distance(from, point);
+    from = point;
+  }
+  return left;
+}
+
+/** The unit of a faction that is nearest to a place, and the first of two that are equally near. */
+function nearestUnit(state: MissionState, from: Point): Unit | undefined {
+  let nearest: Unit | undefined;
+  let nearestDistance = Infinity;
+  for (const unit of state.units) {
+    if (!isFactionUnit(unit) || unit.health <= 0) continue;
+    const apart = distance(unit, from);
+    if (apart < nearestDistance) {
+      nearest = unit;
+      nearestDistance = apart;
+    }
+  }
+  return nearest;
+}
+
+function middleOfAll(units: readonly Unit[]): Point {
+  const sum = { x: 0, y: 0 };
+  for (const { x, y } of units) {
+    sum.x += x;
+    sum.y += y;
+  }
+  return { x: sum.x / units.length, y: sum.y / units.length };
+}
+
+function placeOf(target: Unit | Building): Point {
+  return isUnit(target) ? target : middleOf(target);
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}

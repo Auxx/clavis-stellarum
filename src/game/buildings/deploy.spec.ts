@@ -138,9 +138,12 @@ describe('where a mobile camp fits (AC-BLD-001.2)', () => {
     );
   });
 
-  it("lists shelter in the way, and doesn't fit (AC-MAP-004.2)", () => {
+  it.each([
+    ['shelter', 'AC-MAP-004.2', TileKind.Shelter],
+    ['a nest', 'AC-WLD-004.1', TileKind.Nest],
+  ])("lists %s in the way, and doesn't fit (%s)", (_, __, kind) => {
     const { state, camp } = setUp();
-    state.map.tiles[tileIndex(state.map, 6, 4)] = TileKind.Shelter;
+    state.map.tiles[tileIndex(state.map, 6, 4)] = kind;
     expect(checkDeploy(state, camp.id)).toMatchObject({ blocked: [{ x: 6, y: 4 }], fits: false });
   });
 

@@ -1,6 +1,6 @@
 import type { Command } from '../commands';
 import { bringFlareForward } from '../economy/flares';
-import { FACTIONS, type Faction } from '../faction';
+import { FACTIONS, type Faction, type Side } from '../faction';
 import type { MissionState } from '../mission';
 import { createUnit, type Point } from '../units/unit';
 import type { BuildingType, UnitType } from '../values';
@@ -178,7 +178,7 @@ function replaceFallen(state: MissionState): void {
   if (state.units.length >= units.length) return;
   for (const { type, faction, dx, dy, angle = 0 } of fighters) {
     // A fighter may only have been ordered away by hand, and then nobody is missing.
-    const same = (unit: { type: UnitType; faction: Faction }) =>
+    const same = (unit: { type: UnitType; faction: Side }) =>
       unit.type === type && unit.faction === faction;
     if (state.units.filter(same).length >= units.filter(same).length) continue;
     const x = state.map.blueStart.x + dx + 0.5;

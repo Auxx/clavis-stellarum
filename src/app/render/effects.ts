@@ -23,6 +23,7 @@ const RADIUS: Record<UnitType, number> = {
   harvester: 1.1,
   mobileCamp: 1.4,
   scoutVehicle: 0.75,
+  nipper: 0.4,
 };
 
 /**

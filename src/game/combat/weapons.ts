@@ -10,6 +10,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   harvester: null,
   mobileCamp: null,
   scoutVehicle: 'scoutVehicle',
+  nipper: 'nipper',
 };
 
 export function weaponOf(type: UnitType): WeaponType | null {
@@ -22,6 +23,13 @@ export type TurretedType = 'mainTank' | 'scoutVehicle';
 /** Whether a unit's weapon turns apart from its hull, so that it can fire while it moves (AC-UNT-004.3). */
 export function hasTurret(type: UnitType): type is TurretedType {
   return type === 'mainTank' || type === 'scoutVehicle';
+}
+
+/** The weapons that fire something. The others are bites, which show nothing in flight. */
+export type FiringWeapon = Exclude<WeaponType, 'nipper'>;
+
+export function isFiringWeapon(weapon: WeaponType): weapon is FiringWeapon {
+  return weapon !== 'nipper';
 }
 
 /** How far each weapon reaches, in tiles. */
