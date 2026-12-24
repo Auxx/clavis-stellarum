@@ -1,4 +1,4 @@
-import { CityBrush, ringOf } from './city-brush';
+import { CITY_INK, CityBrush, hazy, ringOf } from './city-brush';
 import { recordingContext } from './testing/recording-context';
 
 describe('CityBrush', () => {
@@ -15,5 +15,16 @@ describe('CityBrush', () => {
       // Half of the 40 pieces face away.
       expect(wall.length / 4).toBeLessThan(22);
     }
+  });
+});
+
+describe('hazy', () => {
+  it('brings colours closer to that of the haze the further away they are (AC-HUB-001.1)', () => {
+    const red = (colour: string) => parseInt(colour.slice(1, 3), 16);
+    const distances = [160, 200, 250, 300, 370];
+    const reds = distances.map((z) => red(hazy('#22344f', z)));
+    expect(reds).toEqual([...reds].sort((a, b) => a - b));
+    expect(new Set(reds).size).toBe(distances.length);
+    expect(red(CITY_INK.haze) - (reds.at(-1) ?? 0)).toBeLessThan(60);
   });
 });

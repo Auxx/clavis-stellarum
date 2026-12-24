@@ -67,7 +67,10 @@ test('small things in the city move (AC-HUB-001.7)', async ({ page }) => {
 test('nothing in the city moves for who asks for less motion (AC-HUB-001.7)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openCity(page);
-  const ids = ['tram', 'fan', 'steam-left', 'steam-right'];
+  const ids = await page
+    .locator('canvas[data-layer]')
+    .evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset['layer'] ?? ''));
+  expect(ids).toContain('window-0');
   const pictures = () => Promise.all(ids.map((id) => layer(page, id)));
   const before = await pictures();
   await page.waitForTimeout(500);

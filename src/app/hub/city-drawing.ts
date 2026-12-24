@@ -285,6 +285,9 @@ const HAZES = [
   [190, 0.3],
 ] as const;
 
+/** The air between the last towers and the square. */
+const NEAREST_HAZE = [160, 0.16] as const;
+
 // ---- the square
 
 const TRACK = { y: 24, z: 154, half: 330 };
@@ -434,6 +437,15 @@ function drawRays({ context }: CityBrush): void {
   context.restore();
 }
 
+/** The lower edge of the picture is darker. */
+function drawVignette({ context }: CityBrush): void {
+  const shade = context.createLinearGradient(0, 640, 0, CITY_HEIGHT);
+  shade.addColorStop(0, 'rgba(29,14,18,0)');
+  shade.addColorStop(1, 'rgba(29,14,18,.55)');
+  context.fillStyle = shade;
+  context.fillRect(-HALF, 640, CITY_MAX_WIDTH, CITY_HEIGHT - 640);
+}
+
 /** What stands on the square, from far to near. */
 const ON_SQUARE = [
   ...NEAR_TOWERS.map((tower) => ({
@@ -505,6 +517,8 @@ function drawFan(brush: CityBrush, seconds: number): void {
   brush.fill(ringOf(x, height + 0.4, z, 2.6, 20), '#c9a48c');
   brush.fill(ringOf(x - 0.4, height + 0.6, z, 1.7, 20), '#f0ae74');
   drawPole(brush);
+  drawRays(brush);
+  drawVignette(brush);
   context.restore();
 }
 
@@ -568,7 +582,7 @@ const steamLayer = (id: keyof typeof STEAM): CityLayer => ({
  * from one failure to the next, and how far it is ahead of the others.
  */
 const FAILING = [
-  { x: -35, y: 29.6, z: 162, every: 9, ahead: 2 },
+  { x: -35, y: 29.6, z: 162, every: 9, ahead: 5 },
   { x: -86, y: 18, z: 160, every: 13, ahead: 7 },
   { x: 90, y: 29.6, z: 164, every: 11, ahead: 4.5 },
   { x: 67, y: 14.4, z: 160, every: 8, ahead: 6 },
@@ -604,7 +618,17 @@ const windowLayers = FAILING.map((failing, index): CityLayer => {
     id: `window-${index}`,
     area: areaRound([at, [x + 1.7, y + 1.9, z]], 2),
     moves: true,
-    draw: (brush, { seconds }) => brush.window(at, isWindowLit(index, seconds)),
+    draw(brush, { seconds }) {
+      const { context } = brush;
+      context.save();
+      brush.path(frontOf(x, y, x + 1.7, y + 1.9, z));
+      context.clip();
+      brush.window(at, isWindowLit(index, seconds));
+      // The air in front of it, as for the windows beside it.
+      for (const [from, strength] of HAZES) if (from <= z) drawHaze(brush, from, strength);
+      drawHaze(brush, ...NEAREST_HAZE);
+      context.restore();
+    },
   };
 });
 
@@ -629,7 +653,7 @@ const back: CityLayer = {
     brush.neon('BEDS', [-80, 38, 159.8], '#ff8fb0');
     brush.neon('LOANS', [99, 45, 163.8], '#5fe0d0');
     drawBillboard(brush);
-    drawHaze(brush, 160, 0.16);
+    drawHaze(brush, ...NEAREST_HAZE);
     drawTrack(brush);
   },
 };
@@ -663,12 +687,7 @@ const square: CityLayer = {
     brush.neon('AIR', [-115, 31, 83.8], '#5fe0d0');
     brush.neon('SUITS', [109, 38, 91.8], '#ff8fb0');
     drawRays(brush);
-    const { context } = brush;
-    const shade = context.createLinearGradient(0, 640, 0, CITY_HEIGHT);
-    shade.addColorStop(0, 'rgba(29,14,18,0)');
-    shade.addColorStop(1, 'rgba(29,14,18,.55)');
-    context.fillStyle = shade;
-    context.fillRect(-HALF, 640, CITY_MAX_WIDTH, CITY_HEIGHT - 640);
+    drawVignette(brush);
   },
 };
 

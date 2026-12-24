@@ -8,6 +8,7 @@ describe('CityView', () => {
   let nowMs: number;
   let resize: () => void;
   let intersect: (isIntersecting: boolean) => void;
+  let ratio: EventTarget;
   let calm: EventTarget & { matches: boolean };
   let recordings: Map<string, ReturnType<typeof recordingContext>>;
   let loadFonts: () => void;
@@ -43,7 +44,8 @@ describe('CityView', () => {
       },
     );
     calm = Object.assign(new EventTarget(), { matches: false });
-    vi.stubGlobal('matchMedia', () => calm);
+    ratio = new EventTarget();
+    vi.stubGlobal('matchMedia', (query: string) => (query.includes('motion') ? calm : ratio));
     vi.stubGlobal('devicePixelRatio', 1);
     const fonts = new Promise<void>((resolve) => (loadFonts = resolve));
     Object.defineProperty(document, 'fonts', {
@@ -86,6 +88,8 @@ describe('CityView', () => {
     };
     return { fixture, host, setSize, canvas };
   }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
 
   /** Runs one frame, and returns the layers that were drawn in it. */
   function frame(afterMs = 50): string[] {
@@ -169,8 +173,38 @@ describe('CityView', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     const { setSize, canvas } = await open(1000, 600);
     expect([canvas('back').width, canvas('back').height]).toEqual([2000, 1200]);
+    setSize(1100, 650);
     setSize(1200, 700);
+    // Stretched until the size has settled, and then drawn once.
+    expect(canvas('back').width).toBe(2000);
+    await settle();
     expect([canvas('back').width, canvas('back').height]).toEqual([2400, 1400]);
+  });
+
+  it('is drawn anew, sharp, on a screen with more pixels, also when nothing moves', async () => {
+    calm.matches = true;
+    const { canvas } = await open(1000, 600);
+    expect(canvas('back').width).toBe(1000);
+    vi.stubGlobal('devicePixelRatio', 2);
+    ratio.dispatchEvent(new Event('change'));
+    await settle();
+    expect(canvas('back').width).toBe(2000);
+  });
+
+  it('is drawn once when the browser gives all its layers back', async () => {
+    calm.matches = true;
+    const { host } = await open();
+    const boards = () =>
+      recordings
+        .get('square')
+        ?.texts()
+        .filter((text) => text === '7741').length;
+    const before = boards() ?? 0;
+    for (const canvas of host.querySelectorAll('canvas')) {
+      canvas.dispatchEvent(new Event('contextrestored'));
+    }
+    await settle();
+    expect(boards()).toBe(before + 1);
   });
 
   it('is described for who can not see it', async () => {

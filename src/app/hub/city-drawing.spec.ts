@@ -1,5 +1,6 @@
 import { CityBrush } from './city-brush';
 import { type Area, CITY_LAYERS, isWindowLit } from './city-drawing';
+import { FIRST_SECOND } from './city-view';
 import { CITY_PLACES } from './city-places';
 import { CITY_HEIGHT, CITY_MAX_WIDTH, CITY_MIN_WIDTH, project } from './perspective';
 import { recordingContext, type Step } from './testing/recording-context';
@@ -11,6 +12,8 @@ const WHOLE: Area = {
   bottom: CITY_HEIGHT,
 };
 const NARROW: Area = { ...WHOLE, left: -CITY_MIN_WIDTH / 2, right: CITY_MIN_WIDTH / 2 };
+
+const PAINTING = ['moveTo', 'lineTo', 'fillRect'];
 
 function draw(id: string, { debt = 411_440, seconds = 0, seen = WHOLE } = {}) {
   const layer = CITY_LAYERS.find((one) => one.id === id);
@@ -50,17 +53,44 @@ describe('the drawing of the city', () => {
 
   it('keeps what moves inside its small layer', () => {
     // The fan is clipped to its opening, and the strings of lamps go on outside it.
-    for (const { id, area, moves } of CITY_LAYERS.filter((layer) => layer.id !== 'fan')) {
+    // So are the windows, for the haze over them.
+    for (const { id, area, moves } of CITY_LAYERS.filter(({ id }) => /tram|steam/.test(id))) {
       if (!moves) continue;
       const height = area.bottom - area.top;
       expect(height, id).toBeLessThan(CITY_HEIGHT / 4);
       for (let seconds = 0; seconds < 60; seconds += 0.9) {
         const beyond = draw(id, { seconds })
-          .steps.filter(({ name }) => name === 'moveTo' || name === 'lineTo' || name === 'fillRect')
+          .steps.filter(({ name }) => PAINTING.includes(name))
           .map(({ values }: Step) => values as number[])
           .filter(([, y = 0, , h = 0]) => y < area.top - 0.5 || y + h > area.bottom + 0.5);
         expect(beyond, `${id} at ${seconds}`).toEqual([]);
       }
+    }
+  });
+
+  it('draws what is nearer over what is further away (AC-HUB-001.1)', () => {
+    // The signs tell which building is drawn when: Dispatch is the furthest, the airlock the nearest.
+    const signs = ['Hartmann-Valois', 'STORES', 'AIRLOCK 4'];
+    const drawn = draw('square').texts();
+    expect(drawn.filter((text) => signs.includes(text))).toEqual(signs);
+  });
+
+  it('has room for the whole opening of the fan in its layer', () => {
+    const { steps } = draw('fan');
+    const rim = steps
+      .slice(
+        0,
+        steps.findIndex(({ name }) => name === 'clip'),
+      )
+      .filter(({ name }) => name === 'moveTo' || name === 'lineTo')
+      .map(({ values }) => values as [number, number]);
+    const area = CITY_LAYERS.find(({ id }) => id === 'fan')?.area ?? WHOLE;
+    expect(rim.length).toBeGreaterThan(30);
+    for (const [x, y] of rim) {
+      expect(x).toBeGreaterThan(area.left);
+      expect(x).toBeLessThan(area.right);
+      expect(y).toBeGreaterThan(area.top);
+      expect(y).toBeLessThan(area.bottom);
     }
   });
 
@@ -75,6 +105,8 @@ describe('the drawing of the city', () => {
       expect(times.length).toBeLessThan(moments.length / 5);
     }
     expect(moments.filter((at) => dark.every((times) => times.includes(at)))).toEqual([]);
+    // The still picture for who asks for less motion shows none that has failed.
+    expect(windows.every((_, index) => isWindowLit(index, FIRST_SECOND))).toBe(true);
     // What is drawn follows it.
     windows.forEach(({ id }, index) => {
       const lit = moments.find((at) => isWindowLit(index, at));

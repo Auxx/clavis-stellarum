@@ -21,8 +21,10 @@ import { CITY_HEIGHT, CITY_MIN_WIDTH, type CityFit, fitCity } from './perspectiv
 export const MAX_LAYER_PIXELS = 3840 * 2160;
 /** At most about 30 frames a second, which is enough for slow things and saves battery. */
 const FRAME_MS = 30;
+/** How long nothing may have changed before everything is drawn anew. */
+const SETTLE_MS = 120;
 /** What the first picture shows, and the only one for who asks for less motion: a tram, too. */
-const FIRST_SECOND = 25;
+export const FIRST_SECOND = 25;
 
 /** A layer on the screen, in device pixels. */
 interface Place {
@@ -61,7 +63,7 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
   },
   template: `
     @for (layer of layers; track layer.id) {
-      <canvas #layer [attr.data-layer]="layer.id" (contextrestored)="drawAll()"></canvas>
+      <canvas #layer [attr.data-layer]="layer.id" (contextrestored)="drawSoon()"></canvas>
     }
     <!-- Dark things close to the viewer, at both edges. -->
     <svg class="left" viewBox="0 0 300 900" aria-hidden="true">
@@ -136,8 +138,7 @@ export class CityView {
 
   /** The size in CSS pixels, and 0 until it is known. */
   private size = { width: 0, height: 0 };
-  /** The device's pixel ratio when the layers were drawn. */
-  private deviceRatio = 0;
+  private settling: ReturnType<typeof setTimeout> | undefined;
   private brushes: { moves: boolean; draw: () => void }[] = [];
   private ready = false;
   private onScreen = true;
@@ -160,7 +161,9 @@ export class CityView {
       const { clientWidth: width, clientHeight: height } = this.host;
       if (width === this.size.width && height === this.size.height) return;
       this.size = { width, height };
-      this.drawAll();
+      // Until then the browser stretches the picture, which is placed in parts of the whole.
+      if (this.brushes.length > 0) this.drawSoon();
+      else this.drawAll();
     });
     const seen = new IntersectionObserver((entries) => {
       this.onScreen = entries.at(-1)?.isIntersecting ?? true;
@@ -172,6 +175,16 @@ export class CityView {
       this.calm = less.matches;
       this.moveOrRest();
     };
+    const watchRatio = () => {
+      // Matches until the page is zoomed, or moved to a screen with other pixels.
+      const same = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      const onOther = () => {
+        this.drawSoon();
+        watchRatio();
+      };
+      same.addEventListener('change', onOther, { once: true, signal: listeners.signal });
+    };
+    watchRatio();
     less.addEventListener('change', onLess, { signal: listeners.signal });
     onLess();
     resized.observe(this.host);
@@ -189,6 +202,7 @@ export class CityView {
     destroyRef.onDestroy(() => {
       alive = false;
       this.ready = false;
+      clearTimeout(this.settling);
       listeners.abort();
       resized.disconnect();
       seen.disconnect();
@@ -198,12 +212,17 @@ export class CityView {
     });
   }
 
+  /** Draws every layer anew once things have settled, so that many changes cost one drawing. */
+  protected drawSoon(): void {
+    clearTimeout(this.settling);
+    this.settling = setTimeout(() => this.drawAll(), SETTLE_MS);
+  }
+
   /** Draws every layer anew, for a new size or a new debt. */
-  protected drawAll(): void {
+  private drawAll(): void {
     const { width, height } = this.size;
     if (!this.ready || !width || !height) return;
-    this.deviceRatio = window.devicePixelRatio;
-    const ratio = cityRatio(width, height, this.deviceRatio);
+    const ratio = cityRatio(width, height, window.devicePixelRatio);
     const [across, down] = [Math.round(width * ratio), Math.round(height * ratio)];
     const fit = fitCity(across, down);
     this.brushes = this.canvases().flatMap(({ nativeElement: canvas }, index) => {
@@ -256,8 +275,6 @@ export class CityView {
     const elapsedMs = nowMs - (this.lastMs ?? nowMs);
     if (this.lastMs !== undefined && elapsedMs < FRAME_MS) return;
     this.lastMs = nowMs;
-    // The page was moved to a screen with other pixels, or zoomed.
-    if (window.devicePixelRatio !== this.deviceRatio) this.drawAll();
     // After a pause it goes on where it was.
     this.seconds += Math.min(elapsedMs, 100) / 1000;
     for (const { moves, draw } of this.brushes) if (moves) draw();
