@@ -1,7 +1,8 @@
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { riseBuildings } from './buildings/construction';
+import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availability';
 import { removeDestroyedBuildings } from './buildings/destruction';
-import { produceUnits } from './buildings/production';
+import { PRODUCES, produceUnits } from './buildings/production';
 import { secondsToTicks } from './clock';
 import { attack } from './combat/attack';
 import { defend } from './enemy/guards';
@@ -28,14 +29,15 @@ import {
   startJudging,
 } from './mission-result';
 import { loadMap } from './map/load-map';
-import type { MapData } from './map/map-data';
+import { type MapData, redStartOf } from './map/map-data';
 import { createBlockedGrid } from './path/blocked-grid';
 import { createRandom, type RandomState } from './random';
 import type { Scenario } from './scenarios/scenario';
+import { arrive, type Arrival } from './story/reinforcements';
 import { advanceStory, startStory, type StoryState } from './story/script';
 import { moveUnits } from './units/movement';
 import { createUnit, type UnitStore } from './units/unit';
-import { VALUES } from './values';
+import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 
 /**
@@ -59,10 +61,21 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   guardTargets: number[];
   /** Red's raids: what they head for, when the next one starts, and those on their way. */
   raids: RaidState;
-  /** The flare that is under way, or else the next one (REQ-ECO-005). */
-  flare: FlareSchedule;
+  /**
+   * The flare that is under way, or else the next one (REQ-ECO-005). Null while none is
+   * planned, which only happens without random flares.
+   */
+  flare: FlareSchedule | null;
+  /** Whether flares come by themselves, and not only when the script announces one. */
+  randomFlares: boolean;
+  /** How many announced flares wait for the one that is planned or under way to be over. */
+  waitingFlares: number;
   /** Whether a flare damages light units in the open, from the scenario (REQ-ECO-006). */
   flaresHurtUnits: boolean;
+  /** The units that are still to come in from an edge of the map (AC-TUT-001.6). */
+  arrivals: Arrival[];
+  /** The buildings and units that can be made in this mission (AC-TUT-001.2). */
+  canMake: { buildings: ConstructibleType[]; units: UnitType[] };
   /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
   ranges: WeaponRanges;
   /** The goals of the mission and what has happened in it, or null for one without a story. */
@@ -79,6 +92,7 @@ export interface MissionOptions {
 
 export function createMission({ scenario, seed }: MissionOptions): MissionState {
   const map = loadMap(scenario.map, VALUES.economy.substratePerFieldTile);
+  const randomFlares = scenario.flares !== 'announced';
   const state: MissionState = {
     tick: 0,
     random: createRandom(seed),
@@ -91,17 +105,26 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     nextId: 1,
     guardTargets: [],
     raids: createRaidState(scenario.raidTargets),
-    flare: firstFlare(),
+    flare: randomFlares ? firstFlare() : null,
+    randomFlares,
+    waitingFlares: 0,
     flaresHurtUnits: scenario.flaresHurtUnits ?? false,
+    arrivals: [],
+    canMake: {
+      buildings: [...(scenario.canMake?.buildings ?? CONSTRUCTIBLE_TYPES)],
+      units: [...(scenario.canMake?.units ?? Object.values(PRODUCES).flat())],
+    },
     ranges: startingRanges(),
     story: null,
     events: [],
     ...createVision(map, scenario.uncovered),
     ...createResultStore(),
   };
+  // Raids are measured from red's camp, so a map without one fails here and not later.
+  if (state.raids.targets.length > 0) redStartOf(map);
   // Units stand in the middle of their tile.
   for (const { type, faction, dx, dy, from, guard, angle = 0 } of scenario.units) {
-    const origin = from === 'red' ? map.redStart : map.blueStart;
+    const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
     const unit = createUnit(state, type, faction, x, y);
@@ -110,7 +133,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     unit.turretAngle = unit.prevTurretAngle = angle;
   }
   for (const { type, faction, dx, dy, from, built, queue } of scenario.buildings ?? []) {
-    const origin = from === 'red' ? map.redStart : map.blueStart;
+    const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const building = placeBuilding(state, type, faction, origin.x + dx, origin.y + dy, {
       finished: built === undefined,
     });
@@ -143,6 +166,8 @@ const SYSTEMS: readonly System[] = [
   defend,
   // After the shots, so that raiders see who is in range now. Raiders made here move next tick.
   raid,
+  // After `look`, so that nobody appears in sight. Units that arrive here move next tick.
+  arrive,
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,

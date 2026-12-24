@@ -1,5 +1,6 @@
 import { test } from 'vitest';
 import * as loading from '../map/load-map';
+import * as mapData from '../map/map-data';
 import * as testMap from '../map/test-map';
 import * as blockedGrid from './blocked-grid';
 import * as paths from './find-path';
@@ -26,6 +27,6 @@ test('pathfinding', async ({ bench }) => {
   }).run();
 
   await bench('blue start to red start', () => {
-    findPath(grid, map.blueStart, map.redStart);
+    findPath(grid, map.blueStart, mapData.redStartOf(map));
   }).run();
 });

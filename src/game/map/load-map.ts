@@ -87,7 +87,6 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
   });
 
   if (!blueStart) throw new Error(`Map "${name}": missing "B", blue's start`);
-  if (!redStart) throw new Error(`Map "${name}": missing "R", red's camp`);
 
   checkObjects(name, rows, objects);
 
@@ -98,7 +97,7 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     tiles,
     substrate,
     blueStart,
-    redStart,
+    redStart: redStart ?? null,
     routeMarkers1,
     routeMarkers2,
     objects,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadMap } from '../map/load-map';
-import { type TilePosition, tileIndex, TileKind } from '../map/map-data';
+import { redStartOf, type TilePosition, tileIndex, TileKind } from '../map/map-data';
 import { TEST_MAP } from '../map/test-map';
 import { createRandom, nextFloat, type RandomState } from '../random';
 import {
@@ -438,8 +438,8 @@ describe('any map', () => {
 describe('the same answer every time (A-1.9)', () => {
   const map = loadMap(TEST_MAP, 1);
   const queries: [TilePosition, TilePosition][] = [
-    [map.blueStart, map.redStart],
-    [map.redStart, map.blueStart],
+    [map.blueStart, redStartOf(map)],
+    [redStartOf(map), map.blueStart],
     [map.blueStart, at(32, 32)],
     [at(3, 60), at(60, 3)],
   ];
@@ -460,9 +460,9 @@ describe('the same answer every time (A-1.9)', () => {
   it('does not change a path it gave earlier, or the grid', () => {
     const grid = createBlockedGrid(map);
     const before = structuredClone(grid);
-    const path = findPath(grid, map.blueStart, map.redStart);
+    const path = findPath(grid, map.blueStart, redStartOf(map));
     const copy = structuredClone(path);
-    findPath(grid, map.redStart, at(5, 5));
+    findPath(grid, redStartOf(map), at(5, 5));
     expect(path).toEqual(copy);
     expect(grid).toEqual(before);
   });

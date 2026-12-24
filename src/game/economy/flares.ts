@@ -22,14 +22,43 @@ export function firstFlare(): FlareSchedule {
   return { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
 }
 
+/** A flare that the script announced, with its whole warning before it (AC-TUT-001.7). */
+function announcedFrom(tick: number): FlareSchedule {
+  const startTick = tick + secondsToTicks(VALUES.flares.warning);
+  return { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
+}
+
 /**
- * Plans the next flare once the one before it is over: a gap in the range in VALUES,
- * drawn with the mission's random generator, from the end of the last flare (AC-ECO-005.1).
- * Flares never overlap. Run it every tick.
+ * Announces a flare in a mission without random ones (AC-TUT-001.7). While another is
+ * planned or under way, it waits until that one is over. So what is said about its warning
+ * has to go by `flareStatus`, and not by when this was called.
+ */
+export function announceFlare(state: MissionState): void {
+  if (state.randomFlares) {
+    throw new Error("A flare can't be announced in a mission with random flares");
+  }
+  if (state.flare) state.waitingFlares++;
+  else state.flare = announcedFrom(state.tick);
+}
+
+/**
+ * Plans the next flare once the one before it is over. With random flares that is after a
+ * gap in the range in VALUES, drawn with the mission's random generator, from the end of
+ * the last flare (AC-ECO-005.1). Otherwise it is the next one that waits, or none. Flares
+ * never overlap. Run it every tick.
  */
 export function advanceFlares(state: MissionState): void {
   const { flare } = state;
-  if (state.tick < flare.endTick) return;
+  if (!flare || state.tick < flare.endTick) return;
+  if (!state.randomFlares) {
+    if (state.waitingFlares === 0) {
+      state.flare = null;
+    } else {
+      state.waitingFlares--;
+      state.flare = announcedFrom(flare.endTick);
+    }
+    return;
+  }
   const { intervalMin, intervalMax, length } = VALUES.flares;
   const gap = secondsToTicks(intervalMin + nextFloat(state.random) * (intervalMax - intervalMin));
   flare.startTick = flare.endTick + gap;
@@ -38,7 +67,8 @@ export function advanceFlares(state: MissionState): void {
 
 /** Whether a flare is under way in this tick. */
 export function isFlareOn(state: MissionState): boolean {
-  return state.tick >= state.flare.startTick && state.tick < state.flare.endTick;
+  const { flare } = state;
+  return flare !== null && state.tick >= flare.startTick && state.tick < flare.endTick;
 }
 
 /**
@@ -58,6 +88,7 @@ export type FlareStatus =
   | { phase: 'under way'; seconds: number };
 
 export function flareStatus(state: MissionState): FlareStatus {
+  if (!state.flare) return { phase: 'none' };
   const { startTick, endTick } = state.flare;
   if (isFlareOn(state))
     return { phase: 'under way', seconds: Math.ceil((endTick - state.tick) / TICK_RATE) };
@@ -73,7 +104,7 @@ export function flareStatus(state: MissionState): FlareStatus {
  * and fades out at the end (AC-ECO-005.3).
  */
 export function flareLight(state: MissionState): number {
-  if (!isFlareOn(state)) return 0;
+  if (!state.flare || !isFlareOn(state)) return 0;
   const fade = secondsToTicks(VALUES.flares.fade);
   const { startTick, endTick } = state.flare;
   return Math.min(1, (state.tick - startTick) / fade, (endTick - state.tick) / fade);

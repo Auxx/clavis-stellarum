@@ -69,7 +69,8 @@ tested by the first playable slice (D-11.1).
 - **A-1.22** The debug overlay can tune weapon ranges while playing
   (AC-APP-006.7). It is our own Angular component, without a library such as
   Tweakpane. _(The last sentence: my call.)_
-- **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3). _(My call.)_
+- **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3), and are checked with Zod when they
+  are loaded (D-36). _(My call.)_
 - **A-1.8** Offline use relies on the Angular service worker, `@angular/pwa`.
   _(My call.)_
 
@@ -141,12 +142,13 @@ tested by the first playable slice (D-11.1).
 
 - **A-1.33** The code is split by what it may depend on. _(My call.)_
 
-  | Folder             | Holds                                                | May use                        |
-  | ------------------ | ---------------------------------------------------- | ------------------------------ |
-  | `src/game/`        | Mission state, rules, pathfinding, scenarios         | Nothing else                   |
-  | `src/app/render/`  | The `Renderer`, sprites, terrain and the camera      | `src/game/`                    |
-  | `src/app/input/`   | Pointer, keyboard and gesture recognition            | `src/game/`, `src/app/render/` |
-  | `src/app/hud/`     | Angular components over the canvas during a mission  | All of the above               |
-  | `src/app/story/`   | Portraits, conversations and radio messages          | `src/game/`, `src/app/hud/`    |
-  | `src/app/hub/`     | The view of the central city                         | `src/game/`, `src/app/render/` |
-  | `src/app/screens/` | The start screen, the mission screen and the results | All of the above               |
+  | Folder              | Holds                                                | May use                        |
+  | ------------------- | ---------------------------------------------------- | ------------------------------ |
+  | `src/game/`         | Mission state, rules, pathfinding, scenarios         | Nothing else                   |
+  | `src/app/render/`   | The `Renderer`, sprites, terrain and the camera      | `src/game/`                    |
+  | `src/app/input/`    | Pointer, keyboard and gesture recognition            | `src/game/`, `src/app/render/` |
+  | `src/app/hud/`      | Angular components over the canvas during a mission  | All of the above               |
+  | `src/app/story/`    | Portraits, conversations and radio messages          | `src/game/`, `src/app/hud/`    |
+  | `src/app/campaign/` | What the campaign remembers, and saving it           | `src/game/`                    |
+  | `src/app/hub/`      | The view of the central city                         | `src/game/`, `src/app/render/` |
+  | `src/app/screens/`  | The start screen, the mission screen and the results | All of the above               |

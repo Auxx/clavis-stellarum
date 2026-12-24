@@ -74,6 +74,13 @@ describe('ConstructionMenu', () => {
     expect(text(button('substrateRefinery'))).toContain('Substrate refinery');
   });
 
+  it('lists only the buildings that the mission offers, in the usual order (AC-TUT-001.2)', () => {
+    const { set, listed, root } = open();
+    set('needs', { barracks: 'fuelPlant', fuelPlant: null } satisfies Needs);
+    expect(listed()).toEqual(['fuelPlant', 'barracks']);
+    expect(root.querySelectorAll('.option')).toHaveLength(2);
+  });
+
   it('says what is needed first for a building that is not available (AC-BLD-002.1)', () => {
     const { button, text } = open();
     expect(button('fuelPlant')?.disabled).toBe(false);

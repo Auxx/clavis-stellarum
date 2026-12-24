@@ -86,6 +86,12 @@ describe('PlacementMode', () => {
     expect(tiles()).toHaveLength(4);
   });
 
+  it('does not start a building that the mission does not offer (AC-TUT-001.2)', () => {
+    frame.state.canMake.buildings = ['fuelPlant'];
+    expect(mode.start('barracks', false)).toBe(false);
+    expect(mode.start('fuelPlant', false)).toBe(true);
+  });
+
   it('does not start a building that is not available', () => {
     expect(mode.start('gunTurret', false)).toBe(false);
     expect(mode.active).toBe(false);

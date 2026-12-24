@@ -116,3 +116,28 @@ describe('units in the mission', () => {
     expect(unit.prevX).toBe(7);
   });
 });
+
+describe('a map without a camp of red', () => {
+  const PEACEFUL = { name: 'Peaceful', rows: ['B...', '....', '....', '....'] };
+
+  it('has a mission like any other, which runs', () => {
+    const scenario = { ...smallScenario(), map: PEACEFUL };
+    const state = createMission({ scenario, seed: 1 });
+    runTicks(state, 20);
+    expect(state.units).toHaveLength(1);
+    expect(state.result).toBeUndefined();
+  });
+
+  it.each<[string, Partial<Scenario>]>([
+    ['a unit', { units: [{ type: 'mainTank', faction: 'red', dx: 0, dy: 0, from: 'red' }] }],
+    [
+      'a building',
+      { buildings: [{ type: 'barracks', faction: 'red', dx: 0, dy: 0, from: 'red' }] },
+    ],
+    // Raids take the target nearest to red's camp.
+    ['raids', { raidTargets: [{ building: 'any' }] }],
+  ])('fails as it opens with %s measured from the camp, naming the map', (_, change) => {
+    const scenario = { ...smallScenario(), map: PEACEFUL, ...change };
+    expect(() => createMission({ scenario, seed: 1 })).toThrow(/"Peaceful".*"R"/);
+  });
+});

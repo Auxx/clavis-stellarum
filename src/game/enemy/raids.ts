@@ -2,6 +2,7 @@ import { distanceToBuilding, middleOf } from '../buildings/building';
 import { createAtExit } from '../buildings/exit';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
+import { redStartOf } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
 import type { Point } from '../units/unit';
@@ -162,7 +163,8 @@ const SOURCE: Record<keyof RaidForce, BuildingType> = {
 export function redCampPoint(state: MissionState): Point {
   const camp = buildingsOf(state, 'red', 'campCentre')[0];
   if (camp) return middleOf(camp);
-  return { x: state.map.redStart.x + 0.5, y: state.map.redStart.y + 0.5 };
+  const { x, y } = redStartOf(state.map);
+  return { x: x + 0.5, y: y + 0.5 };
 }
 
 /**

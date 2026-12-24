@@ -1,3 +1,4 @@
+import type { ConstructibleType } from '../buildings/availability';
 import type { Command } from '../commands';
 import type { Faction } from '../faction';
 import type { MapDefinition } from '../map/load-map';
@@ -81,6 +82,16 @@ export interface Scenario {
    * only cut fuel, as in the practice battle (AC-TUT-005.3).
    */
   flaresHurtUnits?: boolean;
+  /**
+   * `'announced'` for a mission with only the flares that its script announces
+   * (AC-TUT-001.7). Random ones if left out (AC-ECO-005.1).
+   */
+  flares?: 'random' | 'announced';
+  /**
+   * The buildings and units that the player can make (AC-TUT-001.2). Commands for others are
+   * refused, for red too (D-34.12). Leave out for everything there is.
+   */
+  canMake?: { buildings: readonly ConstructibleType[]; units: readonly UnitType[] };
   /**
    * Keeps a development scenario going. Called before the first tick and after every
    * one. It may add units or hold something in a state to look at, and returns the

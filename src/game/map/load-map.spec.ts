@@ -7,6 +7,7 @@ import {
   MAP_OBJECT_KINDS,
   type MapObjectKind,
   objectTiles,
+  redStartOf,
   tileAt,
   tileIndex,
   TileKind,
@@ -42,6 +43,13 @@ describe('loadMap format', () => {
     expect(map.routeMarkers2).toEqual([{ x: 1, y: 2 }]);
   });
 
+  it('may leave out R, for a map without a camp of red', () => {
+    const map = loadMap({ name: 'peaceful', rows: ['B..'] }, 1);
+    expect(map.redStart).toBeNull();
+    expect(() => redStartOf(map)).toThrow(/"peaceful".*"R"/);
+    expect(redStartOf(loadMap(small, 1))).toEqual({ x: 3, y: 2 });
+  });
+
   it('is plain data that survives a JSON round trip', () => {
     const map = loadMap(small, 100);
     expect(JSON.parse(JSON.stringify(map))).toEqual(map);
@@ -57,8 +65,7 @@ describe('loadMap errors', () => {
     expect(() => loadMap({ name: 'x', rows: ['B..', '.?R'] }, 1)).toThrow(/row 2, column 2/);
   });
 
-  it('rejects a missing B or R', () => {
-    expect(() => loadMap({ name: 'x', rows: ['B..'] }, 1)).toThrow(/R/);
+  it('rejects a missing B', () => {
     expect(() => loadMap({ name: 'x', rows: ['R..'] }, 1)).toThrow(/B/);
   });
 

@@ -4,7 +4,7 @@ import type { Unit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 
 /**
- * A mission without units on a map drawn as text, for tests. The map needs a `B` and an `R`.
+ * A mission without units on a map drawn as text, for tests. The map needs a `B`.
  * Everyone sees all of it, so that tests of other rules needn't think of vision.
  */
 export function missionOn(...rows: string[]): MissionState {

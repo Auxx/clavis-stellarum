@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Building, placeBuilding } from './buildings/building';
 import { secondsToTicks } from './clock';
 import type { Faction } from './faction';
+import { redStartOf } from './map/map-data';
 import { createMission, type MissionState, tick } from './mission';
 import { TEST_MISSION } from './scenarios/test-mission';
 import { runTicks } from './testing/run-ticks';
@@ -149,7 +150,8 @@ describe('seeing (AC-MAP-003.1)', () => {
 
   it('starts a mission with what is there already seen, and the rest covered', () => {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });
-    const { blueStart, redStart } = state.map;
+    const { blueStart } = state.map;
+    const redStart = redStartOf(state.map);
     expect(isTileInSight(state, 'blue', blueStart.x, blueStart.y)).toBe(true);
     expect(isRevealed(state, 'blue', redStart)).toBe(false);
     expect(isRevealed(state, 'red', redStart)).toBe(true);

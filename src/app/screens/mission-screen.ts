@@ -88,7 +88,7 @@ const EMPTY_HUD: HudSnapshot = {
   home: undefined,
   deploy: 'none',
   deployFits: false,
-  needs: needsOf({ buildings: [] }, 'blue'),
+  needs: {},
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
   waterRate: undefined,

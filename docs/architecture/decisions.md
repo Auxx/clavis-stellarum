@@ -866,6 +866,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
   no flare is coming any more, and what is said while one burns, once it is over. The way a mission was lost is a trigger of its script, whose message
   goes to the result and never to the radio. _(My call.)_
+- **D-34.10** A flare that a script announces while another is announced or under way waits until that
+  one is over, and then gets its whole warning. None is lost. A radio message about it is sent when
+  its warning starts, not when the script announces it. _(The whole warning: my call.)_
+- **D-34.11** Units from the edge of the map appear on the tiles in the outermost row or column with the
+  shortest walk to where they are going. Those that find no room out of the player's sight come as
+  soon as there is some. Reinforcements for the player follow the same rule, and enemies wait a tick
+  for them, so that they don't appear beside them. If the place they go to is closed off, they come
+  all the same and go as near as they can. _(My call.)_
+- **D-34.12** A scenario that lists nothing to make offers everything there is, so that a new unit or
+  building is in the practice battle at once. What a mission doesn't offer is refused for both
+  factions, but red's raids don't go through its queues and come all the same. _(My call.)_
 
 ## D-35 HUD redesign
 
@@ -931,3 +942,16 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-35.14** The start screen has a "Full screen" button. While the browser is full screen it says
   "Exit full screen", and where a browser can't do it, it is not there. _(The last sentence: my
   call.)_
+
+## D-36 Saving
+
+- **D-36.1** If two tabs save, the last one wins, and the other goes on without a warning. _(My call.)_
+- **D-36.2** If the browser refuses to save, the save stays in memory, and each later save tries the
+  browser again. The player is told once per visit. _(My call.)_
+- **D-36.3** If the browser refuses to load, the game goes on as if there were no save, but never
+  writes over a save it finds later in the same visit, because the player wasn't asked. _(My call.)_
+- **D-36.4** A save that can't be read, and one from a newer version of the game, are treated alike.
+  _(My call.)_
+- **D-36.5** The debt isn't saved by itself. It is the new balance of the last statement. _(My call.)_
+- **D-36.6** Until the campaign saves by itself, `?save` opens a page to try saving, in the
+  development build and in previews of pull requests (D-10.5). _(My call.)_
