@@ -1,4 +1,6 @@
-@if (screen() === 'start') {
+@if (devPage) {
+  <ng-container *ngComponentOutlet="devPage" />
+} @else if (screen() === 'start') {
   <app-start-screen (started)="screen.set('mission')" />
 } @else {
   @for (current of [mission()]; track current.number) {
