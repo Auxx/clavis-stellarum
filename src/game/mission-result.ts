@@ -2,6 +2,7 @@ import { buildingsOf } from './buildings/queries';
 import { TICK_RATE } from './clock';
 import type { Faction } from './faction';
 import type { MissionState } from './mission';
+import { storyOutcome } from './story/script';
 
 /** How a mission ended (AC-MIS-003.1, 003.2). */
 export type Outcome = 'won' | 'lost';
@@ -75,16 +76,22 @@ export function countDestroyedUnits(state: MissionState): void {
   }
 }
 
+/** How a mission without a story ends in this tick, if it does (REQ-MIS-003). */
+function campOutcome(state: MissionState): Outcome | undefined {
+  if (state.judged.win && buildingsOf(state, 'red', 'campCentre').length === 0) return 'won';
+  if (state.judged.lose && !playerHasCamp(state)) return 'lost';
+  return undefined;
+}
+
 /**
  * Decides the mission at the end of a tick, after everything destroyed is gone and
  * everything finished has come out, so that it sees how the tick ended. If both sides meet
- * their condition in the same tick, the player wins _(My call.)_ (D-30.3).
+ * their condition in the same tick, the player wins _(My call.)_ (D-30.3). A mission with a
+ * story ends by its script (AC-TUT-001.3).
  */
 export function decideResult(state: MissionState): void {
   if (state.result) return;
-  let outcome: Outcome | undefined;
-  if (state.judged.win && buildingsOf(state, 'red', 'campCentre').length === 0) outcome = 'won';
-  else if (state.judged.lose && !playerHasCamp(state)) outcome = 'lost';
+  const outcome = state.story ? storyOutcome(state, state.story) : campOutcome(state);
   if (!outcome) return;
   state.result = {
     outcome,

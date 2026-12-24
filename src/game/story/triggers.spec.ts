@@ -1,0 +1,146 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { placeBuilding } from '../buildings/building';
+import { secondsToTicks, TICK_RATE } from '../clock';
+import type { ScenarioUnit } from '../scenarios/scenario';
+import { runTicks } from '../testing/run-ticks';
+import { happenedNow, missionWithScript } from '../testing/story';
+import { createUnit } from '../units/unit';
+import { VALUES } from '../values';
+import type { GoalRule } from './goals';
+import { SCRIPTS } from './script';
+import { after, buildingFinished, type Condition, happened, unitNear, unitSeen } from './triggers';
+
+afterEach(() => {
+  delete SCRIPTS['test'];
+});
+
+const GOALS: GoalRule[][] = [
+  [{ id: 'goal', done: ({ tick }) => tick >= 10 }],
+  [{ id: 'end', done: () => false }],
+];
+const SQUAD: ScenarioUnit = { type: 'rifleInfantry', faction: 'blue', dx: 0, dy: 0 };
+
+/** A mission in which one thing, named `it`, can happen. */
+const missionWhere = (when: Condition, units: ScenarioUnit[] = [], covered = false) =>
+  missionWithScript({ goals: GOALS, triggers: [{ name: 'it', when }] }, { units, covered });
+
+describe('what happens in a mission', () => {
+  it('happens once, is recorded as an event and stays known', () => {
+    const state = missionWhere(({ tick }) => tick === 3 || tick === 5);
+    runTicks(state, 2);
+    expect(state.story?.happened['it']).toBeNull();
+    runTicks(state, 1);
+    expect(state.events).toEqual([{ type: 'happened', name: 'it' }]);
+    expect(state.story?.happened['it']).toBe(3);
+    runTicks(state, 1);
+    expect(state.events).toEqual([]);
+    runTicks(state, 1);
+    expect(state.events).toEqual([]);
+    expect(state.story?.happened['it']).toBe(3);
+  });
+
+  it('comes after the goals of the tick, and in the order of the script', () => {
+    const state = missionWithScript({
+      goals: GOALS,
+      triggers: [
+        { name: 'first', when: happened('goal') },
+        { name: 'second', when: happened('first') },
+        { name: 'third', when: happened('fourth') },
+        { name: 'fourth', when: happened('goal') },
+      ],
+    });
+    runTicks(state, 10);
+    expect(happenedNow(state)).toEqual(['goal', 'first', 'second', 'fourth']);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['third']);
+  });
+});
+
+describe('a unit near a place', () => {
+  it("counts the player's units up to the distance", () => {
+    const place = { x: 12.5, y: 12.5 };
+    const state = missionWhere(unitNear(place, 3));
+    createUnit(state, 'mainTank', 'red', 12.5, 12.5);
+    createUnit(state, 'rifleInfantry', 'blue', 9.4, 12.5);
+    // Without this they would fight.
+    for (const unit of state.units) unit.nextShotTick = Infinity;
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual([]);
+    createUnit(state, 'rifleInfantry', 'blue', 12.5, 15.5);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+});
+
+describe('a building finished', () => {
+  it("counts the player's finished buildings of the type", () => {
+    const state = missionWhere(buildingFinished('gunTurret', 2));
+    placeBuilding(state, 'gunTurret', 'red', 40, 5, { finished: true });
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
+    placeBuilding(state, 'gunTurret', 'blue', 8, 5, { finished: true });
+    const rising = placeBuilding(state, 'gunTurret', 'blue', 10, 5, { finished: false });
+    runTicks(state, 1);
+    expect(rising.finished).toBe(false);
+    expect(happenedNow(state)).toEqual([]);
+    rising.builtTicks = secondsToTicks(VALUES.buildings.gunTurret.buildTime) - 1;
+    runTicks(state, 1);
+    expect(rising.finished).toBe(true);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+
+  it('is content with one, if no number is given', () => {
+    const state = missionWhere(buildingFinished('fuelPlant'));
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 5, { finished: true });
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+});
+
+describe('a unit seen', () => {
+  it("counts units that aren't the player's and are in sight", () => {
+    const state = missionWhere(unitSeen(), [SQUAD], true);
+    const tank = createUnit(state, 'mainTank', 'red', 40.5, 12.5);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual([]);
+    // The squad stands at 2.5 and sees 7 tiles far.
+    tank.x = tank.hold.x = 8.5;
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+
+  it('counts only those it asks for', () => {
+    const state = missionWhere(
+      unitSeen(({ type }) => type === 'mainTank'),
+      [SQUAD],
+    );
+    createUnit(state, 'rifleInfantry', 'red', 40.5, 12.5);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual([]);
+    createUnit(state, 'mainTank', 'red', 42.5, 12.5);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+});
+
+describe('a number of seconds after something', () => {
+  it('counts from the tick a goal was done', () => {
+    const state = missionWhere(after(2, 'goal'));
+    runTicks(state, 10 + 2 * TICK_RATE - 1);
+    expect(happenedNow(state)).toEqual([]);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+
+  it('counts from the start of the mission, if nothing is named', () => {
+    const state = missionWhere(after(1));
+    runTicks(state, TICK_RATE - 1);
+    expect(happenedNow(state)).toEqual([]);
+    runTicks(state, 1);
+    expect(happenedNow(state)).toEqual(['it']);
+  });
+
+  it('fails for a name that the script does not have, rather than never coming', () => {
+    const state = missionWhere(after(1, 'gaol'));
+    expect(() => runTicks(state, 1)).toThrow('gaol');
+  });
+});

@@ -247,6 +247,11 @@ export const VALUES = {
     fade: 2,
   },
 
+  story: {
+    /** The most time after the last goal for the last radio messages, before the mission ends. */
+    lastWords: 20,
+  },
+
   guards: {
     /** Red's guards attack a blue unit this near the middle of red's camp centre. */
     alertRange: 10,

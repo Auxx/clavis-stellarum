@@ -27,6 +27,7 @@ import type { MapData } from './map/map-data';
 import { createBlockedGrid } from './path/blocked-grid';
 import { createRandom, type RandomState } from './random';
 import type { Scenario } from './scenarios/scenario';
+import { advanceStory, startStory, type StoryState } from './story/script';
 import { moveUnits } from './units/movement';
 import { createUnit, type UnitStore } from './units/unit';
 import { VALUES } from './values';
@@ -57,6 +58,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   flare: FlareSchedule;
   /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
   ranges: WeaponRanges;
+  /** The goals of the mission and what has happened in it, or null for one without a story. */
+  story: StoryState | null;
   /** What happened in the last tick. */
   events: MissionEvent[];
 }
@@ -83,6 +86,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     raids: createRaidState(scenario.raidTargets),
     flare: firstFlare(),
     ranges: startingRanges(),
+    story: null,
     events: [],
     ...createVision(map, scenario.uncovered),
     ...createResultStore(),
@@ -110,6 +114,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
   startJudging(state);
   look(state);
   rememberBuildings(state);
+  if (scenario.story !== undefined) startStory(state, scenario.story);
   return state;
 }
 
@@ -142,8 +147,10 @@ const SYSTEMS: readonly System[] = [
   removeDestroyedBuildings,
   // Last, so that a building destroyed in sight is not remembered.
   rememberBuildings,
-  // After the removals, so that it counts every unit that fell, and decides on how the tick ended.
+  // After the removals, so that these count every unit that fell, and decide on how the tick ended.
   countDestroyedUnits,
+  // Before the result, so that the last goal comes before a loss in the same tick.
+  advanceStory,
   decideResult,
 ];
 
