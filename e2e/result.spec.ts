@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, PHONE_SIZES, startMission, viewportOf } from './helpers';
+import { boxOf, drag, PHONE_SIZES, pictureOf, press, startMission, viewportOf } from './helpers';
 
 test('the mission opens paused behind its goal, and closing it starts the mission (AC-MIS-001.4)', async ({
   page,
@@ -11,17 +11,37 @@ test('the mission opens paused behind its goal, and closing it starts the missio
   await expect(goal).toContainText(
     "Set up a camp, survive red's raids and destroy its camp centre.",
   );
-  await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
+  await expect(page.getByTestId('pause-toggle')).toHaveCount(0);
   await page.getByTestId('goal-start').click();
   await expect(page.getByTestId('goal-start')).toHaveCount(0);
   await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
 });
 
-/** The goal is inside the screen and clear of everything else that can be pressed. */
-async function expectGoalClear(page: Page, isMobile: boolean) {
+/** Opens the test mission, which shows its goal. */
+async function openGoal(page: Page) {
   await page.goto('/');
   await page.getByRole('button').click();
   await expect(page.getByTestId('goal-start')).toBeVisible();
+}
+
+/** Where blue's tank is on the screen, two tiles below the middle of `B`, beside the goal. */
+async function tankBesideGoal(page: Page, isMobile: boolean) {
+  const { width, height } = viewportOf(page);
+  const zoom = isMobile ? 40 : 24;
+  const tank = { x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
+  const goal = await boxOf(page.locator('app-mission-goal section'));
+  const inside =
+    tank.x >= goal.x &&
+    tank.x <= goal.x + goal.width &&
+    tank.y >= goal.y &&
+    tank.y <= goal.y + goal.height;
+  expect(inside, JSON.stringify({ tank, goal })).toBe(false);
+  return tank;
+}
+
+/** The goal and its button are inside the screen, and the button is big enough to press. */
+async function expectGoalClear(page: Page) {
+  await openGoal(page);
   const { width, height } = viewportOf(page);
   const goal = await boxOf(page.locator('app-mission-goal section'));
   expect(goal.x).toBeGreaterThanOrEqual(0);
@@ -31,52 +51,114 @@ async function expectGoalClear(page: Page, isMobile: boolean) {
   const start = await boxOf(page.getByTestId('goal-start'));
   expect(start.width).toBeGreaterThanOrEqual(44);
   expect(start.height).toBeGreaterThanOrEqual(44);
-  const others = [
-    'app-resource-bar dl',
-    'app-pause-menu .panel',
-    // Only a touch screen has a button to draw a box.
-    ...['clear', 'stop', ...(isMobile ? ['box'] : []), 'home'].map(
-      (name) => `[data-testid="action-${name}"]`,
-    ),
-  ];
-  for (const selector of others) {
-    const other = await boxOf(page.locator(selector));
-    const overlaps =
-      goal.x < other.x + other.width &&
-      other.x < goal.x + goal.width &&
-      goal.y < other.y + other.height &&
-      other.y < goal.y + goal.height;
-    expect(overlaps, JSON.stringify({ selector, goal, other })).toBe(false);
-  }
 }
 
-test('the goal is clear of the rest of the interface (AC-APP-003.4)', async ({
-  page,
-  isMobile,
-}) => {
-  await expectGoalClear(page, isMobile);
+test('the goal is inside the screen, with a button to press (AC-APP-003.4)', async ({ page }) => {
+  await expectGoalClear(page);
 });
 
 for (const { width, height } of PHONE_SIZES) {
-  test(`the goal is clear of the rest of the interface at ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
+  test(`the goal is inside a screen of ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
     page,
     isMobile,
   }) => {
     test.skip(!isMobile, 'The narrow and low screens are phones');
     await page.setViewportSize({ width, height });
-    await expectGoalClear(page, isMobile);
+    await expectGoalClear(page);
   });
 }
 
-test('Enter closes the goal and starts the mission (AC-MIS-001.4)', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Phones have no keyboard');
-  await page.goto('/');
-  await page.getByRole('button').click();
-  await expect(page.getByTestId('goal-start')).toBeFocused();
-  await page.keyboard.press('Enter');
+test('nothing but Start works while the goal shows (AC-MIS-001.5)', async ({ page, isMobile }) => {
+  await openGoal(page);
+  const tank = await tankBesideGoal(page, isMobile);
+  const before = await pictureOf(page);
+  const expectUntouched = async () => {
+    expect(await pictureOf(page)).toBe(before);
+    await expect(page.getByTestId('action-stop')).toBeDisabled();
+    await expect(page.getByTestId('action-clear')).toBeDisabled();
+  };
+
+  await press(page, isMobile, tank);
+  await expectUntouched();
+  const to = { x: tank.x + 100, y: tank.y + 100 };
+  if (isMobile) await drag(page, tank, to, 0, 100);
+  else {
+    await page.mouse.move(tank.x, tank.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    await page.mouse.up();
+  }
+  await expectUntouched();
+  // Held long enough for the map to move.
+  for (const key of ['KeyD', 'ArrowDown']) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(300);
+    await page.keyboard.up(key);
+  }
+  await page.keyboard.press('Escape');
+  await expectUntouched();
+
+  await page.getByTestId('goal-start').click();
   await expect(page.getByTestId('goal-start')).toHaveCount(0);
-  await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
+  await press(page, isMobile, tank);
+  await expect(page.getByTestId('action-stop')).toBeEnabled();
 });
+
+test('turning the wheel with Ctrl over the goal does not zoom the page (AC-APP-003.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no touchpad');
+  await openGoal(page);
+  const tank = await tankBesideGoal(page, isMobile);
+  const prevented = page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) =>
+        window.addEventListener('wheel', (event) => resolve(event.defaultPrevented), {
+          once: true,
+        }),
+      ),
+  );
+  await page.mouse.move(tank.x, tank.y);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up('Control');
+  expect(await prevented).toBe(true);
+});
+
+test('the Tab key reaches only Start while the goal shows (AC-MIS-001.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await openGoal(page);
+  await expect(page.getByTestId('goal-start')).toBeFocused();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const onStart = await page.evaluate(
+      () =>
+        document.activeElement === document.body ||
+        document.activeElement?.getAttribute('data-testid') === 'goal-start',
+    );
+    expect(onStart).toBe(true);
+  }
+});
+
+for (const key of ['Enter', 'Space']) {
+  test(`${key} starts the mission, also after a click beside the goal (AC-MIS-001.4)`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Phones have no keyboard');
+    await openGoal(page);
+    await expect(page.getByTestId('goal-start')).toBeFocused();
+    await press(page, isMobile, await tankBesideGoal(page, isMobile));
+    await expect(page.getByTestId('goal-start')).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.getByTestId('goal-start')).toHaveCount(0);
+    await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
+  });
+}
 
 /** Starts a development scenario that ends within seconds. */
 async function playToTheEnd(page: Page, scenario: string) {

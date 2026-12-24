@@ -60,12 +60,15 @@ describe('App', () => {
     expect(created).toHaveBeenCalledTimes(2);
     // The old one was torn down.
     expect(disconnect).toHaveBeenCalledTimes(1);
-    // The new one opens with its goal, paused, and runs once that is closed.
+    // The new one opens with its goal and no pause menu, and runs once that is closed.
     const toggle = () => el.querySelector('[data-testid="pause-toggle"]')?.textContent.trim();
     expect(el.querySelector('[data-testid="goal-start"]')).not.toBeNull();
-    expect(toggle()).toBe('Continue');
+    expect(toggle()).toBeUndefined();
+    const inert = () => el.querySelector('.interface-layer')?.hasAttribute('inert');
+    expect(inert()).toBe(true);
     await press('[data-testid="goal-start"]');
     expect(toggle()).toBe('Pause');
+    expect(inert()).toBe(false);
   });
 
   it('returns to the start screen when leaving is confirmed (AC-MIS-004.4)', async () => {

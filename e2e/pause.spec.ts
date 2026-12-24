@@ -128,8 +128,9 @@ test('restart asks first and starts the same scenario again (AC-MIS-004.4)', asy
 
   await activate(page, isMobile, 'pause-restart');
   await activate(page, isMobile, 'pause-confirm');
-  // The new mission opens paused behind its goal again.
-  await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
+  // The new mission opens paused behind its goal again, with no pause menu.
+  await expect(page.getByTestId('goal-start')).toBeVisible();
+  await expect(page.getByTestId('pause-toggle')).toHaveCount(0);
   await activate(page, isMobile, 'goal-start');
   await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
   await expect(page.getByTestId('action-stop')).toBeDisabled();
