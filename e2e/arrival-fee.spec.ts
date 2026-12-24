@@ -85,5 +85,10 @@ test('mission 1 can be played to the end with taps (REQ-TUT-002)', async ({ page
   await orderTo(page, isMobile, PICKUP_POINT);
   await hear(page, saidAt('recorderDelivered'));
 
-  await expect(page.getByTestId('result-outcome')).toHaveText('Mission won', { timeout: 30_000 });
+  await expect(page.getByTestId('statement')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('statement-old')).toContainText('96,400');
+  await expect(page.getByTestId('statement-lost')).toHaveText('0');
+  await expect(page.getByTestId('result-outcome')).toHaveCount(0);
+  await page.getByTestId('statement-done').click();
+  await expect(page.locator('canvas')).toHaveCount(0);
 });

@@ -823,6 +823,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-32.10** Until the hub shows it, `?city` opens the view of the city, and `?city=500000` with that
   debt, in the development build and in previews of pull requests like the development scenarios
   (D-10.5). _(My call.)_
+- **D-32.11** What a mission had none of, such as flares or lost units, has no line on the statement.
+  Interest is rounded to whole credits, and a flare is charged for once it has begun, over or not.
+  _(My call.)_
+- **D-32.12** A lost story mission still shows the time and the units, like any result, under what was
+  said last. The buttons are "Play again" and "Back to the hub", or "Back to the briefing" while
+  there is no hub yet (AC-STO-001.3). _(My call.)_
 
 ## D-33 New units, wildlife and walls
 

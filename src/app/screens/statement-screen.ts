@@ -1,0 +1,247 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  type ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DIALOGUE } from '../../game/story/dialogue';
+import type { Statement } from '../../game/story/statement';
+import { formatTime, PRESS_DELAY_MS } from './result-screen';
+
+const CREDITS = new Intl.NumberFormat('en-GB');
+
+/** An amount with a real minus sign, which is as wide as the digits beside it. */
+function formatCredits(amount: number): string {
+  return amount < 0 ? `−${CREDITS.format(-amount)}` : CREDITS.format(amount);
+}
+
+/**
+ * The bill at the end of a story mission that was won, in place of the plain result
+ * (REQ-STO-004), as in the prototype. It has no rating and no target (AC-STO-004.5). It only
+ * shows what it is given and says when the player goes on.
+ */
+@Component({
+  selector: 'app-statement-screen',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(contextmenu)': '$event.preventDefault()' },
+  template: `
+    <section
+      #dialog
+      role="dialog"
+      tabindex="-1"
+      aria-modal="true"
+      aria-labelledby="statement-title"
+      data-testid="statement"
+    >
+      <!-- Can be reached with the keyboard, to scroll it where the screen is too low. -->
+      <div class="scroll" tabindex="0" role="group" aria-labelledby="statement-title">
+        <div class="paper">
+          <h2 id="statement-title">Statement of account</h2>
+          <p>Account 7741. Mission: {{ mission() }}, completed.</p>
+          <dl class="bill">
+            <div data-testid="statement-old">
+              <dt>
+                {{
+                  statement().mission === 'arrivalFee' ? 'Balance brought from Earth' : 'Balance'
+                }}
+              </dt>
+              <dd>{{ oldBalance() }}</dd>
+            </div>
+            @for (line of lines(); track $index) {
+              <div data-testid="statement-line" [class.pay]="line.pay">
+                <dt>{{ line.text }}</dt>
+                <dd>{{ line.amount }}</dd>
+              </div>
+            }
+            <div class="sum" data-testid="statement-sum">
+              <dt>You owe</dt>
+              <dd>{{ newBalance() }}</dd>
+            </div>
+          </dl>
+          <dl class="counts">
+            <div>
+              <dt>Time taken</dt>
+              <dd data-testid="statement-time">{{ time() }}</dd>
+            </div>
+            <div>
+              <dt>Units lost</dt>
+              <dd data-testid="statement-lost">{{ statement().unitsLost }}</dd>
+            </div>
+            <div>
+              <dt>Enemy units destroyed</dt>
+              <dd data-testid="statement-destroyed">{{ statement().enemiesDestroyed }}</dd>
+            </div>
+          </dl>
+          <p>Thank you for choosing Hartmann-Valois.</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="button primary"
+        data-testid="statement-done"
+        [disabled]="!ready()"
+        (click)="done.emit()"
+      >
+        Continue
+      </button>
+    </section>
+  `,
+  styles: `
+    /* Covers the whole screen, so that nothing under it can be pressed. */
+    :host {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      place-items: center;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      background: var(--ui-cover);
+      pointer-events: auto;
+      /* A long press must not select its text. */
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    section {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: min(22rem, 100%);
+      max-height: 100%;
+      padding: 0.5rem;
+      /* It only has the focus so that it is read out, and takes no keys. */
+      outline: none;
+    }
+
+    /* A bill that is too high for the screen scrolls, above the button. */
+    .scroll {
+      min-height: 0;
+      overflow-y: auto;
+      /* The page's own touch-action doesn't let a finger move it. */
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
+    /* Paper, but no brighter than the interface may be (D-35.1), with a torn lower edge. */
+    .paper {
+      padding: 1rem 1.25rem 1.75rem;
+      background: #e9e4d8;
+      color: #2a2320;
+      font-size: 0.9375rem;
+      line-height: 1.35;
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - 9px),
+        95% 100%,
+        90% calc(100% - 9px),
+        85% 100%,
+        80% calc(100% - 9px),
+        75% 100%,
+        70% calc(100% - 9px),
+        65% 100%,
+        60% calc(100% - 9px),
+        55% 100%,
+        50% calc(100% - 9px),
+        45% 100%,
+        40% calc(100% - 9px),
+        35% 100%,
+        30% calc(100% - 9px),
+        25% 100%,
+        20% calc(100% - 9px),
+        15% 100%,
+        10% calc(100% - 9px),
+        5% 100%,
+        0 calc(100% - 9px)
+      );
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.375rem;
+    }
+
+    p {
+      margin: 0.25rem 0 0;
+    }
+
+    dl {
+      margin: 0.75rem 0 0;
+    }
+
+    dl div {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .bill div {
+      padding: 0.25rem 0;
+      border-top: 1px solid #cfc5b4;
+    }
+
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .bill .pay {
+      color: #245c9c;
+      font-weight: 700;
+    }
+
+    .bill .sum {
+      border-top: 3px solid #2a2320;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .counts {
+      font-size: 0.8125rem;
+    }
+
+    .counts + p {
+      margin-top: 0.75rem;
+    }
+
+    button {
+      flex-shrink: 0;
+    }
+  `,
+})
+export class StatementScreen {
+  readonly statement = input.required<Statement>();
+  /** The player has seen it, and goes on. */
+  readonly done = output();
+
+  protected readonly mission = computed(() => DIALOGUE[this.statement().mission].name);
+  protected readonly oldBalance = computed(() => formatCredits(this.statement().oldBalance));
+  protected readonly newBalance = computed(() => formatCredits(this.statement().newBalance));
+  protected readonly lines = computed(() =>
+    this.statement().lines.map(({ text, amount }) => {
+      // Only the pay is taken off, and the paper calls it the player's.
+      const pay = amount < 0;
+      return { text: pay ? 'Your pay' : text, amount: formatCredits(amount), pay };
+    }),
+  );
+  protected readonly time = computed(() => formatTime(this.statement().seconds));
+  /** Whether the button can be pressed yet. */
+  protected readonly ready = signal(false);
+  private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+
+  constructor() {
+    // It comes in the middle of play. A button with the focus would take the next key.
+    afterNextRender(() => this.dialog().nativeElement.focus());
+    const timer = setTimeout(() => this.ready.set(true), PRESS_DELAY_MS);
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
+}

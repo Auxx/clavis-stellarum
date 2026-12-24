@@ -22,6 +22,7 @@ import { pumpWater } from './economy/water';
 import type { MissionEvent } from './events';
 import type { Faction } from './faction';
 import {
+  countBegunFlares,
   countDestroyedUnits,
   createResultStore,
   decideResult,
@@ -194,6 +195,7 @@ const SYSTEMS: readonly System[] = [
   rememberBuildings,
   // After the removals, so that these count every unit that fell, and decide on how the tick ended.
   countDestroyedUnits,
+  countBegunFlares,
   // Before the result, so that the last goal comes before a loss in the same tick.
   advanceStory,
   decideResult,
