@@ -73,7 +73,7 @@ export function statementOf(
   const exact = lines.reduce((sum, { amount }) => sum + amount, oldBalance) - pay;
   const newBalance = Math.ceil(exact / roundUpTo) * roundUpTo;
   charge('Rounding', newBalance - exact);
-  charge('Pay', -pay);
+  charge('Your pay', -pay);
 
   return {
     mission,

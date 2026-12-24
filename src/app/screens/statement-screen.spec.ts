@@ -9,7 +9,7 @@ const BILL: Statement = {
   lines: [
     { text: 'Passage to Proxima b, one way', amount: 310_000 },
     { text: 'Air, 13 minutes', amount: 910 },
-    { text: 'Pay', amount: -1_500 },
+    { text: 'Your pay', amount: -1_500 },
   ],
   newBalance: 405_810,
   seconds: 754,

@@ -49,8 +49,9 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
   it('can be read again with every statement there can be', () => {
     // Every balance is a multiple of 5, and a mission can end in any tick.
     for (const mission of Object.keys(DIALOGUE) as TutorialMission[]) {
+      const balance = mission === 'arrivalFee' ? 96_400 : 410_650;
       for (let i = 0; i < 200; i++) {
-        const statement = statementOf(mission, 96_400 + 5 * i, {
+        const statement = statementOf(mission, balance + 5 * i, {
           outcome: 'won',
           ticks: 1 + 7 * i * TICK_RATE + i,
           flares: i % 4,

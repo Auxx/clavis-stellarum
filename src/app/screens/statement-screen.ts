@@ -227,11 +227,12 @@ export class StatementScreen {
   protected readonly oldBalance = computed(() => formatCredits(this.statement().oldBalance));
   protected readonly newBalance = computed(() => formatCredits(this.statement().newBalance));
   protected readonly lines = computed(() =>
-    this.statement().lines.map(({ text, amount }) => {
-      // Only the pay is taken off, and the paper calls it the player's.
-      const pay = amount < 0;
-      return { text: pay ? 'Your pay' : text, amount: formatCredits(amount), pay };
-    }),
+    this.statement().lines.map(({ text, amount }) => ({
+      text,
+      amount: formatCredits(amount),
+      // Only the pay is taken off.
+      pay: amount < 0,
+    })),
   );
   protected readonly time = computed(() => formatTime(this.statement().seconds));
   /** Whether the button can be pressed yet. */

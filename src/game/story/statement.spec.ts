@@ -36,7 +36,7 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
       ['Lease of survey recorder', 530],
       ['Air, 8 minutes', 560],
       ['Company shade, 2 flares', 300],
-      ['Pay', -1_500],
+      ['Your pay', -1_500],
     ]);
     expect(statement.newBalance).toBe(411_440);
   });
@@ -49,7 +49,7 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
       ['Wear of survey rig', 428],
       ['Air, 11 minutes', 770],
       ['Company shade, 1 flare', 150],
-      ['Pay', -5_000],
+      ['Your pay', -5_000],
     ]);
     expect(statement.newBalance).toBe(413_925);
   });
@@ -62,7 +62,7 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
       ['Air, 16 minutes', 1_120],
       ['Company shade, 1 flare', 150],
       ['Rounding', 3],
-      ['Pay', -7_000],
+      ['Your pay', -7_000],
     ]);
     expect(statement.newBalance).toBe(431_165);
   });
