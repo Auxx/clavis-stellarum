@@ -72,8 +72,9 @@ export interface Scenario {
   uncovered?: boolean;
   /**
    * Keeps a development scenario going. Called before the first tick and after every
-   * one. It may add units, and returns the commands for the next tick. It works only
-   * from the state, so that the mission can still be repeated.
+   * one. It may add units or hold something in a state to look at, and returns the
+   * commands for the next tick. It works only from the state, so that the mission can
+   * still be repeated (D-10.6).
    */
   script?: (state: MissionState) => readonly Command[];
 }
