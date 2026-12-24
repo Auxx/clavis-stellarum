@@ -4,7 +4,7 @@ import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
 import { TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
-import { type Point, startTravel, type Unit } from '../units/unit';
+import { isCalm, type Point, startTravel, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
@@ -58,7 +58,7 @@ function findTargets(state: MissionState, guards: readonly Unit[], centre: Point
     }
   }
   return state.units.filter((unit) => {
-    if (unit.faction === 'red' || unit.health <= 0) return false;
+    if (unit.faction === 'red' || unit.health <= 0 || isCalm(unit)) return false;
     const apart = distance(unit, centre);
     return apart <= alertRange || (apart <= chaseLimit && wanted.has(unit.id));
   });

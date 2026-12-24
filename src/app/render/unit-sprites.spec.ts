@@ -7,6 +7,9 @@ import {
   ART_SCALE,
   drawUnitSprite,
   gearFrame,
+  RISE_STEPS,
+  riseStep,
+  risingLegs,
   isSquad,
   MARK_HEIGHT,
   MUZZLE,
@@ -497,6 +500,94 @@ describe('the nipper (AC-WLD-001.4)', () => {
     }
     for (let frame = 0; frame <= WALK_FRAMES; frame++) {
       inside(keyOf('nipper', 'shade', 'gear', 0, 'wildlife', frame));
+    }
+  });
+});
+
+describe('the slab (AC-WLD-003.2, 003.3)', () => {
+  const layers = ['shade', 'body', 'top'] as const;
+  const hull = (layer: SpriteLayer, step: number) =>
+    record(keyOf('slab', layer, 'hull', 0, 'wildlife', step));
+  const front = (step: number) => Math.max(...hull('shade', step).points.map(([x]) => x));
+  const side = (frame: number) =>
+    Math.max(0, ...gearOf('slab', frame).points.map(([, y]) => Math.abs(y)));
+  const slab = (mood: 'calm' | 'provoked' | 'returning', changedTick: number | null) => ({
+    grazing: {
+      mood,
+      changedTick,
+      home: { x: 0, y: 0 },
+      targetId: null,
+      nearIds: [],
+      shooters: [],
+      retreating: false,
+      unseenTicks: 0,
+    },
+  });
+
+  it('is a boulder with no legs or head while it is calm, and an animal once it stands', () => {
+    expect(gearOf('slab', risingLegs(0)).fills).toBe(0);
+    expect(side(risingLegs(RISE_STEPS))).toBeGreaterThan(0.8);
+    const eye = '#ffd257';
+    expect(hull('body', 0).colours).not.toContain(eye);
+    expect(hull('body', RISE_STEPS).colours).toContain(eye);
+  });
+
+  it('changes from one to the other step by step', () => {
+    for (let step = 0; step < RISE_STEPS; step++) {
+      expect(front(step + 1), `${step}`).toBeGreaterThanOrEqual(front(step));
+      expect(side(risingLegs(step + 1)), `${step}`).toBeGreaterThan(side(risingLegs(step)));
+    }
+    expect(front(RISE_STEPS)).toBeGreaterThan(front(0) + 0.4);
+  });
+
+  it('stands up within half a second of being provoked, and lies down when it is calm', () => {
+    const steps = (mood: 'calm' | 'provoked') =>
+      Array.from({ length: 12 }, (_, i) => riseStep(slab(mood, 100), 100 + i));
+    const up = steps('provoked');
+    expect(up[0]).toBe(0);
+    expect(up.at(-1)).toBe(RISE_STEPS);
+    expect(up).toEqual([...up].sort((a, b) => a - b));
+    expect(new Set(up).size).toBe(RISE_STEPS + 1);
+    expect(steps('calm')).toEqual(up.map((step) => RISE_STEPS - step));
+    // It walks back on its feet, and one that was never provoked lies.
+    expect(riseStep(slab('returning', 100), 300)).toBe(RISE_STEPS);
+    expect(riseStep(slab('calm', null), 0)).toBe(0);
+    expect(riseStep({}, 100)).toBe(0);
+  });
+
+  it('is plum, with the crystals of the substrate, in both looks (D-33.2)', () => {
+    for (const step of [0, RISE_STEPS]) {
+      const used = layers.flatMap((layer) => [...hull(layer, step).colours]);
+      for (const shade of SIDE_SHADES.wildlife) expect(used).toContain(shade);
+      expect(used).toContain(PALETTE.crystal);
+      for (const faction of FACTIONS) {
+        for (const shade of FACTION_SHADES[faction]) expect(used).not.toContain(shade);
+      }
+    }
+  });
+
+  it('walks on legs that move in every frame, and stand still when it does', () => {
+    for (let frame = 1; frame < WALK_FRAMES; frame++) {
+      expect(gearOf('slab', frame).points).not.toEqual(gearOf('slab', frame + 1).points);
+    }
+    expect(gearFrame('slab', 0.7, false)).toBe(0);
+    expect(gearOf('slab', 0).points).toEqual(gearOf('slab', risingLegs(RISE_STEPS)).points);
+  });
+
+  it('is within its reach in every part and frame, so that nothing is cut off', () => {
+    const inside = (key: SpriteKey) => {
+      const reach = UNIT_ART.reach(key);
+      for (const [x, y] of record(key).points) {
+        expect(Math.max(Math.abs(x), Math.abs(y)), key.part).toBeLessThanOrEqual(reach);
+      }
+    };
+    for (const layer of ['shadow', ...layers] as const) {
+      for (let step = 0; step <= RISE_STEPS; step++) {
+        inside(keyOf('slab', layer, 'hull', 0, 'wildlife', step));
+      }
+    }
+    for (let frame = 0; frame <= risingLegs(RISE_STEPS); frame++) {
+      inside(keyOf('slab', 'shade', 'gear', 0, 'wildlife', frame));
     }
   });
 });

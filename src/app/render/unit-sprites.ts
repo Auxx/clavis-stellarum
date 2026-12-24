@@ -1,5 +1,7 @@
+import { TICK_RATE } from '../../game/clock';
 import { hasTurret } from '../../game/combat/weapons';
 import type { Side } from '../../game/faction';
+import { isCalm, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
 import { MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
 import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
@@ -72,7 +74,7 @@ export function isSquad(type: UnitType): boolean {
 
 /** Whether the unit walks, and so stands with its legs still when it stops. */
 function hasLegs(type: UnitType): boolean {
-  return isSquad(type) || type === 'nipper';
+  return isSquad(type) || type === 'nipper' || type === 'slab';
 }
 
 /** How far a unit's own sprite reaches from its centre, in tiles. */
@@ -85,6 +87,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   scoutVehicle: 0.65,
   repairBot: 0.8,
   nipper: 0.45,
+  slab: 1.4,
 };
 
 /** The same for its gear, which is smaller, so that the frames take less memory. */
@@ -97,6 +100,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   scoutVehicle: 0.5,
   repairBot: 0.45,
   nipper: 0.45,
+  slab: 0.95,
 };
 
 /** The same for a turret without its gun, which makes up for the gun's own images. */
@@ -112,6 +116,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: 'repairBot',
   nipper: 'nipper',
+  slab: 'slab',
 };
 
 /**
@@ -128,6 +133,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   scoutVehicle: 0.9,
   repairBot: 1.05,
   nipper: 0.65,
+  slab: 1.35,
 };
 export const MARK_REACH = 0.3;
 
@@ -297,6 +303,8 @@ export const TREAD_FRAMES = 7;
 const WILD = {
   dark: SIDE_SHADES.wildlife[2],
   jaw: '#e8d3b0',
+  eye: '#ffd257',
+  crust: PALETTE.substrate,
   crystal: PALETTE.crystal,
   crystalLight: PALETTE.crystalLight,
 } as const;
@@ -322,6 +330,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   scoutVehicle: 5.5,
   repairBot: 3,
   nipper: 10,
+  slab: 18,
 };
 /** How near treads come to the ends of a track or wheel, in the art set's units. */
 const TREAD_MARGIN = 0.6;
@@ -397,6 +406,47 @@ function drawNipperLegs(g: Brush, frame: number): void {
   }
 }
 
+/** In how many steps a slab stands up, or lies down again (AC-WLD-003.3). */
+export const RISE_STEPS = 6;
+/** How long that takes, in ticks. */
+const RISE_TICKS = TICK_RATE / 2;
+
+/** How far a slab has stood up: 0 for a boulder, and `RISE_STEPS` on its feet. 0 for others. */
+export function riseStep(unit: Pick<Unit, 'grazing'>, tick: number): number {
+  const { grazing } = unit;
+  if (!grazing) return 0;
+  const since = grazing.changedTick === null ? RISE_TICKS : tick - grazing.changedTick;
+  const step = Math.round(Math.min(Math.max(since / RISE_TICKS, 0), 1) * RISE_STEPS);
+  return isCalm(unit) ? RISE_STEPS - step : step;
+}
+
+/**
+ * The frame of a slab's legs while it stands up. They come after those of its steps, and it
+ * doesn't step until it is on its feet.
+ */
+export function risingLegs(step: number): number {
+  return WALK_FRAMES + 1 + step;
+}
+
+/** How far each foot of a slab swings, in the art set's units. */
+const SLAB_SWING = 2;
+
+/** The six thick legs of a slab, from the tutorial prototype. A boulder shows none. */
+function drawSlabLegs(g: Brush, frame: number): void {
+  const isWalking = frame > 0 && frame <= WALK_FRAMES;
+  const up = frame > WALK_FRAMES ? (frame - WALK_FRAMES - 1) / RISE_STEPS : 1;
+  if (up === 0) return;
+  const phase = ((frame - 1) / WALK_FRAMES) * Math.PI * 2;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const swing = isWalking ? Math.sin(phase + i * 2 + (side > 0 ? 1.5 : 0)) * SLAB_SWING : 0;
+      const x = 10 - i * 10;
+      g.line('shade', WILD.dark, 5, [x, side * 9], [x + swing, side * (11 + 7 * up)]);
+      g.disc('shade', x + swing, side * (12 + 7 * up), 2.8, WILD.dark);
+    }
+  }
+}
+
 /** What moves under a unit: its tracks, wheels or legs. */
 function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): void {
   const lap = GEAR_LAP[type];
@@ -422,6 +472,9 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
       break;
     case 'nipper':
       drawNipperLegs(g, frame);
+      break;
+    case 'slab':
+      drawSlabLegs(g, frame);
       break;
     case 'rifleInfantry':
     case 'rocketInfantry':
@@ -589,6 +642,101 @@ function drawNipper(g: Brush, shades: Shades): void {
   g.poly('top', WILD.crystalLight, [-4.6, 0], [-3.7, 0.8], [-2.8, 0], [-3.7, -0.8]);
 }
 
+/** The corners of a slab's shell, which are rounded off. */
+const SLAB_CORNERS: readonly [number, number][] = [
+  [17, -4],
+  [14, -11],
+  [4, -14],
+  [-8, -13],
+  [-17, -8],
+  [-19, 2],
+  [-15, 11],
+  [-4, 14],
+  [8, 13],
+  [15, 9],
+  [18, 3],
+];
+/** The crust of substrate on its back. */
+const SLAB_CRUST: readonly [number, number][] = [
+  [6, -6],
+  [0, -8.5],
+  [-8, -6],
+  [-10, 1],
+  [-5, 6.5],
+  [3, 6],
+  [8, 1],
+];
+
+/** A closed shape whose corners are rounded off, as points on its edge. */
+function rounded(corners: readonly [number, number][], size = 1): [number, number][] {
+  const PER_CORNER = 5;
+  return corners.flatMap(([x, y], i) => {
+    const [px, py] = corners.at(i - 1) as [number, number];
+    const [nx, ny] = corners[(i + 1) % corners.length] as [number, number];
+    // A curve from the middle of one side to the middle of the next, pulled to the corner.
+    return Array.from({ length: PER_CORNER }, (_, step): [number, number] => {
+      const t = step / PER_CORNER;
+      const [a, b, c] = [(1 - t) ** 2 / 2, 2 * t * (1 - t), t ** 2 / 2];
+      const along = (p: number, q: number, n: number) => (a * (p + q) + b * q + c * (q + n)) * size;
+      return [along(px, x, nx), along(py, y, ny)];
+    });
+  });
+}
+
+/** Its shell from the lowest layer to the highest, each a little smaller, and the crust. */
+const SLAB_SHELL = {
+  shade: rounded(SLAB_CORNERS),
+  body: rounded(SLAB_CORNERS, 0.97),
+  top: rounded(SLAB_CORNERS, 0.76),
+  crust: rounded(SLAB_CRUST),
+};
+
+/**
+ * A slab, from the tutorial prototype. Calm, it is a boulder with crust and crystals on its
+ * back. As it stands up, a head comes out and the seams of its shell glow.
+ */
+function drawSlab(g: Brush, shades: Shades, step: number): void {
+  const [light, mid, dark] = shades;
+  const up = step / RISE_STEPS;
+  if (up > 0) {
+    const head = 12 + 9 * up;
+    g.oval('shade', head, 0, 6.5, 5.6, dark);
+    for (const side of [-1, 1]) {
+      g.line(
+        'shade',
+        WILD.jaw,
+        2,
+        [head + 4, side * 3],
+        [head + 9, side * 4],
+        [head + 11, side * 1.4],
+      );
+    }
+    g.oval('body', head, 0, 5.6, 4.6, mid);
+    for (const side of [-1, 1]) g.disc('body', head + 2.6, side * 2.2, 1.1, WILD.eye);
+  }
+  g.poly('shade', dark, ...SLAB_SHELL.shade);
+  g.poly('body', mid, ...SLAB_SHELL.body);
+  g.poly('top', light, ...SLAB_SHELL.top);
+  for (const y of [-7, 0, 7]) {
+    const seam = up > 0.3 ? WILD.crystal : mid;
+    g.line('top', seam, 0.9 + up, [-13, y], [0, y * 1.25], [12, y]);
+  }
+  g.poly('top', WILD.crust, ...SLAB_SHELL.crust);
+  for (const [x, y, size] of [
+    [-5, -2.5, 2.6],
+    [1, 2.4, 2.2],
+    [3, -3.6, 1.9],
+    [-4, 3.6, 1.7],
+  ] as const) {
+    crystal(g, x, y, size, WILD.crystal);
+    crystal(g, x, y, size * 0.55, WILD.crystalLight);
+  }
+}
+
+function crystal(g: Brush, x: number, y: number, size: number, colour: string): void {
+  g.poly('top', colour, [x - size, y], [x, y + size * 1.2], [x + size, y], [x, y - size * 1.2]);
+}
+
 /** One soldier of a squad, in the art set's units, standing at the brush's place. */
 function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
   const [light, mid, dark] = shades;
@@ -623,6 +771,8 @@ export const ART_SCALE: Record<UnitType, number> = {
   scoutVehicle: 0.05,
   repairBot: 0.05,
   nipper: 0.05,
+  // Smaller, so that its head doesn't cover what it bites.
+  slab: 0.042,
 };
 
 /** The same places as `MUZZLE_ART`, in tiles. */
@@ -666,8 +816,10 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
     drawGear(brush, type, key.soldiers, key.frame);
     return;
   }
-  // The shadow has no frames, so it is that of a unit that stands.
-  if (part === 'hull' && layer === 'shadow') drawGear(brush, type, key.soldiers, 0);
+  // The shadow doesn't step, so it is that of a unit that stands, or of a slab standing up.
+  if (part === 'hull' && layer === 'shadow') {
+    drawGear(brush, type, key.soldiers, type === 'slab' ? risingLegs(key.frame) : 0);
+  }
   switch (type) {
     case 'mainTank':
       if (part === 'turret') drawTankTurret(brush, shades);
@@ -684,6 +836,9 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       break;
     case 'nipper':
       drawNipper(brush, shades);
+      break;
+    case 'slab':
+      drawSlab(brush, shades, key.frame);
       break;
     case 'harvester':
       drawHarvester(brush, shades);

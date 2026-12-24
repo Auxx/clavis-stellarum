@@ -9,7 +9,7 @@ export type Armour = 'light' | 'heavy';
 
 /**
  * Infantry, scout vehicles, repair bots and nippers are lightly armoured, and other vehicles
- * heavily (REQ-UNT-001, REQ-WLD-002).
+ * and slabs heavily (REQ-UNT-001, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
   rifleInfantry: 'light',
@@ -20,6 +20,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   scoutVehicle: 'light',
   repairBot: 'light',
   nipper: 'light',
+  slab: 'heavy',
 };
 
 /** Light armour is not enough to know the damage: weapons tell these apart (D-33.3). */
@@ -32,6 +33,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   scoutVehicle: 'lightVehicle',
   repairBot: 'lightVehicle',
   nipper: 'infantry',
+  slab: 'heavy',
 };
 
 export function armourOf(type: UnitType): Armour {

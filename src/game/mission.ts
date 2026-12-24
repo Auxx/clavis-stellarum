@@ -41,6 +41,7 @@ import { createUnit, type UnitStore } from './units/unit';
 import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 import { hunt, type Pack } from './wildlife/packs';
+import { graze } from './wildlife/slabs';
 
 /**
  * The whole state of a mission. Plain data, so it can be copied with
@@ -173,6 +174,8 @@ const SYSTEMS: readonly System[] = [
   raid,
   // After the shots too, so that packs see who attacked them.
   hunt,
+  // After the shots too, so that slabs see who hit them.
+  graze,
   // After `look`, so that nobody appears in sight. Units that arrive here move next tick.
   arrive,
   riseBuildings,

@@ -25,6 +25,7 @@ const RADIUS: Record<UnitType, number> = {
   scoutVehicle: 0.75,
   repairBot: 0.7,
   nipper: 0.4,
+  slab: 1.3,
 };
 
 /**

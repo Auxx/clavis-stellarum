@@ -10,6 +10,7 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
   scoutVehicle: 'Scout vehicle',
   repairBot: 'Repair bot',
   nipper: 'Nipper',
+  slab: 'Slab',
   campCentre: 'Camp centre',
   fuelPlant: 'Fuel plant',
   substrateRefinery: 'Substrate refinery',

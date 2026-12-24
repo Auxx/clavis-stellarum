@@ -32,7 +32,7 @@ const MAP: MapDefinition = {
   ],
 };
 
-/** Both factions, too far apart to fight each other, in tiles from `B`. */
+/** Both factions, too far apart to fight each other, and a slab that grazes, in tiles from `B`. */
 const UNITS: [UnitType, Side, number, number][] = [
   ['rifleInfantry', 'blue', -1, 0],
   ['rifleInfantry', 'blue', 1, 0],
@@ -45,6 +45,8 @@ const UNITS: [UnitType, Side, number, number][] = [
   ['rifleInfantry', 'red', 2, -12],
   ['mainTank', 'red', -2, -13],
   ['harvester', 'red', 4, -13],
+
+  ['slab', 'wildlife', -3, -9],
 ];
 
 /** Seconds until the first pack, and from one to the next. */
@@ -52,9 +54,9 @@ const FIRST = 3;
 const INTERVAL = 15;
 
 /**
- * A development scenario with units of both factions and two nests, from which packs of
- * every size come in turn, to check how they look, move and fight (REQ-WLD-002). Start it
- * with `?scenario=wildlife`. It isn't part of a player's path.
+ * A development scenario with units of both factions, a slab and two nests, from which packs
+ * of every size come in turn, to check how the animals look, move and fight (REQ-WLD-002,
+ * 003). Start it with `?scenario=wildlife`. It isn't part of a player's path.
  */
 export const WILDLIFE: Scenario = {
   name: 'wildlife',
