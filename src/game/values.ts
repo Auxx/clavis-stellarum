@@ -226,6 +226,10 @@ export const VALUES = {
   story: {
     /** The most time after the last goal for the last radio messages, before the mission ends. */
     lastWords: 20,
+    /** The most characters of a radio message (AC-STO-002.1). */
+    maxRadioLength: 90,
+    /** The most characters of a goal (AC-STO-003.1). */
+    maxGoalLength: 40,
   },
 
   guards: {
