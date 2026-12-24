@@ -71,7 +71,8 @@ function findEnemy(page: Page): Promise<{ x: number; y: number } | null> {
 }
 
 test('mission 2 can be played to the end with taps (REQ-TUT-003)', async ({ page, isMobile }) => {
-  test.setTimeout(300_000);
+  // WebKit without a graphics card runs it at about half the speed: 4 minutes, and more in CI.
+  test.setTimeout(480_000);
   // The size of a phone everywhere, which a browser without a graphics card also draws faster.
   await page.setViewportSize({ width: 412, height: 915 });
   await startMission(page, '/?scenario=first-instalment&debug');
@@ -92,7 +93,7 @@ test('mission 2 can be played to the end with taps (REQ-TUT-003)', async ({ page
   await send(SHADE);
   const flare = page.getByText(/Flare (in|now)/);
   await expect(flare.first()).toBeVisible();
-  await expect(flare).toHaveCount(0, { timeout: 90_000 });
+  await expect(flare).toHaveCount(0, { timeout: 120_000 });
   await send(RIG_SIDE);
 
   await hear(page, said('readingDone'));

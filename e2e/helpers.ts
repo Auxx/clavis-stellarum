@@ -369,7 +369,7 @@ export async function order(page: Page, isMobile: boolean, { x, y }: { x: number
  * Waits for a radio message. Each one is taken away as soon as it is there, as if the player read
  * at once, so that the messages keep up with a mission that runs four times as fast.
  */
-export async function hear(page: Page, text: string, timeout = 60_000) {
+export async function hear(page: Page, text: string, timeout = 120_000) {
   await expect
     .poll(
       () =>
