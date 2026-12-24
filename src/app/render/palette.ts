@@ -188,6 +188,14 @@ export const FLARE_INK = {
   heatUnder: 'rgba(51,36,26,.75)',
 } as const;
 
+/** A repair that is going on (AC-UNT-008.6). Its sign stands on `INTERFACE_INK.busyDisc`. */
+export const REPAIR_INK = {
+  spark: '#e9d884',
+  /** Under each spark, so that it shows on light ground too. */
+  sparkUnder: 'rgba(51,36,26,.75)',
+  sign: '#e9dcae',
+} as const;
+
 /** The outlines of how far the selected units and buildings see and reach, in the debug panel. */
 export const RANGE_INK = {
   sight: '#2fc43f',

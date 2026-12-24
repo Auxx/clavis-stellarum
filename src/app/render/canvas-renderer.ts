@@ -30,6 +30,7 @@ import { drawRangeOutlines } from './range-outlines';
 import { blend, blendAngle } from './interpolate';
 import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
+import { drawRepairs } from './repair-sparks';
 import { WallJoins } from './wall-joins';
 import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
@@ -186,6 +187,17 @@ export class CanvasRenderer implements Renderer {
     drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
     // Of the units that are seen, and only those, and with the bars that the selection doesn't draw.
     drawFlareHeat(context, state, this.visible, selected, camera, frame.alpha, this.pixelRatio);
+    // Every bot and target, not only the units on screen: one of the two may be off it.
+    drawRepairs(
+      context,
+      state,
+      this.playerFaction,
+      selected,
+      camera,
+      frame.alpha,
+      this.pixelRatio,
+      frame.fogHidden === true,
+    );
     drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
     if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);

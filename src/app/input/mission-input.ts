@@ -1,15 +1,17 @@
 import type { ConstructibleType } from '../../game/buildings/availability';
-import { middleOf } from '../../game/buildings/building';
+import { type Building, middleOf } from '../../game/buildings/building';
 import { buildingAt } from '../../game/buildings/queries';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
 import { refineryOf } from '../../game/economy/refinery-dock';
 import { inBounds, tileIndex } from '../../game/map/map-data';
-import type { Unit } from '../../game/units/unit';
+import type { MissionState } from '../../game/mission';
+import { isRepairable } from '../../game/units/repair';
+import { isUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
 import { canSee, isRevealed } from '../../game/vision';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
-import { type Point, screenToWorld } from '../render/camera';
+import { type Point, screenToWorld, worldToScreen } from '../render/camera';
 import { blend } from '../render/interpolate';
 import type { FootprintOverlay } from '../render/footprint-overlay';
 import type { FrameInput } from '../render/renderer';
@@ -58,6 +60,8 @@ export class MissionInput {
   private confirmed: { id: number; tick: number } | undefined;
   /** What the last tap selected, if anything. */
   private tappedId: number | undefined;
+  /** What the last tap gave an order to, instead of selecting it, if anything. */
+  private orderedId: number | undefined;
   /** The places in queues that the next tick empties, as the player sees the queues until then. */
   private taken: { tick: number; places: { buildingId: number; index: number }[] } | undefined;
   private readonly listeners = new AbortController();
@@ -281,9 +285,13 @@ export class MissionInput {
 
   private tap(screen: Point, pointerType: string): void {
     const tapped = this.pick(screen);
-    // By touch, a tap on the refinery is an order to harvesters. The mouse has its right button.
-    const picked = pointerType !== 'mouse' && this.isOrderToUnload(tapped) ? undefined : tapped;
+    // By touch, a tap on the refinery is an order to harvesters, and one on something damaged
+    // an order to repair bots. The mouse has its right button.
+    const isForUnits =
+      pointerType !== 'mouse' && (this.isOrderToUnload(tapped) || this.isOrderToRepair(tapped));
+    const picked = isForUnits ? undefined : tapped;
     this.tappedId = picked?.id;
+    this.orderedId = isForUnits ? tapped?.id : undefined;
     if (picked) {
       this.selection.replace([picked]);
       return;
@@ -304,6 +312,13 @@ export class MissionInput {
   private doubleTap(screen: Point, pointerType: string): void {
     const view = this.view();
     const targets = view ? selectablesOf(view, this.player) : [];
+    // Two quick taps that order are two orders, also to a unit that has driven on.
+    const ordered = targets.find(({ id }) => id === this.orderedId);
+    if (view && ordered) {
+      const isUnit = ordered.kind === 'unit';
+      this.tap(isUnit ? worldToScreen(view.camera, ordered) : screen, pointerType);
+      return;
+    }
     // A moving unit may have left the place since the first tap, which was meant for it.
     const tapped = targets.find(({ id }) => id === this.tappedId) ?? this.pick(screen);
     if (view && tapped?.kind === 'unit') {
@@ -342,6 +357,8 @@ export class MissionInput {
     // For harvesters it reaches as far as for selecting it.
     const picked = this.pick(screen);
     const id = this.isOrderToUnload(picked) ? picked?.id : buildingAt(state, tile)?.id;
+    const damaged = this.repairable(state, picked?.id) ?? this.repairable(state, id);
+    if (damaged) return this.damagedTarget(state, damaged, picked);
     const refinery = refineryOf(state, this.player, id ?? null);
     if (refinery) return { kind: 'refinery', id: refinery.id, ...middleOf(refinery) };
     const amount = state.map.substrate[tileIndex(state.map, tile.x, tile.y)] ?? 0;
@@ -357,6 +374,41 @@ export class MissionInput {
       refineryOf(view.state, this.player, tapped.id) !== undefined &&
       this.selectedUnits().some(({ type }) => type === 'harvester')
     );
+  }
+
+  /** Whether the player tapped something damaged with nothing but repair bots selected. */
+  private isOrderToRepair(tapped: Selectable | undefined): boolean {
+    const view = this.view();
+    return (
+      view !== undefined &&
+      this.selectedUnits().every(({ type }) => type === 'repairBot') &&
+      this.repairable(view.state, tapped?.id) !== undefined
+    );
+  }
+
+  /** The player's unit or building of an id, if one of the selected repair bots can repair it. */
+  private repairable(
+    { units, buildings }: MissionState,
+    id: number | undefined,
+  ): Unit | Building | undefined {
+    // A bot can't repair itself.
+    const isForBot = this.selectedUnits().some((bot) => bot.type === 'repairBot' && bot.id !== id);
+    if (id === undefined || !isForBot) return undefined;
+    const thing =
+      units.find((unit) => unit.id === id) ?? buildings.find((building) => building.id === id);
+    return thing?.faction === this.player && isRepairable(thing) ? thing : undefined;
+  }
+
+  /** The target of an order at something damaged, placed where the player sees it. */
+  private damagedTarget(
+    state: MissionState,
+    damaged: Unit | Building,
+    picked: Selectable | undefined,
+  ): OrderTarget {
+    // A unit is only found by picking it, which gives where it is drawn.
+    const { x, y } = isUnit(damaged) ? (picked as Selectable) : middleOf(damaged);
+    const isRefinery = refineryOf(state, this.player, damaged.id) !== undefined;
+    return { kind: 'damaged', id: damaged.id, x, y, isRefinery };
   }
 
   /** An empty box changes nothing: only a click, Escape and the button clear the selection. */

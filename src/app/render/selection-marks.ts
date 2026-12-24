@@ -25,7 +25,7 @@ export const RING_RADIUS: Record<UnitType, number> = {
 /** Sizes in CSS pixels, so that a bar is as easy to read at every zoom. */
 const BAR_MIN_WIDTH = 20;
 const BAR_MAX_WIDTH = 48;
-const BAR_HEIGHT = 4;
+export const BAR_HEIGHT = 4;
 /** A building's bar may be wider than a unit's, because its footprint is. */
 const BUILDING_BAR_MAX_WIDTH = 72;
 /** The gap between the top of a unit and its bar. */
@@ -90,6 +90,16 @@ export function drawHealthBars(
   }
 }
 
+/** How wide a unit's bar is, in CSS pixels. */
+export function unitBarWidth(type: UnitType, zoom: number): number {
+  return Math.min(Math.max(2 * UNIT_RADIUS[type] * zoom, BAR_MIN_WIDTH), BAR_MAX_WIDTH);
+}
+
+/** How far the top of a unit's bar is above its middle, in CSS pixels. */
+export function unitBarRise(type: UnitType, zoom: number): number {
+  return MARK_HEIGHT[type] * zoom + BAR_GAP + BAR_HEIGHT;
+}
+
 /**
  * Draws one unit's bar at the place `x`, `y` in tiles, which the transform of the caller
  * maps in CSS pixels. Shared with the units that a flare is hurting.
@@ -101,14 +111,9 @@ function drawUnitBar(
   x: number,
   y: number,
 ): void {
-  const width = Math.min(Math.max(2 * UNIT_RADIUS[unit.type] * zoom, BAR_MIN_WIDTH), BAR_MAX_WIDTH);
+  const width = unitBarWidth(unit.type, zoom);
   const left = (x - centre.x) * zoom + viewport.width / 2 - width / 2;
-  const top =
-    (y - centre.y) * zoom +
-    viewport.height / 2 -
-    MARK_HEIGHT[unit.type] * zoom -
-    BAR_GAP -
-    BAR_HEIGHT;
+  const top = (y - centre.y) * zoom + viewport.height / 2 - unitBarRise(unit.type, zoom);
   const share = Math.min(Math.max(unit.health / VALUES.units[unit.type].health, 0), 1);
   context.fillStyle = INTERFACE_INK.under;
   context.fillRect(left, top, width, BAR_HEIGHT);
@@ -194,28 +199,44 @@ export function drawBuildingHealthBars(
   pixelRatio: number,
 ): void {
   if (selected.size === 0) return;
-  const { centre, zoom, viewport } = camera;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const building of buildings) {
     if (!selected.has(building.id)) continue;
     const middle = middleOf(building);
     if (!isNear(camera, middle.x, middle.y)) continue;
-    const { width: tiles, height: rows } = footprintOf(building);
-    const width = Math.min(Math.max(tiles * zoom, BAR_MIN_WIDTH), BUILDING_BAR_MAX_WIDTH);
-    const left = (middle.x - centre.x) * zoom + viewport.width / 2 - width / 2;
-    const top =
-      (middle.y - rows / 2 - centre.y) * zoom +
-      viewport.height / 2 -
-      BUILDING_RING_GAP * zoom -
-      BAR_GAP -
-      BAR_HEIGHT;
-    const share = Math.min(
-      Math.max(building.health / VALUES.buildings[building.type].health, 0),
-      1,
-    );
-    context.fillStyle = INTERFACE_INK.under;
-    context.fillRect(left, top, width, BAR_HEIGHT);
-    context.fillStyle = healthInk(share);
-    context.fillRect(left, top, width * share, BAR_HEIGHT);
+    drawBuildingBar(context, building, camera);
   }
+}
+
+/** Draws the health of one building above it, even if it isn't selected. Leaves the transform changed. */
+export function drawBuildingHealthBar(
+  context: CanvasRenderingContext2D,
+  building: Building,
+  camera: Camera,
+  pixelRatio: number,
+): void {
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawBuildingBar(context, building, camera);
+}
+
+function drawBuildingBar(
+  context: CanvasRenderingContext2D,
+  building: Building,
+  { centre, zoom, viewport }: Camera,
+): void {
+  // Not through `footprintOf` and `middleOf`, which allocate.
+  const { width: tiles } = VALUES.buildings[building.type].size;
+  const width = Math.min(Math.max(tiles * zoom, BAR_MIN_WIDTH), BUILDING_BAR_MAX_WIDTH);
+  const left = (building.x + tiles / 2 - centre.x) * zoom + viewport.width / 2 - width / 2;
+  const top =
+    (building.y - centre.y) * zoom +
+    viewport.height / 2 -
+    BUILDING_RING_GAP * zoom -
+    BAR_GAP -
+    BAR_HEIGHT;
+  const share = Math.min(Math.max(building.health / VALUES.buildings[building.type].health, 0), 1);
+  context.fillStyle = INTERFACE_INK.under;
+  context.fillRect(left, top, width, BAR_HEIGHT);
+  context.fillStyle = healthInk(share);
+  context.fillRect(left, top, width * share, BAR_HEIGHT);
 }

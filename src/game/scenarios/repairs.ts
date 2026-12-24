@@ -1,0 +1,72 @@
+import type { MapDefinition } from '../map/load-map';
+import type { MissionState } from '../mission';
+import type { BuildingType, UnitType } from '../values';
+import type { Scenario } from './scenario';
+
+/** Narrow enough that a phone shows all of it at the zoom a mission starts with. */
+const MAP: MapDefinition = {
+  name: 'Repairs',
+  rows: Array.from({ length: 18 }, (_, y) =>
+    y === 0 || y === 17 ? '##########' : y === 10 ? '#...B....#' : '#........#',
+  ),
+};
+
+const START = { x: 4, y: 10 };
+
+/** The health that the damaged ones start with. */
+const DAMAGED: Partial<Record<BuildingType | UnitType, number>> = {
+  barracks: 100,
+  waterPump: 50,
+  mainTank: 100,
+};
+
+/** The top-left tiles of the buildings. */
+const BUILDINGS: [BuildingType, number, number][] = [
+  ['vehicleFactory', 1, 1],
+  ['campCentre', 5, 1],
+  ['fuelPlant', 5, 5],
+  // The one that the bot which is there repairs from the start.
+  ['waterPump', 7, 8],
+  // Too far from where new bots stop for them to repair it by themselves (AC-UNT-008.2).
+  ['barracks', 1, 13],
+];
+
+/** The bot stands beside the pump, and the tank as far out as the barracks. */
+const UNITS: [UnitType, number, number][] = [
+  ['repairBot', 6, 8],
+  ['mainTank', 7, 14],
+];
+
+/** Damages what the scenario shows repairs of, before anything moves. */
+function damage(state: MissionState): [] {
+  if (state.tick !== 0) return [];
+  for (const thing of [...state.buildings, ...state.units]) {
+    thing.health = DAMAGED[thing.type] ?? thing.health;
+  }
+  return [];
+}
+
+/**
+ * A development scenario to try out repairs (REQ-UNT-008): a repair bot at work on a water
+ * pump, a damaged barracks and tank that only an order has repaired, and a vehicle factory
+ * that makes more bots. Start it with `?scenario=repairs`. It isn't part of a player's path.
+ */
+export const REPAIRS: Scenario = {
+  name: 'repairs',
+  map: MAP,
+  uncovered: true,
+  flares: 'announced',
+  script: damage,
+  buildings: BUILDINGS.map(([type, x, y]) => ({
+    type,
+    faction: 'blue',
+    dx: x - START.x,
+    dy: y - START.y,
+  })),
+  units: UNITS.map(([type, x, y]) => ({
+    type,
+    faction: 'blue',
+    dx: x - START.x,
+    dy: y - START.y,
+  })),
+};

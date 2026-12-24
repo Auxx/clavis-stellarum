@@ -13,7 +13,14 @@ import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
 import { FLARE_TINT } from './lighting';
-import { FLARE_INK, INTERFACE_INK, PALETTE, RANGE_INK, SHADOW_OPACITY } from './palette';
+import {
+  FLARE_INK,
+  INTERFACE_INK,
+  PALETTE,
+  RANGE_INK,
+  REPAIR_INK,
+  SHADOW_OPACITY,
+} from './palette';
 import { Recoil } from './recoil';
 import type { Shot } from './shots';
 import type { FrameInput } from './renderer';
@@ -1940,5 +1947,79 @@ describe('CanvasRenderer during a flare (REQ-ECO-006)', () => {
     createUnit(state, 'rifleInfantry', 'red', 26.5, 22.5);
     expect(render(state).shapeInks).not.toContain(FLARE_INK.heat);
     expect(render(state, true).shapeInks).toContain(FLARE_INK.heat);
+  });
+});
+
+describe('CanvasRenderer repairs (AC-UNT-008.6)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  /** Draws a frame with a bot at work on a tank, and lists what was painted, in order. */
+  function frame(faction: Faction = 'blue', fogHidden = false): string[] {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const tank = createUnit(mission, 'mainTank', faction, 24.5, 24.5);
+    tank.health -= 50;
+    const bot = createUnit(mission, 'repairBot', faction, 23.4, 24.5);
+    bot.order = { type: 'repair', targetId: tank.id, chase: null };
+    look(mission);
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const painted: string[] = [];
+    const drawImage = context.drawImage.bind(context) as (
+      source: CanvasImageSource,
+      ...at: [number, number, number, number]
+    ) => void;
+    const fill = context.fill.bind(context) as () => void;
+    const stroke = context.stroke.bind(context) as () => void;
+    context.drawImage = ((source: HTMLCanvasElement, ...at: [number, number, number, number]) => {
+      const isMask = source.width === mission.map.width && source.height === mission.map.height;
+      painted.push(isMask ? 'fog' : 'image');
+      drawImage(source, ...at);
+    }) as typeof context.drawImage;
+    context.fill = () => {
+      if (context.fillStyle === INTERFACE_INK.busyDisc) painted.push('sign');
+      fill();
+    };
+    context.stroke = () => {
+      if (context.strokeStyle === REPAIR_INK.spark) painted.push('spark');
+      stroke();
+    };
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set<number>(),
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      shots: [],
+      explosions: [],
+      fogHidden,
+    });
+    return painted;
+  }
+
+  it('draws sparks and a sign over the fog', () => {
+    const painted = frame();
+    expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
+    expect(painted.indexOf('spark')).toBeGreaterThan(painted.lastIndexOf('fog'));
+    expect(painted.indexOf('sign')).toBeGreaterThan(painted.indexOf('spark'));
+  });
+
+  it('shows an enemy repair that is out of sight only with the fog hidden', () => {
+    expect(frame('red')).not.toContain('spark');
+    expect(frame('red')).not.toContain('sign');
+    expect(frame('red', true)).toContain('sign');
   });
 });

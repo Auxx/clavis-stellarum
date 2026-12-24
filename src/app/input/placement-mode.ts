@@ -91,7 +91,7 @@ interface Answer {
  * and a left click places it. By touch it is dragged, and then confirmed. Only reads the
  * mission; the command changes it (A-1.31).
  *
- * Walls come in lines (AC-BLD-006.2, D-33.25). With a mouse, a line is drawn while the left
+ * Walls come in lines (AC-BLD-006.2, D-33.29). With a mouse, a line is drawn while the left
  * button is held, which arrives here as a box, and is placed when it is let go. By touch, a tap
  * says where the first wall goes, and a drag that starts on it draws the line.
  */

@@ -59,3 +59,36 @@ describe('orderForTarget', () => {
     });
   });
 });
+
+describe('orderForTarget at something damaged (REQ-CTL-002)', () => {
+  const bot = (id: number): OrderedUnit => ({ id, type: 'repairBot' });
+  const damaged = { kind: 'damaged', id: 9, x: 6.5, y: 4, isRefinery: false } as const;
+  const repair = { type: 'repair', faction: 'blue', targetId: 9 };
+  const move = { type: 'move', faction: 'blue', x: 6.5, y: 4 };
+  const unload = { type: 'unload', faction: 'blue', buildingId: 9 };
+
+  it('has repair bots repair it, and moves the other units there', () => {
+    expect(orderForTarget(damaged, 'blue', [bot(5), squad(2), harvester(3), bot(7)])).toEqual({
+      mark: 'move',
+      commands: [
+        { ...repair, unitIds: [5, 7] },
+        { ...move, unitIds: [2, 3] },
+      ],
+    });
+    expect(orderForTarget(damaged, 'blue', [bot(5)]).commands).toEqual([
+      { ...repair, unitIds: [5] },
+    ]);
+  });
+
+  it('has harvesters unload at a damaged refinery while repair bots repair it', () => {
+    const refinery = { ...damaged, isRefinery: true };
+    expect(orderForTarget(refinery, 'blue', [harvester(3), bot(5), squad(2)])).toEqual({
+      mark: 'move',
+      commands: [
+        { ...repair, unitIds: [5] },
+        { ...unload, unitIds: [3] },
+        { ...move, unitIds: [2] },
+      ],
+    });
+  });
+});
