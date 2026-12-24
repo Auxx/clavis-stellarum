@@ -4,6 +4,7 @@ import { differences, gameScript, readDocument } from '../testing/dialogue-docum
 import { VALUES } from '../values';
 import { DIALOGUE } from './dialogue';
 import { PEOPLE } from './people';
+import { noFlareComing } from './triggers';
 
 const missions = Object.values(DIALOGUE);
 
@@ -25,6 +26,24 @@ describe('dialogue', () => {
       const ids = goals.map(({ id }) => id);
       expect(ids).toEqual([...new Set(ids)]);
     }
+  });
+
+  it('keeps what is said about losing off the radio', () => {
+    const onLoss = missions.map(({ radio }) =>
+      radio.filter((entry) => entry.onLoss).map(({ when }) => when),
+    );
+    expect(onLoss).toEqual([['missionLost'], ['rigDestroyed', 'everyUnitLost'], ['campLost']]);
+  });
+
+  it('drops the announcement of a flare that has started (AC-STO-002.5)', () => {
+    const dropped = missions.map(({ radio }) =>
+      radio.filter(({ tooLate }) => tooLate === noFlareComing).map(({ when }) => when),
+    );
+    expect(dropped).toEqual([
+      ['firstFlareAnnounced', 'secondFlareAnnounced'],
+      [],
+      ['firstFlareAnnounced'],
+    ]);
   });
 
   // A script records a goal that is done under the goal's id, so a message that is sent then

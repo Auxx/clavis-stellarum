@@ -174,6 +174,7 @@ export async function postNotices(
   page: Page,
   ...notices: {
     urgency: 'alert' | 'warning' | 'info';
+    title?: string;
     text: string;
     more?: object;
     place?: object;

@@ -13,6 +13,11 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - What are the goals of missions 4 and later? Those of missions 1 to 3 are in
   [tutorial.md](../requirements/tutorial.md).
 
+## Radio messages
+
+- Can the player dismiss a radio message before its time is up, and how? AC-STO-002.4 allows it, and
+  the next message then comes at once, but nothing on the screen does it yet.
+
 ## Units
 
 - What are the exact costs and strengths? The first guess is in

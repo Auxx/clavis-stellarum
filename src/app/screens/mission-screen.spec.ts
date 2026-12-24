@@ -2,7 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
+import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { DIALOGUE } from '../../game/story/dialogue';
+import { SCRIPTS } from '../../game/story/script';
 import { UNIT_TYPES, VALUES } from '../../game/values';
 import { createUnit, startTravel } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
@@ -1841,6 +1844,131 @@ describe('MissionScreen', () => {
     } finally {
       history.replaceState(null, '', '/');
     }
+  });
+
+  describe('radio messages (REQ-STO-002)', () => {
+    /** What Brandt says when the mission starts, and how long it takes to read. */
+    const { text } = DIALOGUE.arrivalFee.radio[0]?.lines[0] ?? { text: '' };
+    const READ_MS = 4000 + 60 * text.length;
+
+    beforeEach(() => {
+      SCRIPTS['arrivalFee'] = {
+        goals: [[{ id: 'beaconReached', done: ({ tick }) => tick >= 10_000 }]],
+        lost: () => false,
+        triggers: [
+          { name: 'missionStarted', when: () => true },
+          { name: 'scoutAdvised', when: () => true },
+        ],
+      };
+      DEV_SCENARIOS['radio'] = {
+        name: 'radio',
+        map: TEST_MISSION.map,
+        units: TEST_MISSION.units,
+        story: 'arrivalFee',
+      };
+      history.replaceState(null, '', '/?scenario=radio');
+    });
+
+    afterEach(() => {
+      delete SCRIPTS['arrivalFee'];
+      delete DEV_SCENARIOS['radio'];
+      history.replaceState(null, '', '/');
+    });
+
+    async function openMission(speed: DebugSpeed = 1) {
+      TestBed.inject(DebugSettings).speed.set(speed);
+      const fixture = await open();
+      resizeTo(400, 800);
+      let time = 0;
+      const next = (elapsedMs: number) => {
+        nextFrame((time += elapsedMs));
+        fixture.detectChanges();
+      };
+      /** Frames of 100 ms, as long as asked for. */
+      const wait = (ms: number) => {
+        for (let left = ms; left > 0; left -= 100) next(Math.min(100, left));
+      };
+      next(0);
+      const root = fixture.nativeElement as HTMLElement;
+      const canvas = root.querySelector('canvas');
+      if (!canvas) throw new Error('no canvas');
+      canvas.setPointerCapture = () => undefined;
+      const tap = (x: number, y: number) =>
+        ['pointerdown', 'pointerup'].forEach((type) =>
+          canvas.dispatchEvent(
+            new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }),
+          ),
+        );
+      const message = () =>
+        root.querySelector('[data-testid="notice-info"]')?.textContent.replace(/\s+/g, ' ').trim();
+      const pause = () =>
+        root.querySelector<HTMLButtonElement>('[data-testid="pause-toggle"]')?.click();
+      return { next, wait, tap, message, pause };
+    }
+
+    it.each([0.25, 1, 4] as const)(
+      'come one after another in real time, at speed %s (AC-STO-002.3, 002.4)',
+      async (speed) => {
+        const { next, wait, message } = await openMission(speed);
+        // The first tick, and the first frame that shows the message.
+        next(50 / speed);
+        expect(message()).toBe(`Ilse Brandt ${text}`);
+        wait(READ_MS - 1);
+        expect(message()).toContain('Ilse Brandt');
+        next(1);
+        expect(message()).toContain('Anselm Dietz');
+      },
+    );
+
+    it('stay while the mission is paused (AC-STO-002.4)', async () => {
+      const { next, wait, message, pause } = await openMission();
+      next(50);
+      pause();
+      wait(READ_MS * 2);
+      expect(message()).toContain('Ilse Brandt');
+      pause();
+      wait(READ_MS + 100);
+      expect(message()).toContain('Anselm Dietz');
+    });
+
+    it('leave the mission, the view and the selection alone (AC-STO-002.2)', async () => {
+      const { next, tap, message } = await openMission();
+      const camera = lastCamera();
+      // The tank, two tiles below the middle of the screen.
+      tap(200, 480);
+      next(10);
+      const selected = [...(rendered.at(-1)?.selected ?? [])];
+      expect(selected).toHaveLength(1);
+      expect(message()).toBeUndefined();
+      next(50);
+      next(50);
+      expect(message()).toContain('Ilse Brandt');
+      expect(lastCamera()).toEqual(camera);
+      expect([...(rendered.at(-1)?.selected ?? [])]).toEqual(selected);
+      // The mission goes on, and takes orders.
+      expect(rendered.at(-1)?.state.tick).toBe(2);
+      tap(320, 600);
+      next(10);
+      expect(rendered.at(-1)?.marks).toMatchObject([{ kind: 'move' }]);
+    });
+
+    it('let the mission end when the last one was read (D-34.8)', async () => {
+      const script = SCRIPTS['arrivalFee'];
+      if (!script) throw new Error('no script');
+      SCRIPTS['arrivalFee'] = {
+        ...script,
+        goals: [[{ id: 'beaconReached', done: () => true }]],
+        triggers: [],
+      };
+      const { next, wait } = await openMission();
+      const state = rendered.at(-1)?.state;
+      next(50);
+      wait(4000);
+      expect(state?.result).toBeUndefined();
+      // Two messages, both read well before the 20 seconds are over.
+      wait(14_000);
+      expect(state?.result?.outcome).toBe('won');
+    });
   });
 
   it('stops when it is destroyed', async () => {

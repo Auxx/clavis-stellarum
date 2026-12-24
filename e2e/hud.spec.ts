@@ -224,3 +224,18 @@ test('an alert leaves the deploy buttons free on the smallest screen (AC-APP-003
   const apart = alert.x >= cancel.x + cancel.width || alert.y + alert.height <= cancel.y;
   expect(apart, JSON.stringify({ alert, cancel })).toBe(true);
 });
+
+test('a radio message leaves the map beside it free (AC-STO-002.2)', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The list takes most of the width only on a phone');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await startMission(page);
+  await postNotices(page, { urgency: 'info', title: 'Anselm Dietz', text: 'x '.repeat(45) });
+  const list = await boxOf(page.getByTestId('notifications'));
+  const canvas = page.locator('canvas');
+  const isMap = (x: number, y: number) =>
+    canvas.evaluate((el, [px = 0, py = 0]) => document.elementFromPoint(px, py) === el, [x, y]);
+  const middle = list.y + list.height / 2;
+  expect(await isMap(list.x + list.width / 2, middle)).toBe(false);
+  expect(await isMap(list.x - 4, middle)).toBe(true);
+  expect(await isMap(list.x + list.width / 2, list.y + list.height + 4)).toBe(true);
+});

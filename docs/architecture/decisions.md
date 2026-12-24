@@ -826,6 +826,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.8** After the last goal, the mission goes on for at most 20 seconds of mission time, so that the
   last radio messages can be heard. Nothing can lose it then. That time counts in the time the
   mission took, and units lost in it count as lost. _(The last sentence: my call.)_
+- **D-34.9** A radio message is shown for exactly the time it takes to read, and the next one comes
+  when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
+  no flare is coming any more. The way a mission was lost is a trigger of its script, whose message
+  goes to the result and never to the radio. _(My call.)_
 
 ## D-35 HUD redesign
 

@@ -4,6 +4,7 @@
  * it there first. A test keeps the two the same.
  */
 import type { PersonId } from './people';
+import { type Condition, noFlareComing } from './triggers';
 
 export interface Line {
   who: PersonId;
@@ -18,12 +19,16 @@ export interface GoalText {
 
 export interface RadioEntry {
   /**
-   * The name of the goal or trigger of the mission script at which this is sent. What is said
-   * when the mission is lost has a name too, although a script only has a condition for that.
+   * The name of the goal or trigger of the mission script at which this is sent. A way to lose
+   * the mission has a trigger too, so that the right message is found.
    */
   when: string;
   /** Messages that belong together, sent one after another (AC-STO-002.3). */
   lines: readonly Line[];
+  /** Drops the messages whose turn comes when this is true (AC-STO-002.5). Leave out for never. */
+  tooLate?: Condition;
+  /** Said when the mission is lost: shown with the result, and never sent on the radio. */
+  onLoss?: true;
 }
 
 export interface MissionDialogue {
@@ -95,6 +100,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'firstFlareAnnounced',
+        tooLate: noFlareComing,
         lines: [
           {
             who: 'brandt',
@@ -146,6 +152,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'secondFlareAnnounced',
+        tooLate: noFlareComing,
         lines: [
           { who: 'brandt', text: 'Another flare in twenty seconds. The wreck will do for shade.' },
         ],
@@ -176,6 +183,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'missionLost',
+        onLoss: true,
         lines: [{ who: 'brandt', text: 'Recon? … Recon. Closing account 7741.' }],
       },
     ],
@@ -380,6 +388,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'rigDestroyed',
+        onLoss: true,
         lines: [
           {
             who: 'brandt',
@@ -389,6 +398,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'everyUnitLost',
+        onLoss: true,
         lines: [
           {
             who: 'brandt',
@@ -529,6 +539,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'firstFlareAnnounced',
+        tooLate: noFlareComing,
         lines: [
           {
             who: 'brandt',
@@ -601,6 +612,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'campLost',
+        onLoss: true,
         lines: [{ who: 'brandt', text: 'The camp is gone. The mortgage is not.' }],
       },
     ],

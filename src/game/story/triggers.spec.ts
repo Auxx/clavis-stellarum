@@ -8,7 +8,15 @@ import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
 import type { GoalRule } from './goals';
 import { SCRIPTS } from './script';
-import { after, buildingFinished, type Condition, happened, unitNear, unitSeen } from './triggers';
+import {
+  after,
+  buildingFinished,
+  type Condition,
+  happened,
+  noFlareComing,
+  unitNear,
+  unitSeen,
+} from './triggers';
 
 afterEach(() => {
   delete SCRIPTS['test'];
@@ -119,6 +127,21 @@ describe('a unit seen', () => {
     createUnit(state, 'mainTank', 'red', 42.5, 12.5);
     runTicks(state, 1);
     expect(happenedNow(state)).toEqual(['it']);
+  });
+});
+
+describe('no flare coming', () => {
+  it('is true until a flare is announced, and again once it starts', () => {
+    const state = missionWhere(() => false);
+    const { startTick } = state.flare;
+    const announced = startTick - secondsToTicks(VALUES.flares.warning);
+    const at = (tick: number) => noFlareComing({ ...state, tick });
+    expect([announced - 1, announced, startTick - 1, startTick].map(at)).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
   });
 });
 
