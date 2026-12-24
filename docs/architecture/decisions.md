@@ -808,6 +808,21 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-32.7** Until the campaign opens them, `?conversation=arrivalFee` lists the conversations of a
   mission, in the development build and in previews of pull requests like the development scenarios
   (D-10.5). `firstInstalment` and `foundation` work too. _(My call.)_
+- **D-32.8** The city differs from the prototype in these places, from Aux's feedback on the view:
+  - **Survey** is a round building with a terrace, under a glass dome with crystals in it.
+  - **Airlock 4** leads underground. Its roof slopes down into the earth, and its round tunnel has a
+    flat floor, so that vehicles can drive in. A road goes from it to the street in front, and a
+    scout vehicle is parked beside it.
+  - **Stores** is an industrial warehouse of three halls, with containers on both sides.
+  - Poles on roofs are straight with a light on top. With a crossbar they looked like crosses, and
+    Hartmann-Valois is not a religious corporation.
+  - Six windows across the city flicker now and then, as if their power supply were failing.
+  - The dark frame in front has no loose cables at the top.
+- **D-32.9** On a very wide screen the city goes on to both sides, up to 32:9 with a bar at the top. On
+  one that is wider still, the top and the bottom are cut off. _(My call.)_
+- **D-32.10** Until the hub shows it, `?city` opens the view of the city, and `?city=500000` with that
+  debt, in the development build and in previews of pull requests like the development scenarios
+  (D-10.5). _(My call.)_
 
 ## D-33 New units, wildlife and walls
 
