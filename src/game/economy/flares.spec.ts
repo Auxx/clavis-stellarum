@@ -5,7 +5,10 @@ import { createMission, type MissionState, tick } from '../mission';
 import { missionOn } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
-import { flareFactor, flareLight, flareStatus } from './flares';
+import { announceFlare, flareFactor, flareLight, flareStatus } from './flares';
+
+// The game's code is compiled without the DOM's types, where this is declared.
+declare function structuredClone<T>(value: T): T;
 
 const { first, intervalMin, intervalMax, warning, length, fuelFraction } = VALUES.flares;
 
@@ -167,5 +170,89 @@ describe('flareLight', () => {
     expect(late).toBeLessThan(1);
     run(state, secondsToTicks(2));
     expect(flareLight(state)).toBe(0);
+  });
+});
+
+describe('flares that the script announces (AC-TUT-001.7)', () => {
+  const quiet = () =>
+    createMission({
+      scenario: {
+        name: 'test',
+        map: { name: 'test', rows: MAP },
+        units: [],
+        flares: 'announced',
+      },
+      seed: 1,
+    });
+
+  it('has none by itself, and plans none', () => {
+    const state = quiet();
+    for (let i = 0; i < secondsToTicks(first + intervalMax + 2 * length); i++) {
+      tick(state);
+      expect(state.flare).toBeNull();
+    }
+    expect(flareStatus(state)).toEqual({ phase: 'none' });
+    expect(flareFactor(state)).toBe(1);
+    expect(flareLight(state)).toBe(0);
+  });
+
+  it('starts after the usual warning, and plans none after it', () => {
+    const state = quiet();
+    run(state, 50);
+    announceFlare(state);
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning });
+    run(state, secondsToTicks(warning) - 1);
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 1 });
+    expect(flareFactor(state)).toBe(1);
+    tick(state);
+    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: length });
+    expect(flareFactor(state)).toBe(fuelFraction);
+    run(state, secondsToTicks(length) - 1);
+    expect(flareFactor(state)).toBe(fuelFraction);
+    tick(state);
+    expect(state.flare).toBeNull();
+    expect(flareFactor(state)).toBe(1);
+  });
+
+  it.each([
+    ['is still coming', warning / 2],
+    ['is under way', warning + length / 2],
+  ])('has one that is announced while another %s wait until that is over', (_, seconds) => {
+    const state = quiet();
+    announceFlare(state);
+    run(state, secondsToTicks(seconds));
+    const before = structuredClone(state.flare);
+    announceFlare(state);
+    expect(state.flare).toEqual(before);
+
+    run(state, secondsToTicks(warning + length - seconds) - 1);
+    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: 1 });
+    // It gets its whole warning too.
+    tick(state);
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning });
+    run(state, secondsToTicks(warning));
+    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: length });
+    run(state, secondsToTicks(length));
+    expect(state.flare).toBeNull();
+  });
+
+  it('forgets none of several that wait', () => {
+    const state = quiet();
+    for (let i = 0; i < 3; i++) announceFlare(state);
+    let starts = 0;
+    let before = 1;
+    for (let i = 0; i < secondsToTicks(4 * (warning + length)); i++) {
+      tick(state);
+      const now = flareFactor(state);
+      if (now < before) starts++;
+      before = now;
+    }
+    expect(starts).toBe(3);
+    expect(state.flare).toBeNull();
+  });
+
+  it('refuses to announce one in a mission with random flares', () => {
+    const state = missionOn(...MAP);
+    expect(() => announceFlare(state)).toThrow(/random/);
   });
 });

@@ -1,9 +1,5 @@
 import { signal, type ValueEqualityFn } from '@angular/core';
-import {
-  availability,
-  CONSTRUCTIBLE_TYPES,
-  type ConstructibleType,
-} from '../../game/buildings/availability';
+import { availability, type ConstructibleType } from '../../game/buildings/availability';
 import { type Building, middleOf } from '../../game/buildings/building';
 import { constructionOf } from '../../game/buildings/construction';
 import { buildingsOf } from '../../game/buildings/queries';
@@ -20,8 +16,11 @@ import type { PendingConstruction, PlacingStatus } from '../input/placement-mode
 import { selectedProduction } from '../input/rally-mode';
 import type { Point } from '../render/camera';
 
-/** The building each one still needs, or null if it is available (AC-BLD-002.1). */
-export type Needs = Readonly<Record<ConstructibleType, BuildingType | null>>;
+/**
+ * The building each one still needs, or null if it is available (AC-BLD-002.1). Holds only
+ * the buildings that the mission offers (AC-TUT-001.2).
+ */
+export type Needs = Readonly<Partial<Record<ConstructibleType, BuildingType | null>>>;
 
 /** A selected building of the player's that is not finished. */
 export interface Site {
@@ -102,10 +101,13 @@ export function homeOf(state: MissionState, faction: Faction): Point | undefined
   return camp && { x: camp.x, y: camp.y };
 }
 
-export function needsOf(state: { buildings: readonly Building[] }, faction: Faction): Needs {
+export function needsOf(
+  state: Pick<MissionState, 'buildings' | 'canMake'>,
+  faction: Faction,
+): Needs {
   return Object.fromEntries(
-    CONSTRUCTIBLE_TYPES.map((type) => [type, availability(state, faction, type).missing]),
-  ) as Record<ConstructibleType, BuildingType | null>;
+    state.canMake.buildings.map((type) => [type, availability(state, faction, type).missing]),
+  );
 }
 
 /**
@@ -140,7 +142,7 @@ export function siteOf(
  * building of the faction that makes units (AC-BLD-003.1, 003.4).
  */
 export function productionOf(
-  state: { buildings: readonly Building[] },
+  state: Pick<MissionState, 'buildings' | 'canMake'>,
   faction: Faction,
   selected: ReadonlySet<number>,
   settingPoint: boolean,
@@ -157,7 +159,7 @@ export function productionOf(
   return {
     id,
     type,
-    options: PRODUCES[type] ?? [],
+    options: (PRODUCES[type] ?? []).filter((unit) => state.canMake.units.includes(unit)),
     queue,
     percent: Math.min(percent, 100),
     settingPoint,
@@ -232,7 +234,7 @@ export class HudState {
   readonly home = signal<Point | undefined>(undefined);
   readonly deploy = signal<DeployStage>('none');
   readonly deployFits = signal(false);
-  readonly needs = signal<Needs>(needsOf({ buildings: [] }, 'blue'), { equal: same });
+  readonly needs = signal<Needs>({}, { equal: same });
   readonly resources = signal<Resources>({ substrate: 0, water: 0 }, { equal: same });
   readonly fuel = signal<FuelLevel>({ production: 0, need: 0 }, { equal: same });
   readonly waterRate = signal<number | undefined>(undefined);

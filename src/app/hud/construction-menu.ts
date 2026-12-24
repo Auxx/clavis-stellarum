@@ -219,11 +219,13 @@ export class ConstructionMenu {
     const needs = this.needs();
     const busy = this.constructing() !== undefined;
     const resources = this.resources();
-    return CONSTRUCTIBLE_TYPES.map((type) => {
-      const cost = costOf(type);
+    // Only what the mission offers is in `needs` (AC-TUT-001.2).
+    return CONSTRUCTIBLE_TYPES.flatMap((type) => {
       const missing = needs[type];
+      if (missing === undefined) return [];
+      const cost = costOf(type);
       const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
-      return { type, cost, needs: missing, disabled };
+      return [{ type, cost, needs: missing, disabled }];
     });
   });
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import * as buildings from './buildings/building';
+import * as mapData from './map/map-data';
 import * as mission from './mission';
 import * as stress from './scenarios/stress';
 import * as unit from './units/unit';
@@ -55,7 +56,7 @@ test('a group that attacks a building', async ({ bench }) => {
   const unitIds = group.map(({ id }) => id);
   const places = group.map(({ x, y }) => ({ x, y }));
   // On the other side of the map, so that the searches are long.
-  const { redStart } = state.map;
+  const redStart = mapData.redStartOf(state.map);
   const target = placeBuilding(state, 'vehicleFactory', 'red', redStart.x, redStart.y + 4, {
     finished: true,
   });
@@ -76,7 +77,7 @@ test('a group whose target turns out to be gone', async ({ bench }) => {
   expect(group).toHaveLength(40);
   const places = group.map(({ x, y }) => ({ x, y }));
   // On the other side of the map, where a unit sees that nothing stands there.
-  const { redStart } = state.map;
+  const redStart = mapData.redStartOf(state.map);
   const place = { type: 'vehicleFactory', x: redStart.x, y: redStart.y + 4 } as const;
   const scout = createUnit(state, 'harvester', 'blue', place.x - 0.5, place.y - 0.5);
   const targetId = state.nextId++;

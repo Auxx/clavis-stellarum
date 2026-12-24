@@ -90,13 +90,18 @@ export function constructibleTiles(
   );
 }
 
+/** Whether the mission offers a building, and the faction has what it needs first. */
+function mayConstruct(state: MissionState, faction: Faction, type: ConstructibleType): boolean {
+  return state.canMake.buildings.includes(type) && availability(state, faction, type).available;
+}
+
 function refusalOf(
   state: MissionState,
   faction: Faction,
   type: ConstructibleType,
   { reason, campId }: PlaceCheck,
 ): ConstructionRefusal | null {
-  if (!availability(state, faction, type).available) return 'unavailable';
+  if (!mayConstruct(state, faction, type)) return 'unavailable';
   if (reason !== null || campId === null) return reason;
   if (isBusy(state, campId)) return 'busy';
   return missingFor(state.resources[faction], costOf(type)).length > 0 ? 'cost' : null;
@@ -119,7 +124,7 @@ export function constructBuilding(
   // A command may carry anything, and the camp centre only comes from deploying.
   if (!Object.hasOwn(NEEDS, type)) return undefined;
   // Asked first, because looking at the place may search the map.
-  if (!availability(state, faction, type).available) return undefined;
+  if (!mayConstruct(state, faction, type)) return undefined;
   const { place, refusal } = checkConstruction(state, faction, type, tileX, tileY);
   if (refusal !== null || place.campId === null) return undefined;
   spend(state.resources[faction], costOf(type));

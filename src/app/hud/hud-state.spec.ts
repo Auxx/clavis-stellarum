@@ -20,7 +20,7 @@ import { VALUES } from '../../game/values';
 const NO_DEPLOY = {
   deploy: 'none',
   deployFits: false,
-  needs: needsOf({ buildings: [] }, 'blue'),
+  needs: {},
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
   waterRate: undefined,
@@ -182,9 +182,10 @@ describe('the construction of a mission', () => {
   });
 
   it('keeps the same values while nothing changes', () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
     const hud = new HudState(() => ({
       ...empty(),
-      needs: needsOf({ buildings: [] }, 'blue'),
+      needs: needsOf(state, 'blue'),
       placing: { type: 'fuelPlant', byTouch: true, refusal: null },
       site: { id: 1, type: 'barracks', percent: 3, cancellable: true },
       production: {
@@ -254,6 +255,42 @@ describe('needsOf', () => {
     // Each faction has needs of its own.
     state.buildings = state.buildings.filter(({ faction }) => faction === 'blue');
     expect(needsOf(state, 'red').fuelPlant).toBe('campCentre');
+  });
+});
+
+describe('what a mission offers (AC-TUT-001.2)', () => {
+  const state = createMission({
+    scenario: {
+      ...TEST_MISSION,
+      canMake: { buildings: ['barracks', 'fuelPlant'], units: ['rocketInfantry'] },
+    },
+    seed: 1,
+  });
+
+  it('leaves the other buildings out of the menu', () => {
+    expect(Object.keys(needsOf(state, 'blue')).sort()).toEqual(['barracks', 'fuelPlant']);
+  });
+
+  it('leaves the other units out of the panel of a building that makes them', () => {
+    const barracks = placeBuilding(state, 'barracks', 'blue', 6, 37, { finished: true });
+    const panel = productionOf(state, 'blue', new Set([barracks.id]), false);
+    expect(panel?.options).toEqual(['rocketInfantry']);
+  });
+
+  it('follows a change of what is needed when fewer buildings are listed', () => {
+    let needs: HudSnapshot['needs'] = { fuelPlant: null, barracks: null };
+    const hud = new HudState(() => ({
+      hasSelection: false,
+      hasUnits: false,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+      needs,
+    }));
+    hud.refresh();
+    needs = { fuelPlant: null };
+    hud.refresh();
+    expect(hud.needs()).toEqual({ fuelPlant: null });
   });
 });
 

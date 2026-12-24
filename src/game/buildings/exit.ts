@@ -39,7 +39,7 @@ export function defaultRally(building: Building): Point {
 }
 
 /** Whether a unit of a type fits at a place, clear of the units already there. */
-function isClear(state: MissionState, type: UnitType, x: number, y: number): boolean {
+export function isClear(state: MissionState, type: UnitType, x: number, y: number): boolean {
   return state.units.every(
     (unit) => Math.hypot(unit.x - x, unit.y - y) >= UNIT_RADIUS[unit.type] + UNIT_RADIUS[type],
   );

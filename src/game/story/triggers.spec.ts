@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
+import type { FlareSchedule } from '../economy/flares';
 import type { ScenarioUnit } from '../scenarios/scenario';
 import { runTicks } from '../testing/run-ticks';
 import { happenedNow, missionWithScript } from '../testing/story';
@@ -134,7 +135,7 @@ describe('a unit seen', () => {
 describe('no flare coming', () => {
   it('is true until a flare is announced, and again once it starts', () => {
     const state = missionWhere(() => false);
-    const { startTick } = state.flare;
+    const { startTick } = state.flare as FlareSchedule;
     const announced = startTick - secondsToTicks(VALUES.flares.warning);
     const at = (tick: number) => noFlareComing({ ...state, tick });
     expect([announced - 1, announced, startTick - 1, startTick].map(at)).toEqual([
@@ -149,7 +150,7 @@ describe('no flare coming', () => {
 describe('no flare under way', () => {
   it('is false from the start of a flare until its end', () => {
     const state = missionWhere(() => false);
-    const { startTick, endTick } = state.flare;
+    const { startTick, endTick } = state.flare as FlareSchedule;
     const at = (tick: number) => noFlareUnderWay({ ...state, tick });
     expect([startTick - 1, startTick, endTick - 1, endTick].map(at)).toEqual([
       true,

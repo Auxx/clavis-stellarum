@@ -11,7 +11,13 @@ import {
   rectCentredOn,
   tilesOfRect,
 } from './map-checks';
-import { type MapData, type TilePosition, TileKind, isPassableTerrain } from './map-data';
+import {
+  type MapData,
+  type TilePosition,
+  TileKind,
+  isPassableTerrain,
+  redStartOf,
+} from './map-data';
 import { loadMap } from './load-map';
 import { TEST_MAP } from './test-map';
 
@@ -42,7 +48,7 @@ describe('test map: size and starts (AC-MAP-001.1, .2)', () => {
 
   it('has B in the west third and R in the east third', () => {
     expect(map.blueStart.x).toBeLessThan(map.width / 3);
-    expect(map.redStart.x).toBeGreaterThanOrEqual((map.width * 2) / 3);
+    expect(redStartOf(map).x).toBeGreaterThanOrEqual((map.width * 2) / 3);
   });
 
   it('has exactly one marker 1 and one marker 2', () => {
@@ -55,7 +61,7 @@ describe('test map: routes (AC-MAP-001.3)', () => {
   const [one] = map.routeMarkers1 as [TilePosition];
   const [two] = map.routeMarkers2 as [TilePosition];
   const nearStart = (tile: TilePosition) =>
-    distance(tile, map.blueStart) <= LANE_GAP || distance(tile, map.redStart) <= LANE_GAP;
+    distance(tile, map.blueStart) <= LANE_GAP || distance(tile, redStartOf(map)) <= LANE_GAP;
   // Away from the starts, each route keeps to its own side of a band along the
   // middle of the map. So the two can't share a tile or a choke point there.
   const outsideNorth = (x: number, y: number) =>
@@ -66,13 +72,13 @@ describe('test map: routes (AC-MAP-001.3)', () => {
   it('has a northern route from B to R through marker 1, away from marker 2', () => {
     const reached = floodFill(map, map.blueStart, outsideNorth);
     expect(isReached(map, reached, one)).toBe(true);
-    expect(isReached(map, reached, map.redStart)).toBe(true);
+    expect(isReached(map, reached, redStartOf(map))).toBe(true);
   });
 
   it('has a southern route from B to R through marker 2, away from marker 1', () => {
     const reached = floodFill(map, map.blueStart, outsideSouth);
     expect(isReached(map, reached, two)).toBe(true);
-    expect(isReached(map, reached, map.redStart)).toBe(true);
+    expect(isReached(map, reached, redStartOf(map))).toBe(true);
   });
 
   it('keeps the lanes separate along the middle of the map', () => {
@@ -120,13 +126,13 @@ describe('test map: substrate fields (AC-MAP-001.4)', () => {
 
   it('has a near field of 25 tiles within 12 tiles of R', () => {
     expect(east).toHaveLength(VALUES.economy.nearFieldTiles);
-    expect(east.every((t) => distance(t, map.redStart) <= NEAR)).toBe(true);
+    expect(east.every((t) => distance(t, redStartOf(map)) <= NEAR)).toBe(true);
   });
 
   it('has a middle field of 40 tiles nearer the middle than either start', () => {
     expect(middle).toHaveLength(VALUES.economy.middleFieldTiles);
     const away = Math.min(
-      ...middle.map((t) => Math.min(distance(t, map.blueStart), distance(t, map.redStart))),
+      ...middle.map((t) => Math.min(distance(t, map.blueStart), distance(t, redStartOf(map)))),
     );
     const toMiddle = Math.max(...middle.map((t) => distance(t, centre)));
     expect(toMiddle).toBeLessThan(away);
@@ -160,7 +166,7 @@ describe('test map: ice deposits (AC-MAP-001.5)', () => {
 
   it('has one within 12 tiles of B and one within 12 tiles of R', () => {
     expect(west.every((t) => distance(t, map.blueStart) <= NEAR)).toBe(true);
-    expect(east.every((t) => distance(t, map.redStart) <= NEAR)).toBe(true);
+    expect(east.every((t) => distance(t, redStartOf(map)) <= NEAR)).toBe(true);
   });
 
   it('has one in the middle', () => {
@@ -195,7 +201,7 @@ describe('test map: room to build', () => {
   });
 
   it('has an open area of 14 x 14 free ground around R', () => {
-    const area = { x: map.redStart.x - 7, y: map.redStart.y - 7, width: 14, height: 14 };
+    const area = { x: redStartOf(map).x - 7, y: redStartOf(map).y - 7, width: 14, height: 14 };
     expect(tilesOfRect(area)).toHaveLength(196);
     expect(isFreeGround(map, area)).toBe(true);
   });

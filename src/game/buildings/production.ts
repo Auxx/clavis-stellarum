@@ -43,7 +43,8 @@ function productionOf(building: Building) {
 /**
  * Adds a unit to the end of a building's queue and takes its full cost at once
  * (AC-BLD-003.2, 003.3). Does nothing, and returns false, if the building can't make
- * that unit, the queue is full or the faction can't afford it (AC-ECO-001.3).
+ * that unit, the mission doesn't offer it (AC-TUT-001.2), the queue is full or the faction
+ * can't afford it (AC-ECO-001.3).
  */
 export function enqueueUnit(
   state: MissionState,
@@ -53,6 +54,7 @@ export function enqueueUnit(
 ): boolean {
   const building = productionBuilding(state, faction, buildingId);
   if (!building || !PRODUCES[building.type]?.includes(unitType)) return false;
+  if (!state.canMake.units.includes(unitType)) return false;
   if ((building.production?.queue.length ?? 0) >= VALUES.production.queueLimit) return false;
   if (missingFor(state.resources[faction], costOf(unitType)).length > 0) return false;
   spend(state.resources[faction], costOf(unitType));
