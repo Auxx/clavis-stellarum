@@ -151,7 +151,7 @@ from here, so change it here first.
 | A unit reaches the ridge    | Anselm Dietz      | … Boss. That's no patrol down there. That's an army.                            |
 | Right after                 | Anselm Dietz      | They've got roads. They've got street lights. How long have they been here?     |
 | Right after                 | Ilse Brandt       | Longer than us. Come home. Don't let them count you.                            |
-| The rig is destroyed        | Ilse Brandt       | The rig is gone. It was worth more than all of you.                             |
+| The rig is destroyed        | Ilse Brandt       | The rig is gone. It was worth more than all of you. I did not write that rule.  |
 | Every unit is lost          | Ilse Brandt       | Recon? … I will tell the board it was wildlife. They will not like that.        |
 
 ## Hub after mission 2
