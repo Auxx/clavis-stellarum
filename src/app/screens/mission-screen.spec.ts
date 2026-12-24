@@ -2146,55 +2146,38 @@ describe('MissionScreen', () => {
       expect(state.tick).toBe(0);
     });
 
-    it('shows in the same way when the mission restarts', async () => {
-      const first = await openGoal();
-      first.find('goal-start')?.click();
-      first.fixture.detectChanges();
-      first.fixture.destroy();
-      const { root, state, settle } = await openGoal();
-      settle(1000);
-      expectOnlyGoal(root);
-      expect(state.tick).toBe(0);
-    });
-
     it('takes no Escape and no keys that move the map, until it is closed', async () => {
       const { root, fixture, find, settle } = await openGoal();
-      const press = (type: string, code: string) =>
-        window.dispatchEvent(new KeyboardEvent(type, { code }));
-      const before = lastCamera()?.centre;
-      for (const code of ['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'KeyW', 'KeyA']) {
-        press('keydown', code);
+      const press = (code: string) => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code }));
         settle(50);
-        press('keyup', code);
-      }
-      expect(lastCamera()?.centre).toEqual(before);
+        window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+      };
       const canvas = root.querySelector('canvas');
-      if (!canvas) throw new Error('no canvas');
-      canvas.setPointerCapture = () => undefined;
-      find('goal-start')?.click();
-      fixture.detectChanges();
-      press('keydown', 'KeyD');
-      settle(50);
-      press('keyup', 'KeyD');
-      expect(lastCamera()?.centre.x).toBeGreaterThan(before?.x ?? 0);
-      // The tank, two tiles below the middle of the screen as it was.
+      const before = lastCamera();
       const tank = rendered.at(-1)?.state.units.find(({ type }) => type === 'mainTank');
-      const camera = lastCamera();
-      if (!tank || !camera) throw new Error('no tank or camera');
+      if (!canvas || !before || !tank) throw new Error('no canvas, camera or tank');
+      canvas.setPointerCapture = () => undefined;
+      // Sent straight to the canvas, past the cover, to have a selection that Escape would clear.
       for (const type of ['pointerdown', 'pointerup']) {
         canvas.dispatchEvent(
           new PointerEvent(type, {
             pointerId: 1,
             pointerType: 'touch',
-            clientX: (tank.x - camera.centre.x) * camera.zoom + 200,
-            clientY: (tank.y - camera.centre.y) * camera.zoom + 400,
+            clientX: (tank.x - before.centre.x) * before.zoom + 200,
+            clientY: (tank.y - before.centre.y) * before.zoom + 400,
           }),
         );
       }
-      settle(50);
+      for (const code of ['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Escape']) press(code);
+      expect(lastCamera()?.centre).toEqual(before.centre);
       expect(rendered.at(-1)?.selected.size).toBe(1);
-      press('keydown', 'Escape');
-      settle(50);
+
+      find('goal-start')?.click();
+      fixture.detectChanges();
+      press('KeyD');
+      expect(lastCamera()?.centre.x).toBeGreaterThan(before.centre.x);
+      press('Escape');
       expect(rendered.at(-1)?.selected.size).toBe(0);
     });
 

@@ -51,6 +51,8 @@ import {
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       background: rgb(0 0 0 / 55%);
       pointer-events: auto;
+      /* A finger dragged over it must not pan the page. */
+      touch-action: none;
       /* A long press beside the dialog must not select its text. */
       user-select: none;
       -webkit-touch-callout: none;

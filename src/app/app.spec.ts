@@ -64,8 +64,11 @@ describe('App', () => {
     const toggle = () => el.querySelector('[data-testid="pause-toggle"]')?.textContent.trim();
     expect(el.querySelector('[data-testid="goal-start"]')).not.toBeNull();
     expect(toggle()).toBeUndefined();
+    const inert = () => el.querySelector('.interface-layer')?.hasAttribute('inert');
+    expect(inert()).toBe(true);
     await press('[data-testid="goal-start"]');
     expect(toggle()).toBe('Pause');
+    expect(inert()).toBe(false);
   });
 
   it('returns to the start screen when leaving is confirmed (AC-MIS-004.4)', async () => {
