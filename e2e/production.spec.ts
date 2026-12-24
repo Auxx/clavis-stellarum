@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, emptyQueue, postNotices, viewportOf } from './helpers';
+import {
+  boxOf,
+  drag,
+  emptyQueue,
+  postNotices,
+  press,
+  screenPlaces,
+  setDebugSections,
+  startMission,
+  viewportOf,
+} from './helpers';
 
 /**
  * Where a place on the buildings scenario's map is on a phone's screen. The map is 20 tiles
@@ -146,4 +156,84 @@ test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-00
     expect(alert.x, JSON.stringify({ alert, panel })).toBeGreaterThanOrEqual(panel.x + panel.width);
     expect(alert.x + alert.width).toBeLessThanOrEqual(size.width);
   }
+});
+
+/** The size of the repairs scenario's map, in tiles, and the middle of its damaged barracks. */
+const REPAIRS_MAP = { width: 10, height: 18 };
+const DAMAGED_BARRACKS = { x: 2, y: 14 };
+
+/**
+ * How many pixels of the health bar over the damaged barracks are filled, or 0 while it
+ * shows none. Its colour depends on the health, so all three are counted.
+ */
+const barFill = (page: Page, above: { x: number; y: number }) =>
+  page.locator('canvas').evaluate((el, { x, y }) => {
+    const canvas = el as HTMLCanvasElement;
+    const ratio = canvas.width / canvas.clientWidth;
+    // The rows just above the footprint, where the bar is.
+    const [width, height] = [Math.round(100 * ratio), Math.round(16 * ratio)];
+    const data = canvas
+      .getContext('2d')
+      ?.getImageData(
+        Math.round(x * ratio - width / 2),
+        Math.round(y * ratio) - height,
+        width,
+        height,
+      ).data;
+    let filled = 0;
+    // `INTERFACE_INK.healthBad`, `healthHurt` and `healthGood`.
+    const inks = [
+      [255, 106, 77],
+      [240, 185, 58],
+      [123, 217, 107],
+    ];
+    for (let row = 0; row < height; row++) {
+      let count = 0;
+      for (let column = 0; column < width; column++) {
+        const at = (row * width + column) * 4;
+        const isInk = inks.some((ink) => ink.every((part, i) => data?.[at + i] === part));
+        if (isInk) count++;
+      }
+      filled = Math.max(filled, count);
+    }
+    return filled / ratio;
+  }, above);
+
+test('a repair bot made in the factory repairs what it is sent to (AC-UNT-008.1, 008.6)', async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(120_000);
+  await startMission(page, '/?scenario=repairs&debug');
+  await page.getByTestId('debug-section-speed').click();
+  await page.getByTestId('debug-speed-4').click();
+  await setDebugSections(page, false);
+  const at = await screenPlaces(page, REPAIRS_MAP, { x: 4.5, y: 10.5 });
+
+  // The factory stands on 1..4 x 1..4, and new units stop below its left side.
+  await press(page, isMobile, at(2.5, 2.5));
+  await page.getByTestId('make-repairBot').click();
+  await expect(page.getByTestId('queued-0')).toBeVisible();
+  await expect(page.getByTestId('queued-0')).toHaveCount(0, { timeout: 60_000 });
+  await page.getByTestId('action-clear').click();
+
+  // Tapped until it is selected, as it may still be on its way out.
+  const bot = at(2.5, 5.5);
+  await expect(async () => {
+    await press(page, isMobile, bot);
+    await expect(page.getByTestId('action-stop')).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+
+  // The bar over the barracks shows only while it is repaired, as it isn't selected.
+  const top = at(DAMAGED_BARRACKS.x, DAMAGED_BARRACKS.y - 1);
+  expect(await barFill(page, top)).toBe(0);
+  const barracks = at(DAMAGED_BARRACKS.x, DAMAGED_BARRACKS.y);
+  if (isMobile) await page.touchscreen.tap(barracks.x, barracks.y);
+  else await page.mouse.click(barracks.x, barracks.y, { button: 'right' });
+
+  await expect.poll(() => barFill(page, top), { timeout: 60_000 }).toBeGreaterThan(0);
+  const first = await barFill(page, top);
+  await expect.poll(() => barFill(page, top), { timeout: 60_000 }).toBeGreaterThan(first + 5);
+  // The tap was an order: the bot is still selected, and the barracks is not.
+  await expect(page.getByTestId('action-stop')).toBeVisible();
 });

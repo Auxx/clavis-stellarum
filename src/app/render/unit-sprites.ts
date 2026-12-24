@@ -783,6 +783,15 @@ export const MUZZLE = Object.fromEntries(
   ]),
 ) as Record<keyof typeof MUZZLE_ART, Readonly<{ x: number; y: number }>>;
 
+/** How far the tips of the repair bot's claw reach past the end of its arm, in art units. */
+const CLAW_REACH = 3;
+
+/** Where the claw of the repair bot's arm is, in tiles, ahead of and beside its middle. */
+export const REPAIR_CLAW: Readonly<{ x: number; y: number }> = {
+  x: (REPAIR_ARM[2][0] + CLAW_REACH) * ART_SCALE.repairBot,
+  y: REPAIR_ARM[2][1] * ART_SCALE.repairBot,
+};
+
 /** The mark of an enemy: two chevrons, a shape that doesn't depend on colour (AC-APP-005.3). */
 export function drawMark(context: CanvasRenderingContext2D, faction: Side): void {
   const chevron = (colour: string, dx: number, dy: number, y: number): void => {

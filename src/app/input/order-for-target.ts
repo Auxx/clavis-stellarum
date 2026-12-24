@@ -14,7 +14,12 @@ export type OrderTarget =
   /** A known tile that has substrate left. */
   | { kind: 'field'; x: number; y: number }
   /** A finished refinery of the player, and its middle. */
-  | { kind: 'refinery'; id: number; x: number; y: number };
+  | { kind: 'refinery'; id: number; x: number; y: number }
+  /**
+   * A damaged vehicle or finished building of the player that a selected repair bot can
+   * repair, and where it is drawn or its middle. Harvesters unload too at a damaged refinery.
+   */
+  | { kind: 'damaged'; id: number; x: number; y: number; isRefinery: boolean };
 
 /** What the rules need to know about a unit that gets the order. */
 export interface OrderedUnit {
@@ -40,39 +45,65 @@ const moveThere: OrderRule<OrderTarget> = ({ x, y }, faction, units) => ({
   commands: [{ type: 'move', faction, unitIds: units.map(({ id }) => id), x, y }],
 });
 
-/** Gives the harvesters an order of their own, and moves the others to the target. */
-function harvestersDo<Target extends OrderTarget>(
-  order: (target: Target, faction: Faction, unitIds: number[]) => Command,
+type TargetOf<Kind extends OrderTarget['kind']> = Extract<OrderTarget, { kind: Kind }>;
+
+/** An order of its own for the units of one type. */
+interface OwnOrder<Target> {
+  type: UnitType;
+  order: (target: Target, faction: Faction, unitIds: number[]) => Command;
+}
+
+/** Gives the units of some types orders of their own, and moves the others to the target. */
+function someDo<Target extends OrderTarget>(
+  ownOrders: (target: Target) => readonly OwnOrder<Target>[],
 ): OrderRule<Target> {
   return (target, faction, units) => {
-    const harvesters = units.filter(({ type }) => type === 'harvester').map(({ id }) => id);
-    const others = units.filter(({ type }) => type !== 'harvester');
-    return {
-      mark: 'move',
-      commands: [
-        ...(harvesters.length > 0 ? [order(target, faction, harvesters)] : []),
-        ...(others.length > 0 ? moveThere(target, faction, others).commands : []),
-      ],
-    };
+    let others = units;
+    const commands: Command[] = [];
+    for (const { type, order } of ownOrders(target)) {
+      const ids = others.filter((unit) => unit.type === type).map(({ id }) => id);
+      others = others.filter((unit) => unit.type !== type);
+      if (ids.length > 0) commands.push(order(target, faction, ids));
+    }
+    if (others.length > 0) commands.push(...moveThere(target, faction, others).commands);
+    return { mark: 'move', commands };
   };
 }
 
+const gather: OwnOrder<TargetOf<'field'>> = {
+  type: 'harvester',
+  order: ({ x, y }, faction, unitIds) => ({ type: 'gather', faction, unitIds, x, y }),
+};
+
+const unload: OwnOrder<{ id: number }> = {
+  type: 'harvester',
+  order: ({ id: buildingId }, faction, unitIds) => ({
+    type: 'unload',
+    faction,
+    unitIds,
+    buildingId,
+  }),
+};
+
+const repair: OwnOrder<{ id: number }> = {
+  type: 'repairBot',
+  order: ({ id: targetId }, faction, unitIds) => ({ type: 'repair', faction, unitIds, targetId }),
+};
+
 /** The table of REQ-CTL-002: the order that fits each kind of target. */
 const ORDERS: {
-  [Kind in OrderTarget['kind']]: OrderRule<Extract<OrderTarget, { kind: Kind }>>;
+  [Kind in OrderTarget['kind']]: OrderRule<TargetOf<Kind>>;
 } = {
   ground: moveThere,
   enemy: ({ id: targetId }, faction, units) => ({
     mark: 'attack',
     commands: [{ type: 'attack', faction, unitIds: units.map(({ id }) => id), targetId }],
   }),
-  field: harvestersDo(({ x, y }, faction, unitIds) => ({ type: 'gather', faction, unitIds, x, y })),
-  refinery: harvestersDo(({ id: buildingId }, faction, unitIds) => ({
-    type: 'unload',
-    faction,
-    unitIds,
-    buildingId,
-  })),
+  field: someDo<TargetOf<'field'>>(() => [gather]),
+  refinery: someDo<TargetOf<'refinery'>>(() => [unload]),
+  damaged: someDo<TargetOf<'damaged'>>(({ isRefinery }) =>
+    isRefinery ? [repair, unload] : [repair],
+  ),
 };
 
 /** The order that a tap or right click on a target gives to the player's units. */

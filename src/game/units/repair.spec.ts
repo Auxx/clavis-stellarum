@@ -7,6 +7,7 @@ import { type MissionState, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
 import { missionOn, runUntilStill } from '../testing/units';
 import { type BuildingType, type UnitType, VALUES } from '../values';
+import { isRepairable, repairedBy } from './repair';
 import { createUnit, isUnit, type Point, startTravel, type Unit } from './unit';
 import { UNIT_RADIUS } from './unit-sizes';
 
@@ -576,5 +577,58 @@ describe('repairs in the order of a tick', () => {
     tick(state, [repair(harvester.id, bot)]);
     expect(state.units).not.toContain(bot);
     expect(harvester.health).toBe(before);
+  });
+});
+
+describe('what can be repaired', () => {
+  it('is a damaged vehicle or a damaged finished building, and no infantry or wreck', () => {
+    const state = openGround();
+    expect(isRepairable(add(state, 'mainTank', 4.5, 5.5, 1))).toBe(true);
+    expect(isRepairable(add(state, 'repairBot', 4.5, 6.5, 1))).toBe(true);
+    expect(isRepairable(build(state, 'barracks', 8, 4, 1))).toBe(true);
+    expect(isRepairable(add(state, 'mainTank', 4.5, 7.5))).toBe(false);
+    expect(isRepairable(build(state, 'barracks', 12, 4))).toBe(false);
+    expect(isRepairable(build(state, 'barracks', 16, 4, 1, false))).toBe(false);
+    expect(isRepairable(add(state, 'rifleInfantry', 4.5, 8.5, 1))).toBe(false);
+    const wreck = add(state, 'mainTank', 4.5, 9.5);
+    wreck.health = 0;
+    expect(isRepairable(wreck)).toBe(false);
+  });
+});
+
+describe('what a bot is repairing now (AC-UNT-008.6)', () => {
+  it('is nothing on the way, the target once within reach, and nothing when done', () => {
+    const state = openGround();
+    const tank = add(state, 'mainTank', 12.5, 5.5, 5);
+    const bot = add(state, 'repairBot', 2.5, 5.5);
+    tick(state, [repair(tank.id, bot)]);
+    // It has no place to go to yet, but it is not there either.
+    expect(repairedBy(state, bot)).toBeUndefined();
+    runUntil(state, () => toEdge(bot, tank) <= reach);
+    expect(repairedBy(state, bot)).toBe(tank);
+    runUntil(state, () => tank.health === FULL_TANK);
+    expect(repairedBy(state, bot)).toBeUndefined();
+  });
+
+  it('is a building too', () => {
+    const state = openGround();
+    const barracks = build(state, 'barracks', 8, 4, 100);
+    const bot = add(state, 'repairBot', 7.3, 5.5);
+    tick(state, [repair(barracks.id, bot)]);
+    expect(repairedBy(state, bot)).toBe(barracks);
+  });
+
+  it('is nothing for a bot that is destroyed, has another order or is no bot', () => {
+    const state = openGround();
+    const tank = add(state, 'mainTank', 6.5, 5.5, 100);
+    const bot = add(state, 'repairBot', 5.3, 5.5);
+    const other = add(state, 'scoutVehicle', 7.7, 5.5);
+    tick(state, [repair(tank.id, bot)]);
+    expect(repairedBy(state, other)).toBeUndefined();
+    bot.health = 0;
+    expect(repairedBy(state, bot)).toBeUndefined();
+    bot.health = 1;
+    tick(state, [stop(bot)]);
+    expect(repairedBy(state, bot)).toBeUndefined();
   });
 });

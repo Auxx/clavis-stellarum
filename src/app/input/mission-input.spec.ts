@@ -418,6 +418,182 @@ describe('MissionInput', () => {
     });
   });
 
+  describe('with a repair bot (REQ-CTL-002, AC-CTL-002.2, REQ-UNT-008)', () => {
+    let bot: Unit;
+    const middle = { x: 26, y: 28 };
+
+    const place = (type: 'barracks' | 'substrateRefinery', finished = true) => {
+      if (!frame) throw new Error('no frame');
+      return placeBuilding(frame.state, type, 'blue', 25, 27, { finished });
+    };
+    const add = (type: UnitType, x: number, y: number) => {
+      if (!frame) throw new Error('no frame');
+      return createUnit(frame.state, type, 'blue', x, y);
+    };
+    const repair = (targetId: number, ...unitIds: number[]) => ({
+      type: 'repair',
+      faction: 'blue',
+      unitIds,
+      targetId,
+    });
+    const select = (...units: Unit[]) => input.selection.replace(units);
+
+    beforeEach(() => {
+      bot = add('repairBot', 26, 34);
+    });
+
+    it.each(['touch', 'pen'])(
+      'repairs a damaged vehicle that is tapped with %s when only bots are selected',
+      (pointerType) => {
+        tank.health -= 10;
+        select(bot);
+        tap(tank, pointerType);
+        expect(sent).toEqual([repair(tank.id, bot.id)]);
+        expect(selected()).toEqual([bot.id]);
+        expect(input.marks.current).toEqual([{ kind: 'move', x: 30, y: 30, ageMs: 0 }]);
+      },
+    );
+
+    it('repairs a damaged building by a tap or a right click, marked at its middle', () => {
+      const barracks = place('barracks');
+      barracks.health -= 10;
+      select(bot);
+      tap({ x: 26, y: 28 });
+      rightClick({ x: 26, y: 28 });
+      expect(sent).toEqual([repair(barracks.id, bot.id), repair(barracks.id, bot.id)]);
+      expect(selected()).toEqual([bot.id]);
+      expect(input.marks.current).toMatchObject([middle, middle]);
+    });
+
+    it('selects a damaged vehicle or building by a left click, and repairs it by a right one', () => {
+      const barracks = place('barracks');
+      barracks.health -= 10;
+      tank.health -= 10;
+      select(bot);
+      rightClick(tank);
+      expect(sent).toEqual([repair(tank.id, bot.id)]);
+      tap(tank, 'mouse');
+      expect(selected()).toEqual([tank.id]);
+      select(bot);
+      tap(middle, 'mouse');
+      expect(selected()).toEqual([barracks.id]);
+      expect(sent).toHaveLength(1);
+    });
+
+    it.each(['touch', 'mouse'])(
+      'selects a vehicle and a building at full health by %s',
+      (pointerType) => {
+        const barracks = place('barracks');
+        select(bot);
+        tap(tank, pointerType);
+        expect(selected()).toEqual([tank.id]);
+        select(bot);
+        tap(middle, pointerType);
+        expect(selected()).toEqual([barracks.id]);
+        expect(sent).toEqual([]);
+      },
+    );
+
+    it('selects infantry that is hurt, and a damaged building that is still rising', () => {
+      const barracks = place('barracks', false);
+      barracks.health -= 10;
+      squad.health -= 10;
+      select(bot);
+      tap(squad);
+      expect(selected()).toEqual([squad.id]);
+      select(bot);
+      tap(middle);
+      expect(selected()).toEqual([barracks.id]);
+      select(bot);
+      rightClick(squad);
+      expect(sent).toEqual([moveTo(30, 33, bot.id)]);
+    });
+
+    it('still attacks an enemy that is damaged', () => {
+      enemy.health -= 10;
+      select(bot);
+      tap(enemy);
+      expect(sent).toEqual([
+        { type: 'attack', faction: 'blue', unitIds: [bot.id], targetId: enemy.id },
+      ]);
+    });
+
+    it('moves to the exact point on a damaged vehicle when no bot is selected', () => {
+      tank.health -= 10;
+      select(otherTank);
+      rightClick({ x: 30.2, y: 30 });
+      expect(sent).toEqual([moveTo(30.2, 30, otherTank.id)]);
+    });
+
+    it('repairs a damaged bot with another bot, and selects the only selected bot', () => {
+      const other = add('repairBot', 28, 36);
+      other.health -= 10;
+      select(bot);
+      tap(other);
+      expect(sent).toEqual([repair(other.id, bot.id)]);
+      select(other);
+      tap(other);
+      expect(selected()).toEqual([other.id]);
+      rightClick(other);
+      expect(sent).toHaveLength(2);
+      expect(sent[1]).toMatchObject({ type: 'move', unitIds: [other.id] });
+    });
+
+    it('selects with other units selected too, and repairs and moves by a right click', () => {
+      tank.health -= 10;
+      select(bot, otherTank);
+      rightClick(tank);
+      expect(sent).toEqual([repair(tank.id, bot.id), moveTo(30, 30, otherTank.id)]);
+      tap(tank);
+      expect(selected()).toEqual([tank.id]);
+      expect(sent).toHaveLength(2);
+    });
+
+    it('gives one tap both orders at a damaged refinery, for bots and harvesters', () => {
+      const refinery = place('substrateRefinery');
+      refinery.health -= 10;
+      const harvester = add('harvester', 24, 34);
+      select(bot, harvester, otherTank);
+      const at = { x: 26.5, y: 28 };
+      tap(at);
+      expect(sent).toEqual([
+        repair(refinery.id, bot.id),
+        { type: 'unload', faction: 'blue', unitIds: [harvester.id], buildingId: refinery.id },
+        moveTo(26.5, 28, otherTank.id),
+      ]);
+      expect(selected()).toEqual([bot.id, harvester.id, otherTank.id]);
+    });
+
+    it('gives two orders, not all tanks, for two quick taps on a damaged tank', () => {
+      tank.health -= 10;
+      select(bot);
+      tap(tank);
+      doubleTap(tank);
+      expect(sent).toEqual([repair(tank.id, bot.id), repair(tank.id, bot.id)]);
+      expect(selected()).toEqual([bot.id]);
+    });
+
+    it('gives the second order to a target that drove on between the two taps', () => {
+      tank.health -= 10;
+      select(bot);
+      const first = { x: 30, y: 30 };
+      tap(first);
+      Object.assign(tank, { x: 28.5, prevX: 28.5 });
+      doubleTap(first);
+      expect(sent).toEqual([repair(tank.id, bot.id), repair(tank.id, bot.id)]);
+      expect(selected()).toEqual([bot.id]);
+    });
+
+    it('selects the type by a double tap whose first tap selected a damaged unit', () => {
+      tank.health -= 10;
+      select(otherTank);
+      tap(tank);
+      doubleTap(tank);
+      expect(selected()).toEqual([tank.id, otherTank.id]);
+      expect(sent).toEqual([]);
+    });
+  });
+
   describe('a click on an empty place (AC-CTL-001.6, D-13.11)', () => {
     const empty = (screen: Point) => input.handle({ type: 'tap', ...screen, pointerType: 'mouse' });
     const box = (from: Point, to: Point) =>

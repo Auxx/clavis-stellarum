@@ -60,14 +60,37 @@ function fullHealth(target: Unit | Building): number {
 }
 
 /**
- * Whether a bot can repair a target now: a damaged unit that is not infantry, or a damaged
- * building that is finished, of its own faction, and not the bot itself (AC-UNT-008.4,
- * AC-UNT-008.5).
+ * Whether something is in a state that a bot can repair: it still stands, is damaged, is not
+ * infantry and, if a building, is finished (AC-UNT-008.5).
  */
-function canRepair(bot: Unit, target: Unit | Building): boolean {
-  if (target === bot || target.faction !== bot.faction) return false;
+export function isRepairable(target: Unit | Building): boolean {
   if (target.health <= 0 || target.health >= fullHealth(target)) return false;
   return isUnit(target) ? targetKindOf(target.type) !== 'infantry' : target.finished;
+}
+
+/**
+ * Whether a bot can repair a target now: something repairable of its own faction, and not the
+ * bot itself (AC-UNT-008.4, AC-UNT-008.5).
+ */
+function canRepair(bot: Unit, target: Unit | Building): boolean {
+  return target !== bot && target.faction === bot.faction && isRepairable(target);
+}
+
+/**
+ * What a bot is repairing now: the target of its order, once it is within reach. The app
+ * shows it by this too (AC-UNT-008.6).
+ */
+export function repairedBy(state: MissionState, bot: Unit): Unit | Building | undefined {
+  const { order } = bot;
+  if (bot.health <= 0 || order?.type !== 'repair') return undefined;
+  const target = findById(state, order.targetId);
+  return target && canRepair(bot, target) && distanceTo(bot, target) <= reach ? target : undefined;
+}
+
+function findById(state: MissionState, id: number): Unit | Building | undefined {
+  for (const unit of state.units) if (unit.id === id) return unit;
+  for (const building of state.buildings) if (building.id === id) return building;
+  return undefined;
 }
 
 /** How far a point is from the edge of a target, in tiles. Used for reach and search range. */
@@ -83,9 +106,7 @@ function distanceTo(from: Point, target: Unit | Building): number {
  */
 export function orderRepair(state: MissionState, bot: Unit, targetId: number): void {
   if (bot.type !== 'repairBot') return;
-  const target =
-    state.units.find(({ id }) => id === targetId) ??
-    state.buildings.find(({ id }) => id === targetId);
+  const target = findById(state, targetId);
   if (!target || !canRepair(bot, target)) return;
   endOwnWork(bot);
   bot.order = { type: 'repair', targetId, chase: null };
