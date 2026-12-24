@@ -24,7 +24,7 @@ import {
 import { Recoil } from './recoil';
 import type { Shot } from './shots';
 import type { FrameInput } from './renderer';
-import { look, rememberBuildings } from '../../game/vision';
+import { look, rememberBuildings, uncover } from '../../game/vision';
 import type { SpriteKey } from './sprite-cache';
 import { UnitMotion } from './unit-motion';
 import {
@@ -844,6 +844,38 @@ describe('CanvasRenderer buildings', () => {
     expect(first.find(({ key }) => key?.part === 'gunShadow')?.opacity).toBe(SHADOW_OPACITY);
   });
 
+  it('draws the drill of a survey rig in it, which turns while it drills (AC-TUT-003.2)', () => {
+    const { mission, buildings, sprites } = setUp([{ type: 'surveyRig', x: 26, y: 24 }]);
+    const [rig] = buildings;
+    if (!rig) throw new Error('no rig');
+    const drill = () => {
+      const drawn = sprites();
+      expect(drawn.map(({ key }) => key?.part)).toEqual(['shadow', 'body', 'gun']);
+      return drawn[2];
+    };
+    const still = drill();
+    expect(still).toMatchObject({ x: 140, y: 80 });
+    mission.tick += 7;
+    expect(drill()?.angle).toBe(still?.angle);
+    rig.drilling = true;
+    const before = drill()?.angle;
+    mission.tick += 7;
+    expect(drill()?.angle).not.toBeCloseTo(before ?? 0);
+  });
+
+  it('shows a broken survey rig by its health, and never a lack of fuel', () => {
+    const { buildings, sprites } = setUp([
+      { type: 'surveyRig', x: 26, y: 24 },
+      { type: 'barracks', x: 23, y: 22 },
+    ]);
+    const [rig] = buildings;
+    if (!rig) throw new Error('no rig');
+    expect(bodyLook(sprites(), 'barracks')).toBe('dark');
+    expect(bodyLook(sprites(), 'surveyRig')).toBe('full');
+    rig.health *= 0.3;
+    expect(bodyLook(sprites(), 'surveyRig')).toBe('dark');
+  });
+
   it('drops the shadow of a gun the same way whichever way the gun points (D-9.3)', () => {
     const drawn = setUp([
       { type: 'gunTurret', x: 21, y: 22 },
@@ -1214,6 +1246,17 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
     expect(drawn()).not.toContainEqual(expect.stringContaining('red'));
     createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
     look(mission);
+    expect(drawn()).toContain('red hull body');
+    expect(drawn()).toContain('red mark body');
+  });
+
+  it('draws those that are only there to be seen, where the ground is in sight (AC-TUT-003.6)', () => {
+    const { mission, drawn } = setUp();
+    createUnit(mission, 'mainTank', 'red', 24.5, 24.5);
+    mission.bystanders.push(...mission.units.splice(0));
+    look(mission);
+    expect(drawn()).not.toContainEqual(expect.stringContaining('red'));
+    uncover(mission, 'blue', { x: 24, y: 24, width: 1, height: 1 });
     expect(drawn()).toContain('red hull body');
     expect(drawn()).toContain('red mark body');
   });

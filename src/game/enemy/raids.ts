@@ -271,6 +271,37 @@ export function sendRaid(state: MissionState, number: number): void {
 }
 
 /**
+ * Has units that came from the edge of the map go for a target as a raid, and returns its key.
+ * They join the raid with the given key if it still has raiders. It isn't one of the raids that
+ * the timer sends, so it doesn't count among those.
+ */
+export function joinRaid(
+  state: MissionState,
+  key: number | undefined,
+  unitIds: readonly number[],
+  targetId: number,
+): number {
+  const { raids } = state;
+  const raid = raids.active.find((one) => one.key === key);
+  if (raid) {
+    raid.unitIds.push(...unitIds);
+    return raid.key;
+  }
+  const made = ++raids.made;
+  raids.active.push({
+    key: made,
+    byHand: false,
+    number: made,
+    route: 1,
+    unitIds: [...unitIds],
+    waiting: [],
+    passed: [],
+    targetId,
+  });
+  return made;
+}
+
+/**
  * Puts the units of a raid that are still inside on the exit of the building that makes
  * them. Those whose building is gone never come (AC-MIS-002.2). A unit whose exit is
  * crowded comes in a later tick. `crowded` collects the types that found no free exit in

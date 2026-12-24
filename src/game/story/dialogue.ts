@@ -4,7 +4,15 @@
  * it there first. A test keeps the two the same.
  */
 import type { PersonId } from './people';
-import { type Condition, noFlareComing, noFlareUnderWay } from './triggers';
+import {
+  type Condition,
+  happened,
+  noFlareComing,
+  noFlareUnderWay,
+  noPackLeft,
+  not,
+  slabProvoked,
+} from './triggers';
 
 export interface Line {
   who: PersonId;
@@ -288,16 +296,19 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'slabSeen',
+        tooLate: happened('slabProvoked'),
         lines: [
           { who: 'dietz', text: 'That boulder just blinked. Nobody shoot it. Nobody go near it.' },
         ],
       },
       {
         when: 'slabProvoked',
+        tooLate: not(slabProvoked),
         lines: [{ who: 'dietz', text: "It's up! It's slow, so back off and keep shooting!" }],
       },
       {
         when: 'firstPackSeen',
+        tooLate: noPackLeft,
         lines: [
           { who: 'dietz', text: 'Nippers! Small and fast! Rifles to the front, rockets behind!' },
         ],
@@ -331,10 +342,12 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'secondPackSeen',
+        tooLate: noPackLeft,
         lines: [{ who: 'dietz', text: 'More of them, from the north! Stay close to the rig!' }],
       },
       {
         when: 'readingHalfway',
+        tooLate: happened('readingDone'),
         lines: [
           {
             who: 'roux',
@@ -353,6 +366,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'patrolSeen',
+        tooLate: happened('patrolDefeated'),
         lines: [
           {
             who: 'mandato',
@@ -370,6 +384,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       },
       {
         when: 'patrolDefeated',
+        tooLate: happened('ridgeReached'),
         lines: [
           {
             who: 'brandt',

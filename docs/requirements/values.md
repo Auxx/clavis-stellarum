@@ -171,6 +171,13 @@ both survive.
 | Mission 1: second flare after the beacon was reached, at least     | 33                |
 | Mission 2: packs come after the rig is repaired, seconds           | 20, 90 and 170    |
 | Mission 2: the flare is announced after, seconds                   | 120               |
+| Mission 2: how long the reading takes, seconds                     | 240               |
+| Mission 2: health of the rig at the start                          | 30%               |
+| Mission 2: a new repair bot comes after, seconds                   | 20                |
+| Mission 2: distance from the rig at which the deposit is found     | 5                 |
+| Mission 2: distance at which the ridge is reached                  | 3                 |
+| Mission 2: distance from its place at which the first pack comes   | 10                |
+| Mission 2: the patrol comes after the rocket squads, seconds       | 30                |
 | Mission 3: substrate and water at the start                        | 1000 and 200      |
 | Mission 3: substrate unloaded for each pack                        | 400               |
 | Mission 3: size of the packs                                       | 4, then 5, then 6 |

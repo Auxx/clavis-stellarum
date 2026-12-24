@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import * as buildings from './buildings/building';
 import * as mapData from './map/map-data';
 import * as mission from './mission';
+import * as firstInstalment from './scenarios/first-instalment';
 import * as stress from './scenarios/stress';
 import * as unit from './units/unit';
 import * as values from './values';
@@ -12,6 +13,7 @@ import * as packs from './wildlife/packs';
 const { createMission, tick } = mission;
 const { placeBuilding } = buildings;
 const { STRESS } = stress;
+const { FIRST_INSTALMENT } = firstInstalment;
 const { createUnit } = unit;
 const { VALUES } = values;
 const { sendPack } = packs;
@@ -63,6 +65,21 @@ test('a mission under full load with packs of nippers', async ({ bench }) => {
   expect(most).toBe(24);
   expect(state.units.filter(({ faction }) => faction !== 'wildlife')).toHaveLength(80);
   expect(sum / ticks).toBeGreaterThan(18);
+  expect(latency.p99).toBeLessThan(TICK_BUDGET_MS);
+});
+
+// The units on parade behind the ridge are bystanders, so only what fights costs time.
+test('a mission with a camp that is only there to be seen', async ({ bench }) => {
+  const state = createMission({ scenario: STRESS, seed: 1 });
+  let commands = STRESS.script?.(state) ?? [];
+  const { bystanders } = createMission({ scenario: FIRST_INSTALMENT, seed: 1 });
+  state.bystanders.push(...bystanders);
+  expect(bystanders.length).toBeGreaterThanOrEqual(40);
+
+  const { latency } = await bench('a tick of the stress scenario with 52 bystanders', () => {
+    tick(state, commands);
+    commands = STRESS.script?.(state) ?? [];
+  }).run({ iterations: 4000 });
   expect(latency.p99).toBeLessThan(TICK_BUDGET_MS);
 });
 

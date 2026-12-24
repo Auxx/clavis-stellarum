@@ -11,9 +11,12 @@ import {
   type BuildingArt,
   BuildingSpriteCache,
   buildingMargin,
+  drillAngle,
+  type FuelLook,
   fuelLookOf,
   GUN_SHADOW_OFFSET,
   idleGunAngle,
+  rigLookOf,
   stepOf,
 } from './building-sprites';
 import { drawBusySigns } from './busy-signs';
@@ -216,7 +219,7 @@ export class CanvasRenderer implements Renderer {
    * the fog hidden: every shadow first, so that none lies over a roof, then each building,
    * with its gun if it is a turret. They are under the units.
    */
-  private drawBuildings({ camera, state, fogHidden }: FrameInput, scale: number): void {
+  private drawBuildings({ camera, state, fogHidden, alpha }: FrameInput, scale: number): void {
     const { context, visibleBuildings: visible, known, byFaction, fuel, joins } = this;
     visible.length = 0;
     collectShownBuildings(state, this.playerFaction, known, byFaction, fogHidden);
@@ -270,14 +273,25 @@ export class CanvasRenderer implements Renderer {
       const { type, faction } = building;
       const step = stepOf(building);
       // A building that is rising does nothing, so it needs no fuel and shows none.
-      const look =
-        step < BUILDING_STEPS ? 'full' : fuelLookOf(type, shownFuel(building, fuel[faction]));
+      const isRig = type === 'surveyRig' && 'health' in building;
+      let look: FuelLook = 'full';
+      if (isRig) look = rigLookOf(building);
+      else if (step === BUILDING_STEPS) look = fuelLookOf(type, shownFuel(building, fuel[faction]));
       const { width, height } = VALUES.buildings[type].size;
       const x = (building.x + width / 2 - centre.x) * scale + originX;
       const y = (building.y + height / 2 - centre.y) * scale + originY;
       const sprite = sprites.get(level, type, faction, step, look, 'body', joins.of(building));
       context.setTransform(ratio, 0, 0, ratio, x, y);
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+      if (isRig) {
+        const angle = drillAngle(building, state.tick, alpha);
+        const cos = Math.cos(angle) * ratio;
+        const sin = Math.sin(angle) * ratio;
+        context.setTransform(cos, sin, -sin, cos, x, y);
+        const drill = sprites.get(level, type, faction, step, 'full', 'gun');
+        context.drawImage(drill, -drill.width / 2, -drill.height / 2);
+        continue;
+      }
       if (type !== 'gunTurret' || step < BUILDING_STEPS) continue;
       // The gun's shadow falls on the base, so it can't be drawn with the other shadows.
       const angle = idleGunAngle(building.id);
@@ -348,8 +362,8 @@ export class CanvasRenderer implements Renderer {
     const { centre, zoom, viewport } = camera;
     const halfWidth = viewport.width / 2 / zoom;
     const halfHeight = viewport.height / 2 / zoom;
-    for (const unit of state.units) {
-      if (!fogHidden && !canSee(state, this.playerFaction, unit)) continue;
+    const collect = (unit: Unit): void => {
+      if (!fogHidden && !canSee(state, this.playerFaction, unit)) return;
       // A unit just off the screen still shows if its sprite or shadow reaches in.
       const margin = UNIT_MARGIN[unit.type];
       const x = blend(unit.prevX, unit.x, alpha);
@@ -360,7 +374,10 @@ export class CanvasRenderer implements Renderer {
       ) {
         visible.push(unit);
       }
-    }
+    };
+    for (const unit of state.units) collect(unit);
+    // Those that are only there to be seen look like any others.
+    for (const unit of state.bystanders) collect(unit);
     if (visible.length === 0) return;
 
     // The sprites are drawn at a level and scaled by what is left of the zoom.

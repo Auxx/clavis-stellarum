@@ -68,8 +68,9 @@ Teaches fighting, and which units beat which. It takes a new player 8 to 12 minu
   those attack them or stand in their way. One flare is announced in this time, with a wreck beside
   the rig for shelter.
 - **AC-TUT-003.5** After the reading, a patrol of one main tank and two squads of rifle infantry comes
-  from the east. Two squads of rocket infantry arrive for the player at the same time. "Defeat the
-  El Mandato patrol" is done when the whole patrol is destroyed.
+  from the east. Two squads of rocket infantry arrive for the player in the west, a little before it,
+  so that they are at the rig when the patrol gets there. "Defeat the El Mandato patrol" is
+  done when the whole patrol is destroyed.
 - **AC-TUT-003.6** "Look over the east ridge" is done when any unit reaches the ridge. That uncovers
   a large El Mandato camp behind the ridge, with at least 40 units. It is out of range and out of
   reach, and doesn't react. The mission ends once the radio messages about it have been shown, and

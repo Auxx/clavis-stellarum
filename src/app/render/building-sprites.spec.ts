@@ -10,8 +10,10 @@ import {
   BUILDING_STEPS,
   BuildingSpriteCache,
   drawBuildingSprite,
+  drillAngle,
   FUEL_DIMMING,
   fuelLookOf,
+  rigLookOf,
   stepOf,
   WALL_OVERLAP,
 } from './building-sprites';
@@ -135,7 +137,7 @@ describe('drawBuildingSprite', () => {
     }
   });
 
-  it('gives only the gun turret a gun, as a sprite of its own that can turn', () => {
+  it('gives only the gun turret a gun, and the survey rig a drill, as a sprite of its own that can turn', () => {
     for (const type of BUILDING_TYPES) {
       const gun = record(keyOf(type, 'gun'));
       if (type === 'gunTurret') {
@@ -143,6 +145,10 @@ describe('drawBuildingSprite', () => {
         expect(record(keyOf(type, 'gunShadow')).fills).toBeGreaterThan(0);
         // The base doesn't hold the gun.
         expect(record(keyOf(type, 'body')).shapes).not.toEqual(gun.shapes);
+      } else if (type === 'surveyRig') {
+        expect(gun.fills).toBeGreaterThan(0);
+        // It lies in the rig, so it throws no shadow.
+        expect(record(keyOf(type, 'gunShadow')).fills).toBe(0);
       } else {
         expect(gun.fills, type).toBe(0);
         expect(record(keyOf(type, 'gunShadow')).fills, type).toBe(0);
@@ -250,6 +256,35 @@ describe('a wall (AC-BLD-006.1)', () => {
       const sprite = record(key);
       expect(sprite.clips).toHaveLength(1);
       expect(sprite.colours).toContain(BUILDING_INK.scaffold);
+    }
+  });
+});
+
+describe('the survey rig (AC-TUT-003.2)', () => {
+  const FULL = VALUES.buildings.surveyRig.health;
+  const drawing = (health: number) =>
+    record({ ...keyOf('surveyRig'), look: rigLookOf({ health }) });
+
+  it('has holes and no light below half its health', () => {
+    const broken = drawing(FULL * VALUES.firstInstalment.rigHealth);
+    const whole = drawing(FULL * 0.5);
+    expect(broken.fills).toBeGreaterThan(whole.fills);
+    expect(broken.colours).toContain(BUILDING_INK.lampOff);
+    expect(whole.colours).toContain(BUILDING_INK.lamp);
+    expect(whole.shapes).toEqual(drawing(FULL).shapes);
+  });
+
+  it('is not dimmed when broken, because it lacks no fuel', () => {
+    expect(drawing(1).overlays).toEqual([]);
+  });
+
+  it('turns its drill by the time of the mission, and only while it drills', () => {
+    const angles = [0, 5, 10].map((tick) => drillAngle({ drilling: true }, tick, 0));
+    expect(angles[1]).toBeGreaterThan(angles[0] as number);
+    expect(angles[2]).toBeGreaterThan(angles[1] as number);
+    expect(drillAngle({ drilling: true }, 5, 0.5)).toBeGreaterThan(angles[1] as number);
+    for (const building of [{}, { drilling: false }]) {
+      expect(drillAngle(building, 5, 0)).toBe(drillAngle(building, 1000, 0.5));
     }
   });
 });

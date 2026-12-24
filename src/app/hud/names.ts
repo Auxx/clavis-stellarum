@@ -19,4 +19,5 @@ export const NAMES: Record<UnitType | BuildingType, string> = {
   vehicleFactory: 'Vehicle factory',
   gunTurret: 'Gun turret',
   wall: 'Wall',
+  surveyRig: 'Survey rig',
 };

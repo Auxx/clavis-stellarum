@@ -23,7 +23,10 @@ export const ANIMAL_TYPES = ['nipper', 'slab'] as const;
 export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
 export type UnitType = (typeof ALL_UNIT_TYPES)[number];
 
-/** The buildings a camp can hold in this version (REQ-BLD-002). */
+/**
+ * The buildings a camp can hold in this version (REQ-BLD-002), and the survey rig of mission 2,
+ * which nobody can make (AC-TUT-003.8).
+ */
 export const BUILDING_TYPES = [
   'campCentre',
   'fuelPlant',
@@ -33,6 +36,7 @@ export const BUILDING_TYPES = [
   'vehicleFactory',
   'gunTurret',
   'wall',
+  'surveyRig',
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
@@ -201,6 +205,16 @@ export const VALUES = {
       size: { width: 1, height: 1 },
       vision: 0,
     },
+    // Nobody makes one, so it has no cost and no time.
+    surveyRig: {
+      substrate: 0,
+      buildTime: 0,
+      health: 800,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 6,
+    },
   } satisfies Record<BuildingType, BuildingValues>,
 
   construction: {
@@ -352,6 +366,35 @@ export const VALUES = {
     roverTalk: 17,
     /** The same after the beacon was reached, which is also spoken about first. */
     beaconTalk: 33,
+  },
+
+  /** Mission 2 of the tutorial (REQ-TUT-003). Distances are in tiles, times in seconds. */
+  firstInstalment: {
+    /** A unit this near the middle of the rig has found the deposit. */
+    depositNear: 5,
+    /** A unit this near the place on the ridge has reached it. */
+    ridgeNear: 3,
+    /** The share of its health that the rig starts with. */
+    rigHealth: 0.3,
+    /** A new repair bot arrives this long after the last one was lost, until the rig is repaired. */
+    botReplacement: 20,
+    /** The pack on the way to the rig, and how near its place a unit has to come. */
+    firstPack: { near: 10, size: 4 },
+    /** How long the rig needs for a reading. */
+    reading: 240,
+    /** The packs that go for the rig, at times from when it was repaired. */
+    packs: [
+      { time: 20, size: 4 },
+      { time: 90, size: 5 },
+      { time: 170, size: 6 },
+    ],
+    /** The flare is announced this long after the rig was repaired. */
+    flare: 120,
+    /** The patrol comes this long after the help, which has a longer way to the rig. */
+    patrolDelay: 30,
+    patrol: ['mainTank', 'rifleInfantry', 'rifleInfantry'] satisfies UnitType[],
+    /** Who comes to the player's help against the patrol. */
+    help: ['rocketInfantry', 'rocketInfantry'] satisfies UnitType[],
   },
 
   guards: {

@@ -38,6 +38,8 @@ export interface Building {
   nextShotTick: number;
   /** The first tick on which damage can raise an "under attack" event again. */
   nextAlertTick: number;
+  /** Whether a survey rig drills now, which its script says. Left out for other buildings. */
+  drilling?: boolean;
   /** The queue of a production building. Made when the first unit is queued. */
   production?: Production;
 }

@@ -1,5 +1,5 @@
 import type { Building } from '../../game/buildings/building';
-import { secondsToTicks } from '../../game/clock';
+import { secondsToTicks, TICK_RATE } from '../../game/clock';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
@@ -15,7 +15,7 @@ import { drawMark, MARK_REACH } from './unit-sprites';
  * the shadow of one building never falls over another one's roof.
  *
  * A gun turret's gun is a sprite of its own too, so that it can turn on its own
- * (D-9.5). Sizes below are in tiles, from the middle of the building's footprint.
+ * (D-9.5), and so is the drill of a survey rig. Sizes below are in tiles, from the middle of the building's footprint.
  */
 
 /** What a sprite shows. The shadows are silhouettes that the renderer lays down first. */
@@ -77,6 +77,28 @@ export function fuelLookOf(type: BuildingType, balance: FuelBalance): FuelLook {
   return balance.efficiency > 0 ? 'slowed' : 'dark';
 }
 
+/** Below this share of its health, a survey rig is broken: it has holes, and its lamp is out. */
+const RIG_BROKEN = 0.5;
+
+/** How a survey rig looks, which shows its damage instead of fuel. */
+export function rigLookOf({ health }: Pick<Building, 'health'>): FuelLook {
+  return health < VALUES.buildings.surveyRig.health * RIG_BROKEN ? 'dark' : 'full';
+}
+
+/** How fast the drill of a survey rig turns, in radians per second of the mission. */
+const DRILL_SPEED = 4;
+/** The way the drill points while it stands. */
+const DRILL_REST = 0.4;
+
+/** The angle of a rig's drill, in the mission's own time, so that it stands while that is paused. */
+export function drillAngle(
+  { drilling }: Pick<Building, 'drilling'>,
+  tick: number,
+  alpha: number,
+): number {
+  return drilling ? (((tick + alpha) / TICK_RATE) * DRILL_SPEED) % (Math.PI * 2) : DRILL_REST;
+}
+
 /** Where the shadow of each type falls, in tiles: taller buildings throw longer shadows. */
 const SHADOW_LENGTH: Record<BuildingType, number> = {
   campCentre: 0.18,
@@ -87,6 +109,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   vehicleFactory: 0.26,
   gunTurret: 0.1,
   wall: 0.07,
+  surveyRig: 0.1,
 };
 
 /**
@@ -335,6 +358,61 @@ function drawTurretGun(g: Painter, [light, mid]: Shades): void {
   g.disc(0, 0, 0.12, light);
 }
 
+/** The survey rig, from the tutorial prototype: a round housing on four legs. */
+function drawSurveyRig(g: Painter, [light, mid]: Shades): void {
+  for (const x of [-1, 1]) {
+    for (const y of [-1, 1]) {
+      const [footX, footY] = [x * 0.75, y * 0.58];
+      g.poly(
+        INK.side,
+        [footX - 0.06 * x, footY + 0.06 * y],
+        [footX + 0.06 * x, footY - 0.06 * y],
+        [0.06 * x, -0.06 * y],
+        [-0.06 * x, 0.06 * y],
+      );
+      g.disc(footX, footY, 0.13, INK.mid);
+    }
+  }
+  g.disc(0, 0.06, 0.44, INK.side);
+  g.disc(0, 0, 0.44, INK.roof);
+  g.disc(0, 0, 0.29, mid);
+  g.disc(-0.025, -0.025, 0.23, light);
+  g.disc(0.32, -0.2, 0.05, g.lamp);
+  if (g.look !== 'dark') return;
+  for (const [x, y] of [
+    [-0.36, -0.2],
+    [0.27, 0.27],
+    [0.5, -0.34],
+    [-0.55, 0.42],
+  ] as const) {
+    g.poly(
+      INK.dark,
+      [x - 0.15, y],
+      [x - 0.03, y - 0.1],
+      [x + 0.13, y - 0.04],
+      [x + 0.16, y + 0.06],
+      [x - 0.04, y + 0.1],
+    );
+  }
+}
+
+/** The drill of the rig, seen from above: three blades. It lies in the housing, without a shadow. */
+function drawDrill(g: Painter): void {
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI * 2) / 3;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const [length, half] = [0.21, 0.045];
+    g.poly(
+      INK.dark,
+      [-sin * half, cos * half],
+      [cos * length - sin * half, sin * length + cos * half],
+      [cos * length + sin * half, sin * length - cos * half],
+      [sin * half, -cos * half],
+    );
+  }
+  g.disc(0, 0, 0.07, INK.hazard);
+}
+
 /** Half the thickness of a wall's arm, and how far its side shows below its top, in tiles. */
 const WALL_HALF = 0.17;
 const WALL_RISE = 0.12;
@@ -441,6 +519,7 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
       drawTurretGun(g, shades);
       if (!isShadow) dim(context, look, GUN_REACH);
     }
+    if (type === 'surveyRig' && !isShadow) drawDrill(g);
     return;
   }
   // A wall stands on the ground without a pad.
@@ -460,7 +539,8 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
     context.clip();
   }
   drawBuilding(g, type, shades, key.joins);
-  if (!isShadow && !rising) dim(context, look, buildingReach(key));
+  // A broken rig shows that by its holes.
+  if (!isShadow && !rising && type !== 'surveyRig') dim(context, look, buildingReach(key));
   if (rising) {
     context.restore();
     if (!isShadow) drawScaffold(g, type);
@@ -504,6 +584,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'wall':
       drawWall(g, shades, joins);
+      break;
+    case 'surveyRig':
+      drawSurveyRig(g, shades);
       break;
   }
 }
