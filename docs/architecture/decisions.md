@@ -894,6 +894,27 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.12** A scenario that lists nothing to make offers everything there is, so that a new unit or
   building is in the practice battle at once. What a mission doesn't offer is refused for both
   factions, but red's raids don't go through its queues and come all the same. _(My call.)_
+- **D-34.13** In mission 1, the second flare is announced at the earliest 17 seconds after the rover was
+  seen and 33 seconds after the beacon was reached. That is the time to read the messages about
+  them, so that the warning on the radio isn't heard when half of it is over. Whoever finds the team
+  before that hears about the team first, and has only the countdown and the marks on the map to go
+  by. Whoever finds the team without passing the rover is told nothing about the rover later, and gets no
+  second flare. _(My call.)_
+- **D-34.14** On the map of mission 1, every place is within 20 tiles of walking from a shelter, not only
+  those on the way to a goal, so that no detour is a trap. All ways lead past the first overhang, so
+  that the first flare always comes. _(My call.)_ They also all reach the beacon before the rover, the
+  survey team and the pickup point. Aux, on playing it: finding the team by a southern way, before the
+  beacon, left the player confused about what was going on and what to do next.
+- **D-34.15** What lies about on a map, such as the rover and its tyre marks, belongs to the map and is
+  drawn with the ground. It blocks nothing, can't be selected, and is covered by fog like the ground. _(My call.)_
+- **D-34.16** An arrow at the edge of the screen points to a goal whose place is known but not on the
+  screen, because there is no minimap (Aux). In mission 1 that is only the pickup point. The beacon
+  and the team are a search, so nothing shows where they are. On the screen, the place has the
+  yellow diamond of D-35.10, over the fog too. _(The last sentence: my call.)_
+- **D-34.17** A player can reach the pickup point before all messages were shown, and then the mission
+  goes on for a while (D-34.8). A spinner over the point shows that something is happening and that
+  they are in the right place (Aux). It looks like that of a busy building, but is 32 pixels wide, like the
+  diamond it replaces. _(The size: my call.)_
 
 ## D-35 HUD redesign
 

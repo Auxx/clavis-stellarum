@@ -111,6 +111,28 @@ describe('MissionScreen', () => {
     expect(lastCamera()).toMatchObject({ centre: { x: 25, y: 32.5 }, zoom: 24 });
   });
 
+  it('knows what the bar, the actions and a notch cover (AC-STO-003.8)', async () => {
+    const fixture = await open();
+    const host = fixture.nativeElement as HTMLElement;
+    const place = (selector: string, sizes: Record<string, number>) => {
+      const element = host.querySelector(selector);
+      if (!element) throw new Error(`no ${selector}`);
+      for (const [name, value] of Object.entries(sizes)) {
+        Object.defineProperty(element, name, { value });
+      }
+    };
+    place('app-resource-bar', { offsetHeight: 44 });
+    place('.right-side', { offsetTop: 44, offsetHeight: 596, offsetLeft: 20 });
+    resizeTo(400, 800);
+    expect(lastCamera()?.viewport).toEqual({
+      width: 400,
+      height: 800,
+      top: 44,
+      bottom: 160,
+      sides: 20,
+    });
+  });
+
   describe('the scenario', () => {
     afterEach(() => history.replaceState(null, '', '/'));
 
@@ -1865,6 +1887,8 @@ describe('MissionScreen', () => {
     const { text } = DIALOGUE.arrivalFee.radio[0]?.lines[0] ?? { text: '' };
     const READ_MS = 4000 + 60 * text.length;
 
+    const realScript = SCRIPTS['arrivalFee'];
+
     beforeEach(() => {
       SCRIPTS['arrivalFee'] = {
         goals: [[{ id: 'beaconReached', done: ({ tick }) => tick >= 10_000 }]],
@@ -1884,7 +1908,7 @@ describe('MissionScreen', () => {
     });
 
     afterEach(() => {
-      delete SCRIPTS['arrivalFee'];
+      if (realScript) SCRIPTS['arrivalFee'] = realScript;
       delete DEV_SCENARIOS['radio'];
       history.replaceState(null, '', '/');
     });

@@ -29,6 +29,10 @@ export interface Viewport {
   height: number;
   /** How much of it is covered along the top, by a bar that the map is never drawn under for good. */
   top?: number;
+  /** How much of it the buttons along the bottom lie over. Marks of the interface keep clear of it. */
+  bottom?: number;
+  /** How much of it is lost on the left and on the right each, to a notch. Marks keep clear of it. */
+  sides?: number;
 }
 
 /**

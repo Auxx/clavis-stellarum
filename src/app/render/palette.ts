@@ -50,6 +50,8 @@ export const PALETTE = {
   iceLight: '#e4f4fa',
   iceCrack: 'rgba(92,145,170,.55)',
 
+  /** The ring and corners of the pickup point, painted on the ground. */
+  groundPaint: '#e9dcae',
   /** The mound of a nest, thinning out round it, and its hole. */
   nestSand: 'rgba(166,112,52,.5)',
   nestMound: '#c08a50',
@@ -151,6 +153,8 @@ export const SHADOW_OPACITY = 0.28;
 export const INTERFACE_INK = {
   move: '#d6e5e9',
   attack: '#ff6a4d',
+  /** Where a goal is, and the arrow that points there. */
+  goal: '#ffd24d',
   /** Under a mark, so that it shows on light ground too. */
   under: 'rgba(51,36,26,.75)',
   boxEdge: '#d6e5e9',

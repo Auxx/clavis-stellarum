@@ -55,6 +55,19 @@ export function objectTiles({ kind, x, y }: MapObject): (TilePosition & { kind: 
   );
 }
 
+/** The small things that lie about in a mission, which block nothing (REQ-TUT-002). */
+export const MAP_PROP_KINDS = ['beacon', 'rover', 'surveyTeam', 'pickupPoint'] as const;
+export type MapPropKind = (typeof MAP_PROP_KINDS)[number];
+
+/** A small thing on the ground. `x` and `y` are its middle, in tiles. */
+export interface MapProp {
+  kind: MapPropKind;
+  x: number;
+  y: number;
+  /** Which way it faces, as `Unit` angles are given. */
+  angle: number;
+}
+
 /**
  * A loaded map. Plain data (numbers, strings and arrays), so it can be copied
  * with `structuredClone` (A-1.13). Tiles are stored row by row.
@@ -79,6 +92,13 @@ export interface MapData {
   nests: TilePosition[];
   /** The rock overhangs and wrecks. Their tiles are in `tiles` too. */
   objects: MapObject[];
+  /** What lies about and blocks nothing. */
+  props: MapProp[];
+  /**
+   * Tyre marks that were there before the mission and don't fade: the way each vehicle went, as
+   * the points it bent towards, in tiles.
+   */
+  tracks: { x: number; y: number }[][];
 }
 
 /** Red's camp, for what is measured from it. Throws on a map without one. */

@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
   inBounds,
+  isPassableTerrain,
   MAP_OBJECT_KINDS,
+  MAP_PROP_KINDS,
   type MapData,
   type MapObject,
+  type MapProp,
   objectTiles,
   type TilePosition,
   tileIndex,
@@ -21,6 +24,17 @@ export const mapDefinitionSchema = z.object({
   objects: z
     .array(z.object({ kind: z.enum(MAP_OBJECT_KINDS), x: z.int(), y: z.int() }))
     .default([]),
+  props: z
+    .array(
+      z.object({
+        kind: z.enum(MAP_PROP_KINDS),
+        x: z.number(),
+        y: z.number(),
+        angle: z.number().default(0),
+      }),
+    )
+    .default([]),
+  tracks: z.array(z.array(z.object({ x: z.number(), y: z.number() })).min(2)).default([]),
 });
 export type MapDefinition = z.input<typeof mapDefinitionSchema>;
 
@@ -45,7 +59,7 @@ const OBJECT_CHARS: Partial<Record<TileKind, string>> = {
 
 /** Checks a map definition and turns it into `MapData`. Throws with row and column on a mistake. */
 export function loadMap(definition: unknown, substratePerTile: number): MapData {
-  const { name, rows, objects } = mapDefinitionSchema.parse(definition);
+  const { name, rows, objects, props, tracks } = mapDefinitionSchema.parse(definition);
   const width = rows[0]?.length ?? 0;
   if (width === 0) {
     throw new Error(`Map "${name}": row 1 is empty`);
@@ -94,7 +108,7 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
 
   checkObjects(name, rows, objects);
 
-  return {
+  const map: MapData = {
     name,
     width,
     height: rows.length,
@@ -106,7 +120,19 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     routeMarkers2,
     nests,
     objects,
+    props,
+    tracks,
   };
+  checkProps(map, props);
+  return map;
+}
+
+/** Throws if a prop lies where no unit can get to it. */
+function checkProps(map: MapData, props: readonly MapProp[]): void {
+  for (const { kind, x, y } of props) {
+    if (isPassableTerrain(map, Math.floor(x), Math.floor(y))) continue;
+    throw new Error(`Map "${map.name}": the ${kind} at ${x}, ${y} is in rock or off the map`);
+  }
 }
 
 /**

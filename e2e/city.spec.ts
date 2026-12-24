@@ -13,8 +13,11 @@ const SIZES = [
 async function openCity(page: Page) {
   await page.goto('/?city');
   await expect
-    .poll(() =>
-      page.locator('canvas[data-layer="back"]').evaluate((el) => (el as HTMLCanvasElement).width),
+    .poll(
+      () =>
+        page.locator('canvas[data-layer="back"]').evaluate((el) => (el as HTMLCanvasElement).width),
+      // WebKit without a graphics card sometimes takes more than 5 seconds to draw a big city.
+      { timeout: 30_000 },
     )
     .toBeGreaterThan(300);
 }

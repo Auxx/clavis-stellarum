@@ -193,6 +193,38 @@ describe('rock overhangs and wrecks (REQ-MAP-004)', () => {
   });
 });
 
+describe('props and tracks', () => {
+  const load = (extra: object) => loadMap({ name: 'small', rows: ['B..', '.#.'], ...extra }, 0);
+
+  it('keeps them, and has none if the map says nothing', () => {
+    const props = [{ kind: 'rover', x: 2.5, y: 0.5, angle: 1 }];
+    const tracks = [
+      [
+        { x: 0.5, y: 0.5 },
+        { x: 2.5, y: 0.5 },
+      ],
+    ];
+    expect(load({ props, tracks })).toMatchObject({ props, tracks });
+    expect(load({})).toMatchObject({ props: [], tracks: [] });
+  });
+
+  it('has a prop face right if it does not say where to', () => {
+    expect(load({ props: [{ kind: 'beacon', x: 0.5, y: 1.5 }] }).props[0]?.angle).toBe(0);
+  });
+
+  it('leaves the ground free under a prop', () => {
+    const { tiles } = load({ props: [{ kind: 'rover', x: 2.5, y: 0.5 }] });
+    expect(tiles).toEqual(load({}).tiles);
+  });
+
+  it('rejects a prop that nobody can get to', () => {
+    expect(() => load({ props: [{ kind: 'beacon', x: 1.5, y: 1.5 }] })).toThrow(
+      /the beacon at 1.5, 1.5 is in rock or off the map/,
+    );
+    expect(() => load({ props: [{ kind: 'rover', x: 3, y: 0.5 }] })).toThrow(/off the map/);
+  });
+});
+
 describe('substrate', () => {
   it('gives substrate tiles the amount and other tiles 0', () => {
     const map = loadMap(small, 250);

@@ -11,6 +11,7 @@ import {
 import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
 import { FACTION_SHADES, PALETTE } from './palette';
+import { drawProp, drawTracks, PROP_REACH } from './prop-art';
 import { traceOutlines } from './terrain-outline';
 
 type Context = CanvasRenderingContext2D;
@@ -52,6 +53,7 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   drawSubstrate(context, map, around);
   drawIce(context, map, around);
   drawStones(context, map, around);
+  drawTracks(context, map.tracks, range);
   for (const { x, y } of map.nests) {
     if (x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1) drawNest(context, x, y);
   }
@@ -69,6 +71,17 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   // All the shades first, so that none falls on another object.
   for (const object of objects) drawShade(context, object);
   for (const object of objects) drawObject(context, object);
+  // Last, because the survey team sits in a shade.
+  for (const prop of map.props) {
+    if (
+      prop.x >= minX - PROP_REACH &&
+      prop.x <= maxX + 1 + PROP_REACH &&
+      prop.y >= minY - PROP_REACH &&
+      prop.y <= maxY + 1 + PROP_REACH
+    ) {
+      drawProp(context, prop);
+    }
+  }
 }
 
 /** A number in [0, 1) that is always the same for a place. `salt` gives independent ones. */

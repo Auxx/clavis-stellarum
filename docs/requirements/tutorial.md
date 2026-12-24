@@ -36,12 +36,15 @@ danger. It takes a new player 5 to 8 minutes.
 
 - **AC-TUT-002.1** "Reach the survey beacon" is done when any unit is within 3 tiles of the beacon.
   On the way there, the first flare is announced when a unit comes within 8 tiles of the first rock
-  overhang.
+  overhang. No way leads to the rover, the team or the pickup point without reaching the beacon
+  first.
 - **AC-TUT-002.2** "Find the survey team" is done when any unit is within 3 tiles of the team, which
   sits in the shade of a wreck. Tyre marks that don't fade lead from the beacon to the team's
-  empty rover. The second flare is announced once a unit has been near the rover.
+  empty rover. The second flare is announced once a unit has been within 3 tiles of the rover, and
+  there was time to read what is said about it (D-34.13).
 - **AC-TUT-002.3** The unit that finds the team takes the recorder with it. "Take the recorder to the
   pickup point" is done when any unit reaches that point, so losing a unit never loses the recorder.
+  This is the only goal of the mission with a place (AC-STO-003.8), because the first two are a search.
 - **AC-TUT-002.4** The mission is lost when every unit is lost.
 - **AC-TUT-002.5** A player who ignores the first flare completely still has all units after it.
 

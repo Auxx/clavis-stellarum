@@ -136,22 +136,34 @@ const BUILDINGS_MAP = { width: 20, height: 21 };
  */
 export async function goHome(page: Page) {
   await page.getByTestId('action-home').click();
+  return screenPlaces(page, BUILDINGS_MAP, { x: 2.5, y: 2.5 });
+}
+
+/**
+ * Says where a place on a map is on the screen, both in tiles and pixels, while the camera is at
+ * the zoom a mission starts with and was sent to `target`.
+ */
+export async function screenPlaces(
+  page: Page,
+  map: { width: number; height: number },
+  target: { x: number; y: number },
+) {
   const { width, height } = viewportOf(page);
   // The bar covers the top, and the map is not drawn under it for good.
   const bar = (await page.locator('app-resource-bar').boundingBox())?.height ?? 0;
   // The start zoom, but never so far out that the map no longer reaches an edge of the screen.
   const zoom = Math.max(
     Math.min(width, height) < 600 ? 40 : 24,
-    Math.min(width / BUILDINGS_MAP.width, (height - bar) / BUILDINGS_MAP.height),
+    Math.min(width / map.width, (height - bar) / map.height),
   );
   // The camera stops at the map's edge, and centres a map that is smaller than the screen.
-  const centre = (home: number, screen: number, map: number) => {
+  const centre = (wanted: number, screen: number, size: number) => {
     const half = screen / zoom / 2;
-    return 2 * half >= map ? map / 2 : Math.min(Math.max(home, half), map - half);
+    return 2 * half >= size ? size / 2 : Math.min(Math.max(wanted, half), size - half);
   };
-  const x = centre(2.5, width, BUILDINGS_MAP.width);
+  const x = centre(target.x, width, map.width);
   const lower = bar / 2 / zoom;
-  const y = centre(2.5 + lower, height - bar, BUILDINGS_MAP.height) - lower;
+  const y = centre(target.y + lower, height - bar, map.height) - lower;
   return (column: number, row: number) => ({
     x: width / 2 + (column - x) * zoom,
     y: height / 2 + (row - y) * zoom,

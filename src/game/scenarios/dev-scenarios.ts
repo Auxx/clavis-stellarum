@@ -1,3 +1,4 @@
+import { ARRIVAL_FEE } from './arrival-fee';
 import { BUILDINGS } from './buildings';
 import { COMBAT } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
@@ -15,6 +16,8 @@ import { WILDLIFE } from './wildlife';
  * (D-10.5), and are not part of the production build.
  */
 export const DEV_SCENARIOS: Record<string, Scenario> = {
+  // A mission of the game, which is only here until the campaign leads to it.
+  [ARRIVAL_FEE.name]: ARRIVAL_FEE,
   [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,
   [COMBAT.name]: COMBAT,

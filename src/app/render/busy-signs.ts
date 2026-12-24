@@ -53,6 +53,23 @@ export function busySignAngle(tick: number, alpha: number): number {
   return ((tick + alpha) / TICK_RATE) * Math.PI * 2;
 }
 
+/** Draws a spinner round the origin: a light arc on a dark disc. `busySignAngle` turns it. */
+export function drawSpinner(
+  context: CanvasRenderingContext2D,
+  radius: number,
+  angle: number,
+): void {
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.fillStyle = INTERFACE_INK.busyDisc;
+  context.fill();
+  context.beginPath();
+  context.arc(0, 0, radius * 0.62, angle, angle + ARC_LENGTH);
+  context.strokeStyle = INTERFACE_INK.busyArc;
+  context.lineWidth = Math.max(radius * 0.3, 1);
+  context.stroke();
+}
+
 /**
  * Draws a spinner in the upper right corner of each busy building of the faction that is on
  * the screen (AC-BLD-005.1). Allocates nothing. Leaves the transform changed.
@@ -85,14 +102,6 @@ export function drawBusySigns(
       (right - inset - radius) * pixelRatio,
       (top + inset + radius) * pixelRatio,
     );
-    context.beginPath();
-    context.arc(0, 0, radius, 0, Math.PI * 2);
-    context.fillStyle = INTERFACE_INK.busyDisc;
-    context.fill();
-    context.beginPath();
-    context.arc(0, 0, radius * 0.62, angle, angle + ARC_LENGTH);
-    context.strokeStyle = INTERFACE_INK.busyArc;
-    context.lineWidth = Math.max(radius * 0.3, 1);
-    context.stroke();
+    drawSpinner(context, radius, angle);
   }
 }
