@@ -95,7 +95,13 @@ describe('value tables', () => {
 
   it('has the values of the slab', () => {
     expect(VALUES.units.slab).toMatchObject({ health: 400, speed: 0.7, vision: 4 });
-    expect(VALUES.slabs).toEqual({ provokeRange: 2, leash: 8, patience: 5, memory: 3 });
+    expect(VALUES.slabs).toEqual({
+      provokeRange: 2,
+      leash: 8,
+      retreat: 2,
+      patience: 5,
+      memory: 3,
+    });
   });
 
   it('has building values, with a refinery of size 3 × 2', () => {

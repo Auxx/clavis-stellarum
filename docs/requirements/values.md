@@ -147,12 +147,13 @@ both survive.
 | The longest they wait, seconds                                           | 10     |
 | A pack is after an attacker for this long since their last shot, seconds | 5      |
 
-| Slabs                                                                   | Amount |
-| ----------------------------------------------------------------------- | ------ |
-| A unit this near provokes a slab, tiles (AC-WLD-003.1)                  | 2      |
-| It gives up when it is farther than this from its place, tiles          | 8      |
-| It gives up when nobody has been in its sight for this long, seconds    | 5      |
-| Somebody who hits it again within this time doesn't count anew, seconds | 3      |
+| Slabs                                                                    | Amount |
+| ------------------------------------------------------------------------ | ------ |
+| A unit this near provokes a slab, tiles (AC-WLD-003.1)                   | 2      |
+| It gives up when it is farther than this from its place, tiles           | 8      |
+| Then nobody provokes it until it is this much nearer to its place, tiles | 2      |
+| It gives up when nobody has been in its sight for this long, seconds     | 5      |
+| Somebody who hits it again within this time doesn't count anew, seconds  | 3      |
 
 ## Tutorial missions
 

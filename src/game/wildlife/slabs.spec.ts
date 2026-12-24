@@ -259,6 +259,28 @@ describe('provoking a slab (AC-WLD-003.1, 003.3)', () => {
     runUntil(state, () => second.health < 1e6, 5);
   });
 
+  it('has it go after the nearest of those who come near in the same tick', () => {
+    const { state, slab } = setUp();
+    createUnit(state, 'harvester', 'blue', HOME.x + 1.9, HOME.y);
+    const nearest = createUnit(state, 'harvester', 'blue', HOME.x - 1.5, HOME.y);
+    tick(state);
+    expect(attackedBy(slab)).toBe(nearest.id);
+  });
+
+  it('has it stay after the one it bites when they fire together with another', () => {
+    const { state, slab } = setUp();
+    makeTough(slab);
+    const [first, second] = [-1.4, 1.4].map((dx) =>
+      makeTough(createUnit(state, 'mainTank', 'blue', HOME.x + dx, HOME.y)),
+    ) as [Unit, Unit];
+    tick(state);
+    const bitten = attackedBy(slab);
+    expect([first.id, second.id]).toContain(bitten);
+    // Both fire for the first time in a while in the same tick.
+    tick(state);
+    expect(attackedBy(slab)).toBe(bitten);
+  });
+
   it('has it leave one who came near for one who shot it later', () => {
     const { state, slab } = setUp();
     makeTough(slab);
@@ -374,6 +396,63 @@ describe('a slab giving up (AC-WLD-003.4)', () => {
     runTicks(state, secondsToTicks(patience - 0.5));
     expect(isCalm(slab)).toBe(false);
     runUntil(state, () => isCalm(slab), 10);
+  });
+
+  it.each([
+    ['harvester', 9.6],
+    ['harvester', 9.8],
+    ['mainTank', 9.8],
+  ] as const)(
+    "doesn't stay at its limit, turning, while a %s stands %f tiles from its place",
+    (type, away) => {
+      const { state, slab } = setUp();
+      makeTough(slab);
+      lureAway(state, slab).bait.health = 0;
+      const waiting = makeTough(createUnit(state, type, 'blue', HOME.x + away, HOME.y));
+      let nearest = Infinity;
+      let turns = 0;
+      let mood = slab.grazing?.mood;
+      for (let i = 0; i < secondsToTicks(20); i++) {
+        tick(state);
+        nearest = Math.min(nearest, distance(slab, HOME));
+        if (slab.grazing?.mood !== mood) turns++;
+        mood = slab.grazing?.mood;
+      }
+      expect(nearest).toBeLessThan(leash - 1);
+      expect(turns).toBeLessThan(8);
+      waiting.health = 0;
+      runUntil(state, () => isCalm(slab), 40);
+      expect(distance(slab, HOME)).toBeLessThan(0.1);
+    },
+  );
+
+  it('starts the 5 seconds anew with every shot from beyond its sight', () => {
+    const { state, slab } = setUp();
+    makeTough(slab);
+    const tank = makeTough(createUnit(state, 'mainTank', 'blue', HOME.x - 5, HOME.y));
+    tick(state, [{ type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: slab.id }]);
+    for (let i = 0; i < secondsToTicks(patience + 3); i++) {
+      // It keeps its distance.
+      putAt(tank, slab.x - 5);
+      tick(state, [{ type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: slab.id }]);
+      if (distance(slab, HOME) > leash - 1) break;
+      if (i > 20) expect(slab.grazing?.mood).toBe('provoked');
+    }
+  });
+
+  it('notes when it stands up and when it is calm again, for the change of its look', () => {
+    const { state, slab } = setUp();
+    runTicks(state, 5);
+    expect(slab.grazing?.changedTick).toBeNull();
+    const bait = makeTough(createUnit(state, 'harvester', 'blue', HOME.x + 1.8, HOME.y));
+    tick(state);
+    const stoodUp = state.tick;
+    expect(slab.grazing?.changedTick).toBe(stoodUp);
+    putAt(bait, 48);
+    runTicks(state, secondsToTicks(patience + 1));
+    expect(slab.grazing?.changedTick).toBe(stoodUp);
+    runUntil(state, () => isCalm(slab), 30);
+    expect(slab.grazing?.changedTick).toBe(state.tick);
   });
 
   it('is provoked again by somebody who comes near on its way back', () => {

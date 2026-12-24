@@ -57,14 +57,16 @@ function watch(
   shooters: readonly number[] | undefined,
 ): void {
   const { grazing } = slab;
-  const { provokeRange, leash, patience } = VALUES.slabs;
+  const { provokeRange, leash, retreat, patience } = VALUES.slabs;
   const { near, isAnyoneInSight } = lookRound(index, slab, provokeRange);
   const known = new Set(grazing.nearIds);
   grazing.nearIds = near.map(({ id }) => id);
   const newShooters = noteShooters(state, grazing, shooters ?? []);
-  const isTooFar = distance(slab, grazing.home) > leash;
+  const away = distance(slab, grazing.home);
+  if (away > leash) grazing.retreating = true;
+  else if (away <= leash - retreat) grazing.retreating = false;
 
-  if (!isTooFar) {
+  if (!grazing.retreating) {
     // With nobody to go after, one who has been near or fired all along will do.
     const takesAnyone = grazing.mood !== 'provoked' || hasLostTarget(state, index, slab);
     const comers = near.filter(({ id }) => takesAnyone || !known.has(id));
@@ -76,7 +78,7 @@ function watch(
     const target = findStanding(state, index, grazing.targetId);
     const isSeen = isAnyoneInSight || (target !== undefined && isInSight(slab, target));
     grazing.unseenTicks = isSeen || shooters ? 0 : grazing.unseenTicks + 1;
-    if (isTooFar || grazing.unseenTicks >= secondsToTicks(patience)) giveUp(slab);
+    if (grazing.retreating || grazing.unseenTicks >= secondsToTicks(patience)) giveUp(slab);
     else if (target) goForTarget(state, slab, target);
     else {
       grazing.targetId = null;
@@ -86,8 +88,9 @@ function watch(
     // It is there, or can't get nearer.
     grazing.mood = 'calm';
     grazing.changedTick = state.tick;
+    grazing.retreating = false;
     // So far from its place nothing could provoke it, so it keeps to where it got.
-    if (isTooFar) grazing.home = { x: slab.x, y: slab.y };
+    if (away > leash) grazing.home = { x: slab.x, y: slab.y };
   }
 }
 

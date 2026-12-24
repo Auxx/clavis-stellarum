@@ -335,6 +335,11 @@ export const VALUES = {
     provokeRange: 2,
     /** It gives up when it is farther than this from its place, in tiles (AC-WLD-003.4). */
     leash: 8,
+    /**
+     * After that, nobody provokes it until it is this much nearer to its place than the limit,
+     * in tiles. Otherwise it would turn round at the limit for ever while somebody stands there.
+     */
+    retreat: 2,
     /** It gives up when nobody has been in its sight for this many seconds (AC-WLD-003.4). */
     patience: 5,
     /**

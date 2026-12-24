@@ -519,6 +519,7 @@ describe('the slab (AC-WLD-003.2, 003.3)', () => {
       targetId: null,
       nearIds: [],
       shooters: [],
+      retreating: false,
       unseenTicks: 0,
     },
   });

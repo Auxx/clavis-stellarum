@@ -871,8 +871,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   turn from one to the other with every shot and get to neither. It leaves the one it is after for
   another when that one is gone, or is out of its sight and has stopped firing. _(My call.)_
 - **D-33.19** A slab stays on its feet, with the marks of an enemy, until it is back at its place, and
-  units fire at it until then. It can be provoked again on its way, but not while it is more than 8
-  tiles from its place. If it can't get back, it is calm where it gets to, and if that is more than 8
+  units fire at it until then. It can be provoked again on its way, but one that went more than 8
+  tiles from its place not before it is within 6 tiles again, or somebody who waits at the limit would
+  have it turn round there for ever. A shot provokes it from beyond its sight too, and starts the 5
+  seconds anew. If it can't get back, it is calm where it gets to, and if that is more than 8
   tiles away, that is its new place. _(My call.)_
 - **D-33.20** A gun turret that hits a slab provokes it like a unit does. Raiders and red's guards leave a
   calm slab alone too. _(My call.)_

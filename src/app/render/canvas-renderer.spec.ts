@@ -28,6 +28,8 @@ import {
   TOP_OFFSET,
   WALK_FRAMES,
   TREAD_FRAMES,
+  RISE_STEPS,
+  risingLegs,
 } from './unit-sprites';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
@@ -1130,14 +1132,17 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
     const mission = noUnits({ covered: true });
     mission.buildings = [];
     const keys = new WeakMap<object, string>();
+    const frames = new WeakMap<object, number>();
     const screen = fakeCanvas();
     const renderer = new CanvasRenderer(
       screen.canvas,
       fakeCanvasFactory,
       () => undefined,
       {
-        draw: (context, { faction, part, layer }) =>
-          keys.set(context.canvas, `${faction} ${part} ${layer}`),
+        draw: (context, { faction, part, layer, frame }) => {
+          keys.set(context.canvas, `${faction} ${part} ${layer}`);
+          frames.set(context.canvas, frame);
+        },
         reach: () => 0.5,
       },
       'blue',
@@ -1169,7 +1174,8 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
         return isMask ? 'fog' : (keys.get(source as object) ?? 'terrain');
       });
     };
-    return { mission, screen, drawn };
+    const frameOf = (image: number) => frames.get(screen.images[image]?.source as object);
+    return { mission, screen, drawn, frameOf };
   }
 
   it('hides enemy units that are out of sight, with their marks (AC-MAP-003.2)', () => {
@@ -1200,6 +1206,38 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
       Object.assign(slab.grazing ?? {}, { mood });
       expect(drawn(), mood).toContain('wildlife mark body');
     }
+  });
+
+  it('draws a slab with as much of its legs, its hull and its shadow as it has stood up (AC-WLD-003.3)', () => {
+    const { mission, screen, drawn, frameOf } = setUp();
+    const slab = createUnit(mission, 'slab', 'wildlife', 24.5, 24.5);
+    createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    look(mission);
+    /** The frames of its hull and its legs, and how far its shadow is from it. */
+    const looks = () => {
+      const keys = drawn();
+      const at = (key: string) => screen.images[keys.indexOf(key)]?.transform[4] ?? NaN;
+      return {
+        hull: frameOf(keys.indexOf('wildlife hull body')),
+        // The first is that of whoever was made first, which is the slab.
+        legs: frameOf(keys.indexOf('blue gear shade')),
+        shadow: at('wildlife hull shadow') - at('wildlife hull body'),
+      };
+    };
+    const calm = looks();
+    expect(calm).toMatchObject({ hull: 0, legs: risingLegs(0) });
+    mission.tick = 105;
+    Object.assign(slab.grazing ?? {}, { mood: 'provoked', changedTick: 100 });
+    const rising = looks();
+    expect(rising.hull).toBeGreaterThan(0);
+    expect(rising.hull).toBeLessThan(RISE_STEPS);
+    expect(rising.legs).toBe(risingLegs(rising.hull ?? NaN));
+    mission.tick = 200;
+    const standing = looks();
+    // On its feet it has the legs of an animal that stands, and later those of its steps.
+    expect(standing).toMatchObject({ hull: RISE_STEPS, legs: 0 });
+    expect(rising.shadow).toBeGreaterThan(calm.shadow);
+    expect(standing.shadow).toBeCloseTo(2 * calm.shadow);
   });
 
   it('draws an enemy building as it last looked, and not before it was seen (AC-MAP-003.3)', () => {

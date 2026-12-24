@@ -64,6 +64,8 @@ export interface Grazing {
   nearIds: number[];
   /** Who has hit it lately, and the tick of their last hit, for the same reason. */
   shooters: { id: number; tick: number }[];
+  /** Whether it has gone too far, so that nobody provokes it until it is nearer to its place. */
+  retreating: boolean;
   /** For how many ticks nobody has been in its sight. */
   unseenTicks: number;
   /** The tick in which it last stopped or started being calm, or null if it always has been. For the interface. */
@@ -212,6 +214,7 @@ export function createUnit<Owner extends Side>(
       targetId: null,
       nearIds: [],
       shooters: [],
+      retreating: false,
       unseenTicks: 0,
       changedTick: null,
     };
