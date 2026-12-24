@@ -1,6 +1,8 @@
+import { loadMap } from '../../game/map/load-map';
 import { MAP_OBJECT_KINDS, objectTiles, TileKind } from '../../game/map/map-data';
 import type { Point } from './camera';
-import { OBJECT_SHADES } from './terrain-art';
+import { PALETTE } from './palette';
+import { drawTerrain, OBJECT_SHADES } from './terrain-art';
 
 /** Points along the curve that is drawn for a loop, which bends towards each corner. */
 function alongCurve(loop: readonly Point[]): Point[] {
@@ -41,5 +43,49 @@ describe('the shade of an object', () => {
         expect(isDrawn, `tile ${x}, ${y}`).toBe(kindAt(x, y) === TileKind.Shelter);
       }
     }
+  });
+});
+
+describe('drawing an object', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The colours that a range of a map with one object is filled with, in order. */
+  function inksOf(rows: string[], kind: 'overhang' | 'wreck', minX: number, maxX: number) {
+    // jsdom has no Path2D or canvas. Any call on these does nothing.
+    const ignore = () => undefined;
+    // A plain function, because it is called with `new`.
+    vi.stubGlobal('Path2D', function () {
+      return new Proxy({}, { get: () => ignore });
+    });
+    const inks: string[] = [];
+    const state: Record<string, unknown> = { fill: () => inks.push(String(state['fillStyle'])) };
+    const context = new Proxy(state, { get: (target, key) => target[String(key)] ?? ignore });
+    const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 1 }] }, 0);
+    drawTerrain(context as unknown as CanvasRenderingContext2D, map, {
+      minX,
+      minY: 0,
+      maxX,
+      maxY: map.height - 1,
+    });
+    return inks;
+  }
+
+  const row = (start: string) => start.padEnd(40, '.');
+  const OVERHANG = [row('B'), row('.####'), row('.####h'), row('..hhhh'), row('R')];
+  const WRECK = [row('B'), row('.#####'), row('.#####h'), row('..hhhhh'), row('R')];
+
+  it.each([
+    ['overhang', OVERHANG, PALETTE.rockTop],
+    ['wreck', WRECK, PALETTE.wreck],
+  ] as const)('draws the %s over its shade', (kind, rows, ink) => {
+    const inks = inksOf([...rows], kind, 0, 15);
+    expect(inks).toContain(PALETTE.shade);
+    expect(inks.lastIndexOf(ink)).toBeGreaterThan(inks.lastIndexOf(PALETTE.shade));
+  });
+
+  it('draws it only where it reaches', () => {
+    expect(inksOf([...WRECK], 'wreck', 16, 31)).not.toContain(PALETTE.wreck);
+    // Its shade ends on tile 6, and its scrap on the next one.
+    expect(inksOf([...WRECK], 'wreck', 7, 15)).toContain(PALETTE.wreck);
   });
 });

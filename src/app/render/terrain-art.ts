@@ -1,4 +1,5 @@
 import {
+  inBounds,
   type MapData,
   type MapObject,
   type MapObjectKind,
@@ -56,7 +57,10 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   const ofObjects = new Set(objects.flatMap(objectTiles).map(({ x, y }) => tileIndex(map, x, y)));
   drawRock(
     context,
-    (x, y) => tileAt(map, x, y) === TileKind.Rock && !ofObjects.has(tileIndex(map, x, y)),
+    (x, y) =>
+      tileAt(map, x, y) === TileKind.Rock &&
+      // Off the map there is rock too, but no index.
+      !(inBounds(map, x, y) && ofObjects.has(tileIndex(map, x, y))),
     around,
   );
   // All the shades first, so that none falls on another object.
@@ -489,10 +493,11 @@ function drawWreck(context: Context): void {
     fill(context, path, colour);
   };
 
-  context.translate(2.17, 1.17);
-  context.scale(1 / ART_UNITS, 1 / ART_UNITS);
+  // Larger and less tilted than in the prototype, so that it fills the tiles it blocks.
+  context.translate(2.5, 1.15);
+  context.scale(1.18 / ART_UNITS, 1.18 / ART_UNITS);
   context.save();
-  context.rotate(-0.16);
+  context.rotate(-0.1);
   const burnt = points([-66, 4], [-30, -30], [40, -30], [62, 6], [40, 40], [-30, 42]);
   fill(context, smoothPath(burnt), PALETTE.wreckGround);
   const hull = [16, 5, 5, 16];
@@ -508,8 +513,8 @@ function drawWreck(context: Context): void {
   engine.ellipse(-42, -3, 4.4, 8, 0, 0, 2 * Math.PI);
   fill(context, engine, PALETTE.wreckEngine);
   // Shorter than in the prototype, so that they don't lie on tiles that units can enter.
-  polygon(PALETTE.wreckFin, [44, -20, 58, -20, 62, -14, 48, -6]);
-  polygon(PALETTE.wreckFin, [44, 14, 60, 22, 57, 28, 42, 18]);
+  polygon(PALETTE.wreckFin, [44, -18, 50, -21, 50, -10, 46, -7]);
+  polygon(PALETTE.wreckFin, [42, 13, 50, 17, 49, 23, 38, 16]);
   context.restore();
 
   const scrap = [

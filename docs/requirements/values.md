@@ -26,6 +26,8 @@ _(My call.)_. Expect to change them often while playing.
 | Shelter tiles of an overhang    | 5      |
 | Shelter tiles of a wreck        | 6      |
 
+The shelter tiles follow from the shape of each object, in `src/game/map/map-data.ts`.
+
 The starting substrate pays for exactly one fuel plant, refinery, water pump,
 barracks and vehicle factory. The second fuel plant has to come from harvesting.
 
