@@ -227,8 +227,11 @@ export class CityBrush {
     if (to < EYE) this.fill(topOf(x, z, end, z + d, to), hazy(roof, z));
   }
 
-  /** Rows of windows on the front and the visible side of a box. `lit` is the share with light. */
-  windows({ x, z, w, d, from = 0, to }: Box, lit = 0.42): void {
+  /**
+   * Rows of windows on the front and the visible side of a box. `lit` is the share with light.
+   * Leaves out the one on the front that has the point `without` in it.
+   */
+  windows({ x, z, w, d, from = 0, to }: Box, lit = 0.42, without?: Metres): void {
     const end = x + w;
     const back = z + d;
     const side = x > 0 ? x : end < 0 ? end : undefined;
@@ -237,7 +240,9 @@ export class CityBrush {
     const sideDark = hazy(x > 0 ? '#8d4a37' : '#24141c', z);
     for (let y = from + WINDOW_GRID.low; y < to - 2.4; y += WINDOW_GRID.up) {
       for (let at = x + WINDOW_GRID.left; at < end - 2; at += WINDOW_GRID.across) {
-        this.fill(frontOf(at, y, at + 1.7, y + 1.9, z), this.chance() < lit ? lamp() : dark);
+        const colour = this.chance() < lit ? lamp() : dark;
+        const left = without && Math.hypot(without[0] - at, without[1] - y) < 1;
+        if (!left) this.fill(frontOf(at, y, at + 1.7, y + 1.9, z), colour);
       }
       if (side === undefined) continue;
       for (let at = z + 2; at < back - 2; at += 3.6) {

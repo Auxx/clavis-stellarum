@@ -130,6 +130,43 @@ const TOWERS = planTowers();
 const BACK_TOWERS = TOWERS.filter(({ z }) => z >= BACK_FROM);
 const NEAR_TOWERS = TOWERS.filter(({ z }) => z < BACK_FROM);
 
+/**
+ * Windows whose light fails now and then: about where each is in metres, how many seconds pass
+ * from one failure to the next, and how far it is ahead of the others.
+ */
+const FAILING = [
+  { x: -35, y: 29.6, z: 162, every: 9, ahead: 5 },
+  { x: -86, y: 18, z: 160, every: 13, ahead: 7 },
+  { x: 90, y: 29.6, z: 164, every: 11, ahead: 4.5 },
+  { x: 67, y: 14.4, z: 160, every: 8, ahead: 6 },
+  { x: 5, y: 10.6, z: 168, every: 14, ahead: 12 },
+  { x: -22, y: 34, z: 246, every: 10, ahead: 0.5 },
+] as const;
+/** How a light fails, in steps: it is on where there is a 1. */
+const FAILURE = '0110100011000010';
+const FAILURE_STEP = 0.14;
+
+/** Whether the light of a failing window is on. */
+export function isWindowLit(index: number, seconds: number): boolean {
+  const failing = FAILING[index % FAILING.length];
+  if (!failing) return true;
+  const since = (seconds + failing.ahead) % failing.every;
+  return FAILURE[Math.floor(since / FAILURE_STEP)] !== '0';
+}
+
+/** The lower left corner of the window of a tower that is nearest to a place. */
+function windowNear({ x, y, z }: { x: number; y: number; z: number }): Metres {
+  const tower = TOWERS.find((one) => Math.abs(one.z - z) <= 5 && one.x < x && one.x + one.w > x);
+  if (!tower) throw new Error(`no tower at ${x}, ${z}`);
+  const { across, up, left, low } = WINDOW_GRID;
+  const column = Math.floor((x - tower.x - left) / across);
+  const row = Math.round((y - 1 - low) / up);
+  return [tower.x + left + Math.max(column, 0) * across, 1 + low + row * up, tower.z];
+}
+
+/** The failing windows, which have layers of their own. */
+const FAILING_AT = FAILING.map(windowNear);
+
 function drawTower(brush: CityBrush, tower: Tower): void {
   const { x, z, w, d, h, tone, lit } = tower;
   brush.seed(tower.seed);
@@ -138,7 +175,8 @@ function drawTower(brush: CityBrush, tower: Tower): void {
   if (x <= 0) brush.shield(x, z, d, to * 0.35, to);
   const body: Box = { x, z, w, d, to };
   brush.box(body, tone);
-  brush.windows({ ...body, from: 1 }, lit);
+  const failing = FAILING_AT.find(([at, , depth]) => depth === z && at > x && at < x + w);
+  brush.windows({ ...body, from: 1 }, lit, failing);
   for (let y = 9; y < to - 6; y += 11.4) brush.ledge(x, w, y, z, tone);
   if (stepped) {
     const upper = { x: x + w * 0.18, z: z + d * 0.25, w: w * 0.64, d: d * 0.75, from: to, to: h };
@@ -577,42 +615,7 @@ const steamLayer = (id: keyof typeof STEAM): CityLayer => ({
   draw: (brush, { seconds }) => drawSteam(brush, STEAM[id], seconds),
 });
 
-/**
- * Windows whose light fails now and then: about where each is in metres, how many seconds pass
- * from one failure to the next, and how far it is ahead of the others.
- */
-const FAILING = [
-  { x: -35, y: 29.6, z: 162, every: 9, ahead: 5 },
-  { x: -86, y: 18, z: 160, every: 13, ahead: 7 },
-  { x: 90, y: 29.6, z: 164, every: 11, ahead: 4.5 },
-  { x: 67, y: 14.4, z: 160, every: 8, ahead: 6 },
-  { x: 5, y: 10.6, z: 168, every: 14, ahead: 12 },
-  { x: -22, y: 34, z: 246, every: 10, ahead: 0.5 },
-] as const;
-/** How a light fails, in steps: it is on where there is a 1. */
-const FAILURE = '0110100011000010';
-const FAILURE_STEP = 0.14;
-
-/** Whether the light of a failing window is on. */
-export function isWindowLit(index: number, seconds: number): boolean {
-  const failing = FAILING[index % FAILING.length];
-  if (!failing) return true;
-  const since = (seconds + failing.ahead) % failing.every;
-  return FAILURE[Math.floor(since / FAILURE_STEP)] !== '0';
-}
-
-/** The lower left corner of the window of a tower that is nearest to a place. */
-function windowNear({ x, y, z }: { x: number; y: number; z: number }): Metres {
-  const tower = TOWERS.find((one) => Math.abs(one.z - z) <= 5 && one.x < x && one.x + one.w > x);
-  if (!tower) throw new Error(`no tower at ${x}, ${z}`);
-  const { across, up, left, low } = WINDOW_GRID;
-  const column = Math.floor((x - tower.x - left) / across);
-  const row = Math.round((y - 1 - low) / up);
-  return [tower.x + left + Math.max(column, 0) * across, 1 + low + row * up, tower.z];
-}
-
-const windowLayers = FAILING.map((failing, index): CityLayer => {
-  const at = windowNear(failing);
+const windowLayers = FAILING_AT.map((at, index): CityLayer => {
   const [x, y, z] = at;
   return {
     id: `window-${index}`,
@@ -620,11 +623,10 @@ const windowLayers = FAILING.map((failing, index): CityLayer => {
     moves: true,
     draw(brush, { seconds }) {
       const { context } = brush;
-      context.save();
-      brush.path(frontOf(x, y, x + 1.7, y + 1.9, z));
-      context.clip();
       brush.window(at, isWindowLit(index, seconds));
-      // The air in front of it, as for the windows beside it.
+      // The air in front of it, as for the windows beside it, and only over the window.
+      context.save();
+      context.globalCompositeOperation = 'source-atop';
       for (const [from, strength] of HAZES) if (from <= z) drawHaze(brush, from, strength);
       drawHaze(brush, ...NEAREST_HAZE);
       context.restore();
