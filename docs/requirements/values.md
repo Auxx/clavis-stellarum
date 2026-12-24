@@ -175,11 +175,17 @@ both survive.
 | Mission 3: substrate and water at the start                        | 1000 and 200      |
 | Mission 3: substrate unloaded for each pack                        | 400               |
 | Mission 3: size of the packs                                       | 4, then 5, then 6 |
+| Mission 3: most nippers on the map at once (AC-WLD-005.2)          | 12                |
+| Mission 3: a new harvester arrives after, seconds (AC-TUT-004.4)   | 60                |
+| Mission 3: the flare is announced at the latest after, seconds     | 480               |
+| Mission 3: from the end of the flare to the first wave, seconds    | 30                |
 
 | Raid of mission 3 | Time after the first wave | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks |
 | ----------------- | ------------------------- | -------------- | --------------- | -------------- | ---------- |
 | First wave        | 0                         | 2              | None            | 1              | None       |
 | Second wave       | 100                       | 2              | 2               | None           | 1          |
+
+The packs of mission 3 have 6 nippers from the third on.
 
 ## Statements of account
 

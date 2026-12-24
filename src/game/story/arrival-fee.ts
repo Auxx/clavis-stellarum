@@ -1,30 +1,27 @@
 import { announceFlare, flareStatus, unitsInTheOpen } from '../economy/flares';
 import { BEACON, FIRST_SHELTER, PICKUP_POINT, ROVER, SURVEY_TEAM } from '../map/arrival-fee-map';
 import { distance } from '../map/map-checks';
-import type { MissionState } from '../mission';
 import { VALUES } from '../values';
 import { isTileInSight } from '../vision';
 import type { MissionScript } from './script';
-import { after, type Condition, happened, noFlareUnderWay, unitNear } from './triggers';
+import {
+  after,
+  all,
+  type Condition,
+  flareUnderWay,
+  happened,
+  noFlareUnderWay,
+  not,
+  unitNear,
+} from './triggers';
 
 const { reached, firstFlareNear, scoutAdvice, roverTalk, beaconTalk } = VALUES.arrivalFee;
 
 const flareComing: Condition = (state) => flareStatus(state).phase === 'coming';
-const flareUnderWay: Condition = (state) => flareStatus(state).phase === 'under way';
 const everyUnitInShade: Condition = (state) => unitsInTheOpen(state, 'blue') === 0;
 const noUnitLeft: Condition = ({ units }) => !units.some(({ faction }) => faction === 'blue');
 const roverInSight: Condition = (state) =>
   isTileInSight(state, 'blue', Math.floor(ROVER.x), Math.floor(ROVER.y));
-
-/** All of these are true. Asked in this order, and not further than the first that isn't. */
-const all =
-  (...conditions: Condition[]): Condition =>
-  (state: MissionState) =>
-    conditions.every((condition) => condition(state));
-const not =
-  (condition: Condition): Condition =>
-  (state) =>
-    !condition(state);
 
 /**
  * A unit that is on its way is nearer to the pickup point than halfway from the team. One that was

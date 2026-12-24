@@ -66,6 +66,34 @@ describe('what happens in a mission', () => {
   });
 });
 
+describe('what is so for a while', () => {
+  it('has happened only while it is true, and can happen again', () => {
+    let done = 0;
+    const state = missionWithScript({
+      goals: GOALS,
+      triggers: [
+        {
+          name: 'it',
+          when: ({ tick }) => (tick >= 3 && tick < 6) || tick >= 8,
+          lasting: true,
+          then: () => done++,
+        },
+        { name: 'then', when: after(0.1, 'it'), lasting: true },
+      ],
+    });
+    const seen: (number | null | undefined)[] = [];
+    const names: string[][] = [];
+    for (let i = 0; i < 10; i++) {
+      runTicks(state, 1);
+      seen.push(state.story?.happened['it']);
+      names.push(happenedNow(state));
+    }
+    expect(seen).toEqual([null, null, 3, 3, 3, null, null, 8, 8, 8]);
+    expect(names.slice(0, 9)).toEqual([[], [], ['it'], [], ['then'], [], [], ['it'], []]);
+    expect(done).toBe(2);
+  });
+});
+
 describe('a unit near a place', () => {
   it("counts the player's units up to the distance", () => {
     const place = { x: 12.5, y: 12.5 };

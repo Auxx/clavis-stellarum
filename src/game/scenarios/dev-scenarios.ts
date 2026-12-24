@@ -2,6 +2,7 @@ import { ARRIVAL_FEE } from './arrival-fee';
 import { BUILDINGS } from './buildings';
 import { COMBAT } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
+import { FOUNDATION } from './foundation';
 import { GOALS, LONG_GOALS } from './goals';
 import { MOVEMENT } from './movement';
 import { RAIDS } from './raids';
@@ -19,8 +20,9 @@ import { WILDLIFE } from './wildlife';
  * (D-10.5), and are not part of the production build.
  */
 export const DEV_SCENARIOS: Record<string, Scenario> = {
-  // A mission of the campaign, to play it without changing the save.
+  // The missions of the campaign, to play them without changing the save.
   [ARRIVAL_FEE.name]: ARRIVAL_FEE,
+  [FOUNDATION.name]: FOUNDATION,
   [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,
   [COMBAT.name]: COMBAT,

@@ -982,6 +982,25 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   goes on for a while (D-34.8). A spinner over the point shows that something is happening and that
   they are in the right place (Aux). It looks like that of a busy building, but is 32 pixels wide, like the
   diamond it replaces. _(The size: my call.)_
+- **D-34.18** In mission 3, there is ice for a water pump in the area of every place where the mobile
+  camp can deploy, because a camp centre never moves again and the mission needs a pump. For the
+  same reason, no camp can see all of the west or the east edge with its buildings, so that harvesters
+  and the raid always find a way in. While the player's units see all of an edge, those
+  who come wait. _(My call.)_
+- **D-34.19** A player of mission 3 who can't pay for the next building that the goals need, and
+  has nothing that brings in substrate, gets what is missing for it. Without it, somebody who
+  constructs six other buildings before the refinery could neither win nor lose. Nobody says anything
+  about it yet. _(My call.)_
+- **D-34.20** A raid can come in from an edge of the map in place of red's buildings. It heads for the
+  target nearest to where it comes in, and is otherwise a raid like any other (D-28). _(My call.)_
+- **D-34.21** A pack that harvesting draws goes for the harvester nearest to the field that the last of
+  the substrate came from, and then for the next harvester. It takes other units only when there is
+  no harvester. A pack that has to wait for others to fall keeps its turn. _(My call.)_
+- **D-34.22** After the raid of mission 3, the nippers on the map and new ones, 12 at most, gather round
+  the field that was harvested last. They bite nobody, have no enemy marks and nobody fires at them
+  without an order, like a calm slab. _(My call.)_
+- **D-34.23** A trigger of a script can also say what is so for a while, such as that the player has no
+  harvester. It has happened only while it is true, and can happen again. _(My call.)_
 
 ## D-35 HUD redesign
 

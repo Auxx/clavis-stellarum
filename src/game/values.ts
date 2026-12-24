@@ -55,7 +55,14 @@ export interface Size {
 }
 
 /** How many units of each kind one raid sends. */
-export type RaidForce = Record<'rifleInfantry' | 'rocketInfantry' | 'mainTank', number>;
+export type RaidForce = Record<'rifleInfantry' | 'rocketInfantry' | 'mainTank', number> &
+  Partial<Record<'scoutVehicle', number>>;
+
+/** A part of a raid that comes at its own time, in seconds. */
+interface Wave {
+  time: number;
+  units: RaidForce;
+}
 
 /** The values of one unit type. Costs of 0 mean "None". */
 export interface UnitValues {
@@ -354,6 +361,27 @@ export const VALUES = {
     roverTalk: 17,
     /** The same after the beacon was reached, which is also spoken about first. */
     beaconTalk: 33,
+  },
+
+  /** Mission 3 of the tutorial (REQ-TUT-004). Times are in seconds. */
+  foundation: {
+    /** Each time the player has unloaded this much substrate, a pack comes (AC-WLD-005.1). */
+    substratePerPack: 400,
+    /** The size of each pack in turn. All after the last are as big as that. */
+    packSizes: [4, 5, 6],
+    /** The most nippers on the map at once (AC-WLD-005.2). */
+    maxNippers: 12,
+    /** How long the player is without a harvester before a new one arrives (AC-TUT-004.4). */
+    newHarvester: 60,
+    /** The flare is announced no later than this after the camp centre is finished (AC-TUT-004.5). */
+    flareAtLatest: 480,
+    /** From the end of the flare to the first wave of the raid. */
+    raidAfterFlare: 30,
+    /** The waves of the raid, at times from the first. */
+    waves: [
+      { time: 0, units: { rifleInfantry: 2, rocketInfantry: 0, mainTank: 0, scoutVehicle: 1 } },
+      { time: 100, units: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 } },
+    ] satisfies [Wave, Wave] as [Wave, Wave],
   },
 
   guards: {

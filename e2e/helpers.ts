@@ -128,7 +128,7 @@ export async function startMission(page: Page, address = '/') {
   await page.goto(address);
   await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
-  if (!address.includes('scenario=') || address.includes('scenario=arrival-fee')) {
+  if (!address.includes('scenario=') || /scenario=(arrival-fee|foundation)/.test(address)) {
     await page.getByTestId('goal-start').click();
     await expect(page.getByTestId('goal-start')).toHaveCount(0);
   }

@@ -59,17 +59,23 @@ export function arrive(state: MissionState): void {
   const isPlayers = ({ faction }: Arrival) => faction === PLAYER;
   let playerCame = false;
   for (const arrival of state.arrivals.filter(isPlayers)) {
-    if (bringIn(state, arrival)) playerCame = true;
+    if (enterFromEdge(state, arrival).length > 0) playerCame = true;
   }
   // What the player's new units see is known in the next tick, so enemies wait for that.
   if (!playerCame) {
-    for (const arrival of state.arrivals) if (!isPlayers(arrival)) bringIn(state, arrival);
+    for (const arrival of state.arrivals) if (!isPlayers(arrival)) enterFromEdge(state, arrival);
   }
   state.arrivals = state.arrivals.filter(({ units }) => units.length > 0);
 }
 
-/** Lets as many units of a group appear as there is room for, and says whether any did. */
-function bringIn(state: MissionState, { faction, units, edge, to }: Arrival): boolean {
+/**
+ * Lets as many units of a group appear as there is room for, takes them out of its list, and
+ * returns their ids. Must run after `look`.
+ */
+export function enterFromEdge(
+  state: MissionState,
+  { faction, units, edge, to }: Arrival,
+): number[] {
   const { map, blocked } = state;
   // There is a way between any two places in it, so nobody is stuck at the edge.
   const isUsable = largestPart(blocked);
@@ -82,7 +88,7 @@ function bringIn(state: MissionState, { faction, units, edge, to }: Arrival): bo
   }
   // The place itself may be inside a building, or closed off by one.
   const start = free.size > 0 ? nearestUsable(blocked, isUsable, to) : undefined;
-  if (!start) return false;
+  if (!start) return [];
 
   // The free tiles, the shortest walk to the place first.
   const inOrder: number[] = [];
@@ -114,7 +120,7 @@ function bringIn(state: MissionState, { faction, units, edge, to }: Arrival): bo
     placed.push(unit.id);
   }
   orderMove(state, placed, to.x, to.y);
-  return placed.length > 0;
+  return placed;
 }
 
 /** The outermost row or column of tiles at an edge. */

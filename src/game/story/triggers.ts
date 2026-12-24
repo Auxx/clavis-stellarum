@@ -18,6 +18,11 @@ export interface Trigger {
   when: Condition;
   /** What the script does then. It may change the mission. */
   then?: (state: MissionState) => void;
+  /**
+   * For what is so for a while: it has happened only as long as it is true, since the tick in
+   * which it became true. So it can happen again, and `then` is done each time.
+   */
+  lasting?: true;
 }
 
 /** The part of the story that what happened is kept in. */
@@ -44,8 +49,12 @@ export function pullTriggers(
   story: HappenedStore,
   triggers: readonly Trigger[],
 ): void {
-  for (const { name, when, then } of triggers) {
-    if (story.happened[name] !== null || !when(state)) continue;
+  for (const { name, when, then, lasting } of triggers) {
+    if (story.happened[name] !== null) {
+      if (lasting && !when(state)) story.happened[name] = null;
+      continue;
+    }
+    if (!when(state)) continue;
     record(state, story, name);
     then?.(state);
   }
@@ -61,6 +70,20 @@ function tickOf(state: MissionState, name: string): number | null {
 /** A goal is done, or a trigger has happened. */
 export function happened(name: string): Condition {
   return (state) => tickOf(state, name) !== null;
+}
+
+/** A goal was done, or a trigger before this one happened, in this very tick. */
+export function justHappened(name: string): Condition {
+  return (state) => tickOf(state, name) === state.tick;
+}
+
+/** All of these are true. Asked in this order, and not further than the first that isn't. */
+export function all(...conditions: Condition[]): Condition {
+  return (state) => conditions.every((condition) => condition(state));
+}
+
+export function not(condition: Condition): Condition {
+  return (state) => !condition(state);
 }
 
 /** A number of seconds have passed since something happened, or since the mission started. */
@@ -86,6 +109,11 @@ export function noFlareComing(state: MissionState): boolean {
 /** No flare is burning: it hasn't started yet, or it is over. */
 export function noFlareUnderWay(state: MissionState): boolean {
   return flareStatus(state).phase !== 'under way';
+}
+
+/** A flare is burning. */
+export function flareUnderWay(state: MissionState): boolean {
+  return !noFlareUnderWay(state);
 }
 
 /** The player has a number of finished buildings of a type. */

@@ -41,6 +41,7 @@ import { repair } from './units/repair';
 import { createUnit, type UnitStore } from './units/unit';
 import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
+import { createHarvestPacks, drawPacks, type HarvestPacks } from './wildlife/harvest-packs';
 import { hunt, type Pack } from './wildlife/packs';
 import { graze } from './wildlife/slabs';
 
@@ -67,6 +68,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   raids: RaidState;
   /** The packs of nippers that are still alive (REQ-WLD-002). */
   packs: Pack[];
+  /** The packs that harvesting draws, or null where it draws none (REQ-WLD-005). */
+  harvestPacks: HarvestPacks | null;
   /**
    * The flare that is under way, or else the next one (REQ-ECO-005). Null while none is
    * planned, which only happens without random flares.
@@ -112,6 +115,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     guardTargets: [],
     raids: createRaidState(scenario.raidTargets),
     packs: [],
+    harvestPacks: scenario.harvestingDrawsPacks ? createHarvestPacks() : null,
     flare: randomFlares ? firstFlare() : null,
     randomFlares,
     waitingFlares: 0,
@@ -184,6 +188,8 @@ const SYSTEMS: readonly System[] = [
   produceUnits,
   // After the shots, so that nothing destroyed delivers, and before what is gone is removed.
   harvest,
+  // After what was unloaded in this tick. Animals that appear here move next tick.
+  drawPacks,
   // Before what is gone is removed, so a pump destroyed this tick adds nothing.
   pumpWater,
   // After all that fires, so that a flare and the shots of a tick add up.

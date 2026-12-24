@@ -5,6 +5,7 @@ import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
+import { FOUNDATION } from './foundation';
 import { TEST_MISSION } from './test-mission';
 
 /**
@@ -95,6 +96,11 @@ export interface Scenario {
    */
   flares?: 'random' | 'announced';
   /**
+   * Has packs of nippers come for the player's harvesters, the more the more substrate is brought
+   * in (REQ-WLD-005). The map needs a nest. Leave out for none.
+   */
+  harvestingDrawsPacks?: boolean;
+  /**
    * The buildings and units that the player can make (AC-TUT-001.2). Commands for others are
    * refused, for red too (D-34.12). Leave out for everything there is.
    */
@@ -115,4 +121,5 @@ export interface Scenario {
 export const SCENARIOS: Record<string, Scenario> = {
   [TEST_MISSION.name]: TEST_MISSION,
   [ARRIVAL_FEE.name]: ARRIVAL_FEE,
+  [FOUNDATION.name]: FOUNDATION,
 };
