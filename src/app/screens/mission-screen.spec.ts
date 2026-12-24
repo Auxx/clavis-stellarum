@@ -85,6 +85,7 @@ describe('MissionScreen', () => {
   async function open({ goalOpen = false } = {}) {
     const fixture = TestBed.createComponent(MissionScreen);
     fixture.componentRef.setInput('scenario', scenario);
+    fixture.componentRef.setInput('balance', VALUES.statements.openingBalance);
     await fixture.whenStable();
     fixture.detectChanges();
     if (!goalOpen) {
@@ -2004,11 +2005,11 @@ describe('MissionScreen', () => {
   });
 
   describe('the end of a story mission (REQ-STO-004)', () => {
-    /** Opens mission 1, at the balance if one is given, with what ends it at once. */
-    async function openStory(balance?: number) {
+    /** Opens mission 1, at the balance that is given, with what ends it at once. */
+    async function openStory(balance: number = VALUES.statements.openingBalance) {
       const fixture = TestBed.createComponent(MissionScreen);
       fixture.componentRef.setInput('scenario', ARRIVAL_FEE);
-      if (balance !== undefined) fixture.componentRef.setInput('balance', balance);
+      fixture.componentRef.setInput('balance', balance);
       await fixture.whenStable();
       fixture.detectChanges();
       resizeTo(400, 800);

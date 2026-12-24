@@ -806,7 +806,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   goes on, not a tap anywhere, so that a stray tap skips nothing. "Leave" is there at every line, and
   Escape does the same. Only the button on the last line counts as having read it to the end. _(My
   call.)_
-- **D-32.7** Until the campaign opens them, `?conversation=arrivalFee` lists the conversations of a
+- **D-32.7** `?conversation=arrivalFee` lists the conversations of a
   mission, in the development build and in previews of pull requests like the development scenarios
   (D-10.5). `firstInstalment` and `foundation` work too. _(My call.)_
 - **D-32.8** The city differs from the prototype in these places, from Aux's feedback on the view:
@@ -1058,7 +1058,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   the briefing or the mission gets there, and can hear the briefing again, go back to the start
   screen, or start at once after having seen the briefing to the end. _(My call.)_
 - **D-37.3** Before mission 1 is won there is nothing to save, so closing the page during it leads to the
-  start screen, and a new campaign begins with the briefing again. _(My call.)_
+  start screen, and a new campaign begins with the briefing again. So does one that is started from the start
+  screen without closing the page. _(My call.)_
 - **D-37.4** The start screen shows its choices together once the save is loaded, so that none moves
   under a finger. A save that can't be read counts as one that a new campaign would replace, so it
   asks too. _(My call.)_

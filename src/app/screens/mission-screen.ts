@@ -22,7 +22,7 @@ import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
 import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
-import { type UnitType, VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
+import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { ActionBar } from '../hud/action-bar';
 import { CancelSite } from '../hud/cancel-site';
@@ -295,7 +295,7 @@ export class MissionScreen {
   /** What is played. Read once, when the mission opens. */
   readonly scenario = input.required<Scenario>();
   /** What the player owes before this mission, which a story mission adds to. */
-  readonly balance = input<number>(VALUES.statements.openingBalance);
+  readonly balance = input.required<number>();
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
   readonly restarted = output();
   readonly left = output();

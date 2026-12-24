@@ -38,6 +38,19 @@ describe('MissionGoal', () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBeTruthy();
   });
 
+  it('gives the focus back when it is taken away', () => {
+    const under = document.createElement('button');
+    document.body.append(under);
+    under.focus();
+    const { fixture, root, button } = open('Not saved');
+    document.body.append(root);
+    button()?.focus();
+    expect(document.activeElement).toBe(button());
+    fixture.destroy();
+    expect(document.activeElement).toBe(under);
+    under.remove();
+  });
+
   it('is named by its own title while another one is open', () => {
     const names = ['Arrival fee', 'Not saved'].map((title) => {
       const { fixture, root } = open('Text');

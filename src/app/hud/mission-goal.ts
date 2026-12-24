@@ -17,11 +17,11 @@ import {
 let opened = 0;
 
 /**
- * A dialog that stops everything until it is closed. The app has one of its own, to say that the
- * browser refused to save. Tells the player the goal when the mission opens (AC-MIS-001.4). The mission is paused
- * until the button here starts it. Modal, and covers the whole screen, because nothing else
- * can be done until then (AC-MIS-001.5, D-30.8). It only shows what it is given and says
- * that it was closed.
+ * A dialog that stops everything until it is closed. It tells the player the goal when the mission
+ * opens (AC-MIS-001.4), which is paused until the button here starts it. Modal, and covers the
+ * whole screen, because nothing else can be done until then (AC-MIS-001.5, D-30.8). It only shows
+ * what it is given and says that it was closed. The app also uses it to say that the browser
+ * refused to save. When it is taken away, the focus goes back to where it was.
  */
 @Component({
   selector: 'app-mission-goal',
@@ -142,7 +142,12 @@ export class MissionGoal {
     afterNextRender(() => {
       if (this.delayMs() > 0) timer = setTimeout(() => this.waited.set(true), this.delayMs());
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+    // Read before the dialog takes the focus.
+    const before = document.activeElement;
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(timer);
+      if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+    });
   }
 
   /** The Enter that opened the mission would close the goal unread if it is held down. */
