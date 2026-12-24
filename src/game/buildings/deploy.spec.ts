@@ -138,6 +138,12 @@ describe('where a mobile camp fits (AC-BLD-001.2)', () => {
     );
   });
 
+  it("lists shelter in the way, and doesn't fit (AC-MAP-004.2)", () => {
+    const { state, camp } = setUp();
+    state.map.tiles[tileIndex(state.map, 6, 4)] = TileKind.Shelter;
+    expect(checkDeploy(state, camp.id)).toMatchObject({ blocked: [{ x: 6, y: 4 }], fits: false });
+  });
+
   it('fits right beside an ice deposit and a substrate field (D-18.8)', () => {
     const { state, camp } = setUp(
       mapWith([

@@ -1,15 +1,56 @@
-/** The terrain of one tile. Only rock blocks movement and construction. */
+/** The terrain of one tile. Only rock blocks movement. */
 export const TileKind = {
   Ground: 0,
   Rock: 1,
   Substrate: 2,
   Ice: 3,
+  /** The shade of a map object, which protects units from flares (REQ-MAP-004). */
+  Shelter: 4,
 } as const;
 export type TileKind = (typeof TileKind)[keyof typeof TileKind];
 
 export interface TilePosition {
   x: number;
   y: number;
+}
+
+/** The large objects whose shade is shelter: a rock overhang and a wreck (AC-MAP-004.1). */
+export const MAP_OBJECT_KINDS = ['overhang', 'wreck'] as const;
+export type MapObjectKind = (typeof MAP_OBJECT_KINDS)[number];
+
+/** A large object on the map. `x` and `y` are the top-left tile of its shape. */
+export interface MapObject extends TilePosition {
+  kind: MapObjectKind;
+}
+
+/**
+ * The tiles of each kind of object: `#` for the object itself, which is rock, and `h` for its
+ * shade. The star never moves, so the shade is always at the lower right (D-9.3).
+ */
+const OBJECT_SHAPES: Record<MapObjectKind, readonly string[]> = {
+  // prettier-ignore
+  overhang: [
+    '####.',
+    '####h',
+    '.hhhh',
+  ],
+  // prettier-ignore
+  wreck: [
+    '#####.',
+    '#####h',
+    '.hhhhh',
+  ],
+};
+
+/** The tiles an object takes, its shade included, wherever they are. */
+export function objectTiles({ kind, x, y }: MapObject): (TilePosition & { kind: TileKind })[] {
+  return OBJECT_SHAPES[kind].flatMap((row, dy) =>
+    [...row].flatMap((char, dx) =>
+      char === '.'
+        ? []
+        : [{ x: x + dx, y: y + dy, kind: char === '#' ? TileKind.Rock : TileKind.Shelter }],
+    ),
+  );
 }
 
 /**
@@ -32,6 +73,8 @@ export interface MapData {
   routeMarkers1: TilePosition[];
   /** Tiles marked `2`, used by raid routes. */
   routeMarkers2: TilePosition[];
+  /** The rock overhangs and wrecks. Their tiles are in `tiles` too. */
+  objects: MapObject[];
 }
 
 type MapSize = Pick<MapData, 'width' | 'height'>;
@@ -50,7 +93,12 @@ export function tileAt(map: MapData, x: number, y: number): TileKind {
   return (inBounds(map, x, y) ? map.tiles[tileIndex(map, x, y)] : undefined) ?? TileKind.Rock;
 }
 
-/** Whether the terrain lets units move and buildings stand. Buildings are not considered. */
+/** Whether the terrain lets units move. Buildings are not considered. */
 export function isPassableTerrain(map: MapData, x: number, y: number): boolean {
   return tileAt(map, x, y) !== TileKind.Rock;
+}
+
+/** Whether a point is in shelter, such as the place of a unit: whether its tile is (AC-MAP-004.3). */
+export function isInShelter(map: MapData, point: TilePosition): boolean {
+  return tileAt(map, Math.floor(point.x), Math.floor(point.y)) === TileKind.Shelter;
 }

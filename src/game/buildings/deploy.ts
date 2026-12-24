@@ -12,8 +12,8 @@ export interface DeployCheck {
   /** The tiles the camp centre would take, centred on the tile the mobile camp stands on. */
   footprint: TileRect;
   /**
-   * The tiles of the footprint that are rock, under a building, off the map, or ice or
-   * substrate, which a camp centre may not cover (D-18.8, D-19.3).
+   * The tiles of the footprint that are rock, under a building, off the map, or ice, substrate
+   * or shelter, which a camp centre may not cover (D-18.8, D-19.3, AC-MAP-004.2).
    */
   blocked: TilePosition[];
   /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */

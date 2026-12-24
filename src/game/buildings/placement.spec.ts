@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { coveredMissionOn, missionOn } from '../testing/units';
+import { tileIndex, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { createUnit } from '../units/unit';
-import { type BuildingType, VALUES } from '../values';
+import { BUILDING_TYPES, type BuildingType, VALUES } from '../values';
 import { look } from '../vision';
 import { placeBuilding } from './building';
 import { checkDeploy } from './deploy';
@@ -124,6 +125,21 @@ describe('where a building may go (AC-BLD-002.3)', () => {
     expect(onSubstrate.blocked).toEqual([{ x: 9, y: 0 }]);
     expect(canPlace(state, 'blue', 'gunTurret', 9, 1).allowed).toBe(false);
     expect(canPlace(state, 'blue', 'gunTurret', 8, 1).allowed).toBe(true);
+  });
+});
+
+describe('shelter (AC-MAP-004.2)', () => {
+  it('is refused for every type of building, and never tinted as a place for one', () => {
+    const { state } = setUp();
+    state.map.tiles[tileIndex(state.map, 14, 8)] = TileKind.Shelter;
+    for (const type of BUILDING_TYPES) {
+      expect(canPlace(state, 'blue', type, 14, 8)).toMatchObject({
+        allowed: false,
+        reason: 'terrain',
+      });
+      expect(placeableTiles(state, 'blue', type)).not.toContainEqual({ x: 14, y: 8 });
+    }
+    expect(canPlace(state, 'blue', 'gunTurret', 15, 8).allowed).toBe(true);
   });
 });
 

@@ -24,6 +24,22 @@ export const PALETTE = {
   rockTop: '#a09386',
   rockCrack: 'rgba(80,68,58,.45)',
 
+  /** The shade that is shelter, darker than `shadow`, and its edge. */
+  shade: 'rgba(38,22,30,.42)',
+  shadeEdge: 'rgba(38,22,30,.2)',
+
+  wreckSide: '#5d564b',
+  wreck: '#a39b8c',
+  wreckLight: '#cfc8ba',
+  wreckRib: '#7d7568',
+  wreckSeam: 'rgba(64,58,50,.5)',
+  wreckHole: '#3b2f28',
+  wreckEngine: '#33291f',
+  wreckFin: '#6b6458',
+  wreckScrap: '#8f877a',
+  /** The burnt ground round a wreck. */
+  wreckGround: 'rgba(66,42,24,.2)',
+
   substrateEdge: '#c08a50',
   substrate: '#a8683c',
   crystal: '#c9561f',
