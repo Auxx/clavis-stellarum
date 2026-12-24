@@ -48,6 +48,8 @@ Radio messages are notifications, shown in the notification area of the mission 
   of the screen points to it, and moves along the edges as the view moves. It keeps clear of the top
   bar and of the actions at the bottom. A goal that is a search has no place, so it has neither a mark
   nor an arrow.
+- **AC-STO-003.9** While the mission waits for the last radio messages after its last goal, the spinner
+  of a busy building turns over the place of that goal, above all units.
 
 ## REQ-STO-004 Statement of account
 

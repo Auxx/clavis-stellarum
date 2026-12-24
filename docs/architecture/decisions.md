@@ -911,6 +911,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   screen, because there is no minimap (Aux). In mission 1 that is only the pickup point. The beacon
   and the team are a search, so nothing shows where they are. On the screen, the place has the
   yellow diamond of D-35.10, over the fog too. _(The last sentence: my call.)_
+- **D-34.17** A player can reach the pickup point before all messages were shown, and then the mission
+  goes on for a while (D-34.8). A spinner over the point shows that something is happening and that
+  they are in the right place (Aux). It looks like that of a busy building, but is 32 pixels wide, like the
+  diamond it replaces. _(The size: my call.)_
 
 ## D-35 HUD redesign
 

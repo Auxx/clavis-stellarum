@@ -189,7 +189,7 @@ export class CanvasRenderer implements Renderer {
     drawTargetMarks(context, marks, camera, this.pixelRatio);
     context.globalAlpha = 1;
     // Over the fog and all that is on the map, because the player is told of these places.
-    if (state.story) drawGoalMarks(context, state.story.goals, camera, this.pixelRatio);
+    drawGoalMarks(context, state, camera, frame.alpha, this.pixelRatio);
     if (box) drawSelectionBox(context, box, this.pixelRatio);
     context.setTransform(1, 0, 0, 1, 0, 0);
   }

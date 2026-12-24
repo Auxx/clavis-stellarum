@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { secondsToTicks } from '../../game/clock';
+import { createMission, type MissionState } from '../../game/mission';
+import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import type { Goal } from '../../game/story/goals';
 import type { Camera, Point } from './camera';
 import { drawGoalMarks } from './goal-marks';
@@ -21,10 +24,21 @@ const goal = (place: Point | null, done = false): Goal => ({
   place,
 });
 
-function draw(goals: readonly Goal[], camera = CAMERA, pixelRatio = 1) {
+function mission(goals: Goal[]): MissionState {
+  const state = createMission({ scenario: ARRIVAL_FEE, seed: 1 });
+  if (!state.story) throw new Error('no story');
+  state.story.goals = goals;
+  return state;
+}
+
+function draw(goals: Goal[], camera = CAMERA, pixelRatio = 1) {
+  return drawState(mission(goals), camera, pixelRatio);
+}
+
+function drawState(state: MissionState, camera = CAMERA, pixelRatio = 1) {
   const screen = fakeCanvas();
   const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-  drawGoalMarks(context, goals, camera, pixelRatio);
+  drawGoalMarks(context, state, camera, 0, pixelRatio);
   return screen;
 }
 
@@ -105,5 +119,42 @@ describe('goal marks (AC-STO-003.3, AC-STO-003.8)', () => {
       732,
       MIDDLE.y * 2,
     ]);
+  });
+});
+
+describe('the spinner while the last words are heard (AC-STO-003.9)', () => {
+  /** With all goals done, and the mission waiting to end. */
+  function waiting(place: Point | null = { x: 52, y: 47 }): MissionState {
+    const state = mission([goal({ x: 45, y: 45 }, true), goal(place, true)]);
+    if (state.story) state.story.endsAt = state.tick + 100;
+    return state;
+  }
+
+  it('is over the place of the last goal, like that of a busy building', () => {
+    const { shapes, shapeInks } = drawState(waiting());
+    expect(shapeInks).toEqual([INTERFACE_INK.busyDisc, INTERFACE_INK.busyArc]);
+    for (const { transform } of shapes) expect(transform.slice(4)).toEqual([240, 340]);
+  });
+
+  it('turns with the time of the mission, so that it stands still while paused', () => {
+    const state = waiting();
+    const arc = () => drawState(state).shapes[1]?.steps;
+    const before = arc();
+    expect(arc()).toEqual(before);
+    state.tick += secondsToTicks(0.25);
+    expect(arc()).not.toEqual(before);
+  });
+
+  it('is not there before the last goal is done, nor once the mission is over', () => {
+    const state = waiting();
+    if (state.story) state.story.endsAt = null;
+    expect(drawState(state).shapes).toEqual([]);
+    const over = waiting();
+    over.result = {} as NonNullable<MissionState['result']>;
+    expect(drawState(over).shapes).toEqual([]);
+  });
+
+  it('is not there for a last goal without a place', () => {
+    expect(drawState(waiting(null)).shapes).toEqual([]);
   });
 });

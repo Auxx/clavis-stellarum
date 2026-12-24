@@ -1,4 +1,5 @@
-import type { Goal } from '../../game/story/goals';
+import type { MissionState } from '../../game/mission';
+import { busySignAngle, drawSpinner } from './busy-signs';
 import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
 
@@ -7,6 +8,8 @@ const DIAMOND_RADIUS = 7;
 /** The outline round it has the same shape. */
 const RING_RADIUS = 16;
 const RING_WIDTH = 2;
+/** As wide as the mark that it takes the place of. */
+const SPINNER_RADIUS = 16;
 /** From the tip of the arrow to its back corners, and to the notch between them. */
 const ARROW_TIP = 15;
 const ARROW_BACK = 11;
@@ -21,15 +24,28 @@ const EDGE_GAP = 24;
  * Shows where the current goals are (AC-STO-003.3, AC-STO-003.8): a diamond in a ring over a
  * place on the screen, and for one that isn't, an arrow at the edge that points to it. The arrow is
  * where the line from the middle of the free part of the screen to the place crosses its edge, so
- * it moves along the edges with the camera. Goals without a place have neither. Allocates
- * nothing, because this runs in every frame. Leaves the transform changed.
+ * it moves along the edges with the camera. Goals without a place have neither.
+ *
+ * Once the last goal is done, the mission waits for the last words. Until it ends, a spinner turns
+ * over the place of that goal, so that the player knows they are in the right place (AC-STO-003.9).
+ * Allocates nothing, because this runs in every frame. Leaves the transform changed.
  */
 export function drawGoalMarks(
   context: CanvasRenderingContext2D,
-  goals: readonly Goal[],
+  { story, tick, result }: MissionState,
   { centre, zoom, viewport }: Camera,
+  alpha: number,
   pixelRatio: number,
 ): void {
+  if (!story) return;
+  const { goals, endsAt } = story;
+  const last = endsAt !== null && !result ? goals.at(-1) : undefined;
+  if (last?.place) {
+    const x = (last.place.x - centre.x) * zoom + viewport.width / 2;
+    const y = (last.place.y - centre.y) * zoom + viewport.height / 2;
+    moveTo(context, x, y, 1, 0, pixelRatio);
+    drawSpinner(context, SPINNER_RADIUS, busySignAngle(tick, alpha));
+  }
   const { width, height, top = 0, bottom = 0, sides = 0 } = viewport;
   const middleX = width / 2;
   const middleY = (top + height - bottom) / 2;
