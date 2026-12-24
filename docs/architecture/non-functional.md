@@ -88,24 +88,12 @@ confirmed; they can be revisited cheaply.
   each on 2026-12-23 gave 13.4 frames per second before and 12.7 after in the starting view,
   and 28.1 and 28.0 with the whole map, while single runs differed by up to 3.
 
-  Tyre and scorch marks (D-9.16) cost most on a slow computer that shows the whole map.
-  Frames per second on the reference desktop before and after them, in one run each on
-  2026-12-23, with tyre marks that lasted 10 to 30 seconds. They now last 5 to 30, which is not measured yet. With an earlier version, which kept
-  at most 420 pairs, nobody saw a difference on the reference desktop or phone.
-
-  | View, in Chromium           | Graphics card  | No graphics card |
-  | --------------------------- | -------------- | ---------------- |
-  | Desktop, start              | 160.0 -> 160.0 | 60.0 -> 60.0     |
-  | Desktop, start, 4x slower   | 159.8 -> 140.8 | 23.2 -> 18.9     |
-  | Desktop, whole map          | 160.0 -> 160.0 | 60.0 -> 60.0     |
-  | Desktop, whole, 4x slower   | 158.8 -> 130.4 | 44.8 -> 31.7     |
-  | Phone's size, start         | 160.0 -> 160.0 | 26.5 -> 24.8     |
-  | Phone's size, start, 4x     | 159.9 -> 159.2 | 5.4 -> 5.1       |
-  | Phone's size, whole map     | 160.0 -> 160.0 | 55.8 -> 50.3     |
-  | Phone's size, whole map, 4x | 158.1 -> 121.7 | 11.5 -> 9.8      |
-
-  The marks are drawn in paths of 8 pairs. With one path for each step of opacity, the
-  desktop's whole map fell to 85 with a graphics card, and to 19 with a slower CPU too.
+  Tyre marks (D-9.16) are drawn as a rectangle for each print. Drawn as paths of 8 pairs,
+  they ran at 160 frames per second in the stress scenario of NF-4.4 on the reference desktop,
+  but at 20 when zoomed in on four tanks driving together in a mission. So the stress scenario doesn't show what marks cost, and they are to
+  be tried with a small group in a mission too. With at most 420 pairs in five paths, as
+  first built, nobody saw a difference on the reference desktop or phone. The rectangles
+  have not been measured yet.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices

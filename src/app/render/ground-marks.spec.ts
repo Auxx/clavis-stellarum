@@ -11,7 +11,6 @@ import {
   SCORCH_LIMIT,
   TYRE_SPACING,
   TYRE_STEPS,
-  TYRES_PER_PATH,
 } from './ground-marks';
 import { PALETTE } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
@@ -245,38 +244,44 @@ describe('drawGroundMarks', () => {
   function draw(marks: GroundMarks, tick: number, pixelRatio = 1) {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-    const inks: unknown[] = [];
-    const fill = context.fill.bind(context) as () => void;
-    context.fill = () => {
-      inks.push(context.fillStyle);
-      fill();
-    };
     drawGroundMarks(context, marks, tick, camera, pixelRatio);
-    return { shapes: screen.shapes, inks, context };
+    return { shapes: screen.shapes, prints: screen.rects, inks: screen.rectInks, context };
   }
 
-  const pointsOf = (steps: string[]) =>
-    steps
-      .filter((step) => /^(moveTo|lineTo)/.test(step))
-      .map((step) => step.split(' ').slice(1).map(Number) as [number, number]);
+  /** The corners of a print on the screen, in device pixels. */
+  function cornersOf(print: ReturnType<typeof draw>['prints'][number]): [number, number][] {
+    const { x, y, width, height, transform } = print;
+    const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = transform;
+    return [
+      [x, y],
+      [x + width, y],
+      [x, y + height],
+      [x + width, y + height],
+    ].map(([u = 0, v = 0]) => [a * u + c * v + e, b * u + d * v + f]);
+  }
 
   function withTank(state: MissionState, x = 24, y = 24) {
     return createUnit(state, 'mainTank', 'blue', x, y);
   }
 
-  it('draws a print on each side of the way, in CSS pixels', () => {
+  it('draws a print on each side of the way', () => {
     const { state, marks, drive } = setUp();
     drive(withTank(state), 2, 0.09);
-    const { shapes, inks } = draw(marks, state.tick, 2);
-    expect(shapes).toHaveLength(1);
-    expect(inks).toEqual([PALETTE.tyreMark]);
-    expect(shapes[0]?.transform).toEqual([2, 0, 0, 2, 0, 0]);
-    const points = pointsOf(shapes[0]?.steps ?? []);
-    expect(points).toHaveLength(8);
-    for (const [x, y] of points) {
-      expect(Math.abs(x - (200 + TYRE_SPACING * 20))).toBeLessThan(2);
-      // The tracks are 6.7 units of the art set from the middle, and the print 3.6 wide.
-      expect(Math.abs(Math.abs(y - 150) - 6.7)).toBeCloseTo(1.8);
+    for (const pixelRatio of [1, 2]) {
+      const { shapes, prints, inks } = draw(marks, state.tick, pixelRatio);
+      // Not as paths, which are slow to draw in such numbers.
+      expect(shapes).toEqual([]);
+      expect(inks).toEqual([PALETTE.tyreMark, PALETTE.tyreMark]);
+      const corners = prints.flatMap(cornersOf);
+      for (const [x, y] of corners) {
+        // Half of a print's length of 1.3 units of the art set, each a pixel wide here.
+        const middle = 200 + TYRE_SPACING * 20;
+        expect(Math.abs(x / pixelRatio - middle)).toBeCloseTo(0.65);
+        // The tracks are 6.7 units from the middle, and the print 3.6 wide.
+        expect(Math.abs(Math.abs(y / pixelRatio - 150) - 6.7)).toBeCloseTo(1.8);
+      }
+      const above = corners.filter(([, y]) => y < 150 * pixelRatio);
+      expect(above).toHaveLength(4);
     }
   });
 
@@ -285,33 +290,30 @@ describe('drawGroundMarks', () => {
     const tank = withTank(state);
     tank.hullAngle = tank.prevHullAngle = Math.PI / 2;
     drive(tank, 2, 0, 0.09);
-    for (const [x] of pointsOf(draw(marks, state.tick).shapes[0]?.steps ?? [])) {
+    const corners = draw(marks, state.tick).prints.flatMap(cornersOf);
+    expect(corners).toHaveLength(8);
+    for (const [x, y] of corners) {
       expect(Math.abs(Math.abs(x - 200) - 6.7)).toBeCloseTo(1.8);
+      expect(Math.abs(y - (150 + TYRE_SPACING * 20))).toBeCloseTo(0.65);
     }
   });
 
-  it('draws the marks in paths of a few, and fades them in a few steps', () => {
+  it('draws every mark, and fades them in a few steps', () => {
     const { state, marks, drive, step } = setUp();
     drive(withTank(state), 30, 0.1);
     const opacities = new Set<number>();
     let last = Infinity;
     while (marks.tyres.length > 0) {
-      const { shapes } = draw(marks, state.tick);
-      const pairs = shapes.map(({ steps }) => pointsOf(steps).length / 8);
-      expect(pairs.reduce((sum, count) => sum + count, 0)).toBe(marks.tyres.length);
-      expect(Math.max(...pairs)).toBeLessThanOrEqual(TYRES_PER_PATH);
-      // No more paths than that takes, and one more for each step.
-      expect(shapes.length).toBeLessThanOrEqual(
-        Math.ceil(marks.tyres.length / TYRES_PER_PATH) + TYRE_STEPS,
-      );
-      const strongest = Math.max(0, ...shapes.map(({ alpha }) => alpha));
+      const { prints } = draw(marks, state.tick);
+      expect(prints).toHaveLength(marks.tyres.length * 2);
+      const strongest = Math.max(...prints.map(({ alpha }) => alpha));
       expect(strongest).toBeLessThanOrEqual(last);
       last = strongest;
-      for (const { alpha } of shapes) opacities.add(alpha);
+      for (const { alpha } of prints) opacities.add(alpha);
       step();
     }
     expect(opacities.size).toBe(TYRE_STEPS);
-    expect(draw(marks, state.tick).shapes).toEqual([]);
+    expect(draw(marks, state.tick).prints).toEqual([]);
   });
 
   it('never makes a mark stronger again when vehicles stop', () => {
@@ -320,7 +322,7 @@ describe('drawGroundMarks', () => {
     for (let i = 0; i < 8 * TICK_RATE; i++) {
       step(tanks.map((tank) => [tank, i % 40 < 20 ? 0.1 : -0.1]));
     }
-    const weakest = () => draw(marks, state.tick).shapes[0]?.alpha ?? 0;
+    const weakest = () => draw(marks, state.tick).prints[0]?.alpha ?? 0;
     const before = weakest();
     expect(before).toBeGreaterThan(0);
     for (const tank of tanks) tank.x = 60;
@@ -335,7 +337,8 @@ describe('drawGroundMarks', () => {
     state.events = [destroyed('mainTank', 40, 24), destroyed('mainTank', 24, 10)];
     step();
     expect(marks.tyres.length).toBeGreaterThan(0);
-    expect(draw(marks, state.tick).shapes).toEqual([]);
+    const { shapes, prints } = draw(marks, state.tick);
+    expect([...shapes, ...prints]).toEqual([]);
   });
 
   it('draws a scorch mark where the vehicle stood, which fades and goes', () => {

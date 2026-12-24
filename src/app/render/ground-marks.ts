@@ -20,11 +20,6 @@ const TYRE_SECONDS = { one: 30, many: 5 };
 const MANY_VEHICLES = 10;
 /** In how many steps of opacity tyre marks fade. */
 export const TYRE_STEPS = 5;
-/**
- * How many pairs of tyre marks are drawn in one path. Browsers get much slower with paths of
- * hundreds of them, and also with a path for each (NF-4.1).
- */
-export const TYRES_PER_PATH = 8;
 const TYRE_OPACITY = 0.3;
 
 /** The most scorch marks there are, as in the art set. */
@@ -274,61 +269,33 @@ function drawTyreMarks(
   if (length === 0) return;
   const middleX = viewport.width / 2;
   const middleY = viewport.height / 2;
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  const scale = zoom * pixelRatio;
   context.fillStyle = PALETTE.tyreMark;
   // Newer marks are never fainter, so those of one step follow each other.
-  let pathStep = 0;
-  let inPath = 0;
+  let lastStep = 0;
   for (let i = 0; i < length; i++) {
     const mark = tyres.at(i);
     const step = Math.ceil(marks.tyreStrength(mark) * TYRE_STEPS);
     if (step <= 0) continue;
     const x = (mark.x - centre.x) * zoom + middleX;
     const y = (mark.y - centre.y) * zoom + middleY;
-    const reach = (mark.side + mark.halfWidth + mark.halfLength) * zoom;
+    const { side, halfLength, halfWidth } = mark;
+    const reach = (side + halfWidth + halfLength) * zoom;
     if (Math.abs(x - middleX) > middleX + reach || Math.abs(y - middleY) > middleY + reach) {
       continue;
     }
-    if (step !== pathStep || inPath === TYRES_PER_PATH) {
-      if (pathStep > 0) context.fill();
-      pathStep = step;
-      inPath = 0;
+    if (step !== lastStep) {
+      lastStep = step;
       context.globalAlpha = (TYRE_OPACITY * step) / TYRE_STEPS;
-      context.beginPath();
     }
-    inPath++;
-    // Along the way and across it.
-    const alongX = mark.cos * mark.halfLength * zoom;
-    const alongY = mark.sin * mark.halfLength * zoom;
-    const near = (mark.side - mark.halfWidth) * zoom;
-    const far = (mark.side + mark.halfWidth) * zoom;
-    addPrint(context, x, y, alongX, alongY, -mark.sin, mark.cos, near, far);
-    addPrint(context, x, y, alongX, alongY, -mark.sin, mark.cos, -far, -near);
+    // Rectangles and not paths. A path with several prints is a shape that the browser has to
+    // work out anew in every frame, and the larger it is on the screen, the longer that takes.
+    const cos = mark.cos * scale;
+    const sin = mark.sin * scale;
+    context.setTransform(cos, sin, -sin, cos, x * pixelRatio, y * pixelRatio);
+    context.fillRect(-halfLength, side - halfWidth, halfLength * 2, halfWidth * 2);
+    context.fillRect(-halfLength, -side - halfWidth, halfLength * 2, halfWidth * 2);
   }
-  if (pathStep > 0) context.fill();
-}
-
-/** Adds the print of one track or wheel to the path, from `from` to `to` across the way. */
-function addPrint(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  alongX: number,
-  alongY: number,
-  acrossX: number,
-  acrossY: number,
-  from: number,
-  to: number,
-): void {
-  const fromX = x + acrossX * from;
-  const fromY = y + acrossY * from;
-  const toX = x + acrossX * to;
-  const toY = y + acrossY * to;
-  context.moveTo(fromX - alongX, fromY - alongY);
-  context.lineTo(fromX + alongX, fromY + alongY);
-  context.lineTo(toX + alongX, toY + alongY);
-  context.lineTo(toX - alongX, toY - alongY);
-  context.closePath();
 }
 
 function drawScorchMarks(
