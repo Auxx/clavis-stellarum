@@ -88,4 +88,12 @@ describe('drawing an object', () => {
     // Its shade ends on tile 6, and its scrap on the next one.
     expect(inksOf([...WRECK], 'wreck', 7, 15)).toContain(PALETTE.wreck);
   });
+
+  it('draws a nest where it reaches, and nowhere else (AC-WLD-004.1)', () => {
+    const rows = [row('B'), row('.####'), row('.####h'), row('..hhhh'), row('.........n')];
+    expect(inksOf(rows, 'overhang', 0, 15)).toContain(PALETTE.nestHole);
+    // Its sand reaches a little into the next tile.
+    expect(inksOf(rows, 'overhang', 10, 15)).toContain(PALETTE.nestSand);
+    expect(inksOf(rows, 'overhang', 16, 31)).not.toContain(PALETTE.nestHole);
+  });
 });

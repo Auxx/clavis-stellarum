@@ -1,11 +1,14 @@
+import { type FiringWeapon, isFiringWeapon } from '../../game/combat/weapons';
 import type { MissionEvent, ShotFired } from '../../game/events';
-import type { WeaponType } from '../../game/values';
 import type { Camera } from './camera';
 import { SHOT_INK } from './palette';
 
+/** A shot that can be shown, which a bite can't. */
+type VisibleShot = ShotFired & { weapon: FiringWeapon };
+
 /** A shot that is being shown. */
 export interface Shot {
-  readonly event: ShotFired;
+  readonly event: VisibleShot;
   /** Mission time since the first frame that showed it. */
   readonly ageMs: number;
 }
@@ -20,7 +23,7 @@ interface Look {
   trail: boolean;
 }
 
-const LOOKS: Record<WeaponType, Look> = {
+const LOOKS: Record<FiringWeapon, Look> = {
   rifleInfantry: { ms: 100, length: 0.7, width: 1.5, trail: false },
   rocketInfantry: { ms: 300, length: 0.4, width: 3.5, trail: true },
   mainTank: { ms: 130, length: 1, width: 3, trail: false },
@@ -35,7 +38,7 @@ const TRAIL_WIDTH = 2;
  * in it, so they run on mission time: at its speed, and not while it is paused (D-31.9).
  */
 export class Shots {
-  private readonly shots: { event: ShotFired; ageMs: number }[] = [];
+  private readonly shots: { event: VisibleShot; ageMs: number }[] = [];
   /** Shots added since the last frame. Their time hasn't started. */
   private fresh = 0;
 
@@ -45,7 +48,7 @@ export class Shots {
   /** Call after every tick, because the mission only holds the events of the last one. */
   record(events: readonly MissionEvent[]): void {
     for (const event of events) {
-      if (event.type !== 'fired') continue;
+      if (event.type !== 'fired' || !isVisible(event)) continue;
       this.shots.push({ event, ageMs: 0 });
       this.fresh++;
     }
@@ -65,6 +68,10 @@ export class Shots {
     }
     shots.length = kept;
   }
+}
+
+function isVisible(event: ShotFired): event is VisibleShot {
+  return isFiringWeapon(event.weapon);
 }
 
 /** Draws the shots. Leaves the transform and the opacity changed. */

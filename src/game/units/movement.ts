@@ -69,7 +69,8 @@ export function moveUnits(state: MissionState): void {
   }
   searchPaths(state);
   for (const unit of state.units) {
-    if (unit.travel?.path) follow(state, unit, unit.travel, unit.travel.path);
+    const { travel } = unit;
+    if (travel?.path && !travel.paused) follow(state, unit, travel, travel.path);
   }
   separateUnits(state, index);
 }

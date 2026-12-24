@@ -32,6 +32,7 @@ function gridOf(...rows: string[]): BlockedGrid {
     redStart: nowhere,
     routeMarkers1: [],
     routeMarkers2: [],
+    nests: [],
     objects: [],
   });
 }

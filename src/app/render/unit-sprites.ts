@@ -1,7 +1,7 @@
 import { hasTurret } from '../../game/combat/weapons';
-import type { Faction } from '../../game/faction';
+import type { Side } from '../../game/faction';
 import type { UnitType } from '../../game/values';
-import { FACTION_SHADES, SHADOW_INK, UNIT_INK } from './palette';
+import { MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
 import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 
 /**
@@ -70,6 +70,11 @@ export function isSquad(type: UnitType): boolean {
   return type === 'rifleInfantry' || type === 'rocketInfantry';
 }
 
+/** Whether the unit walks, and so stands with its legs still when it stops. */
+function hasLegs(type: UnitType): boolean {
+  return isSquad(type) || type === 'nipper';
+}
+
 /** How far a unit's own sprite reaches from its centre, in tiles. */
 const UNIT_REACH: Record<UnitType, number> = {
   rifleInfantry: 0.9,
@@ -78,6 +83,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   harvester: 0.9,
   mobileCamp: 1.2,
   scoutVehicle: 0.65,
+  nipper: 0.45,
 };
 
 /** The same for its gear, which is smaller, so that the frames take less memory. */
@@ -88,6 +94,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   harvester: 0.75,
   mobileCamp: 0.75,
   scoutVehicle: 0.5,
+  nipper: 0.45,
 };
 
 /** The same for a turret without its gun, which makes up for the gun's own images. */
@@ -101,6 +108,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   harvester: 'harvester',
   mobileCamp: 'mobileCamp',
   scoutVehicle: 'scoutVehicle',
+  nipper: 'nipper',
 };
 
 /**
@@ -115,6 +123,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   harvester: 1.1,
   mobileCamp: 1.2,
   scoutVehicle: 0.9,
+  nipper: 0.65,
 };
 export const MARK_REACH = 0.3;
 
@@ -219,6 +228,36 @@ class Brush {
     context.fill();
   }
 
+  oval(layer: ShapeLayer, x: number, y: number, rx: number, ry: number, colour: string): void {
+    if (!this.paint(layer, colour)) return;
+    const { context, scale: k } = this;
+    context.beginPath();
+    context.ellipse(this.x + x * k, this.y + y * k, rx * k, ry * k, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  /** A line with straight ends that bends at each point. */
+  line(layer: ShapeLayer, colour: string, width: number, ...points: [number, number][]): void {
+    points.forEach(([x, y], i) => {
+      const next = points[i + 1];
+      if (!next) return;
+      const dx = next[0] - x;
+      const dy = next[1] - y;
+      const across = width / 2 / Math.hypot(dx, dy);
+      const [ox, oy] = [-dy * across, dx * across];
+      this.poly(
+        layer,
+        colour,
+        [x + ox, y + oy],
+        [next[0] + ox, next[1] + oy],
+        [next[0] - ox, next[1] - oy],
+        [x - ox, y - oy],
+      );
+      // Rounds the bend, which would otherwise show a gap.
+      if (i > 0) this.disc(layer, x, y, width / 2, colour);
+    });
+  }
+
   poly(layer: ShapeLayer, colour: string, ...points: [number, number][]): void {
     if (!this.paint(layer, colour)) return;
     const { context, scale: k } = this;
@@ -250,9 +289,18 @@ const INK = UNIT_INK;
  * of nearly half the way between two treads isn't rounded up to half of it.
  */
 export const TREAD_FRAMES = 7;
+/** The colours of every animal, which don't depend on a side. */
+const WILD = {
+  dark: SIDE_SHADES.wildlife[2],
+  jaw: '#e8d3b0',
+  crystal: PALETTE.crystal,
+  crystalLight: PALETTE.crystalLight,
+} as const;
+/** How far each foot of a nipper swings, in the art set's units. */
+const NIPPER_SWING = 1.7;
 /** How far each foot of a soldier swings, in the art set's units. */
 const LEG_SWING = 2.4;
-/** The frames of two steps. They come after the one frame of a soldier that stands. */
+/** The frames of two steps. They come after the one frame of a soldier or animal that stands. */
 export const WALK_FRAMES = 8;
 /**
  * How far a unit goes until its gear looks the same again, in the art set's units: the way
@@ -268,6 +316,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   harvester: 3,
   mobileCamp: 3,
   scoutVehicle: 5.5,
+  nipper: 10,
 };
 /** How near treads come to the ends of a track or wheel, in the art set's units. */
 const TREAD_MARGIN = 0.6;
@@ -276,16 +325,16 @@ const OUT_OF_STEP = 0.37;
 
 /**
  * The frame that shows a unit's gear after it has gone this far, in tiles. Treads stay where
- * they are when a vehicle stops, but a squad then stands, with its feet together.
+ * they are when a vehicle stops, but a squad or an animal then stands.
  */
 export function gearFrame(type: UnitType, distance: number, moving: boolean): number {
-  const squad = isSquad(type);
-  if (squad && !moving) return 0;
+  const legs = hasLegs(type);
+  if (legs && !moving) return 0;
   const turns = distance / (GEAR_LAP[type] * ART_SCALE[type]);
-  const frames = squad ? WALK_FRAMES : TREAD_FRAMES;
+  const frames = legs ? WALK_FRAMES : TREAD_FRAMES;
   // The remainder guards against a share so near 1 that it is rounded up to it.
   const frame = Math.floor((turns - Math.floor(turns)) * frames) % frames;
-  return squad ? frame + 1 : frame;
+  return legs ? frame + 1 : frame;
 }
 
 /**
@@ -320,6 +369,29 @@ function drawLegs(g: Brush, frame: number, ahead: number): void {
   g.rect('shade', -1.4 - swing, 0.6, 3.4, 2, 0.9, INK.dark);
 }
 
+/**
+ * The six legs of a nipper, from the tutorial prototype. The front and the back leg of a side
+ * are nearly in step, and the two sides are half a step apart.
+ */
+function drawNipperLegs(g: Brush, frame: number): void {
+  const step = ((frame - 1) / WALK_FRAMES) * Math.PI * 2;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const phase = step + i * 2.1 + (side > 0 ? Math.PI : 0);
+      const swing = frame === 0 ? 0 : Math.sin(phase) * NIPPER_SWING;
+      const x = 2 - i * 2.6;
+      g.line(
+        'shade',
+        WILD.dark,
+        1.2,
+        [x, side * 1.6],
+        [x + 0.6 - i * 0.5 + swing * 0.5, side * 4],
+        [x - 0.4 - i * 0.8 + swing, side * 6],
+      );
+    }
+  }
+}
+
 /** What moves under a unit: its tracks, wheels or legs. */
 function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): void {
   const lap = GEAR_LAP[type];
@@ -339,6 +411,9 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
       // The rear wheels are a little farther out than the front ones.
       for (const y of [-7.4, 4.2]) tread(g, -9, y, 5.6, 3.2, lap, frame);
       for (const y of [-7, 3.8]) tread(g, 3.6, y, 5.6, 3.2, lap, frame);
+      break;
+    case 'nipper':
+      drawNipperLegs(g, frame);
       break;
     case 'rifleInfantry':
     case 'rocketInfantry':
@@ -451,6 +526,24 @@ function drawMobileCamp(g: Brush, shades: Shades): void {
   g.disc('top', 8.4, 0, 1.3, INK.amber);
 }
 
+/**
+ * A nipper, from the tutorial prototype: a tail, a body and a head with two jaws, and one
+ * crystal that has begun to grow.
+ */
+function drawNipper(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  g.oval('shade', -4, 0, 3.6, 2.7, dark);
+  for (const side of [-1, 1]) {
+    g.line('shade', WILD.jaw, 1, [4.4, side * 1.4], [7, side * 2.2], [8, side * 0.7]);
+  }
+  g.oval('body', -0.6, 0, 3.4, 3.2, mid);
+  g.oval('body', 3.4, 0, 2.5, 2.3, mid);
+  for (const y of [-1, 1]) g.disc('body', 4.4, y, 0.6, WILD.crystalLight);
+  g.oval('top', -0.6, 0, 2, 1.7, light);
+  g.poly('body', WILD.crystal, [-5.2, 0], [-3.7, 1.4], [-2.2, 0], [-3.7, -1.4]);
+  g.poly('top', WILD.crystalLight, [-4.6, 0], [-3.7, 0.8], [-2.8, 0], [-3.7, -0.8]);
+}
+
 /** One soldier of a squad, in the art set's units, standing at the brush's place. */
 function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
   const [light, mid, dark] = shades;
@@ -473,7 +566,7 @@ function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
   g.disc('top', 0, 0, 1.9, light);
 }
 
-type Shades = (typeof FACTION_SHADES)[Faction];
+type Shades = (typeof SIDE_SHADES)[Side];
 
 /** Tiles per unit of the art set, by unit type. Soldiers are drawn larger than the tank's scale. */
 export const ART_SCALE: Record<UnitType, number> = {
@@ -483,6 +576,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   harvester: 0.05,
   mobileCamp: 0.06,
   scoutVehicle: 0.05,
+  nipper: 0.05,
 };
 
 /** The same places as `MUZZLE_ART`, in tiles. */
@@ -494,7 +588,7 @@ export const MUZZLE = Object.fromEntries(
 ) as Record<keyof typeof MUZZLE_ART, Readonly<{ x: number; y: number }>>;
 
 /** The mark of an enemy: two chevrons, a shape that doesn't depend on colour (AC-APP-005.3). */
-export function drawMark(context: CanvasRenderingContext2D, faction: Faction): void {
+export function drawMark(context: CanvasRenderingContext2D, faction: Side): void {
   const chevron = (colour: string, dx: number, dy: number, y: number): void => {
     context.fillStyle = colour;
     context.beginPath();
@@ -509,7 +603,7 @@ export function drawMark(context: CanvasRenderingContext2D, faction: Faction): v
   };
   for (const y of [-0.14, 0.06]) {
     chevron(INK.markUnder, 0.02, 0.03, y);
-    chevron(FACTION_SHADES[faction][1], 0, 0, y);
+    chevron(MARK_INK[faction], 0, 0, y);
   }
 }
 
@@ -520,7 +614,7 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
     if (layer === 'body') drawMark(context, faction);
     return;
   }
-  const shades = FACTION_SHADES[faction];
+  const shades = SIDE_SHADES[faction];
   const brush = new Brush(context, layer, ART_SCALE[type]);
   if (part === 'gear') {
     drawGear(brush, type, key.soldiers, key.frame);
@@ -538,6 +632,9 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       if (part === 'turret') drawScoutTurret(brush, shades);
       else if (part === 'gun') drawScoutGun(brush, layer);
       else drawScoutHull(brush, shades);
+      break;
+    case 'nipper':
+      drawNipper(brush, shades);
       break;
     case 'harvester':
       drawHarvester(brush, shades);

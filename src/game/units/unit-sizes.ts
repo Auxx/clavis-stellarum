@@ -1,4 +1,4 @@
-import { UNIT_TYPES, type UnitType } from '../values';
+import { ALL_UNIT_TYPES, type UnitType } from '../values';
 
 /** How much room a unit takes, as the radius of a circle in tiles. _(My call.)_ */
 export const UNIT_RADIUS: Record<UnitType, number> = {
@@ -8,10 +8,11 @@ export const UNIT_RADIUS: Record<UnitType, number> = {
   harvester: 0.5,
   mobileCamp: 0.6,
   scoutVehicle: 0.4,
+  nipper: 0.3,
 };
 
 /** The largest radius of all, for finding every unit that could touch another. */
-export const MAX_UNIT_RADIUS = Math.max(...UNIT_TYPES.map((type) => UNIT_RADIUS[type]));
+export const MAX_UNIT_RADIUS = Math.max(...ALL_UNIT_TYPES.map((type) => UNIT_RADIUS[type]));
 
 /** How fast a unit turns, in radians per second. _(My call.)_ */
 export const TURN_RATE: Record<UnitType, number> = {
@@ -21,4 +22,5 @@ export const TURN_RATE: Record<UnitType, number> = {
   harvester: 4,
   mobileCamp: 3,
   scoutVehicle: 9,
+  nipper: 14,
 };

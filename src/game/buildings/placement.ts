@@ -13,7 +13,7 @@ import { cutsOffTooMuch } from './push-aside';
 export type PlaceReason =
   /** Rock, another building or the edge of the map is in the way. */
   | 'occupied'
-  /** The wrong kind of ground: ice, substrate or shelter, or for a water pump anything but ice. */
+  /** The wrong kind of ground: ice, substrate, shelter or a nest, or for a water pump anything but ice. */
   | 'terrain'
   | 'notRevealed'
   /** Too far from every camp centre of the player. */

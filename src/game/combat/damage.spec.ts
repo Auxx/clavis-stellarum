@@ -4,7 +4,7 @@ import type { Faction } from '../faction';
 import { type Building, placeBuilding } from '../buildings/building';
 import { missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
-import { UNIT_TYPES, type UnitType, VALUES, WEAPON_TYPES } from '../values';
+import { ALL_UNIT_TYPES, UNIT_TYPES, type UnitType, VALUES, WEAPON_TYPES } from '../values';
 import {
   armourOf,
   damageBuilding,
@@ -27,8 +27,8 @@ function damageOver(seconds: number, shooter: Unit, target: Unit): number {
 }
 
 describe('armourOf', () => {
-  it('is light for infantry and the scout vehicle, and heavy for the others (REQ-UNT-001)', () => {
-    const armour = UNIT_TYPES.map((type) => [type, armourOf(type)]);
+  it('is light for infantry, the scout vehicle and the nipper, and heavy for the others (REQ-UNT-001, REQ-WLD-002)', () => {
+    const armour = ALL_UNIT_TYPES.map((type) => [type, armourOf(type)]);
     expect(Object.fromEntries(armour)).toEqual({
       rifleInfantry: 'light',
       rocketInfantry: 'light',
@@ -36,13 +36,14 @@ describe('armourOf', () => {
       harvester: 'heavy',
       mobileCamp: 'heavy',
       scoutVehicle: 'light',
+      nipper: 'light',
     });
   });
 });
 
 describe('targetKindOf', () => {
   it('tells infantry and light vehicles apart, though both have light armour (D-33.3)', () => {
-    const kinds = UNIT_TYPES.map((type) => [type, targetKindOf(type)]);
+    const kinds = ALL_UNIT_TYPES.map((type) => [type, targetKindOf(type)]);
     expect(Object.fromEntries(kinds)).toEqual({
       rifleInfantry: 'infantry',
       rocketInfantry: 'infantry',
@@ -50,6 +51,7 @@ describe('targetKindOf', () => {
       harvester: 'heavy',
       mobileCamp: 'heavy',
       scoutVehicle: 'lightVehicle',
+      nipper: 'infantry',
     });
   });
 });
@@ -62,6 +64,7 @@ describe('damagePerShot', () => {
     ['mainTank', [15, 30, 30, 30]],
     ['gunTurret', [25, 25, 25, 0]],
     ['scoutVehicle', [14, 8.4, 2.1, 2.1]],
+    ['nipper', [8, 4, 2, 2]],
   ] as const)(
     'spreads the damage of %s in the table over its shots (AC-UNT-005.1)',
     (weapon, row) => {
@@ -112,13 +115,14 @@ describe('damageBuilding', () => {
 
   it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
     const full = VALUES.buildings.barracks.health;
-    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, and 2.8 at 15%.
+    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, and 4 at 25%.
     const damage = {
       rifleInfantry: 1.5,
       rocketInfantry: 36,
       mainTank: 30,
       gunTurret: 0,
       scoutVehicle: 0.42,
+      nipper: 1,
     };
     for (const weapon of WEAPON_TYPES) {
       const target = barracks('red');

@@ -1,4 +1,4 @@
-import type { Faction } from './faction';
+import type { Faction, Side } from './faction';
 import type { BuildingType, UnitType, WeaponType } from './values';
 
 /** A building was destroyed in this tick. The position is that of its middle, in tiles. */
@@ -18,7 +18,7 @@ export interface UnitDestroyed {
   kind: 'unit';
   id: number;
   unitType: UnitType;
-  faction: Faction;
+  faction: Side;
   x: number;
   y: number;
 }
@@ -46,7 +46,7 @@ export interface UnitUnderAttack {
   kind: 'unit';
   id: number;
   unitType: UnitType;
-  faction: Faction;
+  faction: Side;
   x: number;
   y: number;
 }
@@ -55,7 +55,7 @@ export interface UnitUnderAttack {
 export interface ShotFired {
   type: 'fired';
   weapon: WeaponType;
-  faction: Faction;
+  faction: Side;
   /** The id of the unit or gun turret. */
   shooterId: number;
   /** The id of the unit or building that was hit. */

@@ -11,7 +11,7 @@ import type { Faction } from './faction';
 import type { MissionState } from './mission';
 import { endLastWords } from './story/script';
 import { orderMove } from './units/order-move';
-import { settle, type Unit } from './units/unit';
+import { isFactionUnit, settle, type Unit } from './units/unit';
 import type { UnitType } from './values';
 import { canSee, isPlaceInSight } from './vision';
 
@@ -111,9 +111,12 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
       continue;
     }
     const ids = new Set(command.unitIds);
-    const units = state.units.filter(
-      ({ id, faction, health }) => ids.has(id) && faction === command.faction && health > 0,
-    );
+    // Animals belong to no faction, so no command reaches one (AC-WLD-001.2).
+    const units = state.units
+      .filter(isFactionUnit)
+      .filter(
+        ({ id, faction, health }) => ids.has(id) && faction === command.faction && health > 0,
+      );
     switch (command.type) {
       case 'move':
         orderMove(

@@ -1,6 +1,6 @@
 import { buildingsOf } from './buildings/queries';
 import { TICK_RATE } from './clock';
-import type { Faction } from './faction';
+import type { Side } from './faction';
 import type { MissionState } from './mission';
 import { storyOutcome } from './story/script';
 
@@ -14,7 +14,7 @@ export interface MissionResult {
   ticks: number;
   /** The player's units that were destroyed. */
   unitsLost: number;
-  /** Red's units that were destroyed. */
+  /** Units of red and animals that were destroyed. */
   enemiesDestroyed: number;
 }
 
@@ -28,8 +28,8 @@ export interface Judged {
 
 /** The part of the mission state that how it ends needs. */
 export interface ResultStore {
-  /** How many units of each faction have been destroyed, by any cause. */
-  destroyed: Record<Faction, number>;
+  /** How many units of each side have been destroyed, by any cause. */
+  destroyed: Record<Side, number>;
   judged: Judged;
   /** Set on the tick that decides the mission, and never changed afterwards. */
   result: MissionResult | undefined;
@@ -37,7 +37,11 @@ export interface ResultStore {
 
 /** What a mission starts with in the part of the state that how it ends needs. */
 export function createResultStore(): ResultStore {
-  return { destroyed: { blue: 0, red: 0 }, judged: { win: false, lose: false }, result: undefined };
+  return {
+    destroyed: { blue: 0, red: 0, wildlife: 0 },
+    judged: { win: false, lose: false },
+    result: undefined,
+  };
 }
 
 /** The seconds of mission time a result took. */
@@ -97,6 +101,6 @@ export function decideResult(state: MissionState): void {
     outcome,
     ticks: state.tick,
     unitsLost: state.destroyed.blue,
-    enemiesDestroyed: state.destroyed.red,
+    enemiesDestroyed: state.destroyed.red + state.destroyed.wildlife,
   };
 }

@@ -1,7 +1,6 @@
 import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
-import type { ShotFired } from '../../game/events';
 import { objectTiles, tileIndex, TileKind } from '../../game/map/map-data';
 import { createMission, type MissionState, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
@@ -15,6 +14,7 @@ import { GroundMarks } from './ground-marks';
 import { FLARE_TINT } from './lighting';
 import { FLARE_INK, INTERFACE_INK, PALETTE, RANGE_INK, SHADOW_OPACITY } from './palette';
 import { Recoil } from './recoil';
+import type { Shot } from './shots';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings } from '../../game/vision';
 import type { SpriteKey } from './sprite-cache';
@@ -1107,10 +1107,10 @@ describe('CanvasRenderer firing (AC-APP-005.5)', () => {
 });
 
 /** The event of a unit that fires to the right. */
-function firedBy({ id, type, faction, x, y }: Unit): ShotFired {
+function firedBy({ id, type, faction, x, y }: Unit): Shot['event'] {
   return {
     type: 'fired',
-    weapon: type as ShotFired['weapon'],
+    weapon: type as Shot['event']['weapon'],
     faction,
     shooterId: id,
     targetId: 0,

@@ -6,7 +6,7 @@ import { type MissionState, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
 import { missionOn } from '../testing/units';
 import { distanceToBuilding, middleOf, placeBuilding } from '../buildings/building';
-import { createUnit, type Unit } from '../units/unit';
+import { createUnit, type FactionUnit, type Unit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
 import { canSee } from '../vision';
 
@@ -29,7 +29,7 @@ function setUp(rows: string[] = OPEN) {
   return { state, add };
 }
 
-function attack(state: MissionState, target: Unit, ...units: Unit[]): void {
+function attack(state: MissionState, target: Unit, ...units: FactionUnit[]): void {
   const command: Command = {
     type: 'attack',
     faction: units[0]?.faction ?? 'blue',

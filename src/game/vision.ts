@@ -3,7 +3,7 @@ import { buildingsOf } from './buildings/queries';
 import { flareFactor } from './economy/flares';
 import { type FuelBalance, fuelBalance } from './economy/fuel';
 import type { UnitDestroyed } from './events';
-import { type Faction, FACTIONS } from './faction';
+import { type Faction, FACTIONS, type Side } from './faction';
 import type { TileRect } from './map/map-checks';
 import { inBounds, type TilePosition, tileIndex } from './map/map-data';
 import type { MissionState } from './mission';
@@ -19,7 +19,7 @@ export interface RememberedBuilding extends Pick<
   fuel: FuelBalance;
 }
 
-/** What one faction sees, has seen and remembers. Plain data (A-1.13). */
+/** What one side sees, has seen and remembers. Plain data (A-1.13). */
 export interface Vision {
   /** How many of its units and buildings see each tile now, indexed by `tileIndex`. */
   watchers: number[];
@@ -29,25 +29,25 @@ export interface Vision {
   version: number;
   /**
    * The enemy buildings it knows, those in sight included. Up to date with what is in
-   * sight at the end of each tick.
+   * sight at the end of each tick. Wildlife remembers none.
    */
   remembered: RememberedBuilding[];
 }
 
 /** The tiles that a unit or building is counted on in `watchers`: those round a rectangle. */
 interface Watcher extends TileRect {
-  faction: Faction;
+  faction: Side;
   vision: number;
 }
 
 /** The part of the mission state that this module keeps. */
 export interface VisionStore {
-  vision: Record<Faction, Vision>;
+  vision: Record<Side, Vision>;
   /** Where each unit and building was when it last looked, by id. */
   watching: Record<number, Watcher>;
 }
 
-/** What nobody has looked at yet. With `uncovered`, every faction always sees the whole map. */
+/** What nobody has looked at yet. With `uncovered`, every side always sees the whole map. */
 export function createVision(
   { width, height }: { width: number; height: number },
   uncovered = false,
@@ -59,11 +59,11 @@ export function createVision(
     version: 0,
     remembered: [],
   });
-  return { vision: { blue: vision(), red: vision() }, watching: {} };
+  return { vision: { blue: vision(), red: vision(), wildlife: vision() }, watching: {} };
 }
 
-/** Whether a tile is within the vision of any of a faction's units and buildings now. */
-export function isTileInSight(state: MissionState, faction: Faction, x: number, y: number) {
+/** Whether a tile is within the vision of any of a side's units and buildings now. */
+export function isTileInSight(state: MissionState, faction: Side, x: number, y: number) {
   if (!inBounds(state.map, x, y)) return false;
   return (state.vision[faction].watchers[tileIndex(state.map, x, y)] as number) > 0;
 }
@@ -77,7 +77,7 @@ export function isRevealed(state: MissionState, faction: Faction, { x, y }: Tile
 /** Whether any part of a building, or of where one stood, is in sight. */
 export function isPlaceInSight(
   state: MissionState,
-  faction: Faction,
+  faction: Side,
   building: Pick<Building, 'type' | 'x' | 'y'>,
 ): boolean {
   // Without `tilesOfRect`, because every frame and every choice of a target asks.
@@ -90,8 +90,8 @@ export function isPlaceInSight(
   return false;
 }
 
-/** Whether a faction can see a unit or building now (AC-MAP-003.2). It always sees its own. */
-export function canSee(state: MissionState, faction: Faction, target: Unit | Building): boolean {
+/** Whether a side can see a unit or building now (AC-MAP-003.2). It always sees its own. */
+export function canSee(state: MissionState, faction: Side, target: Unit | Building): boolean {
   if (target.faction === faction) return true;
   if (!isUnit(target)) return isPlaceInSight(state, faction, target);
   return isTileInSight(state, faction, Math.floor(target.x), Math.floor(target.y));

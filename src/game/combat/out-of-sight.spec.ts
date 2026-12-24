@@ -6,7 +6,7 @@ import { type MissionState, tick } from '../mission';
 import { freeRect } from '../path/blocked-grid';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, deepestOverlap, runUntilStill } from '../testing/units';
-import { createUnit, type Unit } from '../units/unit';
+import { createUnit, type FactionUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee, isPlaceInSight } from '../vision';
 
@@ -18,7 +18,7 @@ const setUp = () =>
     `${'.'.repeat(39)}R`,
   );
 
-const order = (unit: Unit, targetId: number): Command => ({
+const order = (unit: FactionUnit, targetId: number): Command => ({
   type: 'attack',
   faction: unit.faction,
   unitIds: [unit.id],

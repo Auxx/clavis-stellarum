@@ -315,7 +315,7 @@ describe('a blocked exit (AC-BLD-003.6)', () => {
     run(state, ticksFor('rifleInfantry') + 100);
     expect(state.units).toHaveLength(before);
     expect(queueOf(barracks)).toEqual(['rifleInfantry', 'rocketInfantry']);
-    state.units = state.units.filter((unit) => !blockers.includes(unit));
+    state.units = state.units.filter((unit) => !blockers.some(({ id }) => id === unit.id));
     tick(state);
     expect(state.units.map(({ type }) => type)).toEqual(['rifleInfantry']);
     expect(queueOf(barracks)).toEqual(['rocketInfantry']);

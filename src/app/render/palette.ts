@@ -50,6 +50,12 @@ export const PALETTE = {
   iceLight: '#e4f4fa',
   iceCrack: 'rgba(92,145,170,.55)',
 
+  /** The mound of a nest, thinning out round it, and its hole. */
+  nestSand: 'rgba(166,112,52,.5)',
+  nestMound: '#c08a50',
+  nestRim: '#6b4226',
+  nestHole: '#2b1a14',
+
   /** What vehicles leave on the ground. Tyre marks get their opacity as they are drawn. */
   tyreMark: '#5e3a1a',
   scorchPatch: 'rgba(66,42,24,.13)',
@@ -68,6 +74,22 @@ export const FOG_INK = [43, 32, 25] as const;
 export const FACTION_SHADES = {
   blue: ['#7db8f0', '#3a86d6', '#245c9c'],
   red: ['#ff9c86', '#e2513f', '#a02f27'],
+} as const;
+
+/**
+ * The same for every side. Wildlife is plum, unlike any faction, and carries the crystals of
+ * the substrate fields (D-33.2), whose colours are in `PALETTE`.
+ */
+export const SIDE_SHADES = {
+  ...FACTION_SHADES,
+  wildlife: ['#8d6a80', '#5f4058', '#3b2638'],
+} as const;
+
+/** The mark of an enemy. Wildlife's is lighter than its shell, or it wouldn't show on `markUnder`. */
+export const MARK_INK = {
+  blue: FACTION_SHADES.blue[1],
+  red: FACTION_SHADES.red[1],
+  wildlife: '#c79bb8',
 } as const;
 
 /** The neutral parts of vehicles and soldiers. */

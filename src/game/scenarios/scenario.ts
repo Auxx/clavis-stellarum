@@ -1,6 +1,6 @@
 import type { ConstructibleType } from '../buildings/availability';
 import type { Command } from '../commands';
-import type { Faction } from '../faction';
+import type { Faction, Side } from '../faction';
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
@@ -15,7 +15,7 @@ export type Anchor = 'blue' | 'red';
 /** A unit a scenario starts with, a whole number of tiles from `B`, or from `R` if `from` says so. */
 export interface ScenarioUnit {
   type: UnitType;
-  faction: Faction;
+  faction: Side;
   dx: number;
   dy: number;
   /** What `dx` and `dy` are measured from. `B` if left out. */

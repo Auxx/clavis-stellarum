@@ -30,6 +30,7 @@ const TERRAIN: Record<string, TileKind> = {
   s: TileKind.Substrate,
   i: TileKind.Ice,
   h: TileKind.Shelter,
+  n: TileKind.Nest,
   B: TileKind.Ground,
   R: TileKind.Ground,
   '1': TileKind.Ground,
@@ -54,6 +55,7 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
   const substrate: number[] = [];
   const routeMarkers1: TilePosition[] = [];
   const routeMarkers2: TilePosition[] = [];
+  const nests: TilePosition[] = [];
   let blueStart: TilePosition | undefined;
   let redStart: TilePosition | undefined;
 
@@ -80,6 +82,8 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
         routeMarkers1.push({ x, y });
       } else if (char === '2') {
         routeMarkers2.push({ x, y });
+      } else if (char === 'n') {
+        nests.push({ x, y });
       }
       tiles.push(kind);
       substrate.push(kind === TileKind.Substrate ? substratePerTile : 0);
@@ -100,6 +104,7 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     redStart: redStart ?? null,
     routeMarkers1,
     routeMarkers2,
+    nests,
     objects,
   };
 }

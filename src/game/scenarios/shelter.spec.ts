@@ -38,7 +38,7 @@ describe('the shelter scenario', () => {
     // Without a mobile camp the mission would be lost.
     state.units = outside.filter((unit) => unit === walker || unit.type === 'mobileCamp');
     const { x, y } = state.map.objects[0] ?? { x: 0, y: 0 };
-    const order = { type: 'move', faction: walker.faction, unitIds: [walker.id] } as const;
+    const order = { type: 'move', faction: 'blue', unitIds: [walker.id] } as const;
     applyCommands(state, [{ ...order, x: x + 2.5, y: y + 2.5 }]);
     runUntilStill(state, 1000);
     expect(isInShelter(state.map, walker)).toBe(true);

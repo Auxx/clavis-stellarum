@@ -56,6 +56,19 @@ describe('loadMap format', () => {
   });
 });
 
+describe('nests (AC-WLD-004.1)', () => {
+  it('are recorded, and are passable ground of their own kind', () => {
+    const map = loadMap({ name: 'x', rows: ['Bn.', '..n'] }, 1);
+    expect(map.nests).toEqual([
+      { x: 1, y: 0 },
+      { x: 2, y: 1 },
+    ]);
+    expect(tileAt(map, 1, 0)).toBe(TileKind.Nest);
+    expect(isPassableTerrain(map, 1, 0)).toBe(true);
+    expect(loadMap(small, 1).nests).toEqual([]);
+  });
+});
+
 describe('loadMap errors', () => {
   it('rejects rows of different lengths, naming the row', () => {
     expect(() => loadMap({ name: 'x', rows: ['B..', '.R'] }, 1)).toThrow(/row 2/);

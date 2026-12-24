@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { type Building, footprintOf, middleOf } from '../../game/buildings/building';
-import type { Faction } from '../../game/faction';
+import type { Faction, Side } from '../../game/faction';
 import { type Camera, type Point, screenToWorld } from '../render/camera';
 
 /**
@@ -23,7 +23,7 @@ export interface Selectable {
   kind: 'unit' | 'building';
   id: number;
   type: string;
-  faction: Faction;
+  faction: Side;
   x: number;
   y: number;
   width: number;
@@ -56,7 +56,7 @@ export function pickAt<T extends Selectable>(
 }
 
 /**
- * What a tap at a screen position is meant for, of whichever faction: what is under it,
+ * What a tap at a screen position is meant for, of whichever side: what is under it,
  * or else the nearest within reach. Nothing if there is nothing there.
  */
 export function closestAt<T extends Selectable>(

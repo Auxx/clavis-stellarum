@@ -104,7 +104,7 @@ confirmed; they can be revisited cheaply.
   under 5 ms in Node on the reference desktop, in 99 of 100 ticks. So does a typical
   tick in which a group of 20 is ordered to turn round or to attack a building, or in which
   40 units see that the building they were sent to attack is gone (D-27.4), which are the
-  slowest kinds.
+  slowest kinds. The stress scenario with 24 nippers added stays under it too.
   That is a tenth of the 50 ms between ticks, which leaves room for slower phones
   and for drawing. `npm run bench` fails above it, and also when working out what
   80 units see takes more than a tenth of it while they all move into another tile at once.

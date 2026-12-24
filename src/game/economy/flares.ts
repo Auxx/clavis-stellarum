@@ -4,7 +4,7 @@ import type { Faction } from '../faction';
 import { isInShelter } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { nextFloat } from '../random';
-import type { Unit } from '../units/unit';
+import { isFactionUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 
 /**
@@ -120,9 +120,12 @@ export function bringFlareForward(state: MissionState, seconds: number): void {
   state.flare = { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
 }
 
-/** Whether a flare would hurt a unit where it stands: a light one outside shelter (AC-ECO-006.1). */
+/**
+ * Whether a flare would hurt a unit where it stands: a light one outside shelter (AC-ECO-006.1),
+ * and never an animal (AC-WLD-001.3).
+ */
 function isInTheOpen(state: MissionState, unit: Unit): boolean {
-  return armourOf(unit.type) === 'light' && !isInShelter(state.map, unit);
+  return isFactionUnit(unit) && armourOf(unit.type) === 'light' && !isInShelter(state.map, unit);
 }
 
 /**

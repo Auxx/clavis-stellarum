@@ -205,7 +205,7 @@ describe('GroundMarks: scorch marks (AC-APP-005.6)', () => {
     const { state, marks, step } = setUp();
     state.events = [
       ...INFANTRY.map((type) => destroyed(type)),
-      { ...destroyed('mainTank'), kind: 'building', buildingType: 'barracks' },
+      { ...destroyed('mainTank'), kind: 'building', buildingType: 'barracks', faction: 'red' },
       destroyed('mainTank', 20, 21),
     ];
     step();
