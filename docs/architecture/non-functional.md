@@ -110,7 +110,8 @@ confirmed; they can be revisited cheaply.
   80 units see takes more than a tenth of it while they all move into another tile at once.
   _(My call.)_
   The scenario also has a camp for each side with working harvesters, fog and a flare
-  (D-30.7), as the mission does.
+  (D-30.7), as the mission does. Its flare hurts no units, because that would empty the
+  scenario, so the heat and the marks of shelter are not measured.
 - **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
   speed and with a CPU 4 times slower. It uses an optimised build and stays out of

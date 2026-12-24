@@ -2,6 +2,7 @@ import { type Building, footprintOf } from './buildings/building';
 import { buildingsOf } from './buildings/queries';
 import { flareFactor } from './economy/flares';
 import { type FuelBalance, fuelBalance } from './economy/fuel';
+import type { UnitDestroyed } from './events';
 import { type Faction, FACTIONS } from './faction';
 import type { TileRect } from './map/map-checks';
 import { inBounds, type TilePosition, tileIndex } from './map/map-data';
@@ -94,6 +95,18 @@ export function canSee(state: MissionState, faction: Faction, target: Unit | Bui
   if (target.faction === faction) return true;
   if (!isUnit(target)) return isPlaceInSight(state, faction, target);
   return isTileInSight(state, faction, Math.floor(target.x), Math.floor(target.y));
+}
+
+/** Whether a faction saw a unit's end in this tick: that of its own, or one in its sight. */
+export function sawDestroyed(
+  state: MissionState,
+  faction: Faction,
+  event: Pick<UnitDestroyed, 'faction' | 'x' | 'y'>,
+): boolean {
+  return (
+    event.faction === faction ||
+    isTileInSight(state, faction, Math.floor(event.x), Math.floor(event.y))
+  );
 }
 
 /**

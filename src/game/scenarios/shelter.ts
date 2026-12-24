@@ -1,3 +1,4 @@
+import { bringFlareForward } from '../economy/flares';
 import type { MapDefinition } from '../map/load-map';
 import type { UnitType } from '../values';
 import type { Scenario } from './scenario';
@@ -29,6 +30,9 @@ const MAP: MapDefinition = {
   ],
 };
 
+/** Seconds until the flare, which leaves 5 before it is announced. */
+const FLARE_AT = 25;
+
 /** Where each unit stands, in tiles from `B`: each type once in the shade and once in the open. */
 const UNITS: [UnitType, number, number][] = [
   ['rifleInfantry', -2, -3],
@@ -48,12 +52,18 @@ const UNITS: [UnitType, number, number][] = [
 
 /**
  * A development scenario with a rock overhang and a wreck, and units inside and outside
- * their shade, to check that those inside stay easy to see (AC-MAP-004.3). Start it with
- * `?scenario=shelter`. It isn't part of a player's path.
+ * their shade, to check that those inside stay easy to see (AC-MAP-004.3). A flare soon
+ * comes and hurts light units in the open (REQ-ECO-006), to try out the warning and the
+ * marks. Start it with `?scenario=shelter`. It isn't part of a player's path.
  */
 export const SHELTER: Scenario = {
   name: 'shelter',
   map: MAP,
   uncovered: true,
+  flaresHurtUnits: true,
+  script: (state) => {
+    if (state.tick === 0) bringFlareForward(state, FLARE_AT);
+    return [];
+  },
   units: UNITS.map(([type, dx, dy]) => ({ type, faction: 'blue', dx, dy })),
 };

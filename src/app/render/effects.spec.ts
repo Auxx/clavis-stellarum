@@ -1,4 +1,7 @@
 import type { MissionEvent, UnitDestroyed } from '../../game/events';
+import type { Faction } from '../../game/faction';
+import { createMission, type MissionState } from '../../game/mission';
+import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { UnitType } from '../../game/values';
 import { drawExplosions, Explosions } from './effects';
 import { fakeCanvas } from './testing/fake-canvas';
@@ -8,6 +11,13 @@ const camera = { centre: { x: 10, y: 10 }, zoom: 20, viewport: { width: 400, hei
 
 function destroyed(unitType: UnitType = 'mainTank', x = 12, y = 9): UnitDestroyed {
   return { type: 'destroyed', kind: 'unit', id: 1, unitType, faction: 'red', x, y };
+}
+
+/** A mission after a tick with these events. Blue sees all of it, unless it is covered. */
+function after(events: MissionEvent[], uncovered = true): MissionState {
+  const state = createMission({ scenario: { ...TEST_MISSION, units: [], uncovered }, seed: 1 });
+  state.events = events;
+  return state;
 }
 
 /** The circles drawn for the explosions, with their places and radii in CSS pixels. */
@@ -23,7 +33,7 @@ function circles(explosions: Explosions, pixelRatio = 1) {
 
 function exploding(...events: MissionEvent[]): Explosions {
   const explosions = new Explosions();
-  explosions.record(events);
+  explosions.record(after(events), 'blue');
   explosions.update(0);
   return explosions;
 }
@@ -49,13 +59,24 @@ describe('Explosions', () => {
     ]);
   });
 
+  it("shows no enemy's out of sight, such as one that a flare destroyed, unless the fog is hidden", () => {
+    const count = (faction: Faction, fogHidden = false) => {
+      const explosions = new Explosions();
+      explosions.record(after([{ ...destroyed(), faction }], false), 'blue', fogHidden);
+      return explosions.current.length;
+    };
+    expect(count('red')).toBe(0);
+    expect(count('red', true)).toBe(1);
+    expect(count('blue')).toBe(1);
+  });
+
   it('shows each one for a moment, counted from the first frame that shows it', () => {
     const explosions = new Explosions();
-    explosions.record([destroyed()]);
+    explosions.record(after([destroyed()]), 'blue');
     // A slow frame before the first drawing doesn't use up its time.
     explosions.update(1000);
     expect(explosions.current.map(({ ageMs }) => ageMs)).toEqual([0]);
-    explosions.record([destroyed('harvester')]);
+    explosions.record(after([destroyed('harvester')]), 'blue');
     explosions.update(300);
     expect(explosions.current.map(({ ageMs }) => ageMs)).toEqual([300, 0]);
     explosions.update(300);

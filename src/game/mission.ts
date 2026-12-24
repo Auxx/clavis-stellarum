@@ -9,7 +9,12 @@ import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
 import { startingRanges, type WeaponRanges } from './combat/weapons';
 import { applyCommands, type Command } from './commands';
-import { advanceFlares, firstFlare, type FlareSchedule } from './economy/flares';
+import {
+  advanceFlares,
+  firstFlare,
+  type FlareSchedule,
+  hurtUnitsInTheOpen,
+} from './economy/flares';
 import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
 import { pumpWater } from './economy/water';
@@ -56,6 +61,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   raids: RaidState;
   /** The flare that is under way, or else the next one (REQ-ECO-005). */
   flare: FlareSchedule;
+  /** Whether a flare damages light units in the open, from the scenario (REQ-ECO-006). */
+  flaresHurtUnits: boolean;
   /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
   ranges: WeaponRanges;
   /** The goals of the mission and what has happened in it, or null for one without a story. */
@@ -85,6 +92,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     guardTargets: [],
     raids: createRaidState(scenario.raidTargets),
     flare: firstFlare(),
+    flaresHurtUnits: scenario.flaresHurtUnits ?? false,
     ranges: startingRanges(),
     story: null,
     events: [],
@@ -142,7 +150,9 @@ const SYSTEMS: readonly System[] = [
   harvest,
   // Before what is gone is removed, so a pump destroyed this tick adds nothing.
   pumpWater,
-  // After all that fires, so that every shot of the tick counts before anything is removed.
+  // After all that fires, so that a flare and the shots of a tick add up.
+  hurtUnitsInTheOpen,
+  // After all that does damage, so that all of it in the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,
   // Last, so that a building destroyed in sight is not remembered.

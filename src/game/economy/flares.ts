@@ -1,6 +1,10 @@
 import { secondsToTicks, TICK_RATE } from '../clock';
+import { armourOf } from '../combat/damage';
+import type { Faction } from '../faction';
+import { isInShelter } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { nextFloat } from '../random';
+import type { Unit } from '../units/unit';
 import { VALUES } from '../values';
 
 /**
@@ -32,7 +36,8 @@ export function advanceFlares(state: MissionState): void {
   flare.endTick = flare.startTick + secondsToTicks(length);
 }
 
-function isOn(state: MissionState): boolean {
+/** Whether a flare is under way in this tick. */
+export function isFlareOn(state: MissionState): boolean {
   return state.tick >= state.flare.startTick && state.tick < state.flare.endTick;
 }
 
@@ -41,7 +46,7 @@ function isOn(state: MissionState): boolean {
  * VALUES during a flare and 1 outside it, with no step to take it back (AC-ECO-005.3, 005.4).
  */
 export function flareFactor(state: MissionState): number {
-  return isOn(state) ? VALUES.flares.fuelFraction : 1;
+  return isFlareOn(state) ? VALUES.flares.fuelFraction : 1;
 }
 
 /** What the player is told about flares (AC-ECO-005.2). */
@@ -54,7 +59,7 @@ export type FlareStatus =
 
 export function flareStatus(state: MissionState): FlareStatus {
   const { startTick, endTick } = state.flare;
-  if (isOn(state))
+  if (isFlareOn(state))
     return { phase: 'under way', seconds: Math.ceil((endTick - state.tick) / TICK_RATE) };
   const left = startTick - state.tick;
   if (left > 0 && left <= secondsToTicks(VALUES.flares.warning)) {
@@ -68,8 +73,61 @@ export function flareStatus(state: MissionState): FlareStatus {
  * and fades out at the end (AC-ECO-005.3).
  */
 export function flareLight(state: MissionState): number {
-  if (!isOn(state)) return 0;
+  if (!isFlareOn(state)) return 0;
   const fade = secondsToTicks(VALUES.flares.fade);
   const { startTick, endTick } = state.flare;
   return Math.min(1, (state.tick - startTick) / fade, (endTick - state.tick) / fade);
+}
+
+/**
+ * Brings the flare that is next forward to start after `seconds` of mission time, for a
+ * development scenario, because the real one comes after five minutes. Later flares come
+ * as in a mission.
+ */
+export function bringFlareForward(state: MissionState, seconds: number): void {
+  const startTick = secondsToTicks(seconds);
+  state.flare = { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
+}
+
+/** Whether a flare would hurt a unit where it stands: a light one outside shelter (AC-ECO-006.1). */
+function isInTheOpen(state: MissionState, unit: Unit): boolean {
+  return armourOf(unit.type) === 'light' && !isInShelter(state.map, unit);
+}
+
+/**
+ * Whether the flare under way is hurting this unit: only where the mission says that flares
+ * hurt, only light armour, and never in shelter (AC-ECO-006.1 to 006.4).
+ */
+export function isHurtByFlare(state: MissionState, unit: Unit): boolean {
+  return state.flaresHurtUnits && isFlareOn(state) && isInTheOpen(state, unit);
+}
+
+/**
+ * How many of a faction's units the flare will hurt where they stand, from the announcement
+ * to the end, so that the player can bring them to shelter in time. 0 where flares hurt nobody.
+ */
+export function unitsInTheOpen(state: MissionState, faction: Faction): number {
+  if (!state.flaresHurtUnits || flareStatus(state).phase === 'none') return 0;
+  let count = 0;
+  for (const unit of state.units) {
+    if (unit.faction === faction && unit.health > 0 && isInTheOpen(state, unit)) count++;
+  }
+  return count;
+}
+
+/**
+ * Takes health from every light unit in the open for this tick of a flare. It never goes
+ * below 0, it raises no event (AC-ECO-006.6), and a flare is too short to take a full unit's
+ * health (AC-ECO-006.5). Must run after all that fires and before what is destroyed is removed.
+ */
+export function hurtUnitsInTheOpen(state: MissionState): void {
+  // Decided once, because it is so for every unit alike.
+  if (!state.flaresHurtUnits || !isFlareOn(state)) return;
+  const damage = VALUES.flares.damagePerSecond / TICK_RATE;
+  // Rounded, because hundreds of small steps add up to an error that shows: a squad with a
+  // hair more than half its health has 3 soldiers and not 2.
+  for (const unit of state.units) {
+    if (!isInTheOpen(state, unit)) continue;
+    unit.health = Math.max(0, Math.round((unit.health - damage) * 1e6) / 1e6);
+  }
 }

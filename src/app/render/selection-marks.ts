@@ -77,30 +77,58 @@ export function drawHealthBars(
   pixelRatio: number,
 ): void {
   if (selected.size === 0) return;
-  const { centre, zoom, viewport } = camera;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const unit of units) {
     if (!selected.has(unit.id)) continue;
     const x = blend(unit.prevX, unit.x, alpha);
     const y = blend(unit.prevY, unit.y, alpha);
     if (!isNear(camera, x, y)) continue;
-    const width = Math.min(
-      Math.max(2 * UNIT_RADIUS[unit.type] * zoom, BAR_MIN_WIDTH),
-      BAR_MAX_WIDTH,
-    );
-    const left = (x - centre.x) * zoom + viewport.width / 2 - width / 2;
-    const top =
-      (y - centre.y) * zoom +
-      viewport.height / 2 -
-      MARK_HEIGHT[unit.type] * zoom -
-      BAR_GAP -
-      BAR_HEIGHT;
-    const share = Math.min(Math.max(unit.health / VALUES.units[unit.type].health, 0), 1);
-    context.fillStyle = INTERFACE_INK.under;
-    context.fillRect(left, top, width, BAR_HEIGHT);
-    context.fillStyle = healthInk(share);
-    context.fillRect(left, top, width * share, BAR_HEIGHT);
+    drawUnitBar(context, unit, camera, x, y);
   }
+}
+
+/**
+ * Draws one unit's bar at the place `x`, `y` in tiles, which the transform of the caller
+ * maps in CSS pixels. Shared with the units that a flare is hurting.
+ */
+function drawUnitBar(
+  context: CanvasRenderingContext2D,
+  unit: Unit,
+  { centre, zoom, viewport }: Camera,
+  x: number,
+  y: number,
+): void {
+  const width = Math.min(Math.max(2 * UNIT_RADIUS[unit.type] * zoom, BAR_MIN_WIDTH), BAR_MAX_WIDTH);
+  const left = (x - centre.x) * zoom + viewport.width / 2 - width / 2;
+  const top =
+    (y - centre.y) * zoom +
+    viewport.height / 2 -
+    MARK_HEIGHT[unit.type] * zoom -
+    BAR_GAP -
+    BAR_HEIGHT;
+  const share = Math.min(Math.max(unit.health / VALUES.units[unit.type].health, 0), 1);
+  context.fillStyle = INTERFACE_INK.under;
+  context.fillRect(left, top, width, BAR_HEIGHT);
+  context.fillStyle = healthInk(share);
+  context.fillRect(left, top, width * share, BAR_HEIGHT);
+}
+
+/** Draws the health of one unit above it, even if it isn't selected. Leaves the transform changed. */
+export function drawHealthBar(
+  context: CanvasRenderingContext2D,
+  unit: Unit,
+  camera: Camera,
+  alpha: number,
+  pixelRatio: number,
+): void {
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  drawUnitBar(
+    context,
+    unit,
+    camera,
+    blend(unit.prevX, unit.x, alpha),
+    blend(unit.prevY, unit.y, alpha),
+  );
 }
 
 /** Green while healthy, then amber, then red. */

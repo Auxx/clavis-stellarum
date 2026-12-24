@@ -76,6 +76,8 @@ export interface HudSnapshot {
   waterRate: number | undefined;
   /** Whether a flare is coming or under way (AC-ECO-005.2). */
   flare: FlareStatus;
+  /** How many of the player's units a flare will hurt where they stand (AC-ECO-006.4). */
+  inTheOpen: number;
   /** What is being placed, if anything. */
   placing: PlacingStatus | undefined;
   /** The unfinished building that is selected, if any. */
@@ -237,6 +239,7 @@ export class HudState {
   readonly fuel = signal<FuelLevel>({ production: 0, need: 0 }, { equal: same });
   readonly waterRate = signal<number | undefined>(undefined);
   readonly flare = signal<FlareStatus>({ phase: 'none' }, { equal: same });
+  readonly inTheOpen = signal(0);
   readonly placing = signal<PlacingStatus | undefined>(undefined, { equal: same });
   readonly site = signal<Site | undefined>(undefined, { equal: same });
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
@@ -270,6 +273,7 @@ export class HudState {
     this.fuel.set(snapshot.fuel);
     this.waterRate.set(snapshot.waterRate);
     this.flare.set(snapshot.flare);
+    this.inTheOpen.set(snapshot.inTheOpen);
     this.placing.set(snapshot.placing);
     this.site.set(snapshot.site);
     this.production.set(snapshot.production);
