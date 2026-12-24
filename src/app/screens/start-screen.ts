@@ -1,25 +1,90 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  type ElementRef,
   inject,
+  input,
   output,
   signal,
-  DOCUMENT,
+  viewChild,
 } from '@angular/core';
+import type { LoadedSave } from '../campaign/save';
 
+/** Opening the game, with the choices of REQ-SAV-002. It says what was chosen. */
 @Component({
   selector: 'app-start-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main>
+    <main class="page">
       <h1>Clavis Stellarum</h1>
-      <button type="button" class="button primary" (click)="started.emit()">
-        Start test mission
-      </button>
-      @if (canFill) {
-        <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
-          {{ full() ? 'Exit full screen' : 'Full screen' }}
-        </button>
+      <!-- All at once when the save is loaded, so that no button moves under a finger. -->
+      @if (saved(); as save) {
+        @if (save.status === 'unreadable') {
+          <p data-testid="save-unreadable">
+            Your saved campaign can't be read. It may come from a newer version of the game.
+          </p>
+        }
+        <!-- Cancel takes the place of the button that was pressed, so that a second press of a
+             double one does no harm. -->
+        @if (asking()) {
+          <p id="new-question">
+            Start a new campaign? It replaces your saved one when you win the first mission.
+          </p>
+          <button
+            #cancelButton
+            type="button"
+            class="button"
+            data-testid="new-cancel"
+            aria-describedby="new-question"
+            (click)="asking.set(false)"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="button primary"
+            data-testid="new-confirm"
+            aria-describedby="new-question"
+            (click)="startedNew.emit()"
+          >
+            New campaign
+          </button>
+        } @else {
+          @if (save.status === 'found') {
+            <button
+              type="button"
+              class="button primary"
+              data-testid="continue"
+              (click)="resumed.emit()"
+            >
+              {{ next() ? 'Continue: ' + next() : 'Continue' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="button"
+            [class.primary]="save.status !== 'found'"
+            data-testid="new-campaign"
+            (click)="startNew(save)"
+          >
+            New campaign
+          </button>
+          <button
+            type="button"
+            class="button"
+            data-testid="practice-battle"
+            (click)="practised.emit()"
+          >
+            Practice battle
+          </button>
+          @if (canFill) {
+            <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
+              {{ full() ? 'Exit full screen' : 'Full screen' }}
+            </button>
+          }
+        }
       }
     </main>
   `,
@@ -29,39 +94,38 @@ import {
       display: block;
       height: 100%;
     }
-
-    main {
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      height: 100%;
-      padding: max(1rem, var(--safe-top)) max(1rem, var(--safe-right)) max(1rem, var(--safe-bottom))
-        max(1rem, var(--safe-left));
-    }
-
-    h1 {
-      margin: 0 0 0.75rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    button {
-      min-width: 12rem;
-      padding: 0.5rem 1.5rem;
-    }
   `,
 })
 export class StartScreen {
-  readonly started = output();
+  /** What is saved. Nothing until it is loaded, and then the choices show. */
+  readonly saved = input.required<LoadedSave | undefined>();
+  /** The name of the saved campaign's next mission. Nothing after the last one there is. */
+  readonly next = input<string>();
+  readonly resumed = output();
+  /** The player wants a new campaign, and agreed that it may replace a save. */
+  readonly startedNew = output();
+  readonly practised = output();
+
+  /** Whether the player is asked about replacing the save (AC-SAV-002.3). */
+  protected readonly asking = signal(false);
+  private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
 
   private readonly document = inject(DOCUMENT);
   /** Not every browser can, such as those on some phones. */
   protected readonly canFill = this.document.fullscreenEnabled;
   /** Also changes without the button: with Escape, F11 or the phone's back gesture. */
   protected readonly full = signal(this.isFull());
+
+  constructor() {
+    // The button that asked is gone, and Cancel is the safe one.
+    afterRenderEffect(() => this.cancelButton()?.nativeElement.focus());
+  }
+
+  /** A save that can't be read is one too (AC-SAV-001.6). */
+  protected startNew({ status }: LoadedSave): void {
+    if (status === 'none') this.startedNew.emit();
+    else this.asking.set(true);
+  }
 
   protected isFull(): boolean {
     return Boolean(this.document.fullscreenElement);

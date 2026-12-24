@@ -2,8 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
-import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
+import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
+import { GOALS } from '../../game/scenarios/goals';
+import type { Scenario } from '../../game/scenarios/scenario';
+import { STRESS } from '../../game/scenarios/stress';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { SCRIPTS } from '../../game/story/script';
 import { UNIT_TYPES, VALUES } from '../../game/values';
@@ -30,8 +34,11 @@ describe('MissionScreen', () => {
   let lessMotion: boolean;
   /** Tells the screen that the list of goals has another height. */
   let resizeGoals: () => void;
+  /** What the screen is given to play. */
+  let scenario: Scenario;
 
   beforeEach(() => {
+    scenario = TEST_MISSION;
     frames = new Map();
     lastHandle = 0;
     rendered = [];
@@ -86,6 +93,8 @@ describe('MissionScreen', () => {
    */
   async function open({ goalOpen = false } = {}) {
     const fixture = TestBed.createComponent(MissionScreen);
+    fixture.componentRef.setInput('scenario', scenario);
+    fixture.componentRef.setInput('balance', VALUES.statements.openingBalance);
     await fixture.whenStable();
     fixture.detectChanges();
     if (!goalOpen) {
@@ -153,10 +162,8 @@ describe('MissionScreen', () => {
   });
 
   describe('the goals (REQ-STO-003)', () => {
-    afterEach(() => history.replaceState(null, '', '/'));
-
-    async function openGoals(scenario = 'goals') {
-      history.replaceState(null, '', `/?scenario=${scenario}`);
+    async function openGoals(played = GOALS) {
+      scenario = played;
       const fixture = await open();
       resizeTo(400, 800);
       const state = rendered.at(-1)?.state;
@@ -185,7 +192,7 @@ describe('MissionScreen', () => {
     }
 
     it('takes the words of a story mission from its dialogue (AC-STO-003.1)', async () => {
-      const { goals } = await openGoals('arrival-fee');
+      const { goals } = await openGoals(ARRIVAL_FEE);
       expect(goals()).toEqual(['Reach the survey beacon']);
     });
 
@@ -233,28 +240,11 @@ describe('MissionScreen', () => {
     });
   });
 
-  describe('the scenario', () => {
-    afterEach(() => history.replaceState(null, '', '/'));
-
-    async function unitsFor(search: string) {
-      history.replaceState(null, '', `/${search}`);
-      await open();
-      resizeTo(400, 800);
-      return rendered.at(-1)?.state.units.length;
-    }
-
-    it('is the test mission, unless the address names another', async () => {
-      expect(await unitsFor('')).toBe(TEST_MISSION.units.length);
-    });
-
-    it('can be a development scenario, named in the address', async () => {
-      expect(await unitsFor('?scenario=unit-gallery')).toBe(2 * UNIT_TYPES.length);
-    });
-
-    it('is the test mission when the name is not known', async () => {
-      expect(await unitsFor('?scenario=nothing')).toBe(TEST_MISSION.units.length);
-      expect(await unitsFor('?scenario=constructor')).toBe(TEST_MISSION.units.length);
-    });
+  it('plays the scenario it is given', async () => {
+    scenario = UNIT_GALLERY;
+    await open();
+    resizeTo(400, 800);
+    expect(rendered.at(-1)?.state.units).toHaveLength(2 * UNIT_TYPES.length);
   });
 
   it('shows the shots of every tick, also when a frame runs several', async () => {
@@ -1960,26 +1950,22 @@ describe('MissionScreen', () => {
   });
 
   it('runs the script of a scenario after every tick, and applies its commands', async () => {
-    history.replaceState(null, '', '/?scenario=stress');
-    try {
-      await open();
-      resizeTo(400, 800);
-      nextFrame(0);
-      nextFrame(100);
-      const state = rendered.at(-1)?.state;
-      expect(state?.tick).toBe(2);
-      // Its moving units have been ordered to the other end, which only the script does.
-      expect(state?.units.filter(({ order }) => order?.type === 'move')).toHaveLength(40);
-      // And it replaces units that fall later.
-      const fighter = state?.units[40];
-      if (!state || !fighter) throw new Error('no fighter');
-      fighter.health = 0;
-      nextFrame(200);
-      expect(state.units).not.toContain(fighter);
-      expect(state.units).toHaveLength(80);
-    } finally {
-      history.replaceState(null, '', '/');
-    }
+    scenario = STRESS;
+    await open();
+    resizeTo(400, 800);
+    nextFrame(0);
+    nextFrame(100);
+    const state = rendered.at(-1)?.state;
+    expect(state?.tick).toBe(2);
+    // Its moving units have been ordered to the other end, which only the script does.
+    expect(state?.units.filter(({ order }) => order?.type === 'move')).toHaveLength(40);
+    // And it replaces units that fall later.
+    const fighter = state?.units[40];
+    if (!state || !fighter) throw new Error('no fighter');
+    fighter.health = 0;
+    nextFrame(200);
+    expect(state.units).not.toContain(fighter);
+    expect(state.units).toHaveLength(80);
   });
 
   describe('radio messages (REQ-STO-002)', () => {
@@ -1998,19 +1984,16 @@ describe('MissionScreen', () => {
           { name: 'scoutAdvised', when: () => true },
         ],
       };
-      DEV_SCENARIOS['radio'] = {
+      scenario = {
         name: 'radio',
         map: TEST_MISSION.map,
         units: TEST_MISSION.units,
         story: 'arrivalFee',
       };
-      history.replaceState(null, '', '/?scenario=radio');
     });
 
     afterEach(() => {
       if (realScript) SCRIPTS['arrivalFee'] = realScript;
-      delete DEV_SCENARIOS['radio'];
-      history.replaceState(null, '', '/');
     });
 
     async function openMission(speed: DebugSpeed = 1) {
@@ -2121,16 +2104,20 @@ describe('MissionScreen', () => {
   });
 
   describe('the end of a story mission (REQ-STO-004)', () => {
-    afterEach(() => history.replaceState(null, '', '/'));
-
-    /** Opens mission 1, at the balance if one is given, with what ends it at once. */
-    async function openStory(balance?: number) {
-      history.replaceState(null, '', '/?scenario=arrival-fee');
+    /** Opens mission 1, at the balance that is given, with what ends it at once. */
+    async function openStory(balance: number = VALUES.statements.openingBalance) {
       const fixture = TestBed.createComponent(MissionScreen);
-      if (balance !== undefined) fixture.componentRef.setInput('balance', balance);
+      fixture.componentRef.setInput('scenario', ARRIVAL_FEE);
+      fixture.componentRef.setInput('balance', balance);
       await fixture.whenStable();
       fixture.detectChanges();
       resizeTo(400, 800);
+      nextFrame(0);
+      fixture.detectChanges();
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-testid="goal-start"]')
+        ?.click();
+      // The mission goes on from the time of this frame.
       nextFrame(0);
       const state = rendered.at(-1)?.state;
       if (!state?.story) throw new Error('no story');
@@ -2169,6 +2156,19 @@ describe('MissionScreen', () => {
       expect(text('statement-old')).toContain('123,450');
     });
 
+    it('hands over the bill once, before it shows (AC-SAV-001.1)', async () => {
+      const { fixture, root, win } = await openStory(123_450);
+      const bills: { oldBalance: number; shown: boolean }[] = [];
+      fixture.componentInstance.won.subscribe(({ oldBalance }) => {
+        fixture.detectChanges();
+        bills.push({ oldBalance, shown: !!root.querySelector('app-statement-screen') });
+      });
+      win();
+      win();
+      expect(bills).toEqual([{ oldBalance: 123_450, shown: false }]);
+      expect(root.querySelector('app-statement-screen')).not.toBeNull();
+    });
+
     it('leaves the mission from the statement', async () => {
       const { fixture, root, win } = await openStory();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -2182,8 +2182,11 @@ describe('MissionScreen', () => {
     });
 
     it('shows what was said about a lost mission, and no statement (AC-STO-004.6)', async () => {
-      const { root, text, lose } = await openStory();
+      const { fixture, root, text, lose } = await openStory();
+      let won = 0;
+      fixture.componentInstance.won.subscribe(() => won++);
       lose();
+      expect(won).toBe(0);
       const said = DIALOGUE.arrivalFee.radio.find(({ onLoss }) => onLoss)?.lines[0];
       expect(root.querySelector('app-statement-screen')).toBeNull();
       expect(text('result-outcome')).toBe('Mission lost');
@@ -2454,8 +2457,7 @@ describe('MissionScreen', () => {
   });
 
   describe('the goal (AC-MIS-001.4)', () => {
-    async function openGoal(search = '') {
-      history.replaceState(null, '', `/${search}`);
+    async function openGoal() {
       const fixture = await open({ goalOpen: true });
       resizeTo(400, 800);
       let time = 0;
@@ -2473,8 +2475,6 @@ describe('MissionScreen', () => {
       return { fixture, root, state, settle, find };
     }
 
-    afterEach(() => history.replaceState(null, '', '/'));
-
     it('opens the mission paused, with the goal, and starts it when closed', async () => {
       const { root, state, settle, find } = await openGoal();
       expect(root.querySelector('app-mission-goal')?.textContent).toContain(
@@ -2486,6 +2486,21 @@ describe('MissionScreen', () => {
       settle(0);
       expect(find('goal-start')).toBeNull();
       expect(find('pause-toggle')?.textContent.trim()).toBe('Pause');
+      settle();
+      settle();
+      expect(state.tick).toBeGreaterThan(0);
+    });
+
+    it("is the first goal of a story mission, under the mission's name (AC-STO-003.6)", async () => {
+      scenario = ARRIVAL_FEE;
+      const { root, state, settle, find } = await openGoal();
+      expect(root.querySelector('[data-testid="goal-title"]')?.textContent).toBe('Arrival fee');
+      expect(root.querySelector('[data-testid="goal-text"]')?.textContent).toBe(
+        'Reach the survey beacon',
+      );
+      settle(1000);
+      expect(state.tick).toBe(0);
+      find('goal-start')?.click();
       settle();
       settle();
       expect(state.tick).toBeGreaterThan(0);
@@ -2504,7 +2519,8 @@ describe('MissionScreen', () => {
     });
 
     it('is left out of a development scenario, which runs at once', async () => {
-      const { find, state, settle } = await openGoal('?scenario=unit-gallery');
+      scenario = UNIT_GALLERY;
+      const { find, state, settle } = await openGoal();
       expect(find('goal-start')).toBeNull();
       expect(find('pause-toggle')?.textContent.trim()).toBe('Pause');
       settle();

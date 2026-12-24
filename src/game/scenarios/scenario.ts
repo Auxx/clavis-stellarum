@@ -4,6 +4,7 @@ import type { Faction, Side } from '../faction';
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
+import { ARRIVAL_FEE } from './arrival-fee';
 import { TEST_MISSION } from './test-mission';
 
 /**
@@ -54,7 +55,8 @@ export interface Scenario {
   name: string;
   /**
    * What the player is told when the mission opens (AC-MIS-001.4). The mission is paused
-   * until they have read it. Leave out for a development scenario that should run at once.
+   * until they have read it. A mission with dialogue shows its first goal instead (AC-STO-003.6).
+   * Leave out for a development scenario that should run at once.
    */
   goal?: string;
   map: MapDefinition;
@@ -107,9 +109,10 @@ export interface Scenario {
 }
 
 /**
- * The scenarios of the game, by name. Those only for development are in
- * `dev-scenarios.ts`.
+ * The scenarios of the game, by name: the practice battle and the missions of the campaign, which
+ * are found by their `story`. Those only for development are in `dev-scenarios.ts`.
  */
 export const SCENARIOS: Record<string, Scenario> = {
   [TEST_MISSION.name]: TEST_MISSION,
+  [ARRIVAL_FEE.name]: ARRIVAL_FEE,
 };

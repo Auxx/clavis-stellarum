@@ -50,7 +50,7 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   test.skip(!isMobile || browserName !== 'chromium', 'Needs a phone');
   test.setTimeout(120_000);
   await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
 
   // Built by hand on 3..4 x 8..9, between the water pump and the barracks that are there.
@@ -126,7 +126,7 @@ test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-00
   test.skip(!isMobile, 'The smallest screen is a phone');
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   // The finished barracks of blue stands on 5..6 x 8..9.
   const barracks = onScreen(page, 6, 9);

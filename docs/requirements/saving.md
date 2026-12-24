@@ -13,7 +13,8 @@ Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) and asking players t
   conversations were read since the last mission.
 - **AC-SAV-001.3** There is one save. _(My call.)_
 - **AC-SAV-001.4** A mission in progress isn't saved. Closing the page during a mission leads back to
-  the hub or briefing before it.
+  the hub or briefing before it. Before mission 1 is won there is no save yet, so it leads to the
+  start screen (D-37.3).
 - **AC-SAV-001.5** If the browser refuses to save, the player is told once and can go on playing.
 - **AC-SAV-001.6** The save has a version number and is checked when it is loaded (A-1.20). One that
   can't be read is never deleted without asking: the player is told, and can start a new campaign.

@@ -1,4 +1,10 @@
-:host {
+:host,
+.screen {
   display: block;
   height: 100%;
+}
+
+/* Over any dialog of the screens. */
+.refused {
+  z-index: calc(var(--layer-dialog) + 1);
 }
