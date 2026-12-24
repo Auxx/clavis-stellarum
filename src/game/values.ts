@@ -243,6 +243,8 @@ export const VALUES = {
     length: 30,
     /** The share of fuel production that is kept during a flare. */
     fuelFraction: 0.5,
+    /** Health a light unit in the open loses per second of a flare, where flares hurt units. */
+    damagePerSecond: 2,
     /** Seconds the light takes to change at the start and at the end of a flare. */
     fade: 2,
   },

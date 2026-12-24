@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
+import { unitsInTheOpen } from '../../game/economy/flares';
 import { orderUnload } from '../../game/economy/harvesting';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
@@ -998,6 +999,23 @@ describe('MissionScreen', () => {
       state.tick = secondsToTicks(VALUES.flares.first + 10);
       settle();
       expect(find('notice-warning')?.textContent).toContain('Flare now');
+    });
+
+    it('says how many of the player’s units are in the open (AC-ECO-006.4)', async () => {
+      const { state, settle, find } = await openMission();
+      state.tick = secondsToTicks(VALUES.flares.first - 10);
+      settle();
+      expect(find('notice-warning')?.textContent).not.toContain('in the open');
+      state.flaresHurtUnits = true;
+      const camp = state.buildings.find(({ faction }) => faction === 'blue');
+      if (!camp) throw new Error('no building of blue');
+      createUnit(state, 'rifleInfantry', 'blue', camp.x, camp.y - 1.5);
+      settle();
+      const open = unitsInTheOpen(state, 'blue');
+      expect(open).toBeGreaterThan(0);
+      expect(find('notice-warning')?.textContent).toContain(
+        `${open} ${open === 1 ? 'unit' : 'units'} in the open`,
+      );
     });
 
     it('places with a mouse: the footprint follows it, and a click builds (AC-BLD-002.4)', async () => {

@@ -146,8 +146,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-7.7** Buildings that are not finished neither produce nor need fuel.
   _(My call.)_
 - **D-7.8** In missions near the hot side, a flare also slowly damages infantry and light
-  vehicles in the open. Rock overhangs and wrecks protect them. The game doesn't do this yet; it
-  comes with 0.3.0.
+  vehicles in the open. Rock overhangs and wrecks protect them.
 
 ## D-8 Units and mission buildings
 
@@ -619,6 +618,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-26.4** The warning counts down to the flare, and then to its end. It is below the
   resource bar, and on narrow screens in the lower right corner beside the action bar, because
   the panels leave no room at the top. _(My call.)_
+- **D-26.5** Shelter counts as discovered once any tile of its shade has been seen, and the whole
+  shade is then marked. The marks lie over the fog, so that shelter out of sight can be found too,
+  and also come with a flare that hurts nobody. _(My call.)_
+- **D-26.6** Heat and a health bar also show over enemies that a flare hurts, if the player sees them.
+  _(My call.)_
+- **D-26.7** The warning counts only light units, because a flare does nothing to the others, and
+  says nothing about units when none is in the open. _(My call.)_
 
 ## D-27 Vision and fog
 

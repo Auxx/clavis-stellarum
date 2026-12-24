@@ -77,6 +77,11 @@ export interface Scenario {
    */
   uncovered?: boolean;
   /**
+   * Makes flares damage light units in the open (REQ-ECO-006). Leave out for flares that
+   * only cut fuel, as in the practice battle (AC-TUT-005.3).
+   */
+  flaresHurtUnits?: boolean;
+  /**
    * Keeps a development scenario going. Called before the first tick and after every
    * one. It may add units or hold something in a state to look at, and returns the
    * commands for the next tick. It works only from the state, so that the mission can
