@@ -32,6 +32,33 @@ describe('deployPreviewOf', () => {
     ]);
   });
 
+  it('marks only the tiles of ice in the way, and allows them again once the camp is off them (D-18.8)', () => {
+    const state = missionOn(
+      ...OPEN.map((row, y) =>
+        y === 19
+          ? row.slice(0, 19) + 'i' + row.slice(20)
+          : y === 20
+            ? row.slice(0, 20) + 'i' + row.slice(21)
+            : row,
+      ),
+    );
+    const camp = createUnit(state, 'mobileCamp', 'blue', 20.5, 20.5);
+    const preview = deployPreviewOf(state, camp.id);
+    expect(preview?.fits).toBe(false);
+    expect(preview?.overlay.tiles.filter(({ allowed }) => !allowed)).toEqual([
+      { x: 19, y: 19, allowed: false },
+      { x: 20, y: 20, allowed: false },
+    ]);
+    expect(preview?.overlay.tiles.filter(({ allowed }) => allowed)).toHaveLength(7);
+
+    camp.x = 30.5;
+    camp.y = 30.5;
+    expect(deployPreviewOf(state, camp.id)).toMatchObject({ fits: true });
+    expect(deployPreviewOf(state, camp.id)?.overlay.tiles.every(({ allowed }) => allowed)).toBe(
+      true,
+    );
+  });
+
   it('marks every tile where the camp centre would cut the map in two (AC-BLD-002.10)', () => {
     // The only way between the two halves is 3 tiles wide.
     const wall = '#'.repeat(18) + '...' + '#'.repeat(19);

@@ -6,6 +6,7 @@ import { isBlocked } from '../path/blocked-grid';
 import { missionOn } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
+import { TileKind, tileIndex } from '../map/map-data';
 import { placeBuilding } from './building';
 import { buildingAt, buildingsOf } from './queries';
 import { checkDeploy } from './deploy';
@@ -24,6 +25,15 @@ function setUp(rows: string[] = OPEN, x = 5.5, y = 3.5) {
   const state = missionOn(...rows);
   const camp = createUnit(state, 'mobileCamp', 'blue', x, y);
   return { state, camp };
+}
+
+/** `OPEN` with the given tiles changed to the given map characters, as `[x, y, char]`. */
+function mapWith(changes: [number, number, string][]): string[] {
+  return OPEN.map((row, y) =>
+    [...row]
+      .map((char, x) => changes.find(([cx, cy]) => cx === x && cy === y)?.[2] ?? char)
+      .join(''),
+  );
 }
 
 const deployCommand = (...unitIds: number[]): Command => ({
@@ -77,6 +87,72 @@ describe('where a mobile camp fits (AC-BLD-001.2)', () => {
     expect(check?.blocked).toHaveLength(5);
     expect(check?.blocked).toContainEqual({ x: -1, y: -1 });
     expect(check?.blocked).not.toContainEqual({ x: 0, y: 0 });
+  });
+
+  it("lists ice in the way, and doesn't fit (AC-BLD-001.2, D-18.8)", () => {
+    const { state, camp } = setUp(
+      mapWith([
+        [4, 3, 'i'],
+        [6, 2, 'i'],
+        [5, 4, 'i'],
+        [7, 3, 'i'],
+      ]),
+    );
+    const check = checkDeploy(state, camp.id);
+    expect(check?.fits).toBe(false);
+    expect(check?.blocked).toHaveLength(3);
+    expect(check?.blocked).toEqual(
+      expect.arrayContaining([
+        { x: 4, y: 3 },
+        { x: 6, y: 2 },
+        { x: 5, y: 4 },
+      ]),
+    );
+  });
+
+  it('refuses a single tile of ice or substrate at a corner (D-18.8)', () => {
+    for (const ground of ['i', 's']) {
+      const { state, camp } = setUp(mapWith([[4, 2, ground]]));
+      expect(checkDeploy(state, camp.id)).toMatchObject({
+        blocked: [{ x: 4, y: 2 }],
+        fits: false,
+      });
+    }
+  });
+
+  it("lists substrate in the way, and doesn't fit (AC-BLD-001.2, D-18.8)", () => {
+    const { state, camp } = setUp(
+      mapWith([
+        [4, 3, 's'],
+        [6, 4, 's'],
+      ]),
+    );
+    const check = checkDeploy(state, camp.id);
+    expect(check?.fits).toBe(false);
+    expect(check?.blocked).toHaveLength(2);
+    expect(check?.blocked).toEqual(
+      expect.arrayContaining([
+        { x: 4, y: 3 },
+        { x: 6, y: 4 },
+      ]),
+    );
+  });
+
+  it('fits right beside an ice deposit and a substrate field (D-18.8)', () => {
+    const { state, camp } = setUp(
+      mapWith([
+        [7, 3, 'i'],
+        [3, 3, 's'],
+      ]),
+    );
+    expect(checkDeploy(state, camp.id)).toMatchObject({ blocked: [], fits: true });
+  });
+
+  it('fits on substrate that has become ground (D-19.3)', () => {
+    const { state, camp } = setUp(mapWith([[5, 3, 's']]));
+    expect(checkDeploy(state, camp.id)?.fits).toBe(false);
+    state.map.tiles[tileIndex(state.map, 5, 3)] = TileKind.Ground;
+    expect(checkDeploy(state, camp.id)).toMatchObject({ blocked: [], fits: true });
   });
 
   it("doesn't count units as in the way", () => {
@@ -138,6 +214,15 @@ describe('deploying (AC-BLD-001.3, AC-BLD-001.4)', () => {
     expect(state.units).toContain(camp);
     expect(buildingsOf(state, 'blue')).toEqual([]);
     expect(state.blocked.version).toBe(version);
+  });
+
+  it('is refused on ice and on substrate, and the camp stays (AC-BLD-001.2, D-18.8)', () => {
+    for (const ground of ['i', 's']) {
+      const { state, camp } = setUp(mapWith([[5, 3, ground]]));
+      tick(state, [deployCommand(camp.id)]);
+      expect(state.units).toContain(camp);
+      expect(buildingsOf(state, 'blue')).toEqual([]);
+    }
   });
 
   it('is refused for units of another faction, and for units that are not mobile camps', () => {
