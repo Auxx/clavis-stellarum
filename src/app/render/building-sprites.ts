@@ -520,7 +520,7 @@ const LOOKS: readonly FuelLook[] = ['full', 'slowed', 'dark'];
 
 /**
  * Draws each building sprite once per zoom level and reuses it (A-1.12). There is
- * one for each type, faction, step of rising, fuel look and part. Changing the
+ * one for each type, faction, step of rising, fuel look, part and shape of a wall. Changing the
  * level drops them all, as it does for units.
  */
 export class BuildingSpriteCache {

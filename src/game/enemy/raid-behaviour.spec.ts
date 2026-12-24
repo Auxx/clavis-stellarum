@@ -309,4 +309,25 @@ describe('walls (AC-BLD-006.5, AC-BLD-006.6)', () => {
     expect(atWalls).toBeGreaterThan(0);
     expect(target.health).toBeLessThan(1e6);
   });
+
+  it('are fired at by raiders that stand with nothing else in range, until a unit comes', () => {
+    const state = setup();
+    const target = placeBuilding(state, 'fuelPlant', 'blue', 5, 12, { finished: true });
+    const raiders = startRaid(state, 0);
+    runTicks(state, 5 * 20);
+    // Without a target they stand still.
+    target.health = 0;
+    runTicks(state, 2 * 20);
+    const [first] = raiders as [Unit];
+    const x = Math.floor(first.x) - 3;
+    const wall = placeBuilding(state, 'wall', 'blue', x, Math.floor(first.y), { finished: true });
+    runTicks(state, 3 * 20);
+    expect(wall.health).toBeLessThan(VALUES.buildings.wall.health);
+    const unit = createUnit(state, 'harvester', 'blue', x + 0.5, first.y + 2);
+    runTicks(state, 20);
+    const left = wall.health;
+    runTicks(state, 2 * 20);
+    expect(wall.health).toBe(left);
+    expect(unit.health).toBeLessThan(VALUES.units.harvester.health);
+  });
 });

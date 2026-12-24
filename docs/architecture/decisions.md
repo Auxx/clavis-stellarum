@@ -668,7 +668,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-28.3** Raid 1 takes the route through the first marker `1`, raid 2 the first marker `2`,
   and so on. A raider has passed a marker when it is within 2 tiles of it. A map without that
   marker sends the raid straight to its target. _(My call.)_
-- **D-28.4** A raider that has an enemy in range stops to attack it, and carries on when it is
+- **D-28.4** A raider that has an enemy in range, other than a wall (D-33.18), stops to attack it, and carries on when it is
   destroyed, out of sight or out of range, so that a fast unit can't pull a raid across the
   map. It leaves a building for a unit that comes in range, as in AC-UNT-004.4. This applies to
   raiders only. Raiders go to where an unseen target is, and attack once red sees it

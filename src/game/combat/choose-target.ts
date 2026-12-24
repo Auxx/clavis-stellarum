@@ -79,7 +79,6 @@ function chooseBuilding(
   let bestWall: Building | undefined;
   let bestWallDistance = Infinity;
   for (const building of state.buildings) {
-    if (!canTarget(state, shooter, building)) continue;
     const distance = distanceToBuilding(building, shooter);
     const isWall = building.type === 'wall';
     if (distance > range || distance > (isWall ? bestWallDistance : bestDistance)) continue;
@@ -87,6 +86,8 @@ function chooseBuilding(
     if (distance === (isWall ? bestWallDistance : bestDistance) && held && held.id < building.id) {
       continue;
     }
+    // Last, because most buildings are out of range, and asking what is in sight costs more.
+    if (!canTarget(state, shooter, building)) continue;
     if (isWall) {
       bestWall = building;
       bestWallDistance = distance;
