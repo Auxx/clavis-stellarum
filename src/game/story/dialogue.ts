@@ -17,7 +17,10 @@ export interface GoalText {
 }
 
 export interface RadioEntry {
-  /** The name of the goal or trigger of the mission script at which this is sent. */
+  /**
+   * The name of the goal or trigger of the mission script at which this is sent. What is said
+   * when the mission is lost has a name too, although a script only has a condition for that.
+   */
   when: string;
   /** Messages that belong together, sent one after another (AC-STO-002.3). */
   lines: readonly Line[];
@@ -82,7 +85,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
         ],
       },
       {
-        when: 'twelveSecondsPassed',
+        when: 'scoutAdvised',
         lines: [
           {
             who: 'dietz',
@@ -100,11 +103,11 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
         ],
       },
       {
-        when: 'flareStartedAllInShade',
+        when: 'firstFlareStartedAllInShade',
         lines: [{ who: 'dietz', text: "Everyone's in. Listen to that. Like rain on a tin roof." }],
       },
       {
-        when: 'flareStartedUnitInOpen',
+        when: 'firstFlareStartedUnitInOpen',
         lines: [
           { who: 'dietz', text: "We've got people in the open! It's cooking them in their suits!" },
         ],

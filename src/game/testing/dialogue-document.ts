@@ -12,10 +12,10 @@ type Script = [part: string, lines: string[]][];
 /** The name in the mission scripts for each time that the radio tables give. */
 const WHEN_NAMES: Readonly<Record<string, string>> = {
   'The mission starts': 'missionStarted',
-  '12 seconds later': 'twelveSecondsPassed',
+  '12 seconds later': 'scoutAdvised',
   'The first flare is announced': 'firstFlareAnnounced',
-  'The flare starts, and every unit is in the shade': 'flareStartedAllInShade',
-  'The flare starts, and a unit is in the open': 'flareStartedUnitInOpen',
+  'The flare starts, and every unit is in the shade': 'firstFlareStartedAllInShade',
+  'The flare starts, and a unit is in the open': 'firstFlareStartedUnitInOpen',
   'The first flare ends': 'firstFlareEnded',
   'A unit reaches the beacon': 'beaconReached',
   'A unit sees the rover': 'roverSeen',
@@ -54,7 +54,7 @@ const WHEN_NAMES: Readonly<Record<string, string>> = {
 /** A further message of the entry above it, rather than one with a time of its own. */
 const RIGHT_AFTER = 'Right after';
 
-/** What the table of people says of somebody who has no place in the hub. */
+/** What the table of people says of somebody who has no place in the hub. The game doesn't tell the two apart. */
 const NOT_IN_THE_HUB = ['Never shown', 'Only on the radio'];
 
 /** The one remark that a conversation may start with, which nobody says. */
