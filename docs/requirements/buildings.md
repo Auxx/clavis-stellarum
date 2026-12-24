@@ -21,7 +21,7 @@ A mobile camp turns into a camp centre. Based on D-7.5 and D-7.6.
 The player constructs buildings near a camp centre.
 
 - **AC-BLD-002.1** Selecting a finished camp centre shows a construction menu that
-  lists every building in this version. It shows the cost, and what is needed
+  lists every building the mission allows (AC-TUT-001.2). It shows the cost, and what is needed
   first if it isn't available yet.
 - **AC-BLD-002.2** Buildings become available as below, as long as the player
   has the building they need.
@@ -34,6 +34,7 @@ The player constructs buildings near a camp centre.
   | Barracks           | Fuel plant         |
   | Vehicle factory    | Substrate refinery |
   | Gun turret         | Barracks           |
+  | Wall               | Camp centre        |
 
 - **AC-BLD-002.3** A building can only be placed within the area around a camp
   centre, on free and revealed ground. A water pump can only be placed on an ice
@@ -97,3 +98,19 @@ Barracks hire infantry, and vehicle factories build vehicles.
   whether or not it is selected.
 - **AC-BLD-005.2** The spinner is there only as long as the building is busy, and
   stands still while the mission is paused.
+
+## REQ-BLD-006 Walls
+
+A wall slows attackers and wildlife down.
+
+- **AC-BLD-006.1** A wall takes one tile, needs no fuel and joins up with the walls beside it.
+- **AC-BLD-006.2** The player places a straight line of up to 10 walls at once, by dragging from one
+  end to the other, by mouse and by touch. Before confirming, they see the tiles and the total cost.
+  Tiles where no wall can stand are left out.
+- **AC-BLD-006.3** A line counts as one construction (AC-BLD-002.6). Its walls rise one after another.
+- **AC-BLD-006.4** Walls block movement for everyone, and don't block sight or shots.
+- **AC-BLD-006.5** AC-BLD-002.10 applies to walls too, so the player always has to leave a gap. That
+  also means that enemies can always find a way in, and nobody has to break through a wall to
+  reach their target.
+- **AC-BLD-006.6** Units never fire at an enemy's wall by themselves while anything else is in range.
+  Raiders attack a wall only when it stands within range and nothing else does.

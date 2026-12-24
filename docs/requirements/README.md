@@ -2,13 +2,14 @@
 
 > Status: **Draft**
 
-These requirements describe the **first playable version** (D-11.1): one test
-mission that proves the controls, pathfinding, performance and basic feel of the
-battles before more content is made. It is based on mission 3, "Foundation", of
-the [Hartmann-Valois campaign](../product/campaigns/hartmann-valois.md), but it
-is a test and not the final mission.
+These requirements describe two versions:
 
-The player leads Hartmann-Valois (blue) against a small El Mandato (red) camp.
+- **0.1.0, the first playable version** (D-11.1), with the fixes of 0.2.0: one battle that proves the
+  controls, pathfinding, performance and basic feel. The player leads Hartmann-Valois (blue) against
+  a small El Mandato (red) camp. It stays as the **practice battle**.
+- **0.3.0, the Hartmann-Valois tutorial** (D-11.4): missions 1 to 3 of the
+  [campaign](../product/campaigns/hartmann-valois.md) as a story, with a first hub, wildlife and
+  saving.
 
 Requirements are numbered **REQ-AREA-NNN** and their acceptance criteria
 **AC-AREA-NNN.N**. Numbers are never reused. Rules marked _(My call.)_ were
@@ -17,39 +18,55 @@ cheaply.
 
 ## Documents
 
-| File                         | Area | Covers                                          |
-| ---------------------------- | ---- | ----------------------------------------------- |
-| [app.md](app.md)             | APP  | Starting, screen, devices and performance       |
-| [map.md](map.md)             | MAP  | The map, camera and what the player can see     |
-| [controls.md](controls.md)   | CTL  | Selecting and giving orders by mouse and touch  |
-| [economy.md](economy.md)     | ECO  | Substrate, water, fuel and flares               |
-| [buildings.md](buildings.md) | BLD  | Camps, construction and production              |
-| [units.md](units.md)         | UNT  | Units, movement and combat                      |
-| [mission.md](mission.md)     | MIS  | The enemy, winning, losing and pausing          |
-| [values.md](values.md)       |      | Costs, strengths and timings to start balancing |
+| File                         | Area | Covers                                              |
+| ---------------------------- | ---- | --------------------------------------------------- |
+| [app.md](app.md)             | APP  | Starting, screen, devices and performance           |
+| [map.md](map.md)             | MAP  | The map, camera and what the player can see         |
+| [controls.md](controls.md)   | CTL  | Selecting and giving orders by mouse and touch      |
+| [economy.md](economy.md)     | ECO  | Substrate, water, fuel and flares                   |
+| [buildings.md](buildings.md) | BLD  | Camps, construction and production                  |
+| [units.md](units.md)         | UNT  | Units, movement and combat                          |
+| [mission.md](mission.md)     | MIS  | The enemy, winning, losing and pausing              |
+| [tutorial.md](tutorial.md)   | TUT  | The three tutorial missions and the practice battle |
+| [story.md](story.md)         | STO  | The campaign, radio messages, goals and statements  |
+| [hub.md](hub.md)             | HUB  | The first version of the hub                        |
+| [wildlife.md](wildlife.md)   | WLD  | Nippers, slabs and nests                            |
+| [saving.md](saving.md)       | SAV  | Saving and the start screen                         |
+| [values.md](values.md)       |      | Costs, strengths and timings to start balancing     |
 
 ## What is included
+
+In 0.1.0 and 0.2.0:
 
 - **Units:** rifle infantry, rocket infantry, main tank, harvester, mobile camp.
 - **Mission buildings:** camp centre, fuel plant, substrate refinery, water
   pump, barracks, vehicle factory, gun turret.
 - **Events:** flares.
 
+New in 0.3.0:
+
+- **Missions:** Arrival fee, First instalment and Foundation, with goals and radio messages.
+- **Units and buildings:** scout vehicle, repair bot and wall.
+- **Wildlife:** nippers and slabs.
+- **Flares:** they damage light units in the open, and shelter protects them.
+- **Around the missions:** the hub with its people, briefings, statements and saving.
+
 ## What is left out
 
-These are in the design but not in this version. Don't build them yet, and don't
+These are in the design but not in 0.3.0. Don't build them yet, and don't
 add placeholders for them.
 
-- The city hub, research, mini games, story and dialogue.
-- Saving, offline use and installing the app. A-1.13 keeps saving possible.
+- Research, build mode, hub buildings and mini games. They are planned for 0.4.0.
+- Missions 4 to 12, and the other two campaigns.
+- Offline use, installing the app, and exporting saves.
 - Shinsei Biotech, unique units and buildings, overcharging and mutation.
-- Mech, repair bot, scout vehicle, artillery, radar and wall.
-- Wildlife and storms.
-- Repairing, selling or hijacking buildings.
+- Mech, artillery and radar.
+- Storms, and nests that can be destroyed.
+- Selling or hijacking buildings.
 - Attack-move, patrols, unit groups and waypoints.
-- Sound and music.
+- Sound, music and voices.
 
-## Suggested build order
+## Build order of 0.1.0
 
 Each step can be tried on a desktop and a phone before the next one starts. _(My
 call.)_ Each step is broken down into small plans, listed in
@@ -62,7 +79,7 @@ the [index of 0.1.0](../plans/2026-12-22-0.1.0-index.md).
 5. Flares and limited vision: REQ-ECO-005, REQ-MAP-003.
 6. The enemy, winning and losing: REQ-MIS.
 
-## Questions this version should answer
+## Questions 0.1.0 should answer
 
 - Are selecting, moving and fighting comfortable on a phone?
 - Does a phone keep up with the number of units we want?
@@ -70,3 +87,11 @@ the [index of 0.1.0](../plans/2026-12-22-0.1.0-index.md).
 - Is infantry readable and useful as squads?
 - Do the three resources give the player interesting choices?
 - Do flares feel fair?
+
+## Questions 0.3.0 should answer
+
+- Does a player who has never played a real-time strategy game get through all three missions?
+- Are radio messages read during a battle, or missed?
+- Do players talk to people in the hub, and want to know how the story goes on?
+- Does shelter make flares more interesting, or only slower?
+- Is the statement funny the third time?

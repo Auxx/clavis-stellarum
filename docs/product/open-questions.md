@@ -10,7 +10,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 ## Missions
 
 - Is there a skirmish mode as well as the campaigns?
-- What are the goals of missions other than destroying a camp or a city?
+- What are the goals of missions 4 and later? Those of missions 1 to 3 are in
+  [tutorial.md](../requirements/tutorial.md).
 
 ## Units
 

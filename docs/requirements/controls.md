@@ -30,18 +30,20 @@ controls follow NF-1.3.
 With units selected, one tap or right click gives the order that fits the
 target.
 
-| Target                                  | Order                                     |
-| --------------------------------------- | ----------------------------------------- |
-| Free ground                             | Move there                                |
-| Visible enemy unit or building          | Attack it                                 |
-| Enemy building remembered under the fog | Attack it (AC-CTL-002.7)                  |
-| Substrate field                         | Harvesters gather there, other units move |
-| The player's own refinery               | Harvesters return to it, other units move |
+| Target                                       | Order                                     |
+| -------------------------------------------- | ----------------------------------------- |
+| Free ground                                  | Move there                                |
+| Visible enemy unit or building               | Attack it                                 |
+| Enemy building remembered under the fog      | Attack it (AC-CTL-002.7)                  |
+| Substrate field                              | Harvesters gather there, other units move |
+| The player's own refinery                    | Harvesters return to it, other units move |
+| The player's own damaged vehicle or building | Repair bots repair it, other units move   |
 
 - **AC-CTL-002.1** The orders in the table work by tapping on touch and by right
   click on desktop.
 - **AC-CTL-002.2** On touch, tapping one of the player's own units selects it
-  instead of giving an order.
+  instead of giving an order. The exception is a damaged vehicle or building when only repair bots are
+  selected.
 - **AC-CTL-002.3** The target is marked briefly, with different marks for moving
   and attacking.
 - **AC-CTL-002.4** The game reacts visibly to an order within 100 milliseconds.
