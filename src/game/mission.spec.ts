@@ -141,3 +141,31 @@ describe('a map without a camp of red', () => {
     expect(() => createMission({ scenario, seed: 1 })).toThrow(/"Peaceful".*"R"/);
   });
 });
+
+describe('what a scenario says of its units and buildings', () => {
+  it('has bystanders apart from the units, with ids of their own', () => {
+    const bystander = { type: 'mainTank', faction: 'red', dx: 0, dy: 2, bystander: true } as const;
+    const scenario = smallScenario();
+    const state = createMission({
+      scenario: { ...scenario, units: [bystander, ...scenario.units] },
+      seed: 1,
+    });
+    expect(state.units.map(({ id, faction }) => [id, faction])).toEqual([[2, 'blue']]);
+    expect(state.bystanders).toMatchObject([{ id: 1, faction: 'red', x: 0.5, y: 2.5 }]);
+    // The blue tank would fire at it, if it were a unit.
+    runTicks(state, 100);
+    expect(state.units).toMatchObject([{ x: 1.5, y: 0.5, nextShotTick: 0 }]);
+    expect(state.bystanders).toMatchObject([{ health: VALUES.units.mainTank.health }]);
+  });
+
+  it('has a building start with a share of its health', () => {
+    const map = { name: 'open', rows: ['B....', '.....', '.....'] };
+    const rig = { type: 'surveyRig', faction: 'blue', dy: 0 } as const;
+    const buildings = [
+      { ...rig, dx: 1, health: 0.25 },
+      { ...rig, dx: 3 },
+    ];
+    const state = createMission({ scenario: { name: 'x', map, units: [], buildings }, seed: 1 });
+    expect(state.buildings.map(({ health }) => health)).toEqual([200, 800]);
+  });
+});

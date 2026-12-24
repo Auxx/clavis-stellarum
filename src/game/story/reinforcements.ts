@@ -1,13 +1,15 @@
 import { isClear } from '../buildings/exit';
 import { largestPart } from '../buildings/push-aside';
+import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
 import { type MapData, type TilePosition, tileIndex } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { BlockedGrid } from '../path/blocked-grid';
 import { nearestTile } from '../path/nearest-tile';
+import { joinRaid } from '../enemy/raids';
 import { orderMove } from '../units/order-move';
 import { createUnit, type Point } from '../units/unit';
-import type { UnitType } from '../values';
+import { type UnitType, VALUES } from '../values';
 import { isTileInSight } from '../vision';
 
 /** A side of the map. */
@@ -20,11 +22,20 @@ export interface Reinforcements {
   edge: MapEdge;
   /** Where they go once they are on the map, in tiles. */
   to: Point;
+  /**
+   * The id of a unit or building of the player's. The units go for it as raiders do, and attack
+   * what they meet on the way. Leave out for units that only go to the place.
+   */
+  target?: number;
 }
 
 /** Those that haven't appeared yet. Plain data (A-1.13). */
 export interface Arrival extends Reinforcements {
   units: UnitType[];
+  /** The ticks in which none of them found a place. */
+  waited: number;
+  /** The key of the raid that those with a target are in, once the first of them have come. */
+  raid?: number;
 }
 
 /** The player, whichever faction arrives. */
@@ -44,14 +55,22 @@ const INWARDS: Record<MapEdge, number> = {
  */
 export function sendFromEdge(
   state: MissionState,
-  { faction, units, edge, to }: Reinforcements,
+  { faction, units, edge, to, target }: Reinforcements,
 ): void {
-  state.arrivals.push({ faction, units: [...units], edge, to: { x: to.x, y: to.y } });
+  state.arrivals.push({
+    faction,
+    units: [...units],
+    waited: 0,
+    edge,
+    to: { x: to.x, y: to.y },
+    ...(target === undefined ? {} : { target }),
+  });
 }
 
 /**
  * Puts the units that are on their way on free tiles at their edge that the player can't
- * see (AC-TUT-001.6). Those that find no room come in a later tick. Run it every tick, after
+ * see (AC-TUT-001.6). Those that find no room come in a later tick. If the player watches the whole
+ * edge for too long, they come in sight, or the mission would never go on. Run it every tick, after
  * `look`.
  */
 export function arrive(state: MissionState): void {
@@ -69,20 +88,25 @@ export function arrive(state: MissionState): void {
 }
 
 /** Lets as many units of a group appear as there is room for, and says whether any did. */
-function bringIn(state: MissionState, { faction, units, edge, to }: Arrival): boolean {
+function bringIn(state: MissionState, arrival: Arrival): boolean {
+  const { faction, units, edge, to, target } = arrival;
   const { map, blocked } = state;
   // There is a way between any two places in it, so nobody is stuck at the edge.
   const isUsable = largestPart(blocked);
   const types = [...new Set(units)];
   const free = new Set<number>();
+  const mayBeSeen = arrival.waited >= secondsToTicks(VALUES.story.arrivalPatience);
   for (const { x, y } of edgeTiles(map, edge)) {
-    if (!isUsable(x, y) || isTileInSight(state, PLAYER, x, y)) continue;
+    if (!isUsable(x, y) || (!mayBeSeen && isTileInSight(state, PLAYER, x, y))) continue;
     if (types.some((type) => isClear(state, type, x + 0.5, y + 0.5)))
       free.add(tileIndex(map, x, y));
   }
   // The place itself may be inside a building, or closed off by one.
   const start = free.size > 0 ? nearestUsable(blocked, isUsable, to) : undefined;
-  if (!start) return false;
+  if (!start) {
+    arrival.waited++;
+    return false;
+  }
 
   // The free tiles, the shortest walk to the place first.
   const inOrder: number[] = [];
@@ -114,6 +138,10 @@ function bringIn(state: MissionState, { faction, units, edge, to }: Arrival): bo
     placed.push(unit.id);
   }
   orderMove(state, placed, to.x, to.y);
+  if (target !== undefined && placed.length > 0) {
+    arrival.raid = joinRaid(state, arrival.raid, placed, target);
+  }
+  if (placed.length === 0) arrival.waited++;
   return placed.length > 0;
 }
 

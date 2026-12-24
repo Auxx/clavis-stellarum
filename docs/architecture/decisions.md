@@ -940,7 +940,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.6** A goal that is done stays done, even if a building it asked for is destroyed later. Until
   then its count goes down as well as up. _(My call.)_
 - **D-34.7** Goals and triggers are looked at once a tick, after everything destroyed is gone: first
-  the goals, then the triggers in the order of the script. Each has a name and happens once. _(My call.)_
+  the goals, then the triggers in the order of the script. Each has a name and happens once, unless
+  the script says what makes it count as not having happened. The lost repair bot of mission 2 needs that. _(My call.)_
 - **D-34.8** After the last goal, the mission goes on for at most 30 seconds of mission time, so that the
   last radio messages can be heard. Nothing can lose it then. That time counts in the time the
   mission took, and units lost in it count as lost. It is 30 seconds
@@ -982,6 +983,24 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   goes on for a while (D-34.8). A spinner over the point shows that something is happening and that
   they are in the right place (Aux). It looks like that of a busy building, but is 32 pixels wide, like the
   diamond it replaces. _(The size: my call.)_
+- **D-34.18** In mission 2, the patrol sets out 30 seconds after the two rocket squads arrive at the
+  other edge, so that they are at the rig when it gets there. The squads have the longer way, and
+  without the wait the tank was at the rig first and beat the player's units before help came. They
+  go to the near side of the rig, because in front of it they fought alone. Played by a script, the
+  player then wins with any target, if the first order comes within 8 seconds. _(My call.)_
+- **D-34.19** The units behind the ridge are bystanders: they are kept apart from the units of the
+  mission, so no system spends time on them, and nothing can select, attack or order them. They are
+  drawn like any other unit. Reaching the ridge uncovers the valley for good, so that it can still be
+  seen after the unit has left. It is visited when a unit gets there, also before the goal is given. _(My call.)_
+- **D-34.20** The patrol goes for the rig as a raid does (AC-MIS-002.3), so it attacks what it meets. There are two ways in
+  from the east, too far apart for one unit to see both, so that a unit posted at the edge can't
+  hold the patrol up. Whoever watches both, or the only way in from the west, sees the units come in
+  after 15 seconds (AC-TUT-001.6). Otherwise the mission would stand still without telling why. _(My call.)_
+- **D-34.21** Below half its health, the survey rig has holes and its lamp is out. Its drill turns only
+  during the reading. That it was repaired is seen without selecting it. _(My call.)_
+- **D-34.22** In mission 2, no place is shown for "Find the fuel deposit", which is a search, nor for
+  the patrol, which moves. The rig and the ridge are shown (D-34.16). A message about animals or
+  a patrol that are already gone is left out (D-34.9). _(My call.)_
 
 ## D-35 HUD redesign
 

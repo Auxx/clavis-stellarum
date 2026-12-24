@@ -173,6 +173,24 @@ function watch(state: MissionState, watcher: Watcher, change: 1 | -1): void {
 }
 
 /**
+ * Lets a side see the tiles of a rectangle from now on, whoever stands where. The part outside the
+ * map is ignored.
+ */
+export function uncover(state: MissionState, side: Side, rect: TileRect): void {
+  const { map } = state;
+  const vision = state.vision[side];
+  for (let y = Math.max(rect.y, 0); y < Math.min(rect.y + rect.height, map.height); y++) {
+    for (let x = Math.max(rect.x, 0); x < Math.min(rect.x + rect.width, map.width); x++) {
+      const index = tileIndex(map, x, y);
+      // Like one who watches and never leaves.
+      vision.watchers[index] = (vision.watchers[index] as number) + 1;
+      vision.revealed[index] = true;
+    }
+  }
+  vision.version++;
+}
+
+/**
  * Has each faction remember how the enemy buildings in sight look, and forget those that it
  * sees are gone (AC-MAP-003.3). Must run at the end of the tick, after what was destroyed is
  * removed. What was in sight during the tick still counts, so a faction knows of a building

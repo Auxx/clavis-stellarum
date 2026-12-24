@@ -30,8 +30,14 @@ const MAP: MapDefinition = {
   ),
 };
 
+/** The survey rig is left out: it is no part of a camp, and only mission 2 has one. */
+type CampBuilding = Exclude<BuildingType, 'surveyRig'>;
+export const CAMP_BUILDINGS = BUILDING_TYPES.filter(
+  (type): type is CampBuilding => type !== 'surveyRig',
+);
+
 /** Where each type stands in a group, from its top-left tile. The 2 x 2 and 3 x 3 ones leave a gap of one tile. */
-const PLACES: Record<BuildingType, { x: number; y: number }> = {
+const PLACES: Record<CampBuilding, { x: number; y: number }> = {
   campCentre: { x: 0, y: 0 },
   vehicleFactory: { x: 4, y: 0 },
   substrateRefinery: { x: 0, y: 4 },
@@ -67,7 +73,7 @@ function keepUnloading(state: MissionState): [] {
 }
 
 /**
- * A development scenario that shows every building type of both factions, finished
+ * A development scenario that shows every building type of a camp for both factions, finished
  * and rising, to check how they look (AC-APP-005.2). Blue is in the left column and
  * red in the right one; in each, the finished buildings are above the rising ones,
  * which start built to a different share each and finish within their build time, so
@@ -92,7 +98,7 @@ export const BUILDINGS: Scenario = {
   buildings: FACTIONS.flatMap((faction, column): ScenarioBuilding[] => {
     const left = column === 0 ? BLUE_COLUMN : RED_COLUMN;
     return [FINISHED_ROW, RISING_ROW].flatMap((top) =>
-      BUILDING_TYPES.map((type, i) => {
+      CAMP_BUILDINGS.map((type, i) => {
         const place = PLACES[type];
         const building: ScenarioBuilding = {
           type,
@@ -109,7 +115,7 @@ export const BUILDINGS: Scenario = {
         }
         // From a little built to nearly done, in the order of the types.
         return top === RISING_ROW
-          ? { ...building, built: (i + 1) / (BUILDING_TYPES.length + 1) }
+          ? { ...building, built: (i + 1) / (CAMP_BUILDINGS.length + 1) }
           : building;
       }),
     );

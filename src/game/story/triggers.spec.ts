@@ -7,15 +7,20 @@ import { runTicks } from '../testing/run-ticks';
 import { happenedNow, missionWithScript } from '../testing/story';
 import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
+import { sendPack } from '../wildlife/packs';
 import type { GoalRule } from './goals';
 import { SCRIPTS } from './script';
 import {
   after,
+  all,
   buildingFinished,
   type Condition,
   happened,
   noFlareComing,
   noFlareUnderWay,
+  noPackLeft,
+  not,
+  slabProvoked,
   unitNear,
   unitSeen,
 } from './triggers';
@@ -63,6 +68,75 @@ describe('what happens in a mission', () => {
     expect(happenedNow(state)).toEqual(['goal', 'first', 'second', 'fourth']);
     runTicks(state, 1);
     expect(happenedNow(state)).toEqual(['third']);
+  });
+});
+
+describe('something that can happen again', () => {
+  const script = {
+    goals: GOALS,
+    triggers: [
+      {
+        name: 'again',
+        when: ({ tick }: { tick: number }) => tick % 10 === 3,
+        until: ({ tick }: { tick: number }) => tick % 10 === 6,
+      },
+    ],
+  };
+
+  it('happens once until it is over, and then anew', () => {
+    const state = missionWithScript(script);
+    const ticks: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      runTicks(state, 1);
+      if (happenedNow(state).includes('again')) ticks.push(state.tick);
+    }
+    expect(ticks).toEqual([3, 13, 23]);
+  });
+
+  it('counts as not having happened in between', () => {
+    const state = missionWithScript(script);
+    runTicks(state, 5);
+    expect(state.story?.happened['again']).toBe(3);
+    runTicks(state, 1);
+    expect(state.story?.happened['again']).toBeNull();
+  });
+});
+
+describe('conditions put together', () => {
+  it('are all true, or one is not', () => {
+    const state = missionWhere(() => false);
+    const [yes, no] = [() => true, () => false];
+    expect(all()(state)).toBe(true);
+    expect(all(yes, yes)(state)).toBe(true);
+    expect(all(yes, no)(state)).toBe(false);
+    expect(not(no)(state)).toBe(true);
+    expect(not(yes)(state)).toBe(false);
+  });
+});
+
+describe('animals', () => {
+  it('has a slab provoked while it is after somebody', () => {
+    const state = missionWhere(() => false);
+    const slab = createUnit(state, 'slab', 'wildlife', 12.5, 12.5);
+    expect(slabProvoked(state)).toBe(false);
+    createUnit(state, 'rifleInfantry', 'blue', 12.5, 13.8);
+    runTicks(state, 1);
+    expect(slab.grazing?.mood).toBe('provoked');
+    expect(slabProvoked(state)).toBe(true);
+  });
+
+  it('has no pack left once the last nipper is gone', () => {
+    const state = missionWhere(() => false);
+    expect(noPackLeft(state)).toBe(true);
+    createUnit(state, 'harvester', 'blue', 30.5, 12.5);
+    const nest = { x: 5, y: 5 };
+    state.map.nests.push(nest);
+    sendPack(state, nest, 4);
+    runTicks(state, 1);
+    expect(noPackLeft(state)).toBe(false);
+    for (const unit of state.units) if (unit.type === 'nipper') unit.health = 0;
+    runTicks(state, 2);
+    expect(noPackLeft(state)).toBe(true);
   });
 });
 

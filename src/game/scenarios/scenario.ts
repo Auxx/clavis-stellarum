@@ -5,6 +5,7 @@ import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
+import { FIRST_INSTALMENT } from './first-instalment';
 import { TEST_MISSION } from './test-mission';
 
 /**
@@ -23,6 +24,11 @@ export interface ScenarioUnit {
   from?: Anchor;
   /** Makes it one of red's guards, which defend the camp and have their post where they start. */
   guard?: boolean;
+  /**
+   * Makes it one that is only there to be seen, in `MissionState.bystanders`: it never does
+   * anything, and nothing can happen to it.
+   */
+  bystander?: boolean;
   /** Which way it faces, as `Unit` angles are given. Right if not said. */
   angle?: number;
 }
@@ -40,6 +46,8 @@ export interface ScenarioBuilding {
   from?: Anchor;
   /** For a building that is still rising, how much of it is built, above 0 and below 1. Leave out when it is finished. */
   built?: number;
+  /** The share of its health that it starts with, above 0. All of it if left out. */
+  health?: number;
   /** The units a finished barracks or vehicle factory starts with in its queue. Leave out for none. */
   queue?: UnitType[];
 }
@@ -115,4 +123,5 @@ export interface Scenario {
 export const SCENARIOS: Record<string, Scenario> = {
   [TEST_MISSION.name]: TEST_MISSION,
   [ARRIVAL_FEE.name]: ARRIVAL_FEE,
+  [FIRST_INSTALMENT.name]: FIRST_INSTALMENT,
 };

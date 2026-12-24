@@ -157,24 +157,32 @@ both survive.
 
 ## Tutorial missions
 
-| Value                                                              | Amount            |
-| ------------------------------------------------------------------ | ----------------- |
-| Most time for the last radio messages after the last goal, seconds | 30                |
-| Time to read a radio message, seconds of real time (AC-STO-002.4)  | 4                 |
-| The same, added for each character                                 | 0.06              |
-| Most characters of a radio message (AC-STO-002.1)                  | 90                |
-| Most characters of a goal (AC-STO-003.1)                           | 40                |
-| A goal that is done stays, seconds of real time (AC-STO-003.4)     | 4                 |
-| Mission 1: distance at which a place is reached, tiles             | 3                 |
-| Mission 1: distance from the first overhang for the first flare    | 8                 |
-| Mission 1: Dietz speaks after, seconds                             | 12                |
-| Mission 1: second flare after the rover was seen, at least         | 17                |
-| Mission 1: second flare after the beacon was reached, at least     | 33                |
-| Mission 2: packs come after the rig is repaired, seconds           | 20, 90 and 170    |
-| Mission 2: the flare is announced after, seconds                   | 120               |
-| Mission 3: substrate and water at the start                        | 1000 and 200      |
-| Mission 3: substrate unloaded for each pack                        | 400               |
-| Mission 3: size of the packs                                       | 4, then 5, then 6 |
+| Value                                                                   | Amount            |
+| ----------------------------------------------------------------------- | ----------------- |
+| Most time for the last radio messages after the last goal, seconds      | 30                |
+| Units from an edge that the player watches wait, seconds (AC-TUT-001.6) | 15                |
+| Time to read a radio message, seconds of real time (AC-STO-002.4)       | 4                 |
+| The same, added for each character                                      | 0.06              |
+| Most characters of a radio message (AC-STO-002.1)                       | 90                |
+| Most characters of a goal (AC-STO-003.1)                                | 40                |
+| A goal that is done stays, seconds of real time (AC-STO-003.4)          | 4                 |
+| Mission 1: distance at which a place is reached, tiles                  | 3                 |
+| Mission 1: distance from the first overhang for the first flare         | 8                 |
+| Mission 1: Dietz speaks after, seconds                                  | 12                |
+| Mission 1: second flare after the rover was seen, at least              | 17                |
+| Mission 1: second flare after the beacon was reached, at least          | 33                |
+| Mission 2: packs come after the rig is repaired, seconds                | 20, 90 and 170    |
+| Mission 2: the flare is announced after, seconds                        | 120               |
+| Mission 2: how long the reading takes, seconds                          | 240               |
+| Mission 2: health of the rig at the start                               | 30%               |
+| Mission 2: a new repair bot comes after, seconds                        | 20                |
+| Mission 2: distance from the rig at which the deposit is found          | 5                 |
+| Mission 2: distance at which the ridge is reached                       | 3                 |
+| Mission 2: distance from its place at which the first pack comes        | 10                |
+| Mission 2: the patrol comes after the rocket squads, seconds            | 30                |
+| Mission 3: substrate and water at the start                             | 1000 and 200      |
+| Mission 3: substrate unloaded for each pack                             | 400               |
+| Mission 3: size of the packs                                            | 4, then 5, then 6 |
 
 | Raid of mission 3 | Time after the first wave | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks |
 | ----------------- | ------------------------- | -------------- | --------------- | -------------- | ---------- |
