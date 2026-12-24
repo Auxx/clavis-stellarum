@@ -500,3 +500,38 @@ describe('the nipper (AC-WLD-001.4)', () => {
     }
   });
 });
+
+describe('the repair bot (REQ-UNT-008)', () => {
+  const layers = ['shade', 'body', 'top'] as const;
+
+  it('has an arm out in front of its hull in the amber of its tool box', () => {
+    const { shapes } = record(keyOf('repairBot', 'top'));
+    const arm = shapes.filter(({ colour }) => colour === UNIT_INK.amber);
+    expect(arm.length).toBeGreaterThan(0);
+    const front = Math.max(...arm.flatMap(({ points }) => points.map(([x]) => x)));
+    const hull = Math.max(...record(keyOf('repairBot', 'body')).points.map(([x]) => x));
+    expect(front).toBeGreaterThan(hull * 0.9);
+    expect(front).toBeGreaterThan(0.4);
+  });
+
+  it('has no gun, no turret and no muzzle', () => {
+    expect(unitParts('repairBot')).toEqual(['hull']);
+    expect('repairBot' in MUZZLE).toBe(false);
+    for (const layer of layers) {
+      expect(record(keyOf('repairBot', layer)).colours).not.toContain(UNIT_INK.muzzle);
+    }
+  });
+
+  it('runs on tracks, in both colours of a faction', () => {
+    expect(gearOf('repairBot', 0).shapes.some(({ colour }) => colour === UNIT_INK.tread)).toBe(
+      true,
+    );
+    for (const faction of FACTIONS) {
+      const used = layers.flatMap((layer) => [
+        ...record(keyOf('repairBot', layer, 'hull', 0, faction)).colours,
+      ]);
+      expect(used).toContain(FACTION_SHADES[faction][1]);
+      expect(used).toContain(FACTION_SHADES[faction][2]);
+    }
+  });
+});

@@ -64,6 +64,7 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Repair bot      | 100       | 20    | 15         | 100    | 1.6                     | 5      |
 
 A repair bot repairs 10 health per second, at a distance of up to 1 tile from the edge of its target.
+Without an order it looks for something to repair within 4 tiles of its place.
 
 ## Weapons
 

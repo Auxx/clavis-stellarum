@@ -14,6 +14,7 @@ describe('weaponOf', () => {
       harvester: null,
       mobileCamp: null,
       scoutVehicle: 'scoutVehicle',
+      repairBot: null,
       nipper: 'nipper',
     });
   });

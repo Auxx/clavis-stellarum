@@ -23,16 +23,34 @@ export interface AttackOrder {
    * sight, and always for a unit.
    */
   remembered: Pick<Building, 'type' | 'x' | 'y'> | null;
-  /**
-   * Where the chase of the target is heading, or was when it ended out of range, and
-   * the version of the blocked grid then. Also for how many ticks the unit has waited
-   * since it ended. Null when the target has been in range since.
-   */
-  chase: { x: number; y: number; version: number; waitedTicks: number } | null;
+  chase: Chase | null;
+}
+
+/**
+ * Where the chase of a target is heading, or was when it ended out of reach, and the version
+ * of the blocked grid then. Also for how many ticks the unit has waited since it ended.
+ */
+export interface Chase {
+  x: number;
+  y: number;
+  version: number;
+  waitedTicks: number;
+}
+
+/**
+ * Repair a unit or building of the unit's faction until it is at full health (AC-UNT-008.1).
+ * Only a repair bot has one. A repair bot gives itself the same order when it finds work
+ * (AC-UNT-008.2); `Unit.workHome` tells the two apart.
+ */
+export interface RepairOrder {
+  type: 'repair';
+  targetId: number;
+  /** Where the chase of the target is heading, or null while it is within reach. */
+  chase: Chase | null;
 }
 
 /** What a unit has been told to do. */
-export type Order = MoveOrder | AttackOrder;
+export type Order = MoveOrder | AttackOrder | RepairOrder;
 
 /** A position on the map in tiles. Fractional, unlike a `TilePosition`. */
 export interface Point {
@@ -108,6 +126,11 @@ export interface Unit {
   guardPost?: Point;
   /** The work of a harvester. Made when it first has something to do. */
   harvest?: Harvest;
+  /**
+   * For a repair bot that is away on work it found by itself, or on its way back from it: the
+   * place it goes back to, and looks for more work round (AC-UNT-008.2). Left out otherwise.
+   */
+  workHome?: Point;
 }
 
 /** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */

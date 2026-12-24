@@ -5,6 +5,7 @@ import { turnTowards } from '../units/movement';
 import { orderMove } from '../units/order-move';
 import {
   type AttackOrder,
+  type Chase,
   isUnderway,
   isUnit,
   type Point,
@@ -198,14 +199,14 @@ function pursueRemembered(state: MissionState, unit: Unit, order: AttackOrder): 
 }
 
 /**
- * Starts or goes on with the way of an attacker to a point, and has it wait and try again
- * where it can get no nearer. `moved` says whether the target has got away from where the
- * chase heads, or there is no chase yet.
+ * Starts or goes on with the way of an attacker, or of a repair bot, to a point, and has it
+ * wait and try again where it can get no nearer. `moved` says whether the target has got away
+ * from where the chase heads, or there is no chase yet.
  */
-function headFor(
+export function headFor(
   state: MissionState,
   unit: Unit,
-  order: AttackOrder,
+  order: { chase: Chase | null },
   point: Point,
   moved: boolean,
 ): void {

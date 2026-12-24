@@ -16,7 +16,7 @@ import { PALETTE } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
 import { UnitMotion } from './unit-motion';
 
-const VEHICLES = ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle'] as const;
+const VEHICLES = ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot'] as const;
 const INFANTRY = ['rifleInfantry', 'rocketInfantry'] as const;
 
 /** A mission without units, in which everything is in sight unless it is covered. */
@@ -101,6 +101,7 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     expect(side('harvester')).toBeCloseTo(7.7 * 0.05);
     expect(side('mobileCamp')).toBeCloseTo(9.2 * 0.06);
     expect(side('scoutVehicle')).toBeCloseTo(5.6 * 0.05);
+    expect(side('repairBot')).toBeCloseTo(4.7 * 0.05);
   });
 
   it('adds none for infantry, or for a vehicle that stands and is nudged', () => {

@@ -856,6 +856,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-33.13** Red's guards defend the camp against animals as they do against units (AC-MIS-002.5).
   _(My call.)_
 - **D-33.14** The development scenario `wildlife` sends packs at units of both factions.
+- **D-33.15** A repair bot takes work by itself only if it can get to it without going more than 3
+  tiles beyond the 4 tiles round its place. It drops that work when the vehicle leaves those 4 tiles,
+  but it follows a vehicle that it was ordered to repair anywhere. _(My call.)_
+- **D-33.16** The place of a repair bot is where it last stopped after an order, or on its way out of
+  the vehicle factory. It takes no work on such a way, only once it has stopped. If it can't get back
+  to its place, it stays where it gets to, and that is its new place.
+  After a stop beside something that is still damaged, it takes that work up again by itself, so to
+  keep it from it the player has to send it away. _(My call.)_
+- **D-33.17** An order to repair something that a repair bot can't repair changes nothing, so it goes
+  on with what it did. _(My call.)_
 
 ## D-34 Tutorial missions
 

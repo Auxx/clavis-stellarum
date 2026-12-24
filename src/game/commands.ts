@@ -11,6 +11,7 @@ import type { Faction } from './faction';
 import type { MissionState } from './mission';
 import { endLastWords } from './story/script';
 import { orderMove } from './units/order-move';
+import { endOwnWork, orderRepair } from './units/repair';
 import { isFactionUnit, settle, type Unit } from './units/unit';
 import type { UnitType } from './values';
 import { canSee, isPlaceInSight } from './vision';
@@ -38,6 +39,11 @@ export type Command =
    * harvesters ignore it.
    */
   | (UnitCommand & { type: 'gather'; x: number; y: number })
+  /**
+   * Repair a damaged vehicle or finished building of the faction (AC-UNT-008.1). Ignored for
+   * what can't be repaired, and by units other than repair bots.
+   */
+  | (UnitCommand & { type: 'repair'; targetId: number })
   /** Take the load to a refinery of the faction. Units other than harvesters ignore it. */
   | (UnitCommand & { type: 'unload'; buildingId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
@@ -127,6 +133,7 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
         );
         // Once they are there, harvesters go on harvesting.
         units.forEach(resumeHarvesting);
+        units.forEach(endOwnWork);
         break;
       case 'gather':
         units.forEach((unit) => orderGather(state, unit, command.x, command.y));
@@ -137,10 +144,14 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
       case 'attack':
         attack(state, command.faction, units, command.targetId);
         break;
+      case 'repair':
+        units.forEach((unit) => orderRepair(state, unit, command.targetId));
+        break;
       case 'stop':
         units.forEach((unit) => {
           settle(unit);
           stopHarvesting(unit);
+          endOwnWork(unit);
         });
         break;
       case 'deploy':

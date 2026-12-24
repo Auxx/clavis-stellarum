@@ -13,7 +13,7 @@ import { buildingsOf } from './queries';
 /** What each production building makes (REQ-UNT-001). */
 export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
   barracks: ['rifleInfantry', 'rocketInfantry'],
-  vehicleFactory: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle'],
+  vehicleFactory: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot'],
 };
 
 /** What a unit costs. */

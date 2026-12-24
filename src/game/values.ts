@@ -13,6 +13,7 @@ export const UNIT_TYPES = [
   'harvester',
   'mobileCamp',
   'scoutVehicle',
+  'repairBot',
 ] as const;
 
 /** The animals (REQ-WLD-002). They follow the same rules as units, but nobody can make them. */
@@ -118,6 +119,7 @@ export const VALUES = {
       speed: 3.5,
       vision: 10,
     },
+    repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
   } satisfies Record<UnitType, UnitValues>,
@@ -247,6 +249,16 @@ export const VALUES = {
       damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
     },
   } satisfies Record<WeaponType, WeaponValues>,
+
+  /** What a repair bot does (REQ-UNT-008). */
+  repair: {
+    /** Health it restores per second, to one target. Bots add up. */
+    perSecond: 10,
+    /** How far from the edge of its target it stands, in tiles. */
+    reach: 1,
+    /** How far from its place it looks for work of its own, to the edge of the target, in tiles. */
+    searchRange: 4,
+  },
 
   flares: {
     /** Seconds of mission time before the first flare. */

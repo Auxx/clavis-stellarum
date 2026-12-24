@@ -36,6 +36,7 @@ import type { Scenario } from './scenarios/scenario';
 import { arrive, type Arrival } from './story/reinforcements';
 import { advanceStory, startStory, type StoryState } from './story/script';
 import { moveUnits } from './units/movement';
+import { repair } from './units/repair';
 import { createUnit, type UnitStore } from './units/unit';
 import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
@@ -183,6 +184,9 @@ const SYSTEMS: readonly System[] = [
   pumpWater,
   // After all that fires, so that a flare and the shots of a tick add up.
   hurtUnitsInTheOpen,
+  // After all that does damage, so that a unit or building that falls in this tick isn't saved,
+  // and before what is destroyed is removed.
+  repair,
   // After all that does damage, so that all of it in the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,

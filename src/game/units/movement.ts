@@ -141,7 +141,7 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
     return;
   }
   const target = tileOf(travel);
-  const tiles = findPath(state.blocked, start, target, attackedBuilding(state, unit, travel));
+  const tiles = findPath(state.blocked, start, target, targetBuilding(state, unit, travel));
   const end = tiles.at(-1) ?? start;
   const path = tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
   const clearance = clearanceOf(unit);
@@ -194,13 +194,14 @@ function lengthVia(from: Point, via: Point, to: Point): number {
 }
 
 /**
- * The tiles of the building that a unit is on its way to attack, if it is. One out of sight
- * may be gone, but the way there mustn't tell (D-27.4).
+ * The tiles of the building that a unit is on its way to attack or repair, if it is. One out
+ * of sight may be gone, but the way there mustn't tell (D-27.4).
  */
-function attackedBuilding(state: MissionState, unit: Unit, travel: Travel): TileRect | undefined {
+function targetBuilding(state: MissionState, unit: Unit, travel: Travel): TileRect | undefined {
   const { order } = unit;
-  if (order?.type !== 'attack' || travel.returning) return undefined;
-  const building = order.remembered ?? state.buildings.find(({ id }) => id === order.targetId);
+  if ((order?.type !== 'attack' && order?.type !== 'repair') || travel.returning) return undefined;
+  const remembered = order.type === 'attack' ? order.remembered : null;
+  const building = remembered ?? state.buildings.find(({ id }) => id === order.targetId);
   return building && footprintOf(building);
 }
 
@@ -328,10 +329,10 @@ function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boo
 
 /**
  * Ends a unit's travel, because it has arrived or can't get nearer. A move order is
- * done with that. An attack order lasts as long as its target.
+ * done with that. An attack or repair order lasts as long as its target.
  */
 function endTravel(unit: Unit): void {
-  if (unit.order?.type === 'attack') stopHere(unit);
+  if (unit.order?.type === 'attack' || unit.order?.type === 'repair') stopHere(unit);
   else settle(unit);
 }
 
