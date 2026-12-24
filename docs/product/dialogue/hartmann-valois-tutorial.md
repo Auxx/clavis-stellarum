@@ -42,7 +42,8 @@ from here, so change it here first.
 - **You:** What happened to the last one?
 - **Ilse Brandt:** Their contract ended.
 - **Ilse Brandt:** A survey team stopped answering nine days ago. Find them, and find their recorder. The recorder is leased.
-- **Ilse Brandt:** The star flares out there. When I call one, get into the shade of a rock or a wreck. Your suits are rated for sunlight, not for that.
+- **Ilse Brandt:** Now, flares. Every so often, the star throws out a burst of heat and radiation that lasts half a minute. Anyone caught in the open is slowly cooked inside their suit.
+- **Ilse Brandt:** I will warn you twenty seconds before each one. Get everyone into the shade of a rock or a wreck, and keep them there until it is over.
 - **You:** And if there's no shade?
 - **Ilse Brandt:** Then be quick.
 
