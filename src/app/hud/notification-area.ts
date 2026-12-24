@@ -155,11 +155,13 @@ import { type Notification, spokenOf } from './notifications';
     /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
     li > button {
       display: flex;
-      align-items: center;
+      /* What it does is beside the first line, however long the text is. */
+      align-items: flex-start;
       justify-content: space-between;
       gap: 0.75rem;
       width: 100%;
       min-height: 44px;
+      padding-block: 0.75rem;
       border: 0;
       border-radius: inherit;
       background: none;

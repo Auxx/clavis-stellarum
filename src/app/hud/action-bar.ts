@@ -23,25 +23,18 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   // The right button gives orders on the map, so it opens no menu over it either.
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
-    <button
-      type="button"
-      class="button text"
-      data-testid="action-home"
-      aria-label="Go to camp"
-      (click)="home.emit()"
-    >
-      Camp
+    <button type="button" class="button text" data-testid="action-home" (click)="home.emit()">
+      Center camp
     </button>
     @if (touch) {
       <button
         type="button"
         class="button text"
         data-testid="action-box"
-        aria-label="Select with a box"
         [attr.aria-pressed]="boxNext()"
         (click)="box.emit()"
       >
-        Box
+        Select units
       </button>
     }
   `,

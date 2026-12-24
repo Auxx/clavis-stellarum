@@ -767,19 +767,20 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-35 HUD redesign
 
-The first two rounds of the redesign in D-11.4, from Aux's feedback. More rounds follow.
+The first three rounds of the redesign in D-11.4, from Aux's feedback. More rounds follow.
 
 - **D-35.1** Nothing in the interface is pure white or pure black. The brightest colour is
   `#e9e9e9`, so that flashes and explosions stand out, and the darkest is `#0c0f14`, of the top
   bar. _(The dark colour: my call.)_ Shadows and see-through layers may start from black. The marks
   the interface draws on the map keep to the same limit. _(The last sentence: my call.)_
 - **D-35.2** The HUD is minimalist and unobtrusive, as in modern games.
-- **D-35.3** There are three types of button. A blue one is what a dialog is there for, a plain
-  grey one without a border is for other choices in dialogs and menus, and bold text with a dark
-  outline, without a background or border, is for the actions at the bottom. All are at least
-  44 × 44 CSS pixels. _(The looks of the first two: my call.)_
-- **D-35.4** The global actions (Pause, Camp, Box) are at the bottom left. The unit actions are
-  at the bottom right, and only show while a unit or a building is selected. They include Deploy,
+- **D-35.3** There are three types of button. A blue one is what a dialog is there for. A grey one
+  without a border is for other choices in dialogs and menus. Both have a solid background. Bold
+  text with a dark outline, without a background or border, is for the actions at the bottom. All
+  are at least 44 × 44 CSS pixels, except in the training queue (D-35.11). _(The looks of the first
+  two: my call.)_
+- **D-35.4** The global actions (Pause, Center camp, Select units) are at the bottom
+  left. The unit actions are at the bottom right, and only show while a unit or a building is selected. They include Deploy,
   Stop, Clear, and confirming and cancelling. Both groups are stacked vertically on a phone held
   upright, and side by side elsewhere. Stop shows only for units. Clear or Cancel is always
   nearest to the corner, and Clear ignores the second tap of a double one on Cancel. _(The last
@@ -809,3 +810,9 @@ The first two rounds of the redesign in D-11.4, from Aux's feedback. More rounds
   _(The last sentence: my call.)_
 - **D-35.10** Still to design: portraits of who speaks, a list of the messages so far, and the
   mission's goals, which must stay visible while a menu is open.
+- **D-35.11** The training queue stands a little apart from the units that can be made, with one
+  unit to a row over the full width of the menu. The background of the first one fills up as it is
+  trained. The rows are 36 pixels high instead of 44, an exception to AC-APP-003.4, to keep a full
+  queue short. _(The height: my call.)_
+- **D-35.12** What pressing a notification does (Show, Read) is beside its first line, so that long
+  and short ones look alike.

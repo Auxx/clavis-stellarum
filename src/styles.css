@@ -26,6 +26,9 @@
   --ui-dialog: rgb(20 24 31 / 92%);
   --ui-cover: rgb(20 24 31 / 60%);
   /* Hartmann-Valois's blue, for the main action of a dialog and for what is switched on. */
+  --ui-button: #2d323b;
+  --ui-button-hover: #3e4450;
+  --ui-button-off: #181c23;
   --ui-accent: #2b69ab;
   --ui-accent-light: #3a7dc4;
 
@@ -82,7 +85,7 @@ body {
   padding: 0 0.75rem;
   border: 0;
   border-radius: 6px;
-  background: rgb(var(--ui-light) / 13%);
+  background: var(--ui-button);
   color: var(--ui-text);
   font: inherit;
   font-size: 0.875rem;
@@ -123,7 +126,7 @@ body {
 /* Only with a mouse: a touchscreen would leave it on after a tap. */
 @media (hover: hover) {
   .button:hover:enabled {
-    background: rgb(var(--ui-light) / 22%);
+    background: var(--ui-button-hover);
   }
 
   .button.primary:hover:enabled,

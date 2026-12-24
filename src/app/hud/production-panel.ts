@@ -61,6 +61,14 @@ export interface Unmake {
               <ol class="queue" aria-label="Queue">
                 @for (type of now.queue; track $index) {
                   <li>
+                    <!-- Behind the first one, which fills up. -->
+                    @if ($first) {
+                      <progress
+                        max="100"
+                        [value]="now.percent"
+                        [attr.aria-label]="names[type] + ' progress'"
+                      ></progress>
+                    }
                     <button
                       type="button"
                       class="button"
@@ -70,13 +78,6 @@ export interface Unmake {
                     >
                       {{ names[type] }} <span aria-hidden="true">×</span>
                     </button>
-                    @if ($first) {
-                      <progress
-                        max="100"
-                        [value]="now.percent"
-                        [attr.aria-label]="names[type] + ' progress'"
-                      ></progress>
-                    }
                   </li>
                 }
               </ol>
@@ -97,20 +98,54 @@ export interface Unmake {
       margin: 0;
     }
 
-    /* In rows where there is room, so that it stays short. */
     .queue {
-      display: flex;
-      flex-wrap: wrap;
+      margin-top: 0.75rem;
     }
 
     .queue li {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      position: relative;
+      border-radius: 6px;
+      background: var(--ui-button);
     }
 
     progress {
-      width: 5rem;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: none;
+    }
+
+    progress::-webkit-progress-bar {
+      background: none;
+    }
+
+    progress::-webkit-progress-value {
+      background: var(--ui-accent);
+    }
+
+    progress::-moz-progress-bar {
+      background: var(--ui-accent);
+    }
+
+    /* Lower than other buttons, to keep a full queue short (D-35.11). */
+    .queue button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+      min-height: 36px;
+      background: none;
+    }
+
+    /* Takes the presses in the gap between two, half of it each. */
+    .queue button::after {
+      content: '';
+      position: absolute;
+      inset: -0.125rem 0;
     }
   `,
 })

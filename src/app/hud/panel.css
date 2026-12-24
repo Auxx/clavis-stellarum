@@ -75,7 +75,7 @@ li > button.option {
 /* Dimmed by colour, so that why it is disabled stays readable. */
 .option:disabled {
   opacity: 1;
-  background: rgb(var(--ui-light) / 5%);
+  background: var(--ui-button-off);
 }
 
 .option:disabled .name {

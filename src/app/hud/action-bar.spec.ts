@@ -20,8 +20,8 @@ describe('ActionBar', () => {
 
   it('says what each button does', () => {
     const { button } = open();
-    expect(button('box')?.getAttribute('aria-label')).toBe('Select with a box');
-    expect(button('home')?.getAttribute('aria-label')).toBe('Go to camp');
+    expect(button('box')?.textContent.trim()).toBe('Select units');
+    expect(button('home')?.textContent.trim()).toBe('Center camp');
   });
 
   it('tells what each button asks for when pressed', () => {

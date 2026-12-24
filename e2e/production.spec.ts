@@ -83,6 +83,12 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
     .poll(() => progress.evaluate((el) => (el as HTMLProgressElement).value))
     .toBeGreaterThan(0);
 
+  // As wide as the menu, a bit lower than other buttons (D-35.11), and the background fills up.
+  const first = await boxOf(page.getByTestId('queued-0'));
+  expect(first.width).toBe((await boxOf(rifle)).width);
+  expect(first.height).toBe(36);
+  expect(await boxOf(progress)).toEqual(first);
+
   // A second one, which is taken out again.
   await page.getByTestId('make-rocketInfantry').tap();
   await expect(page.getByTestId('queued-1')).toBeVisible();
