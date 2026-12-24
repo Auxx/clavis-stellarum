@@ -852,10 +852,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   no flare is coming any more, and what is said while one burns, once it is over. The way a mission was lost is a trigger of its script, whose message
   goes to the result and never to the radio. _(My call.)_
 - **D-34.10** A flare that a script announces while another is announced or under way waits until that
-  one is over, and then gets its whole warning. None is lost. _(The whole warning: my call.)_
+  one is over, and then gets its whole warning. None is lost. A radio message about it is sent when
+  its warning starts, not when the script announces it. _(The whole warning: my call.)_
 - **D-34.11** Units from the edge of the map appear on the tiles in the outermost row or column with the
   shortest walk to where they are going. Those that find no room out of the player's sight come as
-  soon as there is some. Reinforcements for the player follow the same rule. _(My call.)_
+  soon as there is some. Reinforcements for the player follow the same rule, and enemies wait a tick
+  for them, so that they don't appear beside them. If the place they go to is closed off, they come
+  all the same and go as near as they can. _(My call.)_
 - **D-34.12** A scenario that lists nothing to make offers everything there is, so that a new unit or
   building is in the practice battle at once. What a mission doesn't offer is refused for both
   factions, but red's raids don't go through its queues and come all the same. _(My call.)_

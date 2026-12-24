@@ -91,7 +91,11 @@ export function constructibleTiles(
 }
 
 /** Whether the mission offers a building, and the faction has what it needs first. */
-function mayConstruct(state: MissionState, faction: Faction, type: ConstructibleType): boolean {
+export function mayConstruct(
+  state: MissionState,
+  faction: Faction,
+  type: ConstructibleType,
+): boolean {
   return state.canMake.buildings.includes(type) && availability(state, faction, type).available;
 }
 

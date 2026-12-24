@@ -88,8 +88,8 @@ export interface Scenario {
    */
   flares?: 'random' | 'announced';
   /**
-   * The buildings and units that the player can make (AC-TUT-001.2). Leave out for
-   * everything there is.
+   * The buildings and units that the player can make (AC-TUT-001.2). Commands for others are
+   * refused, for red too (D-34.12). Leave out for everything there is.
    */
   canMake?: { buildings: readonly ConstructibleType[]; units: readonly UnitType[] };
   /**

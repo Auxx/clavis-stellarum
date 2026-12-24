@@ -30,7 +30,8 @@ function announcedFrom(tick: number): FlareSchedule {
 
 /**
  * Announces a flare in a mission without random ones (AC-TUT-001.7). While another is
- * planned or under way, it waits until that one is over.
+ * planned or under way, it waits until that one is over. So what is said about its warning
+ * has to go by `flareStatus`, and not by when this was called.
  */
 export function announceFlare(state: MissionState): void {
   if (state.randomFlares) {

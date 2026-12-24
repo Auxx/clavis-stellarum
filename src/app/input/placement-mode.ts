@@ -1,7 +1,8 @@
-import { availability, type ConstructibleType } from '../../game/buildings/availability';
+import type { ConstructibleType } from '../../game/buildings/availability';
 import {
   checkConstruction,
   type ConstructionCheck,
+  mayConstruct,
   type ConstructionRefusal,
   constructibleTiles,
 } from '../../game/buildings/construction';
@@ -91,11 +92,12 @@ export class PlacementMode {
 
   /**
    * Starts placing a building under the mouse, or in the middle of the screen without one.
-   * Says whether it did: not if the building isn't available.
+   * Says whether it did: not if the building isn't available or the mission
+   * doesn't offer it.
    */
   start(type: ConstructibleType, byTouch: boolean, mouse?: Point): boolean {
     const view = this.view();
-    if (!view || !availability(view.state, this.player, type).available) return false;
+    if (!view || !mayConstruct(view.state, this.player, type)) return false;
     this.checked = undefined;
     this.ground = undefined;
     const tile = this.tileAround(view, type, view.camera.centre);

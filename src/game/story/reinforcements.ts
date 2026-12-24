@@ -1,9 +1,9 @@
 import { isClear } from '../buildings/exit';
-import { TICK_RATE } from '../clock';
+import { largestPart } from '../buildings/push-aside';
 import type { Faction } from '../faction';
 import { type MapData, type TilePosition, tileIndex } from '../map/map-data';
 import type { MissionState } from '../mission';
-import { isBlocked } from '../path/blocked-grid';
+import type { BlockedGrid } from '../path/blocked-grid';
 import { nearestTile } from '../path/nearest-tile';
 import { orderMove } from '../units/order-move';
 import { createUnit, type Point } from '../units/unit';
@@ -25,9 +25,10 @@ export interface Reinforcements {
 /** Those that haven't appeared yet. Plain data (A-1.13). */
 export interface Arrival extends Reinforcements {
   units: UnitType[];
-  /** No way in is looked for before this tick, after a search that found none. */
-  retryTick: number;
 }
+
+/** The player, whichever faction arrives. */
+const PLAYER: Faction = 'blue';
 
 /** Which way a unit faces at each edge, into the map, as `Unit` angles are given. */
 const INWARDS: Record<MapEdge, number> = {
@@ -45,72 +46,64 @@ export function sendFromEdge(
   state: MissionState,
   { faction, units, edge, to }: Reinforcements,
 ): void {
-  state.arrivals.push({
-    faction,
-    units: [...units],
-    edge,
-    to: { x: to.x, y: to.y },
-    retryTick: 0,
-  });
+  state.arrivals.push({ faction, units: [...units], edge, to: { x: to.x, y: to.y } });
 }
 
 /**
  * Puts the units that are on their way on free tiles at their edge that the player can't
- * see, and from which there is a way to where they are going (AC-TUT-001.6). Those that
- * find no room come in a later tick. Run it every tick, after `look`.
+ * see (AC-TUT-001.6). Those that find no room come in a later tick. Run it every tick, after
+ * `look`.
  */
 export function arrive(state: MissionState): void {
   if (state.arrivals.length === 0) return;
-  for (const arrival of state.arrivals) bringIn(state, arrival);
+  const isPlayers = ({ faction }: Arrival) => faction === PLAYER;
+  let playerCame = false;
+  for (const arrival of state.arrivals.filter(isPlayers)) {
+    if (bringIn(state, arrival)) playerCame = true;
+  }
+  // What the player's new units see is known in the next tick, so enemies wait for that.
+  if (!playerCame) {
+    for (const arrival of state.arrivals) if (!isPlayers(arrival)) bringIn(state, arrival);
+  }
   state.arrivals = state.arrivals.filter(({ units }) => units.length > 0);
 }
 
-function bringIn(state: MissionState, arrival: Arrival): void {
+/** Lets as many units of a group appear as there is room for, and says whether any did. */
+function bringIn(state: MissionState, { faction, units, edge, to }: Arrival): boolean {
   const { map, blocked } = state;
-  const { faction, units, edge, to } = arrival;
-  // Found first, so that nothing is searched while there is nowhere to appear.
-  const candidates = new Set<number>();
+  // There is a way between any two places in it, so nobody is stuck at the edge.
+  const isUsable = largestPart(blocked);
+  const types = [...new Set(units)];
+  const free = new Set<number>();
   for (const { x, y } of edgeTiles(map, edge)) {
-    // Blue is the player, whichever faction arrives.
-    if (isBlocked(blocked, x, y) || isTileInSight(state, 'blue', x, y)) continue;
-    if (units.some((type) => isClear(state, type, x + 0.5, y + 0.5))) {
-      candidates.add(tileIndex(map, x, y));
-    }
+    if (!isUsable(x, y) || isTileInSight(state, PLAYER, x, y)) continue;
+    if (types.some((type) => isClear(state, type, x + 0.5, y + 0.5)))
+      free.add(tileIndex(map, x, y));
   }
-  if (candidates.size === 0) {
-    // They come in the very tick that the edge is free.
-    arrival.retryTick = 0;
-    return;
-  }
-  if (state.tick < arrival.retryTick) return;
+  // The place itself may be inside a building, or closed off by one.
+  const start = free.size > 0 ? nearestUsable(blocked, isUsable, to) : undefined;
+  if (!start) return false;
 
-  // The candidates that there is a way to, the shortest walk first. The search starts
-  // beside the place, which may lie inside a building.
-  const reached: number[] = [];
-  const start = freeTileNearest(state, to);
-  if (start) {
-    nearestTile(
-      blocked,
-      start,
-      (index) => {
-        if (candidates.has(index)) reached.push(index);
-        return reached.length === candidates.size;
-      },
-      () => false,
-      0,
-    );
-  }
-  if (reached.length === 0) {
-    // A search without a way goes through much of the map, so not in every tick.
-    arrival.retryTick = state.tick + TICK_RATE;
-    return;
-  }
+  // The free tiles, the shortest walk to the place first.
+  const inOrder: number[] = [];
+  nearestTile(
+    blocked,
+    start,
+    (index) => {
+      if (free.has(index)) inOrder.push(index);
+      return inOrder.length === free.size;
+    },
+    () => false,
+    0,
+  );
 
   const angle = INWARDS[edge];
   const placed: number[] = [];
-  for (const index of reached) {
+  for (const index of inOrder) {
+    if (units.length === 0) break;
     const x = (index % map.width) + 0.5;
     const y = Math.floor(index / map.width) + 0.5;
+    // Asked again, because those before it take up room too.
     const next = units.findIndex((type) => isClear(state, type, x, y));
     const type = units[next];
     if (type === undefined) continue;
@@ -121,6 +114,7 @@ function bringIn(state: MissionState, arrival: Arrival): void {
     placed.push(unit.id);
   }
   orderMove(state, placed, to.x, to.y);
+  return placed.length > 0;
 }
 
 /** The outermost row or column of tiles at an edge. */
@@ -133,14 +127,18 @@ function edgeTiles({ width, height }: MapData, edge: MapEdge): TilePosition[] {
   return Array.from({ length: height }, (_, y) => ({ x, y }));
 }
 
-/** The free tile whose middle is nearest to a point in a straight line, if there is any. */
-function freeTileNearest({ blocked }: MissionState, point: Point): TilePosition | undefined {
+/** The usable tile whose middle is nearest to a point in a straight line, if there is any. */
+function nearestUsable(
+  { width, height }: BlockedGrid,
+  isUsable: (x: number, y: number) => boolean,
+  point: Point,
+): TilePosition | undefined {
   let nearest: TilePosition | undefined;
   let nearestDistance = Infinity;
-  for (let y = 0; y < blocked.height; y++) {
-    for (let x = 0; x < blocked.width; x++) {
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
       const distance = Math.hypot(x + 0.5 - point.x, y + 0.5 - point.y);
-      if (distance < nearestDistance && !isBlocked(blocked, x, y)) {
+      if (distance < nearestDistance && isUsable(x, y)) {
         nearest = { x, y };
         nearestDistance = distance;
       }

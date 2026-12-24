@@ -8,7 +8,7 @@ import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, deepestOverlap, isOnFreeTile } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import type { UnitType } from '../values';
-import { isTileInSight } from '../vision';
+import { isTileInSight, look } from '../vision';
 import { type MapEdge, sendFromEdge } from './reinforcements';
 
 const WIDTH = 40;
@@ -103,6 +103,18 @@ describe('units from the edge of the map (AC-TUT-001.6)', () => {
     );
   });
 
+  it('has them come although the place they go to is closed off', () => {
+    const state = coveredMissionOn(...OPEN);
+    // A ring of buildings with free ground inside.
+    blockRect(state.blocked, { x: 17, y: 12, width: 7, height: 7 });
+    freeRect(state.blocked, { x: 18, y: 13, width: 5, height: 5 });
+    sendFromEdge(state, { faction: 'red', units: ['mainTank'], edge: 'east', to: MIDDLE });
+    expect(newcomers(state)).toHaveLength(1);
+    runTicks(state, secondsToTicks(30));
+    const [tank] = state.units;
+    expect(Math.hypot((tank?.x ?? NaN) - MIDDLE.x, (tank?.y ?? NaN) - MIDDLE.y)).toBeLessThan(6);
+  });
+
   it('is plain data while they are on their way', () => {
     const state = coveredMissionOn(...OPEN);
     sendFromEdge(state, { faction: 'red', units: PATROL, edge: 'east', to: MIDDLE });
@@ -152,6 +164,30 @@ describe('out of sight', () => {
     put(watcher, 20.5, 3.5);
     expect(newcomers(state)).toHaveLength(3);
   });
+
+  it.each([
+    ['before', ['blue', 'red']],
+    ['after', ['red', 'blue']],
+  ] as [string, Faction[]][])(
+    "keeps enemies out of sight of the player's units that were sent %s them to the same edge",
+    (_, order) => {
+      const state = coveredMissionOn(...OPEN);
+      for (const faction of order) {
+        sendFromEdge(state, { faction, units: PATROL, edge: 'east', to: MIDDLE });
+      }
+      const seen: number[] = [];
+      for (let i = 0; i < 10 && state.units.length < 6; i++) {
+        for (const unit of newcomers(state)) {
+          if (unit.faction !== 'red') continue;
+          // Now that every unit has looked.
+          look(state);
+          if (isWatched(state, unit)) seen.push(unit.id);
+        }
+      }
+      expect(state.units).toHaveLength(6);
+      expect(seen).toEqual([]);
+    },
+  );
 
   it("brings the player's own group together, although the first of them sees the rest", () => {
     const state = coveredMissionOn(...OPEN);
@@ -215,7 +251,8 @@ describe('where there is room', () => {
     sendFromEdge(state, { faction: 'red', units: PATROL, edge: 'east', to: MIDDLE });
     sendFromEdge(state, { faction: 'blue', units: PATROL, edge: 'west', to: MIDDLE });
     sendFromEdge(state, { faction: 'red', units: PATROL, edge: 'east', to: { x: 30.5, y: 15.5 } });
-    const group = newcomers(state);
+    // The enemies wait a tick for what the player's new units see.
+    const group = [...newcomers(state), ...newcomers(state)];
     expect(group).toHaveLength(9);
     expect(deepestOverlap(group)).toBe(0);
   });
