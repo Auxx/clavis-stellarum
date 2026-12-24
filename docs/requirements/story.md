@@ -20,15 +20,13 @@ the screen belongs to the redesign of the mission HUD.
 
 ## REQ-STO-002 Radio messages
 
-- **AC-STO-002.1** A radio message shows the speaker's portrait, name and at most 90 characters of
-  text.
-- **AC-STO-002.2** It never stops the mission, moves the map, changes the selection or takes a tap
-  meant for the map.
-- **AC-STO-002.3** One message shows at a time. The next one waits until it is gone.
-- **AC-STO-002.4** It stays for 4 seconds plus 0.06 seconds for each character, in real time at any
-  game speed. A tap on it dismisses it. While the mission is paused, it stays. _(My call.)_
-- **AC-STO-002.5** Each message is sent at most once per mission. One that has waited so long that it
-  no longer applies, such as an announcement of a flare that is over, is dropped. _(My call.)_
+Radio messages are notifications, shown in the notification area of the mission HUD together with alerts, warnings and hints. The order, place and look of notifications belong to the HUD (D-35).
+
+- **AC-STO-002.1** A radio message shows the speaker's portrait, name and at most 90 characters of text. It can have more text, which opens in a dialog when the player asks for it.
+- **AC-STO-002.2** Its arrival never stops the mission, moves the map, changes the selection or takes a tap meant for the map.
+- **AC-STO-002.3** Messages that belong together are sent one after another. Each is sent once there was time to read the one before, so that a story is read in the right order although the newest is on top.
+- **AC-STO-002.4** The time to read a message is 4 seconds plus 0.06 seconds for each character, in real time at any game speed. It doesn't run while the mission is paused, or while the notification area is collapsed because a build menu is open. A message is shown for at least that long, unless the player dismisses it. _(My call.)_
+- **AC-STO-002.5** Each message is sent at most once per mission. One that no longer applies when its turn comes, such as an announcement of a flare that is over, is dropped. _(My call.)_
 - **AC-STO-002.6** While the mission is paused, the player can read all messages so far again.
 - **AC-STO-002.7** Missing a message never keeps a player from winning, because the goals and the
   marks on the map say what to do.
