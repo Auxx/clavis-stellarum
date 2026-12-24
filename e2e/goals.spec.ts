@@ -23,8 +23,9 @@ const goals = (page: Page) => page.getByTestId('goal');
  * or on that of another.
  */
 async function expectReadable(page: Page, count = 3) {
-  await slidIn(page);
+  // In this order, because the goals come after the first frame and only then slide in.
   await expect(goals(page)).toHaveCount(count);
+  await slidIn(page);
   const problems = await page.evaluate(() => {
     const found: string[] = [];
     const bar = document.querySelector('app-resource-bar')?.getBoundingClientRect().bottom ?? 0;
@@ -208,7 +209,7 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
   await expect(mark).toBeVisible();
   await expect(goals(page)).toHaveCount(1);
   await slidIn(page);
-  expect(await slidGoals()).toEqual(['Take a squad to the mark']);
+  await expect.poll(slidGoals).toEqual(['Take a squad to the mark']);
 
   // Choosing it moves the camera to its place.
   await press(page, isMobile, await middleOf(page));
@@ -224,10 +225,10 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
   const done = page.getByRole('button', { name: 'Done: Take a squad to the mark' });
   await expect(done).toBeVisible({ timeout: 15_000 });
   await expect(goals(page).last()).toContainText(/Wait for the signal\s*0:0\d/);
-  expect(await slidGoals()).toEqual([
-    'Take a squad to the mark',
-    expect.stringContaining('Wait for the signal'),
-  ]);
+  // The browser says so in a frame of its own.
+  await expect
+    .poll(slidGoals)
+    .toEqual(['Take a squad to the mark', expect.stringContaining('Wait for the signal')]);
   await expect(done).toHaveCount(0, { timeout: 8000 });
   await expect(goals(page)).toHaveCount(1);
   await expect(goals(page).last()).toContainText(/meeting point\s*0\/2/, { timeout: 15_000 });
