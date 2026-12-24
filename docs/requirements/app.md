@@ -17,10 +17,13 @@ anything. Based on D-1.4, D-1.5 and NF-1.1.
 Opening the game shows a start screen instead of going straight into battle.
 _(My call.)_
 
-- **AC-APP-002.1** The start screen shows the game's name and one button that
+- **AC-APP-002.1** The start screen shows the game's name and a button that
   starts the test mission.
 - **AC-APP-002.2** The mission starts within 5 seconds of pressing the button on
   the reference phone (NF-4.2).
+- **AC-APP-002.3** A "Full screen" button switches the browser to full screen, and
+  back when pressed again. Full screen lasts into the mission. The button is not
+  shown in a browser that has no full screen for web pages (D-35.14).
 
 ## REQ-APP-003 Screen layout
 
@@ -33,7 +36,8 @@ The map fills the screen, with the mission's controls on top of it.
 - **AC-APP-003.3** Substrate, water and fuel are always visible, with fuel shown
   as production against need.
 - **AC-APP-003.4** Buttons are at least 44 × 44 CSS pixels and stay clear of the
-  phone's notch and system bars.
+  phone's notch and system bars. The units in the training queue are
+  36 pixels high (D-35.11).
 - **AC-APP-003.5** Playing never scrolls, zooms or refreshes the web page
   itself.
 

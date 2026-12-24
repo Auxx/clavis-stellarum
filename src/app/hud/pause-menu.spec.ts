@@ -84,7 +84,7 @@ describe('PauseMenu', () => {
       const live = root.querySelector('[aria-live="polite"]');
       expect(live?.textContent.trim()).toBe('');
       set(true);
-      expect(live?.textContent.trim()).toBe('Paused');
+      expect(live?.textContent.trim()).toBe('Game paused');
       set(false);
       expect(live?.textContent.trim()).toBe('');
     });
@@ -199,6 +199,13 @@ describe('PauseMenu', () => {
         expect(events).toEqual([choice]);
       });
     }
+
+    it('continues from the dialog too, which is not modal (AC-MIS-004.2)', () => {
+      const { root, press, events } = open(true);
+      expect(root.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBeNull();
+      press('continue');
+      expect(events).toEqual(['toggle']);
+    });
 
     it('goes back when cancelled, with the focus on Continue', () => {
       const { button, press, events, text } = open(true);

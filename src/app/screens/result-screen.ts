@@ -51,6 +51,7 @@ function formatTime(totalSeconds: number): string {
       <div class="choices">
         <button
           type="button"
+          class="button primary"
           data-testid="result-again"
           [disabled]="!ready()"
           (click)="again.emit()"
@@ -59,6 +60,7 @@ function formatTime(totalSeconds: number): string {
         </button>
         <button
           type="button"
+          class="button"
           data-testid="result-leave"
           [disabled]="!ready()"
           (click)="leave.emit()"
@@ -76,7 +78,7 @@ function formatTime(totalSeconds: number): string {
       display: grid;
       place-items: center;
       padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-      background: rgb(0 0 0 / 55%);
+      background: var(--ui-cover);
       pointer-events: auto;
     }
 
@@ -88,9 +90,9 @@ function formatTime(totalSeconds: number): string {
       max-height: 100%;
       overflow-y: auto;
       padding: 1rem;
-      border-radius: 4px;
-      background: rgb(0 0 0 / 85%);
-      color: #fff;
+      border-radius: 8px;
+      background: var(--ui-dialog);
+      color: var(--ui-text);
       font-size: 1rem;
       text-align: center;
       /* It only has the focus so that it is read out, and takes no keys. */
@@ -130,22 +132,6 @@ function formatTime(totalSeconds: number): string {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.5rem;
-    }
-
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.5rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
-    }
-
-    button:disabled {
-      opacity: 0.5;
     }
   `,
 })

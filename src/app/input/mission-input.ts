@@ -249,6 +249,10 @@ export class MissionInput {
   }
 
   /** Makes the selected units drop their order (AC-CTL-002.5). */
+  hasUnits(): boolean {
+    return this.selectedUnits().length > 0;
+  }
+
   stop(): void {
     const units = this.selectedUnits();
     if (units.length === 0) return;

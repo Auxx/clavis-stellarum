@@ -111,7 +111,7 @@ export async function watchPicture(page: Page, place: { x: number; y: number }) 
  */
 export async function startMission(page: Page, address = '/') {
   await page.goto(address);
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   if (!address.includes('scenario=')) {
     await page.getByTestId('goal-start').click();
@@ -137,10 +137,12 @@ const BUILDINGS_MAP = { width: 20, height: 21 };
 export async function goHome(page: Page) {
   await page.getByTestId('action-home').click();
   const { width, height } = viewportOf(page);
+  // The bar covers the top, and the map is not drawn under it for good.
+  const bar = (await page.locator('app-resource-bar').boundingBox())?.height ?? 0;
   // The start zoom, but never so far out that the map no longer reaches an edge of the screen.
   const zoom = Math.max(
     Math.min(width, height) < 600 ? 40 : 24,
-    Math.min(width / BUILDINGS_MAP.width, height / BUILDINGS_MAP.height),
+    Math.min(width / BUILDINGS_MAP.width, (height - bar) / BUILDINGS_MAP.height),
   );
   // The camera stops at the map's edge, and centres a map that is smaller than the screen.
   const centre = (home: number, screen: number, map: number) => {
@@ -148,7 +150,8 @@ export async function goHome(page: Page) {
     return 2 * half >= map ? map / 2 : Math.min(Math.max(home, half), map - half);
   };
   const x = centre(2.5, width, BUILDINGS_MAP.width);
-  const y = centre(2.5, height, BUILDINGS_MAP.height);
+  const lower = bar / 2 / zoom;
+  const y = centre(2.5 + lower, height - bar, BUILDINGS_MAP.height) - lower;
   return (column: number, row: number) => ({
     x: width / 2 + (column - x) * zoom,
     y: height / 2 + (row - y) * zoom,
@@ -161,6 +164,36 @@ export async function setDebugSections(page: Page, open: boolean) {
     if ((await heading.getAttribute('aria-expanded')) !== String(open)) await heading.click();
     await expect(heading).toHaveAttribute('aria-expanded', String(open));
   }
+}
+
+/**
+ * Sends notifications to the player, as no enemy attacks and no flare comes within a test. Goes
+ * through Angular's tools for debugging, which only a development build has.
+ */
+export async function postNotices(
+  page: Page,
+  ...notices: {
+    urgency: 'alert' | 'warning' | 'info';
+    text: string;
+    more?: object;
+    place?: object;
+  }[]
+) {
+  await page.evaluate((all) => {
+    const { ng } = window as unknown as {
+      ng: { getComponent(el: Element | null): { notifications: { post(notice: object): void } } };
+    };
+    const screen = ng.getComponent(document.querySelector('app-mission-screen'));
+    for (const notice of all) screen.notifications.post(notice);
+  }, notices);
+  await slidIn(page);
+}
+
+/** Waits until nothing slides out of the top bar any more. */
+export async function slidIn(page: Page) {
+  await page.waitForFunction(
+    () => !document.getAnimations().some((animation) => animation.playState === 'running'),
+  );
 }
 
 /** Taps or clicks a place on the screen. */

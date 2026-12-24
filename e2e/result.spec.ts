@@ -5,7 +5,7 @@ test('the mission opens paused behind its goal, and closing it starts the missio
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.locator('canvas')).toBeVisible();
   const goal = page.locator('app-mission-goal');
   await expect(goal).toContainText(
@@ -20,7 +20,7 @@ test('the mission opens paused behind its goal, and closing it starts the missio
 /** Opens the test mission, which shows its goal. */
 async function openGoal(page: Page) {
   await page.goto('/');
-  await page.getByRole('button').click();
+  await page.getByRole('button', { name: 'Start test mission' }).click();
   await expect(page.getByTestId('goal-start')).toBeVisible();
 }
 
@@ -74,8 +74,8 @@ test('nothing but Start works while the goal shows (AC-MIS-001.5)', async ({ pag
   const before = await pictureOf(page);
   const expectUntouched = async () => {
     expect(await pictureOf(page)).toBe(before);
-    await expect(page.getByTestId('action-stop')).toBeDisabled();
-    await expect(page.getByTestId('action-clear')).toBeDisabled();
+    await expect(page.getByTestId('action-stop')).toHaveCount(0);
+    await expect(page.getByTestId('action-clear')).toHaveCount(0);
   };
 
   await press(page, isMobile, tank);

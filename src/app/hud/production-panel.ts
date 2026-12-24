@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { missingFor, type Resources } from '../../game/economy/resources';
 import { type UnitType, VALUES } from '../../game/values';
-import { NAMES } from './alerts';
+import { NAMES } from './names';
 import { CostLabel } from './cost-label';
 import type { Production } from './hud-state';
 
@@ -24,11 +24,15 @@ export interface Unmake {
   template: `
     @if (production(); as now) {
       <div class="corner">
-        <section [attr.aria-label]="names[now.type]">
+        <section
+          animate.enter="slide-in"
+          animate.leave="slide-out"
+          [attr.aria-label]="names[now.type]"
+        >
           <h2>{{ names[now.type] }}</h2>
           <button
             type="button"
-            class="point"
+            class="button point"
             data-testid="rally-start"
             [attr.aria-pressed]="now.settingPoint"
             (click)="setPoint.emit()"
@@ -42,7 +46,7 @@ export interface Unmake {
                 <li>
                   <button
                     type="button"
-                    class="option"
+                    class="button option"
                     [attr.data-testid]="'make-' + item.type"
                     [disabled]="item.disabled"
                     (click)="make.emit(item.type)"
@@ -57,14 +61,7 @@ export interface Unmake {
               <ol class="queue" aria-label="Queue">
                 @for (type of now.queue; track $index) {
                   <li>
-                    <button
-                      type="button"
-                      [attr.data-testid]="'queued-' + $index"
-                      [attr.aria-label]="'Remove ' + names[type].toLowerCase() + ' from the queue'"
-                      (click)="unmake.emit({ index: $index, unitType: type })"
-                    >
-                      {{ names[type] }} <span aria-hidden="true">×</span>
-                    </button>
+                    <!-- Behind the first one, which fills up. -->
                     @if ($first) {
                       <progress
                         max="100"
@@ -72,6 +69,15 @@ export interface Unmake {
                         [attr.aria-label]="names[type] + ' progress'"
                       ></progress>
                     }
+                    <button
+                      type="button"
+                      class="button"
+                      [attr.data-testid]="'queued-' + $index"
+                      [attr.aria-label]="'Remove ' + names[type].toLowerCase() + ' from the queue'"
+                      (click)="unmake.emit({ index: $index, unitType: type })"
+                    >
+                      {{ names[type] }} <span aria-hidden="true">×</span>
+                    </button>
                   </li>
                 }
               </ol>
@@ -92,25 +98,54 @@ export interface Unmake {
       margin: 0;
     }
 
-    /* In rows where there is room, so that it stays short. */
     .queue {
-      display: flex;
-      flex-wrap: wrap;
+      margin-top: 0.75rem;
     }
 
     .queue li {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      position: relative;
+      border-radius: 6px;
+      background: var(--ui-button);
     }
 
     progress {
-      width: 5rem;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: none;
     }
 
-    .point[aria-pressed='true'] {
-      background: #e4f4fa;
-      color: #1b1b1b;
+    progress::-webkit-progress-bar {
+      background: none;
+    }
+
+    progress::-webkit-progress-value {
+      background: var(--ui-accent);
+    }
+
+    progress::-moz-progress-bar {
+      background: var(--ui-accent);
+    }
+
+    /* Lower than other buttons, to keep a full queue short (D-35.11). */
+    .queue button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+      min-height: 36px;
+      background: none;
+    }
+
+    /* Takes the presses in the gap between two, half of it each. */
+    .queue button::after {
+      content: '';
+      position: absolute;
+      inset: -0.125rem 0;
     }
   `,
 })

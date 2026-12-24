@@ -15,6 +15,7 @@ import type { DeployStage } from '../input/deploy-preview';
       @case ('available') {
         <button
           type="button"
+          class="button text"
           data-testid="deploy-start"
           aria-label="Deploy camp"
           (click)="start.emit()"
@@ -25,6 +26,7 @@ import type { DeployStage } from '../input/deploy-preview';
       @case ('previewing') {
         <button
           type="button"
+          class="button text"
           data-testid="deploy-confirm"
           aria-label="Confirm deploying"
           [disabled]="!fits()"
@@ -34,6 +36,7 @@ import type { DeployStage } from '../input/deploy-preview';
         </button>
         <button
           type="button"
+          class="button text"
           data-testid="deploy-cancel"
           aria-label="Cancel deploying"
           (click)="dismiss.emit()"
@@ -44,31 +47,9 @@ import type { DeployStage } from '../input/deploy-preview';
     }
   `,
   styles: `
-    /* Above the action bar, which is placed by hand in the same way. */
+    /* The mission screen places the buttons among the unit actions. */
     :host {
-      position: absolute;
-      left: var(--safe-left);
-      bottom: calc(var(--safe-bottom) + 3.75rem);
-      display: flex;
-      gap: 0.5rem;
-      padding: 0.5rem;
-    }
-
-    /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
-    button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 0.75rem;
-      border: 1px solid rgb(255 255 255 / 60%);
-      border-radius: 4px;
-      background: rgb(0 0 0 / 75%);
-      color: #fff;
-      font: inherit;
-      font-size: 0.875rem;
-    }
-
-    button:disabled {
-      opacity: 0.4;
+      display: contents;
     }
   `,
 })

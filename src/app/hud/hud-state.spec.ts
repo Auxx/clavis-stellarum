@@ -38,7 +38,13 @@ describe('HudState', () => {
   let hud: HudState;
 
   beforeEach(() => {
-    snapshot = { hasSelection: false, boxNext: false, home: undefined, ...NO_DEPLOY };
+    snapshot = {
+      hasSelection: false,
+      hasUnits: false,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+    };
     reads = 0;
     hud = new HudState(() => {
       reads++;
@@ -48,7 +54,13 @@ describe('HudState', () => {
 
   it('starts empty, and takes the first reading at once', () => {
     expect(hud.hasSelection()).toBe(false);
-    snapshot = { hasSelection: true, boxNext: true, home: { x: 3, y: 4 }, ...NO_DEPLOY };
+    snapshot = {
+      hasSelection: true,
+      hasUnits: true,
+      boxNext: true,
+      home: { x: 3, y: 4 },
+      ...NO_DEPLOY,
+    };
     hud.update(16);
     expect(hud.hasSelection()).toBe(true);
     expect(hud.boxNext()).toBe(true);
@@ -102,7 +114,13 @@ describe('HudState', () => {
 
   it('keeps showing the last reading between reads', () => {
     hud.update(16);
-    snapshot = { hasSelection: true, boxNext: false, home: undefined, ...NO_DEPLOY };
+    snapshot = {
+      hasSelection: true,
+      hasUnits: true,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+    };
     hud.update(16);
     expect(hud.hasSelection()).toBe(false);
     hud.update(300);
@@ -111,7 +129,13 @@ describe('HudState', () => {
 
   it('reads at once when asked, and starts counting again', () => {
     hud.update(16);
-    snapshot = { hasSelection: true, boxNext: false, home: undefined, ...NO_DEPLOY };
+    snapshot = {
+      hasSelection: true,
+      hasUnits: true,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+    };
     hud.refresh();
     expect(hud.hasSelection()).toBe(true);
     const before = reads;
@@ -123,6 +147,7 @@ describe('HudState', () => {
 describe('the construction of a mission', () => {
   const empty = (): HudSnapshot => ({
     hasSelection: false,
+    hasUnits: false,
     boxNext: false,
     home: undefined,
     ...NO_DEPLOY,
@@ -203,6 +228,7 @@ describe('the production of a mission', () => {
     };
     const hud = new HudState(() => ({
       hasSelection: true,
+      hasUnits: true,
       boxNext: false,
       home: undefined,
       ...NO_DEPLOY,
