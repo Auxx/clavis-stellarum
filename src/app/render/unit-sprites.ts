@@ -83,6 +83,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   harvester: 0.9,
   mobileCamp: 1.2,
   scoutVehicle: 0.65,
+  repairBot: 0.8,
   nipper: 0.45,
 };
 
@@ -94,6 +95,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   harvester: 0.75,
   mobileCamp: 0.75,
   scoutVehicle: 0.5,
+  repairBot: 0.45,
   nipper: 0.45,
 };
 
@@ -108,6 +110,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   harvester: 'harvester',
   mobileCamp: 'mobileCamp',
   scoutVehicle: 'scoutVehicle',
+  repairBot: 'repairBot',
   nipper: 'nipper',
 };
 
@@ -123,6 +126,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   harvester: 1.1,
   mobileCamp: 1.2,
   scoutVehicle: 0.9,
+  repairBot: 1.05,
   nipper: 0.65,
 };
 export const MARK_REACH = 0.3;
@@ -316,6 +320,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   harvester: 3,
   mobileCamp: 3,
   scoutVehicle: 5.5,
+  repairBot: 3,
   nipper: 10,
 };
 /** How near treads come to the ends of a track or wheel, in the art set's units. */
@@ -412,6 +417,9 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
       for (const y of [-7.4, 4.2]) tread(g, -9, y, 5.6, 3.2, lap, frame);
       for (const y of [-7, 3.8]) tread(g, 3.6, y, 5.6, 3.2, lap, frame);
       break;
+    case 'repairBot':
+      for (const y of [-6.4, 3]) tread(g, -7.4, y, 13.4, 3.4, lap, frame);
+      break;
     case 'nipper':
       drawNipperLegs(g, frame);
       break;
@@ -488,6 +496,43 @@ function drawScoutTurret(g: Brush, shades: Shades): void {
   g.disc('body', x, 0, radius, mid);
   g.disc('top', x, 0, 2.2, light);
 }
+
+/**
+ * The repair bot, from the tutorial prototype: a hull between two tracks, with a tool box and
+ * a lamp, and one long arm with a claw, at rest. The arm bends to one side, which it may because
+ * none of it is in a shade of the faction.
+ */
+function drawRepairBot(g: Brush, shades: Shades): void {
+  const [, mid, dark] = shades;
+  g.rect('shade', -6.4, -4, 11.4, 8, 2, dark);
+  g.rect('body', -6.4, -4, 11.4, 8, 2, mid);
+  g.rect('body', -5.6, -3, 4.4, 6, 0.8, INK.amber);
+  for (const y of [-2, 0, 2]) g.rect('body', -5, y - 0.4, 3.2, 0.8, 0.3, INK.dark);
+  g.disc('body', 1.6, 0, 2.6, INK.pale);
+  g.disc('body', 1.6, 0, 1.4, INK.dark);
+  const arm = REPAIR_ARM;
+  g.line('top', INK.dark, 2.6, ...arm);
+  g.line('top', INK.amber, 1.6, ...arm);
+  g.disc('top', arm[1][0], arm[1][1], 1.3, INK.dark);
+  const [p, q] = arm[2];
+  for (const side of [-1, 1]) {
+    g.line(
+      'top',
+      INK.light,
+      1,
+      [p, q + side * 0.4],
+      [p + 1.8, q + side * 1.7],
+      [p + 3, q + side * 0.9],
+    );
+  }
+}
+
+/** The points of the repair bot's arm at rest: its base, its elbow and its claw. */
+const REPAIR_ARM: [[number, number], [number, number], [number, number]] = [
+  [2, 1.4],
+  [6.4, -2.4],
+  [11, 0.4],
+];
 
 function drawHarvester(g: Brush, shades: Shades): void {
   const [light, mid, dark] = shades;
@@ -576,6 +621,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   harvester: 0.05,
   mobileCamp: 0.06,
   scoutVehicle: 0.05,
+  repairBot: 0.05,
   nipper: 0.05,
 };
 
@@ -632,6 +678,9 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       if (part === 'turret') drawScoutTurret(brush, shades);
       else if (part === 'gun') drawScoutGun(brush, layer);
       else drawScoutHull(brush, shades);
+      break;
+    case 'repairBot':
+      drawRepairBot(brush, shades);
       break;
     case 'nipper':
       drawNipper(brush, shades);

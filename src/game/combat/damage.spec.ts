@@ -27,7 +27,7 @@ function damageOver(seconds: number, shooter: Unit, target: Unit): number {
 }
 
 describe('armourOf', () => {
-  it('is light for infantry, the scout vehicle and the nipper, and heavy for the others (REQ-UNT-001, REQ-WLD-002)', () => {
+  it('is light for infantry, the scout vehicle, the repair bot and the nipper, and heavy for the others (REQ-UNT-001, REQ-WLD-002)', () => {
     const armour = ALL_UNIT_TYPES.map((type) => [type, armourOf(type)]);
     expect(Object.fromEntries(armour)).toEqual({
       rifleInfantry: 'light',
@@ -36,6 +36,7 @@ describe('armourOf', () => {
       harvester: 'heavy',
       mobileCamp: 'heavy',
       scoutVehicle: 'light',
+      repairBot: 'light',
       nipper: 'light',
     });
   });
@@ -51,6 +52,7 @@ describe('targetKindOf', () => {
       harvester: 'heavy',
       mobileCamp: 'heavy',
       scoutVehicle: 'lightVehicle',
+      repairBot: 'lightVehicle',
       nipper: 'infantry',
     });
   });

@@ -7,7 +7,10 @@ import { ticksBetweenShots, weaponOf } from './weapons';
 
 export type Armour = 'light' | 'heavy';
 
-/** Infantry, scout vehicles and nippers are lightly armoured, and other vehicles heavily (REQ-UNT-001, REQ-WLD-002). */
+/**
+ * Infantry, scout vehicles, repair bots and nippers are lightly armoured, and other vehicles
+ * heavily (REQ-UNT-001, REQ-WLD-002).
+ */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
   rifleInfantry: 'light',
   rocketInfantry: 'light',
@@ -15,6 +18,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   harvester: 'heavy',
   mobileCamp: 'heavy',
   scoutVehicle: 'light',
+  repairBot: 'light',
   nipper: 'light',
 };
 
@@ -26,6 +30,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   harvester: 'heavy',
   mobileCamp: 'heavy',
   scoutVehicle: 'lightVehicle',
+  repairBot: 'lightVehicle',
   nipper: 'infantry',
 };
 

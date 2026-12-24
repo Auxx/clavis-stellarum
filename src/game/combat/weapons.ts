@@ -10,6 +10,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   harvester: null,
   mobileCamp: null,
   scoutVehicle: 'scoutVehicle',
+  repairBot: null,
   nipper: 'nipper',
 };
 

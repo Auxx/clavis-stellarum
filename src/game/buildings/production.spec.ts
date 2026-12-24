@@ -69,20 +69,29 @@ describe('queueing (AC-BLD-003.2, 003.3)', () => {
   it('lets barracks make infantry and vehicle factories make vehicles only', () => {
     const { state, barracks, factory } = setUp();
     state.resources.blue.water = 10000;
+    state.resources.blue.substrate = 10000;
     tick(state, [
       enqueue(barracks, 'rifleInfantry'),
       enqueue(barracks, 'rocketInfantry'),
       enqueue(barracks, 'mainTank'),
       enqueue(barracks, 'scoutVehicle'),
+      enqueue(barracks, 'repairBot'),
       enqueue(factory, 'mainTank'),
       enqueue(factory, 'harvester'),
       enqueue(factory, 'mobileCamp'),
       enqueue(factory, 'scoutVehicle'),
+      enqueue(factory, 'repairBot'),
       enqueue(factory, 'rifleInfantry'),
       enqueue(factory, 'nonsense' as UnitType),
     ]);
     expect(queueOf(barracks)).toEqual(['rifleInfantry', 'rocketInfantry']);
-    expect(queueOf(factory)).toEqual(['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle']);
+    expect(queueOf(factory)).toEqual([
+      'mainTank',
+      'harvester',
+      'mobileCamp',
+      'scoutVehicle',
+      'repairBot',
+    ]);
   });
 
   it('makes a scout vehicle for 80 substrate and 15 water in 12 seconds (REQ-UNT-007)', () => {
@@ -95,6 +104,17 @@ describe('queueing (AC-BLD-003.2, 003.3)', () => {
     expect(state.units).toEqual([]);
     run(state, 1);
     expect(theUnit(state)).toMatchObject({ type: 'scoutVehicle', faction: 'blue' });
+  });
+
+  it('makes a repair bot for 100 substrate and 20 water in 15 seconds (REQ-UNT-008)', () => {
+    const { state, factory } = setUp();
+    tick(state, [enqueue(factory, 'repairBot')]);
+    expect(state.resources.blue.substrate).toBe(VALUES.start.substrate - 100);
+    expect(waterOf(state)).toBe(VALUES.start.water - 20);
+    run(state, secondsToTicks(15) - 2);
+    expect(state.units).toEqual([]);
+    run(state, 1);
+    expect(theUnit(state)).toMatchObject({ type: 'repairBot', faction: 'blue' });
   });
 
   it('refuses a sixth unit and changes nothing', () => {

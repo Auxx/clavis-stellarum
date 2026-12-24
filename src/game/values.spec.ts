@@ -3,7 +3,7 @@ import { secondsToTicks, TICK_RATE } from './clock';
 import { ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
 
 describe('value types', () => {
-  it('lists exactly the six unit types there are so far in values.md', () => {
+  it('lists exactly the seven unit types there are so far in values.md', () => {
     expect(UNIT_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -11,6 +11,7 @@ describe('value types', () => {
       'harvester',
       'mobileCamp',
       'scoutVehicle',
+      'repairBot',
     ]);
   });
 
@@ -74,6 +75,14 @@ describe('value tables', () => {
       health: 160,
       speed: 3.5,
       vision: 10,
+    });
+    expect(VALUES.units.repairBot).toEqual({
+      substrate: 100,
+      water: 20,
+      buildTime: 15,
+      health: 100,
+      speed: 1.6,
+      vision: 5,
     });
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
   });

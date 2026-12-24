@@ -629,8 +629,8 @@ describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
     tick(0);
     gear();
     const sprites = made.filter(({ part }) => part === 'gear');
-    // Four kinds of vehicle, and squads of 1 to 4 soldiers that walk or stand.
-    expect(sprites).toHaveLength(4 * TREAD_FRAMES + 4 * (WALK_FRAMES + 1));
+    // Five kinds of vehicle, and squads of 1 to 4 soldiers that walk or stand.
+    expect(sprites).toHaveLength(5 * TREAD_FRAMES + 4 * (WALK_FRAMES + 1));
   });
 });
 
