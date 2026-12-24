@@ -33,7 +33,7 @@ function mission(mood: Mood, { discovered = true } = {}): MissionState {
     },
     seed: 1,
   });
-  const start = state.flare.startTick;
+  const start = state.flare?.startTick ?? NaN;
   state.tick = {
     none: 0,
     coming: start - secondsToTicks(VALUES.flares.warning),

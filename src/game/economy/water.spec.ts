@@ -174,9 +174,9 @@ describe('the water per second (AC-ECO-003.3, D-25.3)', () => {
       placeBuilding(state, 'barracks', 'blue', 2 * i, 7, { finished: true });
     }
     expect(waterPerSecond(state, 'blue')).toBe(RATE);
-    state.tick = state.flare.startTick;
+    state.tick = state.flare?.startTick ?? NaN;
     expect(waterPerSecond(state, 'blue')).toBeCloseTo(RATE * VALUES.flares.fuelFraction);
-    state.tick = state.flare.endTick;
+    state.tick = state.flare?.endTick ?? NaN;
     expect(waterPerSecond(state, 'blue')).toBe(RATE);
   });
 
@@ -185,7 +185,7 @@ describe('the water per second (AC-ECO-003.3, D-25.3)', () => {
     placeBuilding(state, 'barracks', 'blue', 0, 7, { finished: true });
     placeBuilding(state, 'vehicleFactory', 'blue', 3, 6, { finished: true });
     placeBuilding(state, 'vehicleFactory', 'blue', 6, 6, { finished: true });
-    state.tick = state.flare.startTick;
+    state.tick = state.flare?.startTick ?? NaN;
     const rate = waterPerSecond(state, 'blue') ?? 0;
     expect(rate).toBeLessThan(RATE);
     const before = waterOf(state) + state.pumpedWater.blue;

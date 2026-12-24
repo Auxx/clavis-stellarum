@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { CONSTRUCTIBLE_TYPES } from '../buildings/availability';
 import { type Building, distanceToBuilding, footprintOf } from '../buildings/building';
+import { PRODUCES } from '../buildings/production';
 import { buildingsOf } from '../buildings/queries';
 import { fuelBalance } from '../economy/fuel';
 import { createMission } from '../mission';
 import { createUnit } from '../units/unit';
 import { tilesOfRect } from '../map/map-checks';
-import { TileKind, tileAt, type TilePosition } from '../map/map-data';
+import { redStartOf, TileKind, tileAt, type TilePosition } from '../map/map-data';
 import { findPath } from '../path/find-path';
 import { runTicks } from '../testing/run-ticks';
 import { VALUES } from '../values';
@@ -57,7 +59,7 @@ describe('the test mission', () => {
     });
 
     it('stands on free tiles round R, with the camp centre on R', () => {
-      const { redStart } = state.map;
+      const redStart = redStartOf(state.map);
       const [centre] = buildingsOf(state, 'red', 'campCentre');
       expect(centre).toMatchObject({ x: redStart.x - 1, y: redStart.y - 1 });
       for (const building of red) {
@@ -77,7 +79,7 @@ describe('the test mission', () => {
       const [centre] = buildingsOf(state, 'red', 'campCentre') as [Building];
       const corners = [
         from,
-        ...findPath(state.blocked, from, state.map.redStart, footprintOf(centre)),
+        ...findPath(state.blocked, from, redStartOf(state.map), footprintOf(centre)),
       ];
       const others = red.filter(({ type }) => type !== 'gunTurret');
       const reach = (type: 'mainTank' | 'gunTurret') => VALUES.weapons[type].range;
@@ -134,7 +136,7 @@ describe('the test mission', () => {
     });
 
     it('each have a post near the camp, on free ground and not in the way of a building', () => {
-      const { redStart } = state.map;
+      const redStart = redStartOf(state.map);
       const taken = new Set(
         state.buildings.flatMap((building) =>
           tilesOfRect(footprintOf(building)).map(({ x, y }) => `${x},${y}`),
@@ -152,5 +154,17 @@ describe('the test mission', () => {
       }
       expect(places.size).toBe(guards.length);
     });
+  });
+});
+
+describe('what the practice battle has (AC-TUT-001.7, AC-TUT-005.2)', () => {
+  it('lets the player make everything there is', () => {
+    const { canMake } = createMission({ scenario: TEST_MISSION, seed: 1 });
+    expect(canMake.buildings).toEqual(CONSTRUCTIBLE_TYPES);
+    expect(canMake.units).toEqual(Object.values(PRODUCES).flat());
+  });
+
+  it('has random flares', () => {
+    expect(createMission({ scenario: TEST_MISSION, seed: 1 }).flare).not.toBeNull();
   });
 });

@@ -359,3 +359,17 @@ describe('losing the building (AC-BLD-004.2)', () => {
     expect(waterOf(state)).toBe(water);
   });
 });
+
+describe('a unit that the mission does not offer (AC-TUT-001.2)', () => {
+  it('is not queued, and one that is offered is', () => {
+    const { state, barracks } = setUp();
+    state.canMake.units = ['rifleInfantry'];
+    const water = waterOf(state);
+    tick(state, [enqueue(barracks, 'rocketInfantry')]);
+    expect(queueOf(barracks)).toEqual([]);
+    expect(waterOf(state)).toBe(water);
+
+    tick(state, [enqueue(barracks, 'rifleInfantry')]);
+    expect(queueOf(barracks)).toEqual(['rifleInfantry']);
+  });
+});

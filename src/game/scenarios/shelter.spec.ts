@@ -48,7 +48,7 @@ describe('the shelter scenario', () => {
     const state = start();
     expect(state.flaresHurtUnits).toBe(true);
     SHELTER.script?.(state);
-    expect(state.flare.startTick).toBe(secondsToTicks(25));
+    expect(state.flare?.startTick).toBe(secondsToTicks(25));
     state.tick = secondsToTicks(5);
     expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20 });
     state.tick = secondsToTicks(4);

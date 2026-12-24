@@ -318,6 +318,28 @@ export function mainPartBeside(
   return isInPart;
 }
 
+/** The largest part of each grid, until its blocked tiles change. */
+const largestParts = new WeakMap<
+  BlockedGrid,
+  { version: number; isInPart: (x: number, y: number) => boolean }
+>();
+
+/**
+ * Says of each tile whether it is free and in the largest connected part of the map. A place
+ * closed off by rock or buildings isn't (AC-BLD-002.10). The map is searched only once while
+ * the blocked tiles stay the same, so this can be asked every tick.
+ */
+export function largestPart(grid: BlockedGrid): (x: number, y: number) => boolean {
+  const known = largestParts.get(grid);
+  if (known?.version === grid.version) return known.isInPart;
+  const { labels, sizes } = labelRegions(grid, (x, y) => isBlocked(grid, x, y));
+  const part = sizes.indexOf(Math.max(...sizes));
+  const isInPart = (x: number, y: number) =>
+    !isBlocked(grid, x, y) && labels[tileIndex(grid, x, y)] === part;
+  largestParts.set(grid, { version: grid.version, isInPart });
+  return isInPart;
+}
+
 function findMainPart(grid: BlockedGrid, rect: TileRect): (x: number, y: number) => boolean {
   const isInRect = (x: number, y: number) =>
     x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;

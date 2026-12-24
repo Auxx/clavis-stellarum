@@ -1790,7 +1790,7 @@ describe('CanvasRenderer during a flare (REQ-ECO-006)', () => {
     });
     state.units = [];
     state.buildings = [];
-    state.tick = state.flare.startTick + 5;
+    state.tick = (state.flare?.startTick ?? NaN) + 5;
     return state;
   }
 

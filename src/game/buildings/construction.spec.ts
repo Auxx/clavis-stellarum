@@ -535,3 +535,20 @@ describe('the tiles where a building can be constructed now (AC-BLD-002.13, D-22
     expect(constructibleTiles(state, 'blue', 'gunTurret')).toEqual(before);
   });
 });
+
+describe('a building that the mission does not offer (AC-TUT-001.2)', () => {
+  it('is not constructed, and one that is offered is', () => {
+    const { state } = setUp();
+    state.canMake.buildings = ['fuelPlant'];
+    const before = state.buildings.length;
+    const paid = substrate(state);
+    expect(checkConstruction(state, 'blue', 'barracks', 14, 11).refusal).toBe('unavailable');
+    tick(state, [construct('barracks', 14, 11)]);
+    expect(state.buildings).toHaveLength(before);
+    expect(substrate(state)).toBe(paid);
+
+    expect(checkConstruction(state, 'blue', 'fuelPlant', 14, 11).refusal).toBeNull();
+    tick(state, [construct('fuelPlant', 14, 11)]);
+    expect(state.buildings).toHaveLength(before + 1);
+  });
+});

@@ -67,14 +67,20 @@ export interface MapData {
   substrate: number[];
   /** Blue's start (`B`). */
   blueStart: TilePosition;
-  /** Red's camp (`R`). */
-  redStart: TilePosition;
+  /** Red's camp (`R`), or null on a map without one. */
+  redStart: TilePosition | null;
   /** Tiles marked `1`, used by raid routes. */
   routeMarkers1: TilePosition[];
   /** Tiles marked `2`, used by raid routes. */
   routeMarkers2: TilePosition[];
   /** The rock overhangs and wrecks. Their tiles are in `tiles` too. */
   objects: MapObject[];
+}
+
+/** Red's camp, for what is measured from it. Throws on a map without one. */
+export function redStartOf({ name, redStart }: MapData): TilePosition {
+  if (!redStart) throw new Error(`Map "${name}" has no "R", red's camp, to measure from`);
+  return redStart;
 }
 
 type MapSize = Pick<MapData, 'width' | 'height'>;
