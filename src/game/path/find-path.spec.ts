@@ -66,17 +66,40 @@ function touches(from: TilePosition, to: TilePosition, x: number, y: number): bo
   );
 }
 
-/** Whether the straight line between two tile centres touches no blocked tile, even at a corner. */
+/** How near a leg may come to a blocked tile (D-14.8). */
+const CLEARANCE = 0.4;
+
+/** The distance from a point to the straight line between two others. */
+function distanceToLine(point: TilePosition, from: TilePosition, to: TilePosition): number {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const squared = dx * dx + dy * dy;
+  const along = squared && ((point.x - from.x) * dx + (point.y - from.y) * dy) / squared;
+  const share = Math.min(1, Math.max(0, along));
+  return Math.hypot(from.x + dx * share - point.x, from.y + dy * share - point.y);
+}
+
+/** The distance from the straight line between two tile centres to a tile. */
+function distanceToTile(from: TilePosition, to: TilePosition, x: number, y: number): number {
+  if (touches(from, to, x, y)) return 0;
+  const corners = [-0.5, 0.5].flatMap((dx) => [-0.5, 0.5].map((dy) => at(x + dx, y + dy)));
+  const fromEnds = [from, to].map((end) =>
+    Math.hypot(Math.max(0, Math.abs(end.x - x) - 0.5), Math.max(0, Math.abs(end.y - y) - 0.5)),
+  );
+  return Math.min(...fromEnds, ...corners.map((corner) => distanceToLine(corner, from, to)));
+}
+
+/** Whether the straight line between two tile centres keeps the clearance from every blocked tile. */
 function isClear(grid: BlockedGrid, from: TilePosition, to: TilePosition): boolean {
-  for (let y = Math.min(from.y, to.y); y <= Math.max(from.y, to.y); y++) {
-    for (let x = Math.min(from.x, to.x); x <= Math.max(from.x, to.x); x++) {
-      if (isBlocked(grid, x, y) && touches(from, to, x, y)) return false;
+  for (let y = Math.min(from.y, to.y) - 1; y <= Math.max(from.y, to.y) + 1; y++) {
+    for (let x = Math.min(from.x, to.x) - 1; x <= Math.max(from.x, to.x) + 1; x++) {
+      if (isBlocked(grid, x, y) && distanceToTile(from, to, x, y) < CLEARANCE - 1e-6) return false;
     }
   }
   return true;
 }
 
-/** Fails if a leg of the path touches a blocked tile. The start must be free. */
+/** Fails if a leg of the path comes too near to a blocked tile. The start must be free. */
 function expectWalkable(grid: BlockedGrid, start: TilePosition, path: TilePosition[]): void {
   let from = start;
   for (const to of path) {
@@ -301,7 +324,7 @@ describe('straighter paths', () => {
     expectWalkable(grid, at(0, 0), path);
   });
 
-  it('gives only clear legs on the test map', () => {
+  it('keeps the clearance on every leg on the test map (D-14.8)', () => {
     const map = loadMap(TEST_MAP, 1);
     const grid = createBlockedGrid(map);
     const random = createRandom(6);

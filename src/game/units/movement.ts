@@ -3,13 +3,21 @@ import { TICK_RATE } from '../clock';
 import type { TileRect } from '../map/map-checks';
 import { inBounds, type TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
-import { isClearWalk } from '../path/clear-walk';
+import { hasRoomToWalk } from '../path/clear-walk';
 import { findPath } from '../path/find-path';
 import { queryRadius } from '../spatial-grid';
 import { VALUES } from '../values';
-import { clearanceOf, keepOffRock } from './rock-clearance';
+import { clearanceOf, isTooNearRock, keepOffRock } from './rock-clearance';
 import { separateUnits } from './separation';
-import { isUnderway, settle, startTravel, stopHere, type Travel, type Unit } from './unit';
+import {
+  isUnderway,
+  type Point,
+  settle,
+  startTravel,
+  stopHere,
+  type Travel,
+  type Unit,
+} from './unit';
 import { indexUnits, type UnitIndex } from './unit-index';
 import { MAX_UNIT_RADIUS, TURN_RATE, UNIT_RADIUS } from './unit-sizes';
 
@@ -26,6 +34,8 @@ const CLOSE_STUCK_TICKS = TICK_RATE;
 const GIVE_UP_TICKS = 30 * TICK_RATE;
 /** The same for a unit going back to its place, which matters less than an order. */
 const RETURN_GIVE_UP_TICKS = 5 * TICK_RATE;
+/** A unit whose hull is off by less than this faces its point, in radians. Only rounding. */
+const FACING = 1e-9;
 /** A unit this near its place is in it, in tiles. */
 const IN_PLACE = 0.02;
 /**
@@ -127,20 +137,21 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
   const tiles = findPath(state.blocked, start, target, attackedBuilding(state, unit, travel));
   const end = tiles.at(-1) ?? start;
   const path = tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
+  const clearance = clearanceOf(unit);
   if (end.x === target.x && end.y === target.y) {
     // The way ends at the exact place, and not in the middle of its tile.
     const place = { x: travel.x, y: travel.y };
-    keepOffRock(state.blocked, place, clearanceOf(unit));
-    if (isClearWalk(state.blocked, path.at(-2) ?? unit, place)) path.pop();
+    keepOffRock(state.blocked, place, clearance);
+    if (hasRoomToWalk(state.blocked, path.at(-2) ?? unit, place, clearance)) path.pop();
     path.push(place);
   } else if (path.length === 0) {
     endTravel(unit);
     return;
   }
   // The path starts in the middle of the tile. From elsewhere in it, the way to the first
-  // point can lead through a corner.
+  // point can lead too near to a corner.
   const [first] = path;
-  if (first && !isClearWalk(state.blocked, unit, first)) {
+  if (first && !hasRoomToWalk(state.blocked, unit, first, clearance)) {
     path.unshift({ x: start.x + 0.5, y: start.y + 0.5 });
   }
   travel.path = path;
@@ -184,6 +195,7 @@ function follow(
   const distance = Math.hypot(dx, dy);
   const step = VALUES.units[unit.type].speed / TICK_RATE;
   const isLast = travel.next === path.length - 1;
+  let isFacing = true;
 
   if (distance > 0) {
     const direction = Math.atan2(dy, dx);
@@ -196,18 +208,47 @@ function follow(
     // Slower while it still has to turn, and not at all while it faces away.
     const facing = Math.max(0, Math.cos(direction - unit.hullAngle));
     const moved = Math.min(step * facing, distance);
-    unit.x += (dx / distance) * moved;
-    unit.y += (dy / distance) * moved;
+    isFacing = Math.abs(normalise(direction - unit.hullAngle)) < FACING;
+    if (isFacing || travel.returning) {
+      unit.x += (dx / distance) * moved;
+      unit.y += (dy / distance) * moved;
+    } else {
+      driveCurve(state, unit, point, moved);
+    }
     if (facing < 0.5) return;
   }
-  if (isLast && distance <= step) {
+  if (isLast && distance <= step && (isFacing || travel.returning)) {
     endTravel(unit);
     return;
   }
   checkProgress(unit, travel, distance, isLast);
 }
 
-/** Goes for the farthest next point in sight, so a crowd doesn't queue for the same corner. */
+/**
+ * Moves a unit the way it faces while it still turns towards its point (AC-UNT-003.7). It
+ * stands and only turns where a curve doesn't work (D-14.6).
+ */
+function driveCurve(state: MissionState, unit: Unit, point: Point, moved: number): void {
+  const dx = point.x - unit.x;
+  const dy = point.y - unit.y;
+  const cos = Math.cos(unit.hullAngle);
+  const sin = Math.sin(unit.hullAngle);
+  // It would circle for ever round a point inside the circle that it drives at this speed.
+  // The step itself counts too, or it could end just beside the point and spin round to it.
+  const radius = (moved * TICK_RATE) / TURN_RATE[unit.type];
+  const distance = Math.hypot(dx, dy);
+  const across = Math.abs(dy * cos - dx * sin);
+  if (distance < moved + (2 * radius * across) / distance) return;
+  const next = { x: unit.x + cos * moved, y: unit.y + sin * moved };
+  // It needs room there, and on the way from there to the point.
+  const clearance = clearanceOf(unit);
+  if (isTooNearRock(state.blocked, next, clearance)) return;
+  if (!hasRoomToWalk(state.blocked, next, point, clearance)) return;
+  unit.x = next.x;
+  unit.y = next.y;
+}
+
+/** Goes for the farthest next point it has room to walk to, so a crowd doesn't queue for the same corner. */
 function skipPoints(
   state: MissionState,
   unit: Unit,
@@ -219,7 +260,7 @@ function skipPoints(
     const after = path[travel.next + 1];
     if (!point || !after) return;
     const isThere = Math.hypot(point.x - unit.x, point.y - unit.y) <= IN_PLACE;
-    if (!isThere && !isClearWalk(state.blocked, unit, after)) return;
+    if (!isThere && !hasRoomToWalk(state.blocked, unit, after, clearanceOf(unit))) return;
     goToPoint(travel, travel.next + 1);
   }
 }

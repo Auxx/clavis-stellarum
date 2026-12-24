@@ -11,6 +11,7 @@ import { deepestOverlap, isOnFreeTile, missionOn, runUntilStill } from '../testi
 import { UNIT_TYPES, VALUES } from '../values';
 import { orderMove } from './order-move';
 import { createUnit, type Unit } from './unit';
+import { TURN_RATE } from './unit-sizes';
 
 /** Overlaps smaller than this can't be seen. */
 const TOUCHING = 0.01;
@@ -86,13 +87,16 @@ describe('moving', () => {
     for (let i = 0; i < 40; i++) {
       tick(state);
       const step = unit.hullAngle - unit.prevHullAngle;
-      expect(step).toBeLessThanOrEqual(0);
+      expect(step).toBeLessThan(1e-9);
       expect(step).toBeGreaterThan(-0.3);
-      if (step !== 0) turned++;
+      if (step < -1e-9) turned++;
     }
     expect(turned).toBeGreaterThan(3);
-    expect(unit.hullAngle).toBeCloseTo(-Math.PI / 2);
-    expect(unit.turretAngle).toBeCloseTo(-Math.PI / 2);
+    // The curve took it a little to the side, so the way there isn't exactly up.
+    const direction = Math.atan2(1.5 - unit.y, 10.5 - unit.x);
+    expect(direction).toBeCloseTo(-Math.PI / 2, 1);
+    expect(unit.hullAngle).toBeCloseTo(direction);
+    expect(unit.turretAngle).toBeCloseTo(direction);
   });
 
   it('gives the same mission every time (A-1.14)', () => {
@@ -148,6 +152,169 @@ describe('corners', () => {
       runUntilStill(state, 600);
       expect(unit, `from ${x}`).toMatchObject({ x: 42.5, y: 51.5 });
     }
+  });
+});
+
+describe('steering (AC-UNT-003.7)', () => {
+  /** How far a unit went across its hull in the last tick, in tiles. */
+  function sideways(unit: Unit): number {
+    const dx = unit.x - unit.prevX;
+    const dy = unit.y - unit.prevY;
+    return Math.abs(dy * Math.cos(unit.hullAngle) - dx * Math.sin(unit.hullAngle));
+  }
+
+  /** How far a unit went along its hull in the last tick. Below 0 if it went backwards. */
+  function ahead(unit: Unit): number {
+    const dx = unit.x - unit.prevX;
+    const dy = unit.y - unit.prevY;
+    return dx * Math.cos(unit.hullAngle) + dy * Math.sin(unit.hullAngle);
+  }
+
+  /** Sends a unit to a place, and fails if it slides or backs on the way there. */
+  function expectToDrive(state: MissionState, unit: Unit, x: number, y: number, limit = 600) {
+    stopHarvesting(unit);
+    orderMove(state, [unit.id], x, y);
+    let ticks = 0;
+    let most = 0;
+    while (unit.order) {
+      tick(state);
+      most = Math.max(most, sideways(unit));
+      expect(ahead(unit), `${unit.type} after ${ticks} ticks`).toBeGreaterThan(-1e-6);
+      expect(++ticks, `ticks of ${unit.type}`).toBeLessThan(limit);
+    }
+    expect(most, unit.type).toBeLessThan(0.03);
+    expect(distanceTo(unit, x, y), unit.type).toBeLessThan(1e-6);
+  }
+
+  it('drives round the corner of a rock without sliding', () => {
+    for (const type of UNIT_TYPES) {
+      const state = missionOn('B........', '.........', '..####...', '..####...', '........R');
+      const unit = createUnit(state, type, 'blue', 1.5, 4.5);
+      expectToDrive(state, unit, 7.5, 1.5);
+      expectToDrive(state, unit, 1.5, 3.5);
+    }
+  });
+
+  it('drives round the corners of a building without sliding', () => {
+    for (const type of UNIT_TYPES) {
+      const state = missionOn(...OPEN);
+      placeBuilding(state, 'vehicleFactory', 'blue', 6, 5, { finished: true });
+      const unit = createUnit(state, type, 'blue', 5.5, 9.5);
+      expectToDrive(state, unit, 10.5, 5.5);
+      expectToDrive(state, unit, 5.5, 5.5);
+    }
+  });
+
+  it('turns in a lane one tile wide', () => {
+    for (const type of UNIT_TYPES) {
+      const state = missionOn('B#####R', '#######', '.....##', '####.##', '####.##', '####.##');
+      const unit = createUnit(state, type, 'blue', 0.5, 2.5);
+      expectToDrive(state, unit, 4.5, 5.5);
+      expectToDrive(state, unit, 0.5, 2.5);
+    }
+  });
+
+  it('goes a curve where there is room for one', () => {
+    for (const type of UNIT_TYPES) {
+      const state = missionOn(...OPEN);
+      const unit = createUnit(state, type, 'blue', 5.5, 5.5);
+      stopHarvesting(unit);
+      orderMove(state, [unit.id], 11.5, 11.5);
+      const { hullAngle } = unit;
+      let turningAndMoving = 0;
+      while (unit.order) {
+        tick(state);
+        if (unit.hullAngle !== unit.prevHullAngle && ahead(unit) > 0) turningAndMoving++;
+      }
+      expect(unit.hullAngle).not.toBe(hullAngle);
+      expect(turningAndMoving, type).toBeGreaterThan(0);
+    }
+  });
+
+  it('turns on the spot when it faces away', () => {
+    for (const type of UNIT_TYPES) {
+      const state = missionOn(...OPEN);
+      const unit = createUnit(state, type, 'blue', 10.5, 5.5);
+      stopHarvesting(unit);
+      orderMove(state, [unit.id], 2.5, 5.5);
+      while (Math.cos(unit.hullAngle) > 0) {
+        expect(unit).toMatchObject({ x: 10.5, y: 5.5 });
+        tick(state);
+      }
+      expectToDrive(state, unit, 2.5, 5.5);
+    }
+  });
+
+  it('turns on the spot where rock leaves no room for a curve', () => {
+    for (const type of UNIT_TYPES) {
+      // It stands against the rock and faces it at a slant. The way leads along the rock.
+      const state = missionOn('B........', '#########', '.........', '.........', '........R');
+      const unit = createUnit(state, type, 'blue', 2.5, 2.4);
+      unit.hullAngle = -0.9;
+      stopHarvesting(unit);
+      orderMove(state, [unit.id], 7.5, 2.4);
+      tick(state);
+      while (unit.hullAngle < 0) {
+        expect(unit, type).toMatchObject({ x: 2.5, y: 2.4 });
+        tick(state);
+      }
+      expectToDrive(state, unit, 7.5, 2.4);
+    }
+  });
+
+  it('does not circle round a point nearer than its curve is wide', () => {
+    for (const type of UNIT_TYPES) {
+      for (const away of [0.05, 0.1, 0.15, 0.3, 0.6, 1]) {
+        for (let angle = 0; angle < 2 * Math.PI; angle += Math.PI / 6) {
+          const state = missionOn(...OPEN);
+          const unit = createUnit(state, type, 'blue', 9.5, 6.5);
+          const x = 9.5 + away * Math.cos(angle);
+          const y = 6.5 + away * Math.sin(angle);
+          // Half a turn, slower in a curve, and the way there.
+          const seconds = (1.5 * Math.PI) / TURN_RATE[type] + (3 * away) / VALUES.units[type].speed;
+          expectToDrive(state, unit, x, y, secondsToTicks(seconds) + 4);
+        }
+      }
+    }
+  });
+
+  it('never slides on random ways over the test map', () => {
+    const random = createRandom(17);
+    const state = createMission({
+      scenario: { ...TEST_MISSION, units: [], buildings: [] },
+      seed: 1,
+    });
+    const place = () => {
+      for (;;) {
+        const x = nextInt(random, state.map.width);
+        const y = nextInt(random, state.map.height);
+        if (!isBlocked(state.blocked, x, y)) return { x: x + 0.5, y: y + 0.5 };
+      }
+    };
+    for (const type of UNIT_TYPES) {
+      const from = place();
+      const unit = createUnit(state, type, 'blue', from.x, from.y);
+      for (let round = 0; round < 12; round++) {
+        const to = place();
+        expectToDrive(state, unit, to.x, to.y, 2400);
+      }
+      state.units.length = 0;
+    }
+  });
+
+  it('still goes straight back to its place after making way, turning as it goes', () => {
+    const state = missionOn(...OPEN);
+    const unit = createUnit(state, 'mainTank', 'blue', 9.5, 6.5);
+    unit.hold = { x: 11.5, y: 7.5 };
+    let most = 0;
+    for (let i = 0; i < 100; i++) {
+      tick(state);
+      most = Math.max(most, sideways(unit));
+      // On the straight line to its place all the time.
+      expect(unit.y - 6.5).toBeCloseTo((unit.x - 9.5) / 2);
+    }
+    expect(most).toBeGreaterThan(0);
+    expect(distanceTo(unit, 11.5, 7.5)).toBeLessThan(0.1);
   });
 });
 

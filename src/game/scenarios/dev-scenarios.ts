@@ -1,6 +1,7 @@
 import { BUILDINGS } from './buildings';
 import { COMBAT } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
+import { MOVEMENT } from './movement';
 import { RAIDS } from './raids';
 import type { Scenario } from './scenario';
 import { STRESS } from './stress';
@@ -17,6 +18,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [COMBAT.name]: COMBAT,
   [STRESS.name]: STRESS,
   [RAIDS.name]: RAIDS,
+  [MOVEMENT.name]: MOVEMENT,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,
 };
