@@ -1,5 +1,8 @@
-import type { MissionEvent, UnitDestroyed } from '../../game/events';
+import type { UnitDestroyed } from '../../game/events';
+import type { Faction } from '../../game/faction';
+import type { MissionState } from '../../game/mission';
 import type { UnitType } from '../../game/values';
+import { sawDestroyed } from '../../game/vision';
 import type { Camera } from './camera';
 import { EXPLOSION_INK } from './palette';
 
@@ -34,10 +37,14 @@ export class Explosions {
   /** Always the same list, so that a frame can hold on to it. */
   readonly current: readonly Explosion[] = this.explosions;
 
-  /** Call after every tick, because the mission only holds the events of the last one. */
-  record(events: readonly MissionEvent[]): void {
-    for (const event of events) {
+  /**
+   * Call after every tick, because the mission only holds the events of the last one. An enemy
+   * that a flare destroys out of sight is left out, because it would tell where it was.
+   */
+  record(state: MissionState, player: Faction, fogHidden = false): void {
+    for (const event of state.events) {
       if (event.type !== 'destroyed' || event.kind !== 'unit') continue;
+      if (!fogHidden && !sawDestroyed(state, player, event)) continue;
       this.explosions.push({ event, ageMs: 0 });
       this.fresh++;
     }

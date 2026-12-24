@@ -148,8 +148,10 @@ describe('shelter marks (AC-MAP-004.4)', () => {
       .map((step) => step.split(' ').slice(1).map(Number) as [number, number]);
     const tip = points.reduce((low, point) => (point[1] > low[1] ? point : low));
     const top = Math.min(...points.map(([, y]) => y));
-    // The shelter's top is at y = 4 in the middle column, which is at 40 pixels.
-    expect(tip[1]).toBeLessThan((4 - 2) * 20 + 20);
+    // The top edge of the middle column, at tile (10, 5), is 60 pixels down.
+    expect(tip[0]).toBeCloseTo((10.5 - 6) * 20);
+    expect(tip[1]).toBeLessThan(60);
+    expect(tip[1]).toBeGreaterThan(50);
     expect(tip[1]).toBeGreaterThan(top);
     expect(points.filter(([, y]) => y === tip[1])).toHaveLength(1);
   });

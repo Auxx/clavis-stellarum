@@ -603,7 +603,7 @@ export class MissionScreen {
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
       shots.record(state.events);
       recoil.record(state.events);
-      explosions.record(state.events);
+      explosions.record(state, this.player, this.debugSettings.hideFog());
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) {
         motion.record(state.units);

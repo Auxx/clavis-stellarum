@@ -648,7 +648,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   sight while the guards stood by. _(My call.)_
 - **D-27.7** The fog has the colour of the surroundings of the map. It covers what hasn't been
   revealed completely and dims what is out of sight, with an edge that fades over about 2
-  tiles. Shots, muzzle flashes and explosions show over it. _(My call.)_
+  tiles. Shots, muzzle flashes and explosions show over it. An enemy that a flare destroys out
+  of sight shows no explosion and leaves no scorch mark. _(My call.)_
 - **D-27.8** The `buildings` and `unit-gallery` development scenarios have no fog, because
   they are there to show how things look. _(My call.)_
 - **D-27.9** Substrate fields under the fog are drawn as they are now, and not as last seen.

@@ -142,9 +142,9 @@ export class CanvasRenderer implements Renderer {
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
-    // Over all that stands on the map, and under what tells the player something. Shots and
-    // explosions need no hiding: in every one the player has a part, or sees it. Nor do the
-    // flashes at the muzzles, which show with the shots.
+    // Over all that stands on the map, and under what tells the player something. Shots need no
+    // hiding: in every one the player has a part, or sees it. Nor do the flashes at the muzzles,
+    // which show with the shots, nor explosions, which are recorded only if the player saw them.
     if (!frame.fogHidden) this.fog.draw(context, state, camera, this.pixelRatio);
     // Over the fog, so that the shelter the player has found shows on dimmed ground too. It
     // is only for discovered shelter, so that it doesn't give away what isn't.

@@ -5,7 +5,7 @@ import { createMission, type MissionState, tick } from '../mission';
 import { missionOn } from '../testing/units';
 import { armourOf } from '../combat/damage';
 import { TEST_MISSION } from '../scenarios/test-mission';
-import { createUnit } from '../units/unit';
+import { createUnit, soldiersShown } from '../units/unit';
 import { UNIT_TYPES, VALUES } from '../values';
 import { flareFactor, flareLight, flareStatus, isHurtByFlare, unitsInTheOpen } from './flares';
 
@@ -274,6 +274,17 @@ describe('the damage of a flare (REQ-ECO-006)', () => {
       expect(state.units, type).toContain(unit);
       expect(unit.health, type).toBeGreaterThan(0);
     }
+  });
+
+  it('takes exactly half of a squad of rifle infantry, and the rest in a second flare (D-34.4)', () => {
+    const state = burning();
+    const squad = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
+    run(state, secondsToTicks(length));
+    expect(squad.health).toBe(VALUES.units.rifleInfantry.health / 2);
+    expect(soldiersShown(squad)).toBe(2);
+    state.flare = { startTick: state.tick + 1, endTick: state.tick + 1 + secondsToTicks(length) };
+    run(state, secondsToTicks(length));
+    expect(state.units).not.toContain(squad);
   });
 
   it('destroys a unit that is nearly gone in the same tick, and never goes below zero', () => {

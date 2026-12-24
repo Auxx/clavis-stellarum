@@ -214,6 +214,16 @@ describe('GroundMarks: scorch marks (AC-APP-005.6)', () => {
     expect(marks.scorches).toHaveLength(1);
   });
 
+  it("leaves none for an enemy's out of sight, such as one that a flare destroyed", () => {
+    const { state, marks, step } = setUp({ covered: true });
+    state.events = [destroyed('scoutVehicle')];
+    step();
+    expect(marks.scorches).toHaveLength(0);
+    state.events = [{ ...destroyed('scoutVehicle'), faction: 'blue' }];
+    step();
+    expect(marks.scorches).toHaveLength(1);
+  });
+
   it('is larger for a larger vehicle', () => {
     const radius = (type: UnitType) => {
       const { state, marks, step } = setUp();
