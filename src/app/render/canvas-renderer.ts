@@ -21,6 +21,7 @@ import { drawExplosions } from './effects';
 import { Fog } from './fog';
 import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
+import { drawGoalMarks } from './goal-marks';
 import { drawGroundMarks } from './ground-marks';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
@@ -187,6 +188,8 @@ export class CanvasRenderer implements Renderer {
     // Over the units, because an order can go to a place among them.
     drawTargetMarks(context, marks, camera, this.pixelRatio);
     context.globalAlpha = 1;
+    // Over the fog and all that is on the map, because the player is told of these places.
+    if (state.story) drawGoalMarks(context, state.story.goals, camera, this.pixelRatio);
     if (box) drawSelectionBox(context, box, this.pixelRatio);
     context.setTransform(1, 0, 0, 1, 0, 0);
   }

@@ -1,0 +1,117 @@
+import type { Goal } from '../../game/story/goals';
+import type { Camera } from './camera';
+import { INTERFACE_INK } from './palette';
+
+/** Sizes in CSS pixels, so that the marks read at every zoom. */
+const DIAMOND_RADIUS = 7;
+/** The outline round it has the same shape. */
+const RING_RADIUS = 16;
+const RING_WIDTH = 2;
+/** From the tip of the arrow to its back corners, and to the notch between them. */
+const ARROW_TIP = 15;
+const ARROW_BACK = 11;
+const ARROW_NOTCH = 5;
+const ARROW_HALF_WIDTH = 13;
+/** How much wider the dark line under a shape is, which is drawn along its edge. */
+const UNDER_WIDTH = 4;
+/** How far the middle of the arrow stays from the edge, so that all of it shows. */
+const EDGE_GAP = 24;
+
+/**
+ * Shows where the current goals are (AC-STO-003.3, AC-STO-003.8): a diamond in a ring over a
+ * place on the screen, and for one that isn't, an arrow at the edge that points to it. The arrow is
+ * where the line from the middle of the free part of the screen to the place crosses its edge, so
+ * it moves along the edges with the camera. Goals without a place have neither. Allocates
+ * nothing, because this runs in every frame. Leaves the transform changed.
+ */
+export function drawGoalMarks(
+  context: CanvasRenderingContext2D,
+  goals: readonly Goal[],
+  { centre, zoom, viewport }: Camera,
+  pixelRatio: number,
+): void {
+  const { width, height, top = 0, bottom = 0, sides = 0 } = viewport;
+  const middleX = width / 2;
+  const middleY = (top + height - bottom) / 2;
+  // How far from the middle an arrow may be. Never nothing, on however small a screen.
+  const reachX = Math.max(1, middleX - sides - EDGE_GAP);
+  const reachY = Math.max(1, (height - top - bottom) / 2 - EDGE_GAP);
+  for (const { done, place } of goals) {
+    if (done || !place) continue;
+    const dx = (place.x - centre.x) * zoom + width / 2 - middleX;
+    const dy = (place.y - centre.y) * zoom + height / 2 - middleY;
+    // More than 1 for a place outside of where an arrow may be.
+    const beyond = Math.max(Math.abs(dx) / reachX, Math.abs(dy) / reachY);
+    if (beyond <= 1) {
+      moveTo(context, middleX + dx, middleY + dy, 1, 0, pixelRatio);
+      drawPlaceMark(context);
+    } else {
+      const length = Math.hypot(dx, dy);
+      const x = middleX + dx / beyond;
+      const y = middleY + dy / beyond;
+      moveTo(context, x, y, dx / length, dy / length, pixelRatio);
+      drawArrow(context);
+    }
+  }
+}
+
+/** Puts the origin at a place on the screen, and turns the x axis to a direction of length 1. */
+function moveTo(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  cos: number,
+  sin: number,
+  pixelRatio: number,
+): void {
+  context.setTransform(
+    cos * pixelRatio,
+    sin * pixelRatio,
+    -sin * pixelRatio,
+    cos * pixelRatio,
+    x * pixelRatio,
+    y * pixelRatio,
+  );
+}
+
+function drawPlaceMark(context: CanvasRenderingContext2D): void {
+  traceDiamond(context, RING_RADIUS);
+  context.strokeStyle = INTERFACE_INK.under;
+  context.lineWidth = RING_WIDTH + UNDER_WIDTH / 2;
+  context.stroke();
+  context.strokeStyle = INTERFACE_INK.goal;
+  context.lineWidth = RING_WIDTH;
+  context.stroke();
+
+  traceDiamond(context, DIAMOND_RADIUS);
+  fillOverDark(context);
+}
+
+function traceDiamond(context: CanvasRenderingContext2D, radius: number): void {
+  context.beginPath();
+  context.moveTo(0, -radius);
+  context.lineTo(radius, 0);
+  context.lineTo(0, radius);
+  context.lineTo(-radius, 0);
+  context.closePath();
+}
+
+/** Points along the x axis. */
+function drawArrow(context: CanvasRenderingContext2D): void {
+  context.beginPath();
+  context.moveTo(ARROW_TIP, 0);
+  context.lineTo(-ARROW_BACK, ARROW_HALF_WIDTH);
+  context.lineTo(-ARROW_NOTCH, 0);
+  context.lineTo(-ARROW_BACK, -ARROW_HALF_WIDTH);
+  context.closePath();
+  fillOverDark(context);
+}
+
+/** Fills the path over a dark edge, so that it shows on light and dark ground. */
+function fillOverDark(context: CanvasRenderingContext2D): void {
+  context.strokeStyle = INTERFACE_INK.under;
+  context.lineWidth = UNDER_WIDTH;
+  context.stroke();
+  context.fillStyle = INTERFACE_INK.goal;
+  context.fill();
+}

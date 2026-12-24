@@ -40,14 +40,16 @@ const onTheWayBack: Condition = ({ units }) =>
 
 const nearTeam = unitNear(SURVEY_TEAM, reached);
 
-/** Mission 1 of the tutorial, "Arrival fee" (REQ-TUT-002). What is said is in `DIALOGUE`. */
+/**
+ * Mission 1 of the tutorial, "Arrival fee" (REQ-TUT-002). What is said is in `DIALOGUE`. Only the
+ * last goal has a place, because the first two are a search (D-34.16).
+ */
 export const ARRIVAL_FEE_SCRIPT: MissionScript = {
   goals: [
-    [{ id: 'beaconReached', place: () => BEACON, done: unitNear(BEACON, reached) }],
+    [{ id: 'beaconReached', done: unitNear(BEACON, reached) }],
     [
       {
         id: 'teamFound',
-        place: () => SURVEY_TEAM,
         // Someone may have been there before the beacon was reached (AC-TUT-001.4).
         done: (state) => nearTeam(state) || happened('teamVisited')(state),
       },

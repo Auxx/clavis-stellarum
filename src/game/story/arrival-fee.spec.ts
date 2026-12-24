@@ -88,10 +88,11 @@ describe('the start of mission 1 (REQ-TUT-002)', () => {
 
 describe('the goals of mission 1', () => {
   it.each([
-    ['beaconReached', BEACON, []],
-    ['teamFound', SURVEY_TEAM, [BEACON]],
-    ['recorderDelivered', PICKUP_POINT, [BEACON, SURVEY_TEAM]],
-  ] as const)('%s is done within 3 tiles (AC-TUT-002.1 to 002.3)', (id, place, before) => {
+    ['beaconReached', BEACON, [], null],
+    ['teamFound', SURVEY_TEAM, [BEACON], null],
+    // The only one whose place is shown, because the others are a search.
+    ['recorderDelivered', PICKUP_POINT, [BEACON, SURVEY_TEAM], PICKUP_POINT],
+  ] as const)('%s is done within 3 tiles (AC-TUT-002.1 to 002.3)', (id, place, before, shown) => {
     const state = start();
     const unit = alone(state);
     for (const earlier of before) {
@@ -101,7 +102,7 @@ describe('the goals of mission 1', () => {
     put([unit], { x: place.x, y: place.y + 3.1 });
     tick(state);
     expect(goals(state)?.at(-1)).toEqual([id, false]);
-    expect(state.story?.goals.at(-1)?.place).toEqual(place);
+    expect(state.story?.goals.at(-1)?.place).toEqual(shown);
     put([unit], { x: place.x, y: place.y + 2.9 });
     tick(state);
     expect(goals(state)).toContainEqual([id, true]);
@@ -467,9 +468,11 @@ describe('playing mission 1 with orders', () => {
     }
   });
 
-  it('wins by going straight to the wreck too (AC-TUT-001.5)', () => {
-    const south = { x: 46.5, y: 25.5 };
-    const { state } = play([PICKUP_POINT, south, SURVEY_TEAM, BEACON, PICKUP_POINT]);
-    expect(state.result?.outcome).toBe('won');
+  it('sends whoever heads straight for the wreck past the beacon and the rover', () => {
+    const { state } = play([SURVEY_TEAM]);
+    const { beaconReached, roverSeen, teamVisited } = state.story?.happened ?? {};
+    expect(beaconReached).toBeLessThan(roverSeen ?? NaN);
+    expect(roverSeen).toBeLessThan(teamVisited ?? NaN);
+    expect(goals(state)?.at(-1)).toEqual(['recorderDelivered', false]);
   });
 });

@@ -44,6 +44,10 @@ Radio messages are notifications, shown in the notification area of the mission 
 - **AC-STO-003.6** The text at the start of a mission (AC-MIS-001.4) shows the mission's name and its
   first goal.
 - **AC-STO-003.7** The goals are at the top left, as text with a dark outline and no background. They move aside for an open menu, so that nothing covers them. On a phone held upright they are rows under the resource bar, and menus and notifications start below them.
+- **AC-STO-003.8** While the place of a current goal isn't on the screen, a yellow arrow at the edge
+  of the screen points to it, and moves along the edges as the view moves. It keeps clear of the top
+  bar and of the actions at the bottom. A goal that is a search has no place, so it has neither a mark
+  nor an arrow.
 
 ## REQ-STO-004 Statement of account
 

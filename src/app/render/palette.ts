@@ -132,6 +132,8 @@ export const SHADOW_OPACITY = 0.28;
 export const INTERFACE_INK = {
   move: '#d6e5e9',
   attack: '#ff6a4d',
+  /** Where a goal is, and the arrow that points there. */
+  goal: '#ffd24d',
   /** Under a mark, so that it shows on light ground too. */
   under: 'rgba(51,36,26,.75)',
   boxEdge: '#d6e5e9',

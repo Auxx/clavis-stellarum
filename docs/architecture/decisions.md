@@ -885,11 +885,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   second flare. _(My call.)_
 - **D-34.14** On the map of mission 1, every place is within 20 tiles of walking from a shelter, not only
   those on the way to a goal, so that no detour is a trap. All ways lead past the first overhang, so
-  that the first flare always comes. A southern way leads past the pickup point to the wreck without
-  the beacon. A visit to the survey team before the beacon counts when its goal comes up. _(My
-  call.)_
+  that the first flare always comes. _(My call.)_ They also all reach the beacon before the rover, the
+  survey team and the pickup point. Aux, on playing it: finding the team by a southern way, before the
+  beacon, left the player confused about what was going on and what to do next.
 - **D-34.15** What lies about on a map, such as the rover and its tyre marks, belongs to the map and is
   drawn with the ground. It blocks nothing, can't be selected, and is covered by fog like the ground. _(My call.)_
+- **D-34.16** An arrow at the edge of the screen points to a goal whose place is known but not on the
+  screen, because there is no minimap (Aux). In mission 1 that is only the pickup point. The beacon
+  and the team are a search, so nothing shows where they are. On the screen, the place has the
+  yellow diamond of D-35.10, over the fog too. _(The last sentence: my call.)_
 
 ## D-35 HUD redesign
 

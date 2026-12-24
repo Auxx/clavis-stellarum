@@ -1,3 +1,4 @@
+import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
@@ -1825,6 +1826,20 @@ describe('CanvasRenderer during a flare (REQ-ECO-006)', () => {
     expect(order.indexOf('shape')).toBeGreaterThan(order.lastIndexOf('image'));
     expect(render(burning()).shapes).toEqual([]);
     expect(render(burning(), true).shapes).not.toEqual([]);
+  });
+
+  it('marks the places of the current goals over the fog (AC-STO-003.3)', () => {
+    const state = burning();
+    state.flare = null;
+    const { story } = createMission({ scenario: ARRIVAL_FEE, seed: 1 });
+    if (!story) throw new Error('no story');
+    const place = { x: camera.centre.x, y: camera.centre.y };
+    story.goals = [{ id: 'goal', done: false, count: null, ticksLeft: null, place }];
+    expect(render(state).shapeInks).not.toContain(INTERFACE_INK.goal);
+    state.story = story;
+    const { order, shapeInks } = render(state);
+    expect(shapeInks).toContain(INTERFACE_INK.goal);
+    expect(order.lastIndexOf('shape')).toBeGreaterThan(order.lastIndexOf('image'));
   });
 
   it('shows heat and a health bar over a unit in the open that the player sees (AC-ECO-006.4)', () => {

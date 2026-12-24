@@ -130,7 +130,7 @@ const EMPTY_HUD: HudSnapshot = {
         [fuel]="hud.fuel()"
         [waterRate]="hud.waterRate()"
       />
-      <div class="right-side">
+      <div #rightSide class="right-side">
         <app-notification-area
           [notices]="notifications.current()"
           [collapsed]="besidePanel()"
@@ -300,6 +300,7 @@ export class MissionScreen {
   private readonly openedMs = performance.now();
   private readonly bar = viewChild.required('bar', { read: ElementRef<HTMLElement> });
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly rightSide = viewChild.required<ElementRef<HTMLElement>>('rightSide');
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly debugSettings = inject(DebugSettings);
   private readonly destroyRef = inject(DestroyRef);
@@ -637,7 +638,12 @@ export class MissionScreen {
       // Drawn at once: resizing clears the canvas, and the browser shows it before
       // the next frame of the loop.
       const isFirst = !frame;
-      renderer.render(resize({ width, height, top: this.bar().nativeElement.offsetHeight }));
+      // What the top bar and the actions leave free, which this element fills. A notch is taken
+      // to be as wide on the other side.
+      const { offsetTop, offsetHeight, offsetLeft: sides } = this.rightSide().nativeElement;
+      const top = this.bar().nativeElement.offsetHeight;
+      const bottom = Math.max(0, height - offsetTop - offsetHeight);
+      renderer.render(resize({ width, height, top, bottom, sides }));
       if (isFirst) this.stats?.recordStart(performance.now() - this.openedMs);
     });
 

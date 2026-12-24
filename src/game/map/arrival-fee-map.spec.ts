@@ -86,10 +86,23 @@ describe('the map of mission 1 (AC-TUT-001.1)', () => {
     expect(isReached(map, without, map.blueStart)).toBe(true);
   });
 
-  it('has another way to the wreck, which passes the beacon by', () => {
-    const near = (x: number, y: number) => distance({ x: x + 0.5, y: y + 0.5 }, BEACON) <= 8;
+  it('has only ways to the rest of the map that reach the beacon first', () => {
+    const { reached: near } = VALUES.arrivalFee;
+    // Whoever is on any part of such a tile is near enough.
+    const corners = [0, 1].flatMap((dx) => [0, 1].map((dy) => ({ dx, dy })));
+    const without = floodFill(map, map.blueStart, (x, y) =>
+      corners.every(({ dx, dy }) => distance({ x: x + dx, y: y + dy }, BEACON) <= near),
+    );
+    for (const place of [ROVER, SURVEY_TEAM, PICKUP_POINT]) {
+      expect(isReached(map, without, tileOf(place))).toBe(false);
+    }
+  });
+
+  it('has only ways to the team that pass the rover, in sight of it', () => {
+    const sight = Math.min(...ARRIVAL_FEE.units.map(({ type }) => VALUES.units[type].vision));
+    const near = (x: number, y: number) => distance({ x: x + 0.5, y: y + 0.5 }, ROVER) <= sight - 1;
     const without = floodFill(map, map.blueStart, near);
-    expect(isReached(map, without, tileOf(SURVEY_TEAM))).toBe(true);
+    expect(isReached(map, without, tileOf(SURVEY_TEAM))).toBe(false);
   });
 });
 
