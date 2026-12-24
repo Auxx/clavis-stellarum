@@ -49,7 +49,7 @@ test('a mission under full load with packs of nippers', async ({ bench }) => {
   const { latency } = await bench('a tick of the stress scenario with 24 nippers', () => {
     // Nobody but nippers falls, or there would be fewer units with time.
     for (const unit of state.units) {
-      if (unit.faction !== 'wildlife') unit.health = VALUES.units[unit.type].health;
+      if (unit.faction !== 'wildlife') unit.health = 1e6;
     }
     // A new pack as soon as there is room for one, so that there are about 24 all the time.
     let nippers = state.packs.reduce((count, { unitIds }) => count + unitIds.length, 0);

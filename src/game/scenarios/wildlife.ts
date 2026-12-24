@@ -1,7 +1,7 @@
 import { secondsToTicks } from '../clock';
 import type { Side } from '../faction';
 import type { MapDefinition } from '../map/load-map';
-import type { UnitType } from '../values';
+import { type UnitType, VALUES } from '../values';
 import { sendPack } from '../wildlife/packs';
 import type { Scenario } from './scenario';
 
@@ -52,8 +52,8 @@ const FIRST = 3;
 const INTERVAL = 15;
 
 /**
- * A development scenario with units of both factions and two nests, from which packs of 4, 5
- * and 6 nippers come in turn, to check how they look, move and fight (REQ-WLD-002). Start it
+ * A development scenario with units of both factions and two nests, from which packs of
+ * every size come in turn, to check how they look, move and fight (REQ-WLD-002). Start it
  * with `?scenario=wildlife`. It isn't part of a player's path.
  */
 export const WILDLIFE: Scenario = {
@@ -73,7 +73,8 @@ export const WILDLIFE: Scenario = {
     const count = since / secondsToTicks(INTERVAL);
     const { nests } = state.map;
     const nest = nests[count % nests.length];
-    if (nest) sendPack(state, nest, 4 + (count % 3));
+    const { min, max } = VALUES.packs.size;
+    if (nest) sendPack(state, nest, min + (count % (max - min + 1)));
     return [];
   },
 };

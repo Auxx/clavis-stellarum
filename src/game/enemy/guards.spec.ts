@@ -67,6 +67,22 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
     }
   });
 
+  it('attack an animal that comes near, and one that bites a building of the camp', () => {
+    const { state, guards } = setup();
+    const near = CENTRE.x - VALUES.guards.alertRange + 1;
+    const intruder = createUnit(state, 'nipper', 'wildlife', near, CENTRE.y);
+    tick(state);
+    for (const guard of guards) {
+      expect(guard.order).toMatchObject({ type: 'attack', targetId: intruder.id });
+    }
+    intruder.health = 0;
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 33, 11, { finished: true });
+    const biter = createUnit(state, 'nipper', 'wildlife', 32.5, 12);
+    runTicks(state, 2);
+    expect(plant.health).toBeLessThan(VALUES.buildings.fuelPlant.health);
+    expect(state.guardTargets).toEqual([biter.id]);
+  });
+
   it('attack a blue unit that comes within 10 tiles of the camp centre', () => {
     const { state, guards } = setup();
     const intruder = blueAt(state, VALUES.guards.alertRange - 1);

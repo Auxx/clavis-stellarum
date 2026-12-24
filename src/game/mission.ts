@@ -56,7 +56,7 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   /** Water each faction has pumped that doesn't make a whole unit yet, from 0 to 1. */
   pumpedWater: Record<Faction, number>;
   /**
-   * The ids of the blue units that red's guards are after: those that came near red's
+   * The ids of the enemy units that red's guards are after: those that came near red's
    * camp or damaged one of its buildings or guards, until they are destroyed or get away.
    */
   guardTargets: number[];

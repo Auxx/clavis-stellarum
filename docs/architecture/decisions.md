@@ -845,15 +845,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-33.9** The whole pack turns on whoever shoots at one of its nippers, and goes on to its target 5
   seconds after the last shot, or when the attacker is gone. Until then it leaves harvesters and
-  mobile camps alone. Otherwise it bites any unit it touches on its way, but runs past buildings that
-  aren't its target. _(My call.)_
+  mobile camps alone. Otherwise the whole pack bites any unit that one of them touches on its way, but runs
+  past buildings that aren't its target. _(My call.)_
 - **D-33.10** The first nippers of a pack wait at most 10 seconds for the last, so that one that is stuck
   doesn't hold the others up. _(My call.)_
 - **D-33.11** A nest takes one tile, `n` in the map's grid. Packs appear there also while the player is
   looking. _(My call.)_
 - **D-33.12** The enemy marks of wildlife are a light plum, because the shade of its shell hardly shows
   on their dark edge. A bite shows no shot and no flash. _(My call.)_
-- **D-33.13** The development scenario `wildlife` sends packs at units of both factions.
+- **D-33.13** Red's guards defend the camp against animals as they do against units (AC-MIS-002.5).
+  _(My call.)_
+- **D-33.14** The development scenario `wildlife` sends packs at units of both factions.
 
 ## D-34 Tutorial missions
 

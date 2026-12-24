@@ -96,11 +96,12 @@ function placesRound(state: MissionState, middle: Point, size: number): Point[] 
 export function hunt(state: MissionState): void {
   if (state.packs.length === 0) return;
   const index = indexUnits(state);
+  // Before the dead are left out, so that a shot that kills is noticed too.
+  noticeAttackers(state, index);
   for (const pack of state.packs) {
     pack.unitIds = pack.unitIds.filter((id) => (index.byId.get(id)?.health ?? 0) > 0);
   }
   state.packs = state.packs.filter(({ unitIds }) => unitIds.length > 0);
-  noticeAttackers(state, index);
   for (const pack of state.packs) huntTogether(state, index, pack);
 }
 
@@ -116,7 +117,6 @@ function noticeAttackers(state: MissionState, index: UnitIndex): void {
   for (const event of state.events) {
     if (event.type !== 'fired' || event.faction === 'wildlife') continue;
     const { shooterId, targetId } = event;
-    // The last nipper of a pack may just have fallen, and then there is nobody to notice.
     const pack = state.packs.find(({ unitIds }) => unitIds.includes(targetId));
     if (!pack || !findStanding(state, index, shooterId)) continue;
     pack.attacker ??= { id: shooterId, tick: state.tick };
@@ -138,13 +138,26 @@ function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   const minds = (enemy: Unit | Building) =>
     enemy === wanted || (isUnit(enemy) && (!attacker || weaponOf(enemy.type) !== null));
 
-  let isAttacking = false;
+  const fighting = nippers.filter((nipper) => fightOnTheWay(state, index, nipper, minds));
+  // The others join in, or the pack would split up between who they met and their target.
+  const met = attacker ? undefined : enemyOf(state, index, fighting[0]);
+  const prey = met ?? wanted;
   for (const nipper of nippers) {
-    if (fightOnTheWay(state, index, nipper, minds)) isAttacking = true;
-    else if (wanted) goForTarget(state, nipper, wanted);
+    if (fighting.includes(nipper)) continue;
+    if (prey) goForTarget(state, nipper, prey);
     else if (nipper.order) settle(nipper);
   }
-  keepTogether(pack, nippers, wanted && !isAttacking ? placeOf(wanted) : null);
+  keepTogether(pack, nippers, prey && fighting.length === 0 ? placeOf(prey) : null);
+}
+
+/** Who a nipper that is fighting attacks. */
+function enemyOf(
+  state: MissionState,
+  index: UnitIndex,
+  nipper: Unit | undefined,
+): Unit | Building | undefined {
+  const order = nipper?.order;
+  return order?.type === 'attack' ? findStanding(state, index, order.targetId) : undefined;
 }
 
 /**

@@ -339,6 +339,31 @@ describe('what a pack stops for (AC-WLD-002.2)', () => {
     runUntil(state, () => target.health < 1e6, 30);
   });
 
+  it('notices somebody whose shots kill at once', () => {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 40, 10));
+    const pack = sendPack(state, NEST, 6, target.id);
+    for (const nipper of nippersOf(state, pack)) nipper.health = 10;
+    const tank = createUnit(state, 'mainTank', 'red', 10, 10);
+    runUntil(state, () => pack.unitIds.length < 6, 10);
+    expect(pack.attacker).toEqual({ id: tank.id, tick: state.tick });
+  });
+
+  it('stays together when only one of it meets somebody on the way', () => {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 40, 10));
+    // Beside the way, where not all of them touch it.
+    const met = makeTough(createUnit(state, 'harvester', 'red', 15, 11.5));
+    const pack = sendPack(state, NEST, 6, target.id);
+    runUntil(state, () => met.health < 1e6, 20);
+    runTicks(state, secondsToTicks(8));
+    expect(spreadOf(nippersOf(state, pack))).toBeLessThan(VALUES.packs.spread + 1);
+    expect(target.health).toBe(1e6);
+    met.health = 0;
+    runUntil(state, () => target.health < 1e6, 30);
+    expect(spreadOf(nippersOf(state, pack))).toBeLessThan(VALUES.packs.spread + 1);
+  });
+
   it('leaves a harvester that it bites for a squad that fires at it', () => {
     const state = missionOn(...OPEN);
     const target = makeTough(createUnit(state, 'harvester', 'blue', 20, 10));

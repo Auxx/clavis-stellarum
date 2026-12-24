@@ -20,7 +20,7 @@ const REAIM = 1;
 const RETURN_TICKS = TICK_RATE;
 
 /**
- * Red's guards defend its camp (AC-MIS-002.5). They attack a blue unit that comes near
+ * Red's guards defend its camp (AC-MIS-002.5). They attack an enemy unit that comes near
  * the camp centre, and one that damages a red building or a guard, and go back to their
  * posts when none is left. If red can't see it, they go to where it is. They give up a
  * chase beyond a limit from the camp centre, so that they can't be pulled across the map.
@@ -43,12 +43,12 @@ export function defend(state: MissionState): void {
   }
 }
 
-/** The blue units that the guards are after now. */
+/** The enemy units that the guards are after now. */
 function findTargets(state: MissionState, guards: readonly Unit[], centre: Point): Unit[] {
   const { alertRange, chaseLimit } = VALUES.guards;
   const wanted = new Set(state.guardTargets);
   for (const event of state.events) {
-    if (event.type !== 'fired' || event.faction !== 'blue' || wanted.has(event.shooterId)) continue;
+    if (event.type !== 'fired' || event.faction === 'red' || wanted.has(event.shooterId)) continue;
     const { targetId } = event;
     if (
       guards.some(({ id }) => id === targetId) ||
@@ -58,7 +58,7 @@ function findTargets(state: MissionState, guards: readonly Unit[], centre: Point
     }
   }
   return state.units.filter((unit) => {
-    if (unit.faction !== 'blue' || unit.health <= 0) return false;
+    if (unit.faction === 'red' || unit.health <= 0) return false;
     const apart = distance(unit, centre);
     return apart <= alertRange || (apart <= chaseLimit && wanted.has(unit.id));
   });

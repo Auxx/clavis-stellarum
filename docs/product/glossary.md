@@ -30,6 +30,7 @@ rather than alphabetically.
 | Briefing            | The conversation before a mission that says what it is about                                                                   |                         |
 | Statement           | The bill at the end of a story mission, which shows how the debt has grown                                                     | Score                   |
 | Ending              | How a campaign closes: the protagonist **obeys** the system or **turns on it**                                                 | Good ending, bad ending |
+| Side                | Everyone who has units: each faction, and the wildlife. Not another word for a faction                                         |                         |
 | Wildlife            | The planet's native animals, which belong to one connected ecosystem                                                           | Aliens, monsters        |
 | Nipper              | The small, fast animal that attacks in packs                                                                                   |                         |
 | Slab                | The big, slow animal that looks like a boulder and leaves units alone until provoked                                           |                         |
