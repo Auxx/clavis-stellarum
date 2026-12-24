@@ -851,8 +851,16 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-35.9** A notification can open a dialog with more text than fits in the list. The mission
   waits while the player reads it, and goes on by itself afterwards unless it was paused before.
   _(The last sentence: my call.)_
-- **D-35.10** Still to design: portraits of who speaks, a list of the messages so far, and the
-  mission's goals, which must stay visible while a menu is open.
+- **D-35.10** Goals, portraits and past messages look as in the mock-up `prototypes/tutorial/hud.html`, which Aux approved after trying it on a phone.
+  - Goals are outlined text at the top left, with a yellow diamond before those still to do and a
+    green tick before those that are done. Counts and countdowns are yellow. On a phone held upright, goals are
+    rows under the resource bar.
+  - A goal's place has the same yellow diamond on the map, with a ring that pulses.
+  - A goal's row is 36 pixels high, or 32 on a phone held upright, instead of 44. This is an exception to
+    AC-APP-003.4, to keep the map free.
+  - A radio message has a portrait of 44 pixels on the left, and the name above the text.
+  - "Game paused" lists the goals and has a "Messages" button, which opens what was said so far.
+    On a low screen the dialog has two columns. While it lists the goals, those at the top left are hidden, except on a phone held upright.
 - **D-35.11** The training queue stands a little apart from the units that can be made, with one
   unit to a row over the full width of the menu. The background of the first one fills up as it is
   trained. The rows are 36 pixels high instead of 44, an exception to AC-APP-003.4, to keep a full

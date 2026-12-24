@@ -27,21 +27,23 @@ Radio messages are notifications, shown in the notification area of the mission 
 - **AC-STO-002.3** Messages that belong together are sent one after another. Each is sent once there was time to read the one before, so that a story is read in the right order although the newest is on top.
 - **AC-STO-002.4** The time to read a message is 4 seconds plus 0.06 seconds for each character, in real time at any game speed. It doesn't run while the mission is paused, or while the notification area is collapsed because a build menu is open. A message is shown for at least that long, unless the player dismisses it. _(My call.)_
 - **AC-STO-002.5** Each message is sent at most once per mission. One that no longer applies when its turn comes, such as an announcement of a flare that is over, is dropped. _(My call.)_
-- **AC-STO-002.6** While the mission is paused, the player can read all messages so far again.
+- **AC-STO-002.6** While the mission is paused, the "Game paused" dialog has a "Messages" button with their number. It opens all radio messages so far, the oldest first and scrolled to the newest, each with its portrait, name, text and the time in the mission. "Back" returns to the dialog.
 - **AC-STO-002.7** Missing a message never keeps a player from winning, because the goals and the
   marks on the map say what to do.
 - **AC-STO-002.8** People on the radio go on talking whatever happens to the units. Dietz isn't tied to a particular squad, so losing one doesn't silence him. _(My call.)_
+- **AC-STO-002.9** The portrait of somebody from El Mandato has a red background, and all others a grey one. The name is always there too, so the colour is never the only sign.
 
 ## REQ-STO-003 Goals
 
 - **AC-STO-003.1** The current goals are always visible during a story mission, at most 3 at once and
   each with at most 40 characters.
 - **AC-STO-003.2** A goal can show a count, such as 1/2, or a countdown.
-- **AC-STO-003.3** A goal with a place has a mark on the map. Choosing the goal moves the camera there.
-- **AC-STO-003.4** The player notices when a goal is done and when a new one comes.
-- **AC-STO-003.5** While the mission is paused, the player can see all goals so far and which are done.
+- **AC-STO-003.3** A goal with a place has a yellow mark on the map. Choosing the goal moves the camera there.
+- **AC-STO-003.4** A new goal slides in. A goal that is done turns green with a tick, stays for about 4 seconds and then goes.
+- **AC-STO-003.5** While the mission is paused, the "Game paused" dialog lists all goals so far and which are done.
 - **AC-STO-003.6** The text at the start of a mission (AC-MIS-001.4) shows the mission's name and its
   first goal.
+- **AC-STO-003.7** The goals are at the top left, as text with a dark outline and no background. They move aside for an open menu, so that nothing covers them. On a phone held upright they are rows under the resource bar, and menus and notifications start below them.
 
 ## REQ-STO-004 Statement of account
 

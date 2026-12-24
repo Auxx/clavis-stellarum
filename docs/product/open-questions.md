@@ -24,11 +24,6 @@ and the question is removed. Suggestions waiting for a yes or no are in
   follow scripted raids? The first playable version uses a script.
 - How do difficulty levels differ?
 
-## HUD
-
-- How do the mission's goals, portraits of who speaks and a list of the messages so far look
-  (D-35.10)? The rest of the redesign is agreed (D-35).
-
 ## Hub
 
 - What are blue's research options? They are needed for 0.4.0.
