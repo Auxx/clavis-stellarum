@@ -1,9 +1,14 @@
 import { TestBed } from '@angular/core/testing';
+import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
+import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
 import { RENDERER_FACTORY } from './screens/mission-screen';
 
 describe('App', () => {
+  let storage: SaveStorage;
+
   beforeEach(async () => {
+    storage = { read: () => Promise.resolve(undefined), write: () => Promise.resolve() };
     // jsdom has neither layout nor a canvas.
     vi.stubGlobal(
       'ResizeObserver',
@@ -14,16 +19,28 @@ describe('App', () => {
     );
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [{ provide: RENDERER_FACTORY, useValue: () => ({}) }],
+      providers: [
+        { provide: RENDERER_FACTORY, useValue: () => ({}) },
+        { provide: SAVE_STORAGE, useValue: storage },
+      ],
     }).compileComponents();
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  async function startMission() {
+  /** Opens the app, and waits until the save is loaded. */
+  async function open() {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(el.querySelector('button')).not.toBeNull();
+    });
+    return { fixture, el };
+  }
+
+  async function startMission() {
+    const { fixture, el } = await open();
     const press = async (selector: string) => {
       el.querySelector<HTMLButtonElement>(selector)?.click();
       await fixture.whenStable();
@@ -33,7 +50,7 @@ describe('App', () => {
       await press(`[data-testid="pause-${choice}"]`);
       await press('[data-testid="pause-confirm"]');
     };
-    await press('button');
+    await press('[data-testid="practice-battle"]');
     // The mission opens paused behind its goal.
     await press('[data-testid="goal-start"]');
     return { el, press, choose, mission: () => el.querySelector('app-mission-screen') };
@@ -78,16 +95,55 @@ describe('App', () => {
     expect(el.querySelector('app-start-screen')).not.toBeNull();
   });
 
-  it('shows the start screen first and the mission screen after the button is pressed', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('app-start-screen')).not.toBeNull();
-    expect(el.querySelector('app-mission-screen')).toBeNull();
+  it('leads from a new campaign through its briefing to mission 1 (AC-STO-001.1, 001.4)', async () => {
+    const { fixture, el } = await open();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    const screens = () =>
+      [...el.querySelectorAll('.screen > *')].map((one) => one.tagName.toLowerCase());
+    expect(screens()).toEqual(['app-start-screen']);
+    await press('new-campaign');
+    expect(screens()).toEqual(['app-briefing-screen']);
+    for (const { text } of DIALOGUE.arrivalFee.briefing) {
+      expect(el.querySelector('#conversation-text')?.textContent).toBe(text);
+      await press('conversation-next');
+    }
+    expect(screens()).toEqual(['app-mission-screen']);
+    expect(el.querySelector('[data-testid="goal-title"]')?.textContent).toBe('Arrival fee');
+    await press('goal-start');
+    for (const id of ['pause-toggle', 'pause-leave', 'pause-confirm']) await press(id);
+    expect(screens()).toEqual(['app-briefing-screen']);
+    await press('briefing-start');
+    expect(screens()).toEqual(['app-mission-screen']);
+  });
 
-    el.querySelector('button')?.click();
+  it('says once that the browser refused to save, over everything else (AC-SAV-001.5)', async () => {
+    const refuse = () => Promise.reject(new Error('refused'));
+    storage.write = refuse;
+    const { fixture, el } = await open();
+    const save = async () => {
+      await TestBed.inject(SaveStore).save({
+        nextMission: null,
+        statements: [],
+        conversationsRead: [],
+        briefingSeen: false,
+      });
+      await fixture.whenStable();
+    };
+    const message = () => el.querySelector<HTMLButtonElement>('.refused button');
+    const inert = () => el.querySelector('.screen')?.hasAttribute('inert');
+    expect(message()).toBeNull();
+    await save();
+    expect(el.querySelector('.refused')?.textContent).toContain('refused to save');
+    expect(inert()).toBe(true);
+    await vi.waitFor(() => expect(message()?.disabled).toBe(false));
+    message()?.click();
     await fixture.whenStable();
-    expect(el.querySelector('app-start-screen')).toBeNull();
-    expect(el.querySelector('app-mission-screen')).not.toBeNull();
+    expect(message()).toBeNull();
+    expect(inert()).toBe(false);
+    await save();
+    expect(message()).toBeNull();
   });
 });

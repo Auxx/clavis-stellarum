@@ -150,7 +150,7 @@ test('leave asks first and goes back to the start screen (AC-MIS-004.4)', async 
   await expect(page.locator('canvas')).toBeVisible();
   await activate(page, isMobile, 'pause-confirm');
   await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Start test mission' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Practice battle' })).toBeVisible();
 });
 
 /**

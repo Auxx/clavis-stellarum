@@ -4,7 +4,7 @@ import { boxOf, goHome, press, setSafeAreaInsets, slidIn, viewportOf } from './h
 async function startMission(page: Page) {
   // It has a finished camp centre, whose menu the bar must stay clear of.
   await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Start test mission' }).click();
+  await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
 }
 

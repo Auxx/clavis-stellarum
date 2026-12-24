@@ -20,12 +20,10 @@ import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
-import type { Line, TutorialMission } from '../../game/story/dialogue';
+import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { type UnitType, VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
-import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
-import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { ActionBar } from '../hud/action-bar';
 import { CancelSite } from '../hud/cancel-site';
 import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
@@ -74,16 +72,6 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
   'RENDERER_FACTORY',
   { providedIn: 'root', factory: () => (canvas) => new CanvasRenderer(canvas) },
 );
-
-/**
- * The scenario named by `?scenario=name`, or the test mission. The production build
- * replaces the development scenarios with none (see `angular.json`).
- */
-function chooseScenario(search: string): Scenario {
-  const name = new URLSearchParams(search).get('scenario') ?? '';
-  const development = Object.hasOwn(DEV_SCENARIOS, name) ? DEV_SCENARIOS[name] : undefined;
-  return development ?? TEST_MISSION;
-}
 
 const EMPTY_HUD: HudSnapshot = {
   hasSelection: false,
@@ -206,7 +194,7 @@ const EMPTY_HUD: HudSnapshot = {
         </div>
       }
     </div>
-    <app-mission-goal [text]="goalText()" (start)="actions?.start()" />
+    <app-mission-goal [title]="goalTitle()" [text]="goalText()" (start)="actions?.start()" />
     @if (reading(); as more) {
       <app-mission-goal
         [title]="more.title"
@@ -217,7 +205,7 @@ const EMPTY_HUD: HudSnapshot = {
     }
     @if (result(); as ended) {
       @if (statement(); as bill) {
-        <!-- Where it leads is up to the campaign. Until that exists, it leaves like the result. -->
+        <!-- Where leaving leads is up to the campaign, here and after a loss. -->
         <app-statement-screen [statement]="bill" (done)="left.emit()" />
       } @else {
         <app-result-screen
@@ -304,14 +292,23 @@ const EMPTY_HUD: HudSnapshot = {
   `,
 })
 export class MissionScreen {
+  /** What is played. Read once, when the mission opens. */
+  readonly scenario = input.required<Scenario>();
   /** What the player owes before this mission, which a story mission adds to. */
   readonly balance = input<number>(VALUES.statements.openingBalance);
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
   readonly restarted = output();
   readonly left = output();
+  /** A story mission was won, with its bill. Sent before the bill is shown (AC-SAV-001.1). */
+  readonly won = output<Statement>();
   protected readonly paused = signal(false);
   /** What the player is told until they start the mission. Nothing for a scenario without a goal. */
   protected readonly goalText = signal<string | undefined>(undefined);
+  /** What stands above it: the name of a story mission (AC-STO-003.6). */
+  protected readonly goalTitle = computed(() => {
+    const mission = this.storyMission();
+    return mission ? DIALOGUE[mission].name : 'Goal';
+  });
   /** How the mission ended. Nothing goes on after it is set. */
   protected readonly result = signal<MissionResult | undefined>(undefined);
   /** The story mission that is played, if it is one. */
@@ -382,9 +379,23 @@ export class MissionScreen {
     afterNextRender(() => this.run(this.canvas().nativeElement));
   }
 
+  /**
+   * Shows how the mission ended. The browser tests of the campaign call it through Angular's tools
+   * for debugging, because playing to the end takes too long.
+   */
+  private end(result: MissionResult): void {
+    const mission = this.storyMission();
+    if (mission && result.outcome === 'won') {
+      const statement = statementOf(mission, this.balance(), result);
+      this.won.emit(statement);
+      this.statement.set(statement);
+    }
+    this.result.set(result);
+  }
+
   /** Starts the mission and shows it on the canvas until the screen is destroyed. */
   private run(canvas: HTMLCanvasElement): void {
-    const scenario = chooseScenario(window.location.search);
+    const scenario = this.scenario();
     const state = createMission({
       scenario,
       seed: Math.floor(Math.random() * 2 ** 32),
@@ -643,11 +654,8 @@ export class MissionScreen {
       // The mission is over: it stops, and the last frames still show what happened.
       if (state.result && !this.result()) {
         loop.pause();
-        if (storyMission && state.result.outcome === 'won') {
-          this.statement.set(statementOf(storyMission, this.balance(), state.result));
-        }
         this.lossMessage.set(radio.lossMessage());
-        this.result.set(state.result);
+        this.end(state.result);
       }
     });
     const radio = new Radio(state, radioOf(state), this.notifications, (command) =>
@@ -679,8 +687,9 @@ export class MissionScreen {
 
     observer.observe(canvas);
     // The mission opens paused behind its goal, which is all that can be used (AC-MIS-001.5).
-    if (scenario.goal) {
-      setGoal(scenario.goal);
+    const goal = storyMission ? DIALOGUE[storyMission].goals[0]?.text : scenario.goal;
+    if (goal) {
+      setGoal(goal);
       this.actions.setPaused(true);
     }
     // A restarted mission runs at the speed set in the panel from its first frame (D-31.4).
