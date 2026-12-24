@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { MissionResult } from '../../game/mission-result';
+import type { TutorialMission } from '../../game/story/dialogue';
 import { PRESS_DELAY_MS, ResultScreen } from './result-screen';
 
 describe('ResultScreen', () => {
@@ -11,9 +12,10 @@ describe('ResultScreen', () => {
     vi.useRealTimers();
   });
 
-  function open(result: MissionResult) {
+  function open(result: MissionResult, inputs: Record<string, unknown> = {}) {
     const fixture = TestBed.createComponent(ResultScreen);
     fixture.componentRef.setInput('result', result);
+    for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const pressed: string[] = [];
@@ -26,6 +28,7 @@ describe('ResultScreen', () => {
   const WON: MissionResult = {
     outcome: 'won',
     ticks: 20 * 754,
+    flares: 0,
     unitsLost: 12,
     enemiesDestroyed: 31,
   };
@@ -39,11 +42,47 @@ describe('ResultScreen', () => {
   });
 
   it('shows a loss', () => {
-    const { text } = open({ outcome: 'lost', ticks: 20 * 65, unitsLost: 0, enemiesDestroyed: 3 });
+    const { text } = open({
+      outcome: 'lost',
+      ticks: 20 * 65,
+      flares: 0,
+      unitsLost: 0,
+      enemiesDestroyed: 3,
+    });
     expect(text('result-outcome')).toBe('Mission lost');
     expect(text('result-time')).toBe('1:05');
     expect(text('result-lost')).toBe('0');
     expect(text('result-destroyed')).toBe('3');
+  });
+
+  const LOST: MissionResult = { ...WON, outcome: 'lost' };
+
+  it('shows what was said about a lost mission, with who said it (AC-STO-004.6)', () => {
+    const { root, text } = open(LOST, {
+      mission: 'arrivalFee',
+      message: { who: 'brandt', text: 'Closing account 7741.' },
+    });
+    expect(text('result-speaker')).toBe('Ilse Brandt');
+    expect(text('result-message')).toBe('Closing account 7741.');
+    expect(root.querySelector('app-portrait')).not.toBeNull();
+    expect(text('result-time')).toBe('12:34');
+  });
+
+  it('shows nothing in the place of a message that is missing', () => {
+    const { root } = open(LOST, { mission: 'arrivalFee' });
+    expect(root.querySelector('app-portrait')).toBeNull();
+    expect(root.querySelector('[data-testid="result-message"]')).toBeNull();
+  });
+
+  it.each<[TutorialMission | undefined, string]>([
+    ['arrivalFee', 'Back to the briefing'],
+    ['firstInstalment', 'Back to the hub'],
+    ['foundation', 'Back to the hub'],
+    [undefined, 'Start screen'],
+  ])('offers where to go after losing %s (AC-STO-001.3)', (mission, label) => {
+    const { text } = open(LOST, { mission });
+    expect(text('result-again')).toBe('Play again');
+    expect(text('result-leave')).toBe(label);
   });
 
   it('counts hours too, in a mission that was left running', () => {

@@ -295,6 +295,35 @@ export const VALUES = {
     maxGoalLength: 40,
   },
 
+  /**
+   * The statement of account at the end of a story mission (REQ-STO-004), in credits, which are
+   * only story (AC-STO-004.5). The words of the charges are in `story/statement.ts`.
+   */
+  statements: {
+    /** What the player owes when the campaign starts. */
+    openingBalance: 96_400,
+    /** The new balance is rounded up to a multiple of this. */
+    roundUpTo: 5,
+    /** For each minute begun. */
+    airPerMinute: 70,
+    shadePerFlare: 150,
+    terminationPerUnit: 650,
+    missions: {
+      arrivalFee: {
+        /** The share of the old balance that is added to it. */
+        interest: 0,
+        charges: { passage: 310_000, arrivalFee: 950, suitHire: 4_200, surveyRecorder: 530 },
+        pay: 1_500,
+      },
+      firstInstalment: {
+        interest: 0.012,
+        charges: { rocketTransport: 1_200, surveyRig: 428 },
+        pay: 5_000,
+      },
+      foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
+    },
+  },
+
   /** Mission 1 of the tutorial (REQ-TUT-002). Distances are in tiles, times in seconds. */
   arrivalFee: {
     /** A unit this near a goal's place has reached it. So has one that is this near the rover. */

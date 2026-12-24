@@ -204,6 +204,31 @@ describe('value tables', () => {
   });
 });
 
+describe('statements of account', () => {
+  it('has the charges and the pay in values.md', () => {
+    expect(VALUES.statements).toEqual({
+      openingBalance: 96_400,
+      roundUpTo: 5,
+      airPerMinute: 70,
+      shadePerFlare: 150,
+      terminationPerUnit: 650,
+      missions: {
+        arrivalFee: {
+          interest: 0,
+          charges: { passage: 310_000, arrivalFee: 950, suitHire: 4_200, surveyRecorder: 530 },
+          pay: 1_500,
+        },
+        firstInstalment: {
+          interest: 0.012,
+          charges: { rocketTransport: 1_200, surveyRig: 428 },
+          pay: 5_000,
+        },
+        foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
+      },
+    });
+  });
+});
+
 describe('value consistency', () => {
   it('makes the scout vehicle the fastest unit, which sees the furthest (AC-UNT-007.1)', () => {
     const { speed, vision } = VALUES.units.scoutVehicle;

@@ -3,6 +3,7 @@ import { damageBuilding } from './combat/damage';
 import { enqueueUnit } from './buildings/production';
 import { placeBuilding } from './buildings/building';
 import { TICK_RATE } from './clock';
+import { announceFlare, bringFlareForward } from './economy/flares';
 import { createMission, type MissionState, tick } from './mission';
 import { resultTime } from './mission-result';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenarios/scenario';
@@ -267,6 +268,7 @@ describe('statistics (AC-MIS-003.3)', () => {
     expect(state.result).toEqual({
       outcome: 'won',
       ticks: TICK_RATE * 3,
+      flares: 0,
       unitsLost: 1,
       enemiesDestroyed: 2,
     });
@@ -280,5 +282,49 @@ describe('statistics (AC-MIS-003.3)', () => {
     createUnit(state, 'mainTank', 'red', 40, 5).health = 0;
     tick(state);
     expect(state.result?.enemiesDestroyed).toBe(1);
+  });
+
+  /** The result of a mission that is won at this second, with the first flare at 10 seconds. */
+  function flaresOfOneWonAt(seconds: number): number | undefined {
+    const state = missionWith();
+    bringFlareForward(state, 10);
+    while (state.tick < seconds * TICK_RATE - 1) tick(state);
+    destroy(state, 'red');
+    tick(state);
+    expect(state.result?.ticks).toBe(seconds * TICK_RATE);
+    return state.result?.flares;
+  }
+
+  it('counts the flares that began, also one that is not over yet (AC-STO-004.2)', () => {
+    // It was announced, and came too late to be paid for.
+    expect(flaresOfOneWonAt(9)).toBe(0);
+    expect(flaresOfOneWonAt(10)).toBe(1);
+    expect(flaresOfOneWonAt(10 + VALUES.flares.length + 5)).toBe(1);
+  });
+
+  it('counts each flare once', () => {
+    const { length, intervalMax } = VALUES.flares;
+    // Late enough for the second, and too early for the third.
+    expect(flaresOfOneWonAt(10 + length + intervalMax + 1)).toBe(2);
+  });
+
+  it('counts flares that the script announced', () => {
+    const state = createMission({
+      scenario: {
+        name: 'result',
+        map: { name: 'result', rows: ROWS },
+        units: [BLUE_CAMP],
+        buildings: [RED_CAMP],
+        flares: 'announced',
+      },
+      seed: 1,
+    });
+    const { warning, length } = VALUES.flares;
+    announceFlare(state);
+    announceFlare(state);
+    while (state.tick < (2 * (warning + length) + 5) * TICK_RATE) tick(state);
+    destroy(state, 'red');
+    tick(state);
+    expect(state.result?.flares).toBe(2);
   });
 });

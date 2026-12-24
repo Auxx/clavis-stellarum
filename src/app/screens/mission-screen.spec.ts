@@ -2020,6 +2020,78 @@ describe('MissionScreen', () => {
     expect(observing).toBe(false);
   });
 
+  describe('the end of a story mission (REQ-STO-004)', () => {
+    afterEach(() => history.replaceState(null, '', '/'));
+
+    /** Opens mission 1, at the balance if one is given, with what ends it at once. */
+    async function openStory(balance?: number) {
+      history.replaceState(null, '', '/?scenario=arrival-fee');
+      const fixture = TestBed.createComponent(MissionScreen);
+      if (balance !== undefined) fixture.componentRef.setInput('balance', balance);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      resizeTo(400, 800);
+      nextFrame(0);
+      const state = rendered.at(-1)?.state;
+      if (!state?.story) throw new Error('no story');
+      const root = fixture.nativeElement as HTMLElement;
+      const text = (id: string) => root.querySelector(`[data-testid="${id}"]`)?.textContent.trim();
+      let time = 0;
+      const settle = () => {
+        nextFrame((time += 100));
+        fixture.detectChanges();
+      };
+      /** Lets the last words be over, as if they were heard. */
+      const win = () => {
+        if (state.story) state.story.endsAt = state.tick;
+        settle();
+      };
+      const lose = () => {
+        for (const unit of state.units) if (unit.faction === 'blue') unit.health = 0;
+        settle();
+      };
+      return { fixture, root, state, text, win, lose };
+    }
+
+    it('shows the statement of a won mission in place of the result', async () => {
+      const { root, state, text, win } = await openStory();
+      win();
+      expect(state.result?.outcome).toBe('won');
+      expect(root.querySelector('app-result-screen')).toBeNull();
+      expect(text('statement-old')).toContain('96,400');
+      expect(root.querySelector('.interface-layer')?.hasAttribute('inert')).toBe(true);
+      expect(root.querySelector('[data-testid="pause-toggle"]')).toBeNull();
+    });
+
+    it('bills from the balance it is given', async () => {
+      const { text, win } = await openStory(123_450);
+      win();
+      expect(text('statement-old')).toContain('123,450');
+    });
+
+    it('leaves the mission from the statement', async () => {
+      const { fixture, root, win } = await openStory();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let left = 0;
+      fixture.componentInstance.left.subscribe(() => left++);
+      win();
+      vi.advanceTimersByTime(PRESS_DELAY_MS);
+      fixture.detectChanges();
+      root.querySelector<HTMLButtonElement>('[data-testid="statement-done"]')?.click();
+      expect(left).toBe(1);
+    });
+
+    it('shows what was said about a lost mission, and no statement (AC-STO-004.6)', async () => {
+      const { root, text, lose } = await openStory();
+      lose();
+      const said = DIALOGUE.arrivalFee.radio.find(({ onLoss }) => onLoss)?.lines[0];
+      expect(root.querySelector('app-statement-screen')).toBeNull();
+      expect(text('result-outcome')).toBe('Mission lost');
+      expect(text('result-message')).toBe(said?.text);
+      expect(text('result-leave')).toBe('Back to the briefing');
+    });
+  });
+
   describe('pausing (REQ-MIS-004)', () => {
     let visibility: DocumentVisibilityState;
 
