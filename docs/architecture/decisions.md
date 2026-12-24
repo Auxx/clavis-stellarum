@@ -1036,6 +1036,13 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   - A radio message has a portrait of 44 pixels on the left, and the name above the text.
   - "Game paused" lists the goals and has a "Messages" button, which opens what was said so far.
     On a low screen the dialog has two columns. While it lists the goals, those at the top left are hidden, except on a phone held upright.
+  - The 4 seconds that a goal stays once it is done are real time, and stand still while the game is
+    paused. It stays in its place in the list, so for that time there can be more than 3 rows. _(My call.)_
+  - The ring pulses in real time, also while the game is paused, like the marks of orders. It is
+    still when the device asks for less motion. _(The first sentence: my call.)_
+  - A goal without a place takes a tap, so that it doesn't become an order on the map, but isn't a
+    button. _(My call.)_
+  - "Game paused" goes on listing the goals while it asks about restarting or leaving. _(My call.)_
 - **D-35.11** The training queue stands a little apart from the units that can be made, with one
   unit to a row over the full width of the menu. The background of the first one fills up as it is
   trained. The rows are 36 pixels high instead of 44, an exception to AC-APP-003.4, to keep a full

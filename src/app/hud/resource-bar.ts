@@ -48,22 +48,23 @@ import type { FuelLevel } from './hud-state';
     </div>
   `,
   styles: `
-    /* Along the whole top, as high as the space that --hud-top leaves for it, the notch
-       included. Placed by hand, because an absolute box ignores the interface layer's padding. */
+    /* Along the whole top, the notch included. Placed by hand, because an absolute box ignores the interface layer's padding. */
     :host {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: var(--hud-top);
+      height: var(--bar-height);
     }
 
-    /* The shadow falls on the map, but not on what hangs from the bar. */
+    /* The shadow falls on the map, but not on what hangs from the bar. It is that of the goals
+       under the bar too, where they are a part of it (AC-STO-003.7). */
     :host::before {
       content: '';
       position: absolute;
       z-index: var(--layer-shadow);
-      inset: 0;
+      inset: 0 0 auto;
+      height: var(--hud-top);
       box-shadow: var(--ui-shadow);
     }
 

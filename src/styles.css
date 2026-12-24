@@ -8,8 +8,10 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  /* Below the resource bar, which is always shown along the top (AC-APP-003.3). */
-  --hud-top: calc(var(--safe-top) + 2.75rem);
+  /* The resource bar, which is always shown along the top (AC-APP-003.3). */
+  --bar-height: calc(var(--safe-top) + 2.75rem);
+  /* Below it. The mission screen adds the goals on a phone held upright (AC-STO-003.7). */
+  --hud-top: var(--bar-height);
   /* Above the actions at the bottom: one row of 44 pixel buttons with 0.5rem around it. */
   --hud-bottom: calc(var(--safe-bottom) + 44px + 1rem);
   --actions-direction: row;
@@ -31,6 +33,14 @@
   --ui-button-off: #181c23;
   --ui-accent: #2b69ab;
   --ui-accent-light: #3a7dc4;
+  /* Goals still to do, with their counts and marks, and those that are done (D-35.10). */
+  --ui-goal: #ffd24d;
+  --ui-done: #8fd694;
+  /* A dark outline round text without a background, to show on any ground. */
+  --ui-outline:
+    1.5px 0 var(--ui-dark), -1.5px 0 var(--ui-dark), 0 1.5px var(--ui-dark),
+    0 -1.5px var(--ui-dark), 1px 1px var(--ui-dark), -1px 1px var(--ui-dark),
+    1px -1px var(--ui-dark), -1px -1px var(--ui-dark);
 
   /* What is over what in the interface layer. The menus and the notifications slide out from
      under the top bar, and its shadow falls on neither. */
@@ -107,15 +117,7 @@ body {
   background: none;
   font-size: 1rem;
   font-weight: 700;
-  text-shadow:
-    1.5px 0 var(--ui-dark),
-    -1.5px 0 var(--ui-dark),
-    0 1.5px var(--ui-dark),
-    0 -1.5px var(--ui-dark),
-    1px 1px var(--ui-dark),
-    -1px 1px var(--ui-dark),
-    1px -1px var(--ui-dark),
-    -1px -1px var(--ui-dark);
+  text-shadow: var(--ui-outline);
 }
 
 /* Switched on. */

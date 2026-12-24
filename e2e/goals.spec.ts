@@ -1,0 +1,224 @@
+import { expect, type Page, test } from '@playwright/test';
+import { MARK } from '../src/game/scenarios/goals';
+import {
+  boxOf,
+  PHONE_SIZES,
+  postNotices,
+  press,
+  screenPlaces,
+  setSafeAreaInsets,
+  slidIn,
+  startMission,
+  viewportOf,
+} from './helpers';
+
+const MAP = { width: 18, height: 32 };
+/** The middle of the start, on which the first squad and the camp centre stand. */
+const START = { x: 9.5, y: 8.5 };
+
+const goals = (page: Page) => page.getByTestId('goal');
+
+/**
+ * Every goal is on the screen, below the bar, with nothing over it and none of its text cut off
+ * or on that of another.
+ */
+async function expectReadable(page: Page, count = 3) {
+  await slidIn(page);
+  await expect(goals(page)).toHaveCount(count);
+  const problems = await page.evaluate(() => {
+    const found: string[] = [];
+    const bar = document.querySelector('app-resource-bar')?.getBoundingClientRect().bottom ?? 0;
+    let above = bar;
+    for (const goal of document.querySelectorAll<HTMLElement>('[data-testid="goal"]')) {
+      const name = goal.textContent.trim();
+      const box = goal.getBoundingClientRect();
+      if (box.height < 32) found.push(`${name}: only ${box.height} high`);
+      if (box.top < above) found.push(`${name}: over what is above it`);
+      above = box.bottom;
+      if (box.left < 0 || box.right > innerWidth) found.push(`${name}: beyond the screen`);
+      for (const part of goal.querySelectorAll<HTMLElement>('.text, .amount')) {
+        const text = document.createRange();
+        text.selectNodeContents(part);
+        for (const line of text.getClientRects()) {
+          const inside =
+            line.left >= box.left - 0.5 &&
+            line.right <= box.right + 0.5 &&
+            line.top >= box.top - 2 &&
+            line.bottom <= box.bottom + 2;
+          if (!inside) found.push(`${name}: cut off`);
+        }
+      }
+      for (const x of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+        for (const y of [0.1, 0.5, 0.9]) {
+          const top = document.elementFromPoint(box.left + x * box.width, box.top + y * box.height);
+          if (!goal.contains(top)) found.push(`${name}: under ${top?.outerHTML.slice(0, 80)}`);
+        }
+      }
+    }
+    return found;
+  });
+  expect(problems).toEqual([]);
+}
+
+/** The bottom of the last goal, and whether the goals are rows under the bar. */
+async function lastGoal(page: Page) {
+  const { y, height } = await boxOf(goals(page).last());
+  const size = viewportOf(page);
+  return { bottom: y + height, rows: size.width < size.height && size.width <= 640 };
+}
+
+async function openMenu(page: Page, isMobile: boolean) {
+  await page.getByTestId('action-home').click();
+  const at = await screenPlaces(page, MAP, START);
+  await press(page, isMobile, at(START.x, START.y));
+  await expect(page.locator('app-construction-menu section')).toBeVisible();
+}
+
+for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
+  test(`nothing covers the goals at ${width} × ${height} (AC-STO-003.1, AC-STO-003.7)`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await startMission(page, '/?scenario=long-goals');
+    await expectReadable(page);
+
+    await postNotices(page, {
+      urgency: 'alert',
+      text: 'Substrate refinery under attack',
+      place: { x: 5, y: 5 },
+    });
+    await expectReadable(page);
+    const { bottom, rows } = await lastGoal(page);
+    if (rows) {
+      expect((await boxOf(page.getByTestId('notifications'))).y).toBeGreaterThanOrEqual(bottom);
+    }
+
+    await openMenu(page, isMobile);
+    await expectReadable(page);
+    const menu = await boxOf(page.locator('app-construction-menu section'));
+    if (rows) expect(menu.y).toBeGreaterThanOrEqual(bottom);
+    else expect((await boxOf(goals(page).first())).x).toBeGreaterThanOrEqual(menu.x + menu.width);
+  });
+
+  test(`a paused game lists the goals at ${width} × ${height} (AC-STO-003.5)`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await startMission(page, '/?scenario=long-goals');
+    await expectReadable(page);
+    const { bottom, rows } = await lastGoal(page);
+    await page.getByTestId('pause-toggle').click();
+    const dialog = page.locator('app-pause-menu .panel');
+    await expect(dialog.locator('li')).toHaveCount(3);
+    const panel = await boxOf(dialog);
+    const toggle = await boxOf(page.getByTestId('pause-toggle'));
+    expect(panel.y).toBeGreaterThanOrEqual(rows ? bottom : 44);
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(width);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(toggle.y);
+    // All of its buttons are in it, and every goal can be scrolled to.
+    for (const name of ['continue', 'restart', 'leave']) {
+      const button = await boxOf(page.getByTestId(`pause-${name}`));
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.y + button.height).toBeLessThanOrEqual(panel.y + panel.height);
+    }
+    const last = dialog.locator('li').last();
+    await last.scrollIntoViewIfNeeded();
+    const item = await boxOf(last);
+    expect(item.y + item.height).toBeLessThanOrEqual(panel.y + panel.height);
+    const beside = (await boxOf(page.getByTestId('pause-continue'))).x > item.x + item.width;
+    expect(beside).toBe(height <= 480);
+    // The dialog has them, so the list is hidden, unless it is a part of the bar.
+    if (rows) await expectReadable(page);
+    else await expect(goals(page).first()).toBeHidden();
+    await page.getByTestId('pause-toggle').click();
+    await expect(dialog).toHaveCount(0);
+    await expectReadable(page);
+
+    // The dialog makes way for a menu on a narrow screen, and then the list is back.
+    await openMenu(page, isMobile);
+    await page.getByTestId('pause-toggle').click();
+    if (width <= 640) {
+      await expect(dialog).toBeHidden();
+      await expectReadable(page);
+    } else {
+      const [besides, menu] = [
+        await boxOf(dialog),
+        await boxOf(page.locator('app-construction-menu section')),
+      ];
+      expect(besides.x).toBeGreaterThanOrEqual(menu.x + menu.width);
+      expect(besides.x + besides.width).toBeLessThanOrEqual(width);
+      await expect(goals(page).first()).toBeHidden();
+    }
+  });
+}
+
+test('the goals keep clear of the notch (AC-APP-003.4)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
+  await setSafeAreaInsets(page, { top: 50, right: 30, bottom: 20, left: 40 });
+  for (const size of [
+    { width: 412, height: 915 },
+    { width: 915, height: 412 },
+  ]) {
+    await page.setViewportSize(size);
+    await startMission(page, '/?scenario=long-goals');
+    await expectReadable(page);
+    for (const goal of await goals(page).all()) {
+      const box = await boxOf(goal);
+      expect(box.x).toBeGreaterThanOrEqual(40);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width - 30);
+    }
+  }
+});
+
+test('the map beside a goal stays usable (AC-STO-003.7)', async ({ page }) => {
+  await page.setViewportSize({ width: 915, height: 412 });
+  await startMission(page, '/?scenario=long-goals');
+  await expectReadable(page);
+  const box = await boxOf(goals(page).first());
+  const isMap = await page
+    .locator('canvas')
+    .evaluate(
+      (el, [x = 0, y = 0]) => document.elementFromPoint(x, y) === el,
+      [box.x + box.width + 4, box.y + box.height / 2],
+    );
+  expect(isMap).toBe(true);
+});
+
+test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)', async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await startMission(page, '/?scenario=goals');
+  const mark = page.getByRole('button', { name: 'Take a squad to the mark' });
+  await expect(mark).toBeVisible();
+  await expect(goals(page)).toHaveCount(1);
+  await slidIn(page);
+
+  // Choosing it moves the camera to its place.
+  await press(page, isMobile, await middleOf(page));
+  const at = await screenPlaces(page, MAP, MARK);
+  await press(page, isMobile, at(START.x, START.y));
+  await expect(page.getByTestId('action-stop')).toBeVisible();
+  const { x, y } = at(MARK.x, MARK.y);
+  // Not so soon that it makes a double tap.
+  await page.waitForTimeout(400);
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y, { button: 'right' });
+
+  const done = page.getByRole('button', { name: 'Done: Take a squad to the mark' });
+  await expect(done).toBeVisible({ timeout: 15_000 });
+  await expect(goals(page).last()).toContainText(/Wait for the signal\s*0:0\d/);
+  await expect(done).toHaveCount(0, { timeout: 8000 });
+  await expect(goals(page)).toHaveCount(1);
+  await expect(goals(page).last()).toContainText(/meeting point\s*0\/2/, { timeout: 15_000 });
+});
+
+/** The middle of the first goal on the screen. */
+async function middleOf(page: Page) {
+  const box = await boxOf(goals(page).first());
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}

@@ -20,7 +20,7 @@ import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
-import type { Line, TutorialMission } from '../../game/story/dialogue';
+import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { type UnitType, VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
@@ -32,6 +32,7 @@ import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
 import { DebugSettings } from '../hud/debug-settings';
 import { DeployBar } from '../hud/deploy-preview';
+import { GoalList } from '../hud/goal-list';
 import { MissionGoal } from '../hud/mission-goal';
 import { flareNotice, placingNotice, postEvents, siteNotice } from '../hud/notices';
 import { NotificationArea } from '../hud/notification-area';
@@ -40,6 +41,7 @@ import { PauseMenu } from '../hud/pause-menu';
 import type { RaidReading } from '../hud/raid-timers';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
+import { ShownGoals } from '../hud/shown-goals';
 import { UnitActions } from '../hud/unit-actions';
 import { selectedWeapons } from '../hud/weapon-ranges';
 import {
@@ -47,6 +49,7 @@ import {
   buildMenuOf,
   constructingOf,
   fuelOf,
+  goalsOf,
   HudState,
   homeOf,
   needsOf,
@@ -60,6 +63,7 @@ import { CanvasRenderer } from '../render/canvas-renderer';
 import { Explosions } from '../render/effects';
 import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
+import { GOAL_PULSE_MS } from '../render/goal-marks';
 import { GroundMarks } from '../render/ground-marks';
 import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
@@ -75,6 +79,15 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
   { providedIn: 'root', factory: () => (canvas) => new CanvasRenderer(canvas) },
 );
 
+/** Whether the device asks for less motion now, which can change during a mission. */
+export const LESS_MOTION = new InjectionToken<() => boolean>('LESS_MOTION', {
+  providedIn: 'root',
+  factory: () => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    return () => query.matches;
+  },
+});
+
 /**
  * The scenario named by `?scenario=name`, or the test mission. The production build
  * replaces the development scenarios with none (see `angular.json`).
@@ -83,6 +96,15 @@ function chooseScenario(search: string): Scenario {
   const name = new URLSearchParams(search).get('scenario') ?? '';
   const development = Object.hasOwn(DEV_SCENARIOS, name) ? DEV_SCENARIOS[name] : undefined;
   return development ?? TEST_MISSION;
+}
+
+/** The text of each goal of the mission, by its id. */
+function goalTextsOf(
+  scenario: Scenario,
+  mission: TutorialMission | undefined,
+): Readonly<Record<string, string>> {
+  if (!mission) return scenario.goalTexts ?? {};
+  return Object.fromEntries(DIALOGUE[mission].goals.map(({ id, text }) => [id, text]));
 }
 
 const EMPTY_HUD: HudSnapshot = {
@@ -103,6 +125,7 @@ const EMPTY_HUD: HudSnapshot = {
   production: undefined,
   buildMenu: false,
   constructing: undefined,
+  goals: [],
 };
 
 /** The canvas fills the window; the interface layer sits on top of it. */
@@ -115,6 +138,7 @@ const EMPTY_HUD: HudSnapshot = {
     ConstructionMenu,
     DebugOverlay,
     DeployBar,
+    GoalList,
     MissionGoal,
     NotificationArea,
     PauseMenu,
@@ -128,12 +152,23 @@ const EMPTY_HUD: HudSnapshot = {
   template: `
     <canvas #canvas></canvas>
     <!-- Out of reach of the keyboard too, while the goal or the result covers it. -->
-    <div class="interface-layer" [attr.inert]="goalText() || reading() || result() ? '' : null">
+    <div
+      #layer
+      class="interface-layer"
+      [attr.inert]="goalText() || reading() || result() ? '' : null"
+    >
       <app-resource-bar
-        #bar
         [resources]="hud.resources()"
         [fuel]="hud.fuel()"
         [waterRate]="hud.waterRate()"
+      />
+      <app-goal-list
+        #goalList
+        [class.beside-panel]="besidePanel()"
+        [class.paused]="paused()"
+        [goals]="hud.goals()"
+        [shown]="shownGoals.current()"
+        (show)="actions?.goTo($event)"
       />
       <div #rightSide class="right-side">
         <app-notification-area
@@ -176,6 +211,7 @@ const EMPTY_HUD: HudSnapshot = {
           <app-pause-menu
             [class.beside-panel]="besidePanel()"
             [paused]="paused()"
+            [goals]="hud.goals()"
             (toggled)="actions?.setPaused(!paused())"
             (restart)="restarted.emit()"
             (leave)="left.emit()"
@@ -260,6 +296,14 @@ const EMPTY_HUD: HudSnapshot = {
       pointer-events: none;
     }
 
+    /* There the goals are a part of the bar (AC-STO-003.7). Their height is measured, because a
+       long one can take two lines. */
+    @media (max-width: 40rem) and (orientation: portrait) {
+      .interface-layer {
+        --hud-top: calc(var(--bar-height) + var(--goals-height, 0px));
+      }
+    }
+
     /* The notifications, and the debug overlay below them if there is one, between the top bar and
        the actions. Placed by hand, because an absolute box ignores the padding of the layer. */
     .right-side {
@@ -322,16 +366,19 @@ export class MissionScreen {
   protected readonly lossMessage = signal<Line | undefined>(undefined);
   /** When the start button had opened the screen, for the debug overlay. */
   private readonly openedMs = performance.now();
-  private readonly bar = viewChild.required('bar', { read: ElementRef<HTMLElement> });
+  private readonly layer = viewChild.required<ElementRef<HTMLElement>>('layer');
+  private readonly goalList = viewChild.required('goalList', { read: ElementRef<HTMLElement> });
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly rightSide = viewChild.required<ElementRef<HTMLElement>>('rightSide');
   private readonly createRenderer = inject(RENDERER_FACTORY);
+  private readonly lessMotion = inject(LESS_MOTION);
   private readonly debugSettings = inject(DebugSettings);
   private readonly destroyRef = inject(DestroyRef);
   /** Measured only for the debug overlay. */
   protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
   /** What the buttons show, a few times a second. Empty until the mission has started. */
   protected readonly hud = new HudState(() => this.readHud?.() ?? EMPTY_HUD);
+  protected readonly shownGoals = new ShownGoals();
   /** Whether the construction menu or the production panel takes the left side. */
   protected readonly besidePanel = computed(
     () => !this.hud.placing() && (!!this.hud.production() || this.hud.buildMenu()),
@@ -392,6 +439,7 @@ export class MissionScreen {
     const { map } = state;
     const storyMission = storyMissionOf(state);
     this.storyMission.set(storyMission);
+    const goalTexts = goalTextsOf(scenario, storyMission);
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
     const explosions = new Explosions();
@@ -480,6 +528,7 @@ export class MissionScreen {
         missionInput.selection.ids(),
         placement.pending(),
       ),
+      goals: goalsOf(state, goalTexts),
     });
     this.raidReading = () => ({ next: nextRaids(state), onTheWay: raidsOnTheWay(state) });
     this.weaponReading = () => selectedWeapons(state, missionInput.selection.ids());
@@ -587,6 +636,7 @@ export class MissionScreen {
       sentRanges = ranges;
     };
 
+    let pulseMs = 0;
     let wasPlacing = false;
     let wasSettingPoint = false;
     const draw = (alpha: number, elapsedMs: number) => {
@@ -608,6 +658,9 @@ export class MissionScreen {
       frame.rally = missionInput.rallyPoint();
       frame.ranges = this.debugSettings.showRanges();
       frame.fogHidden = this.debugSettings.hideFog();
+      // In real time like the marks of orders, because it belongs to the interface.
+      pulseMs = (pulseMs + elapsedMs) % GOAL_PULSE_MS;
+      frame.goalPulse = this.lessMotion() ? undefined : pulseMs / GOAL_PULSE_MS;
       // From the settings, to outline it at once, also while the command waits (D-31.3).
       frame.weaponRanges = this.debugSettings.weaponRanges();
       sendRanges();
@@ -624,6 +677,7 @@ export class MissionScreen {
         this.hud.refresh();
       }
       this.hud.update(elapsedMs);
+      this.shownGoals.update(this.hud.goals(), this.paused() || this.reading() ? 0 : elapsedMs);
       this.notifications.update(
         elapsedMs,
         !this.paused() && !this.reading() && !this.besidePanel(),
@@ -664,23 +718,31 @@ export class MissionScreen {
     // Before the first tick, because a restarted mission starts with those of `VALUES` (D-31.4).
     sendRanges();
 
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
+    let size = { width: 0, height: 0 };
+    const observer = new ResizeObserver((entries) => {
+      const goalList = this.goalList().nativeElement;
+      for (const { target, contentRect } of entries) {
+        if (target === goalList) {
+          // Not through the template, which would only follow after the next frame.
+          const height = `${goalList.offsetHeight}px`;
+          this.layer().nativeElement.style.setProperty('--goals-height', height);
+        } else size = { width: contentRect.width, height: contentRect.height };
+      }
+      const { width, height } = size;
       if (width === 0 || height === 0) return;
       // Drawn at once: resizing clears the canvas, and the browser shows it before
       // the next frame of the loop.
       const isFirst = !frame;
-      // What the top bar and the actions leave free, which this element fills. A notch is taken
-      // to be as wide on the other side.
-      const { offsetTop, offsetHeight, offsetLeft: sides } = this.rightSide().nativeElement;
-      const top = this.bar().nativeElement.offsetHeight;
-      const bottom = Math.max(0, height - offsetTop - offsetHeight);
+      // What the top bar, with the goals that are a part of it, and the actions leave free, which
+      // this element fills. A notch is taken to be as wide on the other side.
+      const { offsetTop: top, offsetHeight, offsetLeft: sides } = this.rightSide().nativeElement;
+      const bottom = Math.max(0, height - top - offsetHeight);
       renderer.render(resize({ width, height, top, bottom, sides }));
       if (isFirst) this.stats?.recordStart(performance.now() - this.openedMs);
     });
 
     observer.observe(canvas);
+    observer.observe(this.goalList().nativeElement);
     // The mission opens paused behind its goal, which is all that can be used (AC-MIS-001.5).
     if (scenario.goal) {
       setGoal(scenario.goal);
