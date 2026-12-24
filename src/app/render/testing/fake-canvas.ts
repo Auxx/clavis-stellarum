@@ -20,7 +20,14 @@ export interface FakeCanvas {
   /** The colour that each of `shapes` was filled or stroked with. */
   shapeInks: string[];
   /** Every rectangle that was filled or stroked. */
-  rects: { x: number; y: number; width: number; height: number; transform: number[] }[];
+  rects: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    transform: number[];
+    alpha: number;
+  }[];
   /** The fill colour in force for each of `rects`. */
   rectInks: string[];
   /** What was last put on it with `putImageData`, 4 numbers for each pixel. */
@@ -52,7 +59,14 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
   const rect = (x: number, y: number, w: number, h: number) => {
     order.push('rect');
     rectInks.push(context.fillStyle);
-    rects.push({ x, y, width: w, height: h, transform: [...transform] });
+    rects.push({
+      x,
+      y,
+      width: w,
+      height: h,
+      transform: [...transform],
+      alpha: context.globalAlpha,
+    });
   };
   let transform = [1, 0, 0, 1, 0, 0];
   const canvas = { width, height } as HTMLCanvasElement;

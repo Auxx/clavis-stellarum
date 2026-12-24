@@ -1735,8 +1735,6 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
     }) as typeof context.drawImage;
     context.fillRect = () => {
       if (context.fillStyle === FLARE_TINT) painted.push('flare');
-    };
-    context.fill = () => {
       if (context.fillStyle === PALETTE.tyreMark) painted.push('marks');
     };
     const art = (name: string) => ({

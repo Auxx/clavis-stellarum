@@ -88,23 +88,11 @@ confirmed; they can be revisited cheaply.
   each on 2026-12-23 gave 13.4 frames per second before and 12.7 after in the starting view,
   and 28.1 and 28.0 with the whole map, while single runs differed by up to 3.
 
-  Tyre and scorch marks (D-9.16) cost most on a slow computer that shows the whole map.
-  Frames per second on the reference desktop before and after them, in one run each on
-  2026-12-23. Not yet checked on the reference phone.
-
-  | View, in Chromium           | Graphics card  | No graphics card |
-  | --------------------------- | -------------- | ---------------- |
-  | Desktop, start              | 160.0 -> 160.0 | 60.0 -> 60.0     |
-  | Desktop, start, 4x slower   | 159.8 -> 149.0 | 23.2 -> 20.6     |
-  | Desktop, whole map          | 160.0 -> 160.0 | 60.0 -> 60.0     |
-  | Desktop, whole, 4x slower   | 158.8 -> 143.3 | 44.8 -> 38.6     |
-  | Phone's size, start         | 160.0 -> 160.0 | 26.5 -> 28.5     |
-  | Phone's size, start, 4x     | 159.9 -> 153.3 | 5.4 -> 5.6       |
-  | Phone's size, whole map     | 160.0 -> 160.0 | 55.8 -> 56.1     |
-  | Phone's size, whole map, 4x | 158.1 -> 139.0 | 11.5 -> 11.3     |
-
-  That is with at most 420 pairs of tyre marks. With 1200, the desktop's whole map with a
-  slower CPU and no graphics card fell to about 22.
+  Tyre marks (D-9.16) are drawn as a rectangle for each print. Drawn as paths of 8 pairs,
+  they ran at 160 frames per second in the stress scenario of NF-4.4 on the reference desktop,
+  but at 20 when zoomed in on four tanks driving together in a mission. So the stress scenario doesn't show what marks cost, and they are to
+  be tried with a small group in a mission too. With at most 420 pairs in five paths, as
+  first built, nobody saw a difference on the reference desktop or phone. With the rectangles the frame rate is stable on both, checked by hand on 2026-12-24.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices

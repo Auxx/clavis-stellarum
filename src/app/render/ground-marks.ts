@@ -12,13 +12,13 @@ import { ART_SCALE } from './unit-sprites';
 /** How far a vehicle goes from one pair of tyre marks to the next, in tiles. */
 export const TYRE_SPACING = 0.16;
 /**
- * The most pairs of tyre marks there are, as in the art set. The oldest go first. With 1200, a
- * slow computer without a graphics card draws the whole map half as fast (NF-4.1).
+ * How long tyre marks last in seconds of mission time, while one vehicle drives and while many
+ * do. It goes down evenly in between, to keep the number of marks in check.
  */
-export const TYRE_LIMIT = 420;
-/** How long tyre marks last at most, in seconds of mission time. */
-const TYRE_FADE_SECONDS = 40;
-/** In how many steps of opacity tyre marks fade. Those of a step are drawn in one path. */
+const TYRE_SECONDS = { one: 30, many: 5 };
+/** How many vehicles are many. */
+const MANY_VEHICLES = 10;
+/** In how many steps of opacity tyre marks fade. */
 export const TYRE_STEPS = 5;
 const TYRE_OPACITY = 0.3;
 
@@ -66,8 +66,8 @@ export interface TyreMark {
   side: number;
   halfLength: number;
   halfWidth: number;
-  /** The tick in which it was made. */
-  tick: number;
+  /** The `wear` of all marks when it was made. */
+  wear: number;
 }
 
 /** A burnt spot where a vehicle was destroyed. In tiles. */
@@ -79,19 +79,17 @@ export interface ScorchMark {
   tick: number;
 }
 
-/** A list with a most number of places. A new entry then takes the place of the oldest. */
+/** A list whose oldest entries go first. New ones reuse their places. */
 class Ring<T> {
   private readonly places: T[] = [];
-  /** Where the oldest entry is, once every place is taken. */
+  /** Where the oldest entry is. */
   private first = 0;
+  private count = 0;
 
-  constructor(
-    readonly limit: number,
-    private readonly create: () => T,
-  ) {}
+  constructor(private readonly create: () => T) {}
 
   get length(): number {
-    return this.places.length;
+    return this.count;
   }
 
   /** The entries from the oldest, which is 0, to the newest. */
@@ -101,24 +99,24 @@ class Ring<T> {
 
   /** The place for a new entry, with old values in it that the caller replaces. */
   add(): T {
-    if (this.places.length < this.limit) {
-      const place = this.create();
-      this.places.push(place);
-      return place;
+    if (this.count === this.places.length) {
+      // A new place goes after the newest entry, so that one must be at the end.
+      this.places.push(...this.places.splice(0, this.first), this.create());
+      this.first = 0;
     }
-    const place = this.places[this.first] as T;
-    this.first = (this.first + 1) % this.limit;
-    return place;
+    return this.at(this.count++);
   }
 
-  /**
-   * How much of an entry is left, from 1 to 0: by its age, and by how many more can be added
-   * before it is dropped, so that it has faded when that happens. Never less for a newer one.
-   */
-  strength(index: number, age: number, lifetime: number): number {
-    const room = this.limit - (this.length - 1 - index);
-    return Math.min(1 - age / lifetime, room / this.limit);
+  dropOldest(): void {
+    this.first = (this.first + 1) % this.places.length;
+    this.count--;
   }
+}
+
+/** How long tyre marks last while this many vehicles drive, in ticks. */
+function tyreLifetime(vehicles: number): number {
+  const share = Math.min(Math.max(vehicles - 1, 0) / (MANY_VEHICLES - 1), 1);
+  return blend(TYRE_SECONDS.one, TYRE_SECONDS.many, share) * TICK_RATE;
 }
 
 interface Trail {
@@ -130,11 +128,11 @@ interface Trail {
 
 /**
  * The marks that vehicles leave on the ground (D-9.16). They are only shown and no part of
- * the mission, so they are kept here, like the explosions. Their age is counted in ticks, so
- * they stand still while the mission is paused.
+ * the mission, so they are kept here, like the explosions. They age with the ticks, so they
+ * stand still while the mission is paused.
  */
 export class GroundMarks {
-  readonly tyres = new Ring<TyreMark>(TYRE_LIMIT, () => ({
+  readonly tyres = new Ring<TyreMark>(() => ({
     x: 0,
     y: 0,
     cos: 1,
@@ -142,9 +140,9 @@ export class GroundMarks {
     side: 0,
     halfLength: 0,
     halfWidth: 0,
-    tick: 0,
+    wear: 0,
   }));
-  readonly scorches = new Ring<ScorchMark>(SCORCH_LIMIT, () => ({
+  readonly scorches = new Ring<ScorchMark>(() => ({
     x: 0,
     y: 0,
     angle: 0,
@@ -153,6 +151,17 @@ export class GroundMarks {
   }));
   private readonly trails = new Map<number, Trail>();
   private records = 0;
+  /**
+   * How far a tyre mark that was there from the start would have faded, where 1 is all of it.
+   * It grows faster while many vehicles drive. All marks fade by it, so none ever gets stronger
+   * again when they stop, and an older mark is never stronger than a newer one.
+   */
+  private wear = 0;
+
+  /** How much is left of a tyre mark, from 1 to 0. */
+  tyreStrength(mark: TyreMark): number {
+    return 1 - (this.wear - mark.wear);
+  }
 
   /** How many vehicles it keeps track of. */
   get followed(): number {
@@ -168,6 +177,7 @@ export class GroundMarks {
     const { trails } = this;
     const seen = ++this.records;
     let vehicles = 0;
+    let driving = 0;
     for (const unit of state.units) {
       const vehicle = VEHICLES[unit.type];
       if (!vehicle) continue;
@@ -180,15 +190,19 @@ export class GroundMarks {
         trails.set(unit.id, trail);
       }
       trail.seen = seen;
-      const gone = distance - trail.distance;
       // One that is only nudged stands, and leaves nothing.
-      if (Math.abs(gone) < TYRE_SPACING || !motion.moved(unit.id)) continue;
+      if (!motion.moved(unit.id)) continue;
+      const inSight = canSee(state, player, unit);
+      // Those out of sight don't count, because how fast marks fade would tell of them.
+      if (inSight) driving++;
+      const gone = distance - trail.distance;
+      if (Math.abs(gone) < TYRE_SPACING) continue;
       // Between the two ticks, where it had gone just that far, so that they are evenly spaced.
       const next = trail.distance + Math.sign(gone) * TYRE_SPACING;
       const share = (next - before) / (distance - before);
       const inTick = share >= 0 && share <= 1;
       trail.distance = inTick ? next : distance;
-      if (!canSee(state, player, unit)) continue;
+      if (!inSight) continue;
       const at = inTick ? share : 1;
       const angle = blendAngle(unit.prevHullAngle, unit.hullAngle, at);
       const scale = ART_SCALE[unit.type];
@@ -200,7 +214,11 @@ export class GroundMarks {
       mark.side = vehicle.side * scale;
       mark.halfLength = (PRINT_LENGTH / 2) * scale;
       mark.halfWidth = (PRINT_WIDTH / 2) * scale;
-      mark.tick = state.tick;
+      mark.wear = this.wear;
+    }
+    this.wear += 1 / tyreLifetime(driving);
+    while (this.tyres.length > 0 && this.tyreStrength(this.tyres.at(0)) <= 0) {
+      this.tyres.dropOldest();
     }
     if (trails.size === vehicles) return;
     for (const [id, trail] of trails) if (trail.seen !== seen) trails.delete(id);
@@ -212,6 +230,7 @@ export class GroundMarks {
       if (event.type !== 'destroyed' || event.kind !== 'unit') continue;
       const vehicle = VEHICLES[event.unitType];
       if (!vehicle) continue;
+      if (this.scorches.length === SCORCH_LIMIT) this.scorches.dropOldest();
       const mark = this.scorches.add();
       mark.x = event.x;
       mark.y = event.y;
@@ -234,75 +253,49 @@ export function drawGroundMarks(
   camera: Camera,
   pixelRatio: number,
 ): void {
-  drawTyreMarks(context, marks.tyres, tick, camera, pixelRatio);
+  drawTyreMarks(context, marks, camera, pixelRatio);
   drawScorchMarks(context, marks.scorches, tick, camera, pixelRatio);
   context.globalAlpha = 1;
 }
 
 function drawTyreMarks(
   context: CanvasRenderingContext2D,
-  tyres: GroundMarks['tyres'],
-  tick: number,
+  marks: GroundMarks,
   { centre, zoom, viewport }: Camera,
   pixelRatio: number,
 ): void {
+  const { tyres } = marks;
   const { length } = tyres;
   if (length === 0) return;
-  const lifetime = TYRE_FADE_SECONDS * TICK_RATE;
   const middleX = viewport.width / 2;
   const middleY = viewport.height / 2;
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  const scale = zoom * pixelRatio;
   context.fillStyle = PALETTE.tyreMark;
   // Newer marks are never fainter, so those of one step follow each other.
-  let pathStep = 0;
+  let lastStep = 0;
   for (let i = 0; i < length; i++) {
     const mark = tyres.at(i);
-    const step = Math.ceil(tyres.strength(i, tick - mark.tick, lifetime) * TYRE_STEPS);
+    const step = Math.ceil(marks.tyreStrength(mark) * TYRE_STEPS);
     if (step <= 0) continue;
     const x = (mark.x - centre.x) * zoom + middleX;
     const y = (mark.y - centre.y) * zoom + middleY;
-    const reach = (mark.side + mark.halfWidth + mark.halfLength) * zoom;
+    const { side, halfLength, halfWidth } = mark;
+    const reach = (side + halfWidth + halfLength) * zoom;
     if (Math.abs(x - middleX) > middleX + reach || Math.abs(y - middleY) > middleY + reach) {
       continue;
     }
-    if (step !== pathStep) {
-      if (pathStep > 0) context.fill();
-      pathStep = step;
+    if (step !== lastStep) {
+      lastStep = step;
       context.globalAlpha = (TYRE_OPACITY * step) / TYRE_STEPS;
-      context.beginPath();
     }
-    // Along the way and across it.
-    const alongX = mark.cos * mark.halfLength * zoom;
-    const alongY = mark.sin * mark.halfLength * zoom;
-    const near = (mark.side - mark.halfWidth) * zoom;
-    const far = (mark.side + mark.halfWidth) * zoom;
-    addPrint(context, x, y, alongX, alongY, -mark.sin, mark.cos, near, far);
-    addPrint(context, x, y, alongX, alongY, -mark.sin, mark.cos, -far, -near);
+    // Rectangles and not paths. A path with several prints is a shape that the browser has to
+    // work out anew in every frame, and the larger it is on the screen, the longer that takes.
+    const cos = mark.cos * scale;
+    const sin = mark.sin * scale;
+    context.setTransform(cos, sin, -sin, cos, x * pixelRatio, y * pixelRatio);
+    context.fillRect(-halfLength, side - halfWidth, halfLength * 2, halfWidth * 2);
+    context.fillRect(-halfLength, -side - halfWidth, halfLength * 2, halfWidth * 2);
   }
-  if (pathStep > 0) context.fill();
-}
-
-/** Adds the print of one track or wheel to the path, from `from` to `to` across the way. */
-function addPrint(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  alongX: number,
-  alongY: number,
-  acrossX: number,
-  acrossY: number,
-  from: number,
-  to: number,
-): void {
-  const fromX = x + acrossX * from;
-  const fromY = y + acrossY * from;
-  const toX = x + acrossX * to;
-  const toY = y + acrossY * to;
-  context.moveTo(fromX - alongX, fromY - alongY);
-  context.lineTo(fromX + alongX, fromY + alongY);
-  context.lineTo(toX + alongX, toY + alongY);
-  context.lineTo(toX - alongX, toY - alongY);
-  context.closePath();
 }
 
 function drawScorchMarks(
@@ -315,7 +308,10 @@ function drawScorchMarks(
   const lifetime = SCORCH_FADE_SECONDS * TICK_RATE;
   for (let i = 0; i < scorches.length; i++) {
     const mark = scorches.at(i);
-    const strength = scorches.strength(i, tick - mark.tick, lifetime);
+    // By its age, and by how many more there can be before it is dropped, so that it has faded
+    // when that happens.
+    const room = SCORCH_LIMIT - (scorches.length - 1 - i);
+    const strength = Math.min(1 - (tick - mark.tick) / lifetime, room / SCORCH_LIMIT);
     if (strength <= 0) continue;
     const x = (mark.x - centre.x) * zoom;
     const y = (mark.y - centre.y) * zoom;
