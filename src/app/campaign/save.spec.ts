@@ -1,3 +1,6 @@
+import { TICK_RATE } from '../../game/clock';
+import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
+import { statementOf } from '../../game/story/statement';
 import { type CampaignSave, readSave, SAVE_VERSION, writeSave } from './save';
 
 /** After mission 1, with one conversation read. */
@@ -41,6 +44,23 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
       briefingSeen: false,
     };
     expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
+  });
+
+  it('can be read again with every statement there can be', () => {
+    // Every balance is a multiple of 5, and a mission can end in any tick.
+    for (const mission of Object.keys(DIALOGUE) as TutorialMission[]) {
+      for (let i = 0; i < 200; i++) {
+        const statement = statementOf(mission, 96_400 + 5 * i, {
+          outcome: 'won',
+          ticks: 1 + 7 * i * TICK_RATE + i,
+          flares: i % 4,
+          unitsLost: i % 7,
+          enemiesDestroyed: i,
+        });
+        const save: CampaignSave = { ...SAVE, statements: [statement] };
+        expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
+      }
+    }
   });
 
   it('has a version number (AC-SAV-001.6)', () => {
