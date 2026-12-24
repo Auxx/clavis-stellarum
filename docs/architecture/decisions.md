@@ -43,6 +43,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   players learn later.
 - **D-2.6** The planet is Proxima b. One side always faces the star, and the
   action happens in the habitable belt between the hot and dark sides.
+- **D-2.7** The tone is serious, with dry, dark humour that comes from the systems people live
+  under, such as an invoice for the air a soldier breathed during a mission.
+- **D-2.8** During missions, the story is told in short radio messages that never stop the game.
+  Longer conversations happen in the hub.
 
 ## D-3 Factions
 
@@ -141,6 +145,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-7.6** Camps are permanent. New land needs another mobile camp.
 - **D-7.7** Buildings that are not finished neither produce nor need fuel.
   _(My call.)_
+- **D-7.8** In missions near the hot side, a flare also slowly damages infantry and light
+  vehicles in the open. Rock overhangs and wrecks protect them. The game doesn't do this yet; it
+  comes with 0.3.0.
 
 ## D-8 Units and mission buildings
 
@@ -160,6 +167,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-8.10** Units don't cut corners. A diagonal step needs both tiles beside it
   free, and a straight leg may not touch a blocked tile even at its corner. This
   never makes a place unreachable. _(My call.)_
+- **D-8.11** The first wildlife is two animals: a small, fast one that attacks in packs, and a
+  big, slow one that leaves units alone until they come close or shoot it.
 
 ## D-9 Art
 
@@ -250,6 +259,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   numbered from 01. File names start with the date the file was created and the
   milestone, as described in [docs/plans](../plans/README.md#names). The rules that
   all plans share stay in one README. _(The last sentence: my call.)_
+- **D-11.4** Version 0.3.0 is the Hartmann-Valois tutorial, played as a story:
+  - Missions 1 to 3 (Arrival fee, First instalment, Foundation), each with its own map and goals.
+  - Wildlife (D-8.11), the scout vehicle, the repair bot, walls and shelter from flares (D-7.8).
+  - A first hub, with people to talk to and a briefing for the next mission.
+  - A save after each mission (NF-3.4) and a "Continue" button on the start screen.
+  - A redesign of the mission HUD. What it should change isn't decided yet.
+  - The test mission of the first playable version stays, as a separate practice battle.
+
+  Research, build mode and the supply hack wait for 0.4.0. The supply hack opens after mission 3,
+  so in 0.3.0 there would be no mission for its boost. Mission 3 is played without research. Its
+  requirements aren't written yet, so there is nothing to plan from until they are.
 
 ## D-12 Camera
 

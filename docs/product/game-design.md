@@ -47,6 +47,9 @@ years from now.
 - **One side always faces the star.** That gives a scorched side, a frozen side
   and a belt of permanent twilight between them. The belt suits people best, so
   the action happens there.
+- **The tone is serious, with dry, dark humour.** The humour comes from the
+  systems people live under, such as an invoice for the air a soldier breathed
+  during a mission.
 
 ### Proposed
 
@@ -246,6 +249,9 @@ cyberpunk lives.
   - One improves resource gathering.
 - **People:** the player explores the story through dialogue with the hub's
   inhabitants.
+- **Story during missions:** short radio messages carry it, and they never stop
+  the game. Longer conversations happen in the hub.
+- **Saving:** the game saves automatically after each mission.
 - **The hub opens up during the tutorial:** people after the first mission,
   research after the second, and build mode and the first mini game after the
   third.
@@ -364,6 +370,9 @@ with clearly different armies and tactics.
   like Dune's Mobile Construction Vehicle, to occupy land and protect resource
   gathering. Every building must stand near a deployed camp. Critical
   infrastructure such as research centres stays in the central city.
+- **Flares also hurt units:** in missions near the hot side, a flare slowly
+  damages infantry and light vehicles in the open. Rock overhangs and wrecks
+  protect them.
 
 ### Proposed
 
@@ -467,6 +476,9 @@ ecosystem reacting to the war.
 - **Substrate has a double meaning:** it is also the layer that living things
   grow on. Players think they are mining building material, and later learn that
   they have been stripping away the planet's living skin.
+- **The first two animals:** a small, fast one that attacks in packs, and a big,
+  slow one that leaves units alone until they come close or shoot it. More may
+  follow in later missions.
 
 ### Proposed
 
