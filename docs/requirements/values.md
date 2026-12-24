@@ -177,6 +177,7 @@ both survive.
 | Mission 3: size of the packs                                       | 4, then 5, then 6 |
 | Mission 3: most nippers on the map at once (AC-WLD-005.2)          | 12                |
 | Mission 3: a new harvester arrives after, seconds (AC-TUT-004.4)   | 60                |
+| Mission 3: substrate for a player who has run out after, seconds   | 60                |
 | Mission 3: the flare is announced at the latest after, seconds     | 480               |
 | Mission 3: from the end of the flare to the first wave, seconds    | 30                |
 

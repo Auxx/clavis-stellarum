@@ -373,6 +373,11 @@ export const VALUES = {
     maxNippers: 12,
     /** How long the player is without a harvester before a new one arrives (AC-TUT-004.4). */
     newHarvester: 60,
+    /**
+     * How long the player can't go on for want of substrate before they are given some. Long enough
+     * that it brings in about as much as a harvester does (D-34.19).
+     */
+    substrateAdvance: 60,
     /** The flare is announced no later than this after the camp centre is finished (AC-TUT-004.5). */
     flareAtLatest: 480,
     /** From the end of the flare to the first wave of the raid. */

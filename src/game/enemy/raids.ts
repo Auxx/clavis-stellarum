@@ -14,7 +14,10 @@ import { marchRaids } from './raid-behaviour';
 export interface RaidEntry {
   /** Its units come in here, out of the player's sight (AC-TUT-001.6). */
   edge: MapEdge;
-  /** It heads for the target nearest to this place, in tiles, as others do for that nearest to the camp. */
+  /**
+   * In tiles. It heads for the target nearest to this place, as others do for that nearest to the
+   * camp.
+   */
   from: Point;
   targets: RaidTarget[];
 }
@@ -248,8 +251,8 @@ export function raid(state: MissionState): void {
     entry ? nearestTarget(state, entry.targets, entry.from) : campTargetId;
   const crowded = new Set<UnitType>();
   for (const one of raids.active) {
-    // Without a target nobody sets out any more, or they would come at once with the next one.
     if (one.waiting.length === 0) continue;
+    // Without a target nobody sets out any more, or they would come at once with the next one.
     if (nearestTargetOf(one) === null) one.waiting = [];
     else if (one.entry) comeIn(state, one, one.entry);
     else leaveBuildings(state, one, crowded);

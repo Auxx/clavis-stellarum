@@ -23,7 +23,7 @@ import {
   unitSeen,
 } from './triggers';
 
-const { newHarvester, flareAtLatest, raidAfterFlare, waves } = VALUES.foundation;
+const { newHarvester, substrateAdvance, flareAtLatest, raidAfterFlare, waves } = VALUES.foundation;
 
 /** How many gun turrets the goal asks for. */
 const TURRETS = 2;
@@ -68,6 +68,11 @@ const packSeen =
   };
 
 function sendHarvester(state: MissionState): void {
+  // One may still wait for a place out of sight, although the refinery it was for is gone.
+  const isOnItsWay = state.arrivals.some(
+    ({ faction, units }) => faction === 'blue' && units.includes('harvester'),
+  );
+  if (isOnItsWay) return;
   const refinery = buildingsOf(state, 'blue', 'substrateRefinery').find(({ finished }) => finished);
   if (!refinery) return;
   const to = middleOf(refinery);
@@ -154,14 +159,19 @@ export const FOUNDATION_SCRIPT: MissionScript = {
       then: sendHarvester,
     },
     {
-      name: 'substrateAdvanced',
+      name: 'outOfSubstrate',
       when: all(
         happened('campDeployed'),
         not(happened('turretsBuilt')),
-        // For one tick, so that it comes again when it was spent on the next building at once.
+        // So that the wait begins anew after each time, also when it was spent at once.
         not(happened('substrateAdvanced')),
         (state) => substrateLacking(state) > 0,
       ),
+      lasting: true,
+    },
+    {
+      name: 'substrateAdvanced',
+      when: after(substrateAdvance, 'outOfSubstrate'),
       lasting: true,
       then: (state) => {
         state.resources.blue.substrate = substrateLacking(state);

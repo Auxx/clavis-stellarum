@@ -3,7 +3,8 @@ import { type Building, placeBuilding } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Command } from '../commands';
 import { flareStatus } from '../economy/flares';
-import { SMALL_FIELD } from '../map/foundation-map';
+import { LARGE_FIELD, SMALL_FIELD } from '../map/foundation-map';
+import { tileIndex } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
 import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { FOUNDATION } from '../scenarios/foundation';
@@ -207,6 +208,24 @@ describe('a new harvester (AC-TUT-004.4)', () => {
     run(state, 60);
     expect(harvesters(state)).toHaveLength(1);
     expect(state.arrivals).toEqual([]);
+  });
+
+  it('comes only once when it had to wait and the refinery was lost meanwhile', () => {
+    const state = robbed();
+    const watchers = [4, 14, 24, 34, 44].map((y) =>
+      createUnit(state, 'scoutVehicle', 'blue', 0.5, y),
+    );
+    run(state, foundation.newHarvester + 1);
+    expect(state.arrivals).toHaveLength(1);
+    const refinery = state.buildings.find(({ type }) => type === 'substrateRefinery');
+    if (refinery) refinery.health = 0;
+    run(state, 1);
+    build(state, 'substrateRefinery');
+    run(state, foundation.newHarvester + 1);
+    expect(state.arrivals).toHaveLength(1);
+    destroy(watchers);
+    run(state, 1);
+    expect(harvesters(state)).toHaveLength(1);
   });
 
   it('comes each time, and not only for the first', () => {
@@ -419,11 +438,17 @@ describe('animals in mission 3 (REQ-WLD-005)', () => {
     expect(state.harvestPacks?.firstIds).toHaveLength(3);
   });
 
-  it('gather round the field after the raid, while the last messages are shown', () => {
+  it.each([
+    ['small', SMALL_FIELD],
+    ['large', LARGE_FIELD],
+  ])('gather round the %s field after the raid, if it was harvested last', (_, field) => {
     const state = complete(2);
     createUnit(state, 'harvester', 'blue', 16.5, 23.5).health = 1e6;
     runUntil(state, 'secondWaveSetOut', 400);
     tick(state);
+    if (state.harvestPacks) {
+      state.harvestPacks.lastField = tileIndex(state.map, field.x + 1, field.y + 1);
+    }
     destroy(unitsOf(state, 'red'));
     runUntil(state, 'raidDefeated', 1);
     run(state, 15);
@@ -432,8 +457,8 @@ describe('animals in mission 3 (REQ-WLD-005)', () => {
     expect(nippers.length).toBeGreaterThanOrEqual(6);
     expect(nippers.every(isCalm)).toBe(true);
     const middle = {
-      x: SMALL_FIELD.x + SMALL_FIELD.width / 2,
-      y: SMALL_FIELD.y + SMALL_FIELD.height / 2,
+      x: field.x + field.width / 2,
+      y: field.y + field.height / 2,
     };
     for (const { x, y } of nippers) {
       expect(Math.hypot(x - middle.x, y - middle.y)).toBeLessThan(8);
@@ -473,47 +498,59 @@ describe('losing mission 3 (AC-TUT-004.8)', () => {
 
 describe('a player who has spent everything (AC-TUT-001.5)', () => {
   const substrate = ({ resources }: MissionState) => resources.blue.substrate;
+  const wait = foundation.substrateAdvance;
 
-  it('gets what the next building costs, as nothing brings in more', () => {
+  it('gets what the next building costs after a while, as nothing brings in more', () => {
     const state = withCamp();
     state.resources.blue.substrate = 40;
-    tick(state);
+    run(state, wait - 1);
+    expect(substrate(state)).toBe(40);
+    run(state, 2);
     expect(substrate(state)).toBe(COSTS.fuelPlant.substrate);
-    // Spent at once, so that it is never enough in between.
+    // Spent on it, so that the refinery is next.
     tick(state, [{ type: 'construct', faction: 'blue', buildingType: 'fuelPlant', x: 4, y: 18 }]);
     expect(state.buildings.map(({ type }) => type)).toEqual(['campCentre', 'fuelPlant']);
-    runTicks(state, 2);
+    run(state, wait + 1);
     expect(substrate(state)).toBe(COSTS.substrateRefinery.substrate);
-    // It is spent on something else, so it comes again.
+  });
+
+  it('gets it again when it was spent on something else, but not sooner', () => {
+    const state = withCamp('fuelPlant');
     state.resources.blue.substrate = 0;
-    runTicks(state, 3);
-    expect(substrate(state)).toBe(COSTS.substrateRefinery.substrate);
+    let given = 0;
+    for (let left = secondsToTicks(5 * wait + 1); left > 0; left--) {
+      tick(state);
+      given += substrate(state);
+      state.resources.blue.substrate = 0;
+    }
+    expect(given).toBeGreaterThanOrEqual(4 * COSTS.substrateRefinery.substrate);
+    expect(given).toBeLessThanOrEqual(5 * COSTS.substrateRefinery.substrate);
   });
 
   it('gets nothing while there is enough, or while a refinery brings in more', () => {
     const state = withCamp('fuelPlant');
-    run(state, 1);
+    run(state, wait + 1);
     expect(substrate(state)).toBe(VALUES.start.substrate);
     build(state, 'substrateRefinery');
     state.resources.blue.substrate = 0;
-    run(state, 1);
+    run(state, wait + 1);
     expect(substrate(state)).toBe(0);
     // Once nothing is left to harvest, it doesn't.
     state.map.substrate.fill(0);
-    run(state, 1);
+    run(state, wait + 1);
     expect(substrate(state)).toBe(COSTS.waterPump.substrate);
   });
 
   it('gets nothing before the camp centre, or once all is built', () => {
     const early = start();
     early.resources.blue.substrate = 0;
-    run(early, 1);
+    run(early, wait + 1);
     expect(substrate(early)).toBe(0);
     const late = complete(1);
     tick(late);
     late.buildings = late.buildings.filter(({ type }) => type !== 'substrateRefinery');
     late.resources.blue.substrate = 0;
-    run(late, 1);
+    run(late, wait + 1);
     expect(substrate(late)).toBe(0);
   });
 });

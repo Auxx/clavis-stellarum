@@ -988,9 +988,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   and the raid always find a way in. While the player's units see all of an edge, those
   who come wait. _(My call.)_
 - **D-34.19** A player of mission 3 who can't pay for the next building that the goals need, and
-  has nothing that brings in substrate, gets what is missing for it. Without it, somebody who
-  constructs six other buildings before the refinery could neither win nor lose. Nobody says anything
-  about it yet. _(My call.)_
+  has nothing that brings in substrate, gets what is missing for it after 60 seconds. If they spend
+  it on something else, it comes again after another 60, which is about what a harvester brings
+  in. Without it, somebody who constructs six other buildings before the refinery could neither win
+  nor lose. Nobody says anything about it yet. _(My call.)_
 - **D-34.20** A raid can come in from an edge of the map in place of red's buildings. It heads for the
   target nearest to where it comes in, and is otherwise a raid like any other (D-28). _(My call.)_
 - **D-34.21** A pack that harvesting draws goes for the harvester nearest to the field that the last of

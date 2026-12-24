@@ -32,8 +32,8 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
 /**
  * Has a pack of nippers appear at a nest and go for a unit or building, or for the nearest
  * unit without one (AC-WLD-002.1, 002.2). With `prey`, it goes on to the nearest unit of that type
- * when its target is gone, and only takes another if there is none. Throws if there is no nest at the place, or if the
- * size isn't that of a pack, because that is a mistake in the mission.
+ * when its target is gone, and only takes another if there is none. Throws if there is no nest at
+ * the place, or if the size isn't that of a pack, because that is a mistake in the mission.
  */
 export function sendPack(
   state: MissionState,

@@ -225,6 +225,7 @@ describe('mission 3', () => {
       packSizes: [4, 5, 6],
       maxNippers: 12,
       newHarvester: 60,
+      substrateAdvance: 60,
       flareAtLatest: 480,
       raidAfterFlare: 30,
       waves: [
