@@ -11,8 +11,8 @@ A mobile camp turns into a camp centre. Based on D-7.5 and D-7.6.
 - **AC-BLD-001.1** A selected mobile camp has a deploy button. Before
   confirming, the player sees the space the camp centre will take and the area
   where it allows construction.
-- **AC-BLD-001.2** It can't deploy where the camp centre doesn't fit, and the
-  game shows which tiles are in the way.
+- **AC-BLD-001.2** It can't deploy where the camp centre doesn't fit or would
+  cover ice or substrate, and the game shows which tiles are in the way.
 - **AC-BLD-001.3** Deploying removes the mobile camp and can't be undone.
 - **AC-BLD-001.4** The player can own several camp centres.
 

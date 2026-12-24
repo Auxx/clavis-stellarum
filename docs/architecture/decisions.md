@@ -413,6 +413,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the map, unless every part it cuts off is a pocket of at most 16 tiles (AC-BLD-002.10).
   Otherwise D-18.3 would move whole armies across at once. The size of a pocket is
   _(My call.)_ Built in #28, for deploying a mobile camp too.
+- **D-18.8** A camp centre stands on open ground only, as every building but the water pump does
+  (D-19.3). One tile of ice or substrate under it is enough to refuse the place. Otherwise it
+  could cover an ice deposit for good and leave the player without water.
 
 ## D-19 Construction rules
 
@@ -655,11 +658,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 ## D-30 The goal and the end of the mission
 
 - **D-30.1** A mission that has a goal text opens paused, and shows the text with a Start button
-  (AC-MIS-001.4). It is the same pause as the pause menu's, not a second one: the menu says
-  "Continue" while the goal shows, and continuing by the button, the space bar or Start closes
-  the goal and starts the mission. The goal is not shown again after a pause, but restarting
-  the mission shows it again. On a phone in landscape it goes beside the pause menu. A development scenario has no goal text and runs at once.
-  _(My call.)_
+  (AC-MIS-001.4). Start closes the goal and starts the mission, and so do Enter and the space
+  bar. The goal is not shown again after a pause, but restarting the mission shows it again. A
+  development scenario has no goal text and runs at once. _(My call.)_
 - **D-30.2** A mobile camp in production, for AC-MIS-003.2, is one that is first in the queue
   of a finished vehicle factory that still stands. One that waits behind another unit hasn't
   started, and doesn't count. A camp centre that is rising counts as a camp centre (D-18.2),
@@ -687,6 +688,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   a refinery, a barracks and a gun turret, harvesters at work, fog, and a flare 10 seconds
   in, and still 80 units. Two development scenarios, `ending-won` and `ending-lost`, end
   within seconds, to try the result screen.
+- **D-30.8** The goal covers the screen like the result does, so that new players don't select
+  units or give orders by accident before they have read it (AC-MIS-001.5). It replaces the first
+  version, which was a pause like any other. Moving the map, the pause menu and the debug panel
+  wait for Start too. _(The last sentence: my call.)_
 
 ## D-31 Debug tools
 
@@ -724,9 +729,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-31.10** The debug panel gets the height that is left between the pause menu and the alerts,
   and scrolls. The alerts take their place only while they show. On a low phone in landscape, an
   open pause menu and three alerts together leave the panel almost no height, for the 5
-  seconds that alerts stay. On a phone in portrait the goal covers part of the panel until the
-  mission starts. The arrow keys move the map also when a heading of the panel has the focus,
-  and up and down then go to the next heading too. _(My call.)_
+  seconds that alerts stay. The panel can't be used until the goal is closed (D-30.8). The arrow
+  keys move the map also when a heading of the panel has the focus, and up and down then go to
+  the next heading too. _(My call.)_
 - **D-31.11** The list of raids shows the units a raid has when it starts, also after red's
   barracks or vehicle factory is destroyed, although those units then never come (D-28.1).
   _(My call.)_

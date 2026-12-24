@@ -12,6 +12,9 @@
   infantry and two squads of rocket infantry.
 - **AC-MIS-001.4** A short text tells the player the goal: set up a camp,
   survive red's raids and destroy its camp centre.
+- **AC-MIS-001.5** While that text shows, the mission stands still and the player
+  can only start it. They can't select units, give orders, move the map or use
+  the rest of the interface.
 
 ## REQ-MIS-002 The enemy
 
@@ -49,8 +52,8 @@ Both outcomes are _(My call.)_.
 
 - **AC-MIS-004.1** A button and the space bar pause and continue the mission.
 - **AC-MIS-004.2** While it is paused, the player can look around, select units
-  and give orders. Orders are carried out when the mission continues. _(My
-  call.)_
+  and give orders. Orders are carried out when the mission continues. The
+  goal at the start is different (AC-MIS-001.5). _(My call.)_
 - **AC-MIS-004.3** The mission pauses by itself when the page is hidden, for
   example when the phone locks or the player switches tabs.
 - **AC-MIS-004.4** The pause menu offers to restart or leave the mission, and
