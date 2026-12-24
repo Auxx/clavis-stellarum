@@ -52,6 +52,11 @@ for (const size of SIZES) {
     page,
   }) => {
     if (size) await page.setViewportSize(size);
+    // Every line takes its room from the start, so the first one shows whether all of them fit.
+    for (const talk of TALKS) {
+      await open(page, talk);
+      expect(await scrolls(page), `${talk.mission} ${talk.id}`).toBeLessThanOrEqual(0);
+    }
     for (const talk of [LONGEST, BRIEFING]) {
       await open(page, talk);
       const screen = viewportOf(page);
@@ -149,6 +154,18 @@ test('keeps the focus in the dialog, and gives it back when it closes', async ({
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByTestId('outcome')).toHaveText('finished');
   await expect(from).toBeFocused();
+});
+
+test('a click on the button gives it the focus back from Leave, so that Enter goes on (AC-STO-005.1)', async ({
+  page,
+}) => {
+  await open(page, BRIEFING);
+  await page.keyboard.press('Tab');
+  await expect(leave(page)).toBeFocused();
+  await next(page).click();
+  await expect(next(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(count(page)).toHaveText(`3 of ${BRIEFING.lines.length}`);
 });
 
 test('a held Enter goes on only once, when it opens and when it closes the dialog (AC-STO-005.1)', async ({

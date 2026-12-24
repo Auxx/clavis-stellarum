@@ -248,6 +248,8 @@ export class Conversation {
       return;
     }
     this.speech().nativeElement.scrollTop = 0;
+    // A click doesn't move the focus, and on Leave the next Enter would leave.
+    this.nextButton().nativeElement.focus();
     this.index.update((index) => index + 1);
   }
 
