@@ -145,6 +145,7 @@ Times count from when the player first has a target for the raids
 | Mission 1: distance from the first overhang for the first flare    | 8                 |
 | Mission 1: Dietz speaks after, seconds                             | 12                |
 | Mission 1: second flare after the rover was seen, at least         | 17                |
+| Mission 1: second flare after the beacon was reached, at least     | 33                |
 | Mission 2: packs come after the rig is repaired, seconds           | 20, 90 and 170    |
 | Mission 2: the flare is announced after, seconds                   | 120               |
 | Mission 3: substrate and water at the start                        | 1000 and 200      |

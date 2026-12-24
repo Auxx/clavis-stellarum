@@ -65,7 +65,8 @@ tested by the first playable slice (D-11.1).
   the option if hand-made maps grow beyond that. _(My call.)_ A map also lists its
   rock overhangs and wrecks, each with a kind and a top-left tile. The grid shows
   their tiles too, `#` and `h`, and loading fails if the two disagree. _(The last
-  sentence: my call.)_
+  sentence: my call.)_ Small things that lie about and old tyre marks are listed too
+  (D-34.15). They aren't in the grid, and loading fails if a thing lies in rock.
 - **A-1.22** The debug overlay can tune weapon ranges while playing
   (AC-APP-006.7). It is our own Angular component, without a library such as
   Tweakpane. _(The last sentence: my call.)_

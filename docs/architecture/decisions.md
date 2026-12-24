@@ -863,8 +863,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   building is in the practice battle at once. What a mission doesn't offer is refused for both
   factions, but red's raids don't go through its queues and come all the same. _(My call.)_
 - **D-34.13** In mission 1, the second flare is announced at the earliest 17 seconds after the rover was
-  seen. That is the time to read the two messages about it, so that the warning on the radio isn't
-  heard when half of it is over. _(My call.)_
+  seen and 33 seconds after the beacon was reached. That is the time to read the messages about
+  them, so that the warning on the radio isn't heard when half of it is over. Whoever finds the team
+  before that hears about the team first, and has only the countdown and the marks on the map to go
+  by. Whoever finds the team without passing the rover is told nothing about the rover later, and gets no
+  second flare. _(My call.)_
 - **D-34.14** On the map of mission 1, every place is within 20 tiles of walking from a shelter, not only
   those on the way to a goal, so that no detour is a trap. All ways lead past the first overhang, so
   that the first flare always comes. A southern way leads past the pickup point to the wreck without

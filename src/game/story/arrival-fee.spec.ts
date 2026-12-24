@@ -256,15 +256,17 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
   it('is announced once a unit was near the rover and there was time to read about it', () => {
     const state = start();
     const unit = alone(state);
+    tick(state);
+    expect(at(state, 'roverSeen')).toBeNull();
     // In sight of it, but not near.
-    put([unit], { x: ROVER.x, y: ROVER.y + 5 });
+    put([unit], { x: ROVER.x, y: ROVER.y + 3.1 });
     tick(state);
     const seen = at(state, 'roverSeen') as number;
     expect(seen).toBe(state.tick);
     run(state, 30);
     expect(at(state, 'secondFlareAnnounced')).toBeNull();
     expect(state.flare).toBeNull();
-    put([unit], ROVER);
+    put([unit], { x: ROVER.x, y: ROVER.y + 2.9 });
     tick(state);
     expect(at(state, 'secondFlareCalled')).toBe(state.tick);
   });
@@ -288,6 +290,36 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     expect(since).toBeGreaterThanOrEqual(reading);
     expect(since).toBeLessThan(reading + 2);
     expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: VALUES.flares.warning });
+  });
+
+  it('waits until the messages about the beacon were read too', () => {
+    const { base, perCharacter } = VALUES.story.readingTime;
+    const reading = DIALOGUE.arrivalFee.radio
+      .filter(({ when }) => when === 'beaconReached' || when === 'roverSeen')
+      .flatMap(({ lines }) => lines)
+      .reduce((sum, { text }) => sum + base + perCharacter * text.length, 0);
+    const state = start();
+    const unit = alone(state);
+    put([unit], FIRST_SHELTER);
+    runUntil(state, 'firstFlareEnded', 60);
+    put([unit], BEACON);
+    run(state, 6);
+    put([unit], ROVER);
+    runUntil(state, 'secondFlareAnnounced', 60);
+    const since = (state.tick - (at(state, 'beaconReached') as number)) / TICK_RATE;
+    expect(since).toBeGreaterThanOrEqual(reading);
+    expect(since).toBeLessThan(reading + 2);
+  });
+
+  it('does not come for somebody who found the team without the rover', () => {
+    const state = start();
+    const unit = alone(state);
+    put([unit], SURVEY_TEAM);
+    tick(state);
+    put([unit], ROVER);
+    run(state, 40);
+    expect(at(state, 'roverSeen')).toBeNull();
+    expect(at(state, 'secondFlareAnnounced')).toBeNull();
   });
 
   it('waits for the first one, and is spoken of when its own warning starts (D-34.10)', () => {
@@ -327,20 +359,42 @@ describe('the radio of mission 1', () => {
     expect(at(state, 'scoutAdvised')).toBe(1 + secondsToTicks(12));
   });
 
+  /** Has a unit walk from a place towards the pickup point for a tick. */
+  function setOut(state: MissionState, unit: Unit, from: Point): void {
+    put([unit], from);
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], ...PICKUP_POINT }]);
+  }
+
+  it.each([0, 1])('does not take a unit left in the shade of overhang %i for one', (index) => {
+    const state = start();
+    const [finder, ...others] = state.units as [Unit, ...Unit[]];
+    putInShade(state, index);
+    expect(others.length).toBeGreaterThan(0);
+    for (const place of [BEACON, SURVEY_TEAM]) {
+      put([finder], place);
+      tick(state);
+    }
+    expect(at(state, 'teamFound')).toBe(state.tick);
+    run(state, 5);
+    expect(at(state, 'halfwayToPickup')).toBeNull();
+    setOut(state, finder, { x: 53.5, y: 25.5 });
+    expect(at(state, 'halfwayToPickup')).toBe(state.tick);
+  });
+
   it('speaks halfway to the pickup point, but only with the recorder', () => {
     const halfway = { x: 53.5, y: 25.5 };
     const state = start();
     const unit = alone(state);
-    put([unit], halfway);
-    tick(state);
+    setOut(state, unit, halfway);
     expect(at(state, 'halfwayToPickup')).toBeNull();
     for (const place of [BEACON, SURVEY_TEAM]) {
       put([unit], place);
       tick(state);
     }
+    // Further away than halfway.
+    setOut(state, unit, { x: 60.5, y: 25.5 });
     expect(at(state, 'halfwayToPickup')).toBeNull();
-    put([unit], halfway);
-    tick(state);
+    setOut(state, unit, halfway);
     expect(at(state, 'halfwayToPickup')).toBe(state.tick);
   });
 

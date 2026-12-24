@@ -7,7 +7,7 @@ import { isTileInSight } from '../vision';
 import type { MissionScript } from './script';
 import { after, type Condition, happened, noFlareUnderWay, unitNear } from './triggers';
 
-const { reached, firstFlareNear, scoutAdvice, roverTalk } = VALUES.arrivalFee;
+const { reached, firstFlareNear, scoutAdvice, roverTalk, beaconTalk } = VALUES.arrivalFee;
 
 const flareComing: Condition = (state) => flareStatus(state).phase === 'coming';
 const flareUnderWay: Condition = (state) => flareStatus(state).phase === 'under way';
@@ -25,6 +25,18 @@ const not =
   (condition: Condition): Condition =>
   (state) =>
     !condition(state);
+
+/**
+ * A unit that is on its way is nearer to the pickup point than halfway from the team. One that was
+ * left in a shade there doesn't count, because it brings nothing.
+ */
+const onTheWayBack: Condition = ({ units }) =>
+  units.some(
+    (unit) =>
+      unit.faction === 'blue' &&
+      unit.order?.type === 'move' &&
+      distance(unit, PICKUP_POINT) <= distance(SURVEY_TEAM, PICKUP_POINT) / 2,
+  );
 
 const nearTeam = unitNear(SURVEY_TEAM, reached);
 
@@ -77,11 +89,17 @@ export const ARRIVAL_FEE_SCRIPT: MissionScript = {
           happened('firstFlareStartedUnitInOpen')(state)),
     },
 
-    { name: 'roverSeen', when: roverInSight },
+    // Nobody has to be told to try the wreck who has been there.
+    { name: 'roverSeen', when: all(roverInSight, not(happened('teamVisited'))) },
     { name: 'roverReached', when: unitNear(ROVER, reached) },
     {
       name: 'secondFlareCalled',
-      when: all(happened('roverReached'), after(roverTalk, 'roverSeen')),
+      // Not before there was time to hear about the beacon and the rover (D-34.13).
+      when: all(
+        happened('roverReached'),
+        after(roverTalk, 'roverSeen'),
+        (state) => !happened('beaconReached')(state) || after(beaconTalk, 'beaconReached')(state),
+      ),
       then: announceFlare,
     },
     // It waits if the first one isn't over yet, and is spoken of when its own warning starts (D-34.10).
@@ -92,11 +110,7 @@ export const ARRIVAL_FEE_SCRIPT: MissionScript = {
 
     {
       name: 'halfwayToPickup',
-      when: all(
-        happened('teamFound'),
-        not(happened('recorderDelivered')),
-        unitNear(PICKUP_POINT, distance(SURVEY_TEAM, PICKUP_POINT) / 2),
-      ),
+      when: all(happened('teamFound'), not(happened('recorderDelivered')), onTheWayBack),
     },
     { name: 'missionLost', when: all(noUnitLeft, not(happened('recorderDelivered'))) },
   ],

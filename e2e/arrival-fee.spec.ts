@@ -66,12 +66,12 @@ async function hear(page: Page, text: string) {
 
 test('mission 1 can be played to the end with taps (REQ-TUT-002)', async ({ page, isMobile }) => {
   test.setTimeout(150_000);
-  if (isMobile) await page.setViewportSize({ width: 412, height: 915 });
+  // The size of a phone everywhere, which a browser without a graphics card also draws faster.
+  await page.setViewportSize({ width: 412, height: 915 });
   await startMission(page, '/?scenario=arrival-fee&debug');
   await page.getByTestId('debug-section-speed').click();
   await page.getByTestId('debug-speed-4').click();
   await setDebugSections(page, false);
-  await hear(page, saidAt('missionStarted'));
 
   // The scout vehicle goes ahead alone, as Dietz says. It stands beside the start.
   await press(page, isMobile, await showPlace(page, { x: 9.5, y: 25.5 }));

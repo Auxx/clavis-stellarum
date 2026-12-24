@@ -273,6 +273,8 @@ export const VALUES = {
      * time to read what is said about it (D-34.13).
      */
     roverTalk: 17,
+    /** The same after the beacon was reached, which is also spoken about first. */
+    beaconTalk: 33,
   },
 
   guards: {
