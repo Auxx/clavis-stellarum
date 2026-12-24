@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { missionOn } from '../testing/units';
 import { createRandom, nextFloat } from '../random';
 import { isBlocked } from './blocked-grid';
-import { isClearWalk } from './clear-walk';
+import { hasRoomToWalk, isClearWalk } from './clear-walk';
 
 describe('isClearWalk', () => {
   const { blocked } = missionOn('B....', '..#..', '....R');
@@ -48,5 +48,51 @@ describe('isClearWalk', () => {
       if (hits > 0) expect(isClearWalk(grid, from, to)).toBe(false);
       if (isClearWalk(grid, from, to)) expect(hits).toBe(0);
     }
+  });
+});
+
+describe('hasRoomToWalk', () => {
+  const { blocked } = missionOn('B....', '..#..', '....R');
+
+  it('needs the clearance on the way past a corner, and no more (D-14.8)', () => {
+    // Above the rock, whose top edge is at y = 1.
+    const past = (y: number) => hasRoomToWalk(blocked, { x: 0.5, y }, { x: 4.5, y }, 0.4);
+    expect(past(0.61)).toBe(false);
+    expect(past(0.6)).toBe(true);
+    expect(past(0.5)).toBe(true);
+  });
+
+  it('measures the clearance across the line, also when that is slanted', () => {
+    // At 45 degrees past the top left corner of the rock, at (2, 1).
+    const past = (away: number) => {
+      const off = away / Math.SQRT2;
+      const from = { x: 1 - off, y: 2 - off };
+      return hasRoomToWalk(blocked, from, { x: from.x + 1.2, y: from.y - 1.2 }, 0.4);
+    };
+    expect(past(0.39)).toBe(false);
+    expect(past(0.4)).toBe(true);
+  });
+
+  it('has room on either side of the line', () => {
+    const { blocked: lane } = missionOn('B....', '.....', '..#..', '....R');
+    expect(hasRoomToWalk(lane, { x: 0.5, y: 1.7 }, { x: 4.5, y: 1.7 }, 0.4)).toBe(false);
+    expect(hasRoomToWalk(lane, { x: 4.5, y: 1.7 }, { x: 0.5, y: 1.7 }, 0.4)).toBe(false);
+    expect(hasRoomToWalk(lane, { x: 0.5, y: 3.3 }, { x: 4.5, y: 3.3 }, 0.4)).toBe(false);
+    expect(hasRoomToWalk(lane, { x: 4.5, y: 3.3 }, { x: 0.5, y: 3.3 }, 0.4)).toBe(false);
+  });
+
+  it('has room in the middle of a lane one tile wide, and between diagonal tiles', () => {
+    const { blocked: lane } = missionOn('B###R', '#####', '.....', '#####');
+    expect(hasRoomToWalk(lane, { x: 0.5, y: 2.5 }, { x: 4.5, y: 2.5 }, 0.4)).toBe(true);
+    const { blocked: bend } = missionOn('B.#', '#..', '##R');
+    expect(hasRoomToWalk(bend, { x: 1.5, y: 0.5 }, { x: 1.5, y: 1.5 }, 0.4)).toBe(true);
+    const { blocked: open } = missionOn('B.#', '...', '#.R');
+    expect(hasRoomToWalk(open, { x: 0.5, y: 0.5 }, { x: 1.5, y: 1.5 }, 0.4)).toBe(true);
+    expect(hasRoomToWalk(open, { x: 1.5, y: 1.5 }, { x: 0.5, y: 0.5 }, 0.4)).toBe(true);
+  });
+
+  it('has none where the line itself is not clear, and always where it goes nowhere', () => {
+    expect(hasRoomToWalk(blocked, { x: 0.5, y: 1.5 }, { x: 4.5, y: 1.5 }, 0.4)).toBe(false);
+    expect(hasRoomToWalk(blocked, { x: 1.2, y: 0.5 }, { x: 1.2, y: 0.5 }, 0.4)).toBe(true);
   });
 });
