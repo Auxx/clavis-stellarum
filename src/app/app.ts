@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { devSavePageFor } from './campaign/dev-save';
+import { devCityFor } from './hub/dev-city';
 import { MissionScreen } from './screens/mission-screen';
 import { StartScreen } from './screens/start-screen';
 import { devPageFor } from './story/dev-conversations';
@@ -20,7 +21,9 @@ import { devPageFor } from './story/dev-conversations';
 export class App {
   /** A page for development, in place of the app. Never in the production build. */
   protected readonly devPage =
-    devPageFor(window.location.search) ?? devSavePageFor(window.location.search);
+    devPageFor(window.location.search) ??
+    devSavePageFor(window.location.search) ??
+    devCityFor(window.location.search);
   protected readonly screen = signal<'start' | 'mission'>('start');
   /** Counts the missions, so that restarting makes a new screen (AC-MIS-004.4). */
   protected readonly mission = signal({ number: 1 });
