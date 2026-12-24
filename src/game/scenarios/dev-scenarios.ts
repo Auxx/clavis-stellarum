@@ -8,6 +8,7 @@ import type { Scenario } from './scenario';
 import { SHELTER } from './shelter';
 import { STRESS } from './stress';
 import { UNIT_GALLERY } from './unit-gallery';
+import { WALLS } from './walls';
 import { WILDLIFE } from './wildlife';
 
 /**
@@ -25,6 +26,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [RAIDS.name]: RAIDS,
   [MOVEMENT.name]: MOVEMENT,
   [SHELTER.name]: SHELTER,
+  [WALLS.name]: WALLS,
   [WILDLIFE.name]: WILDLIFE,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,

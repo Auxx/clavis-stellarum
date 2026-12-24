@@ -184,7 +184,9 @@ describe('units in the way of a line (AC-BLD-002.8)', () => {
     const unit = createUnit(state, 'rifleInfantry', 'blue', 15.5, 14.5);
     tick(state, [line(at(14, 12), at(16, 12))]);
     expect(wallsOf(state)).toHaveLength(3);
-    expect(unit.y).toBeLessThan(12);
+    // Above the walls or below the rock, whichever is nearer, but not in the bay.
+    expect(isOnFreeTile(state, unit)).toBe(true);
+    expect(unit.y < 12 || unit.y > 16).toBe(true);
   });
 });
 

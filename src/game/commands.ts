@@ -2,12 +2,14 @@ import type { ConstructibleType } from './buildings/availability';
 import type { Building } from './buildings/building';
 import { cancelConstruction, constructBuilding } from './buildings/construction';
 import { deployCamp } from './buildings/deploy';
+import { constructWalls } from './buildings/walls';
 import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
 import { orderAttack, orderAttackRemembered } from './combat/attack';
 import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
 import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
 import type { Faction } from './faction';
+import type { TilePosition } from './map/map-data';
 import type { MissionState } from './mission';
 import { endLastWords } from './story/script';
 import { orderMove } from './units/order-move';
@@ -58,7 +60,15 @@ export type Command =
       x: number;
       y: number;
     }
-  /** Cancel an unfinished building and get its cost back (AC-BLD-002.7). */
+  /**
+   * Start constructing a straight line of walls from one tile to another, both included
+   * (AC-BLD-006.1 to 006.3). Tiles where no wall can stand are left out. Ignored if it is no line.
+   */
+  | { type: 'constructWalls'; faction: Faction; from: TilePosition; to: TilePosition }
+  /**
+   * Cancel an unfinished building and get its cost back (AC-BLD-002.7). For a wall, the whole
+   * line that is not finished (AC-BLD-006.3).
+   */
   | { type: 'cancelConstruction'; faction: Faction; buildingId: number }
   /** Add a unit to a production building's queue, paying for it at once (AC-BLD-003.3). */
   | { type: 'enqueue'; faction: Faction; buildingId: number; unitType: UnitType }
@@ -90,6 +100,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
   for (const command of commands) {
     if (command.type === 'construct') {
       constructBuilding(state, command.faction, command.buildingType, command.x, command.y);
+      continue;
+    }
+    if (command.type === 'constructWalls') {
+      constructWalls(state, command.faction, command.from, command.to);
       continue;
     }
     if (command.type === 'cancelConstruction') {

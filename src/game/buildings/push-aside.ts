@@ -19,28 +19,46 @@ interface Regions {
 }
 
 /**
- * Moves units off the tiles of a building that has just been placed, to the nearest free
- * places (AC-BLD-002.8). Call it after the tiles are blocked.
- *
- * A unit that the building leaves in a part of the map it cuts off goes too, to the
- * larger part, so the building never traps a unit. Units that move get places that
- * overlap no one and are clear of rock and buildings, a place to hold, and a new
- * search for the way to where they were going. Anyone's path through the building is
- * dropped too, and so is a place to hold inside it.
+ * The tiles of some rectangles, as indexes into the grid, so that asking about a tile takes
+ * the same time however many rectangles there are. Parts off the map are left out.
  */
-export function pushAside(state: MissionState, rect: TileRect): void {
+function coverageOf(grid: BlockedGrid, rects: readonly TileRect[]): ReadonlySet<number> {
+  const covered = new Set<number>();
+  for (const { x, y, width, height } of rects) {
+    for (let tileY = Math.max(y, 0); tileY < Math.min(y + height, grid.height); tileY++) {
+      for (let tileX = Math.max(x, 0); tileX < Math.min(x + width, grid.width); tileX++) {
+        covered.add(tileIndex(grid, tileX, tileY));
+      }
+    }
+  }
+  return covered;
+}
+
+/**
+ * Moves units off the tiles of buildings that have just been placed, to the nearest free
+ * places (AC-BLD-002.8). Call it once for all of them, after the tiles are blocked, so that
+ * a line of walls is treated as a whole (AC-BLD-006.5).
+ *
+ * A unit that the buildings leave in a part of the map they cut off goes too, to the
+ * larger part, so the buildings never trap a unit. Units that move get places that
+ * overlap no one and are clear of rock and buildings, a place to hold, and a new
+ * search for the way to where they were going. Anyone's path through the buildings is
+ * dropped too, and so is a place to hold inside them.
+ */
+export function pushAside(state: MissionState, rects: readonly TileRect[]): void {
   const grid = state.blocked;
-  const isInRect = (x: number, y: number) =>
-    x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
-  // Without the building, which is how the map was a moment ago.
-  const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRect(x, y));
+  const covered = coverageOf(grid, rects);
+  const isInRects = (x: number, y: number) =>
+    inBounds(grid, x, y) && covered.has(tileIndex(grid, x, y));
+  // Without the buildings, which is how the map was a moment ago.
+  const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRects(x, y));
   const after = labelRegions(grid, (x, y) => isBlocked(grid, x, y));
   const stays = largestPieces(before, after);
 
   const moving = new Set<Unit>();
   const taken: Place[] = [];
   for (const unit of state.units) {
-    if (needsToMove(grid, rect, before, after, stays, unit)) moving.add(unit);
+    if (needsToMove(grid, rects, before, after, stays, unit)) moving.add(unit);
     else taken.push(placeOf(unit.x, unit.y, unit));
   }
   for (const unit of moving) {
@@ -53,7 +71,7 @@ export function pushAside(state: MissionState, rect: TileRect): void {
 
   for (const unit of state.units) {
     if (moving.has(unit)) continue;
-    if (isInRect(Math.floor(unit.hold.x), Math.floor(unit.hold.y))) {
+    if (isInRects(Math.floor(unit.hold.x), Math.floor(unit.hold.y))) {
       unit.hold = { x: unit.x, y: unit.y };
       // The place it was going back to is gone, and it stays where it is.
       if (unit.travel?.returning) unit.travel = null;
@@ -86,7 +104,7 @@ function tileOf(grid: BlockedGrid, x: number, y: number): number | undefined {
 
 function needsToMove(
   grid: BlockedGrid,
-  rect: TileRect,
+  rects: readonly TileRect[],
   before: Regions,
   after: Regions,
   stays: ReadonlyMap<number, number>,
@@ -94,14 +112,14 @@ function needsToMove(
 ): boolean {
   // The body reaches out of its tile, and keeps clear of buildings as it does of rock.
   const clearance = clearanceOf(unit);
-  if (
-    unit.x > rect.x - clearance &&
-    unit.x < rect.x + rect.width + clearance &&
-    unit.y > rect.y - clearance &&
-    unit.y < rect.y + rect.height + clearance
-  ) {
-    return true;
-  }
+  const touches = rects.some(
+    (rect) =>
+      unit.x > rect.x - clearance &&
+      unit.x < rect.x + rect.width + clearance &&
+      unit.y > rect.y - clearance &&
+      unit.y < rect.y + rect.height + clearance,
+  );
+  if (touches) return true;
   const tile = tileOf(grid, unit.x, unit.y);
   if (tile === undefined) return false;
   const was = before.labels[tile] as number;
@@ -261,22 +279,27 @@ function largestPieces(before: Regions, after: Regions): Map<number, number> {
 const lastCut = new WeakMap<BlockedGrid, { key: string; result: boolean }>();
 
 /**
- * Whether a building on a rectangle of free tiles would close the last way between two
- * parts of the map, so that some part it cuts off has more than `maxPocket` tiles
- * (AC-BLD-002.10, D-18.7). Of the pieces a part falls into, the largest one is the one
- * that stays, as in `pushAside`; every other piece is cut off.
+ * Whether buildings on some rectangles of free tiles would, all together, close the last way
+ * between two parts of the map, so that some part they cut off has more than `maxPocket`
+ * tiles (AC-BLD-002.10, AC-BLD-006.5, D-18.7). Of the pieces a part falls into, the largest
+ * one is the one that stays, as in `pushAside`; every other piece is cut off.
  *
- * The map is searched again only when the rectangle or the blocked tiles have changed
- * since the last time the same grid was asked.
+ * The map is searched once however many rectangles there are, and again only when they or
+ * the blocked tiles have changed since the last time the same grid was asked.
  */
-export function cutsOffTooMuch(grid: BlockedGrid, rect: TileRect, maxPocket: number): boolean {
-  const key = `${grid.version}:${rect.x},${rect.y},${rect.width},${rect.height}:${maxPocket}`;
+export function cutsOffTooMuch(
+  grid: BlockedGrid,
+  rects: readonly TileRect[],
+  maxPocket: number,
+): boolean {
+  const places = rects.map(({ x, y, width, height }) => `${x},${y},${width},${height}`).join(';');
+  const key = `${grid.version}:${places}:${maxPocket}`;
   const last = lastCut.get(grid);
   if (last?.key === key) return last.result;
-  const isInRect = (x: number, y: number) =>
-    x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
-  const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRect(x, y));
-  const after = labelRegions(grid, (x, y) => isBlocked(grid, x, y) || isInRect(x, y));
+  const covered = coverageOf(grid, rects);
+  const isInRects = (x: number, y: number) => covered.has(tileIndex(grid, x, y));
+  const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRects(x, y));
+  const after = labelRegions(grid, (x, y) => isBlocked(grid, x, y) || isInRects(x, y));
   const stays = largestPieces(before, after);
   const cutOff = new Map<number, number>();
   before.labels.forEach((was, index) => {

@@ -169,8 +169,8 @@ export function redCampPoint(state: MissionState): Point {
 
 /**
  * The blue unit or building nearest to red's camp that is a target of the mission's raids,
- * or null if there is none (AC-MIS-002.3). A building counts once it is finished. Of two
- * equally near, the unit, then the lower id.
+ * or null if there is none (AC-MIS-002.3). A building counts once it is finished, but never a
+ * wall, whatever the targets say (AC-BLD-006.6). Of two equally near, the unit, then the lower id.
  */
 export function nearestRaidTarget(state: MissionState): number | null {
   const { targets } = state.raids;
@@ -188,6 +188,7 @@ export function nearestRaidTarget(state: MissionState): number | null {
   }
   for (const building of state.buildings) {
     if (building.faction !== 'blue' || building.health <= 0 || !building.finished) continue;
+    if (building.type === 'wall') continue;
     if (!isWantedBuilding(targets, building.type)) continue;
     const distance = distanceToBuilding(building, from);
     if (distance < bestDistance) {

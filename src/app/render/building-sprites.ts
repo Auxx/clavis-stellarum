@@ -29,6 +29,11 @@ export interface BuildingKey {
   step: number;
   look: FuelLook;
   part: BuildingPart;
+  /**
+   * Which sides of a wall join up with a wall beside it: 1 top, 2 right, 4 bottom, 8 left, so
+   * 0 to 15 (AC-BLD-006.1). 0 for everything but a wall.
+   */
+  joins: number;
 }
 
 export interface BuildingArt {
@@ -81,6 +86,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   barracks: 0.18,
   vehicleFactory: 0.26,
   gunTurret: 0.1,
+  wall: 0.07,
 };
 
 /**
@@ -138,6 +144,10 @@ class Painter {
     private readonly shadow: { x: number; y: number } | undefined,
     readonly look: FuelLook,
   ) {}
+
+  get isShadow(): boolean {
+    return this.shadow !== undefined;
+  }
 
   /** The colour of a lamp, which goes out as the fuel does. */
   get lamp(): string {
@@ -325,6 +335,59 @@ function drawTurretGun(g: Painter, [light, mid]: Shades): void {
   g.disc(0, 0, 0.12, light);
 }
 
+/** Half the thickness of a wall's arm, and how far its side shows below its top, in tiles. */
+const WALL_HALF = 0.17;
+const WALL_RISE = 0.12;
+/** From the middle of a wall to the edge of its tile. */
+const WALL_EDGE = 0.5;
+/** How far an arm goes on into the next tile, so that no blurred edge shows where two meet. */
+export const WALL_OVERLAP = 0.02;
+
+/** The arms of a wall that end at a distance, by the bit that joins them: x, y, width, height. */
+function wallArms(end: number): readonly (readonly [number, number, number, number, number])[] {
+  return [
+    [1, -WALL_HALF, -end, 2 * WALL_HALF, end + WALL_HALF],
+    [2, -WALL_HALF, -WALL_HALF, end + WALL_HALF, 2 * WALL_HALF],
+    [4, -WALL_HALF, -WALL_HALF, 2 * WALL_HALF, end + WALL_HALF],
+    [8, -end, -WALL_HALF, end + WALL_HALF, 2 * WALL_HALF],
+  ];
+}
+const WALL_ARMS = wallArms(WALL_EDGE + WALL_OVERLAP);
+/** Shadows are see-through, so where they overlapped they would be darker. */
+const WALL_SHADOW_ARMS = wallArms(WALL_EDGE);
+
+/**
+ * A wall: a low block with an arm to each side that joins a wall, and a post in the middle
+ * with a cap in the faction's colour. On a straight run the post is a small stud instead,
+ * so that every shape shows its faction. The arms end just beyond the edge of the tile, and
+ * their shadows at it (moved by the shadow's offset), so that a line looks like one piece.
+ */
+function drawWall(g: Painter, [light, mid]: Shades, joins: number): void {
+  const isStraight = joins === 5 || joins === 10;
+  const arms = (g.isShadow ? WALL_SHADOW_ARMS : WALL_ARMS).filter(([bit]) => (joins & bit) !== 0);
+  // The sides, which have no shadow of their own. The bottom arm's stops where the arm does.
+  for (const [, x, y, w, h] of arms) {
+    const top = y + WALL_RISE;
+    g.flat(x, top, w, Math.min(y + h + WALL_RISE, WALL_EDGE + WALL_OVERLAP) - top, 0, INK.side);
+  }
+  // Under the arms, or the side of the post would show on the arm below it.
+  if (!isStraight) g.flat(-0.3, -0.3 + WALL_RISE, 0.6, 0.6, 0.1, INK.side);
+  for (const [bit, x, y, w, h] of arms) {
+    g.rect(x, y, w, h, 0, INK.wall);
+    // A light line along the top of the arm, and along its left side if it goes up or down.
+    const across = bit === 1 || bit === 4;
+    g.flat(x, y, across ? 0.05 : w, across ? h : 0.05, 0, INK.roof);
+  }
+  if (isStraight) {
+    g.disc(0, 0, 0.1, mid);
+    g.disc(-0.02, -0.03, 0.055, light);
+    return;
+  }
+  g.rect(-0.3, -0.3, 0.6, 0.6, 0.1, INK.wall);
+  g.flat(-0.22, -0.22, 0.44, 0.44, 0.07, mid);
+  g.flat(-0.22, -0.22, 0.44, 0.12, 0.05, light);
+}
+
 function foundation(g: Painter, type: BuildingType): void {
   const { width, height } = VALUES.buildings[type].size;
   if (type === 'gunTurret') {
@@ -380,7 +443,8 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
     }
     return;
   }
-  foundation(g, type);
+  // A wall stands on the ground without a pad.
+  if (type !== 'wall') foundation(g, type);
   if (rising) {
     // What has risen so far: the part of the building from its bottom edge up.
     const { width, height } = VALUES.buildings[type].size;
@@ -395,7 +459,7 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
     );
     context.clip();
   }
-  drawBuilding(g, type, shades);
+  drawBuilding(g, type, shades, key.joins);
   if (!isShadow && !rising) dim(context, look, buildingReach(key));
   if (rising) {
     context.restore();
@@ -415,7 +479,7 @@ function dim(context: CanvasRenderingContext2D, look: FuelLook, reach: number): 
   context.restore();
 }
 
-function drawBuilding(g: Painter, type: BuildingType, shades: Shades): void {
+function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: number): void {
   switch (type) {
     case 'campCentre':
       drawCampCentre(g, shades);
@@ -438,6 +502,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades): void {
     case 'gunTurret':
       drawTurretBase(g, shades);
       break;
+    case 'wall':
+      drawWall(g, shades, joins);
+      break;
   }
 }
 
@@ -447,6 +514,8 @@ export const BUILDING_ART: BuildingArt = {
 };
 
 const PARTS: readonly BuildingPart[] = ['shadow', 'body', 'gun', 'gunShadow', 'mark'];
+/** The ways a wall can join up with those beside it. */
+const WALL_SHAPES = 16;
 const LOOKS: readonly FuelLook[] = ['full', 'slowed', 'dark'];
 
 /**
@@ -464,6 +533,7 @@ export class BuildingSpriteCache {
     step: BUILDING_STEPS,
     look: 'full',
     part: 'body',
+    joins: 0,
   };
 
   constructor(
@@ -479,6 +549,7 @@ export class BuildingSpriteCache {
     step: number,
     look: FuelLook,
     part: BuildingPart,
+    joins = 0,
   ): HTMLCanvasElement {
     if (level !== this.level) {
       this.clear();
@@ -486,16 +557,18 @@ export class BuildingSpriteCache {
     }
     // Numbers as keys, because a string made for each lookup would be garbage.
     const index =
-      (((BUILDING_TYPES.indexOf(type) * FACTIONS.length + FACTIONS.indexOf(faction)) *
+      ((((BUILDING_TYPES.indexOf(type) * FACTIONS.length + FACTIONS.indexOf(faction)) *
         (BUILDING_STEPS + 1) +
         step) *
         LOOKS.length +
         LOOKS.indexOf(look)) *
         PARTS.length +
-      PARTS.indexOf(part);
+        PARTS.indexOf(part)) *
+        WALL_SHAPES +
+      joins;
     let canvas = this.sprites.get(index);
     if (!canvas) {
-      canvas = this.draw(type, faction, step, look, part);
+      canvas = this.draw(type, faction, step, look, part, joins);
       this.sprites.set(index, canvas);
     }
     return canvas;
@@ -507,6 +580,7 @@ export class BuildingSpriteCache {
     step: number,
     look: FuelLook,
     part: BuildingPart,
+    joins: number,
   ): HTMLCanvasElement {
     const key = this.key;
     key.type = type;
@@ -514,6 +588,7 @@ export class BuildingSpriteCache {
     key.step = step;
     key.look = look;
     key.part = part;
+    key.joins = joins;
     const size = Math.max(Math.ceil(2 * this.art.reach(key) * this.level), 1);
     const canvas = this.canvasFactory(size, size);
     // Not through `get2d`: that context has no transparency.

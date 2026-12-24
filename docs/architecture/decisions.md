@@ -866,6 +866,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   keep it from it the player has to send it away. _(My call.)_
 - **D-33.17** An order to repair something that a repair bot can't repair changes nothing, so it goes
   on with what it did. _(My call.)_
+- **D-33.18** Raiders don't stop for a wall. Tanks fire at one in passing, and any raider does that
+  stands with nothing else in range. Two squads of rifle infantry need 50 seconds for one wall, so
+  stopping for each would hold a raid up for minutes. No raid heads for a wall, even one that heads
+  for any building. _(My call.)_
+- **D-33.19** A line of walls belongs to the camp centre that its first wall is nearest to, and tiles
+  outside that one's area are left out. Longer lines than 10 walls, and lines that aren't straight,
+  are refused by the game logic and not shortened. _(My call.)_
+- **D-33.20** All walls of a line take up their tiles as soon as it is confirmed, so units move aside
+  and nothing else can be constructed there while they rise. Cancelling one of them cancels all that
+  aren't finished. _(My call.)_
+- **D-33.21** Walls join up only with walls of the same faction, also while they rise. The
+  development scenario `walls` shows every shape in both colours, and a line that rises. _(My call.)_
 
 ## D-34 Tutorial missions
 

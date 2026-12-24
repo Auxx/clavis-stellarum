@@ -55,19 +55,44 @@ describe('seeing (AC-MAP-003.1)', () => {
     expect(isTileInSight(state, 'blue', 20 + vision, 12 + vision)).toBe(false);
   });
 
-  it.each(BUILDING_TYPES)('reveals the tiles within the vision of a %s from its edges', (type) => {
+  it.each(BUILDING_TYPES.filter((type) => type !== 'wall'))(
+    'reveals the tiles within the vision of a %s from its edges',
+    (type) => {
+      const state = setUp();
+      put(state, type, 'blue', 18, 10);
+      look(state);
+      const { vision, size } = VALUES.buildings[type];
+      const right = 18 + size.width - 1;
+      const bottom = 10 + size.height - 1;
+      expect(isTileInSight(state, 'blue', 18 - vision, 10)).toBe(true);
+      expect(isTileInSight(state, 'blue', 18 - vision - 1, 10)).toBe(false);
+      expect(isTileInSight(state, 'blue', right + vision, bottom)).toBe(true);
+      expect(isTileInSight(state, 'blue', right + vision + 1, bottom)).toBe(false);
+      expect(isTileInSight(state, 'blue', right, bottom + vision)).toBe(true);
+      expect(isTileInSight(state, 'blue', right, bottom + vision + 1)).toBe(false);
+    },
+  );
+
+  it('sees nothing from a wall, not even its own tile (AC-BLD-006.4)', () => {
     const state = setUp();
-    put(state, type, 'blue', 18, 10);
+    put(state, 'wall', 'blue', 18, 10);
     look(state);
-    const { vision, size } = VALUES.buildings[type];
-    const right = 18 + size.width - 1;
-    const bottom = 10 + size.height - 1;
-    expect(isTileInSight(state, 'blue', 18 - vision, 10)).toBe(true);
-    expect(isTileInSight(state, 'blue', 18 - vision - 1, 10)).toBe(false);
-    expect(isTileInSight(state, 'blue', right + vision, bottom)).toBe(true);
-    expect(isTileInSight(state, 'blue', right + vision + 1, bottom)).toBe(false);
-    expect(isTileInSight(state, 'blue', right, bottom + vision)).toBe(true);
-    expect(isTileInSight(state, 'blue', right, bottom + vision + 1)).toBe(false);
+    expect(state.watching).toHaveProperty(String(state.buildings[0]?.id));
+    expect(state.vision.blue.watchers.every((count) => count === 0)).toBe(true);
+    expect(state.vision.blue.revealed.some(Boolean)).toBe(false);
+    expect(state.vision.blue.version).toBe(0);
+    state.buildings = [];
+    look(state);
+    expect(state.vision.blue.watchers.every((count) => count === 0)).toBe(true);
+  });
+
+  it('is not blocked by a wall: a unit sees an enemy on the other side (AC-BLD-006.4)', () => {
+    const state = setUp();
+    for (let y = 5; y <= 15; y++) put(state, 'wall', 'blue', 20, y);
+    createUnit(state, 'rifleInfantry', 'blue', 18.5, 10.5);
+    const enemy = createUnit(state, 'rifleInfantry', 'red', 22.5, 10.5);
+    look(state);
+    expect(canSee(state, 'blue', enemy)).toBe(true);
   });
 
   it('keeps tiles revealed after the unit leaves, but no longer in sight', () => {
