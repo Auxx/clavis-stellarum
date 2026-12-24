@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { loadMap } from './load-map';
-import { inBounds, isPassableTerrain, tileAt, tileIndex, TileKind } from './map-data';
+import {
+  inBounds,
+  isInShelter,
+  isPassableTerrain,
+  MAP_OBJECT_KINDS,
+  type MapObjectKind,
+  objectTiles,
+  tileAt,
+  tileIndex,
+  TileKind,
+} from './map-data';
 
 const small = { name: 'small', rows: ['B.s.', '#i1.', '.2.R'] };
 
@@ -61,6 +71,105 @@ describe('loadMap errors', () => {
     expect(() => loadMap({ name: 'x', rows: [] }, 1)).toThrow();
     expect(() => loadMap({ name: 'x', rows: [''] }, 1)).toThrow(/row 1 is empty/);
     expect(() => loadMap({ rows: ['BR'] }, 1)).toThrow();
+  });
+});
+
+/** A map with an overhang at column 2, row 2, and a wreck at column 9, row 2, counted from 1. */
+const withObjects = () => ({
+  name: 'x',
+  rows: [
+    'B...............',
+    '.####....#####..',
+    '.####h...#####h.',
+    '..hhhh....hhhhh.',
+    '...............R',
+  ],
+  objects: [
+    { kind: 'overhang', x: 1, y: 1 },
+    { kind: 'wreck', x: 9, y: 1 },
+  ],
+});
+
+describe('rock overhangs and wrecks (REQ-MAP-004)', () => {
+  it('has rock and shelter where the rows show them, and keeps the list', () => {
+    const map = loadMap(withObjects(), 1);
+    expect(map.objects).toEqual(withObjects().objects);
+    expect(tileAt(map, 1, 1)).toBe(TileKind.Rock);
+    expect(tileAt(map, 5, 2)).toBe(TileKind.Shelter);
+    expect(tileAt(map, 13, 2)).toBe(TileKind.Rock);
+    expect(tileAt(map, 14, 3)).toBe(TileKind.Shelter);
+    expect(loadMap(small, 1).objects).toEqual([]);
+  });
+
+  it('blocks movement with the object, but not with its shade (AC-MAP-004.2)', () => {
+    const map = loadMap(withObjects(), 1);
+    expect(isPassableTerrain(map, 4, 2)).toBe(false);
+    expect(isPassableTerrain(map, 5, 2)).toBe(true);
+  });
+
+  it('is shelter where the tile under a point is one (AC-MAP-004.3)', () => {
+    const map = loadMap(withObjects(), 1);
+    expect(isInShelter(map, { x: 5, y: 2 })).toBe(true);
+    expect(isInShelter(map, { x: 5.99, y: 2.99 })).toBe(true);
+    expect(isInShelter(map, { x: 6, y: 2.5 })).toBe(false);
+    expect(isInShelter(map, { x: 4.99, y: 2.5 })).toBe(false);
+    expect(isInShelter(map, { x: -1, y: 99 })).toBe(false);
+  });
+
+  it.each(MAP_OBJECT_KINDS)('has the shade of the %s at its lower right (AC-MAP-004.1)', (kind) => {
+    const tiles = objectTiles({ kind, x: 0, y: 0 });
+    const of = (wanted: TileKind) => tiles.filter((tile) => tile.kind === wanted);
+    const rock = of(TileKind.Rock);
+    const shade = of(TileKind.Shelter);
+    expect(rock.length + shade.length).toBe(tiles.length);
+    expect(shade.length).toBeGreaterThanOrEqual(3);
+    const right = Math.max(...rock.map(({ x }) => x));
+    const bottom = Math.max(...rock.map(({ y }) => y));
+    // Each tile of shade has the object at its upper left, next to it.
+    for (const { x, y } of shade) {
+      expect(x > right || y > bottom).toBe(true);
+      expect(rock).toContainEqual({ x: x - 1, y: y - 1, kind: TileKind.Rock });
+    }
+    expect(shade.some(({ x }) => x > right)).toBe(true);
+    expect(shade.some(({ y }) => y > bottom)).toBe(true);
+  });
+
+  const load = (change: (map: ReturnType<typeof withObjects>) => void) => () => {
+    const definition = withObjects();
+    change(definition);
+    return loadMap(definition, 1);
+  };
+  const at = (kind: MapObjectKind, x: number, y: number) => ({ kind, x, y });
+
+  it('rejects an object that reaches off the map', () => {
+    expect(load((map) => map.objects.push(at('wreck', 12, 3)))).toThrow(
+      /wreck at row 4, column 13 reaches off the map/,
+    );
+    expect(load((map) => map.objects.push(at('overhang', -1, 0)))).toThrow(/off the map/);
+  });
+
+  it('rejects an object that the rows show differently, naming the tile', () => {
+    expect(load((map) => (map.rows[3] = '..hhh.....hhhhh.'))).toThrow(
+      /overhang at row 2, column 2 needs "h" at row 4, column 6, but the map has "\."/,
+    );
+    expect(load((map) => (map.rows[1] = '.###s....#####..'))).toThrow(
+      /needs "#" at row 2, column 5, but the map has "s"/,
+    );
+  });
+
+  it('rejects objects that overlap', () => {
+    expect(load((map) => map.objects.push(at('overhang', 9, 1)))).toThrow(
+      /overhang at row 2, column 10 overlaps the wreck at row 2, column 10/,
+    );
+  });
+
+  it('rejects a shade without what throws it', () => {
+    expect(load((map) => map.objects.pop())).toThrow(/row 3, column 15 has shade .* no object/);
+  });
+
+  it('rejects an unknown kind and a place that is no whole tile', () => {
+    expect(load((map) => (map.objects = [{ kind: 'tree', x: 1, y: 1 }]))).toThrow();
+    expect(load((map) => map.objects.push(at('wreck', 1.5, 1)))).toThrow();
   });
 });
 

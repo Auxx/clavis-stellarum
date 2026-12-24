@@ -23,6 +23,8 @@ _(My call.)_. Expect to change them often while playing.
 | Time to gather a full load      | 10     |
 | Time to unload at full speed    | 3      |
 | Water from one pump, per second | 1      |
+| Shelter tiles of an overhang    | 5      |
+| Shelter tiles of a wreck        | 6      |
 
 The starting substrate pays for exactly one fuel plant, refinery, water pump,
 barracks and vehicle factory. The second fuel plant has to come from harvesting.

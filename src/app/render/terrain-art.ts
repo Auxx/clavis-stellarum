@@ -1,7 +1,15 @@
-import { type MapData, tileAt, tileIndex, TileKind } from '../../game/map/map-data';
+import {
+  type MapData,
+  type MapObject,
+  type MapObjectKind,
+  objectTiles,
+  tileAt,
+  tileIndex,
+  TileKind,
+} from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
-import { PALETTE } from './palette';
+import { FACTION_SHADES, PALETTE } from './palette';
 import { traceOutlines } from './terrain-outline';
 
 type Context = CanvasRenderingContext2D;
@@ -43,7 +51,17 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   drawSubstrate(context, map, around);
   drawIce(context, map, around);
   drawStones(context, map, around);
-  drawRock(context, map, around);
+  // An object draws its own rock, so it isn't drawn as part of a cliff too.
+  const objects = objectsNear(map, range);
+  const ofObjects = new Set(objects.flatMap(objectTiles).map(({ x, y }) => tileIndex(map, x, y)));
+  drawRock(
+    context,
+    (x, y) => tileAt(map, x, y) === TileKind.Rock && !ofObjects.has(tileIndex(map, x, y)),
+    around,
+  );
+  // All the shades first, so that none falls on another object.
+  for (const object of objects) drawShade(context, object);
+  for (const object of objects) drawObject(context, object);
 }
 
 /** A number in [0, 1) that is always the same for a place. `salt` gives independent ones. */
@@ -312,16 +330,21 @@ function drawIce(context: Context, map: MapData, tiles: TileRange): void {
   stroke(context, cracks, PALETTE.iceCrack, 0.035);
 }
 
-function drawRock(context: Context, map: MapData, tiles: TileRange): void {
-  const outline = areaOf(map, TileKind.Rock, tiles);
+/** Draws cliffs. `isRock` says which tiles they are on. */
+function drawRock(
+  context: Context,
+  isRock: (x: number, y: number) => boolean,
+  tiles: TileRange,
+): void {
+  const outline = areaWhere(isRock, tiles, 0);
   fill(context, outline, PALETTE.shadow, 0.28, ROCK_HEIGHT + 0.22);
   fill(context, outline, PALETTE.rockSide, 0, ROCK_HEIGHT);
   fill(context, outline, PALETTE.rock);
-  fill(context, areaOf(map, TileKind.Rock, tiles, 0.26), PALETTE.rockTop, -0.03, -0.05);
+  fill(context, areaWhere(isRock, tiles, 0.26), PALETTE.rockTop, -0.03, -0.05);
 
   const cracks = new Path2D();
   forEachTile(tiles, (tx, ty) => {
-    if (chance(tx, ty, 130) > 0.22 || tileAt(map, tx, ty) !== TileKind.Rock) return;
+    if (chance(tx, ty, 130) > 0.22 || !isRock(tx, ty)) return;
     const length = 0.18 + chance(tx, ty, 131) * 0.14;
     const angle = chance(tx, ty, 132) * Math.PI;
     const cos = Math.cos(angle) * length;
@@ -337,4 +360,166 @@ function drawRock(context: Context, map: MapData, tiles: TileRange): void {
     cracks.lineTo(...at(1, 0.12));
   });
   stroke(context, cracks, PALETTE.rockCrack, 0.04);
+}
+
+/**
+ * The shade of each object, as the corners of a smooth loop, in tiles from its top-left tile.
+ * It covers the shelter tiles, so that a player can see where units are safe.
+ */
+export const OBJECT_SHADES: Record<MapObjectKind, readonly Point[]> = {
+  overhang: points(
+    [1, 1.6],
+    [1.6, 1.1],
+    [4.1, 0.95],
+    [4.95, 1.05],
+    [5.1, 2],
+    [5, 2.85],
+    [4.2, 3.05],
+    [2.9, 3],
+    [1.5, 3.05],
+    [0.95, 2.7],
+  ),
+  wreck: points(
+    [1, 1.9],
+    [1.5, 1.2],
+    [4.8, 0.95],
+    [5.95, 1.05],
+    [6.1, 1.9],
+    [5.95, 2.85],
+    [5, 3.05],
+    [2.9, 3.05],
+    [1.4, 3.1],
+    [0.95, 2.7],
+  ),
+};
+
+/** The top of a rock overhang, in tiles from its top-left tile. */
+const OVERHANG = points(
+  [0.03, 0.78],
+  [0.53, 0.03],
+  [1.62, -0.13],
+  [2.78, 0.08],
+  [3.7, 0.49],
+  [3.87, 1.28],
+  [3.2, 1.74],
+  [2.12, 1.83],
+  [1.03, 1.7],
+  [0.2, 1.45],
+);
+
+/** How many units of the art set are one tile. */
+const ART_UNITS = 24;
+
+/** How far the drawing of an object reaches out of the tiles of its shape, in tiles. */
+const OBJECT_REACH = 1;
+
+function points(...corners: [x: number, y: number][]): Point[] {
+  return corners.map(([x, y]) => ({ x, y }));
+}
+
+/** The objects whose drawing may reach into a range of tiles. */
+function objectsNear(map: MapData, range: TileRange): MapObject[] {
+  return map.objects.filter((object) =>
+    objectTiles(object).some(
+      ({ x, y }) =>
+        x >= range.minX - OBJECT_REACH &&
+        x <= range.maxX + OBJECT_REACH &&
+        y >= range.minY - OBJECT_REACH &&
+        y <= range.maxY + OBJECT_REACH,
+    ),
+  );
+}
+
+function smoothPath(corners: readonly Point[]): Path2D {
+  const path = new Path2D();
+  addSmoothLoop(path, corners);
+  return path;
+}
+
+function drawShade(context: Context, { kind, x, y }: MapObject): void {
+  const shade = smoothPath(OBJECT_SHADES[kind]);
+  fill(context, shade, PALETTE.shade, x, y);
+  // Nearer to the object it is deeper.
+  fill(context, shade, PALETTE.shadeEdge, x - 0.25, y - 0.29);
+}
+
+function drawObject(context: Context, { kind, x, y }: MapObject): void {
+  context.save();
+  context.translate(x, y);
+  if (kind === 'overhang') drawOverhang(context);
+  else drawWreck(context);
+  context.restore();
+}
+
+/** A slab of rock that leans out over the ground, from the tutorial prototype. */
+function drawOverhang(context: Context): void {
+  const top = smoothPath(OVERHANG);
+  fill(context, top, PALETTE.rockSide, 0, 0.25);
+  fill(context, top, PALETTE.rock);
+  const inner = OVERHANG.map(({ x, y }) => ({ x: x * 0.78 + 0.26, y: y * 0.72 + 0.17 }));
+  fill(context, smoothPath(inner), PALETTE.rockTop);
+  const cracks = new Path2D();
+  cracks.moveTo(0.87, 0.7);
+  cracks.lineTo(1.53, 0.83);
+  cracks.lineTo(2.03, 0.58);
+  cracks.moveTo(2.28, 1.12);
+  cracks.lineTo(2.78, 0.95);
+  cracks.lineTo(3.24, 1.03);
+  stroke(context, cracks, PALETTE.rockCrack, 0.04);
+}
+
+/** An old freight lander with a broken back, from the tutorial prototype, in its units. */
+function drawWreck(context: Context): void {
+  const [, blue, darkBlue] = FACTION_SHADES.blue;
+  const box = (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number | number[],
+    colour: string,
+  ) => {
+    const path = new Path2D();
+    path.roundRect(x, y, width, height, radius);
+    fill(context, path, colour);
+  };
+  const polygon = (colour: string, corners: readonly number[]) => {
+    const path = new Path2D();
+    addPolygon(path, 0, 0, 1, corners);
+    fill(context, path, colour);
+  };
+
+  context.translate(2.17, 1.17);
+  context.scale(1 / ART_UNITS, 1 / ART_UNITS);
+  context.save();
+  context.rotate(-0.16);
+  const burnt = points([-66, 4], [-30, -30], [40, -30], [62, 6], [40, 40], [-30, 42]);
+  fill(context, smoothPath(burnt), PALETTE.wreckGround);
+  const hull = [16, 5, 5, 16];
+  box(-50, -20, 98, 36, hull, PALETTE.wreckSide);
+  box(-50, -20, 98, 30, hull, PALETTE.wreck);
+  box(-44, -17, 88, 7, 3, PALETTE.wreckLight);
+  polygon(PALETTE.wreckHole, [-2, -20, 10, -20, 14, -8, 7, 0, 11, 16, -4, 16, 0, 2, -6, -8]);
+  for (const x of [-1, 4, 9]) box(x, -18, 1.4, 32, 0, PALETTE.wreckRib);
+  for (const x of [-34, -22, 22, 34]) box(x, -20, 1, 35, 0, PALETTE.wreckSeam);
+  box(18, -8, 24, 9, 0, darkBlue);
+  box(18, -8, 24, 3, 0, blue);
+  const engine = new Path2D();
+  engine.ellipse(-42, -3, 4.4, 8, 0, 0, 2 * Math.PI);
+  fill(context, engine, PALETTE.wreckEngine);
+  // Shorter than in the prototype, so that they don't lie on tiles that units can enter.
+  polygon(PALETTE.wreckFin, [44, -20, 58, -20, 62, -14, 48, -6]);
+  polygon(PALETTE.wreckFin, [44, 14, 60, 22, 57, 28, 42, 18]);
+  context.restore();
+
+  const scrap = [
+    [-62, 22, 3],
+    [60, 30, 4],
+    [72, -4, 2.4],
+    [-50, -28, 2],
+  ] as const;
+  for (const [x, y, size] of scrap) {
+    box(x + 1.5, y + 2, size * 2, size * 1.4, 0.6, PALETTE.shadow);
+    box(x, y, size * 2, size * 1.4, 0.6, PALETTE.wreckScrap);
+  }
 }

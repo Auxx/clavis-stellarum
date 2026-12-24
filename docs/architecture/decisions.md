@@ -228,6 +228,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-9.18** A scout vehicle's gun goes back a third as far as a tank's when it fires, because
   it fires five times a second and never comes to rest in between. _(My call.)_
+- **D-9.19** The rock overhang and the wreck are part of the terrain and look the same everywhere.
+  Their shade is drawn to cover the tiles that are shelter, so what looks safe is. The wreck's fins
+  are shorter than in the prototype, so that they don't lie on tiles that units can enter.
+  _(My call.)_
 
 ## D-10 Technology
 

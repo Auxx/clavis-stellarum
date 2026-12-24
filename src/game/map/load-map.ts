@@ -1,10 +1,26 @@
 import { z } from 'zod';
-import { type MapData, type TilePosition, TileKind } from './map-data';
+import {
+  inBounds,
+  MAP_OBJECT_KINDS,
+  type MapData,
+  type MapObject,
+  objectTiles,
+  type TilePosition,
+  tileIndex,
+  TileKind,
+} from './map-data';
 
-/** A map as written in code (A-1.21): a name and one string per row. */
+/**
+ * A map as written in code (A-1.21): a name, one string per row, and the rock overhangs and
+ * wrecks, each with the top-left tile of its shape. The rows show the tiles of those too, so
+ * that they are a picture of the whole map, and loading checks that both agree.
+ */
 export const mapDefinitionSchema = z.object({
   name: z.string().min(1),
   rows: z.array(z.string()).min(1),
+  objects: z
+    .array(z.object({ kind: z.enum(MAP_OBJECT_KINDS), x: z.int(), y: z.int() }))
+    .default([]),
 });
 export type MapDefinition = z.input<typeof mapDefinitionSchema>;
 
@@ -13,15 +29,22 @@ const TERRAIN: Record<string, TileKind> = {
   '#': TileKind.Rock,
   s: TileKind.Substrate,
   i: TileKind.Ice,
+  h: TileKind.Shelter,
   B: TileKind.Ground,
   R: TileKind.Ground,
   '1': TileKind.Ground,
   '2': TileKind.Ground,
 };
 
+/** The character in the rows for each kind of tile that an object has. */
+const OBJECT_CHARS: Partial<Record<TileKind, string>> = {
+  [TileKind.Rock]: '#',
+  [TileKind.Shelter]: 'h',
+};
+
 /** Checks a map definition and turns it into `MapData`. Throws with row and column on a mistake. */
 export function loadMap(definition: unknown, substratePerTile: number): MapData {
-  const { name, rows } = mapDefinitionSchema.parse(definition);
+  const { name, rows, objects } = mapDefinitionSchema.parse(definition);
   const width = rows[0]?.length ?? 0;
   if (width === 0) {
     throw new Error(`Map "${name}": row 1 is empty`);
@@ -66,6 +89,8 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
   if (!blueStart) throw new Error(`Map "${name}": missing "B", blue's start`);
   if (!redStart) throw new Error(`Map "${name}": missing "R", red's camp`);
 
+  checkObjects(name, rows, objects);
+
   return {
     name,
     width,
@@ -76,5 +101,49 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     redStart,
     routeMarkers1,
     routeMarkers2,
+    objects,
   };
+}
+
+/**
+ * Throws if an object doesn't fit on the map as the rows show it or overlaps another, or if
+ * there is shade that no object throws. The rows all have the same length.
+ */
+function checkObjects(name: string, rows: readonly string[], objects: readonly MapObject[]): void {
+  const size = { width: rows[0]?.length ?? 0, height: rows.length };
+  const where = ({ x, y }: TilePosition) => `row ${y + 1}, column ${x + 1}`;
+  const label = (object: MapObject) => `${object.kind} at ${where(object)}`;
+
+  const owners = new Map<number, MapObject>();
+  for (const object of objects) {
+    const tiles = objectTiles(object);
+    if (tiles.some(({ x, y }) => !inBounds(size, x, y))) {
+      throw new Error(`Map "${name}": the ${label(object)} reaches off the map`);
+    }
+    for (const { x, y } of tiles) {
+      const other = owners.get(tileIndex(size, x, y));
+      if (other) {
+        throw new Error(`Map "${name}": the ${label(object)} overlaps the ${label(other)}`);
+      }
+    }
+    for (const tile of tiles) {
+      const wanted = OBJECT_CHARS[tile.kind];
+      const char = rows[tile.y]?.[tile.x];
+      if (char !== wanted) {
+        throw new Error(
+          `Map "${name}": the ${label(object)} needs "${wanted}" at ${where(tile)}, ` +
+            `but the map has "${char}"`,
+        );
+      }
+      owners.set(tileIndex(size, tile.x, tile.y), object);
+    }
+  }
+
+  rows.forEach((row, y) => {
+    [...row].forEach((char, x) => {
+      if (char === OBJECT_CHARS[TileKind.Shelter] && !owners.has(tileIndex(size, x, y))) {
+        throw new Error(`Map "${name}": ${where({ x, y })} has shade that no object throws`);
+      }
+    });
+  });
 }

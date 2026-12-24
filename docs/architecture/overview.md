@@ -62,7 +62,10 @@ tested by the first playable slice (D-11.1).
 - **A-1.20** Map data, and later imported saves, are checked with Zod when they
   are loaded.
 - **A-1.21** Maps start as text grids stored in the code. The Tiled editor is
-  the option if hand-made maps grow beyond that. _(My call.)_
+  the option if hand-made maps grow beyond that. _(My call.)_ A map also lists its
+  rock overhangs and wrecks, each with a kind and a top-left tile. The grid shows
+  their tiles too, `#` and `h`, and loading fails if the two disagree. _(The last
+  sentence: my call.)_
 - **A-1.22** The debug overlay can tune weapon ranges while playing
   (AC-APP-006.7). It is our own Angular component, without a library such as
   Tweakpane. _(The last sentence: my call.)_
