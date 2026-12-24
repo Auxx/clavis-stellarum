@@ -33,64 +33,73 @@
   };
   const torso = (id) => { const [m, d, x] = coat[id]; return `<path fill="${m}" d="M-39 66c0-26 7-36 28-41h22c21 5 28 15 28 41z"/><path fill="${d}" d="M39 66c0-26-7-36-28-41H6c14 8 17 20 17 41z"/>${x}`; };
   const face = (id) => `<svg viewBox="-42 -38 84 84" role="img" aria-label="${STORY.people[id].name}">${torso(id)}${head(id)}</svg>`;
-  const figure = (id, x, y, sit) => {
-    const [m, d] = coat[id], p = STORY.people[id], surname = p.name.split(' ').at(-1), w = surname.length * 9 + 24;
-    const legs = sit ? '<path fill="#33292d" d="M-20 88h26c12 0 18 5 18 14v34H9v-28h-29z"/><path fill="#46393c" d="M-20 88h22c10 0 14 6 14 14v34H4v-26h-24z"/>' : '<path fill="#33292d" d="M-19 100h17l-1 54h-14zM2 100h17l-3 54H3z"/>';
-    return `<g class="who" data-who="${id}" tabindex="0" role="button" aria-label="Talk to ${p.name}" transform="translate(${x} ${y}) scale(.98)"><ellipse cx="6" cy="${sit ? 138 : 156}" rx="42" ry="8" fill="#1d0e12" opacity=".45"/>${legs}<path fill="${m}" d="M-24 60h48l2 ${sit ? 36 : 50}h-52z"/><path fill="${d}" d="M10 60h14l2 ${sit ? 36 : 50}H12z"/><g>${torso(id)}</g><path fill="${m}" d="M-39 64h14l1 34c0 5-12 5-13 0z"/><path fill="${d}" d="M25 64h14l-2 34c-1 5-13 5-13 0z"/><path d="M-25 66v30M25 66v30" stroke="#1d0e12" stroke-width="1.6" opacity=".35"/><circle cx="-31" cy="104" r="6" fill="${skin[id][0]}"/><circle cx="31" cy="104" r="6" fill="${skin[id][1]}"/>${head(id)}
-    <g class="tag" transform="translate(0 -56)"><rect x="${-w / 2}" y="-15" width="${w}" height="26" rx="6"/><text y="4">${surname}</text><circle class="dot" cx="${w / 2}" cy="-13" r="7"/></g><rect class="halo" x="-52" y="-76" width="104" height="240" rx="12"/></g>`;
-  };
 
-  // ---- the city
-  const win = (x, y, n, m, w = 9, h = 7, gx = 16, gy = 15) => { let s = ''; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) s += `<rect x="${x + i * gx}" y="${y + j * gy}" width="${w}" height="${h}" fill="${(i * 7 + j * 5 + x) % 4 ? '#ffd98a' : '#7a4038'}"/>`; return s; };
-  // A building with its sun shield, which faces the star on the left.
-  const block = (x, y, w, sign, col, body = '') => `<path fill="#1d0e12" opacity=".35" d="M${x + w} ${y + 40}l46 24v396H${x + w}z"/><rect x="${x}" y="${y}" width="${w}" height="${470 - y}" fill="#5b3a40"/><rect x="${x + w * .62}" y="${y}" width="${w * .38}" height="${470 - y}" fill="#482c33"/><rect x="${x - 6}" y="${y - 10}" width="${w + 12}" height="14" rx="3" fill="#8a5a50"/><path fill="#d98a4e" d="M${x - 34} ${y + 6}l20-24 10 0v${442 - y}l-30 16z"/><path fill="#8d4a37" d="M${x - 14} ${y - 18}h10v${442 - y}l-10 5z"/>${body}<rect x="${x + 18}" y="${y + 18}" width="${w - 36}" height="38" rx="5" fill="#1d0e12"/><rect x="${x + 21}" y="${y + 21}" width="${w - 42}" height="32" rx="4" fill="none" stroke="${col}" stroke-width="2.4"/><text x="${x + w / 2}" y="${y + 45}" text-anchor="middle" fill="${col}" style="font:700 22px Saira,sans-serif">${sign}</text>`;
-  function city(debt) {
-    const rows = [['7738', '388,120'], ['7739', '502,665'], ['7740', 'Closed'], ['7741', money(debt)], ['7742', '397,010'], ['7743', 'Closed']];
-    return `<svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" aria-label="The central city of Hartmann-Valois in permanent sunset">
-<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43203a"/><stop offset=".5" stop-color="#a8433a"/><stop offset=".8" stop-color="#f09a52"/></linearGradient><linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#ff8a4c"/></linearGradient><linearGradient id="st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a9604a"/><stop offset="1" stop-color="#5d3438"/></linearGradient></defs>
-<rect width="1200" height="600" fill="url(#sky)"/><circle cx="112" cy="250" r="150" fill="#ffb46a" opacity=".25"/><circle cx="112" cy="250" r="104" fill="url(#star)"/>
-<path fill="#d9764a" opacity=".7" d="M0 312l90-34 120 22 130-46 150 40 170-52 150 44 160-36 230 40v200H0z"/><path fill="#8d3f3c" d="M0 366l140-40 90 20 110-30 200 34 210-36 180 30 270-26v180H0z"/>
-<g fill="#6b2f37"><path d="M330 356V190h22v166zM366 356V226h16v130zM395 356v-96a26 26 0 0 1 52 0v96zM1010 350V170h20v180zM1044 350V206h14v144z"/><path d="M340 240h70v7h-70zM1020 260h80v7h-80z"/><rect x="620" y="250" width="70" height="130"/><rect x="700" y="216" width="46" height="170"/><rect x="930" y="250" width="70" height="120"/></g>
-<g class="stack"><path fill="#ffd257" d="M334 188c-6-18 4-22 6-38 10 14 18 24 9 38z"/><path fill="#fff0c0" d="M338 188c-3-9 2-12 3-19 5 7 8 12 5 19z"/></g>${win(628, 260, 4, 6)}${win(706, 226, 2, 9)}${win(938, 260, 4, 5)}
-<g transform="translate(424 146)"><path fill="#3b2027" d="M20 88h8v90h-8zM186 88h8v90h-8z"/><rect width="216" height="92" rx="4" fill="#245c9c"/><rect x="4" y="4" width="208" height="84" rx="3" fill="#3a86d6"/><circle cx="180" cy="46" r="23" fill="#7db8f0"/><path d="M168 46c6-9 12 9 24 0M168 55c6-9 12 9 24 0M168 37c6-9 12 9 24 0" stroke="#fff" stroke-width="3" fill="none"/><text x="14" y="38" fill="#fff" style="font:700 21px Saira,sans-serif">Breathe easy.</text><text x="14" y="66" fill="#d6eef8" style="font:500 17px Saira,sans-serif">Pay monthly.</text></g>
-${block(182, 262, 176, 'Airlock 4', '#ffd257', `<path fill="#2b1519" d="M214 470V368a56 56 0 0 1 112 0v102z"/><path fill="#8f877a" d="M224 470V370a46 46 0 0 1 92 0v100z"/><path fill="#6b6458" d="M268 324h4v146h-4z"/><circle cx="270" cy="396" r="15" fill="#e9e4d8"/><path stroke="#403a32" stroke-width="4" d="M270 383v26M257 396h26"/>`)}
-${block(436, 286, 196, 'Stores', '#ff9c5a', `<rect x="456" y="362" width="156" height="92" fill="#2b1519"/><rect x="456" y="362" width="156" height="92" fill="#ffd98a" opacity=".28"/>${[0, 1, 2].map((i) => `<g transform="translate(${470 + i * 50} 368)"><rect width="26" height="36" rx="8" fill="#3a86d6"/><circle cx="13" cy="8" r="8" fill="#1f1a22"/></g>`).join('')}`)}
-${block(716, 210, 214, 'Dispatch', '#7db8f0', `<g><rect x="738" y="278" width="170" height="150" rx="4" fill="#140a0d"/><text x="750" y="300" fill="#dcb99d" style="font:700 15px Saira,sans-serif">Account</text><text x="896" y="300" text-anchor="end" fill="#dcb99d" style="font:700 15px Saira,sans-serif">Owed</text>${rows.map(([a, b], i) => `${a === '7741' ? `<rect x="742" y="${306 + i * 20}" width="162" height="20" fill="#ffd257"/>` : ''}<g fill="${a === '7741' ? '#33241a' : b === 'Closed' ? '#ff7a5c' : '#ffd98a'}" style="font:700 15px Saira,sans-serif"><text x="750" y="${321 + i * 20}">${a}</text><text x="896" y="${321 + i * 20}" text-anchor="end">${b}</text></g>`).join('')}</g>`)}
-${block(1002, 268, 170, 'Survey', '#c9b1f5', `<rect x="1022" y="346" width="130" height="86" rx="4" fill="#8fb3c4"/><path fill="#5f4058" d="M1034 432c4-34 20-52 44-52s46 14 50 52z"/><path fill="#c9561f" d="M1066 380l8-22 8 22zM1084 382l5-14 7 16z"/><path fill="#fff" opacity=".3" d="M1022 346h38l-30 86h-8z"/>`)}
-<path fill="none" stroke="#2b1519" stroke-width="3" d="M356 270q40 50 82 24M630 296q46 40 88-52M928 230q36 60 76 44M0 150q190 90 440-20"/>
-<path fill="url(#st)" d="M0 462h1200v138H0z"/><path fill="#7a4440" d="M0 462h1200v9H0z"/><g fill="#ffd98a" opacity=".16"><path d="M214 471h112l40 129H150zM456 471h156l40 129H420zM738 471h170l40 129H700zM1022 471h130l40 129H990z"/></g><path stroke="#7d4640" stroke-width="2" d="M0 530h1200M130 471L60 600M400 471l-10 129M680 471l20 129M960 471l60 129"/>
-<path fill="#33292d" d="M172 536h118v9H172zM182 545h9v34h-9zM270 545h9v34h-9z"/><path fill="#46393c" d="M172 530h118v8H172z"/>
-${figure('dietz', 226, 440, 1)}${figure('penrose', 534, 424)}${figure('brandt', 952, 424)}${figure('roux', 1104, 424)}</svg>`;
+  // ---- the city, with a marker for every place where somebody can be talked to
+  // Dark things close to the viewer, which slide past faster than the city.
+  const frame = {
+    left: '<svg viewBox="0 0 300 900"><path fill="#180b14" d="M0 0h74l-8 250 26 8v26l-28 6-8 330 30 10v24L56 664l-6 236H0z"/><path fill="#2c1722" d="M74 0l-8 250 26 8v5l-34-9L62 0zM64 290l-8 330 30 10v5l-38-10 6-335z"/><g fill="none" stroke="#180b14"><path stroke-width="13" d="M22 640q90 20 110 90t-10 170"/><path stroke-width="5" d="M70 40q110 90 230 70M66 120q80 120 234 40"/></g><path fill="#180b14" d="M0 812h232v14H0zM0 868h260v32H0zM40 820h9v50h-9zM104 820h9v50h-9zM168 820h9v50h-9zM224 820h9v50h-9z"/><path fill="#7a4038" d="M0 810h232v4H0z"/></svg>',
+    right: '<svg viewBox="0 0 300 900"><path fill="#180b14" d="M300 0h-62l10 210-40 12v22l42 8 8 300-52 14v26l56 8 6 300h32z"/><path fill="#a3583f" d="M238 0l10 210-40 12v5l46-11L245 0zM250 252l8 300-52 14v5l58-14-8-305z"/><g fill="none" stroke="#180b14"><path stroke-width="5" d="M240 60Q140 150 0 96M246 130Q150 220 0 150"/><path stroke-width="10" d="M262 590q-60 40-64 120t20 190"/></g><path fill="#180b14" d="M96 826h204v14H96zM70 874h230v26H70zM108 832h9v46h-9zM170 832h9v46h-9zM232 832h9v46h-9z"/><path fill="#c9764a" d="M96 824h204v4H96z"/></svg>',
+  };
+  const MIN = 1480; // how much of the 900 high picture is always there to look at
+  let k = 1, wide = 0;
+  function city() {
+    const pan = $('pan'), h = pan.clientHeight, w = pan.clientWidth, before = wide ? (pan.scrollLeft + w / 2) / wide : 0.5;
+    $('hub').classList.toggle('low', h < 420); k = h / City.H; wide = Math.max(w, Math.round(MIN * k));
+    $('view').style.width = `${wide}px`; City.draw($('city'), wide, h, STORY.visits[visit].debt);
+    for (const s of ['left', 'right']) { $(s).innerHTML = frame[s]; $(s).style.width = `${300 * k}px`; }
+    $('spots').innerHTML = ['dietz', 'penrose', 'brandt', 'roux'].map((p) => { const [x, y] = City.at(p), { name: who, place: name } = STORY.people[p]; return `<button class="spot" data-who="${p}" style="left:${wide / 2 + x * k}px;top:${y * k}px" aria-label="${name}: talk to ${who}"><i></i><span><small>${who}</small><b>${name}</b></span></button>`; }).join('');
+    pan.scrollLeft = before * wide - w / 2; slide(); marks();
+  }
+  function slide() {
+    const pan = $('pan'), rest = wide - pan.clientWidth, x = pan.scrollLeft;
+    $('left').style.transform = `translateX(${-x * 0.5}px)`; $('right').style.transform = `translateX(${(rest - x) * 0.5}px)`;
+    $('hub').classList.toggle('fits', rest < 9); edges();
+  }
+  // Two arrows say that there is more to see, and whether somebody there has news.
+  function edges() {
+    const pan = $('pan'), a = pan.scrollLeft, b = a + pan.clientWidth, seen = { less: a < 8, more: b > wide - 8 }, all = [...document.querySelectorAll('.spot')];
+    for (const id of ['less', 'more']) { $(id).disabled = seen[id]; $(id).classList.toggle('new', all.some((e) => e.classList.contains('new') && (id === 'less' ? e.offsetLeft < a : e.offsetLeft > b))); }
   }
 
   // ---- talking
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let visit = 0, lines = [], at_ = 0, who = '', opener;
   const heard = [new Set(), new Set(), new Set()];
   const available = () => (STORY.visits[visit].brandt ? 'brandt' : '');
   function drawHub() {
     const v = STORY.visits[visit], next = STORY.missions[visit + 1];
-    $('pan').innerHTML = city(v.debt); $('debt').textContent = money(v.debt);
-    $('folk').innerHTML = ['dietz', 'penrose', 'roux', 'brandt'].map((p) => `<button data-who="${p}">${face(p)}<span>${STORY.people[p].name.split(' ').at(-1)}</span></button>`).join('');
-    $('brief').innerHTML = next ? `<small>Next mission</small>${next.title}` : `<small>No mission yet</small>Ask Dispatch`;
+    city(); $('debt').textContent = money(v.debt);
+$('brief').innerHTML = next ? `<small>Next mission</small>${next.title}` : `<small>No mission yet</small>Ask Dispatch`;
     marks();
     $('visits').innerHTML = STORY.visits.map((x, i) => `<button aria-pressed="${i === visit}" data-v="${i}">After mission ${i + 1}</button>`).join('');
   }
-  const marks = () => { for (const e of document.querySelectorAll('#hub [data-who]')) { const h = heard[visit].has(e.dataset.who); e.classList.toggle('done', h); e.classList.toggle('new', !h); } };
+  const marks = () => { for (const e of document.querySelectorAll('#hub [data-who]')) { const h = heard[visit].has(e.dataset.who); e.classList.toggle('done', h); e.classList.toggle('new', !h); } edges(); };
   const linesOf = (p) => (p === 'brandt' ? STORY.visits[visit].brandt ?? STORY.missions[visit + 1].briefing : STORY.visits[visit].talks[p]);
   function show() {
     const [p, t] = lines[at_], q = STORY.people[p], last = at_ === lines.length - 1;
     $('face').innerHTML = face(p); $('speaker').innerHTML = `${q.name}<span>${q.role}</span>`; $('say').textContent = t;
     $('count').textContent = `${at_ + 1} of ${lines.length}`; $('next').textContent = !last ? 'Next' : who === 'brandt' && !available() ? 'Start mission' : 'Done';
   }
-  function talk(p, from) { who = p; lines = linesOf(p); at_ = 0; opener = from; $('talk').hidden = false; show(); $('next').focus({ preventScroll: true }); }
-  function close(done) { if (done) heard[visit].add(who); $('talk').hidden = true; marks(); $('folk').querySelector(`[data-who=${who}]`).focus({ preventScroll: true }); }
+  function talk(p, from) { who = p; lines = linesOf(p); at_ = 0; opener = from; $('talk').hidden = false; $('pan').scrollTo({ left: document.querySelector(`.spot[data-who=${p}]`).offsetLeft - $('pan').clientWidth / 2, behavior: calm.matches ? 'auto' : 'smooth' }); show(); $('next').focus({ preventScroll: true }); }
+  function close(done) { if (done) heard[visit].add(who); $('talk').hidden = true; marks(); document.querySelector(`.spot[data-who=${who}]`).focus({ preventScroll: true }); }
   $('hub').addEventListener('click', (e) => { const p = e.target.closest('[data-who]'); if (p && $('talk').hidden) talk(p.dataset.who, p); });
-  $('hub').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('talk').hidden) close(false); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.who')) { e.preventDefault(); talk(e.target.dataset.who); } });
+  $('hub').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('talk').hidden) close(false); });
   $('brief').onclick = () => talk('brandt'); $('leave').onclick = () => close(false);
   $('next').onclick = () => { if (at_ < lines.length - 1) { at_++; show(); } else close(true); };
   $('visits').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; visit = +b.dataset.v; $('talk').hidden = true; drawHub(); $('visits').children[visit].focus(); };
   drawHub();
-  $('pan').scrollLeft = 60;
+  $('pan').addEventListener('scroll', slide, { passive: true });
+  const look = (d) => $('pan').scrollBy({ left: d * $('pan').clientWidth * 0.7, behavior: calm.matches ? 'auto' : 'smooth' });
+  $('less').onclick = () => look(-1); $('more').onclick = () => look(1);
+  // With a mouse the picture can be dragged. Touch scrolls it by itself.
+  let grab = null;
+  $('pan').addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && !e.target.closest('.spot')) grab = e.clientX + $('pan').scrollLeft; });
+  addEventListener('pointermove', (e) => { if (grab !== null) $('pan').scrollLeft = grab - e.clientX; }); addEventListener('pointerup', () => (grab = null));
+  let size = '', shown = true, last = 0;
+  new ResizeObserver(() => { const s = `${$('pan').clientWidth}x${$('pan').clientHeight}`; if (size && s !== size) city(); size = s; }).observe($('pan'));
+  new IntersectionObserver(([e]) => (shown = e.isIntersecting)).observe($('pan'));
+  document.fonts.load('700 20px Saira').then(city, () => {});
+  const turn = (t) => { if (shown && !calm.matches && t - last > 32) { last = t; City.paint(t / 1000); } requestAnimationFrame(turn); }; requestAnimationFrame(turn);
 
   // ---- statements. The amounts are an example of one way each mission can go.
   const bills = [

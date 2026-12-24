@@ -777,6 +777,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   debt is only story and is never spent. _(My call.)_
 - **D-32.4** Dialogue is kept in [docs/product/dialogue](../product/dialogue/), one document per part
   of a campaign, and the game takes its text from there. _(My call.)_
+- **D-32.5** The hub shows a part of the city from a high floor, at an angle, as in Heroes of Might
+  and Magic or Arc Raiders, but in the game's own flat vector style. No people are drawn in it.
+  Places the player can visit have markers, and choosing one opens a dialog. On a phone the view
+  scrolls sideways.
 
 ## D-33 New units, wildlife and walls
 

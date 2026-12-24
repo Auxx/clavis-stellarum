@@ -6,8 +6,8 @@ const STORY = {
     you: { name: 'You', role: 'Account 7741, recon squad leader' },
     brandt: { name: 'Ilse Brandt', role: 'Dispatcher', place: 'Dispatch' },
     penrose: { name: 'Tobiah Penrose', role: 'Quartermaster', place: 'Stores' },
-    dietz: { name: 'Anselm Dietz', role: 'Leads the second rifle squad', place: 'Airlock bench' },
-    roux: { name: 'Dr Amélie Roux', role: 'Survey scientist', place: 'Survey office' },
+    dietz: { name: 'Anselm Dietz', role: 'Leads the second rifle squad', place: 'Airlock 4' },
+    roux: { name: 'Dr Amélie Roux', role: 'Survey scientist', place: 'Survey' },
     mandato: { name: 'El Mandato patrol', role: 'An officer whose name the player never learns' },
   },
   missions: [

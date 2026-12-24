@@ -31,8 +31,8 @@ from here, so change it here first.
 | You               | Account 7741, recon squad leader              | Never shown       |
 | Ilse Brandt       | Dispatcher                                    | Dispatch          |
 | Tobiah Penrose    | Quartermaster                                 | Stores            |
-| Anselm Dietz      | Leads the second rifle squad                  | Airlock bench     |
-| Dr Amélie Roux    | Survey scientist                              | Survey office     |
+| Anselm Dietz      | Leads the second rifle squad                  | Airlock 4         |
+| Dr Amélie Roux    | Survey scientist                              | Survey            |
 | El Mandato patrol | An officer whose name the player never learns | Only on the radio |
 
 ## Mission 1: Arrival fee
