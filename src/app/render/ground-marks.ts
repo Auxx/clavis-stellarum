@@ -9,8 +9,11 @@ import { PALETTE } from './palette';
 import type { UnitMotion } from './unit-motion';
 import { ART_SCALE } from './unit-sprites';
 
-/** How far a vehicle goes from one pair of tyre marks to the next, in tiles. */
-export const TYRE_SPACING = 0.16;
+/**
+ * How far a vehicle goes from one pair of tyre marks to the next, in tiles. More than the fastest
+ * one goes in a tick, because a tick leaves one pair at most.
+ */
+export const TYRE_SPACING = 0.18;
 /**
  * How long tyre marks last in seconds of mission time, while one vehicle drives and while many
  * do. It goes down evenly in between, to keep the number of marks in check.
@@ -39,6 +42,7 @@ const VEHICLES: Partial<Record<UnitType, { side: number; scorch: number }>> = {
   mainTank: { side: 6.7, scorch: 11 },
   harvester: { side: 7.7, scorch: 13 },
   mobileCamp: { side: 9.2, scorch: 14 },
+  scoutVehicle: { side: 5.6, scorch: 9 },
 };
 
 /** The dark patches of a scorch mark: x, y and radius, as shares of its own radius. */

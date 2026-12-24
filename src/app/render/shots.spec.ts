@@ -1,3 +1,5 @@
+import { TICK_RATE } from '../../game/clock';
+import { ticksBetweenShots } from '../../game/combat/weapons';
 import type { ShotFired } from '../../game/events';
 import type { WeaponType } from '../../game/values';
 import { drawShots, Shots } from './shots';
@@ -72,6 +74,18 @@ describe('Shots', () => {
     expect(shots.current.map(({ event }) => event.weapon)).toEqual(['rocketInfantry']);
     shots.update(500);
     expect(shots.current).toEqual([]);
+  });
+});
+
+describe('the shots of a scout vehicle', () => {
+  it('are gone before its next one, so that they do not pile up', () => {
+    const shots = new Shots();
+    const tickMs = 1000 / TICK_RATE;
+    for (let tick = 0; tick < 200; tick++) {
+      if (tick % ticksBetweenShots('scoutVehicle') === 0) shots.record([fired('scoutVehicle')]);
+      shots.update(tickMs);
+      expect(shots.current.length).toBeLessThanOrEqual(1);
+    }
   });
 });
 

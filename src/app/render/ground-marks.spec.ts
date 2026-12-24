@@ -16,7 +16,7 @@ import { PALETTE } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
 import { UnitMotion } from './unit-motion';
 
-const VEHICLES = ['mainTank', 'harvester', 'mobileCamp'] as const;
+const VEHICLES = ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle'] as const;
 const INFANTRY = ['rifleInfantry', 'rocketInfantry'] as const;
 
 /** A mission without units, in which everything is in sight unless it is covered. */
@@ -100,6 +100,7 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     expect(side('mainTank')).toBeCloseTo(6.7 * 0.05);
     expect(side('harvester')).toBeCloseTo(7.7 * 0.05);
     expect(side('mobileCamp')).toBeCloseTo(9.2 * 0.06);
+    expect(side('scoutVehicle')).toBeCloseTo(5.6 * 0.05);
   });
 
   it('adds none for infantry, or for a vehicle that stands and is nudged', () => {
@@ -113,11 +114,11 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     const { state, marks, step } = setUp();
     const tank = createUnit(state, 'mainTank', 'blue', 24, 24);
     const other = createUnit(state, 'harvester', 'blue', 24, 30);
-    for (let i = 0; i < 2; i++) step([[tank, 0.09]]);
-    step([[other, 0.09]]);
+    for (let i = 0; i < 2; i++) step([[tank, 0.1]]);
+    step([[other, 0.1]]);
     expect(listed(marks.tyres).map(({ y }) => y)).toEqual([24]);
     state.units = [other];
-    step([[other, 0.09]]);
+    step([[other, 0.1]]);
     expect(listed(marks.tyres).map(({ y }) => y)).toEqual([24, 30]);
     expect(marks.followed).toBe(1);
   });
@@ -266,7 +267,7 @@ describe('drawGroundMarks', () => {
 
   it('draws a print on each side of the way', () => {
     const { state, marks, drive } = setUp();
-    drive(withTank(state), 2, 0.09);
+    drive(withTank(state), 2, 0.1);
     for (const pixelRatio of [1, 2]) {
       const { shapes, prints, inks } = draw(marks, state.tick, pixelRatio);
       // Not as paths, which are slow to draw in such numbers.
@@ -289,7 +290,7 @@ describe('drawGroundMarks', () => {
     const { state, marks, drive } = setUp();
     const tank = withTank(state);
     tank.hullAngle = tank.prevHullAngle = Math.PI / 2;
-    drive(tank, 2, 0, 0.09);
+    drive(tank, 2, 0, 0.1);
     const corners = draw(marks, state.tick).prints.flatMap(cornersOf);
     expect(corners).toHaveLength(8);
     for (const [x, y] of corners) {

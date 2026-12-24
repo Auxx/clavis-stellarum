@@ -7,6 +7,7 @@ export const UNIT_RADIUS: Record<UnitType, number> = {
   mainTank: 0.45,
   harvester: 0.5,
   mobileCamp: 0.6,
+  scoutVehicle: 0.4,
 };
 
 /** The largest radius of all, for finding every unit that could touch another. */
@@ -19,4 +20,5 @@ export const TURN_RATE: Record<UnitType, number> = {
   mainTank: 5,
   harvester: 4,
   mobileCamp: 3,
+  scoutVehicle: 9,
 };

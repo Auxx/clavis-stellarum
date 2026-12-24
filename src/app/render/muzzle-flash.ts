@@ -1,3 +1,4 @@
+import { hasTurret } from '../../game/combat/weapons';
 import { soldiersShown, type Unit } from '../../game/units/unit';
 import { VALUES, type WeaponType } from '../../game/values';
 import type { Camera } from './camera';
@@ -21,6 +22,7 @@ const RADIUS: Record<WeaponType, number> = {
   rocketInfantry: 5,
   mainTank: 5,
   gunTurret: 5,
+  scoutVehicle: 3,
 };
 
 /** The art set's star: 16 points, every second one nearer the middle. */
@@ -57,10 +59,9 @@ export function drawMuzzleFlashes(
     const shot = waiting.get(unit.id);
     if (!shot) continue;
     waiting.delete(unit.id);
-    const angle =
-      unit.type === 'mainTank'
-        ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
-        : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
+    const angle = hasTurret(unit.type)
+      ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
+      : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
     drawFlash(
       context,
       shot.event.weapon,

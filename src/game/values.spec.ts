@@ -3,13 +3,14 @@ import { secondsToTicks, TICK_RATE } from './clock';
 import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
 
 describe('value types', () => {
-  it('lists exactly the five unit types in values.md', () => {
+  it('lists exactly the six unit types there are so far in values.md', () => {
     expect(UNIT_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
       'mainTank',
       'harvester',
       'mobileCamp',
+      'scoutVehicle',
     ]);
   });
 
@@ -25,8 +26,14 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the four weapons in values.md', () => {
-    expect(WEAPON_TYPES).toEqual(['rifleInfantry', 'rocketInfantry', 'mainTank', 'gunTurret']);
+  it('lists exactly the five weapons there are so far in values.md', () => {
+    expect(WEAPON_TYPES).toEqual([
+      'rifleInfantry',
+      'rocketInfantry',
+      'mainTank',
+      'gunTurret',
+      'scoutVehicle',
+    ]);
   });
 });
 
@@ -55,6 +62,14 @@ describe('value tables', () => {
       vision: 7,
     });
     expect(VALUES.units.rifleInfantry.water).toBe(40);
+    expect(VALUES.units.scoutVehicle).toEqual({
+      substrate: 80,
+      water: 15,
+      buildTime: 12,
+      health: 160,
+      speed: 3.5,
+      vision: 10,
+    });
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
   });
 
@@ -82,25 +97,31 @@ describe('value tables', () => {
         damagePerSecond: 12,
         timeBetweenShots: 0.5,
         range: 5,
-        damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.25, building: 0.25 },
       },
       rocketInfantry: {
         damagePerSecond: 24,
         timeBetweenShots: 1.5,
         range: 6,
-        damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
+        damageMultiplier: { infantry: 0.4, lightVehicle: 1, heavy: 1, building: 1 },
       },
       mainTank: {
         damagePerSecond: 30,
         timeBetweenShots: 1,
         range: 5.5,
-        damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
+        damageMultiplier: { infantry: 0.5, lightVehicle: 1, heavy: 1, building: 1 },
       },
       gunTurret: {
         damagePerSecond: 25,
         timeBetweenShots: 0.8,
         range: 7,
-        damageMultiplier: { light: 1, heavy: 1, building: 0 },
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 0 },
+      },
+      scoutVehicle: {
+        damagePerSecond: 14,
+        timeBetweenShots: 0.2,
+        range: 4.5,
+        damageMultiplier: { infantry: 1, lightVehicle: 0.6, heavy: 0.15, building: 0.15 },
       },
     });
   });
@@ -140,6 +161,14 @@ describe('value tables', () => {
 });
 
 describe('value consistency', () => {
+  it('makes the scout vehicle the fastest unit, which sees the furthest (AC-UNT-007.1)', () => {
+    const { speed, vision } = VALUES.units.scoutVehicle;
+    for (const type of UNIT_TYPES.filter((type) => type !== 'scoutVehicle')) {
+      expect(VALUES.units[type].speed, type).toBeLessThan(speed);
+      expect(VALUES.units[type].vision, type).toBeLessThan(vision);
+    }
+  });
+
   it('lets the starting substrate pay for exactly one of each starting building', () => {
     const starting = [
       'fuelPlant',

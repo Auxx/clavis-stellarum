@@ -12,6 +12,7 @@ export const UNIT_TYPES = [
   'mainTank',
   'harvester',
   'mobileCamp',
+  'scoutVehicle',
 ] as const;
 export type UnitType = (typeof UNIT_TYPES)[number];
 
@@ -28,7 +29,13 @@ export const BUILDING_TYPES = [
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
 /** The weapons in values.md. Each one belongs to the unit or building of the same name. */
-export const WEAPON_TYPES = ['rifleInfantry', 'rocketInfantry', 'mainTank', 'gunTurret'] as const;
+export const WEAPON_TYPES = [
+  'rifleInfantry',
+  'rocketInfantry',
+  'mainTank',
+  'gunTurret',
+  'scoutVehicle',
+] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
 
 /** The footprint of a building, in tiles. */
@@ -61,13 +68,16 @@ export interface BuildingValues {
   vision: number;
 }
 
+/** What a shot can hit. Damage depends on it (REQ-UNT-005). */
+export type TargetKind = 'infantry' | 'lightVehicle' | 'heavy' | 'building';
+
 /** The values of one weapon. Each multiplier is between 0 and 1. */
 export interface WeaponValues {
   damagePerSecond: number;
   /** A whole number of ticks. */
   timeBetweenShots: number;
   range: number;
-  damageMultiplier: Record<'light' | 'heavy' | 'building', number>;
+  damageMultiplier: Record<TargetKind, number>;
 }
 
 /** The starting values. Read them from here, never from literals in game logic. */
@@ -93,6 +103,14 @@ export const VALUES = {
     mainTank: { substrate: 200, water: 20, buildTime: 20, health: 400, speed: 2, vision: 7 },
     harvester: { substrate: 200, water: 10, buildTime: 20, health: 500, speed: 1.5, vision: 4 },
     mobileCamp: { substrate: 500, water: 50, buildTime: 40, health: 600, speed: 1, vision: 5 },
+    scoutVehicle: {
+      substrate: 80,
+      water: 15,
+      buildTime: 12,
+      health: 160,
+      speed: 3.5,
+      vision: 10,
+    },
   } satisfies Record<UnitType, UnitValues>,
 
   buildings: {
@@ -187,25 +205,31 @@ export const VALUES = {
       damagePerSecond: 12,
       timeBetweenShots: 0.5,
       range: 5,
-      damageMultiplier: { light: 1, heavy: 0.25, building: 0.25 },
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.25, building: 0.25 },
     },
     rocketInfantry: {
       damagePerSecond: 24,
       timeBetweenShots: 1.5,
       range: 6,
-      damageMultiplier: { light: 0.4, heavy: 1, building: 1 },
+      damageMultiplier: { infantry: 0.4, lightVehicle: 1, heavy: 1, building: 1 },
     },
     mainTank: {
       damagePerSecond: 30,
       timeBetweenShots: 1,
       range: 5.5,
-      damageMultiplier: { light: 0.5, heavy: 1, building: 1 },
+      damageMultiplier: { infantry: 0.5, lightVehicle: 1, heavy: 1, building: 1 },
     },
     gunTurret: {
       damagePerSecond: 25,
       timeBetweenShots: 0.8,
       range: 7,
-      damageMultiplier: { light: 1, heavy: 1, building: 0 },
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 0 },
+    },
+    scoutVehicle: {
+      damagePerSecond: 14,
+      timeBetweenShots: 0.2,
+      range: 4.5,
+      damageMultiplier: { infantry: 1, lightVehicle: 0.6, heavy: 0.15, building: 0.15 },
     },
   } satisfies Record<WeaponType, WeaponValues>,
 

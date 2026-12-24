@@ -1,3 +1,4 @@
+import { hasTurret } from '../../game/combat/weapons';
 import type { Faction } from '../../game/faction';
 import type { UnitType } from '../../game/values';
 import { FACTION_SHADES, SHADOW_INK, UNIT_INK } from './palette';
@@ -28,9 +29,9 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * drawn under the hull (D-9.15). It has only a shade layer. Its shadow, which doesn't
  * move, is in the hull's.
  *
- * The tank's turret is a sprite of its own (D-9.5), so it can turn on its own, and
- * it is raised higher. Its gun is one too, drawn under it and turned with it, so that the
- * renderer can move it back when it fires.
+ * The turret of a tank or scout vehicle is a sprite of its own (D-9.5), so it can turn on
+ * its own, and it is raised higher. Its gun is one too, drawn under it and turned with it, so
+ * that the renderer can move it back when it fires.
  */
 
 /** Where a layer is moved from the unit's place, in tiles on the screen. */
@@ -56,13 +57,13 @@ export const TOP_OFFSET: Record<SpritePart, { x: number; y: number }> = {
   mark: { x: 0, y: 0 },
 };
 
-/** The parts of a unit over its gear, from the lowest. Only a tank has a turret and a gun. */
+/** The parts of a unit over its gear, from the lowest. Only some have a turret and a gun. */
 export function unitParts(type: UnitType): readonly ('hull' | 'gun' | 'turret')[] {
-  return type === 'mainTank' ? TANK_PARTS : HULL_ONLY;
+  return hasTurret(type) ? TURRETED_PARTS : HULL_ONLY;
 }
 // Shared, because the renderer asks for every unit in every frame.
 const HULL_ONLY = ['hull'] as const;
-const TANK_PARTS = ['hull', 'gun', 'turret'] as const;
+const TURRETED_PARTS = ['hull', 'gun', 'turret'] as const;
 
 /** Whether the unit is a squad of soldiers, whose number shown varies. */
 export function isSquad(type: UnitType): boolean {
@@ -76,6 +77,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   mainTank: 0.85,
   harvester: 0.9,
   mobileCamp: 1.2,
+  scoutVehicle: 0.65,
 };
 
 /** The same for its gear, which is smaller, so that the frames take less memory. */
@@ -85,9 +87,10 @@ const GEAR_REACH: Record<UnitType, number> = {
   mainTank: 0.6,
   harvester: 0.75,
   mobileCamp: 0.75,
+  scoutVehicle: 0.5,
 };
 
-/** The same for the tank's turret without its gun, which makes up for the gun's own images. */
+/** The same for a turret without its gun, which makes up for the gun's own images. */
 const TURRET_REACH = 0.45;
 
 /** Whose gear a unit is drawn with. Both kinds of infantry have the same legs. */
@@ -97,6 +100,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   mainTank: 'mainTank',
   harvester: 'harvester',
   mobileCamp: 'mobileCamp',
+  scoutVehicle: 'scoutVehicle',
 };
 
 /**
@@ -110,6 +114,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   mainTank: 0.9,
   harvester: 1.1,
   mobileCamp: 1.2,
+  scoutVehicle: 0.9,
 };
 export const MARK_REACH = 0.3;
 
@@ -157,13 +162,14 @@ export function soldierSlots(soldiers: number): readonly Slot[] {
 }
 
 /**
- * Where each weapon's muzzle is from the middle of the tank, or of a soldier, in the art
+ * Where each weapon's muzzle is from the middle of the vehicle, or of a soldier, in the art
  * set's units. The weapons are drawn to end here.
  */
 const MUZZLE_ART = {
   rifleInfantry: { x: 7.8, y: 1.8 },
   rocketInfantry: { x: 10, y: 2.8 },
   mainTank: { x: 16.4, y: 0 },
+  scoutVehicle: { x: 8.8, y: 0 },
 } as const;
 
 type ShapeLayer = Exclude<SpriteLayer, 'shadow'>;
@@ -239,17 +245,21 @@ class Brush {
 
 const INK = UNIT_INK;
 
-/** The frames in which a tread gets to the place of the next one. */
-export const TREAD_FRAMES = 6;
+/**
+ * The frames in which a tread gets to the place of the next one. An odd number, so that a step
+ * of nearly half the way between two treads isn't rounded up to half of it.
+ */
+export const TREAD_FRAMES = 7;
 /** How far each foot of a soldier swings, in the art set's units. */
 const LEG_SWING = 2.4;
 /** The frames of two steps. They come after the one frame of a soldier that stands. */
 export const WALK_FRAMES = 8;
 /**
  * How far a unit goes until its gear looks the same again, in the art set's units: the way
- * between two treads, or two steps of a soldier. The tank's treads are farther apart than in
- * the art set. It is the fastest, and at 30 frames per second treads that pass half their
- * distance in one frame don't show which way they run.
+ * between two treads, or two steps of a soldier. The treads of the tank and the scout vehicle
+ * are farther apart than in the art set. These are the fastest, and at 30 frames per second
+ * treads that pass half their distance in one frame don't show which way they run. For the
+ * scout vehicle that leaves one tread at a time on each wheel.
  */
 const GEAR_LAP: Record<UnitType, number> = {
   rifleInfantry: (Math.PI * 2) / 0.9,
@@ -257,6 +267,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   mainTank: 4,
   harvester: 3,
   mobileCamp: 3,
+  scoutVehicle: 5.5,
 };
 /** How near treads come to the ends of a track or wheel, in the art set's units. */
 const TREAD_MARGIN = 0.6;
@@ -324,6 +335,11 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
         for (const y of [-11, 7.4]) tread(g, x, y, 6, 3.6, lap, frame);
       }
       break;
+    case 'scoutVehicle':
+      // The rear wheels are a little farther out than the front ones.
+      for (const y of [-7.4, 4.2]) tread(g, -9, y, 5.6, 3.2, lap, frame);
+      for (const y of [-7, 3.8]) tread(g, 3.6, y, 5.6, 3.2, lap, frame);
+      break;
     case 'rifleInfantry':
     case 'rocketInfantry':
       soldierSlots(soldiers).forEach((slot, i) => {
@@ -365,6 +381,37 @@ function drawTankTurret(g: Brush, shades: Shades): void {
   g.rect('body', -6.5, -4.6, 12, 9.2, 3, mid);
   g.disc('body', -2.6, 0, 1.8, INK.dark);
   g.rect('top', 1.2, -3.2, 2.6, 6.4, 1.2, light);
+}
+
+/** The scout vehicle: a short hull between four wheels, with a windscreen and an aerial. */
+function drawScoutHull(g: Brush, shades: Shades): void {
+  const [, mid, dark] = shades;
+  g.rect('shade', -6.4, -5, 11, 10, 1.4, INK.stone);
+  g.rect('shade', -8.6, -3.9, 17.4, 7.8, [2, 3.6, 3.6, 2], dark);
+  g.rect('body', -8.6, -3.9, 17.4, 7.8, [2, 3.6, 3.6, 2], mid);
+  g.rect('body', -8, -2.8, 3, 5.6, 0.8, INK.dark);
+  g.poly('body', INK.dark, [-6.5, -3.2], [-11.4, -4.6], [-11.6, -4.2], [-6.7, -2.8]);
+  g.rect('top', 3.6, -2.7, 2.4, 5.4, 0.9, INK.glass);
+  for (const y of [-2.4, 2.4]) g.disc('top', 8, y, 0.8, INK.amber);
+}
+
+/** The middle and the radius of the scout vehicle's round turret, in the art set's units. */
+const SCOUT_TURRET = { x: -0.8, radius: 3 };
+
+/** Its gun, which starts under the turret and has a shadow from there on, as the tank's does. */
+function drawScoutGun(g: Brush, layer: SpriteLayer): void {
+  const end = MUZZLE_ART.scoutVehicle.x;
+  const start = layer === 'shadow' ? SCOUT_TURRET.x + SCOUT_TURRET.radius : 0;
+  g.rect('body', start, -0.9, end - 0.2 - start, 1.8, 0.7, INK.stone);
+  g.rect('body', end - 2, -1.2, 2, 2.4, 0.6, INK.muzzle);
+}
+
+function drawScoutTurret(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  const { x, radius } = SCOUT_TURRET;
+  g.disc('shade', x, 0, radius, dark);
+  g.disc('body', x, 0, radius, mid);
+  g.disc('top', x, 0, 2.2, light);
 }
 
 function drawHarvester(g: Brush, shades: Shades): void {
@@ -435,6 +482,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   mainTank: 0.05,
   harvester: 0.05,
   mobileCamp: 0.06,
+  scoutVehicle: 0.05,
 };
 
 /** The same places as `MUZZLE_ART`, in tiles. */
@@ -485,6 +533,11 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       if (part === 'turret') drawTankTurret(brush, shades);
       else if (part === 'gun') drawTankGun(brush, layer);
       else drawTankHull(brush, shades);
+      break;
+    case 'scoutVehicle':
+      if (part === 'turret') drawScoutTurret(brush, shades);
+      else if (part === 'gun') drawScoutGun(brush, layer);
+      else drawScoutHull(brush, shades);
       break;
     case 'harvester':
       drawHarvester(brush, shades);

@@ -76,14 +76,19 @@ describe('Recoil', () => {
 });
 
 describe('recoilBack', () => {
-  it('starts 3 art units back and loses 12% every 1/60 second', () => {
-    expect(recoilBack(0)).toBe(3);
-    expect(recoilBack(1000 / 60)).toBeCloseTo(3 * 0.88);
+  it('starts 3 art units back for a tank and loses 12% every 1/60 second', () => {
+    expect(recoilBack('mainTank', 0)).toBe(3);
+    expect(recoilBack('mainTank', 1000 / 60)).toBeCloseTo(3 * 0.88);
     // The same however the time is cut into frames.
-    expect(recoilBack(100)).toBeCloseTo(3 * 0.88 ** 6);
+    expect(recoilBack('mainTank', 100)).toBeCloseTo(3 * 0.88 ** 6);
+  });
+
+  it('is less for a scout vehicle, which fires five times a second', () => {
+    expect(recoilBack('scoutVehicle', 0)).toBe(1);
+    expect(recoilBack('scoutVehicle', 1000 / 60)).toBeCloseTo(0.88);
   });
 
   it('is nothing without a shot', () => {
-    expect(recoilBack(undefined)).toBe(0);
+    expect(recoilBack('mainTank', undefined)).toBe(0);
   });
 });

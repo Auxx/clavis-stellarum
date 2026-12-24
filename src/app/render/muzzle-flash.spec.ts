@@ -73,13 +73,16 @@ function expectAt(flash: { x: number; y: number } | undefined, at: { x: number; 
 }
 
 describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
-  it('flashes at the end of the gun of a tank, the way its turret points', () => {
-    const tank = unitOf('mainTank', { turretAngle: 2, prevTurretAngle: 2, hullAngle: 1 });
-    const [flash, ...others] = flashes([shot('mainTank', tank.id)], [tank]);
-    expect(others).toEqual([]);
-    expectAt(flash, muzzle('mainTank', 11, 9, 2));
-    expect(flash?.angle).toBeCloseTo(2);
-  });
+  it.each(['mainTank', 'scoutVehicle'] as const)(
+    'flashes at the end of the gun of a %s, the way its turret points',
+    (type) => {
+      const tank = unitOf(type, { turretAngle: 2, prevTurretAngle: 2, hullAngle: 1 });
+      const [flash, ...others] = flashes([shot(type, tank.id)], [tank]);
+      expect(others).toEqual([]);
+      expectAt(flash, muzzle(type, 11, 9, 2));
+      expect(flash?.angle).toBeCloseTo(2);
+    },
+  );
 
   it('flashes once for a squad, at the weapon of its first soldier, the way the hull faces', () => {
     for (const type of ['rifleInfantry', 'rocketInfantry'] as const) {

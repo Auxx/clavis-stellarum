@@ -25,6 +25,8 @@ const LOOKS: Record<WeaponType, Look> = {
   rocketInfantry: { ms: 300, length: 0.4, width: 3.5, trail: true },
   mainTank: { ms: 130, length: 1, width: 3, trail: false },
   gunTurret: { ms: 120, length: 0.9, width: 2.5, trail: false },
+  // Gone before the next one, which comes after 200 ms.
+  scoutVehicle: { ms: 90, length: 0.6, width: 1.5, trail: false },
 };
 const TRAIL_WIDTH = 2;
 

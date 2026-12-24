@@ -308,9 +308,11 @@ describe('a unit with no order (AC-UNT-004.2)', () => {
 });
 
 describe('firing on the move (AC-UNT-004.3)', () => {
-  it('has a main tank fire while it drives on, its turret turned to the enemy', () => {
+  const TURRETED = ['mainTank', 'scoutVehicle'] as const;
+
+  it.each(TURRETED)('has a %s fire while it drives on, its turret turned to the enemy', (type) => {
     const { state, add } = setUp();
-    const tank = add('mainTank', 'blue', 4.5);
+    const tank = add(type, 'blue', 4.5);
     const enemy = add('harvester', 'red', 8.5, 7.5);
     tick(state, [{ type: 'move', faction: 'blue', unitIds: [tank.id], x: 14.5, y: 4.5 }]);
     runTicks(state, 40);
@@ -324,9 +326,9 @@ describe('firing on the move (AC-UNT-004.3)', () => {
     expect(tank.x).toBeCloseTo(14.5);
   });
 
-  it('turns the turret back to the hull once it has no target', () => {
+  it.each(TURRETED)('turns the turret of a %s back to the hull once it has no target', (type) => {
     const { state, add } = setUp();
-    const tank = add('mainTank', 'blue', 4.5);
+    const tank = add(type, 'blue', 4.5);
     add('harvester', 'red', 4.5, 8.5);
     tick(state, [{ type: 'move', faction: 'blue', unitIds: [tank.id], x: 30.5, y: 4.5 }]);
     runTicks(state, 10);

@@ -68,18 +68,33 @@ describe('queueing (AC-BLD-003.2, 003.3)', () => {
 
   it('lets barracks make infantry and vehicle factories make vehicles only', () => {
     const { state, barracks, factory } = setUp();
+    state.resources.blue.water = 10000;
     tick(state, [
       enqueue(barracks, 'rifleInfantry'),
       enqueue(barracks, 'rocketInfantry'),
       enqueue(barracks, 'mainTank'),
+      enqueue(barracks, 'scoutVehicle'),
       enqueue(factory, 'mainTank'),
       enqueue(factory, 'harvester'),
       enqueue(factory, 'mobileCamp'),
+      enqueue(factory, 'scoutVehicle'),
       enqueue(factory, 'rifleInfantry'),
       enqueue(factory, 'nonsense' as UnitType),
     ]);
     expect(queueOf(barracks)).toEqual(['rifleInfantry', 'rocketInfantry']);
-    expect(queueOf(factory)).toEqual(['mainTank', 'harvester', 'mobileCamp']);
+    expect(queueOf(factory)).toEqual(['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle']);
+  });
+
+  it('makes a scout vehicle for 80 substrate and 15 water in 12 seconds (REQ-UNT-007)', () => {
+    const { state, factory } = setUp();
+    tick(state, [enqueue(factory, 'scoutVehicle')]);
+    expect(state.resources.blue.substrate).toBe(VALUES.start.substrate - 80);
+    expect(waterOf(state)).toBe(VALUES.start.water - 15);
+    // The tick of the order is the first of the work.
+    run(state, secondsToTicks(12) - 2);
+    expect(state.units).toEqual([]);
+    run(state, 1);
+    expect(theUnit(state)).toMatchObject({ type: 'scoutVehicle', faction: 'blue' });
   });
 
   it('refuses a sixth unit and changes nothing', () => {
