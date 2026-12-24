@@ -91,8 +91,9 @@ Barracks hire infantry, and vehicle factories build vehicles.
 
 ## REQ-BLD-005 Seeing what is busy
 
-- **AC-BLD-005.1** A camp centre of the player's that is constructing a building,
-  and a barracks or vehicle factory of theirs that has units in its queue, shows a
-  small spinner in its corner, whether or not it is selected.
+- **AC-BLD-005.1** A camp centre of the player's that is constructing a building, a
+  barracks or vehicle factory of theirs that has units in its queue, and a refinery of
+  theirs at which a harvester is unloading, shows a small spinner in its corner,
+  whether or not it is selected.
 - **AC-BLD-005.2** The spinner is there only as long as the building is busy, and
   stands still while the mission is paused.
