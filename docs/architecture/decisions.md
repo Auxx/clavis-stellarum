@@ -210,7 +210,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   feet together. The mobile camp's wheels have treads, unlike in 0.1.0, because plain
   wheels don't show that they turn. The tank's treads are 4 art units apart and not 3, so
   that they don't seem to run backwards at 30 frames per second. The scout vehicle is faster,
-  so its treads are 5.5 apart, which leaves one at a time on each wheel. _(My call.)_ Treads are
+  so its treads are 5.5 apart, which leaves one at a time on each wheel. All treads move in 7 frames
+  and not 6, because its steps would otherwise be rounded up to half that way. _(My call.)_ Treads are
   brighter than in the art set, so that they are seen to move when zoomed out.
 - **D-9.16** Vehicles leave tyre marks, and destroyed vehicles leave scorch marks, as in
   the art set. They fade, change nothing in the game, and an enemy's tyre marks show only
@@ -218,8 +219,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   seconds of mission time while one vehicle drives, down to 5 while many do, and never
   less. Many are ten or more, and in between it goes down evenly. Enemies that the player
   doesn't see don't count, and marks never get stronger again when vehicles stop. Scorch
-  marks last two minutes, and there are at most 14, as in the art set. _(My call, except
-  for the 30 and 5 seconds.)_
+  marks last two minutes, and there are at most 14, as in the art set. Pairs of tyre marks
+  are 0.18 tiles apart, a little more than the scout vehicle goes in a tick, so that they are
+  even for every vehicle. _(My call, except for the 30 and 5 seconds.)_
 - **D-9.17** A muzzle flash stays where the muzzle is at rest, and doesn't go back with a
   tank's gun. A gun turret's flash is at the edge of its tile and as large as a tank's. The
   flash of a shooter that was destroyed as it fired is drawn from where the shot was fired.
@@ -386,8 +388,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   with no enemy unit to fire at, because units that were in the way may have left. Firing
   at another building meanwhile doesn't keep it from trying. So D-14.5 and D-14.7 don't
   end an attack order. _(My call.)_
-- **D-16.3** A main tank that is going after a target fires at other enemies in range on
-  the way. A unit that stands with an order to attack fires only at its target while
+- **D-16.3** A main tank or scout vehicle that is going after a target fires at other
+  enemies in range on the way. A unit that stands with an order to attack fires only at its target while
   that is in range. A unit that chooses for itself stays with its target until its
   weapon is loaded again, and then chooses anew. _(My call.)_
 - **D-16.4** Infantry that are only going back to their place after making way fire, as
@@ -674,7 +676,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-29.2** The space bar pauses and continues also when another button has the focus, such as
   one that was just clicked, and doesn't press that button. Enter does. Only the pause menu's
   own buttons take the space bar. _(My call.)_
-- **D-29.3** Shots, muzzle flashes, a tank's recoil and explosions stand still while the
+- **D-29.3** Shots, muzzle flashes, the recoil of guns and explosions stand still while the
   mission is paused. Alerts and the marks of orders fade as usual, because they are about what the player does and sees. The time a
   page is hidden doesn't count, so an alert from just before is still there. _(My call.)_
 - **D-29.4** What is ordered from a panel while paused, such as making a unit, also waits until

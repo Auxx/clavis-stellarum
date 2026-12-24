@@ -100,6 +100,7 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     expect(side('mainTank')).toBeCloseTo(6.7 * 0.05);
     expect(side('harvester')).toBeCloseTo(7.7 * 0.05);
     expect(side('mobileCamp')).toBeCloseTo(9.2 * 0.06);
+    expect(side('scoutVehicle')).toBeCloseTo(5.6 * 0.05);
   });
 
   it('adds none for infantry, or for a vehicle that stands and is nudged', () => {

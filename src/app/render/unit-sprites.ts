@@ -29,9 +29,9 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * drawn under the hull (D-9.15). It has only a shade layer. Its shadow, which doesn't
  * move, is in the hull's.
  *
- * The turret of a tank or scout vehicle is a sprite of its own (D-9.5), so it can turn on its own, and
- * it is raised higher. Its gun is one too, drawn under it and turned with it, so that the
- * renderer can move it back when it fires.
+ * The turret of a tank or scout vehicle is a sprite of its own (D-9.5), so it can turn on
+ * its own, and it is raised higher. Its gun is one too, drawn under it and turned with it, so
+ * that the renderer can move it back when it fires.
  */
 
 /** Where a layer is moved from the unit's place, in tiles on the screen. */
@@ -256,10 +256,10 @@ const LEG_SWING = 2.4;
 export const WALK_FRAMES = 8;
 /**
  * How far a unit goes until its gear looks the same again, in the art set's units: the way
- * between two treads, or two steps of a soldier. The treads of the tank and
- * the scout vehicle are farther apart than in the art set. These are the fastest, and at 30
- * frames per second treads that pass half their distance in one frame don't show which way they
- * run. For the scout vehicle that leaves one tread at a time on each wheel.
+ * between two treads, or two steps of a soldier. The treads of the tank and the scout vehicle
+ * are farther apart than in the art set. These are the fastest, and at 30 frames per second
+ * treads that pass half their distance in one frame don't show which way they run. For the
+ * scout vehicle that leaves one tread at a time on each wheel.
  */
 const GEAR_LAP: Record<UnitType, number> = {
   rifleInfantry: (Math.PI * 2) / 0.9,

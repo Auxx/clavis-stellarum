@@ -23,6 +23,7 @@ describe('matchups', () => {
     expect(beats(['rifleInfantry'], ['rocketInfantry'])).toBe(true);
   });
 
+  // Nothing in a duel is random so far. The seeds are for when something becomes so.
   it.each([1, 2, 3, 4, 5])(
     'has a scout vehicle beat rifle infantry only, with seed %i (AC-UNT-007.2)',
     (seed) => {
