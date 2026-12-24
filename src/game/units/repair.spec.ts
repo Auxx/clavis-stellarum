@@ -234,6 +234,17 @@ describe('what a repair bot refuses (AC-UNT-008.5)', () => {
     ['what is not there', () => 999],
   ];
 
+  it("doesn't hijack a building of the enemy's (AC-UNT-008.7)", () => {
+    const state = openGround();
+    const bot = add(state, 'repairBot', 3.5, 5.5);
+    const enemy = placeBuilding(state, 'barracks', 'red', 4, 7, { finished: true });
+    enemy.health -= 50;
+    tick(state, [repair(enemy.id, bot)]);
+    runTicks(state, A_WHILE);
+    expect(enemy.faction).toBe('red');
+    expect(state.units).toContain(bot);
+  });
+
   it.each(targets)('leaves its order as it was when told to repair %s', (_, create) => {
     const state = openGround();
     const bot = add(state, 'repairBot', 3.5, 5.5, 50);
@@ -371,6 +382,42 @@ describe('a repair bot without an order (AC-UNT-008.2)', () => {
     expect(farthest).toBeLessThan(searchRange + 1);
     expect(tank.health).toBeLessThan(FULL_TANK);
     expect(between(bot, home)).toBeLessThan(0.05);
+  });
+
+  it.each(['is repaired by another bot', 'is destroyed'])(
+    'stays in its place when the target %s before it has set off',
+    (end) => {
+      const state = openGround();
+      const home = { x: 8.5, y: 5.5 };
+      const bot = add(state, 'repairBot', home.x, home.y);
+      // It has to turn round first.
+      bot.hullAngle = Math.PI;
+      const tank = add(state, 'mainTank', 11.9, 5.5, 100);
+      runUntil(state, () => bot.travel !== null, 20);
+      expect(between(bot, home)).toBeLessThan(0.05);
+      tank.health = end === 'is destroyed' ? 0 : FULL_TANK;
+      let farthest = 0;
+      for (let i = 0; i < A_WHILE; i++) {
+        tick(state);
+        farthest = Math.max(farthest, between(bot, home));
+      }
+      expect(farthest).toBeLessThan(0.05);
+      expect(bot).toMatchObject({ order: null, travel: null });
+      expect(bot.workHome).toBeUndefined();
+    },
+  );
+
+  it('takes the work up again after a stop beside something that is still damaged', () => {
+    const state = openGround();
+    const bot = add(state, 'repairBot', 5.5, 5.5);
+    const tank = add(state, 'mainTank', 9.5, 5.5, 60);
+    runUntil(state, () => tank.health > FULL_TANK - 60, 200);
+    const place = { x: bot.x, y: bot.y };
+    tick(state, [stop(bot)]);
+    runUntil(state, () => tank.health === FULL_TANK, 300);
+    runTicks(state, A_WHILE);
+    // The stop made this its place, and not where it came from.
+    expect(between(bot, place)).toBeLessThan(0.05);
   });
 
   it('stays where it is when it has no short way to what is damaged', () => {

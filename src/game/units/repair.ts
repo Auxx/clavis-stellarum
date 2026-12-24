@@ -151,7 +151,13 @@ function finish(bot: Unit): void {
     return;
   }
   bot.order = null;
-  if (Math.hypot(bot.x - workHome.x, bot.y - workHome.y) <= IN_PLACE) return;
+  if (Math.hypot(bot.x - workHome.x, bot.y - workHome.y) <= IN_PLACE) {
+    // It may have been about to set off, still turning on the spot.
+    bot.travel = null;
+    bot.hold = workHome;
+    endOwnWork(bot);
+    return;
+  }
   startTravel(bot, workHome.x, workHome.y);
 }
 
