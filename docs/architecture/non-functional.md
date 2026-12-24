@@ -92,8 +92,7 @@ confirmed; they can be revisited cheaply.
   they ran at 160 frames per second in the stress scenario of NF-4.4 on the reference desktop,
   but at 20 when zoomed in on four tanks driving together in a mission. So the stress scenario doesn't show what marks cost, and they are to
   be tried with a small group in a mission too. With at most 420 pairs in five paths, as
-  first built, nobody saw a difference on the reference desktop or phone. The rectangles
-  have not been measured yet.
+  first built, nobody saw a difference on the reference desktop or phone. With the rectangles the frame rate is stable on both, checked by hand on 2026-12-24.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
