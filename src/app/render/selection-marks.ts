@@ -225,7 +225,7 @@ function drawBuildingBar(
   { centre, zoom, viewport }: Camera,
 ): void {
   // Not through `footprintOf` and `middleOf`, which allocate.
-  const { width: tiles, height: rows } = VALUES.buildings[building.type].size;
+  const { width: tiles } = VALUES.buildings[building.type].size;
   const width = Math.min(Math.max(tiles * zoom, BAR_MIN_WIDTH), BUILDING_BAR_MAX_WIDTH);
   const left = (building.x + tiles / 2 - centre.x) * zoom + viewport.width / 2 - width / 2;
   const top =
