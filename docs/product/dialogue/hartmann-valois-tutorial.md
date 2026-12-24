@@ -17,6 +17,8 @@ from here, so change it here first.
   from the people who suffer under them (D-2.7).
 - The spelling is British, as everywhere in the game: "centre", "fuelled", "armour".
 - A radio message has at most 90 characters, and a goal at most 40 (REQ-STO-002, REQ-STO-003).
+- Dispatch gives orders. Brandt never asks, says please or shows compassion. The people in the
+  hub do that, and Roux most of all.
 - The corporation calls the protagonist by their account number, 7741. Nobody uses a name, a
   gender or an age for them, and their face is never shown.
 - Proxima b has no day or night where people live, so nobody says "tonight" or "in the morning".
@@ -70,10 +72,10 @@ from here, so change it here first.
 | The second flare is announced                    | Ilse Brandt    | Another flare in twenty seconds. The wreck will do for shade.                  |
 | A unit reaches the survey team                   | Anselm Dietz   | Found them. All four, sitting in the shade. No burns. No bites.                |
 | Right after                                      | Anselm Dietz   | Their meters are at zero. They didn't run out of air. They ran out of credit.  |
-| Right after                                      | Ilse Brandt    | … Understood. Take the recorder to the pickup point, please.                   |
+| Right after                                      | Ilse Brandt    | Understood. Take the recorder to the pickup point.                             |
 | Right after                                      | Anselm Dietz   | The recorder's still running. Somebody kept paying for that.                   |
 | Halfway to the pickup point                      | Dr Amélie Roux | When you get back, bring it to me. Not to Accounts. To me.                     |
-| A unit reaches the pickup point                  | Ilse Brandt    | Welcome back, Recon. Please leave nothing behind in the vehicle.               |
+| A unit reaches the pickup point                  | Ilse Brandt    | Recon, you are back. Leave nothing behind in the vehicle.                      |
 | The mission is lost                              | Ilse Brandt    | Recon? … Recon. Closing account 7741.                                          |
 
 ## Hub after mission 1
@@ -138,7 +140,7 @@ from here, so change it here first.
 | The first pack is seen      | Anselm Dietz      | Nippers! Small and fast! Rifles to the front, rockets behind!                   |
 | The first pack is dead      | Dr Amélie Roux    | They came up out of the ground? Interesting. Please try not to be eaten.        |
 | A unit reaches the rig      | Anselm Dietz      | Found the rig. It's got more holes than a loan agreement. Bot, you're up.       |
-| The rig is repaired         | Ilse Brandt       | The rig is drilling. It needs four minutes. Please let nobody chew on it.       |
+| The rig is repaired         | Ilse Brandt       | The rig is drilling. It needs four minutes. Do not let anybody chew on it.      |
 | The second pack is seen     | Anselm Dietz      | More of them, from the north! Stay close to the rig!                            |
 | Halfway through the reading | Dr Amélie Roux    | They run straight past you. I don't think you're what they're angry at.         |
 | The reading is done         | Ilse Brandt       | We have a reading. The board is applauding. Wait. Vehicles, from the east.      |
@@ -149,7 +151,7 @@ from here, so change it here first.
 | A unit reaches the ridge    | Anselm Dietz      | … Boss. That's no patrol down there. That's an army.                            |
 | Right after                 | Anselm Dietz      | They've got roads. They've got street lights. How long have they been here?     |
 | Right after                 | Ilse Brandt       | Longer than us. Come home. Don't let them count you.                            |
-| The rig is destroyed        | Ilse Brandt       | The rig is gone. It was worth more than all of you. I did not write that rule.  |
+| The rig is destroyed        | Ilse Brandt       | The rig is gone. It was worth more than all of you.                             |
 | Every unit is lost          | Ilse Brandt       | Recon? … I will tell the board it was wildlife. They will not like that.        |
 
 ## Hub after mission 2
@@ -215,12 +217,12 @@ from here, so change it here first.
 | The first flare ends, and the turrets never stopped | Anselm Dietz      | Lights went dim, but the turrets kept turning. Somebody here can count.      |
 | The first wave of the raid sets out                 | Ilse Brandt       | El Mandato is on the road with infantry. They know where you live now.       |
 | The first wave is seen                              | El Mandato patrol | You were told whose ground this is. We will not send a letter.               |
-| The second wave sets out                            | Ilse Brandt       | Second wave, and this one has a tank. Rockets, please.                       |
+| The second wave sets out                            | Ilse Brandt       | Second wave, and this one has a tank. Use your rockets.                      |
 | The only harvester is lost                          | Tobiah Penrose    | New harvester on its way. The old one stays on your account, naturally.      |
 | The raid is defeated                                | Anselm Dietz      | That's the last of them, and we're still standing. I could get used to this. |
 | Right after                                         | Dr Amélie Roux    | The animals are back at the field. Not attacking. Just standing round it.    |
 | Right after                                         | Ilse Brandt       | Well done, Recon. The camp is yours. So is its mortgage.                     |
-| The camp is lost                                    | Ilse Brandt       | The camp is gone. The mortgage, I am sorry to say, survived.                 |
+| The camp is lost                                    | Ilse Brandt       | The camp is gone. The mortgage is not.                                       |
 
 ## Hub after mission 3
 
