@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks } from '../clock';
 import { FACTIONS } from '../faction';
-import type { MissionState } from '../mission';
+import { type MissionState, tick } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
-import { missionOn } from '../testing/units';
+import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { BUILDING_TYPES, VALUES } from '../values';
+import { canSee } from '../vision';
 import { distanceToBuilding, footprintOf, middleOf, placeBuilding } from './building';
 
 // Its type is in the DOM types, which game logic leaves out (A-1.3).
@@ -132,5 +133,40 @@ describe('the space a building takes', () => {
     expect(distanceToBuilding(refinery, { x: 1.5, y: 2 })).toBe(0.5);
     expect(distanceToBuilding(refinery, { x: 4, y: 3.25 })).toBe(0.25);
     expect(distanceToBuilding(refinery, { x: 8, y: 7 })).toBe(5);
+  });
+});
+
+describe('a wall (AC-BLD-006.1, AC-BLD-006.4)', () => {
+  /** 40 by 24 tiles, with a wall down column 20 from row 5 to row 15. */
+  function walled() {
+    const rows = Array.from({ length: 24 }, (_, y) =>
+      y === 0 ? 'B' + '.'.repeat(39) : y === 23 ? '.'.repeat(39) + 'R' : '.'.repeat(40),
+    );
+    const state = coveredMissionOn(...rows);
+    for (let y = 5; y <= 15; y++) placeBuilding(state, 'wall', 'blue', 20, y, FINISHED);
+    return state;
+  }
+
+  it('blocks movement: units walk round it', () => {
+    const state = walled();
+    const unit = createUnit(state, 'rifleInfantry', 'blue', 18.5, 10.5);
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], x: 22.5, y: 10.5 }]);
+    let crossedAt: number | undefined;
+    for (let i = 0; i < 60 * 40 && crossedAt === undefined; i++) {
+      tick(state);
+      if (unit.x >= 20) crossedAt = unit.y;
+    }
+    expect(crossedAt).toBeDefined();
+    expect((crossedAt as number) < 5 || (crossedAt as number) >= 16).toBe(true);
+  });
+
+  it('blocks neither sight nor shots: a unit fires at an enemy on the other side', () => {
+    const state = walled();
+    createUnit(state, 'rifleInfantry', 'blue', 18.5, 10.5);
+    const enemy = createUnit(state, 'rifleInfantry', 'red', 22.5, 10.5);
+    tick(state);
+    expect(canSee(state, 'blue', enemy)).toBe(true);
+    for (let i = 0; i < 60; i++) tick(state);
+    expect(enemy.health).toBeLessThan(VALUES.units.rifleInfantry.health);
   });
 });

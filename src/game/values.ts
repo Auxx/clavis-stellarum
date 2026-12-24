@@ -32,6 +32,7 @@ export const BUILDING_TYPES = [
   'barracks',
   'vehicleFactory',
   'gunTurret',
+  'wall',
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
@@ -74,6 +75,7 @@ export interface BuildingValues {
   fuelProduced: number;
   fuelNeeded: number;
   size: Size;
+  /** How far it sees, in tiles. 0 sees nothing, not even its own tile (a wall). */
   vision: number;
 }
 
@@ -190,6 +192,15 @@ export const VALUES = {
       size: { width: 1, height: 1 },
       vision: 8,
     },
+    wall: {
+      substrate: 20,
+      buildTime: 2,
+      health: 300,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 1, height: 1 },
+      vision: 0,
+    },
   } satisfies Record<BuildingType, BuildingValues>,
 
   construction: {
@@ -197,6 +208,8 @@ export const VALUES = {
     range: 8,
     /** The most tiles of the map a building may cut off from the rest (AC-BLD-002.10). */
     maxPocket: 16,
+    /** The most walls in one line (AC-BLD-006.2). */
+    maxWallLine: 10,
   },
 
   production: {

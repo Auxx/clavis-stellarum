@@ -1,6 +1,7 @@
+import type { Building } from '../buildings/building';
 import { findStanding, fightOnTheWay, goForTarget, goTo } from '../combat/fight-on-the-way';
 import type { MissionState } from '../mission';
-import { type Point, settle, type Unit } from '../units/unit';
+import { isUnit, type Point, settle, type Unit } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { markerOf, type Raid } from './raids';
 
@@ -10,8 +11,8 @@ const MARKER_REACH = 2;
 /**
  * Moves the raiders of every active raid: along the route past its marker, then to the target
  * (AC-MIS-002.3, 002.4). A raider that has an enemy in range on the way attacks it first and
- * then goes on. Run it after `attack`. A raid whose target is gone takes the nearest one, if
- * there is any.
+ * then goes on, but never stops for a wall (AC-BLD-006.6). Run it after `attack`. A raid whose
+ * target is gone takes the nearest one, if there is any.
  */
 export function marchRaids(state: MissionState, nearestTargetId: number | null): void {
   const index = indexUnits(state);
@@ -26,6 +27,15 @@ export function marchRaids(state: MissionState, nearestTargetId: number | null):
   }
 }
 
+/**
+ * Whether a raider stops for an enemy. Never for a wall, which it walks round. A tank still
+ * fires at one in passing, and a raider that stands with nothing else in range does too,
+ * because `attack` chooses a target without asking this (AC-BLD-006.6).
+ */
+function isNotWall(enemy: Unit | Building): boolean {
+  return isUnit(enemy) || enemy.type !== 'wall';
+}
+
 function march(
   state: MissionState,
   index: UnitIndex,
@@ -33,7 +43,7 @@ function march(
   raider: Unit,
   marker: Point | undefined,
 ): void {
-  if (fightOnTheWay(state, index, raider)) return;
+  if (fightOnTheWay(state, index, raider, isNotWall)) return;
   const target = findStanding(state, index, raid.targetId);
   if (!target) {
     if (raider.order) settle(raider);

@@ -34,7 +34,8 @@ export function canTarget(state: MissionState, shooter: Shooter, target: Unit | 
  * are exactly as good, the one with the lower id, so that the layout of the grid doesn't
  * decide. Enemy units in range always come before enemy buildings, so a building is only
  * chosen when no unit is, and never by a weapon that does no damage to buildings, such as
- * a gun turret's. The index must be up to date.
+ * a gun turret's. An enemy wall comes last of all: only when nothing else is in range
+ * (AC-BLD-006.6). The index must be up to date.
  */
 export function chooseTarget(
   state: MissionState,
@@ -66,7 +67,11 @@ export function chooseTarget(
   return best ?? chooseBuilding(state, shooter, weapon, range);
 }
 
-/** The nearest enemy building with an edge in range, or the lower id of two equally near. */
+/**
+ * The nearest enemy building with an edge in range, or the lower id of two equally near. A wall
+ * only if there is no other building. One pass, and nothing is allocated, because every
+ * shooter asks every tick.
+ */
 function chooseBuilding(
   state: MissionState,
   shooter: Shooter,
@@ -76,13 +81,25 @@ function chooseBuilding(
   if (damagePerShot(weapon, 'building') === 0) return undefined;
   let best: Building | undefined;
   let bestDistance = Infinity;
+  let bestWall: Building | undefined;
+  let bestWallDistance = Infinity;
   for (const building of state.buildings) {
-    if (!canTarget(state, shooter, building)) continue;
     const distance = distanceToBuilding(building, shooter);
-    if (distance > range || distance > bestDistance) continue;
-    if (distance === bestDistance && best && best.id < building.id) continue;
-    best = building;
-    bestDistance = distance;
+    const isWall = building.type === 'wall';
+    if (distance > range || distance > (isWall ? bestWallDistance : bestDistance)) continue;
+    const held = isWall ? bestWall : best;
+    if (distance === (isWall ? bestWallDistance : bestDistance) && held && held.id < building.id) {
+      continue;
+    }
+    // Last, because most buildings are out of range, and asking what is in sight costs more.
+    if (!canTarget(state, shooter, building)) continue;
+    if (isWall) {
+      bestWall = building;
+      bestWallDistance = distance;
+    } else {
+      best = building;
+      bestDistance = distance;
+    }
   }
-  return best;
+  return best ?? bestWall;
 }

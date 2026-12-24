@@ -24,6 +24,7 @@ describe('availability (AC-BLD-002.2)', () => {
         'barracks',
         'vehicleFactory',
         'gunTurret',
+        'wall',
       ].sort(),
     );
   });
@@ -35,6 +36,7 @@ describe('availability (AC-BLD-002.2)', () => {
     ['barracks', 'fuelPlant'],
     ['vehicleFactory', 'substrateRefinery'],
     ['gunTurret', 'barracks'],
+    ['wall', 'campCentre'],
   ] as const)('needs a %s to have a finished %s', (type, needs) => {
     expect(availability(setUp(), 'blue', type)).toEqual({ available: false, missing: needs });
     expect(availability(setUp({ type: needs }), 'blue', type)).toEqual({

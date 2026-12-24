@@ -14,6 +14,7 @@ export const NEEDS: Record<ConstructibleType, BuildingType> = {
   barracks: 'fuelPlant',
   vehicleFactory: 'substrateRefinery',
   gunTurret: 'barracks',
+  wall: 'campCentre',
 };
 
 /** In the order the construction menu lists them. */

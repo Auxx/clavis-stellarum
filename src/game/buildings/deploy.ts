@@ -39,7 +39,8 @@ export function checkDeploy(state: MissionState, unitId: number): DeployCheck | 
   );
   // Only worth searching the map for a camp centre that otherwise fits.
   const cutsMap =
-    blocked.length === 0 && cutsOffTooMuch(state.blocked, footprint, VALUES.construction.maxPocket);
+    blocked.length === 0 &&
+    cutsOffTooMuch(state.blocked, [footprint], VALUES.construction.maxPocket);
   return { footprint, blocked, cutsMap, fits: blocked.length === 0 && !cutsMap };
 }
 
@@ -58,6 +59,6 @@ export function deployCamp(state: MissionState, camp: FactionUnit): boolean {
   }
   const { x, y } = check.footprint;
   placeBuilding(state, 'campCentre', camp.faction, x, y, { finished: false });
-  pushAside(state, check.footprint);
+  pushAside(state, [check.footprint]);
   return true;
 }

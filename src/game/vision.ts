@@ -149,9 +149,10 @@ export function look(state: MissionState): void {
  * Adds a watcher to every tile in its vision, or takes it away: the tiles whose middle is
  * within its vision and half a tile of the middle of its nearest tile. The half tile makes
  * up for where in their tiles two units stand, so that no weapon reaches farther than its
- * owner sees.
+ * owner sees. A vision of 0 sees nothing, not even its own tiles (a wall).
  */
 function watch(state: MissionState, watcher: Watcher, change: 1 | -1): void {
+  if (watcher.vision === 0) return;
   const { map } = state;
   const { watchers, revealed } = state.vision[watcher.faction];
   const { vision, x: left, y: top } = watcher;

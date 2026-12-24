@@ -19,7 +19,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it('lists exactly the seven building types in REQ-BLD-002', () => {
+  it('lists exactly the eight building types in REQ-BLD-002', () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -28,6 +28,7 @@ describe('value types', () => {
       'barracks',
       'vehicleFactory',
       'gunTurret',
+      'wall',
     ]);
   });
 
@@ -120,6 +121,19 @@ describe('value tables', () => {
 
   it('allows construction within 8 tiles of a camp centre', () => {
     expect(VALUES.construction.range).toBe(8);
+  });
+
+  it('has a wall that costs 20 substrate, takes 2 seconds and has 300 health (values.md)', () => {
+    expect(VALUES.buildings.wall).toEqual({
+      substrate: 20,
+      buildTime: 2,
+      health: 300,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 1, height: 1 },
+      vision: 0,
+    });
+    expect(VALUES.construction.maxWallLine).toBe(10);
   });
 
   it('has the weapon values, with a gun turret that does nothing to buildings', () => {

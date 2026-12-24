@@ -221,6 +221,8 @@ export class ConstructionMenu {
     const resources = this.resources();
     // Only what the mission offers is in `needs` (AC-TUT-001.2).
     return CONSTRUCTIBLE_TYPES.flatMap((type) => {
+      // Walls come in lines, which the menu can't place yet. Until it can, only commands do.
+      if (type === 'wall') return [];
       const missing = needs[type];
       if (missing === undefined) return [];
       const cost = costOf(type);
