@@ -30,12 +30,30 @@ describe('MissionGoal', () => {
     expect(root.textContent.trim()).toBe('');
   });
 
-  it('is a dialog that is read out when it opens, with the button as the one thing to do', () => {
+  it('is a modal dialog that is read out when it opens, with the button as the one thing to do', () => {
     const { root } = open('Goal');
     const dialog = root.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
-    expect(dialog?.getAttribute('aria-modal')).not.toBe('true');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
     expect(dialog?.getAttribute('aria-labelledby')).toBeTruthy();
+  });
+
+  it('takes no press beside the dialog, which would take the focus from the button', () => {
+    const { root } = open('Goal');
+    // The browser moves the focus and opens its menu by default.
+    for (const type of ['mousedown', 'contextmenu']) {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+      root.dispatchEvent(event);
+      expect(event.defaultPrevented, type).toBe(true);
+    }
+  });
+
+  it('covers nothing when there is no goal to tell', () => {
+    const { fixture, root } = open(undefined);
+    expect(root.classList).not.toContain('open');
+    fixture.componentRef.setInput('text', 'Goal');
+    fixture.detectChanges();
+    expect(root.classList).toContain('open');
   });
 
   it('puts the focus on the button when the goal comes, so that Enter starts the mission', () => {

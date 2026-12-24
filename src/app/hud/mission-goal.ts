@@ -10,17 +10,25 @@ import {
 
 /**
  * Tells the player the goal when the mission opens (AC-MIS-001.4). The mission is paused
- * until it is closed, by the button here or by continuing from the pause menu, which is the
- * same pause (D-30.1). Not modal, because the player may look around as in any pause
- * (AC-MIS-004.2). It only shows what it is given and says that it was closed.
+ * until the button here starts it. Modal, and covers the whole screen, because nothing else
+ * can be done until then (AC-MIS-001.5, D-30.8). It only shows what it is given and says
+ * that it was closed.
  */
 @Component({
   selector: 'app-mission-goal',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.open]': '!!text()',
+    // A press beside the dialog would take the focus from the button, and Enter and the space
+    // bar would stop working.
+    '(mousedown)': '$event.preventDefault()',
+    '(contextmenu)': '$event.preventDefault()',
+  },
   template: `
     @if (text(); as goal) {
       <section
         role="dialog"
+        aria-modal="true"
         aria-labelledby="goal-title"
         aria-describedby="goal-text"
         (keydown.enter)="ignoreHeld($event)"
@@ -34,25 +42,22 @@ import {
     }
   `,
   styles: `
-    /* In the middle, clear of the pause menu in the upper right corner. Placed by
-       hand, because an absolute box ignores the interface layer's padding. */
+    /* Covers the whole screen, so that nothing under it can be pressed. */
     :host {
-      position: absolute;
-      top: 50%;
-      left: var(--safe-left);
-      right: var(--safe-right);
-      display: flex;
-      justify-content: center;
-      transform: translateY(-50%);
-      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      background: rgb(0 0 0 / 55%);
+      pointer-events: auto;
+      /* A long press beside the dialog must not select its text. */
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    /* A phone in landscape is too low to have it under the pause menu, which is up to 18rem
-       wide there, so it goes beside it. */
-    @media (orientation: landscape) and (max-height: 30rem) {
-      :host {
-        right: calc(18.5rem + var(--safe-right));
-      }
+    :host(.open) {
+      display: grid;
     }
 
     section {
@@ -68,8 +73,6 @@ import {
       line-height: 1.375rem;
       text-align: center;
       text-wrap: balance;
-      /* A tap on it is not a tap on the map. */
-      pointer-events: auto;
     }
 
     h2,

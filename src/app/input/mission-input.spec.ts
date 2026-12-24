@@ -560,6 +560,17 @@ describe('MissionInput', () => {
     expect(selected()).toEqual([tank.id]);
   });
 
+  it('takes no Escape while the keys are ignored', () => {
+    const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    tap(tank);
+    input.ignoreKeys = true;
+    escape();
+    expect(selected()).toEqual([tank.id]);
+    input.ignoreKeys = false;
+    escape();
+    expect(selected()).toEqual([]);
+  });
+
   it('forgets units that are gone, and gives them no orders', () => {
     tap(tank);
     if (!frame) throw new Error('no frame');

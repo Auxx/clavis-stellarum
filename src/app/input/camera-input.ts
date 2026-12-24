@@ -44,6 +44,11 @@ export class CameraInput {
   private readonly listeners = new AbortController();
   /** Time since the last zoom, until it has settled. */
   private zoomAgeMs: number | undefined;
+  /**
+   * Set while nothing but the goal may be used (AC-MIS-001.5). Keys are listened for on the
+   * window, which a cover over the screen doesn't stop. A key that goes up is still noticed.
+   */
+  ignoreKeys = false;
 
   constructor(
     private readonly element: HTMLElement,
@@ -164,6 +169,7 @@ export class CameraInput {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (this.ignoreKeys) return;
     // Ctrl + S and the like belong to the browser.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     // The arrow keys move a focused slider, or the cursor in a text field.
