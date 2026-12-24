@@ -110,12 +110,14 @@ describe('where a mobile camp fits (AC-BLD-001.2)', () => {
     );
   });
 
-  it('refuses a single tile of ice at a corner (D-18.8)', () => {
-    const { state, camp } = setUp(mapWith([[4, 2, 'i']]));
-    expect(checkDeploy(state, camp.id)).toMatchObject({
-      blocked: [{ x: 4, y: 2 }],
-      fits: false,
-    });
+  it('refuses a single tile of ice or substrate at a corner (D-18.8)', () => {
+    for (const ground of ['i', 's']) {
+      const { state, camp } = setUp(mapWith([[4, 2, ground]]));
+      expect(checkDeploy(state, camp.id)).toMatchObject({
+        blocked: [{ x: 4, y: 2 }],
+        fits: false,
+      });
+    }
   });
 
   it("lists substrate in the way, and doesn't fit (AC-BLD-001.2, D-18.8)", () => {
@@ -139,7 +141,7 @@ describe('where a mobile camp fits (AC-BLD-001.2)', () => {
   it('fits right beside an ice deposit and a substrate field (D-18.8)', () => {
     const { state, camp } = setUp(
       mapWith([
-        [8, 3, 'i'],
+        [7, 3, 'i'],
         [3, 3, 's'],
       ]),
     );
