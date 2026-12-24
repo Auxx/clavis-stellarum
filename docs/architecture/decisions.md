@@ -668,7 +668,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-28.3** Raid 1 takes the route through the first marker `1`, raid 2 the first marker `2`,
   and so on. A raider has passed a marker when it is within 2 tiles of it. A map without that
   marker sends the raid straight to its target. _(My call.)_
-- **D-28.4** A raider that has an enemy in range, other than a wall (D-33.18), stops to attack it, and carries on when it is
+- **D-28.4** A raider that has an enemy in range, other than a wall (D-33.21), stops to attack it, and carries on when it is
   destroyed, out of sight or out of range, so that a fast unit can't pull a raid across the
   map. It leaves a building for a unit that comes in range, as in AC-UNT-004.4. This applies to
   raiders only. Raiders go to where an unseen target is, and attack once red sees it
@@ -866,17 +866,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   keep it from it the player has to send it away. _(My call.)_
 - **D-33.17** An order to repair something that a repair bot can't repair changes nothing, so it goes
   on with what it did. _(My call.)_
-- **D-33.18** Raiders don't stop for a wall. Tanks fire at one in passing, and any raider does that
+- **D-33.21** Raiders don't stop for a wall. Tanks fire at one in passing, and any raider does that
   stands with nothing else in range. Two squads of rifle infantry need 50 seconds for one wall, so
   stopping for each would hold a raid up for minutes. No raid heads for a wall, even one that heads
   for any building. _(My call.)_
-- **D-33.19** A line of walls belongs to the camp centre that its first wall is nearest to, and tiles
+- **D-33.22** A line of walls belongs to the camp centre that its first wall is nearest to, and tiles
   outside that one's area are left out. Longer lines than 10 walls, and lines that aren't straight,
   are refused by the game logic and not shortened. _(My call.)_
-- **D-33.20** All walls of a line take up their tiles as soon as it is confirmed, so units move aside
+- **D-33.23** All walls of a line take up their tiles as soon as it is confirmed, so units move aside
   and nothing else can be constructed there while they rise. Cancelling one of them cancels all that
   aren't finished. _(My call.)_
-- **D-33.21** Walls join up only with walls of the same faction, also while they rise. The
+- **D-33.24** Walls join up only with walls of the same faction, also while they rise. The
   development scenario `walls` shows every shape in both colours, and a line that rises. _(My call.)_
 
 ## D-34 Tutorial missions
