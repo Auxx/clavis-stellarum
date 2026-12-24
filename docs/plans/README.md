@@ -14,6 +14,7 @@ index per version or milestone:
 | --------- | ------------------------------------------------------ | --------------------------------------------------------- |
 | 0.1.0     | [2026-12-22-0.1.0-index.md](2026-12-22-0.1.0-index.md) | The first playable version                                |
 | 0.2.0     | [2026-12-23-0.2.0-index.md](2026-12-23-0.2.0-index.md) | Bug fixes, improvements and debug tools from play testing |
+| 0.3.0     | [2026-12-24-0.3.0-index.md](2026-12-24-0.3.0-index.md) | The tutorial missions as a story, wildlife and the hub    |
 
 ## Names
 

@@ -37,7 +37,7 @@ The map fills the screen, with the mission's controls on top of it.
   as production against need.
 - **AC-APP-003.4** Buttons are at least 44 × 44 CSS pixels and stay clear of the
   phone's notch and system bars. The units in the training queue are
-  36 pixels high (D-35.11).
+  36 pixels high (D-35.11), and goals 32 to 36 (D-35.10).
 - **AC-APP-003.5** Playing never scrolls, zooms or refreshes the web page
   itself.
 
