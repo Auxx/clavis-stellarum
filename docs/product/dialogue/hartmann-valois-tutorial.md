@@ -15,6 +15,7 @@ from here, so change it here first.
 
 - The tone is serious. The humour is dry and dark, and comes from the corporation's rules and not
   from the people who suffer under them (D-2.7).
+- The spelling is British, as everywhere in the game: "centre", "fuelled", "armour".
 - A radio message has at most 90 characters, and a goal at most 40 (REQ-STO-002, REQ-STO-003).
 - The corporation calls the protagonist by their account number, 7741. Nobody uses a name, a
   gender or an age for them, and their face is never shown.

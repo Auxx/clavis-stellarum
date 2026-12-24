@@ -65,7 +65,7 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
 - Requirements: `docs/requirements/` - start with `README.md`, which says what
   is in and out of the version being built. Might have multiple files per area,
   IDs REQ-<AREA>-NNN, acceptance criteria AC-<AREA>-NNN.N. These are the source
-  of truth for behavior.
+  of truth for behaviour.
 - Architecture decisions: `docs/architecture/decisions.md` - product and
   technical decisions not yet written up as requirements (IDs D-x.y).
 - Non-functional requirements: `docs/architecture/non-functional.md` - scale,
