@@ -7,11 +7,6 @@ answer moves to [decisions.md](../architecture/decisions.md) or a requirement,
 and the question is removed. Suggestions waiting for a yes or no are in
 [game-design.md](game-design.md) under "Proposed".
 
-## Story
-
-- Is the tone serious, tongue-in-cheek or something else?
-- Is the story also told during missions, or only in the hub?
-
 ## Missions
 
 - Is there a skirmish mode as well as the campaigns?
@@ -28,9 +23,13 @@ and the question is removed. Suggestions waiting for a yes or no are in
   follow scripted raids? The first playable version uses a script.
 - How do difficulty levels differ?
 
-## Saving
+## HUD
 
-- Are saves automatic, in manual slots or both?
+- What should the redesign of the mission HUD in 0.3.0 change (D-11.4)?
+
+## Hub
+
+- What are blue's research options? They are needed for 0.4.0.
 
 ## Testing
 

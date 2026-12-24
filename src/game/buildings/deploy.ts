@@ -1,5 +1,5 @@
 import { type TileRect, rectCentredOn, tilesOfRect } from '../map/map-checks';
-import type { TilePosition } from '../map/map-data';
+import { type TilePosition, tileAt, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { settle, type Unit } from '../units/unit';
@@ -11,7 +11,10 @@ import { cutsOffTooMuch, pushAside } from './push-aside';
 export interface DeployCheck {
   /** The tiles the camp centre would take, centred on the tile the mobile camp stands on. */
   footprint: TileRect;
-  /** The tiles of the footprint that are rock, under a building or off the map. */
+  /**
+   * The tiles of the footprint that are rock, under a building, off the map, or ice or
+   * substrate, which a camp centre may not cover (D-18.8, D-19.3).
+   */
   blocked: TilePosition[];
   /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */
   cutsMap: boolean;
@@ -21,7 +24,7 @@ export interface DeployCheck {
 
 /**
  * Where the camp centre of a mobile camp would stand, and which of its tiles are in the
- * way (AC-BLD-001.2). Units don't count, because they are moved aside (AC-BLD-002.8).
+ * way (AC-BLD-001.2, D-18.8). Units don't count, because they are moved aside (AC-BLD-002.8).
  * Nothing for a unit that is gone or is no mobile camp.
  */
 export function checkDeploy(state: MissionState, unitId: number): DeployCheck | undefined {
@@ -31,7 +34,9 @@ export function checkDeploy(state: MissionState, unitId: number): DeployCheck | 
     { x: Math.floor(camp.x), y: Math.floor(camp.y) },
     VALUES.buildings.campCentre.size,
   );
-  const blocked = tilesOfRect(footprint).filter(({ x, y }) => isBlocked(state.blocked, x, y));
+  const blocked = tilesOfRect(footprint).filter(
+    ({ x, y }) => isBlocked(state.blocked, x, y) || tileAt(state.map, x, y) !== TileKind.Ground,
+  );
   // Only worth searching the map for a camp centre that otherwise fits.
   const cutsMap =
     blocked.length === 0 && cutsOffTooMuch(state.blocked, footprint, VALUES.construction.maxPocket);

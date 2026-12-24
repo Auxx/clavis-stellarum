@@ -26,7 +26,7 @@ rather than alphabetically.
 | Mission             | One real-time strategy battle                                                                                                  | Level                   |
 | Ending              | How a campaign closes: the protagonist **obeys** the system or **turns on it**                                                 | Good ending, bad ending |
 | Wildlife            | The planet's native animals, which belong to one connected ecosystem                                                           | Aliens, monsters        |
-| Flare               | A burst from the star that cuts fuel production for a while                                                                    |                         |
+| Flare               | A burst from the star that cuts fuel production for a while, and hurts exposed units near the hot side                         |                         |
 
 ## City hub
 
