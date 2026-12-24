@@ -862,6 +862,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.12** A scenario that lists nothing to make offers everything there is, so that a new unit or
   building is in the practice battle at once. What a mission doesn't offer is refused for both
   factions, but red's raids don't go through its queues and come all the same. _(My call.)_
+- **D-34.13** In mission 1, the second flare is announced at the earliest 17 seconds after the rover was
+  seen. That is the time to read the two messages about it, so that the warning on the radio isn't
+  heard when half of it is over. _(My call.)_
+- **D-34.14** On the map of mission 1, every place is within 20 tiles of walking from a shelter, not only
+  those on the way to a goal, so that no detour is a trap. All ways lead past the first overhang, so
+  that the first flare always comes. A southern way leads past the pickup point to the wreck without
+  the beacon. A visit to the survey team before the beacon counts when its goal comes up. _(My
+  call.)_
+- **D-34.15** What lies about on a map, such as the rover and its tyre marks, belongs to the map and is
+  drawn with the ground. It blocks nothing, can't be selected, and is covered by fog like the ground. _(My call.)_
 
 ## D-35 HUD redesign
 

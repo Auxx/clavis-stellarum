@@ -33,6 +33,8 @@ function gridOf(...rows: string[]): BlockedGrid {
     routeMarkers1: [],
     routeMarkers2: [],
     objects: [],
+    props: [],
+    tracks: [],
   });
 }
 

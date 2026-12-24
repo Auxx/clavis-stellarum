@@ -1865,6 +1865,8 @@ describe('MissionScreen', () => {
     const { text } = DIALOGUE.arrivalFee.radio[0]?.lines[0] ?? { text: '' };
     const READ_MS = 4000 + 60 * text.length;
 
+    const realScript = SCRIPTS['arrivalFee'];
+
     beforeEach(() => {
       SCRIPTS['arrivalFee'] = {
         goals: [[{ id: 'beaconReached', done: ({ tick }) => tick >= 10_000 }]],
@@ -1884,7 +1886,7 @@ describe('MissionScreen', () => {
     });
 
     afterEach(() => {
-      delete SCRIPTS['arrivalFee'];
+      if (realScript) SCRIPTS['arrivalFee'] = realScript;
       delete DEV_SCENARIOS['radio'];
       history.replaceState(null, '', '/');
     });

@@ -1,5 +1,6 @@
 import type { MissionState } from '../mission';
 import type { Outcome } from '../mission-result';
+import { ARRIVAL_FEE_SCRIPT } from './arrival-fee';
 import { advanceGoals, bringUpGoals, type GoalSteps, type GoalStore, MAX_GOALS } from './goals';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
 
@@ -22,7 +23,9 @@ export interface StoryState extends GoalStore {
 }
 
 /** The scripts of the game, by name. */
-export const SCRIPTS: Record<string, MissionScript> = {};
+export const SCRIPTS: Record<string, MissionScript> = {
+  arrivalFee: ARRIVAL_FEE_SCRIPT,
+};
 
 function scriptOf(name: string): MissionScript {
   const script = Object.hasOwn(SCRIPTS, name) ? SCRIPTS[name] : undefined;

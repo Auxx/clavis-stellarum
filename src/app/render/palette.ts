@@ -50,6 +50,9 @@ export const PALETTE = {
   iceLight: '#e4f4fa',
   iceCrack: 'rgba(92,145,170,.55)',
 
+  /** The ring and corners of the pickup point, painted on the ground. */
+  groundPaint: '#e9dcae',
+
   /** What vehicles leave on the ground. Tyre marks get their opacity as they are drawn. */
   tyreMark: '#5e3a1a',
   scorchPatch: 'rgba(66,42,24,.13)',

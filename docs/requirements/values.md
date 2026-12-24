@@ -141,6 +141,10 @@ Times count from when the player first has a target for the raids
 | The same, added for each character                                 | 0.06              |
 | Most characters of a radio message (AC-STO-002.1)                  | 90                |
 | Most characters of a goal (AC-STO-003.1)                           | 40                |
+| Mission 1: distance at which a place is reached, tiles             | 3                 |
+| Mission 1: distance from the first overhang for the first flare    | 8                 |
+| Mission 1: Dietz speaks after, seconds                             | 12                |
+| Mission 1: second flare after the rover was seen, at least         | 17                |
 | Mission 2: packs come after the rig is repaired, seconds           | 20, 90 and 170    |
 | Mission 2: the flare is announced after, seconds                   | 120               |
 | Mission 3: substrate and water at the start                        | 1000 and 200      |

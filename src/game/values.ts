@@ -260,6 +260,21 @@ export const VALUES = {
     maxGoalLength: 40,
   },
 
+  /** Mission 1 of the tutorial (REQ-TUT-002). Distances are in tiles, times in seconds. */
+  arrivalFee: {
+    /** A unit this near a goal's place has reached it. So has one that is this near the rover. */
+    reached: 3,
+    /** A unit this near the first rock overhang has the first flare announced. */
+    firstFlareNear: 8,
+    /** When Dietz speaks for the first time. */
+    scoutAdvice: 12,
+    /**
+     * The second flare is announced no sooner than this after the rover was seen, which is the
+     * time to read what is said about it (D-34.13).
+     */
+    roverTalk: 17,
+  },
+
   guards: {
     /** Red's guards attack a blue unit this near the middle of red's camp centre. */
     alertRange: 10,

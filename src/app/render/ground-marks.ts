@@ -23,7 +23,7 @@ const TYRE_SECONDS = { one: 30, many: 5 };
 const MANY_VEHICLES = 10;
 /** In how many steps of opacity tyre marks fade. */
 export const TYRE_STEPS = 5;
-const TYRE_OPACITY = 0.3;
+export const TYRE_OPACITY = 0.3;
 
 /** The most scorch marks there are, as in the art set. */
 export const SCORCH_LIMIT = 14;
@@ -31,8 +31,8 @@ export const SCORCH_LIMIT = 14;
 const SCORCH_FADE_SECONDS = 120;
 
 /** The size of the print of one track or wheel along and across the way, in the art set's units. */
-const PRINT_LENGTH = 1.3;
-const PRINT_WIDTH = 3.6;
+export const PRINT_LENGTH = 1.3;
+export const PRINT_WIDTH = 3.6;
 
 /**
  * What each vehicle leaves, in the art set's units: how far the middles of its tracks or

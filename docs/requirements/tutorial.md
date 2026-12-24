@@ -39,7 +39,8 @@ danger. It takes a new player 5 to 8 minutes.
   overhang.
 - **AC-TUT-002.2** "Find the survey team" is done when any unit is within 3 tiles of the team, which
   sits in the shade of a wreck. Tyre marks that don't fade lead from the beacon to the team's
-  empty rover. The second flare is announced once a unit has been near the rover.
+  empty rover. The second flare is announced once a unit has been within 3 tiles of the rover, and
+  there was time to read what is said about it (D-34.13).
 - **AC-TUT-002.3** The unit that finds the team takes the recorder with it. "Take the recorder to the
   pickup point" is done when any unit reaches that point, so losing a unit never loses the recorder.
 - **AC-TUT-002.4** The mission is lost when every unit is lost.
