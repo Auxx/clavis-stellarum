@@ -166,6 +166,19 @@ describe('SaveStore', () => {
       expect(storage.data).toEqual(writeSave(SECOND));
     });
 
+    it.each(['saved', 'loaded'])('still knows the save it %s before, and goes on', async (how) => {
+      if (how === 'loaded') storage.data = writeSave(FIRST);
+      const store = openTab();
+      if (how === 'loaded') await store.load();
+      else await store.save(FIRST);
+      storage.refusesToRead = true;
+      expect(await store.load()).toEqual({ status: 'found', save: FIRST });
+      storage.refusesToRead = false;
+      await store.save(SECOND);
+      expect(store.refused()).toBe(false);
+      expect(storage.data).toEqual(writeSave(SECOND));
+    });
+
     it('saves as usual once it turns out that there is no save', async () => {
       storage.refusesToRead = true;
       const store = openTab();

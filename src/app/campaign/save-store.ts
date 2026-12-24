@@ -52,9 +52,11 @@ export class SaveStore {
   private readonly storage = inject(SAVE_STORAGE);
   /** Ends when the last operation asked for has ended. */
   private queue: Promise<unknown> = Promise.resolve();
-  /** The save as it would be stored, while the browser hasn't taken it. */
-  private memory: { data: unknown } | undefined;
-  /** The last load was refused, so there may be a save that nobody knows of. */
+  /** What this tab last loaded or saved. */
+  private known: LoadedSave | undefined;
+  /** The browser hasn't taken `known`, so it is only in memory. */
+  private onlyInMemory = false;
+  /** The first load was refused, so there may be a save that nobody knows of. */
   private unseen = false;
   private wasTold = false;
   private readonly saveRefused = signal(false);
@@ -62,31 +64,32 @@ export class SaveStore {
   /** Whether the player still has to be told that the browser refused to save. */
   readonly refused = this.saveRefused.asReadonly();
 
+  /** If the browser refuses, this gives what the tab knew before, or that there is nothing. */
   load(): Promise<LoadedSave> {
     return this.inTurn(async () => {
-      if (this.memory) return readSave(this.memory.data);
-      try {
-        const loaded = readSave(await this.storage.read());
-        this.unseen = false;
-        return loaded;
-      } catch {
-        this.unseen = true;
-        return { status: 'none' };
+      if (!this.onlyInMemory) {
+        try {
+          this.known = readSave(await this.storage.read());
+          this.unseen = false;
+        } catch {
+          this.unseen = !this.known;
+        }
       }
+      return this.known ?? { status: 'none' };
     });
   }
 
   /** Takes the place of the save there was. Never rejects. */
   save(save: CampaignSave): Promise<void> {
     return this.inTurn(async () => {
-      const data = writeSave(save);
+      this.known = { status: 'found', save };
       try {
         await this.checkUnseen();
-        await this.storage.write(data);
-        this.memory = undefined;
+        await this.storage.write(writeSave(save));
+        this.onlyInMemory = false;
         this.saveRefused.set(false);
       } catch {
-        this.memory = { data: structuredClone(data) };
+        this.onlyInMemory = true;
         if (!this.wasTold) this.saveRefused.set(true);
       }
     });
