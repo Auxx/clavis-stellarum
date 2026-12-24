@@ -37,6 +37,10 @@
                 {
                   "replace": "src/app/story/dev-conversations.ts",
                   "with": "src/app/story/dev-conversations.production.ts"
+                },
+                {
+                  "replace": "src/app/campaign/dev-save.ts",
+                  "with": "src/app/campaign/dev-save.production.ts"
                 }
               ],
               "budgets": [

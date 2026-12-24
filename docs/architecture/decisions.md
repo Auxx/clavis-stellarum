@@ -909,3 +909,16 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-35.14** The start screen has a "Full screen" button. While the browser is full screen it says
   "Exit full screen", and where a browser can't do it, it is not there. _(The last sentence: my
   call.)_
+
+## D-36 Saving
+
+- **D-36.1** If two tabs save, the last one wins, and the other goes on without a warning. _(My call.)_
+- **D-36.2** If the browser refuses to save, the save stays in memory, and each later save tries the
+  browser again. The player is told once per visit. _(My call.)_
+- **D-36.3** If the browser refuses to load, the game goes on as if there were no save, but never
+  writes over a save it finds later in the same visit, because the player wasn't asked. _(My call.)_
+- **D-36.4** A save that can't be read, and one from a newer version of the game, are treated alike.
+  _(My call.)_
+- **D-36.5** The debt isn't saved by itself. It is the new balance of the last statement. _(My call.)_
+- **D-36.6** Until the campaign saves by itself, `?save` opens a page to try saving, in the
+  development build and in previews of pull requests (D-10.5). _(My call.)_
