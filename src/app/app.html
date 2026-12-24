@@ -42,6 +42,8 @@
             [last]="last"
             [next]="campaign.next()"
             [briefingSeen]="campaign.briefingSeen()"
+            [debt]="campaign.balance()"
+            [read]="campaign.conversationsRead()"
             (talked)="campaign.talked($event)"
             (started)="campaign.startMission()"
             (left)="campaign.toStart()"

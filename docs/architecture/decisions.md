@@ -822,15 +822,24 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - The dark frame in front has no loose cables at the top.
 - **D-32.9** On a very wide screen the city goes on to both sides, up to 32:9 with a bar at the top. On
   one that is wider still, the top and the bottom are cut off. _(My call.)_
-- **D-32.10** Until the hub shows it, `?city` opens the view of the city, and `?city=500000` with that
-  debt, in the development build and in previews of pull requests like the development scenarios
-  (D-10.5). _(My call.)_
+- **D-32.10** _(Replaced.)_ There was a page at `?city` to look at the city, until the hub showed it.
 - **D-32.11** What a mission had none of, such as flares or lost units, has no line on the statement.
   Interest is rounded to whole credits, and a flare is charged for once it has begun, over or not.
   _(My call.)_
 - **D-32.12** A lost story mission still shows the time and the units, like any result, under what was
   said last. The buttons are "Play again" and "Back to the hub", or "Back to the briefing" while
   there is no hub yet (AC-STO-001.3). _(My call.)_
+- **D-32.13** How the hub is used, where the prototype leaves it open. _(My call.)_
+  - Labels are grey like the other buttons, with the point and its line in the text colour. The sign
+    of news is a yellow "!", and the point is hollow once there is none.
+  - Dispatch has news until the briefing has been seen to the end, which starts the mission.
+  - The next mission is at the bottom right, and the arrows at the bottom left. The arrows are only
+    there when the city is wider than the screen.
+  - It opens with the middle of the city on the screen. When a phone is turned, what was in the
+    middle stays there.
+  - On a screen up to 608 pixels high the labels are closer to their points, and the one of Airlock 4
+    is to the left of it, because the places are close to each other there.
+  - The dark shapes in front don't slide for players who ask their device for less motion.
 
 ## D-33 New units, wildlife and walls
 
