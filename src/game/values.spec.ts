@@ -16,7 +16,7 @@ describe('value types', () => {
   });
 
   it('lists the animals apart from the units that factions have', () => {
-    expect(ANIMAL_TYPES).toEqual(['nipper']);
+    expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
   it('lists exactly the seven building types in REQ-BLD-002', () => {
@@ -31,7 +31,7 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the six weapons there are so far in values.md', () => {
+  it('lists exactly the seven weapons in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -39,6 +39,7 @@ describe('value types', () => {
       'gunTurret',
       'scoutVehicle',
       'nipper',
+      'slab',
     ]);
   });
 });
@@ -90,6 +91,11 @@ describe('value tables', () => {
   it('has the values of the nipper', () => {
     expect(VALUES.units.nipper).toMatchObject({ health: 45, speed: 2.6, vision: 6 });
     expect(VALUES.packs.size).toEqual({ min: 4, max: 6 });
+  });
+
+  it('has the values of the slab', () => {
+    expect(VALUES.units.slab).toMatchObject({ health: 400, speed: 0.7, vision: 4 });
+    expect(VALUES.slabs).toEqual({ provokeRange: 2, leash: 8, patience: 5, memory: 3 });
   });
 
   it('has building values, with a refinery of size 3 × 2', () => {
@@ -147,6 +153,12 @@ describe('value tables', () => {
         timeBetweenShots: 0.5,
         range: 1,
         damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
+      },
+      slab: {
+        damagePerSecond: 40,
+        timeBetweenShots: 1,
+        range: 1.5,
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
       },
     });
   });

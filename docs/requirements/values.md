@@ -131,10 +131,14 @@ Times count from when the player first has a target for the raids
 | Animal | Health | Speed, tiles per second | Vision |
 | ------ | ------ | ----------------------- | ------ |
 | Nipper | 45     | 2.6                     | 6      |
-| Slab   | 600    | 0.7                     | 4      |
+| Slab   | 400    | 0.7                     | 4      |
 
 A nipper has 45 health and not 40, because with 40 one volley of three squads of rocket infantry
 killed it, and they were as fast as rifle infantry (AC-WLD-002.5).
+
+A slab has 400 health and not 600, because with 600 it beat two squads of rocket infantry that stood
+and fired at it from the end of their range, and with 450 it still destroyed one of them. With 400
+both survive.
 
 | Packs of nippers                                                         | Amount |
 | ------------------------------------------------------------------------ | ------ |
@@ -142,6 +146,13 @@ killed it, and they were as fast as rifle infantry (AC-WLD-002.5).
 | A nipper waits for one that is this far behind, tiles                    | 2.5    |
 | The longest they wait, seconds                                           | 10     |
 | A pack is after an attacker for this long since their last shot, seconds | 5      |
+
+| Slabs                                                                   | Amount |
+| ----------------------------------------------------------------------- | ------ |
+| A unit this near provokes a slab, tiles (AC-WLD-003.1)                  | 2      |
+| It gives up when it is farther than this from its place, tiles          | 8      |
+| It gives up when nobody has been in its sight for this long, seconds    | 5      |
+| Somebody who hits it again within this time doesn't count anew, seconds | 3      |
 
 ## Tutorial missions
 

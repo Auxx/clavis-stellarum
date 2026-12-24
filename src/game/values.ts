@@ -16,8 +16,8 @@ export const UNIT_TYPES = [
   'repairBot',
 ] as const;
 
-/** The animals (REQ-WLD-002). They follow the same rules as units, but nobody can make them. */
-export const ANIMAL_TYPES = ['nipper'] as const;
+/** The animals (REQ-WLD-002, 003). They follow the same rules as units, but nobody can make them. */
+export const ANIMAL_TYPES = ['nipper', 'slab'] as const;
 
 /** Every type a unit can have, whichever side it is on. */
 export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
@@ -43,6 +43,7 @@ export const WEAPON_TYPES = [
   'gunTurret',
   'scoutVehicle',
   'nipper',
+  'slab',
 ] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
 
@@ -122,6 +123,7 @@ export const VALUES = {
     repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
+    slab: { substrate: 0, water: 0, buildTime: 0, health: 400, speed: 0.7, vision: 4 },
   } satisfies Record<UnitType, UnitValues>,
 
   buildings: {
@@ -248,6 +250,12 @@ export const VALUES = {
       range: 1,
       damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
     },
+    slab: {
+      damagePerSecond: 40,
+      timeBetweenShots: 1,
+      range: 1.5,
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
+    },
   } satisfies Record<WeaponType, WeaponValues>,
 
   /** What a repair bot does (REQ-UNT-008). */
@@ -320,6 +328,20 @@ export const VALUES = {
     patience: 10,
     /** How many seconds a pack is after somebody who attacked it, since they last hit it. */
     grudge: 5,
+  },
+
+  slabs: {
+    /** A slab is provoked by a unit that comes this near, in tiles (AC-WLD-003.1). */
+    provokeRange: 2,
+    /** It gives up when it is farther than this from its place, in tiles (AC-WLD-003.4). */
+    leash: 8,
+    /** It gives up when nobody has been in its sight for this many seconds (AC-WLD-003.4). */
+    patience: 5,
+    /**
+     * Somebody who hits it again within this many seconds goes on with the same attack, and
+     * doesn't provoke it anew. More than any weapon takes to fire again.
+     */
+    memory: 3,
   },
 
   raids: {

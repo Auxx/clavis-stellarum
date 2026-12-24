@@ -866,6 +866,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   keep it from it the player has to send it away. _(My call.)_
 - **D-33.17** An order to repair something that a repair bot can't repair changes nothing, so it goes
   on with what it did. _(My call.)_
+- **D-33.18** Whoever provoked a slab last is the one who last came near it or started to fire at it.
+  Staying near or firing on doesn't count anew, or a slab between two units that fire in turn would
+  turn from one to the other with every shot and get to neither. It leaves the one it is after for
+  another when that one is gone, or is out of its sight and has stopped firing. _(My call.)_
+- **D-33.19** A slab stays on its feet, with the marks of an enemy, until it is back at its place, and
+  units fire at it until then. It can be provoked again on its way, but not while it is more than 8
+  tiles from its place. If it can't get back, it is calm where it gets to, and if that is more than 8
+  tiles away, that is its new place. _(My call.)_
+- **D-33.20** A gun turret that hits a slab provokes it like a unit does. Raiders and red's guards leave a
+  calm slab alone too. _(My call.)_
 
 ## D-34 Tutorial missions
 

@@ -1183,6 +1183,25 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
     expect(drawn()).toContain('red mark body');
   });
 
+  it('marks a slab only once it is provoked, and hides one that was seen (AC-WLD-003.2, 003.3)', () => {
+    const { mission, drawn } = setUp();
+    const slab = createUnit(mission, 'slab', 'wildlife', 24.5, 24.5);
+    const tank = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    look(mission);
+    expect(drawn()).toContain('wildlife hull body');
+    expect(drawn()).not.toContain('wildlife mark body');
+    // Seen once, and now in the fog.
+    tank.x = 40;
+    look(mission);
+    expect(drawn()).not.toContainEqual(expect.stringContaining('wildlife'));
+    tank.x = 21.5;
+    look(mission);
+    for (const mood of ['provoked', 'returning'] as const) {
+      Object.assign(slab.grazing ?? {}, { mood });
+      expect(drawn(), mood).toContain('wildlife mark body');
+    }
+  });
+
   it('draws an enemy building as it last looked, and not before it was seen (AC-MAP-003.3)', () => {
     const { mission, drawn } = setUp();
     const barracks = placeBuilding(mission, 'barracks', 'red', 24, 24, { finished: false });

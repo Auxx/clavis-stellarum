@@ -4,6 +4,7 @@ import { FACTIONS } from '../faction';
 import { createMission } from '../mission';
 import { runScenario } from '../testing/run-ticks';
 import { isOnFreeTile } from '../testing/units';
+import { isCalm } from '../units/unit';
 import { DEV_SCENARIOS } from './dev-scenarios';
 import { WILDLIFE } from './wildlife';
 
@@ -22,6 +23,13 @@ describe('the wildlife scenario', () => {
     expect(state.units.every((unit) => isOnFreeTile(state, unit))).toBe(true);
     runScenario(state, WILDLIFE, secondsToTicks(2));
     expect(state.units.every(({ targetId }) => targetId === null)).toBe(true);
+  });
+
+  it('has a slab of the wildlife, which is calm', () => {
+    const slabs = start().units.filter(({ type }) => type === 'slab');
+    expect(slabs).toHaveLength(1);
+    expect(slabs[0]?.faction).toBe('wildlife');
+    expect(slabs.every(isCalm)).toBe(true);
   });
 
   it('sends packs of 4, 5 and 6 in turn, from both nests', () => {

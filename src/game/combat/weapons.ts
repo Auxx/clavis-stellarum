@@ -12,6 +12,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: null,
   nipper: 'nipper',
+  slab: 'slab',
 };
 
 export function weaponOf(type: UnitType): WeaponType | null {
@@ -27,10 +28,10 @@ export function hasTurret(type: UnitType): type is TurretedType {
 }
 
 /** The weapons that fire something. The others are bites, which show nothing in flight. */
-export type FiringWeapon = Exclude<WeaponType, 'nipper'>;
+export type FiringWeapon = Exclude<WeaponType, 'nipper' | 'slab'>;
 
 export function isFiringWeapon(weapon: WeaponType): weapon is FiringWeapon {
-  return weapon !== 'nipper';
+  return weapon !== 'nipper' && weapon !== 'slab';
 }
 
 /** How far each weapon reaches, in tiles. */
