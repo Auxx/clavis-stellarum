@@ -1,8 +1,10 @@
 import { FACTIONS } from '../../game/faction';
+import { hasTurret } from '../../game/combat/weapons';
 import { UNIT_TYPES, VALUES } from '../../game/values';
 import { FACTION_SHADES, SHADOW_INK, UNIT_INK } from './palette';
 import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 import {
+  ART_SCALE,
   drawUnitSprite,
   gearFrame,
   isSquad,
@@ -70,11 +72,22 @@ function gearOf(type: SpriteKey['type'], frame: number, soldiers = isSquad(type)
 const lefts = (shapes: { points: [number, number][] }[]) =>
   shapes.map(({ points }) => points[0]?.[0] ?? 0);
 
-/** The left end of each tread, those of one track or wheel after another. */
-const treadsOf = (type: SpriteKey['type'], frame: number) =>
-  lefts(gearOf(type, frame).shapes.filter(({ colour }) => colour === UNIT_INK.tread));
+/**
+ * How far the first tread of a vehicle goes back from one frame to the next, in tiles. In these
+ * two frames none narrows at the end of its track or wheel, however far apart they are.
+ */
+function treadStep(type: SpriteKey['type']): number {
+  const [before = 0, after = 0] = [4, 5].map((frame) => {
+    const treads = gearOf(type, frame).shapes.filter(({ colour }) => colour === UNIT_INK.tread);
+    const [[left = 0] = [], [right = 0] = []] = treads[0]?.points ?? [];
+    expect(right - left, type).toBeCloseTo(ART_SCALE[type]);
+    return left;
+  });
+  return before - after;
+}
 
 const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type));
+const TURRETED = ['mainTank', 'scoutVehicle'] as const;
 
 describe('soldierSlots', () => {
   it('has a place for each soldier, with no two in the same place', () => {
@@ -166,7 +179,7 @@ describe('drawUnitSprite', () => {
     // Layers are moved a little from the unit's place.
     const moved = Math.max(Math.abs(TOP_OFFSET.hull.y), SHADE_OFFSET.hull.y);
     const lowest = Math.max(...record(keyOf('mainTank', 'body', 'mark')).points.map(([, y]) => y));
-    for (const type of ['mainTank', 'harvester', 'mobileCamp'] as const) {
+    for (const type of VEHICLES) {
       const hull = (['shade', 'body', 'top'] as const).flatMap((layer) => [
         ...record(keyOf(type, layer)).points,
         ...gearOf(type, 0).points,
@@ -176,23 +189,23 @@ describe('drawUnitSprite', () => {
     }
   });
 
-  it('gives only the tank a gun and a turret, as separate sprites', () => {
-    expect(unitParts('mainTank')).toEqual(['hull', 'gun', 'turret']);
-    for (const type of UNIT_TYPES.filter((type) => type !== 'mainTank')) {
-      expect(unitParts(type)).toEqual(['hull']);
+  it('gives only the tank and the scout vehicle a gun and a turret, as separate sprites', () => {
+    for (const type of UNIT_TYPES) {
+      const parts = hasTurret(type) ? ['hull', 'gun', 'turret'] : ['hull'];
+      expect(unitParts(type), type).toEqual(parts);
     }
   });
 
-  it('draws the gun apart from the turret, under it, so that it can move (AC-APP-005.5)', () => {
-    const colours = (part: SpritePart) => record(keyOf('mainTank', 'body', part)).colours;
+  it.each(TURRETED)('draws the gun of a %s apart from its turret (AC-APP-005.5)', (type) => {
+    const colours = (part: SpritePart) => record(keyOf(type, 'body', part)).colours;
     expect(colours('gun')).toContain(UNIT_INK.muzzle);
     expect(colours('turret')).not.toContain(UNIT_INK.muzzle);
     expect(colours('turret')).not.toContain(UNIT_INK.stone);
   });
 
-  it('starts the shadow of the gun where that of the turret ends, so they are not doubled', () => {
+  it.each(TURRETED)('starts the shadow of the gun of a %s where its turret ends', (type) => {
     const xs = (layer: SpriteLayer, part: SpritePart) =>
-      record(keyOf('mainTank', layer, part)).points.map(([x]) => x);
+      record(keyOf(type, layer, part)).points.map(([x]) => x);
     const turretFront = Math.max(...xs('shadow', 'turret'));
     expect(Math.min(...xs('shadow', 'gun'))).toBeCloseTo(turretFront);
     expect(Math.max(...xs('shadow', 'gun'))).toBeCloseTo(Math.max(...xs('body', 'gun')));
@@ -203,6 +216,7 @@ describe('drawUnitSprite', () => {
   it('says where the muzzle of each weapon is, as it is drawn', () => {
     const shooters = [
       ['mainTank', 'gun', 0],
+      ['scoutVehicle', 'gun', 0],
       ['rifleInfantry', 'hull', 1],
       ['rocketInfantry', 'hull', 1],
     ] as const;
@@ -297,8 +311,7 @@ describe('gearFrame (AC-APP-005.4)', () => {
 
   it('turns the treads as fast as the vehicle goes', () => {
     for (const type of VEHICLES) {
-      const [first = 0, second = 0] = treadsOf(type, 0);
-      expect(lap(type), type).toBeCloseTo(second - first, 2);
+      expect(lap(type), type).toBeCloseTo(treadStep(type) * TREAD_FRAMES, 2);
     }
   });
 
@@ -348,11 +361,20 @@ describe('the gear of a unit (AC-APP-005.4)', () => {
 
   it('moves the treads back along a vehicle that goes forward, as if they held the ground', () => {
     for (const type of VEHICLES) {
-      // The second tread, because the first one narrows at the end of its track or wheel.
-      const [first = 0, second = 0] = treadsOf(type, 0);
-      const [, now = 0] = treadsOf(type, 1);
-      expect(second - first, type).toBeGreaterThan(0);
-      expect(second - now, type).toBeCloseTo((second - first) / TREAD_FRAMES);
+      expect(treadStep(type), type).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows a tread on every track and wheel in every frame', () => {
+    for (const type of VEHICLES) {
+      for (let frame = 0; frame < TREAD_FRAMES; frame++) {
+        const { shapes } = gearOf(type, frame);
+        // Each track or wheel is drawn before its own treads.
+        shapes.forEach(({ colour }, i) => {
+          if (colour !== UNIT_INK.track) return;
+          expect(shapes[i + 1]?.colour, `${type} ${frame}`).toBe(UNIT_INK.tread);
+        });
+      }
     }
   });
 

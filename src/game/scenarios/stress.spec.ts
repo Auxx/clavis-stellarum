@@ -70,6 +70,24 @@ describe('the stress scenario (AC-APP-004.1, AC-APP-004.4)', () => {
     expect(destroyed).toBeGreaterThan(20);
   });
 
+  it('has scout vehicles in the fight, and never more shots in a tick than fighters', () => {
+    const state = create();
+    let most = 0;
+    const scouts = { shots: 0, most: 0 };
+    runScenario(state, STRESS, 3000, () => {
+      const fired = state.events.filter((event) => event.type === 'fired');
+      const byScouts = fired.filter(({ weapon }) => weapon === 'scoutVehicle').length;
+      most = Math.max(most, fired.length);
+      scouts.shots += byScouts;
+      scouts.most = Math.max(scouts.most, byScouts);
+    });
+    expect(most).toBeLessThanOrEqual(20);
+    // One for each side, which fires every fourth tick. One that replaces another starts loaded.
+    expect(scouts.most).toBeLessThanOrEqual(2);
+    expect(scouts.shots).toBeGreaterThan(1000);
+    expect(scouts.shots).toBeLessThan(1.1 * 2 * (3000 / 4));
+  });
+
   it('puts a new unit in the place of each one that falls', () => {
     const state = create();
     const start = state.units.map(({ type, faction }) => `${faction} ${type}`).sort();

@@ -25,7 +25,7 @@ const TURN_WHEN_ARRIVED = 5;
 
 /** The 10 units of a side that fight, the front first. */
 const FIGHTERS: LineUp = [
-  ['rifleInfantry', 'mainTank', 'rifleInfantry', 'mainTank', 'rifleInfantry'],
+  ['rifleInfantry', 'mainTank', 'scoutVehicle', 'mainTank', 'rifleInfantry'],
   ['rocketInfantry', 'rocketInfantry', 'rocketInfantry', 'rocketInfantry', 'rocketInfantry'],
 ];
 

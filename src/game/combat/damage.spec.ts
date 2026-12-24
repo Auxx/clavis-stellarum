@@ -5,7 +5,14 @@ import { type Building, placeBuilding } from '../buildings/building';
 import { missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { UNIT_TYPES, type UnitType, VALUES, WEAPON_TYPES } from '../values';
-import { armourOf, damageBuilding, damagePerShot, damageToUnit, fireAt } from './damage';
+import {
+  armourOf,
+  damageBuilding,
+  damagePerShot,
+  damageToUnit,
+  fireAt,
+  targetKindOf,
+} from './damage';
 import { ticksBetweenShots } from './weapons';
 
 function unit(type: UnitType, faction: Faction): Unit {
@@ -20,7 +27,7 @@ function damageOver(seconds: number, shooter: Unit, target: Unit): number {
 }
 
 describe('armourOf', () => {
-  it('is light for infantry and heavy for vehicles (REQ-UNT-001)', () => {
+  it('is light for infantry and the scout vehicle, and heavy for the others (REQ-UNT-001)', () => {
     const armour = UNIT_TYPES.map((type) => [type, armourOf(type)]);
     expect(Object.fromEntries(armour)).toEqual({
       rifleInfantry: 'light',
@@ -28,24 +35,46 @@ describe('armourOf', () => {
       mainTank: 'heavy',
       harvester: 'heavy',
       mobileCamp: 'heavy',
+      scoutVehicle: 'light',
+    });
+  });
+});
+
+describe('targetKindOf', () => {
+  it('tells infantry and light vehicles apart, though both have light armour (D-33.3)', () => {
+    const kinds = UNIT_TYPES.map((type) => [type, targetKindOf(type)]);
+    expect(Object.fromEntries(kinds)).toEqual({
+      rifleInfantry: 'infantry',
+      rocketInfantry: 'infantry',
+      mainTank: 'heavy',
+      harvester: 'heavy',
+      mobileCamp: 'heavy',
+      scoutVehicle: 'lightVehicle',
     });
   });
 });
 
 describe('damagePerShot', () => {
-  it('spreads the damage per second in the table over the shots (AC-UNT-005.1)', () => {
-    for (const weapon of WEAPON_TYPES) {
-      const { damagePerSecond, damageMultiplier } = VALUES.weapons[weapon];
+  // Damage per second on infantry, a light vehicle, heavy armour and a building, from values.md.
+  it.each([
+    ['rifleInfantry', [12, 12, 3, 3]],
+    ['rocketInfantry', [9.6, 24, 24, 24]],
+    ['mainTank', [15, 30, 30, 30]],
+    ['gunTurret', [25, 25, 25, 0]],
+    ['scoutVehicle', [14, 8.4, 2.1, 2.1]],
+  ] as const)(
+    'spreads the damage of %s in the table over its shots (AC-UNT-005.1)',
+    (weapon, row) => {
       const shotsPerSecond = TICK_RATE / ticksBetweenShots(weapon);
-      for (const target of ['light', 'heavy', 'building'] as const) {
+      (['infantry', 'lightVehicle', 'heavy', 'building'] as const).forEach((target, i) => {
         const perSecond = damagePerShot(weapon, target) * shotsPerSecond;
-        expect(perSecond).toBeCloseTo(damagePerSecond * damageMultiplier[target], 8);
-      }
-    }
-  });
+        expect(perSecond, target).toBeCloseTo(row[i] ?? NaN, 8);
+      });
+    },
+  );
 
-  it('differs by target: a rifle shot does 6 to light armour and 1.5 to heavy', () => {
-    expect(damagePerShot('rifleInfantry', 'light')).toBeCloseTo(6, 8);
+  it('differs by target: a rifle shot does 6 to infantry and 1.5 to heavy armour', () => {
+    expect(damagePerShot('rifleInfantry', 'infantry')).toBeCloseTo(6, 8);
     expect(damagePerShot('rifleInfantry', 'heavy')).toBeCloseTo(1.5, 8);
     expect(damagePerShot('rifleInfantry', 'building')).toBeCloseTo(1.5, 8);
   });
@@ -56,10 +85,10 @@ describe('damagePerShot', () => {
 });
 
 describe('damageToUnit', () => {
-  it('depends on the armour of the unit that is hit (AC-UNT-005.1)', () => {
+  it('depends on the kind of unit that is hit (AC-UNT-005.1)', () => {
     for (const type of UNIT_TYPES) {
       const damage = damageToUnit('rocketInfantry', 'blue', unit(type, 'red'));
-      expect(damage).toBe(damagePerShot('rocketInfantry', armourOf(type)));
+      expect(damage).toBe(damagePerShot('rocketInfantry', targetKindOf(type)));
       expect(damage).toBeGreaterThan(0);
     }
   });
@@ -83,8 +112,14 @@ describe('damageBuilding', () => {
 
   it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
     const full = VALUES.buildings.barracks.health;
-    // 6 a shot at 25%, 36 at 100%, 30 at 100%, and nothing from a gun turret.
-    const damage = { rifleInfantry: 1.5, rocketInfantry: 36, mainTank: 30, gunTurret: 0 };
+    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, and 2.8 at 15%.
+    const damage = {
+      rifleInfantry: 1.5,
+      rocketInfantry: 36,
+      mainTank: 30,
+      gunTurret: 0,
+      scoutVehicle: 0.42,
+    };
     for (const weapon of WEAPON_TYPES) {
       const target = barracks('red');
       damageBuilding(weapon, 'blue', target);
@@ -137,11 +172,11 @@ describe('fireAt', () => {
   });
 
   it('does the damage per second in the table on average (AC-UNT-005.1)', () => {
-    for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
+    for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank', 'scoutVehicle'] as const) {
       const { damagePerSecond, damageMultiplier } = VALUES.weapons[type];
-      for (const targetType of ['rifleInfantry', 'mainTank'] as const) {
+      for (const targetType of ['rifleInfantry', 'scoutVehicle', 'mainTank'] as const) {
         const done = damageOver(60, unit(type, 'blue'), unit(targetType, 'red'));
-        const expected = damagePerSecond * damageMultiplier[armourOf(targetType)];
+        const expected = damagePerSecond * damageMultiplier[targetKindOf(targetType)];
         expect(done / 60).toBeCloseTo(expected, 5);
       }
     }

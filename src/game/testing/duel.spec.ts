@@ -3,9 +3,9 @@ import { type UnitType, VALUES } from '../values';
 import { duel } from './duel';
 
 /** Whether the first group beats the second, whichever faction each of them plays. */
-function beats(first: UnitType[], second: UnitType[]): boolean {
-  const asBlue = duel(first, second).winner === 'blue';
-  const asRed = duel(second, first).winner === 'red';
+function beats(first: UnitType[], second: UnitType[], seed = 1): boolean {
+  const asBlue = duel(first, second, seed).winner === 'blue';
+  const asRed = duel(second, first, seed).winner === 'red';
   expect(asRed).toBe(asBlue);
   return asBlue;
 }
@@ -22,6 +22,15 @@ describe('matchups', () => {
   it('has one squad of rifle infantry beat one squad of rocket infantry (AC-UNT-005.4)', () => {
     expect(beats(['rifleInfantry'], ['rocketInfantry'])).toBe(true);
   });
+
+  it.each([1, 2, 3, 4, 5])(
+    'has a scout vehicle beat rifle infantry only, with seed %i (AC-UNT-007.2)',
+    (seed) => {
+      expect(beats(['scoutVehicle'], ['rifleInfantry'], seed)).toBe(true);
+      expect(beats(['rocketInfantry'], ['scoutVehicle'], seed)).toBe(true);
+      expect(beats(['mainTank'], ['scoutVehicle'], seed)).toBe(true);
+    },
+  );
 });
 
 describe('duel', () => {

@@ -23,10 +23,10 @@ export interface DuelResult {
 
 /**
  * Runs a fight between two small groups that stand in range and don't move
- * (AC-UNT-005.2 to 005.4). Who fires at whom is decided by the attack system, as in
+ * (AC-UNT-005.2 to 005.4 and 007.2). Who fires at whom is decided by the attack system, as in
  * a mission.
  */
-export function duel(blue: UnitType[], red: UnitType[]): DuelResult {
+export function duel(blue: UnitType[], red: UnitType[], seed = 1): DuelResult {
   const group = (types: UnitType[], faction: Faction, dx: number): ScenarioUnit[] =>
     types.map((type, dy) => ({ type, faction, dx, dy }));
   const state = createMission({
@@ -35,7 +35,7 @@ export function duel(blue: UnitType[], red: UnitType[]): DuelResult {
       map: TEST_MAP,
       units: [...group(blue, 'blue', 0), ...group(red, 'red', DISTANCE)],
     },
-    seed: 1,
+    seed,
   });
   // Kept here, so that destroyed units are still in the result.
   const units = [...state.units];

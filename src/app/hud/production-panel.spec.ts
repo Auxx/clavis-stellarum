@@ -56,11 +56,14 @@ describe('ProductionPanel', () => {
     const { make, text } = open({
       ...BARRACKS,
       type: 'vehicleFactory',
-      options: ['mainTank', 'harvester', 'mobileCamp'],
+      options: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle'],
     });
     expect(text(make('mainTank'))).toContain(`${VALUES.units.mainTank.substrate} substrate`);
     expect(text(make('mainTank'))).toContain(`${VALUES.units.mainTank.water} water`);
     expect(make('mobileCamp')).not.toBeNull();
+    expect(text(make('scoutVehicle'))).toContain('Scout vehicle');
+    expect(text(make('scoutVehicle'))).toContain('80 substrate');
+    expect(text(make('scoutVehicle'))).toContain('15 water');
   });
 
   it('says what is missing, and cannot be pressed then (AC-BLD-003.1, AC-ECO-001.3)', () => {

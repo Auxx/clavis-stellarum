@@ -19,6 +19,7 @@ const RADIUS: Record<UnitType, number> = {
   mainTank: 0.9,
   harvester: 1.1,
   mobileCamp: 1.4,
+  scoutVehicle: 0.75,
 };
 
 /**

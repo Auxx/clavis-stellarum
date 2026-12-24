@@ -391,7 +391,7 @@ describe('crowds', () => {
       };
       for (let i = 0; i < 40; i++) {
         const { x, y } = place();
-        const type = UNIT_TYPES[i % 5] as (typeof UNIT_TYPES)[number];
+        const type = UNIT_TYPES[i % UNIT_TYPES.length] as (typeof UNIT_TYPES)[number];
         stopHarvesting(createUnit(state, type, 'blue', x, y));
       }
       for (const half of [0, 1]) {

@@ -3,7 +3,7 @@ import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
-import { VALUES } from '../../game/values';
+import { UNIT_TYPES, VALUES } from '../../game/values';
 import { createUnit, startTravel } from '../../game/units/unit';
 import { TOUCH_DEVICE } from '../hud/action-bar';
 import type { Command } from '../../game/commands';
@@ -123,7 +123,7 @@ describe('MissionScreen', () => {
     });
 
     it('can be a development scenario, named in the address', async () => {
-      expect(await unitsFor('?scenario=unit-gallery')).toBe(10);
+      expect(await unitsFor('?scenario=unit-gallery')).toBe(2 * UNIT_TYPES.length);
     });
 
     it('is the test mission when the name is not known', async () => {

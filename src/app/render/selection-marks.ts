@@ -17,6 +17,7 @@ export const RING_RADIUS: Record<UnitType, number> = {
   mainTank: 0.8,
   harvester: 0.95,
   mobileCamp: 1.1,
+  scoutVehicle: 0.7,
 };
 /** Sizes in CSS pixels, so that a bar is as easy to read at every zoom. */
 const BAR_MIN_WIDTH = 20;

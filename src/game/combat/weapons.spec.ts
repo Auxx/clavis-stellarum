@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { missionOn } from '../testing/units';
 import { UNIT_TYPES, VALUES, WEAPON_TYPES } from '../values';
-import { rangeOf, startingRanges, ticksBetweenShots, weaponOf } from './weapons';
+import { hasTurret, rangeOf, startingRanges, ticksBetweenShots, weaponOf } from './weapons';
 
 describe('weaponOf', () => {
   it('gives each fighting unit its own weapon, and the others none (REQ-UNT-001)', () => {
@@ -13,7 +13,14 @@ describe('weaponOf', () => {
       mainTank: 'mainTank',
       harvester: null,
       mobileCamp: null,
+      scoutVehicle: 'scoutVehicle',
     });
+  });
+});
+
+describe('hasTurret', () => {
+  it('is so for main tanks and scout vehicles only (AC-UNT-004.3)', () => {
+    expect(UNIT_TYPES.filter(hasTurret)).toEqual(['mainTank', 'scoutVehicle']);
   });
 });
 

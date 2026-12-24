@@ -408,7 +408,7 @@ describe('productionOf', () => {
     });
     const factory = placeBuilding(state, 'vehicleFactory', 'blue', 10, 37, { finished: true });
     expect(productionOf(state, 'blue', new Set([factory.id]), true)).toMatchObject({
-      options: ['mainTank', 'harvester', 'mobileCamp'],
+      options: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle'],
       settingPoint: true,
     });
   });

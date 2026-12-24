@@ -9,10 +9,19 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   mainTank: 'mainTank',
   harvester: null,
   mobileCamp: null,
+  scoutVehicle: 'scoutVehicle',
 };
 
 export function weaponOf(type: UnitType): WeaponType | null {
   return UNIT_WEAPONS[type];
+}
+
+/** The units whose weapon is on a turret. */
+export type TurretedType = 'mainTank' | 'scoutVehicle';
+
+/** Whether a unit's weapon turns apart from its hull, so that it can fire while it moves (AC-UNT-004.3). */
+export function hasTurret(type: UnitType): type is TurretedType {
+  return type === 'mainTank' || type === 'scoutVehicle';
 }
 
 /** How far each weapon reaches, in tiles. */

@@ -1,5 +1,6 @@
 import { flareFactor, flareLight } from '../../game/economy/flares';
 import { type FuelBalance, fuelBalance } from '../../game/economy/fuel';
+import { hasTurret } from '../../game/combat/weapons';
 import type { Building } from '../../game/buildings/building';
 import { type Faction, FACTIONS } from '../../game/faction';
 import { soldiersShown, type Unit } from '../../game/units/unit';
@@ -364,7 +365,9 @@ export class CanvasRenderer implements Renderer {
       const sin = Math.sin(angle) * ratio;
       // A gun that has just fired is back along its angle, in device pixels.
       const back =
-        part === 'gun' ? recoilBack(recoil.ageOf(unit.id)) * ART_SCALE[unit.type] * scale : 0;
+        part === 'gun' && hasTurret(unit.type)
+          ? recoilBack(unit.type, recoil.ageOf(unit.id)) * ART_SCALE[unit.type] * scale
+          : 0;
       context.setTransform(
         cos,
         sin,

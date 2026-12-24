@@ -21,7 +21,7 @@ import { canTarget, chooseTarget } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
 import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';
-import { rangeOf, ticksBetweenShots, weaponOf } from './weapons';
+import { hasTurret, rangeOf, ticksBetweenShots, weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
 const REAIM = 1;
@@ -145,7 +145,7 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
     }
   }
   // Infantry have to stop to fire (AC-UNT-004.3).
-  if (isUnderway(unit) && !firesOnTheMove(unit)) return undefined;
+  if (isUnderway(unit) && !hasTurret(unit.type)) return undefined;
   // It stays with its target until the weapon is loaded again, and then chooses anew.
   const current = unit.targetId === null ? undefined : findTarget(state, index, unit.targetId);
   if (current && unit.nextShotTick > state.tick) {
@@ -239,16 +239,11 @@ export function isWithin(from: Point, to: Unit | Building, distance: number): bo
   return (from.x - to.x) ** 2 + (from.y - to.y) ** 2 <= distance * distance;
 }
 
-/** Whether a unit can fire while it moves, because its weapon is on a turret. */
-function firesOnTheMove(unit: Unit): boolean {
-  return unit.type === 'mainTank';
-}
-
-/** Turns a tank's turret, or a standing unit without one, towards its target. */
+/** Turns a unit's turret, or a standing unit without one, towards its target. */
 function face(unit: Unit, target: Point): void {
   const direction = Math.atan2(target.y - unit.y, target.x - unit.x);
   const turn = TURN_RATE[unit.type] / TICK_RATE;
-  if (firesOnTheMove(unit)) {
+  if (hasTurret(unit.type)) {
     unit.turretAngle = turnTowards(unit.turretAngle, direction, turn);
   } else if (!unit.travel) {
     unit.hullAngle = turnTowards(unit.hullAngle, direction, turn);

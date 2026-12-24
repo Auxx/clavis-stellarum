@@ -209,7 +209,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   time, so they fit its speed and stand still when it does. A squad that stops puts its
   feet together. The mobile camp's wheels have treads, unlike in 0.1.0, because plain
   wheels don't show that they turn. The tank's treads are 4 art units apart and not 3, so
-  that they don't seem to run backwards at 30 frames per second. _(My call.)_ Treads are
+  that they don't seem to run backwards at 30 frames per second. The scout vehicle is faster,
+  so its treads are 5.5 apart, which leaves one at a time on each wheel. _(My call.)_ Treads are
   brighter than in the art set, so that they are seen to move when zoomed out.
 - **D-9.16** Vehicles leave tyre marks, and destroyed vehicles leave scorch marks, as in
   the art set. They fade, change nothing in the game, and an enemy's tyre marks show only
@@ -223,6 +224,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   tank's gun. A gun turret's flash is at the edge of its tile and as large as a tank's. The
   flash of a shooter that was destroyed as it fired is drawn from where the shot was fired.
   _(My call.)_
+- **D-9.18** A scout vehicle's gun goes back a third as far as a tank's when it fires, because
+  it fires five times a second and never comes to rest in between. _(My call.)_
 
 ## D-10 Technology
 
@@ -333,8 +336,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-14 Movement
 
-- **D-14.1** A unit takes up a circle: 0.4 tiles in radius for infantry squads, 0.45
-  for the main tank, 0.5 for the harvester and 0.6 for the mobile camp. _(My call.)_
+- **D-14.1** A unit takes up a circle: 0.4 tiles in radius for infantry squads and
+  the scout vehicle, 0.45 for the main tank, 0.5 for the harvester and 0.6 for the mobile
+  camp. _(My call.)_
 - **D-14.2** Units on their way may overlap each other by a fifth, so that a crowd
   gets through a gap. They never do once they stand still (AC-UNT-003.3). _(My
   call.)_
@@ -362,8 +366,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 ## D-15 Mission HUD
 
 - **D-15.1** The mark under a selected unit is a round ring that clears its hull
-  whichever way it faces: 0.65 tiles in radius for infantry squads, 0.8 for the main
-  tank, 0.95 for the harvester and 1.1 for the mobile camp. _(My call.)_
+  whichever way it faces: 0.65 tiles in radius for infantry squads, 0.7 for the scout
+  vehicle, 0.8 for the main tank, 0.95 for the harvester and 1.1 for the mobile camp.
+  _(My call.)_
 - **D-15.2** A health bar is green above half health, amber above a quarter and red
   from there down. _(My call.)_
 - **D-15.3** The box selection button shows on any device that has a touchscreen,
@@ -401,7 +406,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 ## D-17 Destruction and alerts
 
 - **D-17.1** A unit explodes for half a second, over 0.6 tiles in radius for infantry
-  squads, 0.9 for the main tank, 1.1 for the harvester and 1.4 for the mobile camp.
+  squads, 0.75 for the scout vehicle, 0.9 for the main tank, 1.1 for the harvester and 1.4
+  for the mobile camp.
   _(My call.)_
 - **D-17.2** An "under attack" alert stays for 5 seconds of real time, and at most the
   3 newest are shown, above the action bar on the right. Its button moves the camera to

@@ -2,25 +2,37 @@ import { TICK_RATE } from '../clock';
 import type { Building } from '../buildings/building';
 import type { Faction } from '../faction';
 import type { Unit } from '../units/unit';
-import { type UnitType, VALUES, type WeaponType } from '../values';
+import { type TargetKind, type UnitType, VALUES, type WeaponType } from '../values';
 import { ticksBetweenShots, weaponOf } from './weapons';
 
 export type Armour = 'light' | 'heavy';
 
-/** What a shot can hit. Damage depends on it (REQ-UNT-005). */
-export type TargetKind = Armour | 'building';
-
-/** Infantry are lightly armoured and vehicles heavily (REQ-UNT-001). */
+/** Infantry and scout vehicles are lightly armoured, and other vehicles heavily (REQ-UNT-001). */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
   rifleInfantry: 'light',
   rocketInfantry: 'light',
   mainTank: 'heavy',
   harvester: 'heavy',
   mobileCamp: 'heavy',
+  scoutVehicle: 'light',
+};
+
+/** Light armour is not enough to know the damage: weapons tell these apart (D-33.3). */
+const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
+  rifleInfantry: 'infantry',
+  rocketInfantry: 'infantry',
+  mainTank: 'heavy',
+  harvester: 'heavy',
+  mobileCamp: 'heavy',
+  scoutVehicle: 'lightVehicle',
 };
 
 export function armourOf(type: UnitType): Armour {
   return UNIT_ARMOUR[type];
+}
+
+export function targetKindOf(type: UnitType): TargetKind {
+  return UNIT_TARGET_KIND[type];
 }
 
 /**
@@ -37,7 +49,7 @@ export function damagePerShot(weapon: WeaponType, targetKind: TargetKind): numbe
 /** The damage of one shot at a unit: none to the shooter's own faction (AC-UNT-004.5). */
 export function damageToUnit(weapon: WeaponType, shooterFaction: Faction, target: Unit): number {
   if (target.faction === shooterFaction) return 0;
-  return damagePerShot(weapon, armourOf(target.type));
+  return damagePerShot(weapon, targetKindOf(target.type));
 }
 
 /**
