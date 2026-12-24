@@ -38,6 +38,7 @@ describe('armourOf', () => {
       scoutVehicle: 'light',
       repairBot: 'light',
       nipper: 'light',
+      slab: 'heavy',
     });
   });
 });
@@ -54,6 +55,7 @@ describe('targetKindOf', () => {
       scoutVehicle: 'lightVehicle',
       repairBot: 'lightVehicle',
       nipper: 'infantry',
+      slab: 'heavy',
     });
   });
 });
@@ -67,6 +69,7 @@ describe('damagePerShot', () => {
     ['gunTurret', [25, 25, 25, 0]],
     ['scoutVehicle', [14, 8.4, 2.1, 2.1]],
     ['nipper', [8, 4, 2, 2]],
+    ['slab', [40, 40, 40, 40]],
   ] as const)(
     'spreads the damage of %s in the table over its shots (AC-UNT-005.1)',
     (weapon, row) => {
@@ -117,7 +120,8 @@ describe('damageBuilding', () => {
 
   it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
     const full = VALUES.buildings.barracks.health;
-    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, and 4 at 25%.
+    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, 4 at 25%, and
+    // 40 at 100%.
     const damage = {
       rifleInfantry: 1.5,
       rocketInfantry: 36,
@@ -125,6 +129,7 @@ describe('damageBuilding', () => {
       gunTurret: 0,
       scoutVehicle: 0.42,
       nipper: 1,
+      slab: 40,
     };
     for (const weapon of WEAPON_TYPES) {
       const target = barracks('red');

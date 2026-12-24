@@ -1,6 +1,11 @@
 import type { Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
-import { DIALOGUE, type Line, type RadioEntry } from '../../game/story/dialogue';
+import {
+  DIALOGUE,
+  type Line,
+  type RadioEntry,
+  type TutorialMission,
+} from '../../game/story/dialogue';
 import { PEOPLE } from '../../game/story/people';
 import type { Condition } from '../../game/story/triggers';
 import { VALUES } from '../../game/values';
@@ -12,12 +17,17 @@ export interface SentMessage extends Line {
   tick: number;
 }
 
+/** The story mission that is played, which is one with dialogue. */
+export function storyMissionOf({ story }: MissionState): TutorialMission | undefined {
+  return story && Object.hasOwn(DIALOGUE, story.script)
+    ? (story.script as TutorialMission)
+    : undefined;
+}
+
 /** What people say on the radio in this mission. Nothing in one without dialogue. */
-export function radioOf({ story }: MissionState): readonly RadioEntry[] {
-  const missions: Record<string, { radio: readonly RadioEntry[] }> = DIALOGUE;
-  return story && Object.hasOwn(missions, story.script)
-    ? (missions[story.script]?.radio ?? [])
-    : [];
+export function radioOf(state: MissionState): readonly RadioEntry[] {
+  const mission = storyMissionOf(state);
+  return mission ? DIALOGUE[mission].radio : [];
 }
 
 /** How long it takes to read a message, in real time (AC-STO-002.4). */

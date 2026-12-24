@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  input,
   output,
   signal,
   viewChild,
@@ -19,7 +20,9 @@ import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
-import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
+import type { Line, TutorialMission } from '../../game/story/dialogue';
+import { type Statement, statementOf } from '../../game/story/statement';
+import { type UnitType, VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
@@ -62,8 +65,9 @@ import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
 import { UnitMotion } from '../render/unit-motion';
-import { Radio, radioOf } from '../story/radio';
+import { Radio, radioOf, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
+import { StatementScreen } from './statement-screen';
 
 /** Creates what draws the mission, so that it can be replaced (A-1.4). */
 export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) => Renderer>(
@@ -117,6 +121,7 @@ const EMPTY_HUD: HudSnapshot = {
     ProductionPanel,
     ResourceBar,
     ResultScreen,
+    StatementScreen,
     UnitActions,
   ],
   providers: [Notifications],
@@ -211,7 +216,18 @@ const EMPTY_HUD: HudSnapshot = {
       />
     }
     @if (result(); as ended) {
-      <app-result-screen [result]="ended" (again)="restarted.emit()" (leave)="left.emit()" />
+      @if (statement(); as bill) {
+        <!-- Where it leads is up to the campaign. Until that exists, it leaves like the result. -->
+        <app-statement-screen [statement]="bill" (done)="left.emit()" />
+      } @else {
+        <app-result-screen
+          [result]="ended"
+          [mission]="storyMission()"
+          [message]="lossMessage()"
+          (again)="restarted.emit()"
+          (leave)="left.emit()"
+        />
+      }
     }
   `,
   styles: `
@@ -288,6 +304,8 @@ const EMPTY_HUD: HudSnapshot = {
   `,
 })
 export class MissionScreen {
+  /** What the player owes before this mission, which a story mission adds to. */
+  readonly balance = input<number>(VALUES.statements.openingBalance);
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
   readonly restarted = output();
   readonly left = output();
@@ -296,6 +314,12 @@ export class MissionScreen {
   protected readonly goalText = signal<string | undefined>(undefined);
   /** How the mission ended. Nothing goes on after it is set. */
   protected readonly result = signal<MissionResult | undefined>(undefined);
+  /** The story mission that is played, if it is one. */
+  protected readonly storyMission = signal<TutorialMission | undefined>(undefined);
+  /** The bill of a story mission that was won, which shows in place of the result. */
+  protected readonly statement = signal<Statement | undefined>(undefined);
+  /** What was said about a story mission that was lost. */
+  protected readonly lossMessage = signal<Line | undefined>(undefined);
   /** When the start button had opened the screen, for the debug overlay. */
   private readonly openedMs = performance.now();
   private readonly bar = viewChild.required('bar', { read: ElementRef<HTMLElement> });
@@ -366,6 +390,8 @@ export class MissionScreen {
       seed: Math.floor(Math.random() * 2 ** 32),
     });
     const { map } = state;
+    const storyMission = storyMissionOf(state);
+    this.storyMission.set(storyMission);
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
     const explosions = new Explosions();
@@ -617,6 +643,10 @@ export class MissionScreen {
       // The mission is over: it stops, and the last frames still show what happened.
       if (state.result && !this.result()) {
         loop.pause();
+        if (storyMission && state.result.outcome === 'won') {
+          this.statement.set(statementOf(storyMission, this.balance(), state.result));
+        }
+        this.lossMessage.set(radio.lossMessage());
         this.result.set(state.result);
       }
     });

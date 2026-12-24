@@ -232,6 +232,20 @@ describe('MissionInput', () => {
     ]);
   });
 
+  it('attacks a calm slab only on an order of the player (AC-WLD-003.2)', () => {
+    if (!frame) throw new Error('no frame');
+    const slab = createUnit(frame.state, 'slab', 'wildlife', 26, 28);
+    look(frame.state);
+    tap(slab);
+    expect(selected()).toEqual([]);
+    expect(sent).toEqual([]);
+    tap(tank);
+    tap(slab);
+    expect(sent).toEqual([
+      { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: slab.id },
+    ]);
+  });
+
   describe('at an enemy unit (REQ-CTL-002)', () => {
     const attack = () => ({
       type: 'attack',

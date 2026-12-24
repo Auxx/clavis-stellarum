@@ -16,8 +16,8 @@ export const UNIT_TYPES = [
   'repairBot',
 ] as const;
 
-/** The animals (REQ-WLD-002). They follow the same rules as units, but nobody can make them. */
-export const ANIMAL_TYPES = ['nipper'] as const;
+/** The animals (REQ-WLD-002, 003). They follow the same rules as units, but nobody can make them. */
+export const ANIMAL_TYPES = ['nipper', 'slab'] as const;
 
 /** Every type a unit can have, whichever side it is on. */
 export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
@@ -44,6 +44,7 @@ export const WEAPON_TYPES = [
   'gunTurret',
   'scoutVehicle',
   'nipper',
+  'slab',
 ] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
 
@@ -124,6 +125,7 @@ export const VALUES = {
     repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
+    slab: { substrate: 0, water: 0, buildTime: 0, health: 400, speed: 0.7, vision: 4 },
   } satisfies Record<UnitType, UnitValues>,
 
   buildings: {
@@ -261,6 +263,12 @@ export const VALUES = {
       range: 1,
       damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
     },
+    slab: {
+      damagePerSecond: 40,
+      timeBetweenShots: 1,
+      range: 1.5,
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
+    },
   } satisfies Record<WeaponType, WeaponValues>,
 
   /** What a repair bot does (REQ-UNT-008). */
@@ -300,6 +308,35 @@ export const VALUES = {
     maxGoalLength: 40,
   },
 
+  /**
+   * The statement of account at the end of a story mission (REQ-STO-004), in credits, which are
+   * only story (AC-STO-004.5). The words of the charges are in `story/statement.ts`.
+   */
+  statements: {
+    /** What the player owes when the campaign starts. */
+    openingBalance: 96_400,
+    /** The new balance is rounded up to a multiple of this. */
+    roundUpTo: 5,
+    /** For each minute begun. */
+    airPerMinute: 70,
+    shadePerFlare: 150,
+    terminationPerUnit: 650,
+    missions: {
+      arrivalFee: {
+        /** The share of the old balance that is added to it. */
+        interest: 0,
+        charges: { passage: 310_000, arrivalFee: 950, suitHire: 4_200, surveyRecorder: 530 },
+        pay: 1_500,
+      },
+      firstInstalment: {
+        interest: 0.012,
+        charges: { rocketTransport: 1_200, surveyRig: 428 },
+        pay: 5_000,
+      },
+      foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
+    },
+  },
+
   /** Mission 1 of the tutorial (REQ-TUT-002). Distances are in tiles, times in seconds. */
   arrivalFee: {
     /** A unit this near a goal's place has reached it. So has one that is this near the rover. */
@@ -333,6 +370,25 @@ export const VALUES = {
     patience: 10,
     /** How many seconds a pack is after somebody who attacked it, since they last hit it. */
     grudge: 5,
+  },
+
+  slabs: {
+    /** A slab is provoked by a unit that comes this near, in tiles (AC-WLD-003.1). */
+    provokeRange: 2,
+    /** It gives up when it is farther than this from its place, in tiles (AC-WLD-003.4). */
+    leash: 8,
+    /**
+     * After that, nobody provokes it until it is this much nearer to its place than the limit,
+     * in tiles. Otherwise it would turn round at the limit for ever while somebody stands there.
+     */
+    retreat: 2,
+    /** It gives up when nobody has been in its sight for this many seconds (AC-WLD-003.4). */
+    patience: 5,
+    /**
+     * Somebody who hits it again within this many seconds goes on with the same attack, and
+     * doesn't provoke it anew. More than any weapon takes to fire again.
+     */
+    memory: 3,
   },
 
   raids: {

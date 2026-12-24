@@ -22,6 +22,7 @@ import { pumpWater } from './economy/water';
 import type { MissionEvent } from './events';
 import type { Faction } from './faction';
 import {
+  countBegunFlares,
   countDestroyedUnits,
   createResultStore,
   decideResult,
@@ -41,6 +42,7 @@ import { createUnit, type UnitStore } from './units/unit';
 import { type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 import { hunt, type Pack } from './wildlife/packs';
+import { graze } from './wildlife/slabs';
 
 /**
  * The whole state of a mission. Plain data, so it can be copied with
@@ -173,6 +175,8 @@ const SYSTEMS: readonly System[] = [
   raid,
   // After the shots too, so that packs see who attacked them.
   hunt,
+  // After the shots too, so that slabs see who hit them.
+  graze,
   // After `look`, so that nobody appears in sight. Units that arrive here move next tick.
   arrive,
   riseBuildings,
@@ -194,6 +198,7 @@ const SYSTEMS: readonly System[] = [
   rememberBuildings,
   // After the removals, so that these count every unit that fell, and decide on how the tick ended.
   countDestroyedUnits,
+  countBegunFlares,
   // Before the result, so that the last goal comes before a loss in the same tick.
   advanceStory,
   decideResult,

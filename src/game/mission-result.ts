@@ -12,6 +12,8 @@ export interface MissionResult {
   outcome: Outcome;
   /** How many ticks the mission lasted. */
   ticks: number;
+  /** The flares that began during the mission, over or not, which the statement charges for. */
+  flares: number;
   /** The player's units that were destroyed. */
   unitsLost: number;
   /** Units of red and animals that were destroyed. */
@@ -31,6 +33,8 @@ export interface ResultStore {
   /** How many units of each side have been destroyed, by any cause. */
   destroyed: Record<Side, number>;
   judged: Judged;
+  /** How many flares have begun. */
+  flaresBegun: number;
   /** Set on the tick that decides the mission, and never changed afterwards. */
   result: MissionResult | undefined;
 }
@@ -40,6 +44,7 @@ export function createResultStore(): ResultStore {
   return {
     destroyed: { blue: 0, red: 0, wildlife: 0 },
     judged: { win: false, lose: false },
+    flaresBegun: 0,
     result: undefined,
   };
 }
@@ -80,6 +85,14 @@ export function countDestroyedUnits(state: MissionState): void {
   }
 }
 
+/**
+ * Counts a flare in the tick it starts, which each flare does once, however it was planned.
+ * At the end of the tick, the flare that started in it is still the one that is planned.
+ */
+export function countBegunFlares(state: MissionState): void {
+  if (state.flare?.startTick === state.tick) state.flaresBegun++;
+}
+
 /** How a mission without a story ends in this tick, if it does (REQ-MIS-003). */
 function campOutcome(state: MissionState): Outcome | undefined {
   if (state.judged.win && buildingsOf(state, 'red', 'campCentre').length === 0) return 'won';
@@ -100,6 +113,7 @@ export function decideResult(state: MissionState): void {
   state.result = {
     outcome,
     ticks: state.tick,
+    flares: state.flaresBegun,
     unitsLost: state.destroyed.blue,
     enemiesDestroyed: state.destroyed.red + state.destroyed.wildlife,
   };

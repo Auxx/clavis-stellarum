@@ -12,12 +12,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { type MissionResult, resultTime } from '../../game/mission-result';
+import type { Line, TutorialMission } from '../../game/story/dialogue';
+import { PEOPLE } from '../../game/story/people';
+import { Portrait } from '../story/portrait';
 
 /** How long the buttons take no press, so that one meant for the battle does nothing. */
 export const PRESS_DELAY_MS = 600;
 
 /** The time as minutes and seconds, with hours only when there are some. */
-function formatTime(totalSeconds: number): string {
+export function formatTime(totalSeconds: number): string {
   const seconds = Math.floor(totalSeconds);
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
@@ -28,18 +31,29 @@ function formatTime(totalSeconds: number): string {
 
 /**
  * Shown when the mission is over: the result, the time taken and the units lost and
- * destroyed (AC-MIS-003.3), with the choice to play again or return to the start screen
- * (AC-MIS-003.4). It only shows what it is given and says what was pressed.
+ * destroyed (AC-MIS-003.3), with the choice to play again or to leave (AC-MIS-003.4). A lost
+ * story mission also has what was said about it (AC-STO-004.6). A won one has a statement in
+ * place of this. It only shows what it is given and says what was pressed.
  */
 @Component({
   selector: 'app-result-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Portrait],
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
     <section #dialog role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="result-title">
       <h2 id="result-title" data-testid="result-outcome" [class.lost]="result().outcome === 'lost'">
         {{ result().outcome === 'won' ? 'Mission won' : 'Mission lost' }}
       </h2>
+      @if (message(); as said) {
+        <div class="message">
+          <app-portrait aria-hidden="true" [who]="said.who" />
+          <p>
+            <b data-testid="result-speaker">{{ people[said.who].name }}</b>
+            <span data-testid="result-message">{{ said.text }}</span>
+          </p>
+        </div>
+      }
       <dl>
         <dt>Time taken</dt>
         <dd data-testid="result-time">{{ time() }}</dd>
@@ -65,7 +79,7 @@ function formatTime(totalSeconds: number): string {
           [disabled]="!ready()"
           (click)="leave.emit()"
         >
-          Start screen
+          {{ leaveLabel() }}
         </button>
       </div>
     </section>
@@ -89,6 +103,9 @@ function formatTime(totalSeconds: number): string {
       width: min(22rem, calc(100% - 1rem));
       max-height: 100%;
       overflow-y: auto;
+      /* The page's own touch-action doesn't let a finger move it, where the screen is too low. */
+      touch-action: pan-y;
+      overscroll-behavior: contain;
       padding: 1rem;
       border-radius: 8px;
       background: var(--ui-dialog);
@@ -107,6 +124,21 @@ function formatTime(totalSeconds: number): string {
 
     h2.lost {
       color: #ff6a4d;
+    }
+
+    .message {
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+      gap: 0.75rem;
+      text-align: left;
+    }
+
+    .message p {
+      margin: 0;
+    }
+
+    .message b {
+      display: block;
     }
 
     dl {
@@ -137,11 +169,22 @@ function formatTime(totalSeconds: number): string {
 })
 export class ResultScreen {
   readonly result = input.required<MissionResult>();
+  /** The story mission this was, or nothing for a mission without a story. */
+  readonly mission = input<TutorialMission>();
+  /** What was said about losing it, if anything was. */
+  readonly message = input<Line>();
   /** The player wants to play the mission again. */
   readonly again = output();
-  /** The player wants to go back to the start screen. */
+  /** The player wants to leave the mission. */
   readonly leave = output();
 
+  protected readonly people = PEOPLE;
+  /** Where leaving leads in the campaign (AC-STO-001.3), which has no hub before mission 2. */
+  protected readonly leaveLabel = computed(() => {
+    const mission = this.mission();
+    if (mission === undefined) return 'Start screen';
+    return mission === 'arrivalFee' ? 'Back to the briefing' : 'Back to the hub';
+  });
   protected readonly time = computed(() => formatTime(resultTime(this.result())));
   /** Whether the buttons can be pressed yet. */
   protected readonly ready = signal(false);

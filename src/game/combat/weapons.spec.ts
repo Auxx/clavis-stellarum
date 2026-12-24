@@ -16,6 +16,7 @@ describe('weaponOf', () => {
       scoutVehicle: 'scoutVehicle',
       repairBot: null,
       nipper: 'nipper',
+      slab: 'slab',
     });
   });
 });

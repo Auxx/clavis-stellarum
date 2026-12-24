@@ -16,7 +16,7 @@ describe('value types', () => {
   });
 
   it('lists the animals apart from the units that factions have', () => {
-    expect(ANIMAL_TYPES).toEqual(['nipper']);
+    expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
   it('lists exactly the eight building types in REQ-BLD-002', () => {
@@ -32,7 +32,7 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the six weapons there are so far in values.md', () => {
+  it('lists exactly the seven weapons in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -40,6 +40,7 @@ describe('value types', () => {
       'gunTurret',
       'scoutVehicle',
       'nipper',
+      'slab',
     ]);
   });
 });
@@ -91,6 +92,17 @@ describe('value tables', () => {
   it('has the values of the nipper', () => {
     expect(VALUES.units.nipper).toMatchObject({ health: 45, speed: 2.6, vision: 6 });
     expect(VALUES.packs.size).toEqual({ min: 4, max: 6 });
+  });
+
+  it('has the values of the slab', () => {
+    expect(VALUES.units.slab).toMatchObject({ health: 400, speed: 0.7, vision: 4 });
+    expect(VALUES.slabs).toEqual({
+      provokeRange: 2,
+      leash: 8,
+      retreat: 2,
+      patience: 5,
+      memory: 3,
+    });
   });
 
   it('has building values, with a refinery of size 3 × 2', () => {
@@ -162,6 +174,12 @@ describe('value tables', () => {
         range: 1,
         damageMultiplier: { infantry: 1, lightVehicle: 0.5, heavy: 0.25, building: 0.25 },
       },
+      slab: {
+        damagePerSecond: 40,
+        timeBetweenShots: 1,
+        range: 1.5,
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
+      },
     });
   });
 
@@ -196,6 +214,31 @@ describe('value tables', () => {
     expect(VALUES.raids.repeating).toEqual({
       interval: 150,
       units: { rifleInfantry: 3, rocketInfantry: 2, mainTank: 2 },
+    });
+  });
+});
+
+describe('statements of account', () => {
+  it('has the charges and the pay in values.md', () => {
+    expect(VALUES.statements).toEqual({
+      openingBalance: 96_400,
+      roundUpTo: 5,
+      airPerMinute: 70,
+      shadePerFlare: 150,
+      terminationPerUnit: 650,
+      missions: {
+        arrivalFee: {
+          interest: 0,
+          charges: { passage: 310_000, arrivalFee: 950, suitHire: 4_200, surveyRecorder: 530 },
+          pay: 1_500,
+        },
+        firstInstalment: {
+          interest: 0.012,
+          charges: { rocketTransport: 1_200, surveyRig: 428 },
+          pay: 5_000,
+        },
+        foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
+      },
     });
   });
 });

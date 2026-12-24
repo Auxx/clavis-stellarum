@@ -52,6 +52,26 @@ export interface RepairOrder {
 /** What a unit has been told to do. */
 export type Order = MoveOrder | AttackOrder | RepairOrder;
 
+/** What a slab does (REQ-WLD-003). Plain data. */
+export interface Grazing {
+  /** `returning` is on its way back to its place, still on its feet. */
+  mood: 'calm' | 'provoked' | 'returning';
+  /** Its place, which it goes back to. */
+  home: Point;
+  /** Who provoked it last, or null if they are gone. */
+  targetId: number | null;
+  /** The units that were near enough to provoke it in the last tick, so that it knows who is new. */
+  nearIds: number[];
+  /** Who has hit it lately, and the tick of their last hit, for the same reason. */
+  shooters: { id: number; tick: number }[];
+  /** Whether it has gone too far, so that nobody provokes it until it is nearer to its place. */
+  retreating: boolean;
+  /** For how many ticks nobody has been in its sight. */
+  unseenTicks: number;
+  /** The tick in which it last stopped or started being calm, or null if it always has been. For the interface. */
+  changedTick: number | null;
+}
+
 /** A position on the map in tiles. Fractional, unlike a `TilePosition`. */
 export interface Point {
   x: number;
@@ -131,6 +151,8 @@ export interface Unit {
    * place it goes back to, and looks for more work round (AC-UNT-008.2). Left out otherwise.
    */
   workHome?: Point;
+  /** What a slab does (REQ-WLD-003). Left out for other units. */
+  grazing?: Grazing;
 }
 
 /** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */
@@ -138,6 +160,11 @@ export type FactionUnit = Unit & { faction: Faction };
 
 export function isFactionUnit(unit: Unit): unit is FactionUnit {
   return isFaction(unit.faction);
+}
+
+/** Whether it is a slab that grazes, which nobody takes for an enemy (AC-WLD-003.2). */
+export function isCalm(unit: Pick<Unit, 'grazing'>): boolean {
+  return unit.grazing?.mood === 'calm';
 }
 
 /** The part of the mission state that holds units. */
@@ -180,6 +207,18 @@ export function createUnit<Owner extends Side>(
     travel: null,
     hold: { x, y },
   };
+  if (type === 'slab') {
+    unit.grazing = {
+      mood: 'calm',
+      home: { x, y },
+      targetId: null,
+      nearIds: [],
+      shooters: [],
+      retreating: false,
+      unseenTicks: 0,
+      changedTick: null,
+    };
+  }
   state.units.push(unit);
   return unit;
 }

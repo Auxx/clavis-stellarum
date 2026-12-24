@@ -3,7 +3,7 @@ import { type FuelBalance, fuelBalance } from '../../game/economy/fuel';
 import { hasTurret } from '../../game/combat/weapons';
 import type { Building } from '../../game/buildings/building';
 import { type Faction, FACTIONS } from '../../game/faction';
-import { soldiersShown, type Unit } from '../../game/units/unit';
+import { isCalm, soldiersShown, type Unit } from '../../game/units/unit';
 import {
   BUILDING_ART,
   BUILDING_MARK_GAP,
@@ -60,6 +60,9 @@ import {
   gearFrame,
   isSquad,
   MARK_HEIGHT,
+  RISE_STEPS,
+  riseStep,
+  risingLegs,
   SHADE_OFFSET,
   SHADOW_OFFSET,
   TOP_OFFSET,
@@ -366,6 +369,9 @@ export class CanvasRenderer implements Renderer {
           ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
           : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
       const soldiers = isSquad(unit.type) ? soldiersShown(unit) : 0;
+      // How far a slab has stood up, which its hull has a frame for.
+      const rise = riseStep(unit, state.tick);
+      const isRising = unit.type === 'slab' && rise < RISE_STEPS;
       const sprite =
         part === 'gear'
           ? this.sprites.get(
@@ -376,12 +382,16 @@ export class CanvasRenderer implements Renderer {
               soldiers,
               part,
               layer,
-              gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
+              isRising
+                ? risingLegs(rise)
+                : gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
             )
-          : this.sprites.get(level, unit.type, unit.faction, soldiers, part, layer);
+          : this.sprites.get(level, unit.type, unit.faction, soldiers, part, layer, rise);
       // The shadow and the light have fixed directions on the screen, so only the
       // sprite turns, and its place is moved by an offset that does not.
       const offset = LAYER_OFFSET[layer][part];
+      // What stands up is farther from its shadow.
+      const lift = layer === 'shadow' ? 1 + rise / RISE_STEPS : 1;
       const cos = Math.cos(angle) * ratio;
       const sin = Math.sin(angle) * ratio;
       // A gun that has just fired is back along its angle, in device pixels.
@@ -394,8 +404,8 @@ export class CanvasRenderer implements Renderer {
         sin,
         -sin,
         cos,
-        x + offset.x * scale - Math.cos(angle) * back,
-        y + offset.y * scale - Math.sin(angle) * back,
+        x + offset.x * lift * scale - Math.cos(angle) * back,
+        y + offset.y * lift * scale - Math.sin(angle) * back,
       );
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
     };
@@ -431,7 +441,8 @@ export class CanvasRenderer implements Renderer {
     }
 
     for (const unit of visible) {
-      if (unit.faction === this.playerFaction) continue;
+      // A calm slab passes for a boulder (AC-WLD-003.2).
+      if (unit.faction === this.playerFaction || isCalm(unit)) continue;
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
       const mark = this.sprites.get(level, unit.type, unit.faction, 0, 'mark', 'body');

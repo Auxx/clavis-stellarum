@@ -823,6 +823,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-32.10** Until the hub shows it, `?city` opens the view of the city, and `?city=500000` with that
   debt, in the development build and in previews of pull requests like the development scenarios
   (D-10.5). _(My call.)_
+- **D-32.11** What a mission had none of, such as flares or lost units, has no line on the statement.
+  Interest is rounded to whole credits, and a flare is charged for once it has begun, over or not.
+  _(My call.)_
+- **D-32.12** A lost story mission still shows the time and the units, like any result, under what was
+  said last. The buttons are "Play again" and "Back to the hub", or "Back to the briefing" while
+  there is no hub yet (AC-STO-001.3). _(My call.)_
 
 ## D-33 New units, wildlife and walls
 
@@ -866,6 +872,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   keep it from it the player has to send it away. _(My call.)_
 - **D-33.17** An order to repair something that a repair bot can't repair changes nothing, so it goes
   on with what it did. _(My call.)_
+- **D-33.18** Whoever provoked a slab last is the one who last came near it or started to fire at it.
+  Staying near or firing on doesn't count anew, or a slab between two units that fire in turn would
+  turn from one to the other with every shot and get to neither. It leaves the one it is after for
+  another when that one is gone, or is out of its sight and has stopped firing. _(My call.)_
+- **D-33.19** A slab stays on its feet, with the marks of an enemy, until it is back at its place, and
+  units fire at it until then. It can be provoked again on its way, but one that went more than 8
+  tiles from its place not before it is within 6 tiles again, or somebody who waits at the limit would
+  have it turn round there for ever. A shot provokes it from beyond its sight too, and starts the 5
+  seconds anew. If it can't get back, it is calm where it gets to, and if that is more than 8
+  tiles away, that is its new place. _(My call.)_
+- **D-33.20** A gun turret that hits a slab provokes it like a unit does. Raiders and red's guards leave a
+  calm slab alone too. _(My call.)_
 - **D-33.21** Raiders don't stop for a wall. Tanks fire at one in passing, and any raider does that
   stands with nothing else in range. Two squads of rifle infantry need 50 seconds for one wall, so
   stopping for each would hold a raid up for minutes. No raid heads for a wall, even one that heads

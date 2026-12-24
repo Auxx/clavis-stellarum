@@ -20,6 +20,7 @@ export const RING_RADIUS: Record<UnitType, number> = {
   scoutVehicle: 0.7,
   repairBot: 0.7,
   nipper: 0.5,
+  slab: 0.9,
 };
 /** Sizes in CSS pixels, so that a bar is as easy to read at every zoom. */
 const BAR_MIN_WIDTH = 20;
