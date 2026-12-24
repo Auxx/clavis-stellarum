@@ -9,7 +9,7 @@ import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
-import type { HarvestPhase } from './harvesting';
+import type { Harvest, HarvestPhase } from './harvesting';
 
 // The game's code is compiled without the DOM's types, where this is declared.
 declare function structuredClone<T>(value: T): T;
@@ -80,9 +80,8 @@ describe('a harvester without an order (AC-ECO-002.1)', () => {
 
     runToPhase(state, harvester, 'unloading');
     expect(harvester.x).toBeLessThan(15);
-    expect(runUntil(state, () => stored(state) > 0)).toBe(secondsToTicks(unloadTime));
+    expect(runUntil(state, () => loadOf(harvester) === 0)).toBe(secondsToTicks(unloadTime));
     expect(stored(state)).toBe(harvesterLoad);
-    expect(loadOf(harvester)).toBe(0);
 
     runUntil(state, () => stored(state) === 2 * harvesterLoad);
     expect(left(state, 18, 5)).toBe(substratePerFieldTile - 2 * harvesterLoad);
@@ -148,7 +147,7 @@ describe('a harvester without an order (AC-ECO-002.1)', () => {
 });
 
 describe('counting substrate (AC-ECO-002.2, 002.6)', () => {
-  it('adds nothing until unloading has finished, and unloads slower without enough fuel', () => {
+  it('unloads slower without enough fuel', () => {
     const state = openMap([15, 5]);
     // One fuel plant for a refinery and four factories covers about half the need.
     placeBuilding(state, 'fuelPlant', 'blue', 2, 0, FINISHED);
@@ -161,11 +160,13 @@ describe('counting substrate (AC-ECO-002.2, 002.6)', () => {
     const harvester = addHarvester(state, 15.5, 5.5);
     runToPhase(state, harvester, 'unloading');
     const needed = Math.ceil((secondsToTicks(unloadTime) * need) / fuelPlant.fuelProduced);
+    expect(needed).toBeGreaterThan(secondsToTicks(unloadTime));
     runTicks(state, needed - 1);
-    expect(stored(state)).toBe(0);
-    expect(loadOf(harvester)).toBe(harvesterLoad);
+    expect(stored(state)).toBeLessThan(harvesterLoad);
+    expect(loadOf(harvester)).toBeGreaterThan(0);
     tick(state);
     expect(stored(state)).toBe(harvesterLoad);
+    expect(loadOf(harvester)).toBe(0);
   });
 
   it.each(['blue', 'red'] as const)(
@@ -181,10 +182,14 @@ describe('counting substrate (AC-ECO-002.2, 002.6)', () => {
       const harvester = addHarvester(state, 15.5, 5.5, faction);
       runToPhase(state, harvester, 'unloading');
       state.tick = secondsToTicks(VALUES.flares.first);
-      runTicks(state, Math.ceil((secondsToTicks(unloadTime) * need) / production) - 1);
-      expect(stored(state, faction)).toBe(0);
+      const needed = Math.ceil((secondsToTicks(unloadTime) * need) / production);
+      expect(needed).toBeGreaterThan(secondsToTicks(unloadTime));
+      runTicks(state, needed - 1);
+      expect(stored(state, faction)).toBeLessThan(harvesterLoad);
+      expect(loadOf(harvester)).toBeGreaterThan(0);
       tick(state);
       expect(stored(state, faction)).toBe(harvesterLoad);
+      expect(loadOf(harvester)).toBe(0);
     },
   );
 
@@ -199,19 +204,147 @@ describe('counting substrate (AC-ECO-002.2, 002.6)', () => {
     expect(harvester.x).toBeLessThan(13);
   });
 
-  it('loses the load of a harvester that is destroyed on the way or while unloading', () => {
-    for (const phase of ['returning', 'unloading'] as const) {
-      const state = openMap([15, 5]);
-      addRefinery(state, 8, 5);
-      const harvester = addHarvester(state, 15.5, 5.5);
-      runToPhase(state, harvester, phase);
-      if (phase === 'unloading') runTicks(state, secondsToTicks(unloadTime) - 1);
-      harvester.health = 0;
-      runTicks(state, 100);
-      expect(state.units).toEqual([]);
-      expect(stored(state)).toBe(0);
-      expect(left(state, 15, 5)).toBe(substratePerFieldTile - harvesterLoad);
+  it('loses the load of a harvester that is destroyed on the way', () => {
+    const state = openMap([15, 5]);
+    addRefinery(state, 8, 5);
+    const harvester = addHarvester(state, 15.5, 5.5);
+    runToPhase(state, harvester, 'returning');
+    harvester.health = 0;
+    runTicks(state, 100);
+    expect(state.units).toEqual([]);
+    expect(stored(state)).toBe(0);
+    expect(left(state, 15, 5)).toBe(substratePerFieldTile - harvesterLoad);
+  });
+});
+
+describe('unloading bit by bit (AC-ECO-002.2)', () => {
+  const unloadTicks = secondsToTicks(unloadTime);
+
+  /** A harvester that has just begun to unload a load. */
+  function beginUnloading(load = harvesterLoad) {
+    const state = openMap([15, 5]);
+    const refinery = addRefinery(state, 8, 5);
+    const harvester = addHarvester(state, 15.5, 5.5);
+    runToPhase(state, harvester, 'gathering');
+    // As if the field had held no more than this.
+    state.map.substrate[tileIndex(state.map, 15, 5)] = 0;
+    (harvester.harvest as Harvest).load = load;
+    tick(state, [unloadAt(harvester, refinery.id)]);
+    runToPhase(state, harvester, 'unloading');
+    return { state, refinery, harvester };
+  }
+
+  it('has moved a third of the load after a third of the time, rounded down', () => {
+    const { state, harvester } = beginUnloading();
+    runTicks(state, unloadTicks / 3);
+    expect(stored(state)).toBe(Math.floor(harvesterLoad / 3));
+    expect(loadOf(harvester)).toBe(harvesterLoad - Math.floor(harvesterLoad / 3));
+    runTicks(state, unloadTicks / 3);
+    expect(stored(state)).toBe(Math.floor((harvesterLoad * 2) / 3));
+  });
+
+  it.each([harvesterLoad, harvesterLoad / 2, 77.77, 0.5])(
+    'keeps load and stored substrate together at %s in every tick, and delivers all of it',
+    (load) => {
+      const { state, harvester } = beginUnloading(load);
+      for (let i = 1; i <= unloadTicks; i++) {
+        tick(state);
+        expect(stored(state) + loadOf(harvester)).toBeCloseTo(load, 9);
+        if (i < unloadTicks) {
+          expect(loadOf(harvester)).toBeGreaterThan(0);
+          // Whole units only, until the last tick moves all that is left.
+          expect(Number.isInteger(stored(state))).toBe(true);
+        }
+      }
+      expect(loadOf(harvester)).toBe(0);
+      expect(stored(state)).toBeCloseTo(load, 9);
+      if (Number.isInteger(load)) expect(stored(state)).toBe(load);
+    },
+  );
+
+  it.each([harvesterLoad, harvesterLoad / 2])(
+    'takes the same time for a load of %s (D-21.5)',
+    (load) => {
+      const { state, harvester } = beginUnloading(load);
+      expect(runUntil(state, () => loadOf(harvester) === 0)).toBe(unloadTicks);
+    },
+  );
+
+  it('counts whole units while the refinery is slow', () => {
+    const { state, harvester } = beginUnloading();
+    placeBuilding(state, 'vehicleFactory', 'blue', 24, 5, FINISHED);
+    placeBuilding(state, 'vehicleFactory', 'blue', 30, 5, FINISHED);
+    let ticks = 0;
+    while (loadOf(harvester) > 0 && ticks < 1000) {
+      tick(state);
+      ticks++;
+      expect(Number.isInteger(stored(state))).toBe(true);
     }
+    expect(ticks).toBeGreaterThan(unloadTicks);
+    expect(stored(state)).toBe(harvesterLoad);
+  });
+
+  /** Half way through, with what has arrived by then. */
+  function halfWay() {
+    const setUp = beginUnloading();
+    runTicks(setUp.state, unloadTicks / 2);
+    const delivered = stored(setUp.state);
+    expect(delivered).toBe(harvesterLoad / 2);
+    return { ...setUp, delivered };
+  }
+
+  it('delivers nothing more from a harvester that is destroyed (AC-ECO-002.6)', () => {
+    const { state, harvester, delivered } = halfWay();
+    harvester.health = 0;
+    runTicks(state, 200);
+    expect(state.units).toEqual([]);
+    expect(stored(state)).toBe(delivered);
+  });
+
+  it.each(['move', 'stop'] as const)('delivers nothing more after the order to %s', (type) => {
+    const { state, harvester, delivered } = halfWay();
+    tick(state, [command(type, harvester, 30.5, 9.5)]);
+    for (let i = 0; i < 100; i++) {
+      tick(state);
+      expect(stored(state)).toBe(delivered);
+    }
+    expect(loadOf(harvester)).toBe(harvesterLoad - delivered);
+  });
+
+  it('lets one that was ordered away fill up again first (D-21.1)', () => {
+    const { state, harvester, delivered } = halfWay();
+    state.map.substrate[tileIndex(state.map, 15, 5)] = substratePerFieldTile;
+    tick(state, [command('move', harvester, 20.5, 5.5)]);
+    runToPhase(state, harvester, 'gathering');
+    expect(stored(state)).toBe(delivered);
+    runToPhase(state, harvester, 'unloading');
+    expect(loadOf(harvester)).toBe(harvesterLoad);
+  });
+
+  it('starts anew, for the full time, after the harvester was pushed away', () => {
+    const { state, harvester, delivered } = halfWay();
+    harvester.x += 8;
+    harvester.hold.x += 8;
+    tick(state);
+    expect(phaseOf(harvester)).toBe('returning');
+    expect(stored(state)).toBe(delivered);
+    runToPhase(state, harvester, 'unloading');
+    expect(stored(state)).toBe(delivered);
+    expect(runUntil(state, () => loadOf(harvester) === 0)).toBe(unloadTicks);
+    expect(stored(state)).toBe(harvesterLoad);
+  });
+
+  it('takes the rest to another refinery when its own is destroyed (D-21.11)', () => {
+    const { state, refinery, harvester, delivered } = halfWay();
+    addRefinery(state, 25, 5);
+    refinery.health = 0;
+    tick(state);
+    expect(stored(state)).toBe(delivered);
+    runToPhase(state, harvester, 'unloading');
+    expect(harvester.x).toBeGreaterThan(22);
+    expect(stored(state)).toBe(delivered);
+    expect(runUntil(state, () => loadOf(harvester) === 0)).toBe(unloadTicks);
+    expect(stored(state)).toBe(harvesterLoad);
   });
 });
 
@@ -472,7 +605,7 @@ describe('orders to a harvester (REQ-CTL-002)', () => {
     for (let i = 1; i < secondsToTicks(unloadTime); i++) {
       tick(state, [unloadAt(harvester, refinery.id)]);
     }
-    expect(stored(state)).toBe(0);
+    expect(stored(state)).toBeLessThan(harvesterLoad);
     tick(state, [unloadAt(harvester, refinery.id)]);
     expect(stored(state)).toBe(harvesterLoad);
   });
@@ -500,7 +633,7 @@ describe('orders to a harvester (REQ-CTL-002)', () => {
     tick(state, [unloadAt(harvester, far.id)]);
     runToPhase(state, harvester, 'unloading');
     expect(harvester.x).toBeGreaterThan(26);
-    runUntil(state, () => stored(state) > 0);
+    runUntil(state, () => loadOf(harvester) === 0);
     expect(stored(state)).toBeCloseTo(load);
     // Then it goes on by itself.
     runToPhase(state, harvester, 'gathering');

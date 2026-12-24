@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
+import { orderUnload } from '../../game/economy/harvesting';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { VALUES } from '../../game/values';
 import { createUnit, startTravel } from '../../game/units/unit';
@@ -673,6 +674,48 @@ describe('MissionScreen', () => {
         escape,
       };
     }
+
+    it('counts substrate up while a harvester unloads, but not while paused (AC-ECO-002.2)', async () => {
+      const { state, settle, press, find } = await openMission();
+      placeBuilding(state, 'fuelPlant', 'blue', 3, 37, { finished: true });
+      const refinery = placeBuilding(state, 'substrateRefinery', 'blue', 10, 30, {
+        finished: true,
+      });
+      const harvester = createUnit(state, 'harvester', 'blue', 11.5, 32.5);
+      orderUnload(state, harvester, refinery.id);
+      const work = harvester.harvest;
+      if (!work) throw new Error('no work');
+      work.load = VALUES.economy.harvesterLoad;
+      const shown = () => Number(find('resource-substrate')?.textContent);
+      /** Frames near enough to each other that no time of the mission is dropped. */
+      const run = (ms: number) => {
+        for (let passed = 0; passed < ms; passed += 100) settle(100);
+      };
+      // Until the number has begun to rise.
+      settle();
+      const start = VALUES.start.substrate;
+      const before = shown();
+      for (let i = 0; i < 50 && shown() === before; i++) settle(100);
+      expect(shown()).toBeGreaterThan(before);
+      expect(shown()).toBeLessThan(start + VALUES.economy.harvesterLoad);
+
+      press('pause-toggle');
+      settle();
+      const paused = shown();
+      run(2000);
+      expect(shown()).toBe(paused);
+      expect(work.load).toBeGreaterThan(0);
+
+      press('pause-toggle');
+      const seen = new Set<number>([paused]);
+      for (let i = 0; i < 50 && work.load > 0; i++) {
+        settle(100);
+        seen.add(shown());
+      }
+      run(1000);
+      expect(seen.size).toBeGreaterThan(4);
+      expect(shown()).toBe(start + VALUES.economy.harvesterLoad);
+    });
 
     it('opens the menu when the camp centre is selected, and closes it when cleared (AC-BLD-002.1)', async () => {
       const { selectCentre, menu, press, settle, find } = await openMission();

@@ -3,6 +3,7 @@ import { constructionOf } from '../../game/buildings/construction';
 import { TICK_RATE } from '../../game/clock';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
+import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
@@ -14,14 +15,28 @@ const SIGN_INSET = 2;
 /** The arc covers this much of the circle, which leaves a gap that shows it turning. */
 const ARC_LENGTH = Math.PI * 1.5;
 
+/** Whether a harvester is unloading at a refinery, not only on its way or waiting (D-20.5). */
+function isUnloadingAt(units: readonly Unit[], refinery: Building): boolean {
+  for (const { health, order, harvest } of units) {
+    if (health <= 0 || order !== null) continue;
+    if (harvest?.phase === 'unloading' && harvest.refineryId === refinery.id) return true;
+  }
+  return false;
+}
+
 /**
  * Whether a building is busy: a finished camp centre with an unfinished building of its own,
- * or a finished barracks or vehicle factory with a unit in its queue (AC-BLD-005.1). One that
- * is rising or destroyed is not (D-20.5). Allocates nothing, because this runs in every frame.
+ * a finished barracks or vehicle factory with a unit in its queue, or a finished refinery at
+ * which a harvester is unloading (AC-BLD-005.1). One that is rising or destroyed is not
+ * (D-20.5). Allocates nothing, because this runs in every frame.
  */
-export function isBusy(state: { buildings: readonly Building[] }, building: Building): boolean {
+export function isBusy(
+  state: { buildings: readonly Building[]; units: readonly Unit[] },
+  building: Building,
+): boolean {
   if (!building.finished || building.health <= 0) return false;
   if (building.type === 'campCentre') return constructionOf(state, building.id) !== undefined;
+  if (building.type === 'substrateRefinery') return isUnloadingAt(state.units, building);
   return (building.production?.queue.length ?? 0) > 0;
 }
 
