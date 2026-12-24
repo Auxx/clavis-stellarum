@@ -1,4 +1,4 @@
-import type { ConstructionRefusal } from '../../game/buildings/construction';
+import type { WallsRefusal } from '../../game/buildings/walls';
 import type { FlareStatus } from '../../game/economy/flares';
 import type { MissionEvent } from '../../game/events';
 import type { Faction } from '../../game/faction';
@@ -12,11 +12,12 @@ export const ALERT_MS = 5000;
 
 const NO_FIELD_LEFT = 'No known substrate left to gather';
 
-const REFUSALS: Record<ConstructionRefusal, string> = {
+const REFUSALS: Record<WallsRefusal, string> = {
   occupied: 'Something is in the way',
   terrain: "Can't build on this ground",
   notRevealed: 'Not explored yet',
   outOfArea: 'Too far from a camp centre',
+  notALine: 'Walls go in a straight line',
   cutsMap: 'Would cut off part of the map',
   unavailable: 'Not available',
   busy: 'The camp centre is already building',

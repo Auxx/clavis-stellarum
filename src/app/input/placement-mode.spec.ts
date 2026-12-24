@@ -7,6 +7,7 @@ import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
 import { UnitMotion } from '../render/unit-motion';
+import { CameraInput } from './camera-input';
 import { PlacementMode } from './placement-mode';
 
 /** Open ground with ice at 18..19 x 11..12. */
@@ -462,6 +463,309 @@ describe('PlacementMode', () => {
       grab({ x: 14, y: 14 });
       expect(mode.status()?.byTouch).toBe(true);
       expect(corner()).toEqual({ x: 13, y: 13 });
+    });
+  });
+
+  describe('walls (AC-BLD-006.2)', () => {
+    const grab = (place: Point) => mode.handle({ type: 'grab', ...at(place) });
+    const drag = (place: Point) => mode.handle({ type: 'drag', ...at(place) });
+    const drop = () => mode.handle({ type: 'drop' });
+    const tap = (place: Point) => mode.handle({ type: 'tap', ...at(place), pointerType: 'touch' });
+    const grabs = (place: Point) => mode.grabs(at(place));
+    const shown = () => tiles().map(({ x, y }) => `${x},${y}`);
+    const line = (from: Point, to: Point) => ({
+      type: 'constructWalls',
+      faction: 'blue',
+      from,
+      to,
+    });
+    const cost = VALUES.buildings.wall.substrate;
+
+    describe('by touch', () => {
+      beforeEach(() => {
+        mode.start('wall', true);
+        tap({ x: 5.5, y: 14.5 });
+      });
+
+      it('start as one wall in the middle of the screen, which a tap moves', () => {
+        mode.start('wall', true);
+        expect(shown()).toEqual(['16,12']);
+        tap({ x: 5.2, y: 14.9 });
+        expect(shown()).toEqual(['5,14']);
+        mode.handle({ type: 'doubleTap', ...at({ x: 7.5, y: 14.5 }), pointerType: 'touch' });
+        expect(shown()).toEqual(['7,14']);
+        expect(sent).toEqual([]);
+      });
+
+      it('go from the wall to the tile under the finger, in either direction', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 8.1, y: 14.9 });
+        expect(shown()).toEqual(['5,14', '6,14', '7,14', '8,14']);
+        drag({ x: 5.5, y: 12.5 });
+        expect(shown()).toEqual(['5,14', '5,13', '5,12']);
+        drop();
+        expect(shown()).toEqual(['5,14', '5,13', '5,12']);
+      });
+
+      it('follow the longer of the two directions, and across if they are equal', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 7.5, y: 17.5 });
+        expect(shown()).toEqual(['5,14', '5,15', '5,16', '5,17']);
+        drag({ x: 7.5, y: 16.5 });
+        expect(shown()).toEqual(['5,14', '6,14', '7,14']);
+      });
+
+      it('are at most 10, and stay on the map', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 30, y: 14.5 });
+        expect(shown()).toHaveLength(VALUES.construction.maxWallLine);
+        expect(shown().at(-1)).toBe('14,14');
+        drag({ x: -30, y: 14.5 });
+        expect(shown().at(-1)).toBe('0,14');
+        drag({ x: 5.5, y: 100 });
+        expect(shown().at(-1)).toBe('5,23');
+      });
+
+      it('stay one wall while the finger only trembles, even across the edge of the tile', () => {
+        grab({ x: 5.9, y: 14.5 });
+        drag({ x: 6.3, y: 14.5 });
+        expect(shown()).toEqual(['5,14']);
+      });
+
+      it('can be taken along the whole line and not elsewhere, where a drag moves the map', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 9.5, y: 14.5 });
+        drop();
+        expect(grabs({ x: 5.5, y: 14.5 })).toBe(true);
+        expect(grabs({ x: 9.5, y: 14.5 })).toBe(true);
+        expect(grabs({ x: 12.5, y: 14.5 })).toBe(false);
+        expect(grabs({ x: 7.5, y: 16.5 })).toBe(false);
+      });
+
+      it('change at the end that is nearer to the finger that takes the line', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 9.5, y: 14.5 });
+        drop();
+        grab({ x: 9.5, y: 14.5 });
+        drag({ x: 7.5, y: 14.5 });
+        drop();
+        expect(shown()).toEqual(['5,14', '6,14', '7,14']);
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 3.5, y: 14.5 });
+        expect(shown()).toEqual(['7,14', '6,14', '5,14', '4,14', '3,14']);
+      });
+
+      it('stay on their ground when the map moves, as when a second finger joins to zoom', () => {
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 7.5, y: 14.5 });
+        drop();
+        mode.touch();
+        frame.camera = { ...frame.camera, centre: { x: 20, y: 14 }, zoom: 30 };
+        expect(shown()).toEqual(['5,14', '6,14', '7,14']);
+      });
+
+      it('show which tiles are left out, and count and price the others', () => {
+        tap({ x: 13.5, y: 8.5 });
+        grab({ x: 13.5, y: 8.5 });
+        drag({ x: 17.5, y: 8.5 });
+        // The fuel plant covers 14 and 15.
+        expect(refused().map(({ x }) => x)).toEqual([14, 15]);
+        expect(tiles()).toHaveLength(5);
+        expect(mode.footprint()?.leavesOut).toBe(true);
+        expect(mode.status()).toEqual({
+          type: 'wall',
+          byTouch: true,
+          refusal: null,
+          walls: 3,
+          substrate: 3 * cost,
+        });
+        expect(mode.confirm()).toBe(true);
+        expect(sent).toEqual([line({ x: 13, y: 8 }, { x: 17, y: 8 })]);
+        tick(frame.state, sent);
+        expect(frame.state.buildings.filter(({ type }) => type === 'wall')).toHaveLength(3);
+      });
+
+      it('are all shown as blocked when the line as a whole is refused', () => {
+        frame.state.resources.blue.substrate = 2 * cost;
+        grab({ x: 5.5, y: 14.5 });
+        drag({ x: 7.5, y: 14.5 });
+        expect(mode.status()).toMatchObject({ refusal: 'cost', walls: 3, substrate: 3 * cost });
+        expect(refused()).toHaveLength(3);
+        expect(mode.footprint()?.leavesOut).toBe(false);
+        expect(mode.confirm()).toBe(false);
+        drag({ x: 6.5, y: 14.5 });
+        expect(mode.status()?.refusal).toBeNull();
+      });
+
+      it('are one wall if confirmed without a drag, and placing ends (D-22.8)', () => {
+        expect(mode.confirm()).toBe(true);
+        expect(sent).toEqual([line({ x: 5, y: 14 }, { x: 5, y: 14 })]);
+        expect(mode.active).toBe(false);
+        expect(mode.pending()).toMatchObject([{ type: 'wall' }]);
+      });
+
+      it('make the camp centre busy from the moment they are confirmed (D-22.7)', () => {
+        mode.confirm();
+        mode.start('wall', true);
+        tap({ x: 5.5, y: 16.5 });
+        expect(mode.status()?.refusal).toBe('busy');
+        expect(mode.confirm()).toBe(false);
+        expect(sent).toHaveLength(1);
+      });
+    });
+
+    describe('by mouse', () => {
+      const box = (from: Point, to: Point) => {
+        move(to);
+        mode.handle({ type: 'box', from: at(from), to: at(to) });
+      };
+      const release = (from: Point, to: Point) =>
+        mode.handle({ type: 'boxEnd', from: at(from), to: at(to) });
+      const from = { x: 5.5, y: 14.5 };
+      const to = { x: 8.5, y: 14.5 };
+
+      beforeEach(() => {
+        mode.start('wall', false);
+        move(from);
+      });
+
+      it('are one wall that follows the pointer, and a click places it', () => {
+        expect(shown()).toEqual(['5,14']);
+        click(from);
+        expect(sent).toEqual([line({ x: 5, y: 14 }, { x: 5, y: 14 })]);
+        expect(mode.active).toBe(false);
+      });
+
+      it('are drawn with the button held, and placed when it is let go', () => {
+        box(from, to);
+        expect(shown()).toEqual(['5,14', '6,14', '7,14', '8,14']);
+        expect(mode.status()).toMatchObject({ byTouch: false, walls: 4, substrate: 4 * cost });
+        expect(sent).toEqual([]);
+        release(from, to);
+        expect(sent).toEqual([line({ x: 5, y: 14 }, { x: 8, y: 14 })]);
+        expect(mode.active).toBe(false);
+      });
+
+      it('start on the same ground when the map moves meanwhile', () => {
+        box(from, to);
+        frame.camera = { ...frame.camera, centre: { x: 17, y: 12 } };
+        expect(shown()[0]).toBe('5,14');
+        expect(shown().at(-1)).toBe('9,14');
+      });
+
+      it('are not placed when the pointer returns to where it started', () => {
+        box(from, to);
+        box(from, { x: 5.7, y: 14.5 });
+        expect(shown()).toEqual(['5,14']);
+        mode.handle({ type: 'boxCancel' });
+        expect(sent).toEqual([]);
+        move({ x: 7.5, y: 14.5 });
+        expect(shown()).toEqual(['7,14']);
+      });
+
+      it('go on as one wall after a line that is refused', () => {
+        const onPlant = { x: 14.5, y: 8.5 };
+        const alsoOnPlant = { x: 15.5, y: 8.5 };
+        box(onPlant, alsoOnPlant);
+        expect(mode.status()).toMatchObject({ refusal: 'occupied', walls: 0 });
+        release(onPlant, alsoOnPlant);
+        expect(sent).toEqual([]);
+        expect(mode.active).toBe(true);
+        expect(shown()).toEqual(['15,8']);
+      });
+
+      it('stay on the ground when a finger takes over, until the mouse moves again', () => {
+        box(from, to);
+        mode.touch();
+        mode.handle({ type: 'boxCancel' });
+        expect(shown()).toHaveLength(4);
+        expect(mode.status()?.byTouch).toBe(true);
+        move({ x: 7.5, y: 14.5 });
+        expect(shown()).toEqual(['7,14']);
+      });
+    });
+
+    describe('with real pointers', () => {
+      let element: HTMLElement;
+      let input: CameraInput;
+
+      beforeEach(() => {
+        element = document.createElement('div');
+        element.setPointerCapture = () => undefined;
+        input = new CameraInput(
+          element,
+          frame.state.map,
+          (change) => (frame.camera = change(frame.camera)),
+          (intent) => mode.handle(intent),
+          mode,
+        );
+      });
+
+      afterEach(() => input.disconnect());
+
+      const point = (type: string, place: Point, init: PointerEventInit = {}) => {
+        const { x, y } = at(place);
+        const button = type === 'pointermove' ? -1 : 0;
+        const all = { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, button, ...init };
+        element.dispatchEvent(new PointerEvent(type, all));
+      };
+      const mouse = { pointerType: 'mouse' };
+
+      it('are drawn and placed by a mouse, and the map stays', () => {
+        const before = frame.camera;
+        mode.start('wall', false);
+        point('pointermove', { x: 9.5, y: 14.5 }, mouse);
+        point('pointerdown', { x: 9.5, y: 14.5 }, mouse);
+        point('pointermove', { x: 11.5, y: 14.5 }, mouse);
+        expect(shown()).toEqual(['9,14', '10,14', '11,14']);
+        point('pointermove', { x: 12.5, y: 14.5 }, mouse);
+        point('pointerup', { x: 12.5, y: 14.5 }, mouse);
+        expect(sent).toEqual([line({ x: 9, y: 14 }, { x: 12, y: 14 })]);
+        expect(frame.camera).toBe(before);
+      });
+
+      it('are drawn by a finger that starts on the wall, and one elsewhere moves the map', () => {
+        const before = frame.camera;
+        mode.start('wall', true);
+        point('pointerdown', { x: 16.5, y: 12.5 });
+        point('pointermove', { x: 16.5, y: 15.5 });
+        point('pointerup', { x: 16.5, y: 15.5 });
+        const drawn = ['16,12', '16,13', '16,14', '16,15'];
+        expect(shown()).toEqual(drawn);
+        expect(frame.camera).toBe(before);
+        point('pointerdown', { x: 20.5, y: 12.5 });
+        point('pointermove', { x: 19.5, y: 12.5 });
+        point('pointerup', { x: 19.5, y: 12.5 });
+        expect(frame.camera.centre.x).toBeGreaterThan(before.centre.x);
+        expect(shown()).toEqual(drawn);
+        expect(sent).toEqual([]);
+      });
+
+      it('stay as drawn when a second finger joins to zoom', () => {
+        mode.start('wall', true);
+        point('pointerdown', { x: 16.5, y: 12.5 });
+        point('pointermove', { x: 18.5, y: 12.5 });
+        const drawn = shown();
+        expect(drawn).toHaveLength(3);
+        point('pointerdown', { x: 20.5, y: 12.5 }, { pointerId: 2 });
+        point('pointermove', { x: 24.5, y: 12.5 }, { pointerId: 2 });
+        input.update(16);
+        expect(frame.camera.zoom).toBeGreaterThan(20);
+        point('pointerup', { x: 24.5, y: 12.5 }, { pointerId: 2 });
+        point('pointermove', { x: 15.5, y: 10.5 });
+        expect(shown()).toEqual(drawn);
+      });
+    });
+
+    it('does not make a line of another building', () => {
+      mode.start('barracks', false);
+      const [from, to] = [at({ x: 5, y: 14 }), at({ x: 9, y: 14 })];
+      move({ x: 9, y: 14 });
+      mode.handle({ type: 'box', from, to });
+      expect(tiles()).toHaveLength(4);
+      expect(mode.status()).not.toHaveProperty('walls');
+      mode.handle({ type: 'boxEnd', from, to });
+      expect(sent).toEqual([]);
     });
   });
 });

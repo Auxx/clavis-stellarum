@@ -31,6 +31,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 - Should a line of walls under attack raise one alert? Now each wall raises its own, as any building
   does, so a tank that passes a line can fill the list.
+- Should the map scroll when a line of walls is dragged to the edge of the screen? Now it doesn't, so
+  on a phone the player has to move the map or zoom out first. Ten walls are 400 pixels long at the
+  zoom a mission starts with, about the width of a phone.
 
 ## Enemy AI
 

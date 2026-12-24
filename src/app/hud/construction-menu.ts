@@ -90,12 +90,24 @@ export interface BuildChoice {
             type="button"
             class="button text"
             data-testid="build-confirm"
-            aria-label="Confirm building"
+            [attr.aria-label]="line() ? null : 'Confirm building'"
             [disabled]="now.refusal !== null"
             (click)="confirm.emit()"
           >
             Confirm
+            @if (line(); as walls) {
+              {{ walls.label }}
+              &ngsp;
+              <app-cost-label [cost]="walls.cost" [resources]="resources()" />
+            }
           </button>
+        } @else if (line(); as walls) {
+          <!-- The button of the mouse confirms, so what it would build is beside it. -->
+          <p class="line">
+            {{ walls.label }}
+            &ngsp;
+            <app-cost-label [cost]="walls.cost" [resources]="resources()" />
+          </p>
         }
         <button
           type="button"
@@ -122,6 +134,15 @@ export interface BuildChoice {
       align-items: flex-end;
       gap: 0.5rem;
       padding: 0.5rem;
+    }
+
+    .line {
+      margin: 0;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      background: var(--ui-panel);
+      color: var(--ui-text);
+      font-weight: 700;
     }
 
     .busy {
@@ -221,14 +242,19 @@ export class ConstructionMenu {
     const resources = this.resources();
     // Only what the mission offers is in `needs` (AC-TUT-001.2).
     return CONSTRUCTIBLE_TYPES.flatMap((type) => {
-      // Walls come in lines, which the menu can't place yet. Until it can, only commands do.
-      if (type === 'wall') return [];
       const missing = needs[type];
       if (missing === undefined) return [];
       const cost = costOf(type);
       const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
       return [{ type, cost, needs: missing, disabled }];
     });
+  });
+
+  /** The line of walls that would be constructed, if there is one (AC-BLD-006.2). */
+  protected readonly line = computed(() => {
+    const { walls = 0, substrate = 0 } = this.placing() ?? {};
+    if (walls === 0) return undefined;
+    return { label: walls === 1 ? '1 wall' : `${walls} walls`, cost: { substrate } };
   });
 
   protected pick(type: ConstructibleType, event: Event): void {

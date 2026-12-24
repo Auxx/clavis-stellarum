@@ -22,11 +22,15 @@ export const LINE = { from: { x: 4, y: 8 }, to: { x: 9, y: 8 } } as const satisf
   to: TilePosition;
 };
 
+/** A rock in reach of blue's camp centre, to draw a line of walls across (AC-BLD-006.2). */
+export const ROCK = { x: 9, y: 11 } as const satisfies TilePosition;
+
 const MAP: MapDefinition = {
   name: 'Walls',
   rows: Array.from({ length: HEIGHT }, (_, y) =>
     Array.from({ length: WIDTH }, (_, x) => {
       if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1) return '#';
+      if (x === ROCK.x && y === ROCK.y) return '#';
       if (x === START.x && y === START.y) return 'B';
       if (x === RED_START.x && y === RED_START.y) return 'R';
       return '.';
@@ -69,7 +73,8 @@ function constructLine(state: MissionState): Command[] {
  * A development scenario that shows all 16 ways a wall joins up with those beside it, finished,
  * in both colours: blue's above red's, each shape with the walls it joins to. Blue's camp
  * centre at the top constructs a line of six walls as the mission starts, to watch them rise
- * one after another (AC-BLD-006.3), and can be given more lines. The map is uncovered. Start
+ * one after another (AC-BLD-006.3), and can be given more lines, such as
+ * one across the rock below it. The map is uncovered. Start
  * it with `?scenario=walls`. It isn't part of a player's path.
  */
 export const WALLS: Scenario = {

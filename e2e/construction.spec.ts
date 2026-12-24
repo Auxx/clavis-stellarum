@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, goHome, pictureOf, press, startMission, viewportOf, slidIn } from './helpers';
+import {
+  boxOf,
+  drag,
+  goHome,
+  pictureOf,
+  press,
+  screenPlaces,
+  slidIn,
+  startMission,
+  viewportOf,
+} from './helpers';
 
 /** Where a place on the map is on the screen, with the camera where the mission starts. */
 function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
@@ -154,7 +164,7 @@ test('the whole list can be reached on the smallest phone, in both orientations 
     expect(box.y + box.height).toBeLessThanOrEqual(actions.y);
 
     // A finger scrolls it to the last building.
-    const last = page.getByTestId('build-gunTurret');
+    const last = page.getByTestId('build-wall');
     const finger = { x: box.x + box.width / 2, y: box.y + box.height - 20 };
     await expect(async () => {
       await drag(page, finger, { x: finger.x, y: box.y + 20 }, 0, 100);
@@ -282,8 +292,9 @@ test('the whole list can still be reached on the smallest phone while a building
   const list = page.locator('app-construction-menu section');
   await expect(list).toBeVisible();
   await expect(list.locator('.busy')).toHaveText('Constructing: fuel plant');
-  const last = page.getByTestId('build-gunTurret');
+  const last = page.getByTestId('build-wall');
   await expect(last).toBeDisabled();
+  await slidIn(page);
   const box = await boxOf(list);
   const actions = await boxOf(page.getByTestId('action-clear'));
   expect(box.y + box.height).toBeLessThanOrEqual(actions.y);
@@ -294,4 +305,76 @@ test('the whole list can still be reached on the smallest phone while a building
     const button = await boxOf(last);
     expect(button.y + button.height).toBeLessThanOrEqual(box.y + box.height);
   }).toPass();
+});
+
+/** Opens the walls scenario, and the menu once its first line has risen. Says where places are. */
+async function openWalls(page: Page, isMobile: boolean) {
+  await startMission(page, '/?scenario=walls');
+  await page.getByTestId('action-home').click();
+  // The camp centre covers 6..8 × 2..4 of a map of 18 × 51.
+  const at = await screenPlaces(page, { width: 18, height: 51 }, { x: 7.5, y: 3.5 });
+  await press(page, isMobile, at(7.5, 3.5));
+  await expect(page.getByTestId('build-wall')).toBeEnabled({ timeout: 60_000 });
+  const substrate = async () =>
+    Number((await page.getByTestId('resource-substrate').innerText()).replace(/\D/g, ''));
+  return { at, substrate };
+}
+
+test('a line of walls is drawn across a rock on a phone and confirmed (AC-BLD-006.2)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
+  test.slow();
+  const { at, substrate } = await openWalls(page, true);
+  const before = await substrate();
+  await page.getByTestId('build-wall').tap();
+
+  // A tap says where the first wall goes, and a drag from there draws the line. The rock is at
+  // (9, 11).
+  const first = at(7.5, 11.5);
+  await page.touchscreen.tap(first.x, first.y);
+  const confirm = page.getByTestId('build-confirm');
+  await expect(confirm).toContainText('1 wall');
+  await drag(page, first, at(11.5, 11.5), 0, 200);
+  await expect(confirm).toContainText('4 walls');
+  await expect(confirm).toContainText('80 substrate');
+  const { width } = viewportOf(page);
+  for (const button of [confirm, page.getByTestId('build-cancel')]) {
+    const box = await boxOf(button);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+
+  await confirm.tap();
+  await expect(confirm).toHaveCount(0);
+  await expectMapFree(page);
+  await expect.poll(substrate).toBe(before - 80);
+  // The last wall beyond the rock is there, unfinished.
+  const last = at(11.5, 11.5);
+  await page.touchscreen.tap(last.x, last.y);
+  await expect(page.getByTestId('site-cancel')).toBeVisible();
+});
+
+test('a line of walls is drawn and placed with a mouse (AC-BLD-006.2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no mouse');
+  test.slow();
+  const { at, substrate } = await openWalls(page, false);
+  const before = await substrate();
+  await page.getByTestId('build-wall').click();
+  const [from, to] = [at(7.5, 11.5), at(11.5, 11.5)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  const placing = page.locator('app-construction-menu .placing');
+  await expect(placing).toContainText('4 walls');
+  await expect(placing).toContainText('80 substrate');
+  await page.mouse.up();
+  await expectMapFree(page);
+  await expect.poll(substrate).toBe(before - 80);
 });

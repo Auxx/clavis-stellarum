@@ -129,6 +129,11 @@ describe('placingNotice (AC-BLD-002.4)', () => {
     expect(notice).toEqual({ urgency: 'info', title: 'Barracks', text });
   });
 
+  it('says nothing about tiles that a line of walls leaves out', () => {
+    const status = { type: 'wall', byTouch: true, refusal: null, walls: 3, substrate: 60 } as const;
+    expect(placingNotice(status)).toBeUndefined();
+  });
+
   it('says that a water pump goes on ice', () => {
     const notice = placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' });
     expect(notice?.text).toBe('Water pumps go on ice');

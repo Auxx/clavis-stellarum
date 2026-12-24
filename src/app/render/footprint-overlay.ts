@@ -10,6 +10,8 @@ import { INTERFACE_INK } from './palette';
 export interface FootprintOverlay {
   /** The tiles of the building. */
   tiles: readonly { x: number; y: number; allowed: boolean }[];
+  /** Whether the blocked tiles are only left out, as in a line of walls, and don't refuse it all. */
+  leavesOut?: boolean;
   /** Where the building allows construction, or undefined to leave it out. */
   area: TileRect | undefined;
   /** Where the building that is being placed can go, or undefined to leave it out. */
@@ -28,7 +30,7 @@ const BORDER_RADIUS = 3;
  */
 export function drawFootprintOverlay(
   context: CanvasRenderingContext2D,
-  { tiles, area, ground }: FootprintOverlay,
+  { tiles, area, ground, leavesOut }: FootprintOverlay,
   camera: Camera,
   pixelRatio: number,
 ): void {
@@ -86,9 +88,10 @@ export function drawFootprintOverlay(
     height * zoom + 2 * out,
     BORDER_RADIUS,
   );
-  context.strokeStyle = tiles.every(({ allowed }) => allowed)
-    ? INTERFACE_INK.allowedEdge
-    : INTERFACE_INK.blockedEdge;
+  context.strokeStyle =
+    leavesOut || tiles.every(({ allowed }) => allowed)
+      ? INTERFACE_INK.allowedEdge
+      : INTERFACE_INK.blockedEdge;
   context.lineWidth = BORDER_WIDTH;
   context.stroke();
 }

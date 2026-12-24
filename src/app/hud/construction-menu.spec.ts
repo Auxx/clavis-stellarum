@@ -17,9 +17,6 @@ const NEEDS: Needs = {
   wall: null,
 };
 
-/** Walls are placed in lines, so the menu leaves them out until it can place a line. */
-const MENU_TYPES = CONSTRUCTIBLE_TYPES.filter((type) => type !== 'wall');
-
 describe('ConstructionMenu', () => {
   function open({
     touch = false,
@@ -71,8 +68,8 @@ describe('ConstructionMenu', () => {
     const { root, button, listed, text } = open();
     expect(text(root.querySelector('h2'))).toBe('Camp centre');
     expect(button('menu')).toBeNull();
-    expect(listed()).toEqual(MENU_TYPES);
-    for (const type of MENU_TYPES) {
+    expect(listed()).toEqual(CONSTRUCTIBLE_TYPES);
+    for (const type of CONSTRUCTIBLE_TYPES) {
       expect(text(button(type))).toContain(`${VALUES.buildings[type].substrate} substrate`);
     }
     expect(text(button('substrateRefinery'))).toContain('Substrate refinery');
@@ -85,10 +82,11 @@ describe('ConstructionMenu', () => {
     expect(root.querySelectorAll('.option')).toHaveLength(2);
   });
 
-  it('does not list walls, though the mission offers them and nothing is missing', () => {
-    const { button, listed } = open();
-    expect(button('wall')).toBeNull();
-    expect(listed()).not.toContain('wall');
+  it('lists walls with the cost of one', () => {
+    const { button, text, click, events } = open();
+    expect(text(button('wall'))).toBe(`Wall ${VALUES.buildings.wall.substrate} substrate`);
+    click('wall', 'touch');
+    expect(events).toEqual([{ type: 'wall', byTouch: true }]);
   });
 
   it('says what is needed first for a building that is not available (AC-BLD-002.1)', () => {
@@ -114,7 +112,7 @@ describe('ConstructionMenu', () => {
       const line = () => root.querySelector('.busy');
       expect(line()).toBeNull();
       set('constructing', 'fuelPlant');
-      for (const type of MENU_TYPES) expect(button(type)?.disabled).toBe(true);
+      for (const type of CONSTRUCTIBLE_TYPES) expect(button(type)?.disabled).toBe(true);
       expect(text(line())).toBe('Constructing: fuel plant');
       expect(root.querySelector('h2')?.nextElementSibling).toBe(line());
     });
@@ -241,6 +239,47 @@ describe('ConstructionMenu', () => {
       const { button, set } = open();
       set('placing', { ...placing, refusal: 'occupied' });
       expect(button('confirm')?.disabled).toBe(true);
+    });
+
+    describe('a line of walls (AC-BLD-006.2)', () => {
+      const walls: PlacingStatus = {
+        type: 'wall',
+        byTouch: true,
+        refusal: null,
+        walls: 4,
+        substrate: 80,
+      };
+
+      it('has the number of walls and the total cost on the confirm button', () => {
+        const { button, set, text } = open();
+        set('placing', walls);
+        expect(text(button('confirm'))).toBe('Confirm 4 walls 80 substrate');
+        // The name for screen readers is the text, so it says the same.
+        expect(button('confirm')?.hasAttribute('aria-label')).toBe(false);
+        set('placing', { ...walls, walls: 1, substrate: 20 });
+        expect(text(button('confirm'))).toBe('Confirm 1 wall 20 substrate');
+      });
+
+      it('shows them beside the cancel button with a mouse, which has no confirm button', () => {
+        const { button, set, root, text } = open();
+        set('placing', { ...walls, byTouch: false });
+        expect(button('confirm')).toBeNull();
+        expect(text(root.querySelector('.placing'))).toBe('4 walls 80 substrate Cancel');
+      });
+
+      it('has only Confirm, disabled, where no wall can go', () => {
+        const { button, set, text } = open();
+        set('placing', { ...walls, refusal: 'occupied', walls: 0, substrate: 0 });
+        expect(button('confirm')?.disabled).toBe(true);
+        expect(text(button('confirm'))).toBe('Confirm');
+      });
+
+      it('still shows the cost that the player cannot pay', () => {
+        const { button, set, text } = open({ resources: { substrate: 50, water: 0 } });
+        set('placing', { ...walls, refusal: 'cost' });
+        expect(button('confirm')?.disabled).toBe(true);
+        expect(text(button('confirm'))).toContain('4 walls 80 substrate');
+      });
     });
 
     describe('the keyboard focus', () => {
