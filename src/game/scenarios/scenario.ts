@@ -83,6 +83,11 @@ export interface Scenario {
    */
   story?: string;
   /**
+   * The text of each goal by its id, for a development scenario, whose story has no dialogue. The
+   * goals of the game's missions have theirs in `DIALOGUE`.
+   */
+  goalTexts?: Readonly<Record<string, string>>;
+  /**
    * Lets every faction see the whole map all the time, for a development scenario that
    * shows how things look, and for tests.
    */

@@ -31,14 +31,15 @@ function mission(goals: Goal[]): MissionState {
   return state;
 }
 
-function draw(goals: Goal[], camera = CAMERA, pixelRatio = 1) {
-  return drawState(mission(goals), camera, pixelRatio);
+function draw(goals: Goal[], camera = CAMERA, pixelRatio = 1, pulse?: number) {
+  return drawState(mission(goals), camera, pixelRatio, pulse);
 }
 
-function drawState(state: MissionState, camera = CAMERA, pixelRatio = 1) {
+function drawState(state: MissionState, camera = CAMERA, pixelRatio = 1, pulse?: number) {
   const screen = fakeCanvas();
   const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-  drawGoalMarks(context, state, camera, 0, pixelRatio);
+  drawGoalMarks(context, state, camera, 0, pixelRatio, pulse);
+  expect(context.globalAlpha).toBe(1);
   return screen;
 }
 
@@ -62,6 +63,25 @@ describe('goal marks (AC-STO-003.3, AC-STO-003.8)', () => {
     const { shapeInks } = draw([goal({ x: 52, y: 47 })]);
     const { under, goal: yellow } = INTERFACE_INK;
     expect(shapeInks).toEqual([under, yellow, under, yellow]);
+  });
+
+  it('has a ring that grows and fades with the pulse, and a diamond that does neither (D-35.10)', () => {
+    const at = (pulse?: number) => {
+      const { shapes } = draw([goal({ x: 52, y: 47 })], CAMERA, 1, pulse);
+      const [ring, , diamond] = shapes;
+      const size = Math.abs(Number(ring?.steps[0]?.split(' ')[2]));
+      return { size, alpha: ring?.alpha ?? NaN, diamond };
+    };
+    const [start, middle, end] = [at(0), at(0.5), at(0.99)];
+    expect(start.alpha).toBe(1);
+    expect(middle.size).toBeGreaterThan(start.size);
+    expect(middle.alpha).toBeLessThan(start.alpha);
+    expect(end.size).toBeGreaterThan(middle.size);
+    expect(end.alpha).toBeCloseTo(0);
+    expect(middle.diamond).toEqual(start.diamond);
+    expect(middle.diamond?.alpha).toBe(1);
+    // For a device that asks for less motion.
+    expect(at()).toMatchObject({ size: 16, alpha: 1 });
   });
 
   it.each([

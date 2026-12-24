@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import type { GoalView } from './hud-state';
 import { PauseMenu } from './pause-menu';
 
 describe('PauseMenu', () => {
@@ -62,6 +63,40 @@ describe('PauseMenu', () => {
     button('restart')?.focus();
     key('keydown');
     expect(key('keyup').defaultPrevented).toBe(false);
+  });
+
+  describe('the goals (AC-STO-003.5)', () => {
+    const GOALS: GoalView[] = [
+      { id: 'a', text: 'Reach the rig', done: true, amount: '2/2', place: undefined },
+      { id: 'b', text: 'Hold out', done: false, amount: '1:05', place: { x: 1, y: 2 } },
+    ];
+
+    it('lists all so far, with which are done, only while paused', () => {
+      const { fixture, root, set } = open();
+      fixture.componentRef.setInput('goals', GOALS);
+      set(false);
+      expect(root.querySelector('ul')).toBeNull();
+      set(true);
+      const items = [...root.querySelectorAll('.panel ul[aria-label="Goals"] li')];
+      expect(items.map(({ textContent }) => textContent.replace(/\s+/g, ' ').trim())).toEqual([
+        'Done: Reach the rig',
+        'Hold out 1:05',
+      ]);
+    });
+
+    it('goes on listing them while it asks', () => {
+      const { fixture, root, set, press } = open();
+      fixture.componentRef.setInput('goals', GOALS);
+      set(true);
+      press('leave');
+      expect(root.querySelectorAll('.panel li')).toHaveLength(2);
+    });
+
+    it('has no list in a mission without goals', () => {
+      const { root } = open(true);
+      expect(root.querySelector('ul')).toBeNull();
+      expect(root.querySelector('.panel')?.classList.contains('with-goals')).toBe(false);
+    });
   });
 
   describe('pausing (AC-MIS-004.1)', () => {

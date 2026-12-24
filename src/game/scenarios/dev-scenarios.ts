@@ -3,6 +3,7 @@ import { BUILDINGS } from './buildings';
 import { COMBAT } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { FIRST_INSTALMENT } from './first-instalment';
+import { GOALS, LONG_GOALS } from './goals';
 import { MOVEMENT } from './movement';
 import { RAIDS } from './raids';
 import { REPAIRS } from './repairs';
@@ -28,6 +29,8 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [STRESS.name]: STRESS,
   [RAIDS.name]: RAIDS,
   [REPAIRS.name]: REPAIRS,
+  [GOALS.name]: GOALS,
+  [LONG_GOALS.name]: LONG_GOALS,
   [MOVEMENT.name]: MOVEMENT,
   [SHELTER.name]: SHELTER,
   [WALLS.name]: WALLS,

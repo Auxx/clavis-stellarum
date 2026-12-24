@@ -164,6 +164,7 @@ both survive.
 | The same, added for each character                                 | 0.06              |
 | Most characters of a radio message (AC-STO-002.1)                  | 90                |
 | Most characters of a goal (AC-STO-003.1)                           | 40                |
+| A goal that is done stays, seconds of real time (AC-STO-003.4)     | 4                 |
 | Mission 1: distance at which a place is reached, tiles             | 3                 |
 | Mission 1: distance from the first overhang for the first flare    | 8                 |
 | Mission 1: Dietz speaks after, seconds                             | 12                |

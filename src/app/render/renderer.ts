@@ -39,6 +39,11 @@ export interface FrameInput {
   /** Whether to outline how far what is selected sees and reaches, as the debug panel asks. */
   ranges?: boolean | undefined;
   /**
+   * How far the ring round the places of the goals is in its pulse, in [0, 1). Without it the
+   * ring is still, for a device that asks for less motion.
+   */
+  goalPulse?: number | undefined;
+  /**
    * How far to outline the weapons, as the sliders of the debug panel say, which the mission
    * may not have been told yet (AC-APP-006.7). Without it, as far as they reach in the mission.
    */

@@ -320,6 +320,8 @@ export const VALUES = {
     maxRadioLength: 90,
     /** The most characters of a goal (AC-STO-003.1). */
     maxGoalLength: 40,
+    /** How long a goal that is done stays in the list, in seconds of real time (AC-STO-003.4). */
+    goalDoneShown: 4,
   },
 
   /**
