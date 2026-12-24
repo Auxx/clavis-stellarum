@@ -1,0 +1,92 @@
+import { buildingsOf } from '../buildings/queries';
+import { secondsToTicks } from '../clock';
+import type { Faction } from '../faction';
+import type { MissionState } from '../mission';
+import type { Point, Unit } from '../units/unit';
+import type { BuildingType } from '../values';
+import { canSee } from '../vision';
+
+/** Something a script asks of the mission at the end of a tick. Changes nothing. */
+export type Condition = (state: MissionState) => boolean;
+
+/** Something that can happen once in a mission. */
+export interface Trigger {
+  /** Unlike that of any other trigger or goal of the script. */
+  name: string;
+  /** It happens in the first tick at the end of which this is true. */
+  when: Condition;
+  /** What the script does then. It may change the mission. */
+  then?: (state: MissionState) => void;
+}
+
+/** The part of the story that what happened is kept in. */
+export interface HappenedStore {
+  /** The tick in which each trigger and goal of the script happened, or null if it hasn't. */
+  happened: Record<string, number | null>;
+}
+
+/** The player of the missions with a story. */
+const PLAYER: Faction = 'blue';
+
+/** Notes that something happened in this tick, and tells the interface. */
+export function record(state: MissionState, story: HappenedStore, name: string): void {
+  story.happened[name] = state.tick;
+  state.events.push({ type: 'happened', name });
+}
+
+/**
+ * Has everything happen whose time has come, in the order of the script, so that one sees
+ * those before it in the same tick and those after it in the next.
+ */
+export function pullTriggers(
+  state: MissionState,
+  story: HappenedStore,
+  triggers: readonly Trigger[],
+): void {
+  for (const { name, when, then } of triggers) {
+    if (story.happened[name] !== null || !when(state)) continue;
+    record(state, story, name);
+    then?.(state);
+  }
+}
+
+/** The tick in which something happened, or null. A name the script doesn't have is a mistake in it. */
+function tickOf(state: MissionState, name: string): number | null {
+  const at = state.story?.happened[name];
+  if (at === undefined) throw new Error(`The script has no goal or trigger "${name}"`);
+  return at;
+}
+
+/** A goal is done, or a trigger has happened. */
+export function happened(name: string): Condition {
+  return (state) => tickOf(state, name) !== null;
+}
+
+/** A number of seconds have passed since something happened, or since the mission started. */
+export function after(seconds: number, name?: string): Condition {
+  const ticks = secondsToTicks(seconds);
+  return (state) => {
+    const since = name === undefined ? 0 : tickOf(state, name);
+    return since !== null && state.tick >= since + ticks;
+  };
+}
+
+/** Any of the player's units is within a number of tiles of a place. */
+export function unitNear({ x, y }: Point, tiles: number): Condition {
+  return ({ units }) =>
+    units.some((unit) => unit.faction === PLAYER && Math.hypot(unit.x - x, unit.y - y) <= tiles);
+}
+
+/** The player has a number of finished buildings of a type. */
+export function buildingFinished(type: BuildingType, count = 1): Condition {
+  return (state) =>
+    buildingsOf(state, PLAYER, type).filter(({ finished }) => finished).length >= count;
+}
+
+/** The player sees a unit that isn't theirs, any or one of those that are wanted. */
+export function unitSeen(wanted: (unit: Unit) => boolean = () => true): Condition {
+  return (state) =>
+    state.units.some(
+      (unit) => unit.faction !== PLAYER && wanted(unit) && canSee(state, PLAYER, unit),
+    );
+}

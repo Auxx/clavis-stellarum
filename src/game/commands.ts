@@ -9,6 +9,7 @@ import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './ec
 import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
 import type { Faction } from './faction';
 import type { MissionState } from './mission';
+import { endLastWords } from './story/script';
 import { orderMove } from './units/order-move';
 import { settle, type Unit } from './units/unit';
 import type { UnitType } from './values';
@@ -68,6 +69,11 @@ export type Command =
     }
   /** Set where a production building's units gather, in tiles (AC-BLD-003.5). */
   | { type: 'setRally'; faction: Faction; buildingId: number; x: number; y: number }
+  /**
+   * The player has heard the last words of the story, so the mission can end. Ignored before
+   * the last goal is done.
+   */
+  | { type: 'storyHeard' }
   | DebugCommand;
 
 /**
@@ -94,6 +100,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     }
     if (command.type === 'setRally') {
       setRally(state, command.faction, command.buildingId, command.x, command.y);
+      continue;
+    }
+    if (command.type === 'storyHeard') {
+      endLastWords(state);
       continue;
     }
     if (isDebugCommand(command)) {

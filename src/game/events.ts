@@ -75,6 +75,12 @@ export interface NoFieldLeft {
   y: number;
 }
 
+/** A goal was done or a trigger went off, by its name in the mission's script. */
+export interface StoryHappened {
+  type: 'happened';
+  name: string;
+}
+
 /**
  * Something that happened in a tick, for the interface to show. Plain data (A-1.13).
  * The mission state holds only those of the last tick.
@@ -85,4 +91,5 @@ export type MissionEvent =
   | UnitUnderAttack
   | BuildingUnderAttack
   | ShotFired
-  | NoFieldLeft;
+  | NoFieldLeft
+  | StoryHappened;

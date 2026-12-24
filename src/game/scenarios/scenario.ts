@@ -66,6 +66,11 @@ export interface Scenario {
    */
   raidTargets?: readonly RaidTarget[];
   /**
+   * The name of the script in `SCRIPTS` with the mission's goals and how it is lost. Leave out
+   * for a mission without a story, which is decided by the camps (REQ-MIS-003).
+   */
+  story?: string;
+  /**
    * Lets every faction see the whole map all the time, for a development scenario that
    * shows how things look, and for tests.
    */

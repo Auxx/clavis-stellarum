@@ -807,6 +807,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the repair bot something to repair and wildlife something to attack. _(My call.)_
 - **D-34.4** A whole flare takes half the health of a squad of rifle infantry in the open. That punishes
   ignoring it, but forgives one mistake. _(My call.)_
+- **D-34.5** A mission with goals follows a script: code that says which goals come up together, when
+  the mission is lost, and what happens on the way. The mission state holds only its name and how far
+  it has got. A script with a mistake, such as a name used twice or more than 3 goals at once, fails
+  when its mission opens. _(My call.)_
+- **D-34.6** A goal that is done stays done, even if a building it asked for is destroyed later. Until
+  then its count goes down as well as up. _(My call.)_
+- **D-34.7** Goals and triggers are looked at once a tick, after everything destroyed is gone: first
+  the goals, then the triggers in the order of the script. Each has a name and happens once. _(My call.)_
+- **D-34.8** After the last goal, the mission goes on for at most 20 seconds of mission time, so that the
+  last radio messages can be heard. Nothing can lose it then. That time counts in the time the
+  mission took, and units lost in it count as lost. _(The last sentence: my call.)_
 
 ## D-35 HUD redesign
 

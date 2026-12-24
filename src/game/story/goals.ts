@@ -1,0 +1,114 @@
+import { secondsToTicks } from '../clock';
+import type { MissionState } from '../mission';
+import type { Point } from '../units/unit';
+import { VALUES } from '../values';
+import { type Condition, type HappenedStore, record } from './triggers';
+
+/** The most goals the player has at once (AC-STO-003.1). */
+export const MAX_GOALS = 3;
+
+/** A goal as a script has it: what it takes, and where it is. */
+export type GoalRule = {
+  /** Unlike that of any other goal or trigger of the script. */
+  id: string;
+  /** Where the goal is, in tiles, or null for nowhere. Asked again every tick until it is done. */
+  place?: (state: MissionState) => Point | null;
+} &
+  /**
+   * Done once this is true. It is also asked in the tick the goal comes up, before the
+   * triggers of that tick, so "none of them are left" has to ask first whether they came.
+   */
+  (
+    | { done: Condition }
+    /** Done once the player has the number needed. */
+    | { count: (state: MissionState) => number; needed: number }
+    /** Done this many seconds after it came up. */
+    | { seconds: number }
+  );
+
+/** A goal of the player, as far as it has got. Plain data (A-1.13). */
+export interface Goal {
+  id: string;
+  /** Once done, a goal stays done and nothing about it changes. */
+  done: boolean;
+  /** How many the player has of those needed, never more than that. Null for a goal without a count. */
+  count: { now: number; needed: number } | null;
+  /** How long its countdown still runs. Null for a goal without one. */
+  ticksLeft: number | null;
+  /** In tiles. */
+  place: Point | null;
+}
+
+/** The part of the story that goals are kept in. */
+export interface GoalStore extends HappenedStore {
+  /** Every goal that has come up so far, the oldest first. */
+  goals: Goal[];
+  /** Which of the script's steps the player is at. The number of steps once all are done. */
+  step: number;
+  /** The tick in which the mission is won at the latest, or null before the last goal is done. */
+  endsAt: number | null;
+}
+
+/** The goals of a script: those of one step come up together, once all of the one before are done. */
+export type GoalSteps = readonly (readonly GoalRule[])[];
+
+/** Brings up the goals of the step the player is at. Does nothing after the last step. */
+export function bringUpGoals(state: MissionState, story: GoalStore, steps: GoalSteps): void {
+  for (const rule of steps[story.step] ?? []) {
+    const goal: Goal = {
+      id: rule.id,
+      done: false,
+      count: null,
+      ticksLeft: 'seconds' in rule ? secondsToTicks(rule.seconds) : null,
+      place: null,
+    };
+    refresh(state, goal, rule);
+    story.goals.push(goal);
+  }
+}
+
+/** Brings the count and the place of a goal up to date. */
+function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
+  if ('count' in rule) {
+    goal.count = { now: Math.min(rule.count(state), rule.needed), needed: rule.needed };
+  }
+  // A copy, because the script may give a unit, which moves on.
+  const place = rule.place?.(state);
+  goal.place = place ? { x: place.x, y: place.y } : null;
+}
+
+function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
+  if ('done' in rule) return rule.done(state);
+  if ('count' in rule) return goal.count !== null && goal.count.now >= rule.needed;
+  return goal.ticksLeft === 0;
+}
+
+/**
+ * Finds the goals that are done at the end of a tick. When all current ones are, the next
+ * come up, and those that are already true are done in the same tick (AC-TUT-001.4). After
+ * the last ones, the time for the last words begins.
+ */
+export function advanceGoals(state: MissionState, story: GoalStore, steps: GoalSteps): void {
+  // Before new goals come up, so that a countdown doesn't lose the tick it comes up in.
+  for (const goal of story.goals) {
+    if (!goal.done && goal.ticksLeft) goal.ticksLeft--;
+  }
+  for (let rules = steps[story.step]; rules; rules = steps[story.step]) {
+    // The goals of the current step are the last that came up.
+    const current = story.goals.slice(-rules.length);
+    rules.forEach((rule, index) => {
+      const goal = current[index];
+      if (!goal || goal.done) return;
+      refresh(state, goal, rule);
+      if (!isMet(state, goal, rule)) return;
+      goal.done = true;
+      record(state, story, goal.id);
+    });
+    if (current.some(({ done }) => !done)) return;
+    story.step++;
+    if (story.step === steps.length) {
+      story.endsAt = state.tick + secondsToTicks(VALUES.story.lastWords);
+    }
+    bringUpGoals(state, story, steps);
+  }
+}
