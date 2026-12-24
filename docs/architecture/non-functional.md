@@ -118,3 +118,9 @@ confirmed; they can be revisited cheaply.
   CI, where timings are unreliable. Add `--headed` on a computer with a graphics
   card, and keep the window visible. On a phone, open `?scenario=stress&debug` on a
   pull request's preview (D-10.5), and read the overlay in both views.
+- **NF-4.5** The view of the city (REQ-HUB-001) is kept in two large layers that stand still, and small
+  ones for what moves. Each large one has at most as many pixels as a 4K screen (3840 × 2160), so all
+  layers together take about 70 MB, worked out from their sizes. A phone held upright reaches that
+  limit, because the view is much wider than its screen, and is drawn at about 2.5 pixels to a CSS
+  pixel. On the reference desktop, drawing everything takes about 0.2 seconds, once for each size, and
+  a frame about 0.1 ms. The memory is not measured on the reference phone yet. _(The limit: my call.)_
