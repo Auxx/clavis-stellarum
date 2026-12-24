@@ -92,7 +92,7 @@ const STORY = {
       ],
       goals: ['Deploy the mobile camp', 'Build a fuel plant and a refinery', 'Build a water pump and barracks', 'Build two gun turrets', 'Get through the flare', "Defeat El Mandato's raid"],
       radio: [
-        ['The mission starts', 'brandt', 'Pick a spot and deploy. The camp centre never moves again, so choose well.'],
+        ['The mission starts', 'brandt', 'Pick a spot and deploy. The camp centre never moves again, so choose wisely.'],
         ['The camp centre is finished', 'penrose', 'One camp centre, signed for. Fuel plant next, or nothing else switches on.'],
         ['The refinery is finished', 'roux', 'The harvester is out. Tell me if anything takes an interest in it.'],
         ['The first pack is seen', 'dietz', "Nippers! They're ignoring us! They're going for the harvester!"],

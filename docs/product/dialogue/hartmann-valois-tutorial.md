@@ -207,7 +207,7 @@ from here, so change it here first.
 
 | When                                                | Who               | Message                                                                      |
 | --------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------- |
-| The mission starts                                  | Ilse Brandt       | Pick a spot and deploy. The camp centre never moves again, so choose well.   |
+| The mission starts                                  | Ilse Brandt       | Pick a spot and deploy. The camp centre never moves again, so choose wisely. |
 | The camp centre is finished                         | Tobiah Penrose    | One camp centre, signed for. Fuel plant next, or nothing else switches on.   |
 | The refinery is finished                            | Dr Amélie Roux    | The harvester is out. Tell me if anything takes an interest in it.           |
 | The first pack is seen                              | Anselm Dietz      | Nippers! They're ignoring us! They're going for the harvester!               |
