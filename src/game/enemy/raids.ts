@@ -5,9 +5,24 @@ import { secondsToTicks } from '../clock';
 import { redStartOf } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
+import { type EdgeGroup, enterFromEdge, type MapEdge } from '../story/reinforcements';
 import type { Point } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
 import { marchRaids } from './raid-behaviour';
+
+/** Where a raid comes from that doesn't leave red's camp, and what it heads for. */
+export interface RaidEntry {
+  /** Its units come in here, out of the player's sight (AC-TUT-001.6). */
+  edge: MapEdge;
+  /**
+   * In tiles. It heads for the target nearest to this place, as others do for that nearest to the
+   * camp.
+   */
+  from: Point;
+  targets: RaidTarget[];
+  /** The ticks in which none of its units found a place at the edge. */
+  waited: number;
+}
 
 /** One raid on its way. Plain data (A-1.13). */
 export interface Raid {
@@ -15,13 +30,15 @@ export interface Raid {
   key: number;
   /** Whether it was sent with the debug tools, as an extra raid (D-31.7). */
   byHand: boolean;
+  /** Null for one that leaves red's buildings and heads for what the scenario says. */
+  entry: RaidEntry | null;
   /** Which raid of the mission it is, counting from 1. */
   number: number;
   /** Which of the two routes across the map it takes, by the marker on the map. */
   route: 1 | 2;
-  /** The ids of the raiders that have left a building and are still alive. */
+  /** The ids of the raiders that are on the map and still alive. */
   unitIds: number[];
-  /** The units that haven't left their building yet, because its exit was crowded. */
+  /** The units that haven't come out of their building or in from the edge yet, for want of room. */
   waiting: UnitType[];
   /** The ids of the raiders that have passed the marker. */
   passed: number[];
@@ -157,7 +174,11 @@ const SOURCE: Record<keyof RaidForce, BuildingType> = {
   rifleInfantry: 'barracks',
   rocketInfantry: 'barracks',
   mainTank: 'vehicleFactory',
+  scoutVehicle: 'vehicleFactory',
 };
+
+/** In the order in which they come out. */
+const RAIDER_TYPES = ['rifleInfantry', 'rocketInfantry', 'mainTank', 'scoutVehicle'] as const;
 
 /** Red's camp centre, or where red's camp was if it is gone. */
 export function redCampPoint(state: MissionState): Point {
@@ -169,13 +190,23 @@ export function redCampPoint(state: MissionState): Point {
 
 /**
  * The blue unit or building nearest to red's camp that is a target of the mission's raids,
- * or null if there is none (AC-MIS-002.3). A building counts once it is finished, but never a
- * wall, whatever the targets say (AC-BLD-006.6). Of two equally near, the unit, then the lower id.
+ * or null if there is none (AC-MIS-002.3).
  */
 export function nearestRaidTarget(state: MissionState): number | null {
   const { targets } = state.raids;
-  if (targets.length === 0) return null;
-  const from = redCampPoint(state);
+  return targets.length === 0 ? null : nearestTarget(state, targets, redCampPoint(state));
+}
+
+/**
+ * The blue unit or building nearest to a place that is one of the targets, or null if there is
+ * none. A building counts once it is finished, but never a wall, whatever the targets say
+ * (AC-BLD-006.6). Of two equally near, the unit, then the lower id.
+ */
+function nearestTarget(
+  state: MissionState,
+  targets: readonly RaidTarget[],
+  from: Point,
+): number | null {
   let best: number | null = null;
   let bestDistance = Infinity;
   for (const unit of state.units) {
@@ -211,19 +242,24 @@ function isWantedBuilding(targets: readonly RaidTarget[], type: BuildingType): b
 
 /**
  * Red's raids (REQ-MIS-002). Starts each at its time, lets its units out of red's barracks
- * and vehicle factory at no cost, and sends them on. Run it every tick, after `attack`.
+ * and vehicle factory at no cost, or in from the edge, and sends them on. Run it every tick, after
+ * `look` and `attack`.
  */
 export function raid(state: MissionState): void {
   const { raids } = state;
-  const targetId = nearestRaidTarget(state);
-  scheduleRaids(state, targetId);
+  const campTargetId = nearestRaidTarget(state);
+  scheduleRaids(state, campTargetId);
+  const nearestTargetOf = ({ entry }: Raid) =>
+    entry ? nearestTarget(state, entry.targets, entry.from) : campTargetId;
   const crowded = new Set<UnitType>();
   for (const one of raids.active) {
+    if (one.waiting.length === 0) continue;
     // Without a target nobody sets out any more, or they would come at once with the next one.
-    if (targetId === null) one.waiting = [];
+    if (nearestTargetOf(one) === null) one.waiting = [];
+    else if (one.entry) comeIn(state, one, one.entry);
     else leaveBuildings(state, one, crowded);
   }
-  if (raids.active.length > 0) marchRaids(state, targetId);
+  if (raids.active.length > 0) marchRaids(state, nearestTargetOf);
   raids.active = raids.active.filter((one) => one.unitIds.length > 0 || one.waiting.length > 0);
 }
 
@@ -246,16 +282,62 @@ function scheduleRaids(state: MissionState, targetId: number | null): void {
 
 /** Puts raid number `index + 1` on its way, with all its units still inside. */
 function makeRaid(state: MissionState, index: number, targetId: number, byHand: boolean): void {
-  const { raids } = state;
   const { units } = raidPlan(index);
-  const waiting: UnitType[] = [];
-  for (const type of ['rifleInfantry', 'rocketInfantry', 'mainTank'] as const) {
-    for (let i = 0; i < units[type]; i++) waiting.push(type);
-  }
-  const number = index + 1;
-  const route = routeOf(index);
-  const key = ++raids.made;
-  raids.active.push({ key, byHand, number, route, unitIds: [], waiting, passed: [], targetId });
+  addRaid(state, units, {
+    byHand,
+    entry: null,
+    number: index + 1,
+    route: routeOf(index),
+    targetId,
+  });
+}
+
+function addRaid(
+  { raids }: MissionState,
+  units: RaidForce,
+  raid: Pick<Raid, 'byHand' | 'entry' | 'number' | 'route' | 'targetId'>,
+): void {
+  const waiting = RAIDER_TYPES.flatMap((type) => Array<UnitType>(units[type] ?? 0).fill(type));
+  raids.active.push({ key: ++raids.made, ...raid, unitIds: [], waiting, passed: [] });
+}
+
+/** A raid that a mission's script sends. */
+export interface EdgeRaid extends Readonly<Omit<RaidEntry, 'targets' | 'waited'>> {
+  /** Which raid of the mission it is, counting from 1. */
+  number: number;
+  units: RaidForce;
+  targets: readonly RaidTarget[];
+}
+
+/**
+ * Sends a raid in from an edge of the map, for a mission without a camp of red (AC-TUT-004.6). Its
+ * units appear when `raid` runs, where the player doesn't see it if there is such a place. Otherwise it is a raid
+ * like any other.
+ */
+export function sendRaidFromEdge(
+  state: MissionState,
+  { number, units, edge, from, targets }: EdgeRaid,
+): void {
+  const entry: RaidEntry = {
+    edge,
+    from: { ...from },
+    targets: targets.map((target) => ({ ...target })),
+    waited: 0,
+  };
+  const targetId = nearestTarget(state, targets, from);
+  addRaid(state, units, { byHand: false, entry, number, route: routeOf(number - 1), targetId });
+}
+
+/** Lets the units of a raid that still wait in from its edge, as many as find room. */
+function comeIn(state: MissionState, one: Raid, entry: RaidEntry): void {
+  const { edge, from, waited } = entry;
+  const target =
+    state.units.find(({ id }) => id === one.targetId) ??
+    state.buildings.find(({ id }) => id === one.targetId);
+  const to = !target ? from : 'hullAngle' in target ? target : middleOf(target);
+  const group: EdgeGroup = { faction: 'red', units: one.waiting, edge, to, waited };
+  one.unitIds.push(...enterFromEdge(state, group));
+  entry.waited = group.waited;
 }
 
 /**
@@ -291,6 +373,7 @@ export function joinRaid(
   raids.active.push({
     key: made,
     byHand: false,
+    entry: null,
     number: made,
     route: 1,
     unitIds: [...unitIds],
@@ -308,7 +391,6 @@ export function joinRaid(
  * this tick, in any raid, so that a long queue doesn't search the same exits again.
  */
 function leaveBuildings(state: MissionState, one: Raid, crowded: Set<UnitType>): void {
-  if (one.waiting.length === 0) return;
   const sources = new Map<BuildingType, ReturnType<typeof buildingsOf>[number] | undefined>();
   one.waiting = one.waiting.filter((type) => {
     const kind = SOURCE[type as keyof RaidForce];

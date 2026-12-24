@@ -4,12 +4,20 @@ import { distance } from '../map/map-checks';
 import { VALUES } from '../values';
 import { isTileInSight } from '../vision';
 import type { MissionScript } from './script';
-import { after, all, type Condition, happened, noFlareUnderWay, not, unitNear } from './triggers';
+import {
+  after,
+  all,
+  type Condition,
+  flareUnderWay,
+  happened,
+  noFlareUnderWay,
+  not,
+  unitNear,
+} from './triggers';
 
 const { reached, firstFlareNear, scoutAdvice, roverTalk, beaconTalk } = VALUES.arrivalFee;
 
 const flareComing: Condition = (state) => flareStatus(state).phase === 'coming';
-const flareUnderWay: Condition = (state) => flareStatus(state).phase === 'under way';
 const everyUnitInShade: Condition = (state) => unitsInTheOpen(state, 'blue') === 0;
 const noUnitLeft: Condition = ({ units }) => !units.some(({ faction }) => faction === 'blue');
 const roverInSight: Condition = (state) =>

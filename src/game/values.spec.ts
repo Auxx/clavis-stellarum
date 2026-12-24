@@ -219,6 +219,24 @@ describe('value tables', () => {
   });
 });
 
+describe('mission 3', () => {
+  it('has the values in values.md', () => {
+    expect(VALUES.foundation).toEqual({
+      substratePerPack: 400,
+      packSizes: [4, 5, 6],
+      maxNippers: 12,
+      newHarvester: 60,
+      substrateAdvance: 60,
+      flareAtLatest: 480,
+      raidAfterFlare: 30,
+      waves: [
+        { time: 0, units: { rifleInfantry: 2, rocketInfantry: 0, mainTank: 0, scoutVehicle: 1 } },
+        { time: 100, units: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 } },
+      ],
+    });
+  });
+});
+
 describe('statements of account', () => {
   it('has the charges and the pay in values.md', () => {
     expect(VALUES.statements).toEqual({

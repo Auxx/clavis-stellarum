@@ -2,6 +2,7 @@ import type { MissionState } from '../mission';
 import type { Outcome } from '../mission-result';
 import { ARRIVAL_FEE_SCRIPT } from './arrival-fee';
 import { FIRST_INSTALMENT_SCRIPT } from './first-instalment';
+import { FOUNDATION_SCRIPT } from './foundation';
 import { advanceGoals, bringUpGoals, type GoalSteps, type GoalStore, MAX_GOALS } from './goals';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
 
@@ -27,6 +28,7 @@ export interface StoryState extends GoalStore {
 export const SCRIPTS: Record<string, MissionScript> = {
   arrivalFee: ARRIVAL_FEE_SCRIPT,
   firstInstalment: FIRST_INSTALMENT_SCRIPT,
+  foundation: FOUNDATION_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {

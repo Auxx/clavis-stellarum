@@ -159,8 +159,9 @@ export class RaidTimers implements OnInit {
 
   protected describe({ number, route, units, ticks }: NextRaid): string {
     const force = (Object.keys(units) as (keyof RaidForce)[])
-      .filter((type) => units[type] > 0)
-      .map((type) => counted(units[type], type));
+      .map((type) => ({ type, count: units[type] ?? 0 }))
+      .filter(({ count }) => count > 0)
+      .map(({ type, count }) => counted(count, type));
     return `Raid ${number}, route ${route}: ${force.join(', ')}, in ${countdown(ticks)}`;
   }
 

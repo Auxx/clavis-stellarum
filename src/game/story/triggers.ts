@@ -69,6 +69,11 @@ export function happened(name: string): Condition {
   return (state) => tickOf(state, name) !== null;
 }
 
+/** A goal was done, or a trigger before this one happened, in this very tick. */
+export function justHappened(name: string): Condition {
+  return (state) => tickOf(state, name) === state.tick;
+}
+
 /** A number of seconds have passed since something happened, or since the mission started. */
 export function after(seconds: number, name?: string): Condition {
   const ticks = secondsToTicks(seconds);
@@ -111,6 +116,11 @@ export function noFlareComing(state: MissionState): boolean {
 /** No flare is burning: it hasn't started yet, or it is over. */
 export function noFlareUnderWay(state: MissionState): boolean {
   return flareStatus(state).phase !== 'under way';
+}
+
+/** A flare is burning. */
+export function flareUnderWay(state: MissionState): boolean {
+  return !noFlareUnderWay(state);
 }
 
 /** The player has a number of finished buildings of a type. */

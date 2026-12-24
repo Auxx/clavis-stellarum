@@ -17,6 +17,7 @@ import {
 } from '../units/unit';
 import { VALUES } from '../values';
 import { isRevealed } from '../vision';
+import { noteUnloaded } from '../wildlife/harvest-packs';
 import { flareFactor } from './flares';
 import { fuelBalance } from './fuel';
 import { dockTiles, isAtRefinery, refineryOf, unloadingTurns } from './refinery-dock';
@@ -40,6 +41,8 @@ export interface Harvest {
   phase: HarvestPhase;
   /** How much substrate it carries. Lost with the harvester (AC-ECO-002.6). */
   load: number;
+  /** The index of the field tile it last gathered from, or null if it never has. */
+  field: number | null;
   /** Where the player told it to gather, or null for the field nearest to itself. */
   near: Point | null;
   /**
@@ -87,6 +90,7 @@ function harvestOf(unit: Unit): Harvest {
   return (unit.harvest ??= {
     phase: 'looking',
     load: 0,
+    field: null,
     near: null,
     tile: null,
     refineryId: null,
@@ -343,6 +347,7 @@ function gather(round: Round, unit: FactionUnit, work: Harvest): void {
   map.substrate[tile] = isEmpty ? 0 : amount - taken;
   if (isEmpty) map.tiles[tile] = TileKind.Ground;
   work.load += taken;
+  work.field = tile;
   if (work.load > harvesterLoad - CRUMB) work.load = harvesterLoad;
   // Full or not, that finds out where to go next.
   if (isEmpty || work.load === harvesterLoad) goToField(round, unit, work);
@@ -421,19 +426,24 @@ function unload(round: Round, unit: FactionUnit, work: Harvest): void {
   }
   work.progress += speed;
   const fullTime = secondsToTicks(VALUES.economy.unloadTime);
-  const resources = state.resources[unit.faction];
   if (work.progress < fullTime) {
     // Whole units only, because fractions don't add up to the whole load. The rounding of
     // what has moved so far keeps a crumb of an earlier subtraction from counting.
     const moved = Math.floor((work.unloadingLoad * work.progress) / fullTime);
     const more = moved - Math.round(work.unloadingLoad - work.load);
-    resources.substrate += more;
-    work.load -= more;
+    deliver(state, unit, work, more);
     return;
   }
-  resources.substrate += work.load;
+  deliver(state, unit, work, work.load);
   work.load = 0;
   leaveRefinery(round, unit, work);
+}
+
+/** Moves a part of the load of a harvester to what its faction has. */
+function deliver(state: MissionState, unit: FactionUnit, work: Harvest, amount: number): void {
+  state.resources[unit.faction].substrate += amount;
+  work.load -= amount;
+  if (work.field !== null) noteUnloaded(state, unit.faction, amount, work.field);
 }
 
 function leaveRefinery(round: Round, unit: FactionUnit, work: Harvest): void {
