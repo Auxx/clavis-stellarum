@@ -25,6 +25,9 @@ jobs:
   # of the code, and this job looks for it. Artifacts are used because, unlike
   # the Actions cache, master can see the ones made by pull requests.
   #
+  # A pull request that changes only documentation skips them even without a
+  # saved pass, because the tests of that code on master may still be running.
+  #
   # The "Run workflow" button and "Re-run all jobs" ignore the saved passes.
   changes:
     name: Find what to test
@@ -38,6 +41,9 @@ jobs:
       e2e: ${{ steps.find.outputs.e2e }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The parents of the checked out commit, for the comparison below.
+          fetch-depth: 2
       - id: find
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,10 +51,18 @@ jobs:
         run: |
           # Everything that isn't documentation counts as code, including this
           # file and the lockfile.
-          hash=$(git ls-files --stage -- . \
-            ':(exclude)docs' ':(exclude)prototypes' ':(exclude,glob)**/*.md' |
-            sha256sum | cut -d ' ' -f 1)
+          code=(. ':(exclude)docs' ':(exclude)prototypes' ':(exclude,glob)**/*.md')
+          hash=$(git ls-files --stage -- "${code[@]}" | sha256sum | cut -d ' ' -f 1)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+          # A pull request is checked out as a merge, whose first parent is the
+          # target branch, so this compares the whole pull request. If the
+          # comparison fails, the tests run to be safe.
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$FORCED" != true ] &&
+            git diff --quiet --no-renames HEAD^1 HEAD -- "${code[@]}"; then
+            docs_only=true
+          fi
 
           for job in check e2e; do
             passes=0
@@ -60,9 +74,9 @@ jobs:
                   | select(.workflow_run.head_repository_id == .workflow_run.repository_id)]
                   | length') || passes=0
             fi
-            if [ "$passes" -gt 0 ]; then run=false; else run=true; fi
+            if [ "$docs_only" = true ] || [ "$passes" -gt 0 ]; then run=false; else run=true; fi
             echo "$job=$run" >> "$GITHUB_OUTPUT"
-            echo "$job: run=$run (forced: $FORCED, saved passes: $passes)"
+            echo "$job: run=$run (forced: $FORCED, documentation only: $docs_only, saved passes: $passes)"
           done
 
   format:

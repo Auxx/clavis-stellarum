@@ -1,13 +1,10 @@
 import { type BlockedGrid, isBlocked } from '../path/blocked-grid';
+import { MAX_CLEARANCE } from '../path/clear-walk';
 import { UNIT_RADIUS } from './unit-sizes';
 import type { Point, Unit } from './unit';
 
-/**
- * How near the centre of a unit may come to a blocked tile. Paths are made for
- * points and lead through gaps one tile wide, so a larger unit has to overlap the
- * edges of rock a little. Must be less than half a tile.
- */
-const MAX_CLEARANCE = 0.4;
+/** A place nearer than the clearance by less than this isn't too near, in tiles. */
+const ROUNDING = 1e-6;
 
 export function clearanceOf(unit: Pick<Unit, 'type'>): number {
   return Math.min(UNIT_RADIUS[unit.type], MAX_CLEARANCE);
@@ -43,4 +40,12 @@ export function keepOffRock(grid: BlockedGrid, point: Point, clearance: number):
   if (distance >= clearance || distance === 0) return;
   point.x = cornerX + (dx / distance) * clearance;
   point.y = cornerY + (dy / distance) * clearance;
+}
+
+/** Whether a place is on a blocked tile, or nearer than `clearance` to one. */
+export function isTooNearRock(grid: BlockedGrid, { x, y }: Point, clearance: number): boolean {
+  if (isBlocked(grid, Math.floor(x), Math.floor(y))) return true;
+  const kept = { x, y };
+  keepOffRock(grid, kept, clearance);
+  return Math.hypot(kept.x - x, kept.y - y) > ROUNDING;
 }

@@ -2,6 +2,7 @@ import type { TileRect } from '../map/map-checks';
 import { inBounds, type TilePosition, tileIndex } from '../map/map-data';
 import { clearHeap, createHeap, popHeap, pushHeap } from './binary-heap';
 import { type BlockedGrid, isBlocked } from './blocked-grid';
+import { hasRoomToWalk, MAX_CLEARANCE } from './clear-walk';
 
 // Step costs in whole numbers, so that equal walks compare as equal, without
 // rounding. 8119 / 5741 is the square root of 2 to 8 digits.
@@ -25,12 +26,15 @@ let costs = new Int32Array(0);
 /** The tile before each tile on that way. */
 let parents = new Int32Array(0);
 const open = createHeap();
+/** The ends of the line being looked at. */
+const centreFrom = { x: 0, y: 0 };
+const centreTo = { x: 0, y: 0 };
 
 /**
  * The way from `start` to `target` over free tiles, in 8 directions, without
  * cutting the corners of blocked tiles (AC-UNT-003.1). Only the turning points
- * are given: a unit can go in a straight line from each to the next. The start
- * tile is left out, and may itself be blocked.
+ * are given: a unit of any size can go in a straight line from each to the next (D-14.8).
+ * The start tile is left out, and may itself be blocked.
  *
  * If the target can't be reached, the path ends in the reachable tile nearest to
  * it in a straight line, the shortest walk among equals (AC-UNT-003.2). The path
@@ -186,7 +190,7 @@ function tracePath(grid: BlockedGrid, startIndex: number, end: number): TilePosi
 
 /**
  * Drops the steps a unit can skip by going straight: each point kept is the last
- * one along the path with a clear line from the point before.
+ * one along the path that a unit has room to walk to from the point before (D-14.8).
  */
 function turningPoints(
   grid: BlockedGrid,
@@ -198,9 +202,9 @@ function turningPoints(
   let next = 0;
   while (next < steps.length) {
     // Look back from the end, because a later step can be in sight again after a
-    // hidden one. A single step is always clear.
+    // hidden one. A single step always has room.
     let last = steps.length - 1;
-    while (last > next && !isClearLine(grid, from, steps[last] as TilePosition)) last--;
+    while (last > next && !hasRoomBetween(grid, from, steps[last] as TilePosition)) last--;
     from = steps[last] as TilePosition;
     points.push(from);
     next = last + 1;
@@ -209,26 +213,12 @@ function turningPoints(
 }
 
 /**
- * Whether the straight line between two tile centres touches no blocked tile,
- * apart from the one it starts on. Where it passes exactly through a corner, both
- * tiles beside the corner must be free, as for a diagonal step.
+ * Whether a unit of any size has room on the straight line between two tile centres.
  */
-function isClearLine(grid: BlockedGrid, from: TilePosition, to: TilePosition): boolean {
-  const dx = Math.abs(to.x - from.x);
-  const dy = Math.abs(to.y - from.y);
-  const stepX = Math.sign(to.x - from.x);
-  const stepY = Math.sign(to.y - from.y);
-  let { x, y } = from;
-  while (x !== to.x || y !== to.y) {
-    // Which edge of the tile the line reaches first: the one to the side (< 0),
-    // the one above or below (> 0), or both at once, in a corner (0).
-    const edge = (1 + 2 * Math.abs(x - from.x)) * dy - (1 + 2 * Math.abs(y - from.y)) * dx;
-    if (edge === 0 && (isBlocked(grid, x + stepX, y) || isBlocked(grid, x, y + stepY))) {
-      return false;
-    }
-    if (edge <= 0) x += stepX;
-    if (edge >= 0) y += stepY;
-    if (isBlocked(grid, x, y)) return false;
-  }
-  return true;
+function hasRoomBetween(grid: BlockedGrid, from: TilePosition, to: TilePosition): boolean {
+  centreFrom.x = from.x + 0.5;
+  centreFrom.y = from.y + 0.5;
+  centreTo.x = to.x + 0.5;
+  centreTo.y = to.y + 0.5;
+  return hasRoomToWalk(grid, centreFrom, centreTo, MAX_CLEARANCE);
 }

@@ -1,6 +1,16 @@
 import { type BlockedGrid, isBlocked } from './blocked-grid';
 
 /**
+ * How near the centre of a unit may come to a blocked tile (D-14.3). Paths lead through
+ * gaps one tile wide, so a larger unit has to overlap the edges of rock a little. Must be
+ * less than half a tile.
+ */
+export const MAX_CLEARANCE = 0.4;
+
+/** A line may be this much nearer than the clearance, so that rounding doesn't count. */
+const ROUNDING = 1e-6;
+
+/**
  * Whether the straight line between two exact positions, in tiles, touches no blocked
  * tile, apart from the one it starts on. Where it passes exactly through a corner,
  * both tiles beside the corner must be free.
@@ -43,4 +53,45 @@ export function isClearWalk(
     if (isBlocked(grid, x, y)) return false;
   }
   return true;
+}
+
+/**
+ * Whether the walk is clear with room for a unit that keeps `clearance` from blocked tiles.
+ * Both ends must have that room already. It is enough to look at the line itself and the
+ * lines at the clearance on both sides, because a tile is wider than the space between them.
+ */
+export function hasRoomToWalk(
+  grid: BlockedGrid,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  clearance: number,
+): boolean {
+  if (!isClearWalk(grid, from, to)) return false;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0 || clearance === 0) return true;
+  const sideX = (-dy / length) * (clearance - ROUNDING);
+  const sideY = (dx / length) * (clearance - ROUNDING);
+  return (
+    isClearBeside(grid, from, to, sideX, sideY) && isClearBeside(grid, from, to, -sideX, -sideY)
+  );
+}
+
+// Scratch space, because units on their way look ahead in every tick.
+const besideFrom = { x: 0, y: 0 };
+const besideTo = { x: 0, y: 0 };
+
+function isClearBeside(
+  grid: BlockedGrid,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  sideX: number,
+  sideY: number,
+): boolean {
+  besideFrom.x = from.x + sideX;
+  besideFrom.y = from.y + sideY;
+  besideTo.x = to.x + sideX;
+  besideTo.y = to.y + sideY;
+  return isClearWalk(grid, besideFrom, besideTo);
 }
