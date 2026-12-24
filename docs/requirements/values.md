@@ -130,14 +130,14 @@ Times count from when the player first has a target for the raids
 
 ## Tutorial missions
 
-| Value                                                    | Amount            |
-| -------------------------------------------------------- | ----------------- |
-| Time for the last radio messages after the last goal     | 20                |
-| Mission 2: packs come after the rig is repaired, seconds | 20, 90 and 170    |
-| Mission 2: the flare is announced after, seconds         | 120               |
-| Mission 3: substrate and water at the start              | 1000 and 200      |
-| Mission 3: substrate unloaded for each pack              | 400               |
-| Mission 3: size of the packs                             | 4, then 5, then 6 |
+| Value                                                              | Amount            |
+| ------------------------------------------------------------------ | ----------------- |
+| Most time for the last radio messages after the last goal, seconds | 20                |
+| Mission 2: packs come after the rig is repaired, seconds           | 20, 90 and 170    |
+| Mission 2: the flare is announced after, seconds                   | 120               |
+| Mission 3: substrate and water at the start                        | 1000 and 200      |
+| Mission 3: substrate unloaded for each pack                        | 400               |
+| Mission 3: size of the packs                                       | 4, then 5, then 6 |
 
 | Raid of mission 3 | Time after the first wave | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks |
 | ----------------- | ------------------------- | -------------- | --------------- | -------------- | ---------- |

@@ -13,13 +13,18 @@ export type GoalRule = {
   id: string;
   /** Where the goal is, in tiles, or null for nowhere. Asked again every tick until it is done. */
   place?: (state: MissionState) => Point | null;
-} & (
-  | { done: Condition }
-  /** Done once the player has the number needed. */
-  | { count: (state: MissionState) => number; needed: number }
-  /** Done this many seconds after it came up. */
-  | { seconds: number }
-);
+} &
+  /**
+   * Done once this is true. It is also asked in the tick the goal comes up, before the
+   * triggers of that tick, so "none of them are left" has to ask first whether they came.
+   */
+  (
+    | { done: Condition }
+    /** Done once the player has the number needed. */
+    | { count: (state: MissionState) => number; needed: number }
+    /** Done this many seconds after it came up. */
+    | { seconds: number }
+  );
 
 /** A goal of the player, as far as it has got. Plain data (A-1.13). */
 export interface Goal {
@@ -67,7 +72,9 @@ function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
   if ('count' in rule) {
     goal.count = { now: Math.min(rule.count(state), rule.needed), needed: rule.needed };
   }
-  goal.place = rule.place?.(state) ?? null;
+  // A copy, because the script may give a unit, which moves on.
+  const place = rule.place?.(state);
+  goal.place = place ? { x: place.x, y: place.y } : null;
 }
 
 function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
@@ -84,7 +91,7 @@ function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
 export function advanceGoals(state: MissionState, story: GoalStore, steps: GoalSteps): void {
   // Before new goals come up, so that a countdown doesn't lose the tick it comes up in.
   for (const goal of story.goals) {
-    if (!goal.done && goal.ticksLeft !== null) goal.ticksLeft--;
+    if (!goal.done && goal.ticksLeft) goal.ticksLeft--;
   }
   for (let rules = steps[story.step]; rules; rules = steps[story.step]) {
     // The goals of the current step are the last that came up.

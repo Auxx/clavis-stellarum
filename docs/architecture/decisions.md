@@ -817,7 +817,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the goals, then the triggers in the order of the script. Each has a name and happens once. _(My call.)_
 - **D-34.8** After the last goal, the mission goes on for at most 20 seconds of mission time, so that the
   last radio messages can be heard. Nothing can lose it then. That time counts in the time the
-  mission took. _(The last sentence: my call.)_
+  mission took, and units lost in it count as lost. _(The last sentence: my call.)_
 
 ## D-35 HUD redesign
 

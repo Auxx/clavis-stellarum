@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { buildingsOf } from '../buildings/queries';
 import { placeBuilding } from '../buildings/building';
 import { TICK_RATE } from '../clock';
@@ -6,6 +6,11 @@ import type { MissionState } from '../mission';
 import { runTicks } from '../testing/run-ticks';
 import { happenedNow, missionWithScript } from '../testing/story';
 import type { GoalRule } from './goals';
+import { SCRIPTS } from './script';
+
+afterEach(() => {
+  delete SCRIPTS['test'];
+});
 
 const turrets = (state: MissionState) => buildingsOf(state, 'blue', 'gunTurret').length;
 const addTurret = (state: MissionState, x: number) =>
@@ -129,6 +134,12 @@ describe('a countdown (AC-STO-003.2)', () => {
     expect(goalsOf(state)[0]?.done).toBe(true);
   });
 
+  it('of no time at all is done at once', () => {
+    const state = missionWithScript({ goals: [[{ id: 'wait', seconds: 0 }, never('b')]] });
+    runTicks(state, 1);
+    expect(goalsOf(state)[0]).toMatchObject({ done: true, ticksLeft: 0 });
+  });
+
   it('goes on while another goal is still to do, and stands still once it is over', () => {
     const state = missionWithScript({ goals: [[{ id: 'wait', seconds: 1 }, never('b')]] });
     runTicks(state, TICK_RATE + 5);
@@ -137,6 +148,18 @@ describe('a countdown (AC-STO-003.2)', () => {
 });
 
 describe('the place of a goal (AC-STO-003.3)', () => {
+  it('stays where a unit was when the goal was done, although the unit goes on', () => {
+    const state = missionWithScript(
+      { goals: [[{ ...from('a', 1), place: ({ units }) => units[0] ?? null }, never('b')]] },
+      { units: [{ type: 'rifleInfantry', faction: 'blue', dx: 0, dy: 0 }] },
+    );
+    runTicks(state, 1);
+    const [unit] = state.units;
+    if (!unit) throw new Error('no unit');
+    unit.x = 20.5;
+    expect(goalsOf(state)[0]?.place).toEqual({ x: 2.5, y: 12.5 });
+  });
+
   it('is where the script says, and follows what moves until the goal is done', () => {
     const state = missionWithScript({
       goals: [[{ ...from('a', 3), place: ({ tick }) => ({ x: tick, y: 7 }) }, never('b')]],
