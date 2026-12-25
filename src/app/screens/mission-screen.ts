@@ -208,7 +208,12 @@ const EMPTY_HUD: HudSnapshot = {
             (leave)="left.emit()"
           />
         }
-        <app-action-bar [boxNext]="hud.boxNext()" (box)="actions?.box()" (home)="actions?.home()" />
+        <app-action-bar
+          [boxNext]="hud.boxNext()"
+          [hasCamp]="!!hud.home()"
+          (box)="actions?.box()"
+          (home)="actions?.home()"
+        />
       </div>
       <!-- Placing a building has buttons of its own here. The one nearest to the corner always
            clears or cancels. -->
@@ -748,6 +753,8 @@ export class MissionScreen {
     runScript();
     // Before the first tick, because a restarted mission starts with those of `VALUES` (D-31.4).
     sendRanges();
+    // Before the browser shows the screen, so that no button comes or goes with the first frame.
+    this.hud.refresh();
 
     let size = { width: 0, height: 0 };
     const observer = new ResizeObserver((entries) => {

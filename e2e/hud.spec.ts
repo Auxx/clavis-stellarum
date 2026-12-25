@@ -201,6 +201,18 @@ test('a mobile camp is deployed after a preview, and the camp button then finds 
   await expect.poll(() => pictureOf(page)).not.toBe(moved);
 });
 
+test('there is no camp button in a mission without a camp (AC-MAP-002.5)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page, '/?scenario=arrival-fee');
+  await expect(page.getByTestId('pause-toggle')).toBeVisible();
+  await expect(page.getByTestId('action-box')).toHaveCount(isMobile ? 1 : 0);
+  // Longer than the buttons take to follow the mission.
+  await page.waitForTimeout(600);
+  await expect(page.getByTestId('action-home')).toHaveCount(0);
+});
+
 test('an alert leaves the deploy buttons free on the smallest screen (AC-APP-003.2)', async ({
   page,
   isMobile,
