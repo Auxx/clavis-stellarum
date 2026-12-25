@@ -28,7 +28,7 @@ import { drawGoalMarks } from './goal-marks';
 import { drawGroundMarks } from './ground-marks';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
-import { recoilBack } from './recoil';
+import { lungeForward, recoilBack } from './recoil';
 import { drawRangeOutlines } from './range-outlines';
 import { blend, blendAngle } from './interpolate';
 import { drawMuzzleFlashes } from './muzzle-flash';
@@ -423,18 +423,23 @@ export class CanvasRenderer implements Renderer {
       const lift = layer === 'shadow' ? 1 + rise / RISE_STEPS : 1;
       const cos = Math.cos(angle) * ratio;
       const sin = Math.sin(angle) * ratio;
-      // A gun that has just fired is back along its angle, in device pixels.
-      const back =
-        part === 'gun' && hasTurret(unit.type)
-          ? recoilBack(unit.type, recoil.ageOf(unit.id)) * ART_SCALE[unit.type] * scale
-          : 0;
+      // Along its angle, a gun that has just fired is back, and the body of an animal that has
+      // just attacked is forward, over its legs. A calm slab is a boulder, which doesn't move.
+      let along = 0;
+      if (part === 'gun' && hasTurret(unit.type)) {
+        along = -recoilBack(unit.type, recoil.ageOf(unit.id));
+      } else if (part === 'hull' && !isCalm(unit)) {
+        along = lungeForward(unit.type, recoil.ageOf(unit.id));
+      }
+      // In device pixels.
+      along *= ART_SCALE[unit.type] * scale;
       context.setTransform(
         cos,
         sin,
         -sin,
         cos,
-        x + offset.x * lift * scale - Math.cos(angle) * back,
-        y + offset.y * lift * scale - Math.sin(angle) * back,
+        x + offset.x * lift * scale + Math.cos(angle) * along,
+        y + offset.y * lift * scale + Math.sin(angle) * along,
       );
       context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
     };

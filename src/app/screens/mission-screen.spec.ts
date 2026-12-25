@@ -1768,6 +1768,23 @@ describe('MissionScreen', () => {
       expect(next(5000).explosions).toMatchObject([{ ageMs: 0 }]);
     });
 
+    it.each(SPEEDS)(
+      "holds an animal's attack still while paused, and runs it at %s (AC-APP-005.7)",
+      async (speed) => {
+        const { state, tank, next, press } = await openMission(speed);
+        const nipper = createUnit(state, 'nipper', 'wildlife', tank.x + 0.8, tank.y);
+        // It bites on the first tick.
+        const age = ({ recoil }: FrameInput) => recoil.ageOf(nipper.id);
+        expect(age(next(tickMs(speed)))).toBe(0);
+        expect(age(next(20 / speed))).toBe(20);
+        press('pause-toggle');
+        expect(age(next(5000))).toBe(20);
+        expect(age(next(5000))).toBe(20);
+        press('pause-toggle');
+        expect(age(next(20 / speed))).toBe(40);
+      },
+    );
+
     it.each(SPEEDS)('keeps the marks of orders on real time, at %s', async (speed) => {
       const { next, tap } = await openMission(speed);
       // The tank, two tiles below the middle of the screen, and then a place to go.

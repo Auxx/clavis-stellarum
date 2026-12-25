@@ -1,5 +1,5 @@
 import type { ShotFired } from '../../game/events';
-import { Recoil, recoilBack } from './recoil';
+import { lungeForward, Recoil, recoilBack } from './recoil';
 
 function fired(shooterId: number): ShotFired {
   return {
@@ -90,5 +90,49 @@ describe('recoilBack', () => {
 
   it('is nothing without a shot', () => {
     expect(recoilBack('mainTank', undefined)).toBe(0);
+  });
+});
+
+describe('lungeForward (AC-APP-005.7)', () => {
+  const animals = [
+    { type: 'nipper', far: 3, peak: 80, back: 250 },
+    { type: 'slab', far: 5, peak: 150, back: 500 },
+  ] as const;
+
+  it.each(animals)('is nothing for a $type without an attack', ({ type }) => {
+    expect(lungeForward(type, undefined)).toBe(0);
+  });
+
+  it.each(animals)(
+    'takes a $type from its place to $far art units after $peak ms, and back by $back ms',
+    ({ type, far, peak, back }) => {
+      expect(lungeForward(type, 0)).toBe(0);
+      expect(lungeForward(type, peak)).toBeCloseTo(far);
+      expect(lungeForward(type, back)).toBe(0);
+      expect(lungeForward(type, back + 1)).toBe(0);
+      expect(lungeForward(type, 10_000)).toBe(0);
+      // Out all the way to the farthest, and back all the way from it.
+      for (let age = 1; age < back; age++) {
+        const [before, now] = [lungeForward(type, age - 1), lungeForward(type, age)];
+        expect(now).toBeGreaterThan(0);
+        expect(now).toBeLessThanOrEqual(far);
+        if (age <= peak) expect(now).toBeGreaterThan(before);
+        else expect(now).toBeLessThan(before);
+      }
+    },
+  );
+
+  it('has a slab back before its attack is forgotten', () => {
+    const recoil = new Recoil();
+    recoil.record([fired(1)]);
+    recoil.update(0);
+    recoil.update(499);
+    // Almost at rest in the last frame that knows of it, so that it doesn't jump back.
+    expect(lungeForward('slab', recoil.ageOf(1))).toBeLessThan(0.1);
+  });
+
+  it('is nothing for a unit that is no animal', () => {
+    expect(lungeForward('mainTank', 80)).toBe(0);
+    expect(lungeForward('rifleInfantry', 80)).toBe(0);
   });
 });
