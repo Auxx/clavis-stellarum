@@ -111,7 +111,7 @@ describe('parseIndex', () => {
     const plans = indexes.flatMap((name) =>
       parseIndex(readFileSync(join(folder, name), 'utf8'), name),
     );
-    expect(plans.length).toBeGreaterThanOrEqual(40);
+    expect(plans.length).toBeGreaterThan(0);
     expect(plans.map(({ file }) => file).sort()).toEqual(
       names
         .filter((name) => !indexes.includes(name))

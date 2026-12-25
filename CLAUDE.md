@@ -36,8 +36,8 @@ because it doesn't show the plans other agents are working on.
 
 - `node tools/ai-tools/src/bin/plans.mjs list` shows the plans in progress, ready
   and waiting.
-- `node tools/ai-tools/src/bin/plans.mjs claim [0.2.0-01]` claims a plan and
-  switches to its branch, `plan-0.2.0-01`. Do this before any other work on a
+- `node tools/ai-tools/src/bin/plans.mjs claim [0.4.0-01]` claims a plan and
+  switches to its branch, `plan-0.4.0-01`. Do this before any other work on a
   plan, and push the work to that branch, in cloud sessions too.
 
 Then follow "How a plan is done" in `docs/plans/README.md`.
