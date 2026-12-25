@@ -738,7 +738,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   wider than the number in values.md, so that no weapon reaches farther than its owner sees.
   A building sees as far from its nearest edge. Rock doesn't block sight. _(My call.)_
 - **D-27.2** A building that is still rising sees as far as a finished one, so the player
-  isn't left blind while the mobile camp deploys. Only a broadcast tower needs fuel to see
+  isn't left blind while the mobile camp deploys. A broadcast tower is the exception
   (D-42.1). _(My call.)_
 - **D-27.3** An enemy building is in sight as a whole when any of its tiles is. It is
   remembered with how far it had risen and whether it got fuel. _(My call.)_
@@ -1394,7 +1394,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 ## D-42 Broadcast tower
 
 - **D-42.1** A tower is without fuel when less than half of its faction's need is covered, as gun turrets are
-  (AC-ECO-004.4). It then sees nothing, not even its own tiles, and looks dark. _(My call.)_
+  (AC-ECO-004.4). It then sees nothing, not even its own tiles, and looks dark. One that is
+  still rising does nothing either, but no mission has one. _(My call.)_
 - **D-42.2** The 8 tiles are measured from the edge of the tower to the unit that fires, wherever its target is.
   Two towers don't add up. Gun turrets are no units, so a tower doesn't help them. _(My call.)_
 - **D-42.3** A tower that falls still helps all who fire in the same tick, so that the order of the shots

@@ -142,7 +142,7 @@ export class MissionInput {
     this.placement.update();
     this.rally.update();
     const view = this.view();
-    if (view) {
+    if (view && this.selection.ids().size > 0) {
       const { units, vision } = view.state;
       // An enemy's as remembered, or losing the selection would tell that it is gone (D-27.4).
       const { remembered } = vision[this.player];

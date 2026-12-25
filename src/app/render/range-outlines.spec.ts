@@ -252,11 +252,12 @@ describe('how far a broadcast tower helps red (AC-BLD-007.2)', () => {
     faction = 'red' as Faction,
     production = 100,
     isSelected = true,
+    finished = true,
     x = 25,
   } = {}) {
     const mission = createMission({ scenario: TEST_MISSION, seed: 1 });
     mission.buildings = [];
-    const tower = placeBuilding(mission, type, faction, x, 23, { finished: true });
+    const tower = placeBuilding(mission, type, faction, x, 23, { finished });
     const balance = { production, need: 20, efficiency: Math.min(production / 20, 1) };
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
@@ -290,6 +291,7 @@ describe('how far a broadcast tower helps red (AC-BLD-007.2)', () => {
   it.each([
     ["the player's tower (AC-BLD-007.4)", { faction: 'blue' }],
     ['a tower without fuel (AC-BLD-007.3)', { production: 9 }],
+    ['a tower that is rising', { finished: false }],
     ['a tower that is not selected', { isSelected: false }],
     ['any other building', { type: 'barracks' }],
   ] as const)('is not shown for %s', (_, options) => {

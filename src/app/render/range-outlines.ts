@@ -91,7 +91,7 @@ export function drawTowerReach(
 ): void {
   if (selected.size === 0) return;
   for (const building of buildings) {
-    if (!selected.has(building.id) || !helpsUnits(building)) continue;
+    if (!selected.has(building.id) || !building.finished || !helpsUnits(building)) continue;
     if (!turretsActive(shownFuel(building, fuel[building.faction]))) continue;
     const { width, height } = VALUES.buildings[building.type].size;
     const reach = VALUES.broadcastTower.range * zoom;
