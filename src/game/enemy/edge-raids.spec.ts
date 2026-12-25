@@ -23,7 +23,7 @@ const send = (state: MissionState) =>
     number: 1,
     units: UNITS,
     edge: 'east',
-    from: FROM,
+    at: FROM,
     targets: [{ building: 'any' }],
   });
 const red = ({ units }: MissionState): Unit[] => units.filter(({ faction }) => faction === 'red');

@@ -112,13 +112,14 @@ A whole flare costs a unit in the open 60 health: half of a squad of rifle infan
 
 ## Red's guards
 
-Both distances are measured in tiles from the middle of red's camp centre (D-23.1).
+For the practice battle. Both distances are measured in tiles from the middle of red's camp centre
+(D-23.1). Each outpost of a mission has its own.
 _(My call.)_
 
-| Value                                         | Amount |
-| --------------------------------------------- | ------ |
-| A blue unit this near makes the guards attack | 10     |
-| The guards give up a chase beyond             | 15     |
+| Value                                                         | Amount |
+| ------------------------------------------------------------- | ------ |
+| An enemy unit that red sees this near makes the guards attack | 10     |
+| The guards give up a chase beyond                             | 15     |
 
 ## Red's raids
 

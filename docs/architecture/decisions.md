@@ -646,16 +646,21 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 ## D-23 Red's guards
 
-- **D-23.1** Guards go after a blue unit that comes within 10 tiles of the middle of red's
-  camp centre, or that damages a red building or guard. They keep after it until it is
-  destroyed or more than 15 tiles from there, and a guard that gets that far itself turns
-  back. Units that fire from further away are not chased. _(My call.)_
-- **D-23.2** All guards go after an intruder together, each after the nearest one. A guard
+- **D-23.1** Guards belong to a group, which has a middle, a distance at which it notices enemies and
+  a limit to its chase. They go after a unit within the first distance that red sees, or that damages a
+  guard or building of the group. They keep after it until it is destroyed or beyond the limit, and a
+  guard that gets that far itself turns back. Units that fire from further away are not chased. The
+  practice battle has one group round red's camp centre, with 10 and 15 tiles. _(My call.)_
+- **D-23.2** All guards of a group go after an intruder together, each after the nearest one. A guard
   stays with its target while others come nearer, as a unit with an attack order does. _(My call.)_
 - **D-23.3** Guards don't go after blue buildings, not even a gun turret that fires at them,
   but fire at those in range as any unit does. _(My call.)_
-- **D-23.4** When red's camp centre is destroyed, guards go back to their posts and only fire
-  at what is in range. _(My call.)_
+- **D-23.4** Guards defend their place also when red has no camp centre there, or has lost it.
+  Before 0.4.0 they gave up with it. _(My call.)_
+- **D-23.5** A building of red belongs to the group whose middle is nearest, if it is within that
+  group's chase limit. Guards don't come for a building that belongs to another group or to none.
+- **D-23.6** Guards don't notice a unit near them that nobody of red's sees, as long as it does no
+  damage. What any unit or building of red sees counts, so a building can see for them. _(My call.)_
 
 ## D-24 Production panel and gathering points
 
@@ -760,6 +765,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   wait, 150 seconds for raid 2 and later. Units that were still waiting for a free exit don't
   come any more. Raiders already out when the last target goes stand
   still, fire at what comes in range, and go on when there is a new target.
+- **D-28.6** A mission's script can send a raid from an edge of the map (D-34.25) or from one of red's
+  outposts, whose buildings are those of its guard group (D-23.5). As with red's camp, units whose
+  building is gone, hijacked or unfinished don't come, though another outpost may have one. _(My call.)_
+- **D-28.7** A script can give its raid one building to go for, such as a camp centre, or a place, for
+  the target nearest to it. When the target falls, the raid takes the next one nearest to that place
+  or to where the building stood, so that a raid on one of two camps stays at that camp. _(My call.)_
 
 ## D-29 Pausing
 
@@ -1123,8 +1134,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   it on something else, it comes again after another 60, which is about what a harvester brings
   in. Without it, somebody who constructs six other buildings before the refinery could neither win
   nor lose. Nobody says anything about it yet. _(My call.)_
-- **D-34.25** A raid can come in from an edge of the map in place of red's buildings. It heads for the
-  target nearest to where it comes in, and is otherwise a raid like any other (D-28). _(My call.)_
+- **D-34.25** A raid can come in from an edge of the map in place of red's buildings. That of mission 3 heads for the
+  target nearest to where it comes in (D-28.7), and is otherwise a raid like any other (D-28). _(My call.)_
 - **D-34.26** A pack that harvesting draws goes for the harvester nearest to the field that the last of
   the substrate came from, and then for the next harvester. It takes other units only when there is
   no harvester. A pack that has to wait for others to fall keeps its turn. _(My call.)_

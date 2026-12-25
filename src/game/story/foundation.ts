@@ -80,7 +80,7 @@ const sendWave = (index: 0 | 1) => (state: MissionState) =>
     number: index + 1,
     units: waves[index].units,
     edge: 'east',
-    from: ROAD_START,
+    at: ROAD_START,
     targets: [{ building: 'any' }],
   });
 

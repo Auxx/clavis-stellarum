@@ -6,6 +6,7 @@ import { FACTIONS } from '../faction';
 import { type MissionState, tick } from '../mission';
 import { blockRect } from '../path/blocked-grid';
 import { createRandom, nextFloat } from '../random';
+import { addGuard, addGuardGroup } from '../testing/guards';
 import { setup as raidSetup, startRaid } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
@@ -128,11 +129,11 @@ describe('a calm slab (AC-WLD-003.1, 003.2)', () => {
   it("is left alone by red's guards, near their camp", () => {
     const { state, slab } = setUp();
     placeBuilding(state, 'campCentre', 'red', 30, 9, { finished: true });
-    const guard = createUnit(state, 'mainTank', 'red', 29, 14);
-    guard.guardPost = { x: guard.x, y: guard.y };
+    const group = addGuardGroup(state, 'camp', { x: 31.5, y: 10.5 });
+    const guard = addGuard(state, group, 'mainTank', 29, 14);
     runTicks(state, secondsToTicks(5));
     expect(guard.order).toBeNull();
-    expect(state.guardTargets).toEqual([]);
+    expect(group.targetIds).toEqual([]);
     expect(slab.health).toBe(FULL);
   });
 

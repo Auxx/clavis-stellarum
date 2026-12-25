@@ -1,11 +1,11 @@
-import { middleOf } from '../buildings/building';
+import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
 import { TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { isCalm, type Point, startTravel, type Unit } from '../units/unit';
-import { VALUES } from '../values';
+import { canSee } from '../vision';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
 const AT_POST = 1;
@@ -19,48 +19,104 @@ const REAIM = 1;
  */
 const RETURN_TICKS = TICK_RATE;
 
+/** Red's guards round one place, and what they are after. Plain data (A-1.13). */
+export interface GuardGroup extends Point {
+  /** What `GuardPost.group` calls it. */
+  name: string;
+  /** Its guards attack an enemy that comes this near its middle and that red sees. */
+  alertRange: number;
+  /** They give up a chase of a unit that gets this far from it. Beyond the alert range. */
+  chaseLimit: number;
+  /**
+   * The ids of the enemy units that its guards are after: those that came near or damaged one of
+   * its buildings or guards, until they are destroyed or get away.
+   */
+  targetIds: number[];
+}
+
 /**
- * Red's guards defend its camp (AC-MIS-002.5). They attack an enemy unit that comes near
- * the camp centre, and one that damages a red building or a guard, and go back to their
- * posts when none is left. If red can't see it, they go to where it is. They give up a
- * chase beyond a limit from the camp centre, so that they can't be pulled across the map.
- * Only units with a post are guards. Must run after `attack`, which records who fired at
- * whom.
+ * Red's guards defend the place of their group (AC-MIS-002.5, AC-ENC-001.6), with or without a
+ * camp centre there. They attack an enemy unit that comes near its middle and that red sees, and
+ * one that damages a guard or building of the group, and go back to their posts when none is
+ * left. If red can't see it, they go to where it is. They give up a chase beyond a limit from the
+ * middle, so that they can't be pulled across the map. Only units with a post are guards. Must
+ * run after `attack`, which records who fired at whom.
  */
 export function defend(state: MissionState): void {
   // Also those destroyed in this tick, so that the others go after who did it.
   const guards = state.units.filter((unit) => unit.guardPost);
-  const camp = buildingsOf(state, 'red', 'campCentre')[0];
-  const centre = camp && middleOf(camp);
-  const targets = centre ? findTargets(state, guards, centre) : [];
-  state.guardTargets = targets.map(({ id }) => id);
-  for (const guard of guards) {
-    if (guard.health <= 0) continue;
-    if (centre && distance(guard, centre) > VALUES.guards.chaseLimit) goBack(guard);
-    else if (targets.length > 0) engage(state, guard, targets);
-    else if (guard.order) goBack(guard);
-    else if (!guard.travel && !isAtPost(guard) && state.tick % RETURN_TICKS === 0) goBack(guard);
+  const attackers = findAttackers(state, guards);
+  for (const group of state.guardGroups) {
+    const own = guards.filter(({ guardPost }) => guardPost?.group === group.name);
+    const targets = findTargets(state, group, attackers.get(group.name));
+    group.targetIds = targets.map(({ id }) => id);
+    for (const guard of own) {
+      if (guard.health <= 0) continue;
+      if (distance(guard, group) > group.chaseLimit) goBack(guard);
+      else if (targets.length > 0) engage(state, guard, targets);
+      else if (guard.order) goBack(guard);
+      else if (!guard.travel && !isAtPost(guard) && state.tick % RETURN_TICKS === 0) goBack(guard);
+    }
   }
 }
 
-/** The enemy units that the guards are after now. */
-function findTargets(state: MissionState, guards: readonly Unit[], centre: Point): Unit[] {
-  const { alertRange, chaseLimit } = VALUES.guards;
-  const wanted = new Set(state.guardTargets);
-  for (const event of state.events) {
-    if (event.type !== 'fired' || event.faction === 'red' || wanted.has(event.shooterId)) continue;
-    const { targetId } = event;
-    if (
-      guards.some(({ id }) => id === targetId) ||
-      state.buildings.some(({ id, faction }) => id === targetId && faction === 'red')
-    ) {
-      wanted.add(event.shooterId);
+/** Red's buildings that belong to the outpost of a guard group. */
+export function buildingsOfOutpost(state: MissionState, name: string): Building[] {
+  return buildingsOf(state, 'red').filter(
+    (building) => groupOf(state.guardGroups, building)?.name === name,
+  );
+}
+
+/**
+ * The group a building of red belongs to: of those within whose chase limit it is, the one whose
+ * middle is nearest, the first of them if several are equally near. Undefined if there is none.
+ */
+function groupOf(groups: readonly GuardGroup[], building: Building): GuardGroup | undefined {
+  const middle = middleOf(building);
+  let nearest: GuardGroup | undefined;
+  let nearestDistance = Infinity;
+  for (const group of groups) {
+    const apart = distance(middle, group);
+    if (apart <= group.chaseLimit && apart < nearestDistance) {
+      nearest = group;
+      nearestDistance = apart;
     }
   }
+  return nearest;
+}
+
+/** Who damaged a guard or building of each group in this tick, by the group's name. */
+function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string, number[]> {
+  const attackers = new Map<string, number[]>();
+  for (const event of state.events) {
+    if (event.type !== 'fired' || event.faction === 'red') continue;
+    const { targetId, shooterId } = event;
+    let name = guards.find(({ id }) => id === targetId)?.guardPost?.group;
+    if (name === undefined) {
+      const hit = state.buildings.find(({ id, faction }) => id === targetId && faction === 'red');
+      if (hit) name = groupOf(state.guardGroups, hit)?.name;
+    }
+    if (name === undefined) continue;
+    const shooters = attackers.get(name);
+    if (shooters) shooters.push(shooterId);
+    else attackers.set(name, [shooterId]);
+  }
+  return attackers;
+}
+
+/** The enemy units that the guards of a group are after now. */
+function findTargets(
+  state: MissionState,
+  group: GuardGroup,
+  attackers: readonly number[] = [],
+): Unit[] {
+  const { alertRange, chaseLimit } = group;
+  const wanted = new Set([...group.targetIds, ...attackers]);
   return state.units.filter((unit) => {
     if (unit.faction === 'red' || unit.health <= 0 || isCalm(unit)) return false;
-    const apart = distance(unit, centre);
-    return apart <= alertRange || (apart <= chaseLimit && wanted.has(unit.id));
+    const apart = distance(unit, group);
+    if (wanted.has(unit.id)) return apart <= chaseLimit;
+    return apart <= alertRange && canSee(state, 'red', unit);
   });
 }
 

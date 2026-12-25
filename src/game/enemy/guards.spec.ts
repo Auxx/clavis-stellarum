@@ -3,11 +3,13 @@ import { placeBuilding } from '../buildings/building';
 import { orderAttack } from '../combat/attack';
 import { type MissionState, tick } from '../mission';
 import { blockRect } from '../path/blocked-grid';
+import { addGuard, addGuardGroup } from '../testing/guards';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
+import type { GuardGroup } from './guards';
 
 /** 60 x 20 tiles of open ground. Blue starts on the left and red's camp is on the right. */
 const ROWS = Array.from({ length: 20 }, (_, y) =>
@@ -23,22 +25,23 @@ const CENTRE = { x: 46.5, y: 11.5 };
 
 interface Setup {
   state: MissionState;
+  group: GuardGroup;
   guards: Unit[];
 }
 
 /**
- * Red's camp centre on `R` and two guards that stand near it. Everything is in sight, unless
+ * Red's camp centre on `R`, with one group of two guards round it. Everything is in sight, unless
  * the map is covered.
  */
 function setup({ covered = false } = {}): Setup {
   const state = covered ? coveredMissionOn(...ROWS) : missionOn(...ROWS);
   placeBuilding(state, 'campCentre', 'red', 45, 10, { finished: true });
+  const group = addGuardGroup(state, 'camp', CENTRE);
   const guards = [
-    createUnit(state, 'mainTank', 'red', 42.5, 9.5),
-    createUnit(state, 'rifleInfantry', 'red', 42.5, 13.5),
+    addGuard(state, group, 'mainTank', 42.5, 9.5),
+    addGuard(state, group, 'rifleInfantry', 42.5, 13.5),
   ];
-  for (const guard of guards) guard.guardPost = { x: guard.x, y: guard.y };
-  return { state, guards };
+  return { state, group, guards };
 }
 
 /** A blue tank at a distance from the middle of the camp centre, to its west. */
@@ -68,7 +71,7 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
   });
 
   it('attack an animal that comes near, and one that bites a building of the camp', () => {
-    const { state, guards } = setup();
+    const { state, group, guards } = setup();
     const near = CENTRE.x - VALUES.guards.alertRange + 1;
     const intruder = createUnit(state, 'nipper', 'wildlife', near, CENTRE.y);
     tick(state);
@@ -80,7 +83,7 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
     const biter = createUnit(state, 'nipper', 'wildlife', 32.5, 12);
     runTicks(state, 2);
     expect(plant.health).toBeLessThan(VALUES.buildings.fuelPlant.health);
-    expect(state.guardTargets).toEqual([biter.id]);
+    expect(group.targetIds).toEqual([biter.id]);
   });
 
   it('attack a blue unit that comes within 10 tiles of the camp centre', () => {
@@ -132,7 +135,7 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
   });
 
   /** Lures the guards at least 3 tiles from their posts, with a unit too tough to destroy. */
-  function lureOut({ state, guards }: Setup): Unit {
+  function lureOut({ state, guards }: Pick<Setup, 'state' | 'guards'>): Unit {
     const intruder = blueAt(state, VALUES.guards.alertRange - 1);
     runTicks(state, 2);
     putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit + 0.5);
@@ -167,10 +170,10 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
     expectAtPosts(guards);
   });
 
-  it('go back to their posts when the camp centre is destroyed during a chase', () => {
+  it('go on defending the place when its camp centre is gone, and go back afterwards', () => {
     const { state, guards } = setup();
-    const intruder = lureOut({ state, guards });
     state.buildings = [];
+    const intruder = lureOut({ state, guards });
     putAt(intruder, 4);
     runTicks(state, 400);
     expectAtPosts(guards);
@@ -200,19 +203,11 @@ describe("red's guards defending (AC-MIS-002.5)", () => {
     expect(raider.order).toBeNull();
     expect(raider.travel).toBeNull();
   });
-
-  it('do nothing once the camp centre is gone', () => {
-    const { state, guards } = setup();
-    state.buildings = [];
-    blueAt(state, 3);
-    runTicks(state, 2);
-    for (const guard of guards) expect(guard.order).toBeNull();
-  });
 });
 
 describe("red's guards giving up (not too far)", () => {
   it('stop chasing a unit that gets more than 15 tiles from the camp centre', () => {
-    const { state, guards } = setup();
+    const { state, group, guards } = setup();
     const intruder = blueAt(state, VALUES.guards.alertRange - 1);
     runTicks(state, 2);
     expect(guards.every((guard) => guard.order?.type === 'attack')).toBe(true);
@@ -220,7 +215,7 @@ describe("red's guards giving up (not too far)", () => {
     putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit - 1);
     runTicks(state, 2);
     for (const guard of guards) expect(guard.order?.type).not.toBe('attack');
-    expect(state.guardTargets).not.toContain(intruder.id);
+    expect(group.targetIds).not.toContain(intruder.id);
   });
 
   it('keep chasing a unit that is still within 15 tiles, beyond the first 10', () => {
@@ -235,14 +230,14 @@ describe("red's guards giving up (not too far)", () => {
   });
 
   it('turn back when they are themselves more than 15 tiles away, although the enemy is not', () => {
-    const { state, guards } = setup();
+    const { state, group, guards } = setup();
     const [tank] = guards as [Unit];
     const intruder = blueAt(state, VALUES.guards.alertRange - 1);
     runTicks(state, 2);
     putAt(tank, CENTRE.x - VALUES.guards.chaseLimit - 2);
     runTicks(state, 1);
-    expect(state.guardTargets).toContain(intruder.id);
-    expect(tank.order).toMatchObject({ type: 'move', ...tank.guardPost });
+    expect(group.targetIds).toContain(intruder.id);
+    expect(tank.order).toMatchObject({ type: 'move', x: 42.5, y: 9.5 });
   });
 
   it('never get more than 15 tiles from the camp centre', () => {
@@ -263,13 +258,13 @@ describe("red's guards giving up (not too far)", () => {
 describe("red's guards and an enemy that red can't see (AC-MIS-002.5, AC-MAP-003.4)", () => {
   /** A blue tank that fires at a fuel plant from beyond what red sees. */
   function snipe() {
-    const { state, guards } = setup({ covered: true });
+    const { state, group, guards } = setup({ covered: true });
     const plant = placeBuilding(state, 'fuelPlant', 'red', 53, 10, { finished: true });
     const shooter = createUnit(state, 'mainTank', 'blue', 57, 15.5);
     tick(state);
     orderAttack(state, shooter, plant);
-    for (let i = 0; i < 60 && state.guardTargets.length === 0; i++) tick(state);
-    expect(state.guardTargets).toEqual([shooter.id]);
+    for (let i = 0; i < 60 && group.targetIds.length === 0; i++) tick(state);
+    expect(group.targetIds).toEqual([shooter.id]);
     expect(canSee(state, 'red', shooter)).toBe(false);
     return { state, guards, shooter };
   }
@@ -310,7 +305,7 @@ describe("red's guards and an enemy that red can't see (AC-MIS-002.5, AC-MAP-003
     expect(tank.order).toMatchObject({ type: 'move', x: shooter.x, y: 17.5 });
     putAt(shooter, 5);
     tick(state);
-    expect(tank.order).toMatchObject({ type: 'move', ...tank.guardPost });
+    expect(tank.order).toMatchObject({ type: 'move', x: 42.5, y: 9.5 });
   });
 
   it('do not set out more than once a second', () => {
@@ -334,5 +329,184 @@ describe("red's guards and an enemy that red can't see (AC-MIS-002.5, AC-MAP-003
     const trips = run(200);
     expect(trips).toBeGreaterThan(0);
     expect(trips).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("what red's guards see (AC-ENC-002.5, AC-BLD-007.1)", () => {
+  /** Within the alert range, on the far side from the guards, where the camp centre sees nothing. */
+  const HIDDEN = { x: 56, y: 11.5 };
+
+  function hide() {
+    const { state, group, guards } = setup({ covered: true });
+    const intruder = createUnit(state, 'harvester', 'blue', HIDDEN.x, HIDDEN.y);
+    expect(away(intruder)).toBeLessThan(VALUES.guards.alertRange);
+    return { state, group, guards, intruder };
+  }
+
+  it('is not a unit near them that nobody sees and that hurt nobody', () => {
+    const { state, group, guards, intruder } = hide();
+    runTicks(state, 60);
+    expect(canSee(state, 'red', intruder)).toBe(false);
+    expect(group.targetIds).toEqual([]);
+    for (const guard of guards) {
+      expect(guard.order).toBeNull();
+      expect(guard.travel).toBeNull();
+    }
+  });
+
+  it('is a unit near them that only a building sees', () => {
+    const { state, group, guards, intruder } = hide();
+    placeBuilding(state, 'fuelPlant', 'red', 55, 14, { finished: true });
+    tick(state);
+    expect(group.targetIds).toEqual([intruder.id]);
+    for (const guard of guards) {
+      expect(away(guard, intruder)).toBeGreaterThan(VALUES.units[guard.type].vision + 1);
+      expect(guard.order).toMatchObject({ type: 'attack', targetId: intruder.id });
+    }
+  });
+
+  it('is not a unit beyond the alert range that a building sees', () => {
+    const { state, group } = setup({ covered: true });
+    placeBuilding(state, 'gunTurret', 'red', 34, 2, { finished: true });
+    const passing = createUnit(state, 'harvester', 'blue', 34.5, 5.5);
+    expect(away(passing)).toBeGreaterThan(VALUES.guards.alertRange);
+    expect(away(passing)).toBeLessThan(VALUES.guards.chaseLimit);
+    tick(state);
+    expect(canSee(state, 'red', passing)).toBe(true);
+    expect(group.targetIds).toEqual([]);
+  });
+
+  it('is still a target when it gets out of sight, until it is beyond the chase limit', () => {
+    const { state, group, intruder } = hide();
+    putAt(intruder, CENTRE.x - 6);
+    tick(state);
+    expect(group.targetIds).toEqual([intruder.id]);
+    putAt(intruder, HIDDEN.x);
+    tick(state);
+    expect(canSee(state, 'red', intruder)).toBe(false);
+    expect(group.targetIds).toEqual([intruder.id]);
+    putAt(intruder, CENTRE.x - VALUES.guards.chaseLimit - 1);
+    tick(state);
+    expect(group.targetIds).toEqual([]);
+  });
+});
+
+describe("two groups of red's guards (AC-ENC-001.6)", () => {
+  const WEST = { x: 20.5, y: 10.5 };
+  const EAST = { x: 45.5, y: 10.5 };
+
+  /** Two groups without a building, each with a tank and a squad at its middle. */
+  function twoGroups(limits = { alertRange: 6, chaseLimit: 15 }) {
+    const state = missionOn(...ROWS);
+    const make = (name: string, middle: typeof WEST) => {
+      const group = addGuardGroup(state, name, middle, limits);
+      const guards = [
+        addGuard(state, group, 'mainTank', middle.x, middle.y - 2),
+        addGuard(state, group, 'rifleInfantry', middle.x, middle.y + 2),
+      ];
+      return { group, guards };
+    };
+    return { state, west: make('west', WEST), east: make('east', EAST) };
+  }
+
+  const expectAfter = (guards: Unit[], { id }: Unit) => {
+    for (const guard of guards) expect(guard.order).toMatchObject({ type: 'attack', targetId: id });
+  };
+  const expectUnmoved = (guards: Unit[]) => {
+    for (const guard of guards) {
+      expect(guard.order).toBeNull();
+      expect(fromPost(guard)).toBeLessThan(0.01);
+    }
+  };
+
+  it('do not come for each other, and each goes back to its own posts', () => {
+    const { state, west, east } = twoGroups();
+    const intruder = createUnit(state, 'harvester', 'blue', WEST.x - 5.9, WEST.y);
+    tick(state);
+    expect(west.group.targetIds).toEqual([intruder.id]);
+    expect(east.group.targetIds).toEqual([]);
+    expectAfter(west.guards, intruder);
+    // Out of range of the squad, so that it leaves its post.
+    putAt(intruder, WEST.x - 14);
+    for (let i = 0; i < 100; i++) {
+      intruder.health = 1e6;
+      tick(state);
+      expectUnmoved(east.guards);
+    }
+    expect(west.guards.some((guard) => fromPost(guard) > 2)).toBe(true);
+    intruder.health = 0;
+    runTicks(state, 400);
+    for (const guard of [...west.guards, ...east.guards]) {
+      expect(fromPost(guard)).toBeLessThan(0.5);
+      expect(guard.travel).toBeNull();
+    }
+  });
+
+  it('each fight their own intruder at the same time', () => {
+    const { state, west, east } = twoGroups();
+    const first = createUnit(state, 'harvester', 'blue', WEST.x - 5, WEST.y);
+    const second = createUnit(state, 'harvester', 'blue', EAST.x + 5, EAST.y);
+    tick(state);
+    expectAfter(west.guards, first);
+    expectAfter(east.guards, second);
+  });
+
+  it('go after whoever damages a guard of their own group only', () => {
+    const { state, west, east } = twoGroups();
+    const [tank, squad] = west.guards as [Unit, Unit];
+    putAt(tank, WEST.x - 9);
+    const shooter = createUnit(state, 'mainTank', 'blue', WEST.x - 12, tank.y);
+    orderAttack(state, shooter, tank);
+    runTicks(state, 2);
+    expect(tank.health).toBeLessThan(VALUES.units.mainTank.health);
+    expect(squad.order).toMatchObject({ type: 'attack', targetId: shooter.id });
+    expectUnmoved(east.guards);
+  });
+
+  it('go after who destroyed one of them, in the same tick', () => {
+    const { state, west } = twoGroups();
+    const [tank, squad] = west.guards as [Unit, Unit];
+    putAt(tank, WEST.x - 9);
+    tank.health = 1;
+    const shooter = createUnit(state, 'mainTank', 'blue', WEST.x - 12, tank.y);
+    orderAttack(state, shooter, tank);
+    for (let i = 0; i < 40 && state.units.includes(tank); i++) tick(state);
+    expect(state.units).not.toContain(tank);
+    expect(squad.order).toMatchObject({ type: 'attack', targetId: shooter.id });
+  });
+
+  it('go after whoever damages a building that is nearer to them than to the other group', () => {
+    const { state, west, east } = twoGroups();
+    // Within the chase limit of both, as the shooter is.
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 33, 9, { finished: true });
+    const shooter = createUnit(state, 'mainTank', 'blue', 33.5, 14.5);
+    runTicks(state, 2);
+    expect(plant.health).toBeLessThan(VALUES.buildings.fuelPlant.health);
+    expect(away(shooter, WEST)).toBeLessThan(west.group.chaseLimit);
+    expect(west.group.targetIds).toEqual([]);
+    expect(east.group.targetIds).toEqual([shooter.id]);
+    expectUnmoved(west.guards);
+    expectAfter(east.guards, shooter);
+  });
+
+  it('go after nobody who damages a building beyond the chase limit of every group', () => {
+    const { state, west, east } = twoGroups({ alertRange: 6, chaseLimit: 10 });
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 31, 10, { finished: true });
+    const shooter = createUnit(state, 'mainTank', 'blue', 29, 10.5);
+    runTicks(state, 2);
+    expect(plant.health).toBeLessThan(VALUES.buildings.fuelPlant.health);
+    expect(away(shooter, WEST)).toBeLessThan(west.group.chaseLimit);
+    expect([west.group.targetIds, east.group.targetIds]).toEqual([[], []]);
+    expectUnmoved([...west.guards, ...east.guards]);
+  });
+
+  it('each keep to their own limits', () => {
+    const { state, west, east } = twoGroups();
+    east.group.alertRange = 9;
+    createUnit(state, 'harvester', 'blue', WEST.x - 8, WEST.y);
+    const second = createUnit(state, 'harvester', 'blue', EAST.x + 8, EAST.y);
+    tick(state);
+    expect(west.group.targetIds).toEqual([]);
+    expect(east.group.targetIds).toEqual([second.id]);
   });
 });

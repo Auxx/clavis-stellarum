@@ -7,7 +7,7 @@ import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
 import { GOALS, LONG_GOALS } from './goals';
 import { MOVEMENT } from './movement';
-import { RAIDS } from './raids';
+import { OUTPOSTS, RAIDS } from './raids';
 import { REPAIRS } from './repairs';
 import type { Scenario } from './scenario';
 import { SHELTER } from './shelter';
@@ -31,6 +31,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [COMBAT.name]: COMBAT,
   [STRESS.name]: STRESS,
   [RAIDS.name]: RAIDS,
+  [OUTPOSTS.name]: OUTPOSTS,
   [REPAIRS.name]: REPAIRS,
   [GOALS.name]: GOALS,
   [LONG_GOALS.name]: LONG_GOALS,

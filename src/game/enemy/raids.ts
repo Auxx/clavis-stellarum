@@ -1,4 +1,4 @@
-import { distanceToBuilding, middleOf } from '../buildings/building';
+import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { createAtExit } from '../buildings/exit';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
@@ -8,17 +8,21 @@ import type { RaidTarget } from '../scenarios/scenario';
 import { type EdgeGroup, enterFromEdge, type MapEdge } from '../story/reinforcements';
 import type { Point } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
+import { buildingsOfOutpost } from './guards';
 import { marchRaids } from './raid-behaviour';
 
-/** Where a raid comes from that doesn't leave red's camp, and what it heads for. */
+/** Where a raid of a script comes from, and what it heads for. */
 export interface RaidEntry {
-  /** Its units come in here, out of the player's sight (AC-TUT-001.6). */
-  edge: MapEdge;
+  /**
+   * Its units come in from this edge, out of the player's sight (AC-TUT-001.6), or out of the
+   * buildings of this outpost, by the name of its guard group.
+   */
+  source: { edge: MapEdge } | { outpost: string };
   /**
    * In tiles. It heads for the target nearest to this place, as others do for that nearest to the
    * camp.
    */
-  from: Point;
+  at: Point;
   targets: RaidTarget[];
   /** The ticks in which none of its units found a place at the edge. */
   waited: number;
@@ -250,17 +254,30 @@ export function raid(state: MissionState): void {
   const campTargetId = nearestRaidTarget(state);
   scheduleRaids(state, campTargetId);
   const nearestTargetOf = ({ entry }: Raid) =>
-    entry ? nearestTarget(state, entry.targets, entry.from) : campTargetId;
-  const crowded = new Set<UnitType>();
+    entry ? nearestTarget(state, entry.targets, entry.at) : campTargetId;
+  const crowded = new Set<string>();
   for (const one of raids.active) {
-    if (one.waiting.length === 0) continue;
+    const { entry, waiting } = one;
+    if (waiting.length === 0) continue;
     // Without a target nobody sets out any more, or they would come at once with the next one.
-    if (nearestTargetOf(one) === null) one.waiting = [];
-    else if (one.entry) comeIn(state, one, one.entry);
-    else leaveBuildings(state, one, crowded);
+    // A script may have named a building that is none of its targets, which counts while it stands.
+    if (nearestTargetOf(one) === null && !(entry && isStanding(state, one.targetId))) {
+      one.waiting = [];
+    } else if (!entry) {
+      leaveBuildings(state, one, buildingsOf(state, 'red'), crowded);
+    } else if ('edge' in entry.source) {
+      comeIn(state, one, entry, entry.source.edge);
+    } else {
+      leaveBuildings(state, one, buildingsOfOutpost(state, entry.source.outpost), crowded);
+    }
   }
   if (raids.active.length > 0) marchRaids(state, nearestTargetOf);
   raids.active = raids.active.filter((one) => one.unitIds.length > 0 || one.waiting.length > 0);
+}
+
+function isStanding({ units, buildings }: MissionState, id: number | null): boolean {
+  const has = (one: { id: number; health: number }) => one.id === id && one.health > 0;
+  return units.some(has) || buildings.some(has);
 }
 
 /**
@@ -302,10 +319,16 @@ function addRaid(
 }
 
 /** A raid that a mission's script sends. */
-export interface EdgeRaid extends Readonly<Omit<RaidEntry, 'targets' | 'waited'>> {
+export interface ScriptRaid {
   /** Which raid of the mission it is, counting from 1. */
   number: number;
   units: RaidForce;
+  /**
+   * A building to go for, finished or not, whether it is one of the targets or not, or a place,
+   * to go for the target nearest to it.
+   */
+  at: Point | Building;
+  /** What it takes once that has fallen: the nearest to the place, or to where the building stood. */
   targets: readonly RaidTarget[];
 }
 
@@ -314,27 +337,50 @@ export interface EdgeRaid extends Readonly<Omit<RaidEntry, 'targets' | 'waited'>
  * units appear when `raid` runs, where the player doesn't see it if there is such a place. Otherwise it is a raid
  * like any other.
  */
-export function sendRaidFromEdge(
+export function sendRaidFromEdge(state: MissionState, raid: ScriptRaid & { edge: MapEdge }): void {
+  sendScriptRaid(state, raid, { edge: raid.edge });
+}
+
+/**
+ * Sends a raid out of the barracks and vehicle factory of one outpost, at no cost. They leave when
+ * `raid` runs, and those whose building is gone never come (AC-MIS-002.2). Throws if there is no
+ * guard group of that name.
+ */
+export function sendRaidFromOutpost(
   state: MissionState,
-  { number, units, edge, from, targets }: EdgeRaid,
+  raid: ScriptRaid & { outpost: string },
 ): void {
+  const { outpost } = raid;
+  if (!state.guardGroups.some(({ name }) => name === outpost)) {
+    throw new Error(`There is no outpost "${outpost}"`);
+  }
+  sendScriptRaid(state, raid, { outpost });
+}
+
+function sendScriptRaid(
+  state: MissionState,
+  { number, units, at, targets }: ScriptRaid,
+  source: RaidEntry['source'],
+): void {
+  const building = 'builtTicks' in at ? at : null;
+  const place = building ? middleOf(building) : { x: at.x, y: at.y };
   const entry: RaidEntry = {
-    edge,
-    from: { ...from },
+    source,
+    at: place,
     targets: targets.map((target) => ({ ...target })),
     waited: 0,
   };
-  const targetId = nearestTarget(state, targets, from);
+  const targetId = building ? building.id : nearestTarget(state, targets, place);
   addRaid(state, units, { byHand: false, entry, number, route: routeOf(number - 1), targetId });
 }
 
 /** Lets the units of a raid that still wait in from its edge, as many as find room. */
-function comeIn(state: MissionState, one: Raid, entry: RaidEntry): void {
-  const { edge, from, waited } = entry;
+function comeIn(state: MissionState, one: Raid, entry: RaidEntry, edge: MapEdge): void {
+  const { at, waited } = entry;
   const target =
     state.units.find(({ id }) => id === one.targetId) ??
     state.buildings.find(({ id }) => id === one.targetId);
-  const to = !target ? from : 'hullAngle' in target ? target : middleOf(target);
+  const to = !target ? at : 'hullAngle' in target ? target : middleOf(target);
   const group: EdgeGroup = { faction: 'red', units: one.waiting, edge, to, waited };
   one.unitIds.push(...enterFromEdge(state, group));
   entry.waited = group.waited;
@@ -385,29 +431,33 @@ export function joinRaid(
 }
 
 /**
- * Puts the units of a raid that are still inside on the exit of the building that makes
+ * Puts the units of a raid that are still inside on the exit of the one of `from` that makes
  * them. Those whose building is gone never come (AC-MIS-002.2). A unit whose exit is
- * crowded comes in a later tick. `crowded` collects the types that found no free exit in
- * this tick, in any raid, so that a long queue doesn't search the same exits again.
+ * crowded comes in a later tick. `crowded` collects the buildings that had no free exit for a
+ * type in this tick, in any raid, so that a long queue doesn't search the same exits again.
  */
-function leaveBuildings(state: MissionState, one: Raid, crowded: Set<UnitType>): void {
-  const sources = new Map<BuildingType, ReturnType<typeof buildingsOf>[number] | undefined>();
+function leaveBuildings(
+  state: MissionState,
+  one: Raid,
+  from: readonly Building[],
+  crowded: Set<string>,
+): void {
+  const sources = new Map<BuildingType, Building | undefined>();
   one.waiting = one.waiting.filter((type) => {
     const kind = SOURCE[type as keyof RaidForce];
     if (!sources.has(kind)) {
       sources.set(
         kind,
-        buildingsOf(state, 'red', kind).find(
-          (building) => building.finished && building.health > 0,
-        ),
+        from.find((building) => building.type === kind && building.finished && building.health > 0),
       );
     }
     const source = sources.get(kind);
     if (!source) return false;
-    if (crowded.has(type)) return true;
+    const exit = `${source.id} ${type}`;
+    if (crowded.has(exit)) return true;
     const unit = createAtExit(state, source, type);
     if (unit) one.unitIds.push(unit.id);
-    else crowded.add(type);
+    else crowded.add(exit);
     return !unit;
   });
 }

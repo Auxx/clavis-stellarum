@@ -9,6 +9,7 @@ import { waterPerSecond } from '../economy/water';
 import type { Faction } from '../faction';
 import { createMission, type MissionState, tick } from '../mission';
 import { sendRaidFromEdge } from '../enemy/raids';
+import { addGuard, addGuardGroup } from '../testing/guards';
 import { setup, startRaid } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
@@ -373,7 +374,7 @@ describe('the new owner (AC-UNT-010.5)', () => {
       number: 1,
       units: { rifleInfantry: 1, rocketInfantry: 0, mainTank: 0 },
       edge: 'east',
-      from: { x: 58, y: 6 },
+      at: { x: 58, y: 6 },
       targets: [{ building: 'any' }],
     });
     tick(state);
@@ -383,16 +384,16 @@ describe('the new owner (AC-UNT-010.5)', () => {
   it('leaves the guards without a target when the bot was all they were after', () => {
     const state = setup();
     const factory = buildingsOf(state, 'red', 'vehicleFactory')[0] as Building;
-    const guard = add(state, 'mainTank', 52.5, 8.5, 'red');
-    guard.guardPost = { x: 52.5, y: 8.5 };
+    const group = addGuardGroup(state, 'camp', { x: 51.5, y: 13.5 });
+    const guard = addGuard(state, group, 'mainTank', 52.5, 8.5);
     const bot = add(state, 'repairBot', factory.x - 0.6, factory.y + 0.5);
     bot.health = 1e6;
     tick(state, [hijack(factory.id, bot)]);
-    expect(state.guardTargets).toEqual([bot.id]);
+    expect(group.targetIds).toEqual([bot.id]);
     runTicks(state, TIME - 1);
     expect(factory.faction).toBe('blue');
     runTicks(state, 2);
-    expect(state.guardTargets).toEqual([]);
+    expect(group.targetIds).toEqual([]);
     expect(guard.order === null || guard.order.type === 'move').toBe(true);
   });
 });

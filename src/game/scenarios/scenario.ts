@@ -24,8 +24,11 @@ export interface ScenarioUnit {
   dy: number;
   /** What `dx` and `dy` are measured from. `B` if left out. */
   from?: Anchor;
-  /** Makes it one of red's guards, which defend the camp and have their post where they start. */
-  guard?: boolean;
+  /**
+   * The name of the guard group it belongs to, which makes it one of red's guards, with its post
+   * where it starts.
+   */
+  guard?: string;
   /**
    * Makes it one that is only there to be seen, in `MissionState.bystanders`: it never does
    * anything, and nothing can happen to it.
@@ -33,6 +36,23 @@ export interface ScenarioUnit {
   bystander?: boolean;
   /** Which way it faces, as `Unit` angles are given. Right if not said. */
   angle?: number;
+}
+
+/**
+ * A group of red's guards a scenario starts with. Its middle is a whole number of tiles from `B`,
+ * or from `R` if `from` says so, in the middle of that tile.
+ */
+export interface ScenarioGuardGroup {
+  /** What `ScenarioUnit.guard` calls it. */
+  name: string;
+  dx: number;
+  dy: number;
+  /** What `dx` and `dy` are measured from. `B` if left out. */
+  from?: Anchor;
+  /** How near the middle an enemy may come before its guards attack, in tiles. */
+  alertRange: number;
+  /** How far from the middle its guards chase, in tiles. Beyond the alert range. */
+  chaseLimit: number;
 }
 
 /**
@@ -76,6 +96,8 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Leave out for none. */
   buildings?: ScenarioBuilding[];
+  /** The groups of red's guards. Leave out for none. */
+  guardGroups?: readonly ScenarioGuardGroup[];
   /**
    * What red's raids head for: whatever matches one of these. Raids only come while the
    * player has such a target (AC-MIS-002.6). Leave out for no raids.

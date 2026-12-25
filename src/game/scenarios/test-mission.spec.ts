@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONSTRUCTIBLE_TYPES } from '../buildings/availability';
-import { type Building, distanceToBuilding, footprintOf } from '../buildings/building';
+import { type Building, distanceToBuilding, footprintOf, middleOf } from '../buildings/building';
 import { PRODUCES } from '../buildings/production';
 import { buildingsOf } from '../buildings/queries';
 import { fuelBalance } from '../economy/fuel';
@@ -135,6 +135,19 @@ describe('the test mission', () => {
       expect(count('rocketInfantry')).toBe(2);
     });
 
+    it('are one group, round the middle of the camp centre (D-23.1)', () => {
+      const centre = state.buildings.find(({ type }) => type === 'campCentre');
+      expect(state.guardGroups).toEqual([
+        {
+          name: 'camp',
+          ...middleOf(centre as Building),
+          alertRange: 10,
+          chaseLimit: 15,
+          targetIds: [],
+        },
+      ]);
+    });
+
     it('each have a post near the camp, on free ground and not in the way of a building', () => {
       const redStart = redStartOf(state.map);
       const taken = new Set(
@@ -144,7 +157,7 @@ describe('the test mission', () => {
       );
       const places = new Set<string>();
       for (const guard of guards) {
-        expect(guard.guardPost).toEqual({ x: guard.x, y: guard.y });
+        expect(guard.guardPost).toEqual({ x: guard.x, y: guard.y, group: 'camp' });
         const x = Math.floor(guard.x);
         const y = Math.floor(guard.y);
         expect(tileAt(state.map, x, y)).toBe(TileKind.Ground);
