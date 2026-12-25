@@ -36,6 +36,11 @@ and the question is removed. Suggestions waiting for a yes or no are in
   team is in the way (AC-TUT-002.6): most often all three stop in the open beside it, although the
   marks of the shade include its two tiles. Should those tiles be left out of the marks?
 
+- Should large groups settle better when they attack? In 0.1.0, 80 units ordered to attack one target
+  kept moving, and some stayed out of range. Groups of up to 60 settled. It hasn't been tried since.
+- Is it fair that nippers which crowd round a harvester can hold it in place until they are gone or it
+  is lost? Seen in mission 3.
+
 ## Walls
 
 - Should a line of walls under attack raise one alert? Now each wall raises its own, as any building
@@ -43,6 +48,12 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - Should the map scroll when a line of walls is dragged to the edge of the screen? Now it doesn't, so
   on a phone the player has to move the map or zoom out first. Ten walls are 400 pixels long at the
   zoom a mission starts with, about the width of a phone.
+
+## Playing time
+
+- How long do missions 1 and 3 take a new player, and what is unclear to them? The times in
+  [tutorial.md](../requirements/tutorial.md) are guesses. A script that knows what to do needed about
+  3 minutes for mission 1 and 9 for mission 3, on 2026-12-24.
 
 ## Enemy AI
 
@@ -55,6 +66,11 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - How is the game tested on iOS, with nobody on the team owning an Apple
   device? Options are a device cloud such as BrowserStack, or players who test
   preview builds (NF-1.5).
+
+- Does the game pause when its window loses the focus (D-29.6) on Windows, and in Firefox and Safari?
+  It was only checked by hand in Chromium on Linux.
+- Does the player get the message that the game can't save (AC-SAV-001.5) in a private window of
+  Firefox? Only a browser that was made to refuse was tried.
 
 ## Answered for the first playable version only
 

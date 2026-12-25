@@ -12,17 +12,19 @@ index per version or milestone:
 
 | Milestone | Index                                                  | About                                                     |
 | --------- | ------------------------------------------------------ | --------------------------------------------------------- |
-| 0.1.0     | [2026-12-22-0.1.0-index.md](2026-12-22-0.1.0-index.md) | The first playable version                                |
-| 0.2.0     | [2026-12-23-0.2.0-index.md](2026-12-23-0.2.0-index.md) | Bug fixes, improvements and debug tools from play testing |
-| 0.3.0     | [2026-12-24-0.3.0-index.md](2026-12-24-0.3.0-index.md) | The tutorial missions as a story, wildlife and the hub    |
 | 0.4.0     | [2026-12-25-0.4.0-index.md](2026-12-25-0.4.0-index.md) | Missions 4 and 5, research, build mode and the mini games |
+
+The plans of 0.1.0, 0.2.0 and 0.3.0 are all finished and were deleted on 2026-12-25. What still
+matters from them is in the requirements, the decisions and the open questions. To read one, use
+`git ls-tree --name-only 02c4a3e docs/plans/` and `git show 02c4a3e:docs/plans/<file>`. Commits and
+branches from before 0.2.0 call the plans of 0.1.0 by their number alone, such as #28 or `plan-28`.
 
 ## Names
 
-| File  | Name                                | Example                                  |
-| ----- | ----------------------------------- | ---------------------------------------- |
-| Index | `<date>-<milestone>-index.md`       | `2026-12-23-0.2.0-index.md`              |
-| Plan  | `<date>-<milestone>-<ID>-<name>.md` | `2026-12-23-0.2.0-01-unit-animations.md` |
+| File  | Name                                | Example                                    |
+| ----- | ----------------------------------- | ------------------------------------------ |
+| Index | `<date>-<milestone>-index.md`       | `2026-12-25-0.4.0-index.md`                |
+| Plan  | `<date>-<milestone>-<ID>-<name>.md` | `2026-12-25-0.4.0-01-translation-setup.md` |
 
 - The date is the day the file was created, and never changes. A plan added to a
   milestone later has a later date than its index.
@@ -31,7 +33,7 @@ index per version or milestone:
   plan that turns out to be unnecessary is marked **Skipped** with a reason, not
   deleted.
 - Outside its milestone's files, a plan is called by its milestone and ID, such
-  as **0.2.0-01**. Its branch is `plan-0.2.0-01`. Inside them, **#1** is enough.
+  as **0.4.0-01**. Its branch is `plan-0.4.0-01`. Inside them, **#1** is enough.
   Don't write #1 in a commit or pull request, where GitHub takes it for an issue.
 
 ## Indexes
@@ -80,7 +82,7 @@ different folders. A subagent gets this prompt, with the plan filled in:
 
 ## How a plan is done
 
-`M-NN` stands for the plan's ID, such as `0.2.0-01`.
+`M-NN` stands for the plan's ID, such as `0.4.0-01`.
 
 1. Claim the plan before any other work, with
    `node tools/ai-tools/src/bin/plans.mjs claim M-NN`. Leave out the plan to get
