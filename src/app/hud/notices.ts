@@ -12,7 +12,7 @@ export const ALERT_MS = 5000;
 
 /**
  * Tells the player what happened to them in the last tick (AC-UNT-006.3, AC-BLD-004.4,
- * AC-ECO-002.4). Call it after every tick, because the mission only holds the events of the last
+ * AC-ECO-002.4, AC-UNT-010.3). Call it after every tick, because the mission only holds the events of the last
  * one.
  */
 export function postEvents(
@@ -27,6 +27,13 @@ export function postEvents(
       notifications.post({
         urgency: 'alert',
         text: texts.text('notices.underAttack', { name: texts.text(nameKey(type)) }),
+        place: { x: event.x, y: event.y },
+        lifetimeMs: ALERT_MS,
+      });
+    } else if (event.type === 'hijacked' && event.faction === player) {
+      notifications.post({
+        urgency: 'info',
+        text: texts.text('notices.hijacked', { name: texts.text(nameKey(event.buildingType)) }),
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
       });

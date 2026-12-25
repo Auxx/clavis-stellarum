@@ -189,8 +189,8 @@ function finish(bot: Unit): void {
   startTravel(bot, workHome.x, workHome.y);
 }
 
-/** Turns a standing bot to what it repairs. It has no turret. */
-function face(bot: Unit, point: Point): void {
+/** Turns a standing bot to what it works on. It has no turret. */
+export function face(bot: Unit, point: Point): void {
   const direction = Math.atan2(point.y - bot.y, point.x - bot.x);
   bot.hullAngle = turnTowards(bot.hullAngle, direction, TURN_RATE[bot.type] / TICK_RATE);
   bot.turretAngle = bot.hullAngle;

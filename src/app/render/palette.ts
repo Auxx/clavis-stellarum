@@ -196,6 +196,12 @@ export const REPAIR_INK = {
   sign: '#e9dcae',
 } as const;
 
+/** The ring over a building that is being hijacked (AC-UNT-010.2): what is done, and the rest. */
+export const HIJACK_INK = {
+  done: '#8fd0f5',
+  rest: 'rgba(33,24,17,.8)',
+} as const;
+
 /** The outlines of how far the selected units and buildings see and reach, in the debug panel. */
 export const RANGE_INK = {
   sight: '#2fc43f',

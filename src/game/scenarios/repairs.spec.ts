@@ -36,6 +36,17 @@ describe('the repairs scenario', () => {
     expect(bot && repairedBy(state, bot)).toBe(building(state, 'waterPump'));
   });
 
+  it("has a building of red's that a bot can take over (REQ-UNT-010)", () => {
+    const state = start();
+    run(state, 1);
+    const barracks = state.buildings.find(({ faction }) => faction === 'red');
+    const [bot] = state.units;
+    if (!bot || !barracks) throw new Error('nobody there');
+    tick(state, [{ type: 'hijack', faction: 'blue', unitIds: [bot.id], targetId: barracks.id }]);
+    run(state, 40 * TICK_RATE);
+    expect(barracks).toMatchObject({ faction: 'blue', health: VALUES.buildings.barracks.health });
+  });
+
   it('leaves the barracks and the tank alone, also with a new bot (AC-UNT-008.2)', () => {
     const state = start();
     run(state, 1);

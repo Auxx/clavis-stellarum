@@ -302,6 +302,12 @@ export const VALUES = {
     searchRange: 4,
   },
 
+  /** How a repair bot takes over an enemy building (REQ-UNT-010). It stands as near as for a repair. */
+  hijack: {
+    /** How long it takes, in seconds. */
+    time: 6,
+  },
+
   flares: {
     /** Seconds of mission time before the first flare. */
     first: 300,

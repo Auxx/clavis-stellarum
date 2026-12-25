@@ -2,7 +2,7 @@ import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
 
 /** What an order does with its target, which decides the shape of the mark. */
-export type TargetMarkKind = 'move' | 'attack';
+export type TargetMarkKind = 'move' | 'attack' | 'hijack';
 
 /** Shows for a moment where an order goes (AC-CTL-002.3). The position is in tiles. */
 export interface TargetMark {
@@ -56,6 +56,8 @@ const DOT_RADIUS = 2.5;
 const ARROW_TIP = 6;
 const ARROW_END = 15;
 const ARROW_HALF_WIDTH = 5;
+const BRACKET = 12;
+const BRACKET_ARM = 7;
 
 /** Draws the marks. Leaves the transform and the opacity changed. */
 export function drawTargetMarks(
@@ -70,7 +72,8 @@ export function drawTargetMarks(
     context.setTransform(pixelRatio, 0, 0, pixelRatio, screenX * pixelRatio, screenY * pixelRatio);
     context.globalAlpha = Math.max(0, 1 - ageMs / MARK_MS);
     if (kind === 'move') drawMoveMark(context);
-    else drawAttackMark(context);
+    else if (kind === 'attack') drawAttackMark(context);
+    else drawHijackMark(context);
   }
 }
 
@@ -84,6 +87,28 @@ function drawMoveMark(context: CanvasRenderingContext2D): void {
   context.fillStyle = INTERFACE_INK.move;
   context.fill();
 }
+
+/** The four corners of a square round a dot, as if to take hold of what is in it. */
+function drawHijackMark(context: CanvasRenderingContext2D): void {
+  context.beginPath();
+  for (const [dx, dy] of CORNERS) {
+    context.moveTo(dx * (BRACKET - BRACKET_ARM), dy * BRACKET);
+    context.lineTo(dx * BRACKET, dy * BRACKET);
+    context.lineTo(dx * BRACKET, dy * (BRACKET - BRACKET_ARM));
+  }
+  outline(context, INTERFACE_INK.move);
+  context.beginPath();
+  context.arc(0, 0, DOT_RADIUS, 0, Math.PI * 2);
+  context.fillStyle = INTERFACE_INK.move;
+  context.fill();
+}
+
+const CORNERS = [
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+  [1, -1],
+] as const;
 
 /** Four arrows that point at the target. */
 function drawAttackMark(context: CanvasRenderingContext2D): void {

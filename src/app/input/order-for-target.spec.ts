@@ -14,12 +14,16 @@ describe('orderForTarget', () => {
   });
 
   it('has the units attack an enemy building too, aimed at its middle (REQ-CTL-002)', () => {
-    expect(orderForTarget({ kind: 'enemy', id: 12, x: 26.5, y: 28.5 }, 'blue', [squad(5)])).toEqual(
-      {
-        mark: 'attack',
-        commands: [{ type: 'attack', faction: 'blue', unitIds: [5], targetId: 12 }],
-      },
-    );
+    expect(
+      orderForTarget(
+        { kind: 'enemyBuilding', id: 12, x: 26.5, y: 28.5, isHijackable: true },
+        'blue',
+        [squad(5)],
+      ),
+    ).toEqual({
+      mark: 'attack',
+      commands: [{ type: 'attack', faction: 'blue', unitIds: [5], targetId: 12 }],
+    });
   });
 
   it('moves the units to free ground (REQ-CTL-002)', () => {
@@ -89,6 +93,38 @@ describe('orderForTarget at something damaged (REQ-CTL-002)', () => {
         { ...unload, unitIds: [3] },
         { ...move, unitIds: [2] },
       ],
+    });
+  });
+});
+
+describe('orderForTarget at an enemy building with repair bots (AC-UNT-010.1)', () => {
+  const bot = (id: number): OrderedUnit => ({ id, type: 'repairBot' });
+  const building = { kind: 'enemyBuilding', id: 9, x: 6.5, y: 4, isHijackable: true } as const;
+
+  it('has them hijack it when no other units are selected, with a mark of its own', () => {
+    expect(orderForTarget(building, 'blue', [bot(5), bot(7)])).toEqual({
+      mark: 'hijack',
+      commands: [{ type: 'hijack', faction: 'blue', unitIds: [5, 7], targetId: 9 }],
+    });
+  });
+
+  it.each([true, false])(
+    'has other units attack it, and the bots only come along',
+    (isHijackable) => {
+      expect(orderForTarget({ ...building, isHijackable }, 'blue', [bot(5), squad(2)])).toEqual({
+        mark: 'attack',
+        commands: [
+          { type: 'attack', faction: 'blue', unitIds: [2], targetId: 9 },
+          { type: 'move', faction: 'blue', unitIds: [5], x: 6.5, y: 4 },
+        ],
+      });
+    },
+  );
+
+  it("sends them there when it can't be hijacked", () => {
+    expect(orderForTarget({ ...building, isHijackable: false }, 'blue', [bot(5)])).toEqual({
+      mark: 'move',
+      commands: [{ type: 'move', faction: 'blue', unitIds: [5], x: 6.5, y: 4 }],
     });
   });
 });

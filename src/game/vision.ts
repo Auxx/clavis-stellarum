@@ -146,6 +146,24 @@ export function look(state: MissionState): void {
 }
 
 /**
+ * Has a building watch for another faction from now on, because it changes sides. The one that
+ * loses it still sees it happen, and so remembers whose it is now. Call it before the building
+ * changes sides, after `look`.
+ */
+export function changeWatcher(state: MissionState, building: Building, faction: Faction): void {
+  const loser = building.faction;
+  const watcher = state.watching[building.id];
+  if (watcher) watch(state, watcher, -1);
+  const { type, id } = building;
+  const next = { faction, vision: VALUES.buildings[type].vision, ...footprintOf(building) };
+  state.watching[id] = next;
+  watch(state, next, 1);
+  const { x, y, builtTicks, finished } = building;
+  const fuel = fuelBalance(buildingsOf(state, faction), flareFactor(state));
+  state.vision[loser].remembered.push({ id, type, faction, x, y, builtTicks, finished, fuel });
+}
+
+/**
  * Adds a watcher to every tile in its vision, or takes it away: the tiles whose middle is
  * within its vision and half a tile of the middle of its nearest tile. The half tile makes
  * up for where in their tiles two units stand, so that no weapon reaches farther than its
@@ -206,11 +224,12 @@ export function rememberBuildings(state: MissionState): void {
   }
 }
 
-/** Drops the buildings that are gone from places in sight. */
+/** Drops the buildings that are gone from places in sight, or belong to the viewer now. */
 function forget(state: MissionState, viewer: Faction, vision: Vision): void {
   vision.remembered = vision.remembered.filter(
     (known) =>
-      !isPlaceInSight(state, viewer, known) || state.buildings.some(({ id }) => id === known.id),
+      !isPlaceInSight(state, viewer, known) ||
+      state.buildings.some(({ id, faction }) => id === known.id && faction !== viewer),
   );
 }
 

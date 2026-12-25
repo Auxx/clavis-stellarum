@@ -13,6 +13,7 @@ import type { TilePosition } from './map/map-data';
 import type { MissionState } from './mission';
 import { endLastWords } from './story/script';
 import { orderMove } from './units/order-move';
+import { orderHijack } from './units/hijack';
 import { endOwnWork, orderRepair } from './units/repair';
 import { isFactionUnit, settle, type Unit } from './units/unit';
 import type { UnitType } from './values';
@@ -46,6 +47,11 @@ export type Command =
    * what can't be repaired, and by units other than repair bots.
    */
   | (UnitCommand & { type: 'repair'; targetId: number })
+  /**
+   * Take over an enemy building that the faction sees or remembers (AC-UNT-010.1). Ignored for what
+   * can't be hijacked, and by units other than repair bots.
+   */
+  | (UnitCommand & { type: 'hijack'; targetId: number })
   /** Take the load to a refinery of the faction. Units other than harvesters ignore it. */
   | (UnitCommand & { type: 'unload'; buildingId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
@@ -160,6 +166,9 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
         break;
       case 'repair':
         units.forEach((unit) => orderRepair(state, unit, command.targetId));
+        break;
+      case 'hijack':
+        units.forEach((unit) => orderHijack(state, unit, command.targetId));
         break;
       case 'stop':
         units.forEach((unit) => {

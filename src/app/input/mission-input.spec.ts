@@ -346,6 +346,38 @@ describe('MissionInput', () => {
     });
   });
 
+  describe('at an enemy building with a repair bot (AC-UNT-010.1)', () => {
+    const add = (type: 'barracks' | 'campCentre', finished = true) => {
+      if (!frame) throw new Error('no frame');
+      const building = placeBuilding(frame.state, type, 'red', 25, 27, { finished });
+      const bot = createUnit(frame.state, 'repairBot', 'blue', 26, 34);
+      rememberBuildings(frame.state);
+      input.selection.replace([bot]);
+      return { building, bot };
+    };
+
+    it.each([
+      ['a tap', (place: Point) => tap(place)],
+      ['a right click', (place: Point) => rightClick(place)],
+    ])('hijacks it by %s, with a mark of its own', (_, order) => {
+      const { building, bot } = add('barracks');
+      order({ x: 26, y: 28 });
+      expect(sent).toEqual([
+        { type: 'hijack', faction: 'blue', unitIds: [bot.id], targetId: building.id },
+      ]);
+      expect(input.marks.current).toEqual([{ kind: 'hijack', x: 26, y: 28, ageMs: 0 }]);
+    });
+
+    it.each([
+      ['a camp centre', 'campCentre', true],
+      ['one that was rising when it was last seen', 'barracks', false],
+    ] as const)('only goes to %s', (_, type, finished) => {
+      const { bot } = add(type, finished);
+      tap({ x: 26, y: 28 });
+      expect(sent).toMatchObject([{ type: 'move', unitIds: [bot.id] }]);
+    });
+  });
+
   describe('with a harvester (REQ-CTL-002, AC-CTL-002.1)', () => {
     let harvester: Unit;
     let refinery: Building;
