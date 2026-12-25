@@ -21,9 +21,11 @@ export const TYRE_SPACING = 0.18;
 const TYRE_SECONDS = { one: 30, many: 5 };
 /** How many vehicles are many. */
 const MANY_VEHICLES = 10;
-/** In how many steps of opacity tyre marks fade. */
+/** How many steps of opacity tyre marks have, the full one included. */
 export const TYRE_STEPS = 5;
 export const TYRE_OPACITY = 0.3;
+/** The share of its life that a tyre mark has left when it starts to fade (AC-APP-005.6). */
+const TYRE_FADE_FROM = 0.25;
 
 /** The most scorch marks there are, as in the art set. */
 export const SCORCH_LIMIT = 14;
@@ -157,8 +159,8 @@ export class GroundMarks {
   private readonly trails = new Map<number, Trail>();
   private records = 0;
   /**
-   * How far a tyre mark that was there from the start would have faded, where 1 is all of it.
-   * It grows faster while many vehicles drive. All marks fade by it, so none ever gets stronger
+   * How much of its life a tyre mark that was there from the start has behind it, where 1 is all.
+   * It grows faster while many vehicles drive. All marks age by it, so none ever gets stronger
    * again when they stop, and an older mark is never stronger than a newer one.
    */
   private wear = 0;
@@ -281,8 +283,13 @@ function drawTyreMarks(
   let lastStep = 0;
   for (let i = 0; i < length; i++) {
     const mark = tyres.at(i);
-    const step = Math.ceil(marks.tyreStrength(mark) * TYRE_STEPS);
-    if (step <= 0) continue;
+    const strength = marks.tyreStrength(mark);
+    if (strength <= 0) continue;
+    // Full, and then the fainter steps below it, down to the last one before nothing.
+    const step =
+      strength >= TYRE_FADE_FROM
+        ? TYRE_STEPS
+        : Math.ceil((strength / TYRE_FADE_FROM) * (TYRE_STEPS - 1));
     const x = (mark.x - centre.x) * zoom + middleX;
     const y = (mark.y - centre.y) * zoom + middleY;
     const { side, halfLength, halfWidth } = mark;
