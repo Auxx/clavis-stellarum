@@ -13,7 +13,7 @@ import { type Scenario, SCENARIOS } from '../scenarios/scenario';
 import { playDarkEdge } from '../testing/dark-edge-player';
 import { countOf } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
-import { createUnit, type Point, type Unit } from '../units/unit';
+import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { ICE_GUARDS, OUTPOST_GUARDS } from './dark-edge';
 import { DIALOGUE } from './dialogue';

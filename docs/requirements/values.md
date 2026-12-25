@@ -231,25 +231,34 @@ How they work together and what exactly they change is in D-5.16.
 
 New in 0.4.0, and first guesses until the missions can be played.
 
-| Value                                                                    | Amount       |
-| ------------------------------------------------------------------------ | ------------ |
-| Time to hijack a building, seconds                                       | 6            |
-| Broadcast tower: red's units do more damage within, from its edge, tiles | 8            |
-| Broadcast tower: how much more                                           | 15%          |
-| Substrate and water at the start of each mission                         | 1000 and 200 |
-| Time without the means to go on until some are given, seconds            | 60           |
-| The hot edge: from goal 2 to the first flare's announcement, seconds     | 40           |
-| The hot edge: from one flare to the next during goal 3, seconds          | 90           |
-| The hot edge: a mobile camp has reached the east site within, tiles      | 5            |
-| The hot edge: a camp centre is the second camp within, tiles             | 12           |
-| The hot edge: guards of the outpost notice and chase within, tiles       | 9 and 13     |
-| The hot edge: guards of a held shelter, the same, tiles                  | 7 and 10     |
-| The hot edge: from the second camp to the raid, seconds                  | 120          |
-| The dark edge: from one pack to the next, seconds                        | 100          |
-| The dark edge: packs come after the third pump for, seconds              | 120          |
-| Collateral: from the camp centre to the first raid, seconds              | 240          |
-| Collateral: from one raid to the next, seconds                           | 180          |
-| Collateral: how long the tower has to be held, seconds                   | 240          |
+| Value                                                                                | Amount       |
+| ------------------------------------------------------------------------------------ | ------------ |
+| Time to hijack a building, seconds                                                   | 6            |
+| Broadcast tower: red's units do more damage within, from its edge, tiles             | 8            |
+| Broadcast tower: how much more                                                       | 15%          |
+| Substrate and water at the start of each mission                                     | 1000 and 200 |
+| Time without the means to go on until some are given, seconds                        | 60           |
+| The hot edge: from goal 2 to the first flare's announcement, seconds                 | 40           |
+| The hot edge: from one flare to the next during goal 3, seconds                      | 90           |
+| The hot edge: a mobile camp has reached the east site within, tiles                  | 5            |
+| The hot edge: a camp centre is the second camp within, tiles                         | 12           |
+| The hot edge: guards of the outpost notice and chase within, tiles                   | 9 and 13     |
+| The hot edge: guards of a held shelter, the same, tiles                              | 7 and 10     |
+| The hot edge: from the second camp to the raid, seconds                              | 120          |
+| The dark edge: from one pack to the next, seconds                                    | 100          |
+| The dark edge: packs come after the third pump for, seconds                          | 120          |
+| The dark edge: size of the first, second and every later pack, nippers               | 4, 5 and 6   |
+| The dark edge: size of the pack at the ice, nippers                                  | 5            |
+| The dark edge: it comes when a unit is this near the middle of the ice, tiles        | 9            |
+| The dark edge: from the first camp centre to the first flare's announcement, seconds | 180          |
+| The dark edge: from one flare to the next, seconds                                   | 240          |
+| The dark edge: guards of the outpost notice and chase within, tiles                  | 10 and 14    |
+| _Harder:_ guards at the ice, the same, tiles                                         | 8 and 11     |
+| _Harder:_ from the first camp centre to the first raid, seconds                      | 240          |
+| _Harder:_ from one raid to the next, seconds                                         | 180          |
+| Collateral: from the camp centre to the first raid, seconds                          | 240          |
+| Collateral: from one raid to the next, seconds                                       | 180          |
+| Collateral: how long the tower has to be held, seconds                               | 240          |
 
 | Red's units                        | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks | Gun turrets |
 | ---------------------------------- | -------------- | --------------- | -------------- | ---------- | ----------- |
@@ -257,7 +266,7 @@ New in 0.4.0, and first guesses until the missions can be played.
 | The hot edge: raid, each wave      | 2              | 1               | None           | 1          | None        |
 | _Harder:_ each held shelter        | 2              | 1               | None           | None       | 1           |
 | _Harder:_ raid, each wave          | 3              | 2               | None           | 2          | None        |
-| The dark edge: outpost             | 3              | 2               | None           | 1          | 2           |
+| The dark edge: outpost             | 4              | 3               | None           | 3          | 2           |
 | _Harder:_ at the ice               | 2              | 2               | None           | 1          | 2           |
 | _Harder:_ raid from the outpost    | 2              | 1               | 1              | None       | None        |
 | Collateral: guards of the tower    | 3              | 2               | None           | 2          | 3           |

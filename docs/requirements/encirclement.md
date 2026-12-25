@@ -78,7 +78,7 @@ One camp, a large ice deposit and an outpost that blocks the way east.
   Goal 4 is done when all of its buildings except walls are destroyed or hijacked.
 - **AC-ENC-003.7** _Harder:_ red holds the ice, with a pump, two gun turrets and guards in place of the
   slabs. Goal 2 is done when they are destroyed or hijacked. A hijacked pump counts for goal 3. The
-  outpost sends raids.
+  outpost sends raids, and has a vehicle factory for them too.
 
 ## REQ-ENC-004 Collateral
 

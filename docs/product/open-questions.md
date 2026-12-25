@@ -57,6 +57,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
   3 minutes for mission 1 and 9 for mission 3, on 2026-12-24.
 - How long does the harder version of The hot edge take a player, and is it hard enough? A script that knows
   what to do needed 14 minutes on 2026-12-25. The normal version is answered in D-41.10.
+- How long do both versions of The dark edge take a player, and are they hard enough? A script that knows what
+  to do needed 9½ minutes for the normal one and 10½ for the harder one on 2026-12-25, which is less than
+  for The hot edge.
 
 ## Enemy AI
 

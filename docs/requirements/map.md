@@ -56,6 +56,6 @@ Places that protect units from flares (REQ-ECO-006). Based on D-7.8.
   the shade and stay easy to see and select.
 - **AC-MAP-004.4** While a flare is announced or under way, shelter the player has discovered is marked
   on the map, not by colour alone.
-- **AC-MAP-004.5** In the story missions, from every place on the way to a goal there is a shelter at
+- **AC-MAP-004.5** In the story missions in which flares hurt units, from every place on the way to a goal there is a shelter at
   most 20 tiles of walking away, with room for all the units the mission starts with. A squad of
   infantry that sets out at the announcement gets there in time.

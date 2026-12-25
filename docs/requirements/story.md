@@ -39,6 +39,7 @@ Radio messages are notifications, shown in the notification area of the mission 
   each with at most 40 characters.
 - **AC-STO-003.2** A goal can show a count, such as 1/2, or a countdown.
 - **AC-STO-003.3** A goal with a place has a yellow mark on the map. Choosing the goal moves the camera there.
+  A goal that can be done at one of several places has a mark at each, and the camera moves to the first.
 - **AC-STO-003.4** A new goal slides in. A goal that is done turns green with a tick, stays for about 4 seconds and then goes.
 - **AC-STO-003.5** While the mission is paused, the "Game paused" dialog lists all goals so far and which are done.
 - **AC-STO-003.6** The text at the start of a mission (AC-MIS-001.4) shows the mission's name and its
@@ -46,7 +47,8 @@ Radio messages are notifications, shown in the notification area of the mission 
 - **AC-STO-003.7** The goals are at the top left, as text with a dark outline and no background. They move aside for an open menu, so that nothing covers them. On a phone held upright they are rows under the resource bar, and menus and notifications start below them.
 - **AC-STO-003.8** While the place of a current goal isn't on the screen, a yellow arrow at the edge
   of the screen points to it, and moves along the edges as the view moves. It keeps clear of the top
-  bar and of the actions at the bottom. A goal that is a search has no place, so it has neither a mark
+  bar and of the actions at the bottom. Of several places it points to the nearest, and to none while one
+  of them is on the screen. A goal that is a search has no place, so it has neither a mark
   nor an arrow.
 - **AC-STO-003.9** While the mission waits for the last radio messages after its last goal, the spinner
   of a busy building turns over the place of that goal, above all units.

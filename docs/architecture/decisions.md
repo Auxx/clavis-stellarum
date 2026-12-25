@@ -1397,7 +1397,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-41.8** Both versions follow the same script. The state of a mission says whether it is the harder one.
   _(My call.)_
 - **D-41.9** The hot edge is mission 4 of the campaign from now on, without a choice until the hub offers it
-  (D-5.19) once The dark edge is in the game. Brandt has nothing to say after mission 3 any more, only the briefing.
+  (D-5.19) once The dark edge is in the game, which it is now (D-43). Brandt has nothing to say after mission 3 any more, only the briefing.
 - **D-41.10** The normal version stays as hard and as long as it is. Playing it took 14 minutes and 21 seconds on
   2026-12-25, a little under the 15 to 20 of AC-ENC-001.3, and it was a decent challenge without being too
   hard.
@@ -1417,3 +1417,27 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-42.5** The line shows what the player knows, so out of sight it is as the tower was last seen, and its health
   doesn't show. There is no line round a tower without fuel, because it helps nobody then. _(My call.)_
 - **D-42.6** Hijacked, it runs on the player's own fuel, and stays dark if they have too little. _(My call.)_
+
+## D-43 The dark edge
+
+- **D-43.1** The outpost has 4 squads of rifle infantry, 3 of rocket infantry and 3 main tanks as guards, in place of the
+  first guess of 3, 2 and 1. A script won against those in 8 minutes. With the stronger guards it needs 9½, against 12
+  in The hot edge, and loses 5 units. _(My call.)_
+- **D-43.2** In the harder version the outpost has a vehicle factory, so that the scout vehicle of its raids has somewhere
+  to come from. It counts for goal 4 like the rest. Losing the barracks and the factory ends the raids (D-23.4).
+  _(My call.)_
+- **D-43.3** The first goal marks three places, west, north and south of the ice. A goal can have several places from now
+  on (AC-STO-003.3, 003.8). A camp anywhere else counts too if a pump fits on the ice within
+  its reach. On this map three then do. _(My call.)_
+- **D-43.4** The pack at the ice comes from the nest when a unit gets near the ice, or when a slab is shot from afar.
+  Goal 2 waits for that pack and the slabs, not for the packs that go for the pumps. _(My call.)_
+- **D-43.5** Pumps can be built before the ice is clear. They count, and the packs start with the first of them. The 120
+  seconds after the third start again when one is lost before goal 3 is done. _(My call.)_
+- **D-43.6** The dark is a blue tint over the terrain only, so that units, buildings and marks keep their colours. It
+  was checked in screenshots of a phone, and in the same made half as bright. _(My call.)_
+- **D-43.7** A flare is announced 180 seconds after a camp centre stands, and then every 240. It hurts nobody, so the
+  map needs no shelters (AC-MAP-004.5). _(My call.)_
+- **D-43.8** A player who can't pay for the next step is given the means as in D-41.6: for a second mobile camp when
+  no camp centre reaches the ice, for each of the three pumps, and for a barracks and a squad when nobody is left who
+  can fight. _(My call.)_
+- **D-43.9** With this mission in the game, the hub offers its first real choice after mission 3 (D-5.19).
