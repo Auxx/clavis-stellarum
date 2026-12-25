@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { SETTLE_MS } from './settle';
+import { Texts } from '../i18n/texts';
 
 /**
  * What can be done with any selection: stop the selected units and clear the selection. Nothing
@@ -13,7 +14,7 @@ import { SETTLE_MS } from './settle';
   template: `
     @if (hasUnits()) {
       <button type="button" class="button text" data-testid="action-stop" (click)="stop.emit()">
-        Stop
+        {{ texts.text('hud.unitActions.stop') }}
       </button>
     }
     @if (hasSelection()) {
@@ -21,10 +22,10 @@ import { SETTLE_MS } from './settle';
         type="button"
         class="button text"
         data-testid="action-clear"
-        aria-label="Clear selection"
+        [attr.aria-label]="texts.text('hud.unitActions.clearSelection')"
         (click)="pressClear($event)"
       >
-        Clear
+        {{ texts.text('hud.unitActions.clear') }}
       </button>
     }
   `,
@@ -36,6 +37,7 @@ import { SETTLE_MS } from './settle';
   `,
 })
 export class UnitActions {
+  protected readonly texts = inject(Texts);
   /** Whether a unit or a building is selected. */
   readonly hasSelection = input.required<boolean>();
   /** Whether a unit is selected. A building has nothing to stop. */

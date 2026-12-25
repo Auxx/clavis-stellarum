@@ -4,6 +4,7 @@ import { DIALOGUE } from '../game/story/dialogue';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
+import { Texts } from './i18n/texts';
 import { BriefingScreen } from './screens/briefing-screen';
 import { HubScreen } from './screens/hub-screen';
 import { MissionScreen } from './screens/mission-screen';
@@ -28,6 +29,7 @@ export class App {
   protected readonly devPage = devPageFor(window.location.search);
   protected readonly campaign = inject(Campaign);
   protected readonly store = inject(SaveStore);
+  protected readonly texts = inject(Texts);
   protected readonly pressDelayMs = PRESS_DELAY_MS;
   protected readonly savedNextName = computed(() => {
     const mission = this.campaign.savedNext();

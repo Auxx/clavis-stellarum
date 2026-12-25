@@ -87,8 +87,13 @@ export class Texts {
     return this.translate(`${key as string}.${form}`, { ...params, count: this.number(n) });
   }
 
-  number(n: number): string {
-    return this.numbers().format(n);
+  /** A number as written in the chosen language, with as many decimals as asked for. */
+  number(n: number, decimals?: number): string {
+    if (decimals === undefined) return this.numbers().format(n);
+    return n.toLocaleString(this.locale(), {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
   }
 
   private translate(key: string, params: TextParams): string {

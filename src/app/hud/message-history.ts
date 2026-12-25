@@ -6,10 +6,12 @@ import {
   input,
   output,
   viewChild,
+  inject,
 } from '@angular/core';
 import { TICK_RATE } from '../../game/clock';
 import { PEOPLE, type PersonId } from '../../game/story/people';
 import { Portrait } from './portrait';
+import { Texts } from '../i18n/texts';
 
 /** A radio message that was sent, and when. */
 export interface MessageView {
@@ -35,7 +37,7 @@ export function missionTime(tick: number): string {
   imports: [Portrait],
   template: `
     <!-- Takes the focus, so that the arrow keys scroll it in every browser. -->
-    <ul #list tabindex="0" aria-label="Messages">
+    <ul #list tabindex="0" [attr.aria-label]="texts.text('hud.messages.label')">
       @for (message of messages(); track $index) {
         <li>
           <app-portrait aria-hidden="true" [who]="message.who" />
@@ -54,7 +56,7 @@ export function missionTime(tick: number): string {
       data-testid="messages-back"
       (click)="back.emit()"
     >
-      Back
+      {{ texts.text('hud.messages.back') }}
     </button>
   `,
   styles: `
@@ -122,6 +124,7 @@ export function missionTime(tick: number): string {
   `,
 })
 export class MessageHistory {
+  protected readonly texts = inject(Texts);
   /** Every message so far, the oldest first. */
   readonly messages = input.required<readonly MessageView[]>();
   /** "Back" was pressed. */

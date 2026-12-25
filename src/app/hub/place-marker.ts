@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { Texts } from '../i18n/texts';
 
 /**
  * Marks a place in the city where the player can talk to somebody: a point on the building, and a
@@ -12,13 +13,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     <button type="button" class="button" [attr.data-testid]="testId()" (click)="chosen.emit()">
       <span class="line" aria-hidden="true"></span>
       <span class="point" [class.news]="news()" aria-hidden="true"></span>
-      <span class="person">{{ person() }}</span>
-      <!-- Without it, a screen reader would read both names as one. -->
-      <span class="spoken">, </span>
-      <span class="place">{{ place() }}</span>
+      <span class="person" aria-hidden="true">{{ person() }}</span>
+      <span class="place" aria-hidden="true">{{ place() }}</span>
+      <!-- A screen reader reads this one sentence, in place of the parts of the label. -->
+      <span class="spoken">{{ spoken() }}</span>
       @if (news()) {
         <span class="sign" data-testid="news" aria-hidden="true">!</span>
-        <span class="spoken">, new conversation</span>
       }
     </button>
   `,
@@ -142,4 +142,12 @@ export class PlaceMarker {
   readonly news = input.required<boolean>();
   readonly testId = input.required<string>();
   readonly chosen = output();
+
+  private readonly texts = inject(Texts);
+  protected readonly spoken = computed(() =>
+    this.texts.text(this.news() ? 'hub.markerNews' : 'hub.marker', {
+      person: this.person(),
+      place: this.place(),
+    }),
+  );
 }

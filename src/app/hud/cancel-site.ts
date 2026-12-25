@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import type { Site } from './hud-state';
+import { Texts } from '../i18n/texts';
 
 /**
  * A button to cancel a selected unfinished building (AC-BLD-002.7). How far it has risen is a
@@ -16,10 +17,10 @@ import type { Site } from './hud-state';
           type="button"
           class="button text"
           data-testid="site-cancel"
-          aria-label="Cancel construction"
+          [attr.aria-label]="texts.text('hud.cancelSite.label')"
           (click)="cancelSite.emit(now.id)"
         >
-          Cancel
+          {{ texts.text('hud.cancelSite.cancel') }}
         </button>
       }
     }
@@ -32,6 +33,7 @@ import type { Site } from './hud-state';
   `,
 })
 export class CancelSite {
+  protected readonly texts = inject(Texts);
   readonly site = input.required<Site | undefined>();
   /** The id of the building to cancel. */
   readonly cancelSite = output<number>();

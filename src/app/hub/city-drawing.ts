@@ -14,6 +14,7 @@ import {
   WINDOW_GRID,
 } from './city-brush';
 import { CITY_PLACES } from './city-places';
+import type { CityText } from './city-text';
 import { drawParkedScout, PARKED_SCOUT } from './city-scout';
 import { CITY_HEIGHT, CITY_MAX_WIDTH, farToNear, project, type Standing } from './perspective';
 
@@ -34,6 +35,8 @@ export interface Area {
 export interface CityMoment {
   readonly debt: number;
   readonly seconds: number;
+  /** What is painted, in the chosen language. */
+  readonly text: CityText;
 }
 
 export interface CityLayer {
@@ -339,15 +342,15 @@ function drawTrack(brush: CityBrush): void {
   brush.box({ x: -half, z, w: 2 * half, d: 4, from: y - 1.4, to: y }, 'steel');
 }
 
-function drawBillboard(brush: CityBrush): void {
+function drawBillboard(brush: CityBrush, text: CityText): void {
   const [x, end, z] = [-62, -24, 160];
   for (const post of [-56, -30]) brush.line([post, 34, z], [post, 44, z], CITY_INK.dark, 0.8);
   brush.fill(frontOf(x, 42, end, 57, z), '#22344f');
   brush.fill(frontOf(x + 0.8, 42.8, end - 0.8, 56.2, z), '#3a86d6');
   const bubble = project(-28.6, 46.4, z);
   brush.disc(bubble.x, bubble.y, 2.6 * bubble.scale, '#7db8f0');
-  brush.words('Breathe easy.', [x + 2.4, 50.4, z], 4.2, '#e9e9e9', 'left');
-  brush.words('Pay monthly.', [x + 2.4, 45, z], 3.4, '#cfe4f2', 'left', 500);
+  brush.words(text.breatheEasy, [x + 2.4, 50.4, z], 4.2, '#e9e9e9', 'left');
+  brush.words(text.payMonthly, [x + 2.4, 45, z], 3.4, '#cfe4f2', 'left', 500);
   brush.glow([-43, 49, z], 24, '#4a9cf0', 0.3);
 }
 
@@ -488,7 +491,7 @@ function drawVignette({ context }: CityBrush): void {
 const ON_SQUARE = [
   ...NEAR_TOWERS.map((tower) => ({
     ...tower,
-    draw: (brush: CityBrush, _debt: number, seen: Area) => {
+    draw: (brush: CityBrush, _moment: CityMoment, seen: Area) => {
       if (isSeen(tower, seen)) drawTower(brush, tower);
     },
   })),
@@ -496,9 +499,9 @@ const ON_SQUARE = [
     x: place.x,
     z: place.z,
     w: place.w,
-    draw: (brush: CityBrush, debt: number) => {
+    draw: (brush: CityBrush, moment: CityMoment) => {
       brush.seed(100 + index);
-      place.draw(brush, debt);
+      place.draw(brush, moment);
     },
   })),
   ...STALLS.map((stall) => ({
@@ -640,7 +643,7 @@ const back: CityLayer = {
   id: 'back',
   area: WHOLE,
   moves: false,
-  draw(brush, _moment, seen) {
+  draw(brush, { text }, seen) {
     drawSky(brush);
     drawGround(brush);
     for (const place of CITY_PLACES) place.drawGround?.(brush);
@@ -652,9 +655,9 @@ const back: CityLayer = {
       }
       if (isSeen(tower, seen)) drawTower(brush, tower);
     }
-    brush.neon('BEDS', [-80, 38, 159.8], '#ff8fb0');
-    brush.neon('LOANS', [99, 45, 163.8], '#5fe0d0');
-    drawBillboard(brush);
+    brush.neon(text.beds, [-80, 38, 159.8], '#ff8fb0');
+    brush.neon(text.loans, [99, 45, 163.8], '#5fe0d0');
+    drawBillboard(brush, text);
     drawHaze(brush, ...NEAREST_HAZE);
     drawTrack(brush);
   },
@@ -679,15 +682,15 @@ const square: CityLayer = {
   id: 'square',
   area: WHOLE,
   moves: false,
-  draw(brush, { debt }, seen) {
-    for (const thing of ON_SQUARE) thing.draw(brush, debt, seen);
+  draw(brush, moment, seen) {
+    for (const thing of ON_SQUARE) thing.draw(brush, moment, seen);
     drawLampPosts(brush);
     drawPole(brush);
     brush.cable([-54, 20, 126.7], [16, 40, 134], 7);
     brush.cable([46, 44, 136], [104, 40, 100], 9);
     brush.cable([46, 38, 136], [104, 36, 96], 9);
-    brush.neon('AIR', [-115, 31, 83.8], '#5fe0d0');
-    brush.neon('SUITS', [109, 38, 91.8], '#ff8fb0');
+    brush.neon(moment.text.air, [-115, 31, 83.8], '#5fe0d0');
+    brush.neon(moment.text.suits, [109, 38, 91.8], '#ff8fb0');
     drawRays(brush);
     drawVignette(brush);
   },

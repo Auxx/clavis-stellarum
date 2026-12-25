@@ -62,6 +62,12 @@ describe('NotificationArea (D-35.8)', () => {
     expect(events).toEqual(['expand']);
   });
 
+  it('says how many there are in the right form while collapsed (AC-APP-007.3)', () => {
+    const { set, find } = open(attack);
+    set(true);
+    expect(find('notifications-expand')?.getAttribute('aria-label')).toMatch(/ 1 notification$/);
+  });
+
   it('announces each one once, in the order they come, and not every second of a countdown', () => {
     const { all, root, set } = open();
     // Always there, because a screen reader only announces what is added to it.

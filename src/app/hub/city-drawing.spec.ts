@@ -1,7 +1,10 @@
+import { TestBed } from '@angular/core/testing';
+import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
 import { type Area, CITY_LAYERS, isWindowLit } from './city-drawing';
 import { FIRST_SECOND } from './city-view';
 import { CITY_PLACES } from './city-places';
+import { cityTextOf } from './city-text';
 import { CITY_HEIGHT, CITY_MAX_WIDTH, CITY_MIN_WIDTH, project } from './perspective';
 import { recordingContext, type Step } from './testing/recording-context';
 
@@ -19,7 +22,8 @@ function draw(id: string, { debt = 411_440, seconds = 0, seen = WHOLE } = {}) {
   const layer = CITY_LAYERS.find((one) => one.id === id);
   if (!layer) throw new Error(`no layer ${id}`);
   const recording = recordingContext();
-  layer.draw(new CityBrush(recording.context), { debt, seconds }, seen);
+  const text = cityTextOf(TestBed.inject(Texts));
+  layer.draw(new CityBrush(recording.context), { debt, seconds, text }, seen);
   return recording;
 }
 

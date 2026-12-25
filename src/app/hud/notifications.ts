@@ -1,5 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
 import type { PersonId } from '../../game/story/people';
+import type { Texts } from '../i18n/texts';
 import type { Point } from '../render/camera';
 
 /** How urgent a notification is, the most urgent first. It sets the order and the colour. */
@@ -79,7 +80,7 @@ export class Notifications {
   keep(name: string, notice: Notice | undefined): void {
     const id = this.named.get(name);
     const old = this.shown().find((candidate) => candidate.id === id);
-    if (notice && old && old.urgency === notice.urgency && spokenOf(old) === spokenOf(notice)) {
+    if (notice && old && old.urgency === notice.urgency && heard(old) === heard(notice)) {
       if (old.text === notice.text && old.progress === notice.progress) return;
       this.shown.update((list) => list.map((n) => (n === old ? { ...notice, id: old.id } : n)));
       return;
@@ -87,6 +88,12 @@ export class Notifications {
     if (old) this.withdraw(old.id);
     if (notice) this.named.set(name, this.post(notice));
     else this.named.delete(name);
+  }
+
+  /** Whether the one kept under a name is still there. */
+  has(name: string): boolean {
+    const id = this.named.get(name);
+    return this.shown().some((notification) => notification.id === id);
   }
 
   /** Takes it away, if it is still there. */
@@ -114,6 +121,11 @@ export class Notifications {
 }
 
 /** What a screen reader says of it. */
-export function spokenOf({ title, text, spoken }: Notice): string {
-  return spoken ?? (title ? `${title}: ${text}` : text);
+export function spokenOf({ title, text, spoken }: Notice, texts: Texts): string {
+  return spoken ?? (title ? texts.text('hud.notifications.titled', { title, text }) : text);
+}
+
+/** Whether two sound the same, which needs no words between the title and the text. */
+function heard({ title, text, spoken }: Notice): string {
+  return spoken ?? JSON.stringify([title, text]);
 }

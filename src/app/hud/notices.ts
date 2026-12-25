@@ -1,28 +1,14 @@
-import type { WallsRefusal } from '../../game/buildings/walls';
 import type { FlareStatus } from '../../game/economy/flares';
 import type { MissionEvent } from '../../game/events';
 import type { Faction } from '../../game/faction';
+import type { Texts } from '../i18n/texts';
 import type { PlacingStatus } from '../input/placement-mode';
 import type { Site } from './hud-state';
-import { NAMES } from './names';
+import { nameKey } from './names';
 import type { Notice, Notifications } from './notifications';
 
 /** How long an alert stays. */
 export const ALERT_MS = 5000;
-
-const NO_FIELD_LEFT = 'No known substrate left to gather';
-
-const REFUSALS: Record<WallsRefusal, string> = {
-  occupied: 'Something is in the way',
-  terrain: "Can't build on this ground",
-  notRevealed: 'Not explored yet',
-  outOfArea: 'Too far from a camp centre',
-  notALine: 'Walls go in a straight line',
-  cutsMap: 'Would cut off part of the map',
-  unavailable: 'Not available',
-  busy: 'The camp centre is already building',
-  cost: 'Not enough substrate',
-};
 
 /**
  * Tells the player what happened to them in the last tick (AC-UNT-006.3, AC-BLD-004.4,
@@ -33,33 +19,28 @@ export function postEvents(
   notifications: Notifications,
   events: readonly MissionEvent[],
   player: Faction,
+  texts: Texts,
 ): void {
   for (const event of events) {
     if (event.type === 'underAttack' && event.faction === player) {
-      const name = NAMES[event.kind === 'unit' ? event.unitType : event.buildingType];
+      const type = event.kind === 'unit' ? event.unitType : event.buildingType;
       notifications.post({
         urgency: 'alert',
-        text: `${name} under attack`,
+        text: texts.text('notices.underAttack', { name: texts.text(nameKey(type)) }),
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
       });
     } else if (event.type === 'noFieldLeft' && event.faction === player) {
       // Harvesters that work together run out together, and one warning says it for all.
-      if (notifications.current().some(({ text }) => text === NO_FIELD_LEFT)) continue;
-      notifications.post({
+      if (notifications.has('noField')) continue;
+      notifications.keep('noField', {
         urgency: 'warning',
-        text: NO_FIELD_LEFT,
+        text: texts.text('notices.noField'),
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
       });
     }
   }
-}
-
-/** Says how many units are in the open, or nothing for none (AC-ECO-006.4). */
-function inTheOpenText(inTheOpen: number): string {
-  if (inTheOpen === 0) return '';
-  return `, ${inTheOpen} ${inTheOpen === 1 ? 'unit' : 'units'} in the open`;
 }
 
 /**
@@ -68,49 +49,60 @@ function inTheOpenText(inTheOpen: number): string {
  * are any, never how many, so that `Notifications.keep` speaks it again only when the
  * number changes to or from none.
  */
-export function flareNotice(status: FlareStatus, inTheOpen: number): Notice | undefined {
+export function flareNotice(
+  status: FlareStatus,
+  inTheOpen: number,
+  texts: Texts,
+): Notice | undefined {
+  if (status.phase === 'none') return undefined;
+  const seconds = texts.number(status.seconds);
   const some = inTheOpen > 0;
-  switch (status.phase) {
-    case 'none':
-      return undefined;
-    case 'coming':
-      return {
-        urgency: 'warning',
-        text: `Flare in ${status.seconds} s${inTheOpenText(inTheOpen)}`,
-        spoken: some ? 'A flare is coming, and units are in the open' : 'A flare is coming',
-      };
-    case 'under way':
-      return {
-        urgency: 'warning',
-        // Without "left" when more follows, so that it mostly fits on one line.
-        text: `Flare now, ${status.seconds} s${inTheOpenText(inTheOpen) || ' left'}`,
-        spoken: some
-          ? 'A flare is under way and cuts fuel production, and units in the open are hurt'
-          : 'A flare is under way and cuts fuel production',
-      };
+  if (status.phase === 'coming') {
+    return {
+      urgency: 'warning',
+      text: some
+        ? texts.count('notices.flare.comingInTheOpen', inTheOpen, { seconds })
+        : texts.text('notices.flare.coming', { seconds }),
+      spoken: texts.text(
+        some ? 'notices.flare.comingSpokenInTheOpen' : 'notices.flare.comingSpoken',
+      ),
+    };
   }
+  return {
+    urgency: 'warning',
+    // Without "left" when more follows, so that it mostly fits on one line.
+    text: some
+      ? texts.count('notices.flare.underWayInTheOpen', inTheOpen, { seconds })
+      : texts.text('notices.flare.underWay', { seconds }),
+    spoken: texts.text(
+      some ? 'notices.flare.underWaySpokenInTheOpen' : 'notices.flare.underWaySpoken',
+    ),
+  };
 }
 
 /** How far a selected unfinished building has risen (AC-BLD-002.7). */
-export function siteNotice(site: Site | undefined): Notice | undefined {
+export function siteNotice(site: Site | undefined, texts: Texts): Notice | undefined {
   if (!site) return undefined;
-  const name = NAMES[site.type];
+  const name = texts.text(nameKey(site.type));
   return {
     urgency: 'info',
-    text: `${name} ${site.percent}%`,
-    spoken: `${name} under construction`,
+    text: texts.text('notices.site', { name, percent: texts.number(site.percent) }),
+    spoken: texts.text('notices.siteSpoken', { name }),
     progress: site.percent,
   };
 }
 
 /** Why the building that is being placed can't go where it is (AC-BLD-002.4). */
-export function placingNotice(placing: PlacingStatus | undefined): Notice | undefined {
+export function placingNotice(
+  placing: PlacingStatus | undefined,
+  texts: Texts,
+): Notice | undefined {
   if (!placing?.refusal) return undefined;
   const { type, refusal } = placing;
   const onIce = type === 'waterPump' && refusal === 'terrain';
   return {
     urgency: 'info',
-    title: NAMES[type],
-    text: onIce ? 'Water pumps go on ice' : REFUSALS[refusal],
+    title: texts.text(nameKey(type)),
+    text: texts.text(onIce ? 'notices.refusal.waterPumpOnIce' : `notices.refusal.${refusal}`),
   };
 }

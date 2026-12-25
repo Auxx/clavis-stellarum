@@ -42,7 +42,7 @@ describe('ResourceBar', () => {
     expect(labels).toEqual(['Substrate', 'Water', 'Fuel']);
     // The one long word has a short form for narrow screens.
     expect(root.querySelector('dt [aria-hidden="true"]')?.textContent.trim()).toBe('Sub.');
-    expect(text('resource-substrate')).toBe('1000');
+    expect(text('resource-substrate')).toBe('1,000');
     expect(text('resource-water')).toBe('200');
     expect(text('resource-fuel')).toBe('100 / 50');
     expect(warning()).toBeNull();

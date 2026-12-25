@@ -11,6 +11,8 @@ import {
   ringOf,
   sideOf,
 } from './city-brush';
+import type { CityMoment } from './city-drawing';
+import type { CityText } from './city-text';
 import { EYE, project, type Standing } from './perspective';
 
 export type PlaceId = 'airlock' | 'stores' | 'dispatch' | 'survey';
@@ -27,13 +29,11 @@ export interface CityPlace extends Standing {
   readonly marker: Metres;
   /** Draws what lies on the ground, under the shadows. */
   drawGround?(brush: CityBrush): void;
-  draw(brush: CityBrush, debt: number): void;
+  draw(brush: CityBrush, moment: CityMoment): void;
 }
 
-const money = new Intl.NumberFormat('en-GB');
 /** The player's account (D-32.2). */
 const ACCOUNT = '7741';
-const CLOSED = 'Closed';
 
 /**
  * Airlock 4, the way out of the city for vehicles. Its gate is in the high end of a building whose
@@ -166,7 +166,7 @@ const airlock: CityPlace = {
       brush.fill(strip(-0.35, 0.35, [dash / 20, (dash + 1) / 20]), '#d9a066');
     }
   },
-  draw(brush) {
+  draw(brush, { text }) {
     const { half, length, height, radius } = GATE;
     const low = gateRoof(length);
 
@@ -207,7 +207,7 @@ const airlock: CityPlace = {
       );
       brush.fill(piece, step % 2 ? '#33241a' : '#ffd257');
     });
-    brush.words('AIRLOCK 4', inGate(0, 17.2), 2.6, '#ffe0a0', 'center', 700, GATE_ALONG);
+    brush.words(text.airlock, inGate(0, 17.2), 2.6, '#ffe0a0', 'center', 700, GATE_ALONG);
     for (const lamps of [-12.4, 12.4]) {
       const strip = (from: number, to: number, aside: number) =>
         gateShape(
@@ -356,7 +356,7 @@ const stores: CityPlace = {
       brush.line([at, 0, near], [at, 0, z], '#e9dcc6', 0.3);
     }
   },
-  draw(brush) {
+  draw(brush, { text }) {
     const { x, z, w, d } = stores;
     const { eaves, sections } = HALL;
     const end = x + w;
@@ -369,32 +369,40 @@ const stores: CityPlace = {
       drawHall(brush, x + section * width, width, section === 1);
     }
     const middle = x + w / 2;
-    brush.words('STORES', [middle, 9.2, z], 2.5, '#ffe0a0');
+    brush.words(text.stores, [middle, 9.2, z], 2.5, '#ffe0a0');
     brush.glow([-28.7, 0, z - 4], 15, CITY_INK.lampGlow, 0.5, 0.45);
   },
 };
 
 /** Accounts and what they owe, the player's among them (AC-HUB-001.2). */
-function drawBoard(brush: CityBrush, middle: number, z: number, debt: number): void {
+function drawBoard(
+  brush: CityBrush,
+  middle: number,
+  z: number,
+  debt: number,
+  text: CityText,
+): void {
   const [left, right] = [middle - 11.4, middle + 11.4];
   brush.fill(frontOf(middle - 13.5, 12.6, middle + 13.5, 37, z + 0.1), '#33192a');
   brush.fill(frontOf(middle - 12.8, 13.2, middle + 12.8, 36.4, z), '#140a0d');
-  brush.words('Account', [left, 32.8, z], 2.6, '#dcb99d', 'left');
-  brush.words('Owed', [right, 32.8, z], 2.6, '#dcb99d', 'right');
+  brush.words(text.account, [left, 32.8, z], 2.6, '#dcb99d', 'left');
+  brush.words(text.owed, [right, 32.8, z], 2.6, '#dcb99d', 'right');
+  // What each owes, or null for an account that is closed.
   const rows = [
-    ['7738', '388,120'],
-    ['7739', '502,665'],
-    ['7740', CLOSED],
-    [ACCOUNT, money.format(debt)],
-    ['7742', '397,010'],
-    ['7743', CLOSED],
+    ['7738', 388_120],
+    ['7739', 502_665],
+    ['7740', null],
+    [ACCOUNT, debt],
+    ['7742', 397_010],
+    ['7743', null],
   ] as const;
-  rows.forEach(([account, owed], row) => {
+  rows.forEach(([account, amount], row) => {
     const y = 29.2 - row * 3;
     const own = account === ACCOUNT;
     if (own) brush.fill(frontOf(left - 1, y - 0.7, right + 1, y + 2.3, z), '#ffd257');
-    const colour = own ? '#33241a' : owed === CLOSED ? '#ff7a5c' : CITY_INK.lamp;
+    const colour = own ? '#33241a' : amount === null ? '#ff7a5c' : CITY_INK.lamp;
     brush.words(account, [left, y, z], 2.7, colour, 'left');
+    const owed = amount === null ? text.closed : text.amount(amount);
     brush.words(owed, [right, y, z], 2.7, colour, 'right');
   });
 }
@@ -408,7 +416,7 @@ const dispatch: CityPlace = {
   d: 24,
   h: 54,
   marker: [31, 50, 131],
-  draw(brush, debt) {
+  draw(brush, { debt, text }) {
     const { x, z, w, d, h } = dispatch;
     const end = x + w;
     const middle = x + w / 2;
@@ -434,7 +442,7 @@ const dispatch: CityPlace = {
     brush.words('Hartmann-Valois', [middle, 40.95, sign], 3.3, blue);
     brush.glow([middle, 42.2, sign], 21.75, blue, 0.28);
 
-    drawBoard(brush, middle, z - 0.5, debt);
+    drawBoard(brush, middle, z - 0.5, debt, text);
     brush.glow([middle, 24, z], 22, CITY_INK.lampGlow, 0.22);
     brush.fill(frontOf(middle - 6, 0, middle + 6, 8, z), CITY_INK.lamp);
     brush.line([middle, 0, z], [middle, 8, z], '#482c33', 0.5);

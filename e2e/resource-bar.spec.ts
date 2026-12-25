@@ -42,8 +42,8 @@ for (const [orientation, size] of [
 
     const bar = page.locator('app-resource-bar dl');
     await expect(bar).toBeVisible();
-    await expect(page.getByTestId('resource-substrate')).toHaveText(/^\d+$/);
-    await expect(page.getByTestId('resource-water')).toHaveText(/^\d+$/);
+    await expect(page.getByTestId('resource-substrate')).toHaveText(/^[\d,]+$/);
+    await expect(page.getByTestId('resource-water')).toHaveText(/^[\d,]+$/);
     await expect(page.getByTestId('resource-fuel')).toHaveText(/^\s*\d+ \/ \d+/);
     // The scenario has a finished pump, so the water per second shows too.
     const rate = page.getByTestId('resource-water-rate').locator('[aria-hidden="true"]');
@@ -51,11 +51,11 @@ for (const [orientation, size] of [
 
     // Long amounts and the fuel warning, as late in a mission. No test scenario reaches
     // them, so they are written in, in the same elements the bar uses for them.
-    await page.getByTestId('resource-substrate').evaluate((term) => (term.textContent = '88888'));
-    await page.getByTestId('resource-water').evaluate((term) => (term.textContent = '8888'));
+    await page.getByTestId('resource-substrate').evaluate((term) => (term.textContent = '88,888'));
+    await page.getByTestId('resource-water').evaluate((term) => (term.textContent = '8,888'));
     await rate.evaluate((term) => (term.textContent = '+12.0/s'));
     await page.getByTestId('resource-fuel').evaluate((term) => {
-      term.textContent = '1880 / 1880 ';
+      term.textContent = '1,880 / 1,880 ';
       const warning = document.createElement('strong');
       warning.textContent = 'Low';
       // The attribute that the component's own styles select by.

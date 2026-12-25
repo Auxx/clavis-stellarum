@@ -14,12 +14,11 @@ import {
 import { DIALOGUE } from '../../game/story/dialogue';
 import type { Statement } from '../../game/story/statement';
 import { formatTime, PRESS_DELAY_MS } from './result-screen';
-
-const CREDITS = new Intl.NumberFormat('en-GB');
+import { Texts } from '../i18n/texts';
 
 /** An amount with a real minus sign, which is as wide as the digits beside it. */
-function formatCredits(amount: number): string {
-  return amount < 0 ? `−${CREDITS.format(-amount)}` : CREDITS.format(amount);
+function formatCredits(amount: number, texts: Texts): string {
+  return amount < 0 ? `−${texts.number(-amount)}` : texts.number(amount);
 }
 
 /**
@@ -43,13 +42,17 @@ function formatCredits(amount: number): string {
       <!-- Can be reached with the keyboard, to scroll it where the screen is too low. -->
       <div class="scroll" tabindex="0" role="group" aria-labelledby="statement-title">
         <div class="paper">
-          <h2 id="statement-title">Statement of account</h2>
-          <p>Account 7741. Mission: {{ mission() }}, completed.</p>
+          <h2 id="statement-title">{{ texts.text('statement.title') }}</h2>
+          <p>{{ texts.text('statement.account', { mission: mission() }) }}</p>
           <dl class="bill">
             <div data-testid="statement-old">
               <dt>
                 {{
-                  statement().mission === 'arrivalFee' ? 'Balance brought from Earth' : 'Balance'
+                  texts.text(
+                    statement().mission === 'arrivalFee'
+                      ? 'statement.balanceFromEarth'
+                      : 'statement.balance'
+                  )
                 }}
               </dt>
               <dd>{{ oldBalance() }}</dd>
@@ -61,25 +64,27 @@ function formatCredits(amount: number): string {
               </div>
             }
             <div class="sum" data-testid="statement-sum">
-              <dt>You owe</dt>
+              <dt>{{ texts.text('statement.youOwe') }}</dt>
               <dd>{{ newBalance() }}</dd>
             </div>
           </dl>
           <dl class="counts">
             <div>
-              <dt>Time taken</dt>
+              <dt>{{ texts.text('statement.timeTaken') }}</dt>
               <dd data-testid="statement-time">{{ time() }}</dd>
             </div>
             <div>
-              <dt>Units lost</dt>
-              <dd data-testid="statement-lost">{{ statement().unitsLost }}</dd>
+              <dt>{{ texts.text('statement.unitsLost') }}</dt>
+              <dd data-testid="statement-lost">{{ texts.number(statement().unitsLost) }}</dd>
             </div>
             <div>
-              <dt>Enemy units destroyed</dt>
-              <dd data-testid="statement-destroyed">{{ statement().enemiesDestroyed }}</dd>
+              <dt>{{ texts.text('statement.enemiesDestroyed') }}</dt>
+              <dd data-testid="statement-destroyed">
+                {{ texts.number(statement().enemiesDestroyed) }}
+              </dd>
             </div>
           </dl>
-          <p>Thank you for choosing Hartmann-Valois.</p>
+          <p>{{ texts.text('statement.thanks') }}</p>
         </div>
       </div>
       <button
@@ -89,7 +94,7 @@ function formatCredits(amount: number): string {
         [disabled]="!ready()"
         (click)="done.emit()"
       >
-        Continue
+        {{ texts.text('statement.continue') }}
       </button>
     </section>
   `,
@@ -219,17 +224,22 @@ function formatCredits(amount: number): string {
   `,
 })
 export class StatementScreen {
+  protected readonly texts = inject(Texts);
   readonly statement = input.required<Statement>();
   /** The player has seen it, and goes on. */
   readonly done = output();
 
   protected readonly mission = computed(() => DIALOGUE[this.statement().mission].name);
-  protected readonly oldBalance = computed(() => formatCredits(this.statement().oldBalance));
-  protected readonly newBalance = computed(() => formatCredits(this.statement().newBalance));
+  protected readonly oldBalance = computed(() =>
+    formatCredits(this.statement().oldBalance, this.texts),
+  );
+  protected readonly newBalance = computed(() =>
+    formatCredits(this.statement().newBalance, this.texts),
+  );
   protected readonly lines = computed(() =>
     this.statement().lines.map(({ text, amount }) => ({
       text,
-      amount: formatCredits(amount),
+      amount: formatCredits(amount, this.texts),
       // Only the pay is taken off.
       pay: amount < 0,
     })),

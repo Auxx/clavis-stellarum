@@ -374,7 +374,8 @@ test('substrate added in the debug panel pays for a building (AC-APP-006.2)', as
   await startMission(page, '/?scenario=buildings&debug');
   const at = await goHome(page);
   const centre = at(2.5, 2.5);
-  const stored = async () => Number(await page.getByTestId('resource-substrate').textContent());
+  const stored = async () =>
+    Number((await page.getByTestId('resource-substrate').innerText()).replace(/\D/g, ''));
   const factory = page.getByTestId('build-vehicleFactory');
   const activate = (testId: string) =>
     isMobile ? page.getByTestId(testId).tap() : page.getByTestId(testId).click();
@@ -471,13 +472,13 @@ test('the space bar pauses and Enter presses while the debug panel has the focus
   await expect(heading).toHaveAttribute('aria-expanded', 'true');
 
   const substrate = page.getByTestId('resource-substrate');
-  const before = Number(await substrate.textContent());
+  const before = Number((await substrate.innerText()).replace(/\D/g, ''));
   await page.getByTestId('debug-add-substrate').focus();
   await page.keyboard.press('Space');
   await expect(toggle).toHaveText('Continue');
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
-  await expect(substrate).toHaveText(String(before + 1000));
+  await expect(substrate).toHaveText((before + 1000).toLocaleString('en-GB'));
 });
 
 test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page, isMobile }) => {

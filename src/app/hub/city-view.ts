@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -11,7 +12,9 @@ import {
 } from '@angular/core';
 import { CityBrush } from './city-brush';
 import { type Area, CITY_LAYERS } from './city-drawing';
+import { cityTextOf } from './city-text';
 import { CITY_HEIGHT, CITY_MIN_WIDTH, type CityFit, fitCity } from './perspective';
+import { Texts } from '../i18n/texts';
 
 /**
  * The most pixels in each of the two large layers: those of a 4K screen. A phone has more pixels
@@ -56,9 +59,7 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'img',
-    'aria-label':
-      'The central city of Hartmann-Valois from a high floor, in permanent sunset. ' +
-      'Airlock 4, the stores, the Dispatch tower and the glass dome of Survey stand round a square.',
+    '[attr.aria-label]': "texts.text('city.description')",
     '[style.aspect-ratio]': 'shape',
   },
   template: `
@@ -154,6 +155,9 @@ export class CityView {
   readonly hiddenLeft = input(0);
   readonly hiddenRight = input(0);
 
+  protected readonly texts = inject(Texts);
+  /** Looked up anew only when the language changes, not for each frame. */
+  private readonly text = computed(() => cityTextOf(this.texts));
   protected readonly layers = CITY_LAYERS;
   protected readonly shape = `${CITY_MIN_WIDTH} / ${CITY_HEIGHT}`;
   private readonly canvases = viewChildren<ElementRef<HTMLCanvasElement>>('layer');
@@ -174,6 +178,7 @@ export class CityView {
     const destroyRef = inject(DestroyRef);
     effect(() => {
       this.debt();
+      this.text();
       this.drawAll();
     });
     afterNextRender(() => this.watch(destroyRef));
@@ -241,13 +246,14 @@ export class CityView {
     this.settling = setTimeout(() => this.drawAll(), SETTLE_MS);
   }
 
-  /** Draws every layer anew, for a new size or a new debt. */
+  /** Draws every layer anew, for a new size, a new debt or another language. */
   private drawAll(): void {
     const { width, height } = this.size;
     if (!this.ready || !width || !height) return;
     const ratio = cityRatio(width, height, window.devicePixelRatio);
     const [across, down] = [Math.round(width * ratio), Math.round(height * ratio)];
     const fit = fitCity(across, down);
+    const text = this.text();
     this.brushes = this.canvases().flatMap(({ nativeElement: canvas }, index) => {
       const layer = CITY_LAYERS[index];
       if (!layer) return [];
@@ -273,7 +279,7 @@ export class CityView {
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, place.width, place.height);
         context.setTransform(fit.scale, 0, 0, fit.scale, x, y);
-        layer.draw(brush, { debt: this.debt(), seconds: this.seconds }, seen);
+        layer.draw(brush, { debt: this.debt(), seconds: this.seconds, text }, seen);
       };
       draw();
       return [{ moves: layer.moves, draw }];

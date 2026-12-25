@@ -1253,3 +1253,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   the code. _(My call.)_
 - **D-38.7** The names of factions and people are the same in every language, such as El Mandato.
   _(My call.)_
+- **D-38.8** The name of a unit or building inside a sentence is a text of its own, because not every
+  language writes it there as it does on a button. _(My call.)_
+- **D-38.9** Every amount is written as in the chosen language, those in the resource bar too, so
+  English shows "1,000" substrate and not "1000". Times such as "4:05" and the count of a goal, such
+  as "1/2", stay as they are. _(My call.)_

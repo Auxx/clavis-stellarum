@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import type { Point } from '../render/camera';
 import { GoalSign } from './goal-sign';
 import type { GoalView } from './hud-state';
+import { Texts } from '../i18n/texts';
 
 /**
  * What the player has to do next (AC-STO-003.1): text on the map at the top left, or rows under
@@ -21,16 +22,21 @@ import type { GoalView } from './hud-state';
   template: `
     <!-- Always there, because a screen reader only announces what is added to it. Apart from the
          list, whose counts and countdowns change. -->
-    <div class="announcement" role="log" aria-live="polite" aria-label="News of the goals">
+    <div
+      class="announcement"
+      role="log"
+      aria-live="polite"
+      [attr.aria-label]="texts.text('hud.goalList.news')"
+    >
       @for (goal of goals(); track goal.id) {
-        <p>New goal: {{ goal.text }}</p>
+        <p>{{ texts.text('hud.goalList.newGoal', { goal: goal.text }) }}</p>
         @if (goal.done) {
-          <p>Goal done: {{ goal.text }}</p>
+          <p>{{ texts.text('hud.goalList.goalDone', { goal: goal.text }) }}</p>
         }
       }
     </div>
     @if (shown().length > 0) {
-      <ul aria-label="Goals">
+      <ul [attr.aria-label]="texts.text('hud.goalList.label')">
         @for (goal of shown(); track goal.id) {
           <li animate.enter="come">
             @if (goal.place; as place) {
@@ -247,6 +253,7 @@ import type { GoalView } from './hud-state';
   `,
 })
 export class GoalList {
+  protected readonly texts = inject(Texts);
   /** Every goal so far, the oldest first, to say what is new and what is done. */
   readonly goals = input.required<readonly GoalView[]>();
   /** Those to show. */

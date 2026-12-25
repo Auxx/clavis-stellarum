@@ -5,9 +5,11 @@ import {
   input,
   linkedSignal,
   output,
+  inject,
 } from '@angular/core';
 import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import { Conversation } from '../story/conversation';
+import { Texts } from '../i18n/texts';
 
 /**
  * The briefing of a mission while the hub isn't open yet, which is only mission 1
@@ -29,7 +31,7 @@ import { Conversation } from '../story/conversation';
           data-testid="briefing-start"
           (click)="started.emit()"
         >
-          Start mission
+          {{ texts.text('briefing.startMission') }}
         </button>
       }
       <button
@@ -39,16 +41,16 @@ import { Conversation } from '../story/conversation';
         data-testid="briefing-open"
         (click)="talking.set(true)"
       >
-        Briefing
+        {{ texts.text('briefing.briefing') }}
       </button>
       <button type="button" class="button" data-testid="briefing-leave" (click)="left.emit()">
-        Start screen
+        {{ texts.text('briefing.startScreen') }}
       </button>
     </main>
     @if (talking()) {
       <app-conversation
         [lines]="dialogue().briefing"
-        action="Start mission"
+        [action]="texts.text('briefing.startMission')"
         (finished)="started.emit()"
         (left)="talking.set(false)"
       />
@@ -62,6 +64,7 @@ import { Conversation } from '../story/conversation';
   `,
 })
 export class BriefingScreen {
+  protected readonly texts = inject(Texts);
   readonly mission = input.required<TutorialMission>();
   /** Whether the player has seen the briefing to the end before. */
   readonly seen = input.required<boolean>();

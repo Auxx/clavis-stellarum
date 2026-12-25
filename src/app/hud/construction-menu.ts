@@ -15,7 +15,8 @@ import { missingFor, type Resources } from '../../game/economy/resources';
 import type { PlacingStatus } from '../input/placement-mode';
 import type { Point } from '../render/camera';
 import { TOUCH_DEVICE } from './action-bar';
-import { NAMES } from './names';
+import { Texts } from '../i18n/texts';
+import { nameInSentenceKey, nameKey } from './names';
 import { CostLabel } from './cost-label';
 import type { Needs } from './hud-state';
 import { SETTLE_MS } from './settle';
@@ -45,7 +46,7 @@ export interface BuildChoice {
       <div class="status" role="status">
         @if (shown() && !placing() && constructing()) {
           <!-- The menu comes back with its line already in it, which would not be announced. -->
-          <span class="announcement">Constructing: {{ names[constructing()!].toLowerCase() }}</span>
+          <span class="announcement">{{ constructingText(constructing()!) }}</span>
         }
       </div>
       @if (shown() && !placing()) {
@@ -53,13 +54,13 @@ export interface BuildChoice {
           tabindex="-1"
           animate.enter="slide-in"
           animate.leave="slide-out"
-          [attr.aria-label]="names.campCentre"
+          [attr.aria-label]="texts.text(nameKey('campCentre'))"
         >
-          <h2>{{ names.campCentre }}</h2>
+          <h2>{{ texts.text(nameKey('campCentre')) }}</h2>
           @if (constructing(); as type) {
-            <p class="busy" aria-hidden="true">Constructing: {{ names[type].toLowerCase() }}</p>
+            <p class="busy" aria-hidden="true">{{ constructingText(type) }}</p>
           }
-          <ul aria-label="Buildings">
+          <ul [attr.aria-label]="texts.text('hud.construction.buildings')">
             @for (item of items(); track item.type) {
               <li>
                 <button
@@ -69,10 +70,14 @@ export interface BuildChoice {
                   [disabled]="item.disabled"
                   (click)="pick(item.type, $event)"
                 >
-                  <span class="name">{{ names[item.type] }}</span>
+                  <span class="name">{{ texts.text(nameKey(item.type)) }}</span>
                   &ngsp;
                   @if (item.needs) {
-                    <span class="needs">Needs {{ names[item.needs].toLowerCase() }} first</span>
+                    <span class="needs">{{
+                      texts.text('hud.construction.needs', {
+                        name: texts.text(nameInSentenceKey(item.needs)),
+                      })
+                    }}</span>
                     &ngsp;
                   }
                   <app-cost-label [cost]="item.cost" [resources]="resources()" />
@@ -90,21 +95,22 @@ export interface BuildChoice {
             type="button"
             class="button text"
             data-testid="build-confirm"
-            [attr.aria-label]="line() ? null : 'Confirm building'"
+            [attr.aria-label]="line() ? null : texts.text('hud.construction.confirmBuilding')"
             [disabled]="now.refusal !== null"
             (click)="confirm.emit()"
           >
-            Confirm
             @if (line(); as walls) {
-              {{ walls.label }}
+              {{ texts.count('hud.construction.confirmWalls', walls.count) }}
               &ngsp;
               <app-cost-label [cost]="walls.cost" [resources]="resources()" />
+            } @else {
+              {{ texts.text('hud.construction.confirm') }}
             }
           </button>
         } @else if (line(); as walls) {
           <!-- The button of the mouse confirms, so what it would build is beside it. -->
           <p class="line">
-            {{ walls.label }}
+            {{ texts.count('hud.construction.walls', walls.count) }}
             &ngsp;
             <app-cost-label [cost]="walls.cost" [resources]="resources()" />
           </p>
@@ -113,10 +119,10 @@ export interface BuildChoice {
           type="button"
           class="button text"
           data-testid="build-cancel"
-          aria-label="Cancel building"
+          [attr.aria-label]="texts.text('hud.construction.cancelLabel')"
           (click)="dismiss.emit()"
         >
-          Cancel
+          {{ texts.text('hud.construction.cancel') }}
         </button>
       </div>
     }
@@ -182,7 +188,9 @@ export class ConstructionMenu {
   readonly confirm = output();
   readonly dismiss = output();
 
-  protected readonly names = NAMES;
+  protected readonly texts = inject(Texts);
+  protected readonly nameKey = nameKey;
+  protected readonly nameInSentenceKey = nameInSentenceKey;
   private readonly touch = inject(TOUCH_DEVICE);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** Whether a button that is about to be replaced has the focus. */
@@ -254,8 +262,13 @@ export class ConstructionMenu {
   protected readonly line = computed(() => {
     const { walls = 0, substrate = 0 } = this.placing() ?? {};
     if (walls === 0) return undefined;
-    return { label: walls === 1 ? '1 wall' : `${walls} walls`, cost: { substrate } };
+    return { count: walls, cost: { substrate } };
   });
+
+  protected constructingText(type: ConstructibleType): string {
+    const name = this.texts.text(nameInSentenceKey(type));
+    return this.texts.text('hud.construction.constructing', { name });
+  }
 
   protected pick(type: ConstructibleType, event: Event): void {
     // A click from the keyboard has no pointer, and the device decides.

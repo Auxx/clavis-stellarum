@@ -25,6 +25,7 @@ import { type Statement, statementOf } from '../../game/story/statement';
 import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { ActionBar } from '../hud/action-bar';
+import { Texts } from '../i18n/texts';
 import { CancelSite } from '../hud/cancel-site';
 import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
 import { DEBUG_MODE, DebugOverlay } from '../hud/debug-overlay';
@@ -243,7 +244,7 @@ const EMPTY_HUD: HudSnapshot = {
       <app-mission-goal
         [title]="more.title"
         [text]="more.text"
-        action="Close"
+        [action]="texts.text('hud.goal.close')"
         (start)="actions?.read(undefined)"
       />
     }
@@ -361,12 +362,16 @@ export class MissionScreen {
   protected readonly paused = signal(false);
   /** The radio messages sent so far in this run of the mission, for the pause menu. */
   protected readonly messages = signal<readonly MessageView[]>([]);
-  /** What the player is told until they start the mission. Nothing for a scenario without a goal. */
-  protected readonly goalText = signal<string | undefined>(undefined);
+  /**
+   * Gives what the player is told until they start the mission. Nothing for a scenario without a
+   * goal. A function, so that the text follows the language.
+   */
+  private readonly goal = signal<(() => string) | undefined>(undefined);
+  protected readonly goalText = computed(() => this.goal()?.());
   /** What stands above it: the name of a story mission (AC-STO-003.6). */
   protected readonly goalTitle = computed(() => {
     const mission = this.storyMission();
-    return mission ? DIALOGUE[mission].name : 'Goal';
+    return mission ? DIALOGUE[mission].name : this.texts.text('hud.goal.title');
   });
   /** How the mission ended. Nothing goes on after it is set. */
   protected readonly result = signal<MissionResult | undefined>(undefined);
@@ -382,6 +387,7 @@ export class MissionScreen {
   private readonly goalList = viewChild.required('goalList', { read: ElementRef<HTMLElement> });
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly rightSide = viewChild.required<ElementRef<HTMLElement>>('rightSide');
+  protected readonly texts = inject(Texts);
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly lessMotion = inject(LESS_MOTION);
   private readonly debugSettings = inject(DebugSettings);
@@ -434,10 +440,13 @@ export class MissionScreen {
 
   constructor() {
     effect(() =>
-      this.notifications.keep('flare', flareNotice(this.hud.flare(), this.hud.inTheOpen())),
+      this.notifications.keep(
+        'flare',
+        flareNotice(this.hud.flare(), this.hud.inTheOpen(), this.texts),
+      ),
     );
-    effect(() => this.notifications.keep('site', siteNotice(this.hud.site())));
-    effect(() => this.notifications.keep('placing', placingNotice(this.hud.placing())));
+    effect(() => this.notifications.keep('site', siteNotice(this.hud.site(), this.texts)));
+    effect(() => this.notifications.keep('placing', placingNotice(this.hud.placing(), this.texts)));
     afterNextRender(() => this.run(this.canvas().nativeElement));
   }
 
@@ -453,6 +462,18 @@ export class MissionScreen {
       this.statement.set(statement);
     }
     this.result.set(result);
+  }
+
+  /** Gives the text of the goal that the mission opens with, if it has one. */
+  private goalOf(
+    { goal }: Scenario,
+    mission: TutorialMission | undefined,
+  ): (() => string) | undefined {
+    if (mission) {
+      const text = DIALOGUE[mission].goals[0]?.text;
+      return text === undefined ? undefined : () => text;
+    }
+    return goal && (() => this.texts.text(`mission.goals.${goal}`));
   }
 
   /** Starts the mission and shows it on the canvas until the screen is destroyed. */
@@ -570,9 +591,9 @@ export class MissionScreen {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
     };
     /** Shows the goal or closes it. While it shows, the keys of the window do nothing. */
-    const setGoal = (text: string | undefined) => {
-      this.goalText.set(text);
-      input.ignoreKeys = missionInput.ignoreKeys = text !== undefined;
+    const setGoal = (goal: (() => string) | undefined) => {
+      this.goal.set(goal);
+      input.ignoreKeys = missionInput.ignoreKeys = goal !== undefined;
     };
     /** Opens the text of a notification, or closes it and goes on as before (D-35.9). */
     const read = (notification: Notification | undefined) => {
@@ -729,7 +750,7 @@ export class MissionScreen {
         groundMarks.record(state, motion, 'blue');
         aim.record(state, this.player, this.debugSettings.hideFog());
       }
-      postEvents(this.notifications, state.events, this.player);
+      postEvents(this.notifications, state.events, this.player, this.texts);
       radio.afterTick();
       runScript();
       // The mission is over: it stops, and the last frames still show what happened.
@@ -782,7 +803,7 @@ export class MissionScreen {
     observer.observe(canvas);
     observer.observe(this.goalList().nativeElement);
     // The mission opens paused behind its goal, which is all that can be used (AC-MIS-001.5).
-    const goal = storyMission ? DIALOGUE[storyMission].goals[0]?.text : scenario.goal;
+    const goal = this.goalOf(scenario, storyMission);
     if (goal) {
       setGoal(goal);
       this.actions.setPaused(true);

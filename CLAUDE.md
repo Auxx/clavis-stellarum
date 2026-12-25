@@ -65,6 +65,8 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
   the language.
 - Write whole sentences with values in them, `Continue: {{ mission }}`, rather than joining pieces. Put
   no HTML in a text.
+- `src/app/i18n/nothing-forgotten.spec.ts` shows every screen with its text marked. Add each new
+  component or state with text to it.
 - `src/game/` holds no text, only names that the app looks up. Component tests get the real English
   text without setting anything up.
 
