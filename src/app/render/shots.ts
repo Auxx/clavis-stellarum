@@ -1,7 +1,8 @@
 import { type FiringWeapon, isFiringWeapon } from '../../game/combat/weapons';
 import type { MissionEvent, ShotFired } from '../../game/events';
 import type { Camera } from './camera';
-import { SHOT_INK } from './palette';
+import { ARC_INK, SHOT_INK } from './palette';
+import { MUZZLE } from './unit-sprites';
 
 /** A shot that can be shown, which a bite can't. */
 type VisibleShot = ShotFired & { weapon: FiringWeapon };
@@ -23,7 +24,7 @@ interface Look {
   trail: boolean;
 }
 
-const LOOKS: Record<FiringWeapon, Look> = {
+const LOOKS: Record<Exclude<FiringWeapon, 'arcBot'>, Look> = {
   rifleInfantry: { ms: 100, length: 0.7, width: 1.5, trail: false },
   rocketInfantry: { ms: 300, length: 0.4, width: 3.5, trail: true },
   mainTank: { ms: 130, length: 1, width: 3, trail: false },
@@ -32,6 +33,30 @@ const LOOKS: Record<FiringWeapon, Look> = {
   scoutVehicle: { ms: 90, length: 0.6, width: 1.5, trail: false },
 };
 const TRAIL_WIDTH = 2;
+
+/**
+ * An arc bot's shot doesn't fly. It is a jagged arc all the way from its prongs to the target,
+ * which leaps to another shape a few times and is gone long before the next one.
+ */
+const ARC = {
+  ms: 180,
+  /** How long it keeps a shape. */
+  leapMs: 45,
+  /** The line's width, in CSS pixels. */
+  width: 2.5,
+};
+/** How far each bend of the arc is beside the straight way, in tiles. One row for each shape. */
+const ARC_BENDS = [
+  [0.22, -0.16, 0.28, -0.24, 0.12],
+  [-0.18, 0.26, -0.12, 0.2, -0.26],
+  [0.14, 0.24, -0.26, 0.1, -0.2],
+  [-0.26, -0.1, 0.2, -0.22, 0.18],
+] as const;
+
+/** How long a weapon's shot shows. */
+function timeOf(weapon: FiringWeapon): number {
+  return weapon === 'arcBot' ? ARC.ms : LOOKS[weapon].ms;
+}
 
 /**
  * The shots to draw. They are effects and no part of the mission, but they show what happens
@@ -64,7 +89,7 @@ export class Shots {
     for (let i = 0; i < shots.length; i++) {
       const shot = shots[i] as (typeof shots)[number];
       if (i < shown) shot.ageMs += elapsedMs;
-      if (shot.ageMs < LOOKS[shot.event.weapon].ms) shots[kept++] = shot;
+      if (shot.ageMs < timeOf(shot.event.weapon)) shots[kept++] = shot;
     }
     shots.length = kept;
   }
@@ -99,9 +124,13 @@ export function drawShots(
     ) {
       continue;
     }
-    const look = LOOKS[event.weapon];
     const distance = Math.hypot(toX - fromX, toY - fromY);
     if (distance === 0) continue;
+    if (event.weapon === 'arcBot') {
+      drawArc(context, fromX, fromY, toX - fromX, toY - fromY, distance, ageMs, zoom);
+      continue;
+    }
+    const look = LOOKS[event.weapon];
     const age = Math.min(ageMs / look.ms, 1);
     const length = Math.min(look.length * zoom, distance);
     // The front of the shot, as shares of the way: it starts a length out and ends at the target.
@@ -126,6 +155,40 @@ export function drawShots(
       look.trail ? SHOT_INK.rocket : SHOT_INK.tracer,
     );
   }
+}
+
+/** Strokes an arc from the prongs of an arc bot to its target. All but the age is in CSS pixels. */
+function drawArc(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  distance: number,
+  ageMs: number,
+  zoom: number,
+): void {
+  const bends = ARC_BENDS[Math.floor(ageMs / ARC.leapMs) % ARC_BENDS.length] as readonly number[];
+  const start = Math.min((MUZZLE.arcBot.x * zoom) / distance, 1);
+  context.globalAlpha = 1;
+  context.beginPath();
+  context.moveTo(x + dx * start, y + dy * start);
+  for (let i = 0; i < bends.length; i++) {
+    const share = start + ((1 - start) * (i + 1)) / (bends.length + 1);
+    const aside = ((bends[i] as number) * zoom) / distance;
+    context.lineTo(x + dx * share - dy * aside, y + dy * share + dx * aside);
+  }
+  context.lineTo(x + dx, y + dy);
+  // Dark under light, so that it shows on light ground too, and a bright middle.
+  context.strokeStyle = SHOT_INK.under;
+  context.lineWidth = ARC.width + 2.5;
+  context.stroke();
+  context.strokeStyle = ARC_INK.glow;
+  context.lineWidth = ARC.width;
+  context.stroke();
+  context.strokeStyle = ARC_INK.core;
+  context.lineWidth = ARC.width / 2;
+  context.stroke();
 }
 
 /** Strokes a part of the way from a point, between two shares of it. */

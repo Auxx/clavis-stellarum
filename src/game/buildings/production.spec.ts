@@ -117,6 +117,34 @@ describe('queueing (AC-BLD-003.2, 003.3)', () => {
     expect(theUnit(state)).toMatchObject({ type: 'repairBot', faction: 'blue' });
   });
 
+  it('makes an arc bot for 160 substrate and 10 water in 18 seconds (REQ-UNT-009)', () => {
+    const { state, factory } = setUp();
+    tick(state, [enqueue(factory, 'arcBot')]);
+    expect(state.resources.blue.substrate).toBe(VALUES.start.substrate - 160);
+    expect(waterOf(state)).toBe(VALUES.start.water - 10);
+    run(state, secondsToTicks(18) - 2);
+    expect(state.units).toEqual([]);
+    run(state, 1);
+    expect(theUnit(state)).toMatchObject({ type: 'arcBot', faction: 'blue' });
+  });
+
+  it('makes arc bots for blue only (AC-UNT-001.1)', () => {
+    const { state } = setUp();
+    const factory = placeBuilding(state, 'vehicleFactory', 'red', 14, 2, { finished: true });
+    const before = { ...state.resources.red };
+    const order = (unitType: UnitType): Command => ({
+      type: 'enqueue',
+      faction: 'red',
+      buildingId: factory.id,
+      unitType,
+    });
+    tick(state, [order('arcBot')]);
+    expect(queueOf(factory)).toEqual([]);
+    expect(state.resources.red).toEqual(before);
+    tick(state, [order('scoutVehicle')]);
+    expect(queueOf(factory)).toEqual(['scoutVehicle']);
+  });
+
   it('refuses a sixth unit and changes nothing', () => {
     const { state, barracks } = setUp();
     state.resources.blue.water = 10000;

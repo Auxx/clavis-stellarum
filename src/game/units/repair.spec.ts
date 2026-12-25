@@ -288,6 +288,14 @@ describe('several repair bots (AC-UNT-008.4)', () => {
     expect(barracks.health).toBeLessThan(FULL_BARRACKS);
   });
 
+  it('can repair an arc bot (AC-UNT-009.4)', () => {
+    const state = openGround();
+    const hurt = add(state, 'arcBot', 10.5, 5.5, 30);
+    const bot = add(state, 'repairBot', 3.5, 5.5);
+    tick(state, [repair(hurt.id, bot)]);
+    runUntil(state, () => hurt.health === VALUES.units.arcBot.health);
+  });
+
   it('can repair another bot', () => {
     const state = openGround();
     const hurt = add(state, 'repairBot', 10.5, 5.5, 30);

@@ -240,6 +240,8 @@ describe('damage', () => {
     [['implantTuning'], 'rifleInfantry', 1.1],
     [['implantTuning'], 'mainTank', 1.1],
     [['implantTuning'], 'scoutVehicle', 1.1],
+    [['implantTuning'], 'arcBot', 1.1],
+    [['sharperInfantry'], 'arcBot', 1],
     // The boost is for units, and a gun turret is a building.
     [['implantTuning'], 'gunTurret', 1],
     [['sharperInfantry', 'strongerTurrets', 'implantTuning'], 'rifleInfantry', 1.15 * 1.1],

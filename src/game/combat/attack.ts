@@ -22,7 +22,7 @@ import { canTarget, chooseTarget } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
 import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';
-import { hasTurret, rangeOf, ticksBetweenShots, weaponOf } from './weapons';
+import { endBurst, hasTurret, isInBurst, rangeOf, reload, weaponOf } from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
 const REAIM = 1;
@@ -99,7 +99,11 @@ export function attack(state: MissionState): void {
   for (const unit of state.units) {
     const target = unit.health > 0 ? aim(state, index, unit) : undefined;
     unit.targetId = target?.id ?? null;
-    if (!target) continue;
+    if (!target) {
+      const weapon = weaponOf(unit.type);
+      if (weapon !== null) endBurst(unit, weapon, state.tick);
+      continue;
+    }
     face(unit, pointOf(target));
     shooters.push(unit);
     targets.push(target);
@@ -145,11 +149,12 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
       pursueRemembered(state, unit, order);
     }
   }
-  // Infantry have to stop to fire (AC-UNT-004.3).
+  // Whoever has no turret has to stop to fire (AC-UNT-004.3).
   if (isUnderway(unit) && !hasTurret(unit.type)) return undefined;
-  // It stays with its target until the weapon is loaded again, and then chooses anew.
+  // It stays with its target until the weapon is loaded again, or to the end of a burst, and
+  // then chooses anew.
   const current = unit.targetId === null ? undefined : findTarget(state, index, unit.targetId);
-  if (current && unit.nextShotTick > state.tick) {
+  if (current && (unit.nextShotTick > state.tick || isInBurst(unit))) {
     const range = rangeOf(state, weapon);
     if (canTarget(state, unit, current) && isWithin(unit, current, range)) return current;
   }
@@ -261,7 +266,7 @@ function shoot(state: MissionState, shooter: Unit, target: Unit | Building): voi
   } else {
     if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
     damageBuilding(state, weapon, shooter.faction, target);
-    shooter.nextShotTick = state.tick + ticksBetweenShots(weapon);
+    reload(shooter, weapon, state.tick);
   }
   const { x, y } = pointOf(target);
   state.events.push({

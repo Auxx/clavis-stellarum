@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { missionOn } from '../testing/units';
 import { ALL_UNIT_TYPES, VALUES, WEAPON_TYPES } from '../values';
-import { hasTurret, rangeOf, startingRanges, ticksBetweenShots, weaponOf } from './weapons';
+import {
+  burstOf,
+  hasTurret,
+  isCharged,
+  rangeOf,
+  startingRanges,
+  ticksBetweenShots,
+  weaponOf,
+} from './weapons';
 
 describe('weaponOf', () => {
   it('gives each fighting unit its own weapon, and the others none (REQ-UNT-001)', () => {
@@ -15,6 +23,7 @@ describe('weaponOf', () => {
       mobileCamp: null,
       scoutVehicle: 'scoutVehicle',
       repairBot: null,
+      arcBot: 'arcBot',
       nipper: 'nipper',
       slab: 'slab',
     });
@@ -24,6 +33,22 @@ describe('weaponOf', () => {
 describe('hasTurret', () => {
   it('is so for main tanks and scout vehicles only (AC-UNT-004.3)', () => {
     expect(ALL_UNIT_TYPES.filter(hasTurret)).toEqual(['mainTank', 'scoutVehicle']);
+  });
+});
+
+describe('burstOf', () => {
+  it('is there for the arc bot only (REQ-UNT-009)', () => {
+    expect(WEAPON_TYPES.filter((weapon) => burstOf(weapon))).toEqual(['arcBot']);
+  });
+});
+
+describe('isCharged', () => {
+  it('is so until the last shot of a burst, and again after the time to recharge (AC-UNT-009.1)', () => {
+    const nextShotTick = 50;
+    expect(isCharged({ nextShotTick: 0 }, 0)).toBe(true);
+    expect(isCharged({ nextShotTick, burstShotsLeft: 1 }, 49)).toBe(true);
+    expect(isCharged({ nextShotTick }, 49)).toBe(false);
+    expect(isCharged({ nextShotTick }, 50)).toBe(true);
   });
 });
 

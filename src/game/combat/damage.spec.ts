@@ -32,7 +32,7 @@ function damageOver(seconds: number, shooter: Unit, target: Unit): number {
 }
 
 describe('armourOf', () => {
-  it('is light for infantry, the scout vehicle, the repair bot and the nipper, and heavy for the others (REQ-UNT-001, REQ-WLD-002)', () => {
+  it('is light for infantry, the scout vehicle, the bots and the nipper, and heavy for the others (REQ-UNT-001, REQ-WLD-002)', () => {
     const armour = ALL_UNIT_TYPES.map((type) => [type, armourOf(type)]);
     expect(Object.fromEntries(armour)).toEqual({
       rifleInfantry: 'light',
@@ -42,6 +42,7 @@ describe('armourOf', () => {
       mobileCamp: 'heavy',
       scoutVehicle: 'light',
       repairBot: 'light',
+      arcBot: 'light',
       nipper: 'light',
       slab: 'heavy',
     });
@@ -59,6 +60,7 @@ describe('targetKindOf', () => {
       mobileCamp: 'heavy',
       scoutVehicle: 'lightVehicle',
       repairBot: 'lightVehicle',
+      arcBot: 'lightVehicle',
       nipper: 'infantry',
       slab: 'heavy',
     });
@@ -90,6 +92,14 @@ describe('damagePerShot', () => {
     expect(damagePerShot(NONE, 'rifleInfantry', 'blue', 'infantry')).toBeCloseTo(6, 8);
     expect(damagePerShot(NONE, 'rifleInfantry', 'blue', 'heavy')).toBeCloseTo(1.5, 8);
     expect(damagePerShot(NONE, 'rifleInfantry', 'blue', 'building')).toBeCloseTo(1.5, 8);
+  });
+
+  it('is that of one shot for an arc bot: 40, 40, 30 and 20 (REQ-UNT-009)', () => {
+    const damage = (['infantry', 'lightVehicle', 'heavy', 'building'] as const).map((target) =>
+      damagePerShot(NONE, 'arcBot', 'blue', target),
+    );
+    // Exactly, because three of them have to destroy a squad of rifle infantry.
+    expect(damage).toEqual([40, 40, 30, 20]);
   });
 
   it('is nothing from a gun turret to a building', () => {
@@ -125,14 +135,15 @@ describe('damageBuilding', () => {
 
   it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
     const full = VALUES.buildings.barracks.health;
-    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, 4 at 25%, and
-    // 40 at 100%.
+    // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, 40 at 50%,
+    // 4 at 25%, and 40 at 100%.
     const damage = {
       rifleInfantry: 1.5,
       rocketInfantry: 36,
       mainTank: 30,
       gunTurret: 0,
       scoutVehicle: 0.42,
+      arcBot: 20,
       nipper: 1,
       slab: 40,
     };

@@ -24,6 +24,7 @@ const RADIUS: Record<UnitType, number> = {
   mobileCamp: 1.4,
   scoutVehicle: 0.75,
   repairBot: 0.7,
+  arcBot: 0.75,
   nipper: 0.4,
   slab: 1.3,
 };

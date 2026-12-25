@@ -15,11 +15,11 @@ describe('the combat scenario', () => {
     expect(DEV_SCENARIOS[COMBAT.name]).toBe(COMBAT);
   });
 
-  it('gives each side the same few units of every kind that fights', () => {
+  it('gives each side the same few units of every kind that fights, and blue an arc bot', () => {
     const { units } = create();
     const typesOf = (faction: string) =>
       units
-        .filter((unit) => unit.faction === faction)
+        .filter((unit) => unit.faction === faction && unit.type !== 'arcBot')
         .map((unit) => unit.type)
         .sort();
     for (const faction of FACTIONS) {
@@ -28,6 +28,11 @@ describe('the combat scenario', () => {
         new Set(['rifleInfantry', 'rocketInfantry', 'mainTank']),
       );
     }
+  });
+
+  it('has one arc bot, which is blue (REQ-UNT-009)', () => {
+    const bots = create().units.filter(({ type }) => type === 'arcBot');
+    expect(bots.map(({ faction }) => faction)).toEqual(['blue']);
   });
 
   it('has the two sides face each other', () => {

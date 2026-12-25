@@ -10,7 +10,7 @@ import { fuelBalance } from '../../game/economy/fuel';
 import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
-import { PRODUCES } from '../../game/buildings/production';
+import { unitsMadeIn } from '../../game/buildings/production';
 import { type BuildingType, type UnitType, VALUES } from '../../game/values';
 import type { DeployStage } from '../input/deploy-preview';
 import type { PendingConstruction, PlacingStatus } from '../input/placement-mode';
@@ -176,7 +176,7 @@ export function productionOf(
   return {
     id,
     type,
-    options: (PRODUCES[type] ?? []).filter((unit) => state.canMake.units.includes(unit)),
+    options: unitsMadeIn(state, faction, type),
     queue,
     percent: Math.min(percent, 100),
     settingPoint,

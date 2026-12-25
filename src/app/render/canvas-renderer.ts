@@ -64,6 +64,7 @@ import {
   isSquad,
   MARK_HEIGHT,
   RISE_STEPS,
+  hullFrame,
   riseStep,
   risingLegs,
   SHADE_OFFSET,
@@ -424,7 +425,15 @@ export class CanvasRenderer implements Renderer {
                 ? risingLegs(rise)
                 : gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
             )
-          : this.sprites.get(level, unit.type, unit.faction, soldiers, part, layer, rise);
+          : this.sprites.get(
+              level,
+              unit.type,
+              unit.faction,
+              soldiers,
+              part,
+              layer,
+              part === 'hull' ? hullFrame(unit, state.tick) : rise,
+            );
       // The shadow and the light have fixed directions on the screen, so only the
       // sprite turns, and its place is moved by an offset that does not.
       const offset = LAYER_OFFSET[layer][part];

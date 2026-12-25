@@ -4,6 +4,7 @@ import type { ShotFired } from '../../game/events';
 import type { WeaponType } from '../../game/values';
 import { drawShots, Shots } from './shots';
 import { fakeCanvas } from './testing/fake-canvas';
+import { MUZZLE } from './unit-sprites';
 
 // The middle of the screen is (10, 10), at 20 pixels per tile.
 const camera = { centre: { x: 10, y: 10 }, zoom: 20, viewport: { width: 400, height: 300 } };
@@ -141,5 +142,49 @@ describe('drawShots', () => {
     expect(lines(shots)).toEqual([]);
     shots.record([fired('rocketInfantry', -5, 25)]);
     expect(lines(shots).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the arc of an arc bot (REQ-UNT-009)', () => {
+  /** The points of the first line drawn for a shot, in CSS pixels. */
+  function arc(ageMs: number, fromX = 8, toX = 12): { x: number; y: number }[] {
+    const shots = new Shots();
+    shots.record([fired('arcBot', fromX, toX)]);
+    shots.update(16);
+    shots.update(ageMs);
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    drawShots(context, shots.current, camera, 1);
+    return (screen.shapes[0]?.steps ?? []).map((step) => {
+      const [, x, y] = step.split(' ').map(Number);
+      return { x: x ?? NaN, y: y ?? NaN };
+    });
+  }
+
+  it('goes all the way from its prongs to the target at once, with bends to both sides', () => {
+    const points = arc(0);
+    expect(points[0]?.x).toBeCloseTo(160 + MUZZLE.arcBot.x * 20);
+    expect(points.at(-1)).toEqual({ x: 240, y: 150 });
+    const beside = points.map(({ y }) => y - 150);
+    expect(Math.max(...beside)).toBeGreaterThan(2);
+    expect(Math.min(...beside)).toBeLessThan(-2);
+  });
+
+  it('leaps to another shape while it shows', () => {
+    expect(arc(60)).not.toEqual(arc(0));
+  });
+
+  it('is drawn to a target that touches the bot', () => {
+    for (const { x, y } of arc(0, 10, 10.2)) {
+      expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+    }
+  });
+
+  it('is gone before the next shot of the burst', () => {
+    const shots = new Shots();
+    shots.record([fired('arcBot')]);
+    shots.update(16);
+    shots.update((1000 / TICK_RATE) * ticksBetweenShots('arcBot'));
+    expect(shots.current).toEqual([]);
   });
 });
