@@ -86,15 +86,50 @@ test('nothing in the city moves for who asks for less motion (AC-HUB-001.7)', as
   expect(await pictures()).toEqual(before);
 });
 
-test('the building of this visit is shown under construction (AC-HUB-007.2)', async ({ page }) => {
+/**
+ * Finishes the building of this visit, as winning the next mission does. A save can't show that yet,
+ * because nobody in the hub has anything to say after mission 4.
+ */
+async function finishBuilding(page: Page) {
+  await page.evaluate(() => {
+    interface Progress {
+      buildings: unknown[];
+      visit: { building: unknown };
+    }
+    const { ng } = window as unknown as {
+      ng: {
+        getComponent(el: Element | null): {
+          campaign: { progress: { update(change: (now: Progress) => Progress): void } };
+        };
+        applyChanges(component: object): void;
+      };
+    };
+    const app = ng.getComponent(document.querySelector('app-root'));
+    app.campaign.progress.update((now) => ({
+      ...now,
+      buildings: [now.visit.building],
+      visit: { ...now.visit, building: null },
+    }));
+    ng.applyChanges(app);
+  });
+}
+
+test('the building of this visit is shown under construction, and then finished (AC-HUB-007.2)', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openCity(page, AFTER_MISSION_3);
-  const before = await layer(page, 'square');
-  await openCity(page, {
-    ...AFTER_MISSION_3,
-    visit: { ...AFTER_MISSION_3.visit, building: 'market' },
-  });
-  expect(await layer(page, 'square')).not.toBe(before);
+  const empty = await layer(page, 'square');
+  // The same save gives the same picture, so what differs below is the building.
+  await openCity(page, AFTER_MISSION_3);
+  expect(await layer(page, 'square')).toBe(empty);
+  const visit = { ...AFTER_MISSION_3.visit, building: 'market' } as const;
+  await openCity(page, { ...AFTER_MISSION_3, visit });
+  const started = await layer(page, 'square');
+  expect(started).not.toBe(empty);
+  await finishBuilding(page);
+  await expect.poll(() => layer(page, 'square')).not.toBe(started);
+  expect(await layer(page, 'square')).not.toBe(empty);
 });
 
 /** What is on the markers of the finished buildings, as in the prototype (D-5.15). */

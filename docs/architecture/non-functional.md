@@ -133,4 +133,6 @@ confirmed; they can be revisited cheaply.
   sizes there, and the page ran at 60 frames per second. The browser may need more than that on the
   graphics side. _(The limit: my call.)_ The buildings that the player adds are drawn in the same
   layers. Drawing everything anew when one changes takes as long with three buildings as with none,
-  about 55 ms on a desktop at 1920 × 1080 on 2026-12-25, and no more memory.
+  and no more memory. On 2026-12-25 that was about 55 ms at 1920 × 1080 on the desktop used for
+  development, which isn't comparable with the 0.2 seconds above, and 69.5 MB at the size of a phone
+  in a desktop browser. It wasn't measured on the reference phone.
