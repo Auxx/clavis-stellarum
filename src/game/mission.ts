@@ -91,6 +91,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   canMake: { buildings: ConstructibleType[]; units: UnitType[] };
   /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
   ranges: WeaponRanges;
+  /** Whether this is the harder version of its mission (AC-HUB-009.2). */
+  harder: boolean;
   /** The goals of the mission and what has happened in it, or null for one without a story. */
   story: StoryState | null;
   /** What the player researched or won for this mission (REQ-HUB-006, REQ-HUB-008). */
@@ -135,6 +137,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
       units: [...(scenario.canMake?.units ?? Object.values(PRODUCES).flat())],
     },
     ranges: startingRanges(),
+    harder: scenario.harder ?? false,
     story: null,
     bonuses: [...(bonuses ?? scenario.bonuses ?? [])],
     events: [],

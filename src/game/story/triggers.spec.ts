@@ -15,6 +15,7 @@ import {
   all,
   buildingFinished,
   type Condition,
+  every,
   happened,
   noFlareComing,
   noFlareUnderWay,
@@ -255,5 +256,24 @@ describe('a number of seconds after something', () => {
   it('fails for a name that the script does not have, rather than never coming', () => {
     const state = missionWhere(after(1, 'gaol'));
     expect(() => runTicks(state, 1)).toThrow('gaol');
+  });
+});
+
+describe('something that comes at every interval', () => {
+  it('is true once each time, from a number of seconds after something else', () => {
+    const state = missionWhere(every(3, 1, 'goal'));
+    const times: number[] = [];
+    for (let i = 0; i < 9 * TICK_RATE; i++) {
+      runTicks(state, 1);
+      if (every(3, 1, 'goal')(state)) times.push(state.tick);
+    }
+    const first = 10 + TICK_RATE;
+    expect(times).toEqual([first, first + 3 * TICK_RATE, first + 6 * TICK_RATE]);
+  });
+
+  it('never is before that has happened', () => {
+    const state = missionWhere(every(1, 0, 'end'));
+    runTicks(state, 5 * TICK_RATE);
+    expect(state.story?.happened['it']).toBeNull();
   });
 });

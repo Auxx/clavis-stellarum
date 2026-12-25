@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../clock';
 import type { MissionResult } from '../mission-result';
 import { VALUES } from '../values';
-import { DIALOGUE, type TutorialMission } from './dialogue';
+import { DIALOGUE, type StoryMission } from './dialogue';
 import { type Statement, type StatementLine, statementOf } from './statement';
 
-const MISSIONS = Object.keys(DIALOGUE) as TutorialMission[];
+const MISSIONS = Object.keys(DIALOGUE) as StoryMission[];
 const { openingBalance } = VALUES.statements;
 
 /** A mission that was won in this many seconds. */
@@ -70,6 +70,22 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
       ['pay', -7_000],
     ]);
     expect(statement.newBalance).toBe(431_165);
+  });
+
+  it('bills The hot edge, with the pay doubled and the room that comes with it', () => {
+    const statement = statementOf('hotEdge', 431_165, won(17 * 60, { flares: 4, unitsLost: 2 }));
+    expect(linesOf(statement)).toEqual([
+      ['interest', 5_174],
+      ['twoCampCentres', 34_000],
+      ['managerRoom', 3_900],
+      ['roomWindow', 900],
+      ['air', 17, 1_190],
+      ['shade', 4, 600],
+      ['termination', 2, 1_300],
+      ['rounding', 1],
+      ['pay', -14_000],
+    ]);
+    expect(statement.newBalance).toBe(464_230);
   });
 });
 

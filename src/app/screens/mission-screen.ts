@@ -21,7 +21,7 @@ import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
-import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
+import { DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import type { Scenario } from '../../game/scenarios/scenario';
@@ -93,7 +93,7 @@ export const LESS_MOTION = new InjectionToken<() => boolean>('LESS_MOTION', {
 /** The text of each goal of the mission, by its id. */
 function goalTextsOf(
   scenario: Scenario,
-  mission: TutorialMission | undefined,
+  mission: StoryMission | undefined,
   texts: Texts,
 ): Readonly<Record<string, string>> {
   if (!mission) return scenario.goalTexts ?? {};
@@ -383,7 +383,7 @@ export class MissionScreen {
   /** How the mission ended. Nothing goes on after it is set. */
   protected readonly result = signal<MissionResult | undefined>(undefined);
   /** The story mission that is played, if it is one. */
-  protected readonly storyMission = signal<TutorialMission | undefined>(undefined);
+  protected readonly storyMission = signal<StoryMission | undefined>(undefined);
   /** The bill of a story mission that was won, which shows in place of the result. */
   protected readonly statement = signal<Statement | undefined>(undefined);
   /** What was said about a story mission that was lost. */
@@ -474,7 +474,7 @@ export class MissionScreen {
   /** Gives the text of the goal that the mission opens with, if it has one. */
   private goalOf(
     { goal }: Scenario,
-    mission: TutorialMission | undefined,
+    mission: StoryMission | undefined,
   ): (() => string) | undefined {
     if (mission) {
       const key = DIALOGUE[mission].goals[0]?.key;

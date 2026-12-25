@@ -231,19 +231,25 @@ How they work together and what exactly they change is in D-5.16.
 
 New in 0.4.0, and first guesses until the missions can be played.
 
-| Value                                                           | Amount       |
-| --------------------------------------------------------------- | ------------ |
-| Time to hijack a building, seconds                              | 6            |
-| Broadcast tower: red's units do more damage within, tiles       | 8            |
-| Broadcast tower: how much more                                  | 15%          |
-| Substrate and water at the start of each mission                | 1000 and 200 |
-| The hot edge: from one flare to the next during goal 3, seconds | 90           |
-| The hot edge: from the second camp to the raid, seconds         | 120          |
-| The dark edge: from one pack to the next, seconds               | 100          |
-| The dark edge: packs come after the third pump for, seconds     | 120          |
-| Collateral: from the camp centre to the first raid, seconds     | 240          |
-| Collateral: from one raid to the next, seconds                  | 180          |
-| Collateral: how long the tower has to be held, seconds          | 240          |
+| Value                                                                | Amount       |
+| -------------------------------------------------------------------- | ------------ |
+| Time to hijack a building, seconds                                   | 6            |
+| Broadcast tower: red's units do more damage within, tiles            | 8            |
+| Broadcast tower: how much more                                       | 15%          |
+| Substrate and water at the start of each mission                     | 1000 and 200 |
+| Time without the means to go on until some are given, seconds        | 60           |
+| The hot edge: from goal 2 to the first flare's announcement, seconds | 40           |
+| The hot edge: from one flare to the next during goal 3, seconds      | 90           |
+| The hot edge: a mobile camp has reached the east site within, tiles  | 5            |
+| The hot edge: a camp centre is the second camp within, tiles         | 12           |
+| The hot edge: guards of the outpost notice and chase within, tiles   | 9 and 13     |
+| The hot edge: guards of a held shelter, the same, tiles              | 7 and 10     |
+| The hot edge: from the second camp to the raid, seconds              | 120          |
+| The dark edge: from one pack to the next, seconds                    | 100          |
+| The dark edge: packs come after the third pump for, seconds          | 120          |
+| Collateral: from the camp centre to the first raid, seconds          | 240          |
+| Collateral: from one raid to the next, seconds                       | 180          |
+| Collateral: how long the tower has to be held, seconds               | 240          |
 
 | Red's units                        | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks | Gun turrets |
 | ---------------------------------- | -------------- | --------------- | -------------- | ---------- | ----------- |
@@ -274,7 +280,7 @@ The balance is rounded up to a multiple of 5, with its own line if that changes 
 | Wear of survey rig                    | None      | 428       | None      | None         | None          | None       |
 | Lease of camp centre                  | None      | None      | 18,000    | None         | 18,000        | 18,000     |
 | Lease of two camp centres             | None      | None      | None      | 34,000       | None          | None       |
-| Supervisor's room                     | None      | None      | None      | 3,900        | 3,900         | 3,900      |
+| Manager's room                        | None      | None      | None      | 3,900        | 3,900         | 3,900      |
 | Window of the same                    | None      | None      | None      | 900          | 900           | 900        |
 | Licence to pump water                 | None      | None      | None      | None         | 9,600         | None       |
 | Storage of seized tower               | None      | None      | None      | None         | None          | 7,500      |

@@ -396,6 +396,9 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     it('everybody who speaks', () => {
       const lines = Object.keys(PEOPLE).map((who) => ({ who, key: LINE.key }));
       expect(show(Conversation, { lines, action: '' }).found()).toEqual([]);
+      // With the player's role after the promotion.
+      const promoted = DIALOGUE.hotEdge.briefing;
+      expect(show(Conversation, { lines: promoted, action: '' }).found()).toEqual([]);
     });
 
     it('the result and the statement', () => {

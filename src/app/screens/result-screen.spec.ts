@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { MissionResult } from '../../game/mission-result';
-import type { TutorialMission } from '../../game/story/dialogue';
+import type { StoryMission } from '../../game/story/dialogue';
 import { PRESS_DELAY_MS, ResultScreen } from './result-screen';
 
 describe('ResultScreen', () => {
@@ -74,7 +74,7 @@ describe('ResultScreen', () => {
     expect(root.querySelector('[data-testid="result-message"]')).toBeNull();
   });
 
-  it.each<[TutorialMission | undefined, string]>([
+  it.each<[StoryMission | undefined, string]>([
     ['arrivalFee', 'Back to the briefing'],
     ['firstInstalment', 'Back to the hub'],
     ['foundation', 'Back to the hub'],

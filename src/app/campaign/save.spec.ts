@@ -1,6 +1,6 @@
 import { TICK_RATE } from '../../game/clock';
-import type { CampaignMission } from '../../game/campaign/missions';
-import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
+import { type CampaignMission, turnedDownBy } from '../../game/campaign/missions';
+import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import { statementOf } from '../../game/story/statement';
 import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
 import afterMission2 from './testing/save-0.3.0-after-mission-2.json';
@@ -80,7 +80,7 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
   });
 
   it('can be read again with every statement there can be', () => {
-    const missions = Object.keys(DIALOGUE) as TutorialMission[];
+    const missions = Object.keys(DIALOGUE) as StoryMission[];
     // Every balance is a multiple of 5, and a mission can end in any tick.
     for (const [index, mission] of missions.entries()) {
       const balance = mission === 'arrivalFee' ? 96_400 : 410_650;
@@ -93,7 +93,8 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
           enemiesDestroyed: i,
         });
         const statements = [...won(...missions.slice(0, index)), statement];
-        const save: CampaignSave = { ...SAVE, statements };
+        const turnedDown = turnedDownBy(mission, index);
+        const save: CampaignSave = { ...SAVE, statements, turnedDown };
         expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
       }
     }
@@ -101,7 +102,7 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
 
   it('holds no text for the player, so that it fits every language (AC-APP-007.4)', () => {
     // Everything there can be a line for: each mission, with flares and losses.
-    const statements = (Object.keys(DIALOGUE) as TutorialMission[]).map((mission, index) =>
+    const statements = (Object.keys(DIALOGUE) as StoryMission[]).map((mission, index) =>
       statementOf(mission, 96_400 + 5 * index, {
         outcome: 'won',
         ticks: 9_000,

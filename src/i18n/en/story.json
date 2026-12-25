@@ -2,7 +2,8 @@
   "people": {
     "you": {
       "name": "You",
-      "role": "Account 7741, recon squad leader"
+      "role": "Account 7741, recon squad leader",
+      "promotedRole": "Account 7741, camp manager"
     },
     "brandt": {
       "role": "Dispatcher",
@@ -34,6 +35,9 @@
     "rocketTransport": "Transport of two rocket squads",
     "surveyRig": "Wear of survey rig",
     "campCentre": "Lease of camp centre",
+    "twoCampCentres": "Lease of two camp centres",
+    "managerRoom": "Manager's room",
+    "roomWindow": "Window of the same",
     "air": {
       "one": "Air, {{ count }} minute",
       "other": "Air, {{ count }} minutes"
@@ -278,10 +282,112 @@
         "What do you think it means?",
         "I think we took something, and they noticed.",
         "Officially, I think it is an excellent field."
+      ]
+    }
+  },
+  "hotEdge": {
+    "name": "The hot edge",
+    "briefing": [
+      "Account 7741. You have been promoted to camp manager. Your pay is doubled.",
+      "What's the catch?",
+      "There is no catch. There is a room, and the room carries a rent. The window is listed separately.",
+      "Now, El Mandato. They sit in the middle of the belt, and we will take the land around them. You go along the hot side.",
+      "Deploy a camp in the west. Build barracks and a vehicle factory. Then a second mobile camp will arrive, and you will take it east.",
+      "Past El Mandato?",
+      "Past an outpost of theirs. Fight it or walk round it. The board has no preference, as long as the camp arrives.",
+      "There will be flares on the way, one after another. The mobile camp can take the heat. Your people can't, so move from shade to shade."
+    ],
+    "harderBriefing": [
+      "Manager. The way along the hot side is still open. It is less open than it was.",
+      "El Mandato have noticed that people hide from flares. They have put turrets and infantry in two of the shelters.",
+      "So the shade shoots back.",
+      "Two of them. Clear them before the flare comes, or be somewhere else when it does.",
+      "The rest is simple. One camp in the west, a second one taken east, and both still standing after their raid. It will be a larger raid.",
+      "Do I still pay for the shade?",
+      "It is company shade. El Mandato are only standing in it."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "barracksAndFactoryBuilt": "Build barracks and a vehicle factory",
+      "siteReached": "Take the second camp to the east site",
+      "secondCampDeployed": "Deploy the second camp there",
+      "raidDefeated": "Hold both camps against the raid"
+    },
+    "radio": {
+      "missionStarted": [
+        "Manager, this is Dispatch. Deploy the first camp. The second one is being invoiced."
       ],
-      "brandt": [
-        "El Mandato hold everything between us and the east. The board would like a way round it.",
-        "There are two. You will like neither. Your next contract is being drawn up."
+      "campDeployed": [
+        "Camp centre, signed for. No vehicle factory without a refinery, so build that first."
+      ],
+      "barracksAndFactoryBuilt": [
+        "The second mobile camp is coming in from the west. Take it to the east site.",
+        "That camp is slow. Send the scout vehicle ahead, boss, and keep the camp in the middle."
+      ],
+      "firstFlareAnnounced": [
+        "Flare in twenty seconds. Infantry into the shade. The mobile camp can stay where it is."
+      ],
+      "firstFlareStartedUnitInOpen": ["People in the open! Get them under that rock, now!"],
+      "firstFlareEnded": [
+        "The next flare is close behind. This side of the belt hardly gets a rest."
+      ],
+      "outpostSeen": ["That's their outpost. They haven't seen us. We could keep it that way."],
+      "outpostFought": ["You are on the wrong road. There are no right ones."],
+      "outpostGuardsDestroyed": ["Outpost's quiet. They had a kettle on. I turned it off."],
+      "heldShelterSeen": [
+        "El Mandato are in our shade, with a turret! Clear them out before the next flare!"
+      ],
+      "heldSheltersTaken": [
+        "Both shelters are ours again. Rent for the occupied period is being calculated."
+      ],
+      "secondCampLost": [
+        "That was the second camp. You can make another at the factory. I'll need a new form."
+      ],
+      "siteReached": [
+        "Good ground. Ice, a field, and no tracks. Nobody has ever stood where you are."
+      ],
+      "secondCampDeployed": [
+        "Two camps, one on each side of El Mandato. They have noticed. Expect raids on both.",
+        "We've got about two minutes. Build turrets and walls, boss, at both camps."
+      ],
+      "firstWaveSetOut": [
+        "Here they come. One raid for each camp. Do not leave either of them empty."
+      ],
+      "firstWaveSeen": ["You build on what is ours. We will take the buildings as well."],
+      "campCentreLost": [
+        "A camp centre's gone! Get a mobile camp out there and I'll pretend it's the same one."
+      ],
+      "raidDefeated": [
+        "Both camps standing. I'd wave at the other one, if I could see that far.",
+        "Before each flare, the animals went underground. A full minute before we knew of it.",
+        "Well done, Manager. The board has moved its map pins. They are very small pins."
+      ],
+      "missionLost": ["Both camps are gone. The invoices were sent separately, so they are safe."]
+    },
+    "hub": {
+      "dietz": [
+        "Remember the new one? The kid in Ilmari's boots. First time out, and they sat through every flare counting out loud.",
+        "Counting what?",
+        "What the shade costs. By the last one, they'd worked out it was cheaper to burn.",
+        "What did you say?",
+        "That the suit's not insured. It got a laugh. You take what you can get.",
+        "You brought them back, boss. They'll remember that longer than the bill."
+      ],
+      "penrose": [
+        "Two camps! I've had to open a second folder. It's the most exciting thing that's happened to that shelf.",
+        "What does a second camp cost me?",
+        "Less than two camps and more than you have. There's a discount for loyalty.",
+        "I can't leave.",
+        "And they do appreciate it.",
+        "Between us, I put a crate of water in with the east lot. It's listed as gravel. If anyone asks, you're very fond of gravel."
+      ],
+      "roux": [
+        "I compared the times. The animals go down about a minute before a flare. Our best instrument gives us twenty seconds.",
+        "They can feel it coming?",
+        "One of them can, perhaps. But they all go in the same second. The ones by your camp, and the ones a hundred kilometres away.",
+        "Somebody tells them.",
+        "That is a very unscientific way to put it. I have been trying to think of a better one all shift.",
+        "I asked for forty seconds more warning for your people. Dispatch asked what it would cost. I said, \"Nothing.\" That made them suspicious."
       ]
     }
   }

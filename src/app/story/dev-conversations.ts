@@ -81,6 +81,16 @@ class DevConversations {
           lines: this.mission.briefing,
           action: 'Start mission',
         },
+        ...(this.mission.harderBriefing
+          ? [
+              {
+                id: 'harder-briefing',
+                title: 'Briefing when it comes back',
+                lines: this.mission.harderBriefing,
+                action: 'Start mission',
+              },
+            ]
+          : []),
         ...Object.entries(this.mission.hub).map(([who, lines]) => ({
           id: who,
           title: personName(who as PersonId, this.texts),

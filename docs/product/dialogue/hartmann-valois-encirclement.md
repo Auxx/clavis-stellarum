@@ -19,23 +19,24 @@ from here, so change it here first.
 - A conversation after The hot edge or The dark edge can come after mission 4 or 5, so it never mentions
   the other one.
 - Brandt's conversation after mission 3 only stood in for a briefing. It goes once mission 4 can be played.
-- From now on, Dispatch calls the player "Supervisor" and no longer "Recon".
+- From now on, Dispatch calls the player "Manager" and no longer "Recon".
 
 ## People
 
-New here. The others are in the tutorial's document.
+New here, or with a new role. The others are in the tutorial's document.
 
 | Person               | Role                                                       | Where in the hub  |
 | -------------------- | ---------------------------------------------------------- | ----------------- |
+| You                  | Account 7741, camp manager                                 | Never shown       |
 | El Mandato broadcast | The voice of a broadcast tower. Never answers what is said | Only on the radio |
 
-It needs a portrait: a loudspeaker on the red background of El Mandato.
+The player has the new role from the briefing of mission 4 on. The broadcast needs a portrait: a loudspeaker on the red background of El Mandato.
 
 ## The hot edge
 
 ### Briefing before The hot edge
 
-- **Ilse Brandt:** Account 7741. You have been promoted to site supervisor. Your pay is doubled.
+- **Ilse Brandt:** Account 7741. You have been promoted to camp manager. Your pay is doubled.
 - **You:** What's the catch?
 - **Ilse Brandt:** There is no catch. There is a room, and the room carries a rent. The window is listed separately.
 - **Ilse Brandt:** Now, El Mandato. They sit in the middle of the belt, and we will take the land around them. You go along the hot side.
@@ -46,7 +47,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 ### Briefing before The hot edge, when it comes back
 
-- **Ilse Brandt:** Supervisor. The way along the hot side is still open. It is less open than it was.
+- **Ilse Brandt:** Manager. The way along the hot side is still open. It is less open than it was.
 - **Ilse Brandt:** El Mandato have noticed that people hide from flares. They have put turrets and infantry in two of the shelters.
 - **You:** So the shade shoots back.
 - **Ilse Brandt:** Two of them. Clear them before the flare comes, or be somewhere else when it does.
@@ -66,7 +67,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 | When                                                         | Who               | Message                                                                                 |
 | ------------------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------- |
-| The mission starts                                           | Ilse Brandt       | Supervisor, this is Dispatch. Deploy the first camp. The second one is being invoiced.  |
+| The mission starts                                           | Ilse Brandt       | Manager, this is Dispatch. Deploy the first camp. The second one is being invoiced.     |
 | The first camp centre is finished                            | Tobiah Penrose    | Camp centre, signed for. No vehicle factory without a refinery, so build that first.    |
 | Goal 2 is done                                               | Ilse Brandt       | The second mobile camp is coming in from the west. Take it to the east site.            |
 | Right after                                                  | Anselm Dietz      | That camp is slow. Send the scout vehicle ahead, boss, and keep the camp in the middle. |
@@ -87,7 +88,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 | A camp centre is lost during goal 5                          | Tobiah Penrose    | A camp centre's gone! Get a mobile camp out there and I'll pretend it's the same one.   |
 | The raid is defeated                                         | Anselm Dietz      | Both camps standing. I'd wave at the other one, if I could see that far.                |
 | Right after                                                  | Dr Amélie Roux    | Before each flare, the animals went underground. A full minute before we knew of it.    |
-| Right after                                                  | Ilse Brandt       | Well done, Supervisor. The board has moved its map pins. They are very small pins.      |
+| Right after                                                  | Ilse Brandt       | Well done, Manager. The board has moved its map pins. They are very small pins.         |
 | The mission is lost                                          | Ilse Brandt       | Both camps are gone. The invoices were sent separately, so they are safe.               |
 
 ## Hub after The hot edge
@@ -123,7 +124,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 ### Briefing before The dark edge
 
-- **Ilse Brandt:** Account 7741. You have been promoted to site supervisor. Your pay is doubled.
+- **Ilse Brandt:** Account 7741. You have been promoted to camp manager. Your pay is doubled.
 - **You:** What's the catch?
 - **Ilse Brandt:** There is no catch. There is a room, and the room carries a rent. The window is listed separately.
 - **Ilse Brandt:** Now, El Mandato. They sit in the middle of the belt, and we will take the land around them. You go along the dark side.
@@ -134,7 +135,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 ### Briefing before The dark edge, when it comes back
 
-- **Ilse Brandt:** Supervisor. You remember the ice deposit on the dark side. So do El Mandato.
+- **Ilse Brandt:** Manager. You remember the ice deposit on the dark side. So do El Mandato.
 - **Ilse Brandt:** They have a pump on the ice now, with turrets and guards. The large animals that lived there are no longer a concern.
 - **You:** What happened to them?
 - **Ilse Brandt:** El Mandato happened to them.
@@ -152,7 +153,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 | When                                                | Who               | Message                                                                               |
 | --------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
-| The mission starts                                  | Ilse Brandt       | Supervisor, the ice is east of you. Deploy the camp on one of the marks.              |
+| The mission starts                                  | Ilse Brandt       | Manager, the ice is east of you. Deploy the camp on one of the marks.                 |
 | Right after                                         | Ilse Brandt       | Any further away, and you can't build water pumps on the ice.                         |
 | Right after                                         | Anselm Dietz      | Can't see my own boots out here. Everyone stay close, and count your people.          |
 | The camp centre is finished out of reach of the ice | Tobiah Penrose    | Lovely camp, but too far away for pumps on the ice. You'll need a second mobile camp. |
@@ -173,7 +174,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 | The outpost's camp centre is destroyed              | Anselm Dietz      | Their camp centre's down! Now the rest, before somebody comes to look!                |
 | Goal 4 is done                                      | Ilse Brandt       | The outpost is gone. The way east is open, and it belongs to us.                      |
 | Right after                                         | Dr Amélie Roux    | The pumps have drawn the ice down a hand's width. There is something under it. Lines. |
-| Right after                                         | Ilse Brandt       | Well done, Supervisor. Dr Roux, that channel is for work.                             |
+| Right after                                         | Ilse Brandt       | Well done, Manager. Dr Roux, that channel is for work.                                |
 | The mission is lost                                 | Ilse Brandt       | The dark side has gone quiet. Quieter. I am closing the site.                         |
 
 ## Hub after The dark edge
@@ -209,7 +210,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 ### Briefing before Collateral
 
-- **Ilse Brandt:** Supervisor. El Mandato can see our convoys. They have a broadcast tower on the ridge, and the tower sees everything that moves.
+- **Ilse Brandt:** Manager. El Mandato can see our convoys. They have a broadcast tower on the ridge, and the tower sees everything that moves.
 - **You:** So we blow it up.
 - **Ilse Brandt:** You do not. The board wants it whole. It has been valued.
 - **Ilse Brandt:** Deploy a camp nearby and build a vehicle factory. Send a repair bot to the tower and hijack it. Then hold it until it is ours on paper.
@@ -230,7 +231,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 
 | When                                             | Who                  | Message                                                                               |
 | ------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------- |
-| The mission starts                               | Ilse Brandt          | Deploy the camp, Supervisor. If the tower is destroyed, by anybody, this is over.     |
+| The mission starts                               | Ilse Brandt          | Deploy the camp, Manager. If the tower is destroyed, by anybody, this is over.        |
 | Right after                                      | El Mandato broadcast | Good shift, friends. Everyone here has a bed. Everyone here has a purpose.            |
 | The camp centre is finished                      | Anselm Dietz         | That tower can see us from here. They know what we had for breakfast.                 |
 | The first raid at the camp sets out              | Ilse Brandt          | A raid is on its way to your camp. There will be more, for as long as the tower sees. |
@@ -244,7 +245,7 @@ It needs a portrait: a loudspeaker on the red background of El Mandato.
 | Right after                                      | Ilse Brandt          | The tower is ours. Hold it for four minutes. They would rather break it than lose it. |
 | The first wave is seen                           | Anselm Dietz         | They're coming for the tower! They're not even looking at us!                         |
 | The second wave is seen                          | El Mandato patrol    | You have taken its voice. We remember every word.                                     |
-| Half of the time is over                         | Dr Amélie Roux       | Supervisor, the animals have gone still. All of them, since the voice stopped.        |
+| Half of the time is over                         | Dr Amélie Roux       | Manager, the animals have gone still. All of them, since the voice stopped.           |
 | The tower has less than half its health          | Anselm Dietz         | The tower won't take much more! Get a repair bot over to fix it!                      |
 | The third wave is seen                           | Ilse Brandt          | This is the last of them. Do not lose interest now.                                   |
 | Goal 4 is done                                   | Ilse Brandt          | The tower is ours on paper too. El Mandato are blind on this side. Well done.         |

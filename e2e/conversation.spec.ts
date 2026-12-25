@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { DIALOGUE, type Line, type TutorialMission } from '../src/game/story/dialogue';
+import { DIALOGUE, type Line, type StoryMission } from '../src/game/story/dialogue';
 import { textsByKey } from '../src/game/testing/dialogue-document';
 import story from '../src/i18n/en/story.json';
 import { boxOf, PHONE_SIZES, setSafeAreaInsets, viewportOf } from './helpers';
@@ -7,14 +7,14 @@ import { boxOf, PHONE_SIZES, setSafeAreaInsets, viewportOf } from './helpers';
 // The conversations are opened from the development page, as nothing in the app opens one yet.
 
 interface Talk {
-  mission: TutorialMission;
+  mission: StoryMission;
   id: string;
   lines: readonly Line[];
   action: string;
 }
 
 /** Every conversation of the dialogue. */
-const TALKS: Talk[] = (Object.keys(DIALOGUE) as TutorialMission[]).flatMap((mission) => [
+const TALKS: Talk[] = (Object.keys(DIALOGUE) as StoryMission[]).flatMap((mission) => [
   { mission, id: 'briefing', lines: DIALOGUE[mission].briefing, action: 'Start mission' },
   ...Object.entries(DIALOGUE[mission].hub).map(([id, lines]) => ({
     mission,

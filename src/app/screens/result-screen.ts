@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { type MissionResult, resultTime } from '../../game/mission-result';
-import type { Line, TutorialMission } from '../../game/story/dialogue';
+import type { Line, StoryMission } from '../../game/story/dialogue';
 import { personName } from '../hud/names';
 import { Portrait } from '../hud/portrait';
 import { Texts } from '../i18n/texts';
@@ -172,7 +172,7 @@ export class ResultScreen {
   protected readonly texts = inject(Texts);
   readonly result = input.required<MissionResult>();
   /** The story mission this was, or nothing for a mission without a story. */
-  readonly mission = input<TutorialMission>();
+  readonly mission = input<StoryMission>();
   /** What was said about losing it, if anything was. */
   readonly message = input<Line>();
   /** The player wants to play the mission again. */

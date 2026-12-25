@@ -10,7 +10,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { Line } from '../../game/story/dialogue';
+import { type Line, roleKeyOf } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
 import { personName } from '../hud/names';
 import { Portrait } from '../hud/portrait';
@@ -49,11 +49,11 @@ import { modalKeys } from '../modal';
         <div class="stack speaker" data-testid="conversation-speaker">
           @for (other of lines(); track $index) {
             <p aria-hidden="true">
-              <b>{{ name(other.who) }}</b> <span>{{ role(other.who) }}</span>
+              <b>{{ name(other.who) }}</b> <span>{{ role(other) }}</span>
             </p>
           }
           <p class="current" id="conversation-speaker">
-            <b>{{ name(line().who) }}</b> <span>{{ role(line().who) }}</span>
+            <b>{{ name(line().who) }}</b> <span>{{ role(line()) }}</span>
           </p>
         </div>
         <div class="stack text" data-testid="conversation-text">
@@ -224,7 +224,7 @@ export class Conversation {
   readonly left = output();
 
   protected readonly name = (who: PersonId) => personName(who, this.texts);
-  protected readonly role = (who: PersonId) => this.texts.text(`people.${who}.role`);
+  protected readonly role = (line: Line) => this.texts.text(roleKeyOf(line));
   /** Which line is shown. The first again when the lines change (AC-STO-005.2). */
   protected readonly index = linkedSignal<readonly Line[], number>({
     source: () => this.lines(),

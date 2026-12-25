@@ -271,6 +271,23 @@ describe('mission 3', () => {
   });
 });
 
+describe('missions 4 and 5', () => {
+  it('have the values in values.md', () => {
+    expect(VALUES.encirclement).toEqual({ advance: 60 });
+    expect(VALUES.hotEdge).toEqual({
+      firstFlare: 40,
+      flareInterval: 90,
+      siteNear: 5,
+      siteRange: 12,
+      raidDelay: 120,
+      wave: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 1 },
+      harderWave: { rifleInfantry: 3, rocketInfantry: 2, mainTank: 2 },
+      outpost: { alertRange: 9, chaseLimit: 13 },
+      heldShelter: { alertRange: 7, chaseLimit: 10 },
+    });
+  });
+});
+
 describe('statements of account', () => {
   it('has the charges and the pay in values.md', () => {
     expect(VALUES.statements).toEqual({
@@ -291,6 +308,11 @@ describe('statements of account', () => {
           pay: 5_000,
         },
         foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
+        hotEdge: {
+          interest: 0.012,
+          charges: { twoCampCentres: 34_000, managerRoom: 3_900, roomWindow: 900 },
+          pay: 14_000,
+        },
       },
     });
   });

@@ -1,5 +1,5 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2). */
-import type { TutorialMission } from '../story/dialogue';
+import type { StoryMission } from '../story/dialogue';
 
 /** The missions of the campaign, also those that aren't in the game yet. */
 export const CAMPAIGN_MISSIONS = [
@@ -9,7 +9,7 @@ export const CAMPAIGN_MISSIONS = [
   'hotEdge',
   'darkEdge',
   'collateral',
-] as const satisfies readonly (TutorialMission | 'hotEdge' | 'darkEdge' | 'collateral')[];
+] as const satisfies readonly (StoryMission | 'hotEdge' | 'darkEdge' | 'collateral')[];
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
 /** A mission as it is offered. One that was turned down before is harder. */

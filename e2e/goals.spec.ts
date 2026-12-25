@@ -348,6 +348,13 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
   await expect(goals(page).last()).toContainText(/meeting point\s*0\/2/, { timeout: 15_000 });
 });
 
+// The mission is only played to its end in the game tests (D-11.5).
+test('The hot edge opens with its first goal (AC-ENC-002.1)', async ({ page }) => {
+  await startMission(page, '/?scenario=hotEdge');
+  await expect(goals(page)).toHaveCount(1);
+  await expect(goals(page)).toContainText('Deploy the mobile camp');
+});
+
 /** The middle of the first goal on the screen. */
 async function middleOf(page: Page) {
   const box = await boxOf(goals(page).first());

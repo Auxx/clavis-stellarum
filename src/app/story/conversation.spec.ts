@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { Line } from '../../game/story/dialogue';
+import { DIALOGUE, type Line } from '../../game/story/dialogue';
 import { Conversation } from './conversation';
 
 const LINES: Line[] = [
@@ -63,6 +63,14 @@ describe('Conversation', () => {
     expect(speaker()).toContain('Account 7741');
     expect(text()).toBe('What happened to the last one?');
     expect(count()).toBe('2 of 3');
+  });
+
+  it('shows the role of the player after the promotion (D-32.15)', () => {
+    const { fixture, press, next, speaker } = open();
+    fixture.componentRef.setInput('lines', DIALOGUE.hotEdge.briefing);
+    fixture.detectChanges();
+    press(next());
+    expect(speaker()).toContain('Account 7741, camp manager');
   });
 
   it('goes on only once for a key that is held down (AC-STO-005.1)', () => {
