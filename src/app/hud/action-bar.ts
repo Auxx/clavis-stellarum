@@ -14,8 +14,8 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
 });
 
 /**
- * The global actions besides pausing, which need no selection: go back to the camp and, on
- * touch, switch on box selection. It only shows what it is given and says what was pressed.
+ * The global actions besides pausing, which need no selection: go back to the camp, if there
+ * is one, and, on touch, switch on box selection. It only shows what it is given and says what was pressed.
  */
 @Component({
   selector: 'app-action-bar',
@@ -23,9 +23,11 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   // The right button gives orders on the map, so it opens no menu over it either.
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
-    <button type="button" class="button text" data-testid="action-home" (click)="home.emit()">
-      Show camp
-    </button>
+    @if (hasCamp()) {
+      <button type="button" class="button text" data-testid="action-home" (click)="home.emit()">
+        Show camp
+      </button>
+    }
     @if (touch) {
       <button
         type="button"
@@ -48,6 +50,8 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
 export class ActionBar {
   /** Whether box selection is on. */
   readonly boxNext = input.required<boolean>();
+  /** Whether there is a camp to go back to (AC-MAP-002.5). */
+  readonly hasCamp = input.required<boolean>();
   readonly box = output();
   readonly home = output();
   /** Fixed for the life of the screen: a touchscreen is rarely added or removed. */

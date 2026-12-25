@@ -2,10 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { ActionBar, TOUCH_DEVICE } from './action-bar';
 
 describe('ActionBar', () => {
-  function open(inputs: { boxNext?: boolean; touch?: boolean } = {}) {
+  function open(inputs: { boxNext?: boolean; camp?: boolean; touch?: boolean } = {}) {
     TestBed.overrideProvider(TOUCH_DEVICE, { useValue: inputs.touch ?? true });
     const fixture = TestBed.createComponent(ActionBar);
     fixture.componentRef.setInput('boxNext', inputs.boxNext ?? false);
+    fixture.componentRef.setInput('hasCamp', inputs.camp ?? true);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const button = (name: string) =>
@@ -45,6 +46,15 @@ describe('ActionBar', () => {
   it('shows the box button only on touch devices', () => {
     const { button } = open({ touch: false });
     expect(button('box')).toBeNull();
+    expect(button('home')).not.toBeNull();
+  });
+
+  it('shows the camp button only while there is a camp (AC-MAP-002.5)', () => {
+    const { fixture, button } = open({ camp: false });
+    expect(button('home')).toBeNull();
+    expect(button('box')).not.toBeNull();
+    fixture.componentRef.setInput('hasCamp', true);
+    fixture.detectChanges();
     expect(button('home')).not.toBeNull();
   });
 
