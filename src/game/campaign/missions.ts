@@ -12,6 +12,21 @@ export const CAMPAIGN_MISSIONS = [
 ] as const satisfies readonly (StoryMission | 'hotEdge' | 'darkEdge' | 'collateral')[];
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
+/** The missions that are part of a choice, unlike those of the tutorial (AC-HUB-003.3). */
+export type ChoiceMission = Exclude<
+  CampaignMission,
+  'arrivalFee' | 'firstInstalment' | 'foundation'
+>;
+const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
+  hotEdge: true,
+  darkEdge: true,
+  collateral: true,
+};
+
+export function isChoiceMission(mission: CampaignMission): mission is ChoiceMission {
+  return Object.hasOwn(CHOICE_MISSIONS, mission);
+}
+
 /** A mission as it is offered. One that was turned down before is harder. */
 export interface OfferedMission {
   mission: CampaignMission;

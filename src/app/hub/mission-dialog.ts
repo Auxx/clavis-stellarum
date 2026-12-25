@@ -1,0 +1,197 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
+import {
+  type CampaignMission,
+  type ChoiceMission,
+  isChoiceMission,
+} from '../../game/campaign/missions';
+import { type TextKey, Texts } from '../i18n/texts';
+import { BeltMap } from './belt-map';
+import { ChoiceCard } from './choice-card';
+import { ChoiceDialog } from './choice-dialog';
+import type { NextMission } from './next-mission';
+
+const ICONS = {
+  sun: 'M12 8a4 4 0 1 0 .01 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5',
+  paw: 'M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5zM6 10v.01M10 6v.01M14 6v.01M18 10v.01',
+  flag: 'M6 21V4h12l-3 4 3 4H6',
+} as const;
+
+/** What a card says about its mission, apart from the name. */
+interface Card {
+  goal: TextKey;
+  /** What to expect. */
+  expect: readonly { icon: keyof typeof ICONS; text: TextKey }[];
+  /** What has changed when it comes back. Collateral can't yet (AC-ENC-001.7). */
+  harder?: TextKey;
+}
+
+const CARDS: Readonly<Record<ChoiceMission, Card>> = {
+  hotEdge: {
+    goal: 'hub.missions.hotEdge.goal',
+    expect: [
+      { icon: 'sun', text: 'hub.missions.hotEdge.flares' },
+      { icon: 'flag', text: 'hub.missions.hotEdge.enemy' },
+    ],
+    harder: 'hub.missions.hotEdge.harder',
+  },
+  darkEdge: {
+    goal: 'hub.missions.darkEdge.goal',
+    expect: [
+      { icon: 'paw', text: 'hub.missions.darkEdge.wildlife' },
+      { icon: 'flag', text: 'hub.missions.darkEdge.enemy' },
+    ],
+    harder: 'hub.missions.darkEdge.harder',
+  },
+  collateral: {
+    goal: 'hub.missions.collateral.goal',
+    expect: [
+      { icon: 'flag', text: 'hub.missions.collateral.enemy' },
+      { icon: 'sun', text: 'hub.missions.collateral.flares' },
+    ],
+  },
+};
+
+/**
+ * Chooses the next mission where there is more than one (REQ-HUB-009), and leads to its briefing.
+ * A mission whose briefing was heard to the end can start without it (AC-HUB-003.2).
+ */
+@Component({
+  selector: 'app-mission-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [BeltMap, ChoiceCard, ChoiceDialog],
+  template: `
+    <app-choice-dialog
+      [heading]="texts.text('hub.missions.title')"
+      [lead]="texts.text(comesBack() ? 'hub.missions.leadAgain' : 'hub.missions.lead')"
+      [cancel]="texts.text('hub.missions.back')"
+      [other]="seen() ? texts.text('hub.missions.briefing') : undefined"
+      [confirm]="texts.text(seen() ? 'hub.startMission' : 'hub.missions.briefing')"
+      [ready]="picked() !== undefined"
+      (confirmed)="confirm()"
+      (otherChosen)="hear()"
+      (left)="left.emit()"
+    >
+      <div class="cards">
+        @for (card of cards(); track card.id) {
+          <app-choice-card
+            [testId]="'mission-' + card.id"
+            [picked]="picked()?.mission === card.id"
+            (chosen)="pickedId.set(card.id)"
+          >
+            <app-belt-map [mission]="card.id" [won]="held()" />
+            <b>{{ card.name }}</b>
+            <span class="goal">{{ card.goal }}</span>
+            <span class="expect">
+              @for (one of card.expect; track one.text) {
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="one.icon" /></svg>
+                  {{ one.text }}
+                </span>
+              }
+            </span>
+            @if (card.harder) {
+              <span class="harder">{{ card.harder }}</span>
+            }
+          </app-choice-card>
+        }
+      </div>
+    </app-choice-dialog>
+  `,
+  styleUrl: './choice-cards.css',
+  styles: `
+    app-choice-dialog {
+      --width: 53.75rem;
+    }
+
+    .cards {
+      --card-padding: 0 0 0.875rem;
+    }
+
+    b,
+    .goal,
+    .expect,
+    .harder {
+      margin: 0 0.875rem;
+    }
+
+    .expect {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.875rem;
+    }
+
+    .expect span {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    .expect svg {
+      width: 18px;
+      height: 18px;
+      color: var(--ui-goal);
+    }
+
+    .harder {
+      color: var(--ui-goal);
+    }
+  `,
+})
+export class MissionDialog {
+  protected readonly texts = inject(Texts);
+  /** The missions to choose from. */
+  readonly offered = input.required<readonly NextMission[]>();
+  /** The one that is picked when the dialog opens, for a player who comes back from its briefing. */
+  readonly current = input.required<CampaignMission | null>();
+  /** The missions that were won before. */
+  readonly won = input.required<readonly CampaignMission[]>();
+  /** The player wants to hear the briefing of this one, or starts it without that. */
+  readonly briefed = output<NextMission>();
+  readonly started = output<NextMission>();
+  readonly left = output();
+
+  protected readonly pickedId = linkedSignal(() => this.current());
+  protected readonly picked = computed(() =>
+    this.offered().find(({ mission }) => mission === this.pickedId()),
+  );
+  protected readonly seen = computed(() => this.picked()?.seen ?? false);
+  protected readonly comesBack = computed(() => this.offered().some(({ harder }) => harder));
+  protected readonly held = computed(() => this.won().filter(isChoiceMission));
+  protected readonly cards = computed(() =>
+    this.offered().flatMap(({ mission, name, harder }) => {
+      // The missions of the tutorial come alone (AC-HUB-003.3), and have no card.
+      if (!isChoiceMission(mission)) return [];
+      const card = CARDS[mission];
+      const change = harder && card.harder;
+      return {
+        id: mission,
+        name: this.texts.text(name),
+        goal: this.texts.text(card.goal),
+        expect: card.expect.map(({ icon, text }) => ({
+          icon: ICONS[icon],
+          text: this.texts.text(text),
+        })),
+        harder: change ? this.texts.text(change) : undefined,
+      };
+    }),
+  );
+
+  protected confirm(): void {
+    const picked = this.picked();
+    if (picked?.seen) this.started.emit(picked);
+    else this.hear();
+  }
+
+  protected hear(): void {
+    const picked = this.picked();
+    if (picked) this.briefed.emit(picked);
+  }
+}

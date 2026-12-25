@@ -39,6 +39,8 @@ import { type BuildingStates, buildingStatesOf, NO_BUILDINGS } from '../hub/city
 import { CITY_LAYERS } from '../hub/city-drawing';
 import { cityTextOf } from '../hub/city-text';
 import { CityView } from '../hub/city-view';
+import { nextMissionsOf } from '../hub/next-mission';
+import { MissionDialog } from '../hub/mission-dialog';
 import { CITY_HEIGHT, CITY_MAX_WIDTH } from '../hub/perspective';
 import { recordingContext } from '../hub/testing/recording-context';
 import { BriefingScreen } from '../screens/briefing-screen';
@@ -88,6 +90,13 @@ class PlainCity {
   readonly hiddenRight = input(0);
 }
 
+const FIRST_INSTALMENT = {
+  mission: 'firstInstalment',
+  harder: false,
+  name: DIALOGUE.firstInstalment.name,
+  briefing: DIALOGUE.firstInstalment.briefing,
+  seen: false,
+} as const;
 const NO_OFFERS = { research: [], buildings: [], miniGames: [] };
 const LINE = { who: 'brandt', key: 'arrivalFee.briefing.0' } as const;
 /** What the HUD is given of the story, which is text already. Only once the texts are marked. */
@@ -371,6 +380,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         next: TestBed.inject(Texts).text('foundation.name'),
       });
       expect(screen.found()).toEqual([]);
+      screen.set('choice', true);
+      expect(screen.found()).toEqual([]);
       screen.press('new-campaign');
       expect(screen.found()).toEqual([]);
       Object.defineProperty(document, 'fullscreenElement', {
@@ -417,7 +428,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     it('the hub', () => {
       const inputs = {
         last: 'arrivalFee',
-        briefingSeen: false,
+        won: ['arrivalFee'],
         debt: 411_440,
         buildings: NO_BUILDINGS,
         read: [],
@@ -426,8 +437,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         known: [],
         warned: false,
       };
-      expect(show(HubScreen, { ...inputs, next: undefined }).found()).toEqual([]);
-      const hub = show(HubScreen, { ...inputs, next: 'firstInstalment' });
+      expect(show(HubScreen, { ...inputs, next: [] }).found()).toEqual([]);
+      const hub = show(HubScreen, { ...inputs, next: [FIRST_INSTALMENT] });
       expect(hub.found()).toEqual([]);
       // Narrower than the city, so that the arrows show, in the middle of it and at its end.
       for (const [selector, width] of [
@@ -442,7 +453,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       hub.fixture.detectChanges();
       expect(hub.root.querySelector('[data-testid="hub-right"]')).not.toBeNull();
       expect(hub.found()).toEqual([]);
-      hub.set('briefingSeen', true);
+      hub.set('next', [{ ...FIRST_INSTALMENT, seen: true }]);
       expect(hub.found()).toEqual([]);
       // Everybody was heard, so that the arrows have no news.
       hub.set('read', Object.keys(PEOPLE));
@@ -451,12 +462,41 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       expect(hub.found()).toEqual([]);
     });
 
+    it('the choice of a mission', () => {
+      const missions = (['hotEdge', 'darkEdge', 'collateral'] as const).map((mission) => ({
+        ...FIRST_INSTALMENT,
+        mission,
+      }));
+      for (const harder of [false, true]) {
+        for (const seen of [false, true]) {
+          const offered = missions.map((mission) => ({ ...mission, harder, seen }));
+          const dialog = show(MissionDialog, { offered, current: null, won: ['hotEdge'] });
+          expect(dialog.found()).toEqual([]);
+          dialog.press('mission-darkEdge');
+          expect(dialog.found()).toEqual([]);
+        }
+      }
+      const hub = show(HubScreen, {
+        last: 'foundation',
+        won: ['foundation'],
+        next: missions,
+        debt: 411_440,
+        buildings: NO_BUILDINGS,
+        read: [],
+        offers: NO_OFFERS,
+        visit: NEW_VISIT,
+        known: [],
+        warned: false,
+      });
+      expect(hub.found()).toEqual([]);
+    });
+
     it('what can be chosen in the hub', () => {
       const offers = { research: Object.keys(RESEARCH), buildings: HUB_BUILDINGS, miniGames: [] };
       const hub = show(HubScreen, {
         last: 'firstInstalment',
-        next: 'foundation',
-        briefingSeen: true,
+        won: ['arrivalFee', 'firstInstalment'],
+        next: nextMissionsOf([{ mission: 'foundation', harder: false }], ['foundation']),
         debt: 411_440,
         buildings: buildingStatesOf(['market'], 'clinic'),
         read: [],

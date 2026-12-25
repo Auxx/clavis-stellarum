@@ -1,23 +1,17 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import type { CampaignMission } from '../game/campaign/missions';
-import { DIALOGUE, type StoryMission } from '../game/story/dialogue';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
 import { BriefingScreen } from './screens/briefing-screen';
 import { buildingStatesOf } from './hub/city-buildings';
+import { nextMissionsOf, withDialogue } from './hub/next-mission';
 import { HubScreen } from './screens/hub-screen';
 import { MissionScreen } from './screens/mission-screen';
 import { PRESS_DELAY_MS } from './screens/result-screen';
 import { StartScreen } from './screens/start-screen';
 import { devPageFor } from './story/dev-conversations';
-
-/** The mission, if it has dialogue. Only those that aren't in the game yet have none. */
-function withDialogue(mission: CampaignMission | undefined): StoryMission | undefined {
-  return mission && Object.hasOwn(DIALOGUE, mission) ? (mission as StoryMission) : undefined;
-}
 
 @Component({
   selector: 'app-root',
@@ -38,13 +32,19 @@ export class App {
   protected readonly store = inject(SaveStore);
   protected readonly texts = inject(Texts);
   protected readonly pressDelayMs = PRESS_DELAY_MS;
-  protected readonly savedNextName = computed(() => {
-    const mission = withDialogue(this.campaign.savedMissions()[0]?.mission);
-    return mission && this.texts.text(`${mission}.name`);
+  protected readonly savedNext = computed(() => {
+    const missions = nextMissionsOf(this.campaign.savedMissions());
+    return {
+      name: missions[0] && this.texts.text(missions[0].name),
+      choice: missions.length > 1,
+    };
   });
+  /** What the hub offers to go on with: one mission, or a choice of them (REQ-HUB-009). */
+  protected readonly nextMissions = computed(() =>
+    nextMissionsOf(this.campaign.missions(), this.campaign.briefingsSeen()),
+  );
+  /** The mission of the briefing before the hub is open, which is mission 1. */
   protected readonly next = computed(() => withDialogue(this.campaign.next()));
-  /** Whether that is one that was turned down before. */
-  protected readonly harder = computed(() => this.campaign.missions()[0]?.harder ?? false);
   /** What the city shows of the buildings that the player chose. */
   protected readonly buildings = computed(() =>
     buildingStatesOf(this.campaign.buildings(), this.campaign.visit().building),

@@ -41,7 +41,7 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
 ## REQ-HUB-003 The next mission
 
 - **AC-HUB-003.1** The hub names the next mission. Choosing it, or choosing Dispatch, opens the
-  briefing.
+  briefing. Where there is a choice, both open that instead (REQ-HUB-009).
 - **AC-HUB-003.2** The mission can be started from the end of the briefing. A player who has seen the
   whole briefing once can start it without going through it again. _(My call.)_
 - **AC-HUB-003.3** The three tutorial missions offer no choice (D-4.1). Later ones do (REQ-HUB-009).

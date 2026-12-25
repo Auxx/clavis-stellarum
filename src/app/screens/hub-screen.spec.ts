@@ -13,6 +13,7 @@ import type { PersonId } from '../../game/story/people';
 import story from '../../i18n/en/story.json';
 import { type BuildingStates, buildingStatesOf, CITY_BUILDINGS } from '../hub/city-buildings';
 import { CityView } from '../hub/city-view';
+import { type NextMission, nextMissionsOf } from '../hub/next-mission';
 import { project } from '../hub/perspective';
 import { HubScreen } from './hub-screen';
 
@@ -32,6 +33,20 @@ const ALL_OFFERS: Offers = {
   buildings: HUB_BUILDINGS,
   miniGames: [],
 };
+
+/** One mission to go on with. */
+const only = (mission: StoryMission, seen: boolean, harder = false) =>
+  nextMissionsOf([{ mission, harder }], seen ? [mission] : []);
+/** A mission that need not be in the game yet, with the briefing of another. */
+const standIn = (mission: NextMission['mission'], from: StoryMission): NextMission => ({
+  mission,
+  harder: false,
+  name: DIALOGUE[from].name,
+  briefing: DIALOGUE[from].briefing,
+  seen: false,
+});
+const HOT = standIn('hotEdge', 'hotEdge');
+const DARK = standIn('darkEdge', 'firstInstalment');
 
 describe('HubScreen', () => {
   let resize: () => void;
@@ -57,7 +72,7 @@ describe('HubScreen', () => {
 
   function open(
     last: StoryMission,
-    next?: StoryMission,
+    next?: StoryMission | readonly NextMission[],
     briefingSeen = false,
     read: readonly PersonId[] = [],
     {
@@ -74,8 +89,11 @@ describe('HubScreen', () => {
   ) {
     const fixture = TestBed.createComponent(HubScreen);
     fixture.componentRef.setInput('last', last);
-    fixture.componentRef.setInput('next', next);
-    fixture.componentRef.setInput('briefingSeen', briefingSeen);
+    fixture.componentRef.setInput('won', [last]);
+    fixture.componentRef.setInput(
+      'next',
+      typeof next === 'string' ? only(next, briefingSeen) : (next ?? []),
+    );
     fixture.componentRef.setInput('debt', 411_440);
     fixture.componentRef.setInput('buildings', buildingStatesOf(finished, visit.building ?? null));
     fixture.componentRef.setInput('read', read);
@@ -85,7 +103,11 @@ describe('HubScreen', () => {
     fixture.componentRef.setInput('warned', false);
     const chosen: string[] = [];
     fixture.componentInstance.talked.subscribe((person) => chosen.push(person));
-    fixture.componentInstance.started.subscribe(() => chosen.push('started'));
+    const started: string[] = [];
+    fixture.componentInstance.started.subscribe((mission) => {
+      chosen.push('started');
+      started.push(mission);
+    });
     fixture.componentInstance.researchChosen.subscribe((id) => chosen.push(id));
     fixture.componentInstance.buildingChosen.subscribe((id) => chosen.push(id));
     fixture.componentInstance.warning.subscribe(() => {
@@ -132,7 +154,7 @@ describe('HubScreen', () => {
       pan.dispatchEvent(new Event('scroll'));
       fixture.detectChanges();
     };
-    return { fixture, root, find, press, text, goOn, chosen, news, show, scrollTo };
+    return { fixture, root, find, press, text, goOn, chosen, started, news, show, scrollTo };
   }
 
   it('has a button for each place, which opens what is said after the last mission', () => {
@@ -162,14 +184,14 @@ describe('HubScreen', () => {
   it.each(['hub-next', 'hub-brandt'])(
     'opens the briefing with %s, and starts the mission from its end (AC-HUB-003.1, 003.2)',
     (button) => {
-      const { find, press, text, goOn, chosen } = open('arrivalFee', 'firstInstalment');
+      const { find, press, text, goOn, started } = open('arrivalFee', 'firstInstalment');
       expect(find('hub-next')?.textContent.trim()).toBe('Next mission: First instalment');
       expect(find('hub-start')).toBeNull();
       expect(find('hub-end')).toBeNull();
       press(button);
       expect(text()).toBe(story.firstInstalment.briefing[0]);
       goOn(DIALOGUE.firstInstalment.briefing.length);
-      expect(chosen).toEqual(['started']);
+      expect(started).toEqual(['firstInstalment']);
     },
   );
 
@@ -178,7 +200,7 @@ describe('HubScreen', () => {
     press('hub-next');
     expect(text()).toBe(story.hotEdge.briefing[0]);
     press('conversation-leave');
-    fixture.componentRef.setInput('harder', true);
+    fixture.componentRef.setInput('next', only('hotEdge', false, true));
     fixture.detectChanges();
     press('hub-next');
     expect(text()).toBe(story.hotEdge.harderBriefing[0]);
@@ -190,6 +212,119 @@ describe('HubScreen', () => {
     const { press, chosen } = open('arrivalFee', 'firstInstalment', true);
     press('hub-start');
     expect(chosen).toEqual(['started']);
+  });
+
+  describe('a choice of missions (REQ-HUB-009)', () => {
+    const choose = (
+      missions: readonly NextMission[] = [HOT, DARK],
+      choices?: Parameters<typeof open>[4],
+    ) => open('foundation', missions, false, [], choices);
+    const titleOf = (root: HTMLElement) =>
+      root.querySelector('[role="dialog"] h2')?.textContent.trim();
+    const pressed = (root: HTMLElement) =>
+      [...root.querySelectorAll<HTMLElement>('[aria-pressed="true"]')].map(
+        (card) => card.dataset['testid'],
+      );
+
+    it.each(['hub-next', 'hub-brandt'])(
+      'opens with %s, and leads to the briefing and the mission (AC-HUB-003.1)',
+      (button) => {
+        const { find, press, root, text, goOn, started } = choose();
+        expect(find('hub-next')?.textContent.trim()).toBe('Choose a mission');
+        press(button);
+        expect(titleOf(root)).toBe('Choose the next mission');
+        press('mission-darkEdge');
+        press('choice-confirm');
+        expect(text()).toBe(story.firstInstalment.briefing[0]);
+        expect(started).toEqual([]);
+        goOn(DARK.briefing.length);
+        expect(started).toEqual(['darkEdge']);
+        expect(titleOf(root)).toBeUndefined();
+      },
+    );
+
+    it('leads back from a briefing to the choice, and from there to the city', () => {
+      const { press, root, text, started, find } = choose();
+      press('hub-next');
+      expect(pressed(root)).toEqual([]);
+      press('mission-darkEdge');
+      press('choice-confirm');
+      press('conversation-leave');
+      expect(text()).toBeUndefined();
+      expect(pressed(root)).toEqual(['mission-darkEdge']);
+      press('choice-cancel');
+      expect(find('mission-darkEdge')).toBeNull();
+      expect(root.querySelector('main')?.hasAttribute('inert')).toBe(false);
+      expect(started).toEqual([]);
+    });
+
+    it('starts only the mission whose briefing was heard without it (AC-HUB-003.2)', () => {
+      const { press, find, started, text } = choose([{ ...HOT, seen: true }, DARK]);
+      // One button, whatever was seen, so that the row stays free of the market.
+      expect(find('hub-start')).toBeNull();
+      press('hub-next');
+      press('mission-darkEdge');
+      expect(find('choice-other')).toBeNull();
+      press('mission-hotEdge');
+      press('choice-other');
+      expect(text()).toBe(story.hotEdge.briefing[0]);
+      press('conversation-leave');
+      press('choice-confirm');
+      expect(started).toEqual(['hotEdge']);
+    });
+
+    it('shows the land from the missions that were won on the maps (D-5.15)', () => {
+      const { fixture, press, find } = choose();
+      fixture.componentRef.setInput('won', ['foundation', 'hotEdge']);
+      press('hub-next');
+      const held = find('mission-darkEdge')?.querySelectorAll<SVGElement>('[data-held]') ?? [];
+      expect([...held].map((place) => place.dataset['held'])).toEqual(['city', 'hotEdge']);
+    });
+
+    it('marks Dispatch until both briefings were heard (AC-HUB-002.2)', () => {
+      const seen = (mission: NextMission) => ({ ...mission, seen: true });
+      expect(choose([seen(HOT), DARK]).news()).toContain('brandt');
+      expect(choose([seen(HOT), seen(DARK)]).news()).not.toContain('brandt');
+    });
+
+    it('asks about what is still to choose after the mission is picked (AC-HUB-005.3)', () => {
+      const { press, root, text, chosen } = choose(undefined, { offers: ALL_OFFERS });
+      press('hub-next');
+      expect(chosen).toEqual([]);
+      press('mission-hotEdge');
+      press('choice-confirm');
+      expect(titleOf(root)).toBe('Start without everything?');
+      press('choice-confirm');
+      expect(text()).toBe(story.hotEdge.briefing[0]);
+      expect(chosen).toEqual(['warning']);
+    });
+
+    it('asks before a mission that starts without its briefing too (AC-HUB-005.3)', () => {
+      const { press, root, started } = choose([{ ...HOT, seen: true }, DARK], {
+        offers: ALL_OFFERS,
+      });
+      press('hub-next');
+      press('mission-hotEdge');
+      press('choice-confirm');
+      expect(titleOf(root)).toBe('Start without everything?');
+      expect(started).toEqual([]);
+      press('choice-confirm');
+      expect(started).toEqual(['hotEdge']);
+    });
+
+    it('gives the focus back to its button at the end', () => {
+      const { press, find, root } = choose();
+      document.body.append(root);
+      onTestFinished(() => root.remove());
+      find('hub-next')?.focus();
+      press('hub-next');
+      press('mission-hotEdge');
+      press('choice-confirm');
+      press('conversation-leave');
+      expect(root.querySelector('app-mission-dialog')?.contains(document.activeElement)).toBe(true);
+      press('choice-cancel');
+      expect(document.activeElement).toBe(find('hub-next'));
+    });
   });
 
   it('says that the story goes on later in place of the next mission (AC-STO-001.5)', () => {
@@ -229,7 +364,7 @@ describe('HubScreen', () => {
     const { fixture, news } = open('arrivalFee', 'firstInstalment', false, ['penrose']);
     expect(news()).toEqual(['dietz', 'brandt', 'roux']);
     fixture.componentRef.setInput('read', ['penrose', 'dietz']);
-    fixture.componentRef.setInput('briefingSeen', true);
+    fixture.componentRef.setInput('next', only('firstInstalment', true));
     fixture.detectChanges();
     expect(news()).toEqual(['roux']);
   });
@@ -259,7 +394,7 @@ describe('HubScreen', () => {
     expect(find('hub-right')?.disabled).toBe(false);
     expect(arrows()).toEqual(['left']);
     fixture.componentRef.setInput('read', ['dietz', 'penrose']);
-    fixture.componentRef.setInput('briefingSeen', true);
+    fixture.componentRef.setInput('next', only('firstInstalment', true));
     fixture.detectChanges();
     expect(arrows()).toEqual([]);
   });

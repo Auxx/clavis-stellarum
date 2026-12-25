@@ -8,7 +8,8 @@
       @case ('start') {
         <app-start-screen
           [saved]="campaign.saved()"
-          [next]="savedNextName()"
+          [next]="savedNext().name"
+          [choice]="savedNext().choice"
           (resumed)="campaign.resume()"
           (startedNew)="campaign.startNew()"
           (practised)="practise()"
@@ -41,9 +42,8 @@
         @if (lastWon(); as last) {
           <app-hub-screen
             [last]="last"
-            [next]="next()"
-            [harder]="harder()"
-            [briefingSeen]="briefingSeen()"
+            [won]="campaign.wonMissions()"
+            [next]="nextMissions()"
             [debt]="campaign.balance()"
             [buildings]="buildings()"
             [read]="campaign.conversationsRead()"
@@ -55,7 +55,7 @@
             (buildingChosen)="campaign.chooseBuilding($event)"
             (warning)="campaign.warn()"
             (talked)="campaign.talked($event)"
-            (started)="campaign.startMission()"
+            (started)="campaign.startMission($event)"
             (left)="campaign.toStart()"
           />
         }

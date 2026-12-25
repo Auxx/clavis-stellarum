@@ -42,6 +42,16 @@ import { modalKeys } from '../modal';
         <button type="button" class="button" data-testid="choice-cancel" (click)="left.emit()">
           {{ cancel() }}
         </button>
+        @if (other(); as text) {
+          <button
+            type="button"
+            class="button"
+            data-testid="choice-other"
+            (click)="otherChosen.emit()"
+          >
+            {{ text }}
+          </button>
+        }
         <button
           type="button"
           class="button primary"
@@ -205,9 +215,12 @@ export class ChoiceDialog {
   /** What the buttons say. */
   readonly cancel = input.required<string>();
   readonly confirm = input.required<string>();
+  /** What a third button between them says. Without it there is none. */
+  readonly other = input<string>();
   /** Whether there is something to confirm. */
   readonly ready = input(true);
   readonly confirmed = output();
+  readonly otherChosen = output();
   /** With its button or Escape. Nothing was chosen. */
   readonly left = output();
 

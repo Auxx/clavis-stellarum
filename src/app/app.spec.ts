@@ -4,7 +4,10 @@ import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
 import { Campaign } from './campaign/campaign';
 import { NEW_SAVE } from './campaign/save';
+import { CAMPAIGN_SCENARIOS } from './campaign/campaign';
+import { HOT_EDGE } from '../game/scenarios/hot-edge';
 import oldSave from './campaign/testing/save-0.3.0-after-mission-2.json';
+import afterMission3 from './campaign/testing/save-0.3.0-after-mission-3.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
 import { Texts } from './i18n/texts';
 import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
@@ -85,6 +88,38 @@ describe('App', () => {
     });
     await press('practice-battle');
     expect(bonuses()).toBeUndefined();
+  });
+
+  it('leads from Continue through the choice to the mission that was picked (REQ-HUB-009)', async () => {
+    // The dark edge isn't in the game yet, so it has the dialogue and the map of another.
+    const dialogue = DIALOGUE as Record<string, unknown>;
+    dialogue['darkEdge'] ??= DIALOGUE.foundation;
+    onTestFinished(() => {
+      if (dialogue['darkEdge'] === DIALOGUE.foundation) delete dialogue['darkEdge'];
+    });
+    const darkEdge = { ...HOT_EDGE, name: 'dark', story: 'darkEdge' };
+    TestBed.overrideProvider(CAMPAIGN_SCENARIOS, { useValue: [HOT_EDGE, darkEdge] });
+    storage.read = () => Promise.resolve(afterMission3);
+    const { fixture, el } = await open();
+    const start = vi.spyOn(TestBed.inject(Campaign), 'startMission').mockReturnValue();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    expect(el.querySelector('[data-testid="continue"]')?.textContent.trim()).toBe(
+      'Continue: choose a mission',
+    );
+    await press('continue');
+    TestBed.inject(Campaign).warn();
+    await fixture.whenStable();
+    for (const id of ['hub-next', 'mission-darkEdge', 'choice-confirm']) await press(id);
+    for (const line of DIALOGUE.foundation.briefing) {
+      expect(el.querySelector('#conversation-text')?.textContent).toBe(
+        TestBed.inject(Texts).text(line.key),
+      );
+      await press('conversation-next');
+    }
+    expect(start.mock.calls).toEqual([['darkEdge']]);
   });
 
   it('asks only once about starting without research (AC-HUB-005.3)', async () => {
