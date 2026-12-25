@@ -9,6 +9,7 @@ import { VALUES } from '../../game/values';
 import { Campaign, CAMPAIGN_SCENARIOS, practiceScenario } from './campaign';
 import { type CampaignSave, writeSave } from './save';
 import { SAVE_STORAGE } from './save-store';
+import oldSave from './testing/save-0.3.0.json';
 
 const { openingBalance } = VALUES.statements;
 
@@ -305,6 +306,24 @@ describe('Campaign', () => {
       (await visit({ data: writeSave(save) }, ALL)).campaign.savedNext();
     expect(await next(AFTER_FIRST)).toBe('firstInstalment');
     expect(await next(AFTER_LAST)).toBeUndefined();
+  });
+
+  it('continues a save of version 0.3.0, and saves it again (AC-SAV-001.6)', async () => {
+    const stored: { data: unknown } = { data: oldSave };
+    const { campaign } = await visit(stored, ALL);
+    campaign.resume();
+    expect(campaign.next()).toBe('foundation');
+    expect(campaign.lastWon()).toBe('firstInstalment');
+    expect(campaign.balance()).toBe(416_605);
+    expect(campaign.conversationsRead()).toEqual(['roux']);
+    expect(campaign.briefingSeen()).toBe(true);
+    campaign.startMission();
+    const bill = billOf('foundation', campaign.balance());
+    campaign.won(bill);
+    await settle();
+    const again = (await visit(stored, ALL)).campaign;
+    again.resume();
+    expect(again.balance()).toBe(bill.newBalance);
   });
 
   it("can't continue a save that can't be read (AC-SAV-001.6)", async () => {

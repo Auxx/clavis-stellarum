@@ -1,7 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 import { secondsToTicks } from '../../game/clock';
 import { applyCommands, type Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
-import { DIALOGUE, type RadioEntry } from '../../game/story/dialogue';
+import { DIALOGUE, type RadioEntry, type StoryKey } from '../../game/story/dialogue';
 import { SCRIPTS } from '../../game/story/script';
 import { happened, type Trigger } from '../../game/story/triggers';
 import { runTicks } from '../../game/testing/run-ticks';
@@ -9,14 +11,18 @@ import { missionWithScript } from '../../game/testing/story';
 import { createUnit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import { Notifications } from '../hud/notifications';
+import { Texts } from '../i18n/texts';
 import { Radio, radioOf, readingMs } from './radio';
 
 /** Three seconds, and 0.06 more for each of the five characters. */
 const READ_MS = 3300;
 
+/** Says the words of the tests themselves, which stand in place of the keys. */
+const WORDS: Pick<Texts, 'text'> = { text: (key) => key };
+
 const says = (when: string, ...texts: string[]): RadioEntry => ({
   when,
-  lines: texts.map((text) => ({ who: 'dietz', text })),
+  lines: texts.map((text) => ({ who: 'dietz', key: text as StoryKey })),
 });
 const at = (name: string, tick: number): Trigger => ({ name, when: (state) => state.tick >= tick });
 
@@ -28,7 +34,11 @@ describe('Radio (REQ-STO-002)', () => {
   function setUp(
     entries: RadioEntry[],
     triggers: Trigger[] = [],
-    { endAt = Infinity, lost = () => false }: { endAt?: number; lost?: Trigger['when'] } = {},
+    {
+      endAt = Infinity,
+      lost = () => false,
+      texts = WORDS,
+    }: { endAt?: number; lost?: Trigger['when']; texts?: Pick<Texts, 'text'> } = {},
   ) {
     const state: MissionState = missionWithScript({
       goals: [[{ id: 'goal', done: ({ tick }) => tick >= endAt }]],
@@ -37,7 +47,7 @@ describe('Radio (REQ-STO-002)', () => {
     });
     const notifications = new Notifications();
     const sent: Command[] = [];
-    const radio = new Radio(state, entries, notifications, (command) => sent.push(command));
+    const radio = new Radio(state, entries, notifications, texts, (command) => sent.push(command));
     return {
       state,
       radio,
@@ -88,7 +98,26 @@ describe('Radio (REQ-STO-002)', () => {
   });
 
   it('takes 3 seconds and 0.06 for each character to read (AC-STO-002.4)', () => {
-    expect(readingMs({ who: 'dietz', text: 'x'.repeat(50) })).toBeCloseTo(6000);
+    expect(readingMs('x'.repeat(50))).toBeCloseTo(6000);
+  });
+
+  it('shows a longer translation for longer (AC-STO-002.4)', () => {
+    const transloco = TestBed.inject(TranslocoService);
+    transloco.setAvailableLangs(['en', 'pl']);
+    transloco.setTranslation({ arrivalFee: { radio: { it: { 0: 'x'.repeat(50) } } } }, 'pl');
+    transloco.setTranslation({ arrivalFee: { radio: { it: { 0: 'short' } } } }, 'en');
+    const texts = TestBed.inject(Texts);
+    const shownFor = (language: string) => {
+      transloco.setActiveLang(language);
+      const lines = [{ who: 'dietz', key: 'arrivalFee.radio.it.0' }] as const;
+      const { run, wait, shown } = setUp([{ when: 'it', lines }], [at('it', 1)], { texts });
+      run(1);
+      let ms = 0;
+      for (wait(0); shown().length > 0; ms += 100) wait(100);
+      return ms;
+    };
+    expect(shownFor('en')).toBe(READ_MS);
+    expect(shownFor('pl')).toBe(6000);
   });
 
   it('sends the next one after the time to read the one before (AC-STO-002.3)', () => {
@@ -136,7 +165,7 @@ describe('Radio (REQ-STO-002)', () => {
     run(4);
     wait(READ_MS);
     expect(shown()).toEqual(['after']);
-    expect(radio.sent().map(({ text }) => text)).toEqual(['first', 'after']);
+    expect(radio.sent().map(({ key }) => key)).toEqual(['first', 'after']);
   });
 
   it('sends one that is in time', () => {
@@ -154,8 +183,8 @@ describe('Radio (REQ-STO-002)', () => {
     run(5);
     wait(READ_MS);
     expect(radio.sent()).toEqual([
-      { who: 'dietz', text: 'one', tick: 2 },
-      { who: 'dietz', text: 'two', tick: 5 },
+      { who: 'dietz', key: 'one', tick: 2 },
+      { who: 'dietz', key: 'two', tick: 5 },
     ]);
   });
 
@@ -164,7 +193,7 @@ describe('Radio (REQ-STO-002)', () => {
     run(1);
     const [first] = notifications.current();
     if (first) notifications.withdraw(first.id);
-    expect(radio.sent().map(({ text }) => text)).toEqual(['one', 'two']);
+    expect(radio.sent().map(({ key }) => key)).toEqual(['one', 'two']);
   });
 
   it('has people go on talking when every unit is lost (AC-STO-002.8)', () => {
@@ -189,10 +218,11 @@ describe('Radio (REQ-STO-002)', () => {
   });
 
   it.each(Object.values(DIALOGUE))(
-    'leaves time to read what is said after the last goal of "$name" (D-34.8)',
+    'leaves time to read what is said after the last goal: $name (D-34.8)',
     ({ goals, radio }) => {
       const last = radio.find(({ when }) => when === goals.at(-1)?.id);
-      const ms = last?.lines.reduce((sum, line) => sum + readingMs(line), 0);
+      const texts = TestBed.inject(Texts);
+      const ms = last?.lines.reduce((sum, { key }) => sum + readingMs(texts.text(key)), 0);
       expect(ms).toBeGreaterThan(0);
       expect(ms).toBeLessThan(VALUES.story.lastWords * 1000);
     },
@@ -254,11 +284,11 @@ describe('Radio (REQ-STO-002)', () => {
       run(2);
       expect(radio.lossMessage()).toBeUndefined();
       run(1);
-      expect(radio.lossMessage()).toEqual({ who: 'dietz', text: 'units gone' });
+      expect(radio.lossMessage()).toEqual({ who: 'dietz', key: 'units gone' });
       // Nor does anything else come any more.
       wait(READ_MS);
       expect(shown()).toEqual([]);
-      expect(radio.sent().map(({ text }) => text)).toEqual(['first']);
+      expect(radio.sent().map(({ key }) => key)).toEqual(['first']);
     });
 
     it.each([
@@ -267,7 +297,7 @@ describe('Radio (REQ-STO-002)', () => {
     ])('has the one that happened last: %s, then %s', (first, last) => {
       const { radio, run } = setUp(LOSSES, [at(first, 1), at(last, 3)], { lost: happened(last) });
       run(3);
-      expect(radio.lossMessage()?.text).toBe(`${last} gone`);
+      expect(radio.lossMessage()?.key).toBe(`${last} gone`);
     });
 
     it('says nothing of it in a mission that goes on or is won', () => {

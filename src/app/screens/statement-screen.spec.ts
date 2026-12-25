@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { Statement } from '../../game/story/statement';
+import type { Statement, StatementLine } from '../../game/story/statement';
 import { PRESS_DELAY_MS } from './result-screen';
 import { StatementScreen } from './statement-screen';
 
@@ -7,9 +7,9 @@ const BILL: Statement = {
   mission: 'arrivalFee',
   oldBalance: 96_400,
   lines: [
-    { text: 'Passage to Proxima b, one way', amount: 310_000 },
-    { text: 'Air, 13 minutes', amount: 910 },
-    { text: 'Your pay', amount: -1_500 },
+    { charge: 'passage', amount: 310_000 },
+    { charge: 'air', count: 13, amount: 910 },
+    { charge: 'pay', amount: -1_500 },
   ],
   newBalance: 405_810,
   seconds: 754,
@@ -63,6 +63,27 @@ describe('StatementScreen', () => {
       'Your pay | −1,500',
     ]);
     expect(text('statement-sum')).toBe('You owe | 405,810');
+  });
+
+  it.each<[StatementLine, string]>([
+    [{ charge: 'interest', amount: 1 }, 'Interest'],
+    [{ charge: 'passage', amount: 1 }, 'Passage to Proxima b, one way'],
+    [{ charge: 'arrivalFee', amount: 1 }, 'Arrival fee'],
+    [{ charge: 'suitHire', amount: 1 }, 'Suit hire'],
+    [{ charge: 'surveyRecorder', amount: 1 }, 'Lease of survey recorder'],
+    [{ charge: 'rocketTransport', amount: 1 }, 'Transport of two rocket squads'],
+    [{ charge: 'surveyRig', amount: 1 }, 'Wear of survey rig'],
+    [{ charge: 'campCentre', amount: 1 }, 'Lease of camp centre'],
+    [{ charge: 'air', count: 1, amount: 1 }, 'Air, 1 minute'],
+    [{ charge: 'air', count: 2, amount: 1 }, 'Air, 2 minutes'],
+    [{ charge: 'shade', count: 1, amount: 1 }, 'Company shade, 1 flare'],
+    [{ charge: 'shade', count: 2, amount: 1 }, 'Company shade, 2 flares'],
+    [{ charge: 'termination', count: 1, amount: 1 }, 'Early termination, 1 unit'],
+    [{ charge: 'termination', count: 2, amount: 1 }, 'Early termination, 2 units'],
+    [{ charge: 'rounding', amount: 1 }, 'Rounding'],
+    [{ charge: 'pay', amount: 1 }, 'Your pay'],
+  ])('says what %j is for (AC-STO-004.2, AC-APP-007.3)', (line, text) => {
+    expect(open({ ...BILL, lines: [line] }).texts('statement-line')).toEqual([`${text} | 1`]);
   });
 
   it('calls the old balance just that after mission 1', () => {

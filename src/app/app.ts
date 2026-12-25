@@ -1,6 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { DIALOGUE } from '../game/story/dialogue';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
@@ -33,7 +32,7 @@ export class App {
   protected readonly pressDelayMs = PRESS_DELAY_MS;
   protected readonly savedNextName = computed(() => {
     const mission = this.campaign.savedNext();
-    return mission && DIALOGUE[mission].name;
+    return mission && this.texts.text(`${mission}.name`);
   });
 
   protected practise(): void {

@@ -12,9 +12,8 @@ import type { MissionResult } from '../../game/mission-result';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { PEOPLE, type PersonId } from '../../game/story/people';
-import { statementOf } from '../../game/story/statement';
+import { COUNTED_CHARGES, PLAIN_CHARGES, type Statement } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
-import english from '../../i18n/en/interface.json';
 import { App } from '../app';
 import { SAVE_STORAGE, SaveStore } from '../campaign/save-store';
 import { ActionBar, TOUCH_DEVICE } from '../hud/action-bar';
@@ -46,26 +45,16 @@ import { ResultScreen } from '../screens/result-screen';
 import { StartScreen } from '../screens/start-screen';
 import { StatementScreen } from '../screens/statement-screen';
 import { Conversation } from '../story/conversation';
+import english from './english';
 import { Texts } from './texts';
 import { outsideMarks, unmarkedIn, useMarkedTexts } from './testing-marks';
 
-/**
- * What may stand in the code: the names of factions and people (D-38.7), and the story's text,
- * which moves to the language's files with plan 0.4.0-03.
- */
-const STORY = Object.values(DIALOGUE).flatMap((mission) => [
-  mission.name,
-  ...[mission.briefing, ...Object.values(mission.hub), ...mission.radio.map((r) => r.lines)]
-    .flat()
-    .map((line) => line.text),
-  ...mission.goals.map((goal) => goal.text),
+/** What may stand in the code: the names of factions and people (D-38.7). */
+const ALLOWED = new Set([
+  'Hartmann-Valois',
+  ...Object.values(PEOPLE).flatMap(({ name }) => (name === null ? [] : [name])),
 ]);
-const PEOPLE_TEXT = Object.values(PEOPLE).flatMap(({ name, role, place }) => [
-  name,
-  role,
-  place ?? '',
-]);
-/** The lines of a statement, which move with plan 0.4.0-03 too. */
+
 const RESULT: MissionResult = {
   outcome: 'won',
   ticks: 9_000,
@@ -73,11 +62,19 @@ const RESULT: MissionResult = {
   unitsLost: 1,
   enemiesDestroyed: 3,
 };
-const STATEMENTS = (['arrivalFee', 'firstInstalment'] as const).map((mission) =>
-  statementOf(mission, VALUES.statements.openingBalance, RESULT),
-);
-const STATEMENT_TEXT = STATEMENTS.flatMap(({ lines }) => lines.map((line) => line.text));
-const ALLOWED = new Set(['Hartmann-Valois', ...STORY, ...PEOPLE_TEXT, ...STATEMENT_TEXT]);
+/** A bill with a line for everything there can be one for. */
+const STATEMENT: Statement = {
+  mission: 'arrivalFee',
+  oldBalance: 96_400,
+  lines: [
+    ...PLAIN_CHARGES.map((charge) => ({ charge, amount: 5 })),
+    ...COUNTED_CHARGES.map((charge) => ({ charge, count: 2, amount: 5 })),
+  ],
+  newBalance: 96_500,
+  seconds: 450,
+  unitsLost: 1,
+  enemiesDestroyed: 3,
+};
 
 /** The city without its drawing, which is checked below. */
 @Component({ selector: 'app-city-view', template: '' })
@@ -87,11 +84,13 @@ class PlainCity {
   readonly hiddenRight = input(0);
 }
 
-const [goal] = DIALOGUE.arrivalFee.goals;
-const [line] = DIALOGUE.arrivalFee.briefing;
-const GOALS = [
-  { id: 'one', text: goal?.text ?? '', done: false, amount: '1/2', place: { x: 1, y: 1 } },
-  { id: 'two', text: goal?.text ?? '', done: true, amount: undefined, place: undefined },
+const LINE = { who: 'brandt', key: 'arrivalFee.briefing.0' } as const;
+/** What the HUD is given of the story, which is text already. Only once the texts are marked. */
+const goalText = () => TestBed.inject(Texts).text('arrivalFee.goals.beaconReached');
+const lineText = () => TestBed.inject(Texts).text(LINE.key);
+const goals = () => [
+  { id: 'one', text: goalText(), done: false, amount: '1/2', place: { x: 1, y: 1 } },
+  { id: 'two', text: goalText(), done: true, amount: undefined, place: undefined },
 ];
 
 /** The keys that were asked for, without the form of a text with a number in it. */
@@ -193,14 +192,14 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     });
 
     it('the goals', () => {
-      expect(show(GoalList, { goals: GOALS, shown: GOALS }).found()).toEqual([]);
-      expect(show(MissionGoal, { text: goal?.text }).found()).toEqual([]);
+      expect(show(GoalList, { goals: goals(), shown: goals() }).found()).toEqual([]);
+      expect(show(MissionGoal, { text: goalText() }).found()).toEqual([]);
     });
 
     it('the messages and the pause menu', () => {
-      const messages = [{ who: line?.who, text: line?.text, tick: 30 }];
+      const messages = [{ who: LINE.who, text: lineText(), tick: 30 }];
       expect(show(MessageHistory, { messages }).found()).toEqual([]);
-      const menu = show(PauseMenu, { paused: false, goals: GOALS, messages });
+      const menu = show(PauseMenu, { paused: false, goals: goals(), messages });
       expect(menu.found()).toEqual([]);
       menu.set('paused', true);
       expect(menu.found()).toEqual([]);
@@ -218,7 +217,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         id,
         urgency: 'info',
         title: PEOPLE.brandt.name,
-        text: line?.text,
+        text: lineText(),
         who: 'brandt',
         progress: 50,
         place: { x: 1, y: 1 },
@@ -361,7 +360,10 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         expect(show(StartScreen, { saved }).found()).toEqual([]);
       }
       expect(show(StartScreen, { saved: found }).found()).toEqual([]);
-      const screen = show(StartScreen, { saved: found, next: DIALOGUE.foundation.name });
+      const screen = show(StartScreen, {
+        saved: found,
+        next: TestBed.inject(Texts).text('foundation.name'),
+      });
       expect(screen.found()).toEqual([]);
       screen.press('new-campaign');
       expect(screen.found()).toEqual([]);
@@ -385,14 +387,20 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       }
     });
 
+    it('everybody who speaks', () => {
+      const lines = Object.keys(PEOPLE).map((who) => ({ who, key: LINE.key }));
+      expect(show(Conversation, { lines, action: '' }).found()).toEqual([]);
+    });
+
     it('the result and the statement', () => {
       for (const mission of [undefined, 'arrivalFee', 'firstInstalment']) {
         for (const outcome of ['won', 'lost']) {
           const result = { ...RESULT, outcome };
-          expect(show(ResultScreen, { result, mission, message: line }).found()).toEqual([]);
+          expect(show(ResultScreen, { result, mission, message: LINE }).found()).toEqual([]);
         }
       }
-      for (const statement of STATEMENTS) {
+      for (const mission of ['arrivalFee', 'firstInstalment']) {
+        const statement = { ...STATEMENT, mission };
         expect(show(StatementScreen, { statement }).found()).toEqual([]);
       }
     });
@@ -432,15 +440,15 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         balance: VALUES.statements.openingBalance,
       });
       await screen.fixture.whenStable();
-      const goalText = screen.root.querySelector('[data-testid="goal-text"]')?.textContent;
-      expect(outsideMarks(goalText ?? 'none')).toBe('');
+      const shownGoal = screen.root.querySelector('[data-testid="goal-text"]')?.textContent;
+      expect(outsideMarks(shownGoal ?? 'none')).toBe('');
       expect(screen.found()).toEqual([]);
       screen.press('goal-start');
       expect(screen.found()).toEqual([]);
-      const more = { title: line?.text ?? '', text: line?.text ?? '' };
+      const more = { title: lineText(), text: lineText() };
       screen.fixture.debugElement.injector
         .get(Notifications)
-        .post({ urgency: 'info', text: line?.text ?? '', more });
+        .post({ urgency: 'info', text: lineText(), more });
       screen.fixture.detectChanges();
       screen.press('notice-open');
       expect(screen.found()).toEqual([]);
@@ -521,8 +529,12 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
   // Last, because it asks what the tests above showed. Without all of them it has no answer.
   it('uses every text in the English file', ({ task, skip }) => {
     if (hasSkipped(task.file.tasks)) skip('some tests of this file were left out');
-    // A name for every type of unit and building, which the build sees to.
-    const unused = keysOf(english).filter((key) => !asked.has(key) && !/^names/.test(key));
+    // A name for every type of unit and building, which the build sees to. What is said in the
+    // missions, which a test of the dialogue compares with the English file.
+    const elsewhere = new Set(['names', 'namesInSentence', ...Object.keys(DIALOGUE)]);
+    const unused = keysOf(english).filter(
+      (key) => !asked.has(key) && !elsewhere.has(key.split('.')[0] ?? ''),
+    );
     expect(unused).toEqual([]);
   });
 });

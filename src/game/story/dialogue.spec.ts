@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
-import { differences, gameScript, readDocument } from '../testing/dialogue-document';
+import story from '../../i18n/en/story.json';
+import { differences, gameScript, readDocument, textsByKey } from '../testing/dialogue-document';
 import { VALUES } from '../values';
 import { DIALOGUE } from './dialogue';
 import { PEOPLE } from './people';
+import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
 import { noFlareComing, noFlareUnderWay } from './triggers';
 
 const missions = Object.values(DIALOGUE);
+const TEXTS = textsByKey(story);
+/** The keys of everything that is said on the radio, of every goal, and of the rest. */
+const RADIO_KEYS = missions.flatMap(({ radio }) =>
+  radio.flatMap(({ lines }) => lines.map(({ key }) => key)),
+);
+const GOAL_KEYS = missions.flatMap(({ goals }) => goals.map(({ key }) => key));
+const OTHER_KEYS = missions.flatMap(({ name, briefing, hub }) => [
+  name,
+  ...[briefing, ...Object.values(hub)].flat().map(({ key }) => key),
+]);
 
 describe('dialogue', () => {
   it('has the three missions of the tutorial, in order', () => {
@@ -72,9 +84,36 @@ describe('dialogue', () => {
   });
 });
 
+describe('the keys of the text (AC-APP-007.1)', () => {
+  it('are made from the mission, the part and the place in it', () => {
+    const { arrivalFee } = DIALOGUE;
+    const beacon = arrivalFee.radio.find(({ when }) => when === 'beaconReached');
+    expect(arrivalFee.name).toBe('arrivalFee.name');
+    expect(arrivalFee.briefing[2]).toEqual({ who: 'you', key: 'arrivalFee.briefing.2' });
+    expect(arrivalFee.goals[1]).toEqual({ id: 'teamFound', key: 'arrivalFee.goals.teamFound' });
+    expect(beacon?.lines[0]).toEqual({ who: 'dietz', key: 'arrivalFee.radio.beaconReached.0' });
+    expect(arrivalFee.hub.roux?.[1]).toEqual({ who: 'roux', key: 'arrivalFee.hub.roux.1' });
+  });
+
+  it('are those that have an English text, no more and no fewer', () => {
+    const people = Object.entries(PEOPLE).flatMap(([who, { name, inHub }]) => [
+      ...(name === null ? [`people.${who}.name`] : []),
+      `people.${who}.role`,
+      ...(inHub ? [`people.${who}.place`] : []),
+    ]);
+    const charges = [
+      ...PLAIN_CHARGES.map((charge) => `charges.${charge}`),
+      ...COUNTED_CHARGES.flatMap((charge) => [`charges.${charge}.one`, `charges.${charge}.other`]),
+    ];
+    const keys = [...OTHER_KEYS, ...GOAL_KEYS, ...RADIO_KEYS, ...people, ...charges];
+
+    expect([...TEXTS.keys()].sort()).toEqual(keys.sort());
+  });
+});
+
 /** What differs between a text of the document and the dialogue in the game. */
-function compare(text: string): string[] {
-  return differences(readDocument(text), gameScript(PEOPLE, Object.values(DIALOGUE)));
+function compare(text: string, english: object = story): string[] {
+  return differences(readDocument(text), gameScript(missions, english));
 }
 
 /** The document with one place changed. Fails if the place isn't there, or is there twice. */
@@ -102,6 +141,17 @@ describe('the dialogue and its document (D-32.4)', () => {
     expect(compare(altered('Then be quick.', 'Then be fast.'))).toEqual([
       'Mission 1, briefing, line 9: the document has "Ilse Brandt: Then be fast.", ' +
         'the game has "Ilse Brandt: Then be quick."',
+    ]);
+  });
+
+  it('says which line has a changed word in the English file', () => {
+    const { arrivalFee } = story;
+    const briefing = arrivalFee.briefing.with(8, 'Then be fast.');
+    const changed = { ...story, arrivalFee: { ...arrivalFee, briefing } };
+
+    expect(compare(document, changed)).toEqual([
+      'Mission 1, briefing, line 9: the document has "Ilse Brandt: Then be quick.", ' +
+        'the game has "Ilse Brandt: Then be fast."',
     ]);
   });
 
@@ -170,22 +220,16 @@ describe('the dialogue and its document (D-32.4)', () => {
 });
 
 describe('lengths', () => {
-  const tooLong = (texts: readonly string[], most: number) =>
-    texts.filter((text) => text.length > most);
+  const tooLong = (keys: readonly string[], most: number) =>
+    keys.filter((key) => (TEXTS.get(key)?.length ?? Infinity) > most);
 
   it('has at most 90 characters in a radio message (AC-STO-002.1)', () => {
-    const texts = missions.flatMap(({ radio }) =>
-      radio.flatMap(({ lines }) => lines.map(({ text }) => text)),
-    );
-
     expect(VALUES.story.maxRadioLength).toBe(90);
-    expect(tooLong(texts, VALUES.story.maxRadioLength)).toEqual([]);
+    expect(tooLong(RADIO_KEYS, VALUES.story.maxRadioLength)).toEqual([]);
   });
 
   it('has at most 40 characters in a goal (AC-STO-003.1)', () => {
-    const texts = missions.flatMap(({ goals }) => goals.map(({ text }) => text));
-
     expect(VALUES.story.maxGoalLength).toBe(40);
-    expect(tooLong(texts, VALUES.story.maxGoalLength)).toEqual([]);
+    expect(tooLong(GOAL_KEYS, VALUES.story.maxGoalLength)).toEqual([]);
   });
 });

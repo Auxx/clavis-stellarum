@@ -9,7 +9,8 @@ import {
   inject,
 } from '@angular/core';
 import { TICK_RATE } from '../../game/clock';
-import { PEOPLE, type PersonId } from '../../game/story/people';
+import type { PersonId } from '../../game/story/people';
+import { personName } from './names';
 import { Portrait } from './portrait';
 import { Texts } from '../i18n/texts';
 
@@ -131,7 +132,7 @@ export class MessageHistory {
   readonly back = output();
 
   protected readonly time = missionTime;
-  protected readonly name = (who: PersonId) => PEOPLE[who].name;
+  protected readonly name = (who: PersonId) => personName(who, this.texts);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly backButton = viewChild.required<ElementRef<HTMLButtonElement>>('backButton');
 

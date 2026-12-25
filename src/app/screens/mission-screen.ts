@@ -70,7 +70,7 @@ import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
 import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
-import { Radio, radioOf, storyMissionOf } from '../story/radio';
+import { Radio, radioOf, type SentMessage, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
 import { StatementScreen } from './statement-screen';
 
@@ -93,9 +93,10 @@ export const LESS_MOTION = new InjectionToken<() => boolean>('LESS_MOTION', {
 function goalTextsOf(
   scenario: Scenario,
   mission: TutorialMission | undefined,
+  texts: Texts,
 ): Readonly<Record<string, string>> {
   if (!mission) return scenario.goalTexts ?? {};
-  return Object.fromEntries(DIALOGUE[mission].goals.map(({ id, text }) => [id, text]));
+  return Object.fromEntries(DIALOGUE[mission].goals.map(({ id, key }) => [id, texts.text(key)]));
 }
 
 const EMPTY_HUD: HudSnapshot = {
@@ -361,7 +362,10 @@ export class MissionScreen {
   readonly won = output<Statement>();
   protected readonly paused = signal(false);
   /** The radio messages sent so far in this run of the mission, for the pause menu. */
-  protected readonly messages = signal<readonly MessageView[]>([]);
+  private readonly sent = signal<readonly SentMessage[]>([]);
+  protected readonly messages = computed<readonly MessageView[]>(() =>
+    this.sent().map(({ who, key, tick }) => ({ who, text: this.texts.text(key), tick })),
+  );
   /**
    * Gives what the player is told until they start the mission. Nothing for a scenario without a
    * goal. A function, so that the text follows the language.
@@ -371,7 +375,7 @@ export class MissionScreen {
   /** What stands above it: the name of a story mission (AC-STO-003.6). */
   protected readonly goalTitle = computed(() => {
     const mission = this.storyMission();
-    return mission ? DIALOGUE[mission].name : this.texts.text('hud.goal.title');
+    return this.texts.text(mission ? `${mission}.name` : 'hud.goal.title');
   });
   /** How the mission ended. Nothing goes on after it is set. */
   protected readonly result = signal<MissionResult | undefined>(undefined);
@@ -470,8 +474,8 @@ export class MissionScreen {
     mission: TutorialMission | undefined,
   ): (() => string) | undefined {
     if (mission) {
-      const text = DIALOGUE[mission].goals[0]?.text;
-      return text === undefined ? undefined : () => text;
+      const key = DIALOGUE[mission].goals[0]?.key;
+      return key && (() => this.texts.text(key));
     }
     return goal && (() => this.texts.text(`mission.goals.${goal}`));
   }
@@ -486,7 +490,6 @@ export class MissionScreen {
     const { map } = state;
     const storyMission = storyMissionOf(state);
     this.storyMission.set(storyMission);
-    const goalTexts = goalTextsOf(scenario, storyMission);
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
     const explosions = new Explosions();
@@ -583,7 +586,7 @@ export class MissionScreen {
         missionInput.selection.ids(),
         placement.pending(),
       ),
-      goals: goalsOf(state, goalTexts),
+      goals: goalsOf(state, goalTextsOf(scenario, storyMission, this.texts)),
     });
     this.raidReading = () => ({ next: nextRaids(state), onTheWay: raidsOnTheWay(state) });
     this.weaponReading = () => selectedWeapons(state, missionInput.selection.ids());
@@ -764,8 +767,9 @@ export class MissionScreen {
       state,
       radioOf(state),
       this.notifications,
+      this.texts,
       (command) => loop.send(command),
-      this.messages,
+      this.sent,
     );
     /** Lets a development scenario act between two ticks. */
     const runScript = () => {

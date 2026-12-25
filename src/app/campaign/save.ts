@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import { PEOPLE, type PersonId } from '../../game/story/people';
+import { COUNTED_CHARGES, PLAIN_CHARGES } from '../../game/story/statement';
 
 /** Goes up when the shape of the save changes. */
 export const SAVE_VERSION = 1;
@@ -15,12 +16,22 @@ const person = z.enum(Object.keys(PEOPLE) as PersonId[]);
 const amount = z.int();
 const count = z.int().min(0);
 
+/**
+ * What a charge is for, by its name, so that the save fits every language (AC-APP-007.4). Version
+ * 0.3.0 saved the words instead. Nothing shows an old line again, so it stays as it is.
+ */
+const line = z.union([
+  z.object({ charge: z.enum(PLAIN_CHARGES), amount }),
+  z.object({ charge: z.enum(COUNTED_CHARGES), count, amount }),
+  z.object({ text: z.string(), amount }),
+]);
+
 /** One bill at the end of a story mission. */
 const statement = z
   .object({
     mission,
     oldBalance: amount,
-    lines: z.array(z.object({ text: z.string(), amount }).readonly()).readonly(),
+    lines: z.array(line.readonly()).readonly(),
     newBalance: amount,
     seconds: z.number().min(0),
     unitsLost: count,

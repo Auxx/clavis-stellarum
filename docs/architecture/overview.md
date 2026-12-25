@@ -159,7 +159,7 @@ tested by the first playable slice (D-11.1).
   | ------------------- | ---------------------------------------------------- | ------------------------------ |
   | `src/game/`         | Mission state, rules, pathfinding, scenarios         | Nothing else                   |
   | `src/i18n/`         | The text of each language, as JSON                   | Nothing else                   |
-  | `src/app/i18n/`     | The `Texts` service and loading a language           | `src/i18n/`                    |
+  | `src/app/i18n/`     | The `Texts` service and loading a language           | `src/i18n/`, `src/game/`       |
   | `src/app/render/`   | The `Renderer`, sprites, terrain and the camera      | `src/game/`                    |
   | `src/app/input/`    | Pointer, keyboard and gesture recognition            | `src/game/`, `src/app/render/` |
   | `src/app/hud/`      | Angular components over the canvas during a mission  | All of the above               |

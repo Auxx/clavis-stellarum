@@ -1,27 +1,32 @@
 /**
  * Who speaks in the story, as the dialogue has them
  * (docs/product/dialogue/hartmann-valois-tutorial.md), in its order. A test keeps the two the same.
+ * Their roles and places in the hub are in the language's files, under `people`.
  */
 
 /** The protagonist, the four people of D-32.1 and the officer of the El Mandato patrol. */
 export type PersonId = 'you' | 'brandt' | 'penrose' | 'dietz' | 'roux' | 'mandato';
 
+/** Those who can be talked to in the hub. */
+export type HubPersonId = Exclude<PersonId, 'you' | 'mandato'>;
+
 export interface Person {
-  name: string;
-  role: string;
-  /** Where the person can be talked to in the hub, or null if they are never there. */
-  place: string | null;
+  /**
+   * The same in every language (D-38.7). Null for somebody whose name isn't known, such as "You".
+   * What to call them is text, and is in the language's files.
+   */
+  name: string | null;
+  inHub: boolean;
 }
 
-export const PEOPLE: Readonly<Record<PersonId, Readonly<Person>>> = {
-  you: { name: 'You', role: 'Account 7741, recon squad leader', place: null },
-  brandt: { name: 'Ilse Brandt', role: 'Dispatcher', place: 'Dispatch' },
-  penrose: { name: 'Tobiah Penrose', role: 'Quartermaster', place: 'Stores' },
-  dietz: { name: 'Anselm Dietz', role: 'Leads the second rifle squad', place: 'Airlock 4' },
-  roux: { name: 'Dr Amélie Roux', role: 'Survey scientist', place: 'Survey' },
-  mandato: {
-    name: 'El Mandato patrol',
-    role: 'An officer whose name the player never learns',
-    place: null,
-  },
-};
+export const PEOPLE = {
+  you: { name: null, inHub: false },
+  brandt: { name: 'Ilse Brandt', inHub: true },
+  penrose: { name: 'Tobiah Penrose', inHub: true },
+  dietz: { name: 'Anselm Dietz', inHub: true },
+  roux: { name: 'Dr Amélie Roux', inHub: true },
+  mandato: { name: null, inHub: false },
+} as const satisfies Readonly<
+  Record<HubPersonId, Person & { inHub: true }> &
+    Record<Exclude<PersonId, HubPersonId>, Person & { inHub: false }>
+>;

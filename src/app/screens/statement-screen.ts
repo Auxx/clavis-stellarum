@@ -11,14 +11,20 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DIALOGUE } from '../../game/story/dialogue';
-import type { Statement } from '../../game/story/statement';
+import type { Statement, StatementLine } from '../../game/story/statement';
 import { formatTime, PRESS_DELAY_MS } from './result-screen';
 import { Texts } from '../i18n/texts';
 
 /** An amount with a real minus sign, which is as wide as the digits beside it. */
 function formatCredits(amount: number, texts: Texts): string {
   return amount < 0 ? `−${texts.number(-amount)}` : texts.number(amount);
+}
+
+/** What a line of the bill is for, such as "Air, 8 minutes". */
+function chargeText(line: StatementLine, texts: Texts): string {
+  return 'count' in line
+    ? texts.count(`charges.${line.charge}`, line.count)
+    : texts.text(`charges.${line.charge}`);
 }
 
 /**
@@ -229,7 +235,7 @@ export class StatementScreen {
   /** The player has seen it, and goes on. */
   readonly done = output();
 
-  protected readonly mission = computed(() => DIALOGUE[this.statement().mission].name);
+  protected readonly mission = computed(() => this.texts.text(`${this.statement().mission}.name`));
   protected readonly oldBalance = computed(() =>
     formatCredits(this.statement().oldBalance, this.texts),
   );
@@ -237,11 +243,11 @@ export class StatementScreen {
     formatCredits(this.statement().newBalance, this.texts),
   );
   protected readonly lines = computed(() =>
-    this.statement().lines.map(({ text, amount }) => ({
-      text,
-      amount: formatCredits(amount, this.texts),
+    this.statement().lines.map((line) => ({
+      text: chargeText(line, this.texts),
+      amount: formatCredits(line.amount, this.texts),
       // Only the pay is taken off.
-      pay: amount < 0,
+      pay: line.amount < 0,
     })),
   );
   protected readonly time = computed(() => formatTime(this.statement().seconds));

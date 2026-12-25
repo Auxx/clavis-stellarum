@@ -3,7 +3,7 @@ import { TICK_RATE } from '../clock';
 import type { MissionResult } from '../mission-result';
 import { VALUES } from '../values';
 import { DIALOGUE, type TutorialMission } from './dialogue';
-import { type Statement, statementOf } from './statement';
+import { type Statement, type StatementLine, statementOf } from './statement';
 
 const MISSIONS = Object.keys(DIALOGUE) as TutorialMission[];
 const { openingBalance } = VALUES.statements;
@@ -16,10 +16,15 @@ const won = (seconds: number, { flares = 0, unitsLost = 0 } = {}): MissionResult
   unitsLost,
   enemiesDestroyed: 9,
 });
-/** The lines as text and amount, which are easier to compare. */
-const linesOf = ({ lines }: Statement) => lines.map(({ text, amount }) => [text, amount]);
-const amountOf = (statement: Statement, text: string) =>
-  statement.lines.find((line) => line.text === text)?.amount;
+/** The lines as lists, which are easier to compare: what for, how many if it says so, and how much. */
+const linesOf = ({ lines }: Statement) =>
+  lines.map((line) =>
+    'count' in line ? [line.charge, line.count, line.amount] : [line.charge, line.amount],
+  );
+const lineOf = (statement: Statement, charge: StatementLine['charge']) =>
+  statement.lines.find((line) => line.charge === charge);
+const amountOf = (statement: Statement, charge: StatementLine['charge']) =>
+  lineOf(statement, charge)?.amount;
 
 describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
   it('bills mission 1, from the balance brought from Earth', () => {
@@ -30,13 +35,13 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     );
     expect(statement.oldBalance).toBe(96_400);
     expect(linesOf(statement)).toEqual([
-      ['Passage to Proxima b, one way', 310_000],
-      ['Arrival fee', 950],
-      ['Suit hire', 4_200],
-      ['Lease of survey recorder', 530],
-      ['Air, 8 minutes', 560],
-      ['Company shade, 2 flares', 300],
-      ['Your pay', -1_500],
+      ['passage', 310_000],
+      ['arrivalFee', 950],
+      ['suitHire', 4_200],
+      ['surveyRecorder', 530],
+      ['air', 8, 560],
+      ['shade', 2, 300],
+      ['pay', -1_500],
     ]);
     expect(statement.newBalance).toBe(411_440);
   });
@@ -44,12 +49,12 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
   it('bills mission 2', () => {
     const statement = statementOf('firstInstalment', 411_440, won(11 * 60 - 1, { flares: 1 }));
     expect(linesOf(statement)).toEqual([
-      ['Interest', 4_937],
-      ['Transport of two rocket squads', 1_200],
-      ['Wear of survey rig', 428],
-      ['Air, 11 minutes', 770],
-      ['Company shade, 1 flare', 150],
-      ['Your pay', -5_000],
+      ['interest', 4_937],
+      ['rocketTransport', 1_200],
+      ['surveyRig', 428],
+      ['air', 11, 770],
+      ['shade', 1, 150],
+      ['pay', -5_000],
     ]);
     expect(statement.newBalance).toBe(413_925);
   });
@@ -57,12 +62,12 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
   it('bills mission 3, with a line for the rounding', () => {
     const statement = statementOf('foundation', 413_925, won(15 * 60 + 1, { flares: 1 }));
     expect(linesOf(statement)).toEqual([
-      ['Interest', 4_967],
-      ['Lease of camp centre', 18_000],
-      ['Air, 16 minutes', 1_120],
-      ['Company shade, 1 flare', 150],
-      ['Rounding', 3],
-      ['Your pay', -7_000],
+      ['interest', 4_967],
+      ['campCentre', 18_000],
+      ['air', 16, 1_120],
+      ['shade', 1, 150],
+      ['rounding', 3],
+      ['pay', -7_000],
     ]);
     expect(statement.newBalance).toBe(431_165);
   });
@@ -70,24 +75,26 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
 
 describe('the charges that depend on the mission (AC-STO-004.2)', () => {
   it.each([
-    [1 / TICK_RATE, 'Air, 1 minute', 70],
-    [60, 'Air, 1 minute', 70],
-    [60 + 1 / TICK_RATE, 'Air, 2 minutes', 140],
-    [120, 'Air, 2 minutes', 140],
-    [3600, 'Air, 60 minutes', 4_200],
-  ])('charges air for each minute begun: %d seconds', (seconds, text, amount) => {
-    expect(amountOf(statementOf('arrivalFee', openingBalance, won(seconds)), text)).toBe(amount);
+    [1 / TICK_RATE, 1, 70],
+    [60, 1, 70],
+    [60 + 1 / TICK_RATE, 2, 140],
+    [120, 2, 140],
+    [3600, 60, 4_200],
+  ])('charges air for each minute begun: %d seconds', (seconds, count, amount) => {
+    const statement = statementOf('arrivalFee', openingBalance, won(seconds));
+    expect(lineOf(statement, 'air')).toEqual({ charge: 'air', count, amount });
   });
 
   it('charges for each unit lost', () => {
     const bill = (unitsLost: number) => statementOf('foundation', 413_925, won(60, { unitsLost }));
-    expect(amountOf(bill(1), 'Early termination, 1 unit')).toBe(650);
-    expect(amountOf(bill(4), 'Early termination, 4 units')).toBe(2_600);
+    expect(lineOf(bill(1), 'termination')).toMatchObject({ count: 1, amount: 650 });
+    expect(lineOf(bill(4), 'termination')).toMatchObject({ count: 4, amount: 2_600 });
   });
 
   it('leaves out what there was none of', () => {
-    const texts = statementOf('foundation', 413_925, won(60)).lines.map(({ text }) => text);
-    expect(texts.filter((text) => /shade|termination/.test(text))).toEqual([]);
+    const statement = statementOf('foundation', 413_925, won(60));
+    expect(lineOf(statement, 'shade')).toBeUndefined();
+    expect(lineOf(statement, 'termination')).toBeUndefined();
   });
 });
 
@@ -100,12 +107,12 @@ describe('interest and rounding', () => {
       [400_125, 4_802],
     ] as const) {
       const statement = statementOf('foundation', balance, won(60));
-      expect(amountOf(statement, 'Interest')).toBe(interest);
+      expect(amountOf(statement, 'interest')).toBe(interest);
     }
   });
 
   it('charges none in mission 1', () => {
-    expect(amountOf(statementOf('arrivalFee', openingBalance, won(60)), 'Interest')).toBe(
+    expect(amountOf(statementOf('arrivalFee', openingBalance, won(60)), 'interest')).toBe(
       undefined,
     );
   });
@@ -114,7 +121,7 @@ describe('interest and rounding', () => {
     for (let balance = 400_000; balance < 401_000; balance += 5) {
       const statement = statementOf('firstInstalment', balance, won(60));
       const { lines, oldBalance, newBalance } = statement;
-      const rounding = amountOf(statement, 'Rounding');
+      const rounding = amountOf(statement, 'rounding');
       expect(newBalance % 5).toBe(0);
       if (rounding !== undefined) expect([1, 2, 3, 4]).toContain(rounding);
       // What is on the paper adds up (AC-STO-004.1).

@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { DIALOGUE, type Line, type TutorialMission } from '../src/game/story/dialogue';
+import { textsByKey } from '../src/game/testing/dialogue-document';
+import story from '../src/i18n/en/story.json';
 import { boxOf, PHONE_SIZES, setSafeAreaInsets, viewportOf } from './helpers';
 
 // The conversations are opened from the development page, as nothing in the app opens one yet.
@@ -22,7 +24,9 @@ const TALKS: Talk[] = (Object.keys(DIALOGUE) as TutorialMission[]).flatMap((miss
   })),
 ]);
 
-const longestOf = ({ lines }: Talk) => Math.max(...lines.map((line) => line.text.length));
+const TEXTS = textsByKey(story);
+const textOf = ({ key }: Line) => TEXTS.get(key) ?? '';
+const longestOf = ({ lines }: Talk) => Math.max(...lines.map((line) => textOf(line).length));
 /** The one with the longest line of all. */
 const LONGEST = TALKS.reduce((best, talk) => (longestOf(talk) > longestOf(best) ? talk : best));
 const BRIEFING = TALKS[0] as Talk;
@@ -64,7 +68,7 @@ for (const size of SIZES) {
       for (const [index, line] of talk.lines.entries()) {
         const at = `${talk.mission} ${talk.id}, line ${index + 1}`;
         await expect(count(page)).toHaveText(`${index + 1} of ${talk.lines.length}`);
-        await expect(page.locator('#conversation-text')).toHaveText(line.text);
+        await expect(page.locator('#conversation-text')).toHaveText(textOf(line));
         expect(await scrolls(page), at).toBeLessThanOrEqual(0);
         expect(await boxOf(next(page)), at).toEqual(place);
         for (const part of [

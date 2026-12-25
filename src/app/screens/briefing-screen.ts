@@ -23,7 +23,7 @@ import { Texts } from '../i18n/texts';
   imports: [Conversation],
   template: `
     <main class="page" [attr.inert]="talking() ? '' : null">
-      <h1>{{ dialogue().name }}</h1>
+      <h1>{{ texts.text(dialogue().name) }}</h1>
       @if (seen()) {
         <button
           type="button"

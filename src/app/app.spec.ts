@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
+import { Texts } from './i18n/texts';
 import { RENDERER_FACTORY } from './screens/mission-screen';
 
 describe('App', () => {
@@ -106,8 +107,9 @@ describe('App', () => {
     expect(screens()).toEqual(['app-start-screen']);
     await press('new-campaign');
     expect(screens()).toEqual(['app-briefing-screen']);
-    for (const { text } of DIALOGUE.arrivalFee.briefing) {
-      expect(el.querySelector('#conversation-text')?.textContent).toBe(text);
+    const texts = TestBed.inject(Texts);
+    for (const { key } of DIALOGUE.arrivalFee.briefing) {
+      expect(el.querySelector('#conversation-text')?.textContent).toBe(texts.text(key));
       await press('conversation-next');
     }
     expect(screens()).toEqual(['app-mission-screen']);

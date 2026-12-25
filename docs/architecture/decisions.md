@@ -1258,3 +1258,9 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-38.9** Every amount is written as in the chosen language, those in the resource bar too, so
   English shows "1,000" substrate and not "1000". Times such as "4:05" and the count of a goal, such
   as "1/2", stay as they are. _(My call.)_
+- **D-38.10** The key of a line of dialogue is made from its mission, its part and its place, such as
+  `arrivalFee.radio.beaconReached.0`. The build can't check these keys, so a test does: each has an
+  English text, and no text is left over. _(My call.)_
+- **D-38.11** A statement is kept as names and numbers, such as 8 minutes of `air`, and turned into
+  words when it is shown. A campaign saved in 0.3.0 keeps the words in its old statements, because
+  nothing shows them again. _(My call.)_

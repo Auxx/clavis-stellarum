@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { type Translation, TranslocoService } from '@jsverse/transloco';
-import english from '../../i18n/en/interface.json';
+import english from './english';
 
 /** What stands around every marked text. */
 export const OPEN = '⟦';
