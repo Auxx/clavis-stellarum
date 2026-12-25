@@ -97,6 +97,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-4.16** Most missions have a camp, because every faction's goal is to secure land. A few later
   ones may go without for a reason. All of blue's missions 4 and 5 have one, The hot edge included:
   blue takes land step by step and slowly encircles red.
+- **D-4.17** The hot edge is no longer a plain convoy. The player deploys a camp in the west, then escorts a
+  second mobile camp past red's outpost and deploys it in the east. In The dark edge they clear a
+  large ice deposit, put pumps on it and destroy an outpost. In Collateral they hijack a broadcast
+  tower from a camp nearby and hold it ([encirclement.md](../requirements/encirclement.md)).
 
 ## D-5 City hub
 

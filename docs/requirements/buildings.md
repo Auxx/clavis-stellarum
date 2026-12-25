@@ -114,3 +114,14 @@ A wall slows attackers and wildlife down.
   reach their target.
 - **AC-BLD-006.6** Units never fire at an enemy's wall by themselves while anything else is in range.
   Raiders attack a wall only when it stands within range and nothing else does.
+
+## REQ-BLD-007 Broadcast tower
+
+New in 0.4.0. Red's unique building, which the player can hijack but not construct.
+
+- **AC-BLD-007.1** It shows red what is around it, farther than any other building. Red's guards and raids go
+  after what it sees.
+- **AC-BLD-007.2** Red's units near it do more damage. The player can see how far that reaches when the tower
+  is selected.
+- **AC-BLD-007.3** Without fuel it does neither.
+- **AC-BLD-007.4** Hijacked, it shows the player what is around it, and makes nobody fight better. _(My call.)_

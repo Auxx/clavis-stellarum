@@ -15,8 +15,10 @@ Costs, strengths and speeds are in [values.md](values.md).
 | Mobile camp     | Vehicle factory | Heavy  | No     |
 | Scout vehicle   | Vehicle factory | Light  | Yes    |
 | Repair bot      | Vehicle factory | Light  | No     |
+| Arc bot         | Vehicle factory | Light  | Yes    |
 
-- **AC-UNT-001.1** Both factions use the same units with the same values.
+- **AC-UNT-001.1** Both factions use the same units with the same values. The arc bot, new in 0.4.0, is
+  only blue's.
 
 ## REQ-UNT-002 Infantry squads
 
@@ -102,5 +104,33 @@ damage to them (D-33.3).
   itself, but another one can.
 - **AC-UNT-008.5** It can't repair infantry, buildings that are still rising, or anything of the enemy's.
 - **AC-UNT-008.6** While it repairs, both the bot and what it repairs show it.
-- **AC-UNT-008.7** It can't hijack buildings in this version. No tutorial mission has a building to
-  hijack, and mission 5 is the first that needs it. _(My call.)_
+- **AC-UNT-008.7** _(In 0.3.0 only. Replaced by REQ-UNT-010.)_ It can't hijack buildings.
+
+## REQ-UNT-009 Arc bot
+
+New in 0.4.0. Blue's early unique unit, a combat robot.
+
+- **AC-UNT-009.1** It fires a burst of strong shots, then recharges and can't fire. The player can see on
+  the unit whether it is charged.
+- **AC-UNT-009.2** It starts a burst only at a target in range. If the target is destroyed, the rest of the
+  burst goes at the next one in range.
+- **AC-UNT-009.3** One arc bot beats one squad of any infantry, and two squads of rifle infantry. It loses
+  against three, and against one main tank. As in AC-UNT-005.2, everyone starts in range at full
+  health, and the arc bot is charged.
+- **AC-UNT-009.4** It is hit as a light vehicle, and repair bots can repair it.
+
+## REQ-UNT-010 Hijacking
+
+New in 0.4.0, based on D-8.5. The practice battle has it too.
+
+- **AC-UNT-010.1** Repair bots ordered to an enemy building go there and take it over. The order is the same
+  tap or right click as any other. With other units selected too, those attack and the repair bots
+  only come along. _(My call.)_
+- **AC-UNT-010.2** It takes the time in values.md, during which both show it. If the repair bot is destroyed
+  or gets another order, nothing has happened.
+- **AC-UNT-010.3** The building then belongs to the player with the health it has, and the repair bot is used
+  up. It isn't counted as a lost unit. _(The last sentence: my call.)_
+- **AC-UNT-010.4** Camp centres, walls and buildings that are still rising can't be hijacked. _(My call.)_
+- **AC-UNT-010.5** A hijacked building works like the player's own, wherever it stands, and needs fuel like
+  one. A production building makes what the mission lets the player make.
+- **AC-UNT-010.6** Red doesn't hijack in this version. _(My call.)_
