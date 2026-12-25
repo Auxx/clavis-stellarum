@@ -1386,3 +1386,6 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   _(My call.)_
 - **D-41.9** The hot edge is mission 4 of the campaign from now on, without a choice until the hub offers it
   (0.4.0-14). Brandt has nothing to say after mission 3 any more, only the briefing.
+- **D-41.10** The normal version stays as hard and as long as it is. Playing it took 14 minutes and 21 seconds on
+  2026-12-25, a little under the 15 to 20 of AC-ENC-001.3, and it was a decent challenge without being too
+  hard.

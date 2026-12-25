@@ -55,9 +55,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - How long do missions 1 and 3 take a new player, and what is unclear to them? The times in
   [tutorial.md](../requirements/tutorial.md) are guesses. A script that knows what to do needed about
   3 minutes for mission 1 and 9 for mission 3, on 2026-12-24.
-- How long does The hot edge take a player, and is it hard enough? It should be 15 to 20 minutes
-  (AC-ENC-001.3). A script that knows what to do needed 12 minutes, and 14 for the harder version, on
-  2026-12-25. It lost nothing in the normal one.
+- How long does the harder version of The hot edge take a player, and is it hard enough? A script that knows
+  what to do needed 14 minutes on 2026-12-25. The normal version is answered in D-41.10.
 
 ## Enemy AI
 
