@@ -301,7 +301,7 @@ describe('the new owner (AC-UNT-010.5)', () => {
 
   it('moves its need for fuel to the other side', () => {
     const { state, building, bot } = beside();
-    const need = (faction: Faction) => fuelBalance(buildingsOf(state, faction), 1).need;
+    const need = (faction: Faction) => fuelBalance(state, buildingsOf(state, faction), 1).need;
     const { fuelNeeded } = VALUES.buildings.barracks;
     expect([need('blue'), need('red')]).toEqual([0, fuelNeeded]);
     takeOver(state, building, bot);
