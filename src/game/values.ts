@@ -119,6 +119,24 @@ export const VALUES = {
     waterPerPumpPerSecond: 1,
   },
 
+  /**
+   * What each research and boost multiplies the value it changes by (REQ-HUB-006, REQ-HUB-008).
+   * The one of grid rerouting divides the time to construct.
+   */
+  bonuses: {
+    flareProtection: 0.5,
+    strongerWalls: 1.5,
+    tougherInfantry: 1.2,
+    sharperInfantry: 1.15,
+    strongerTurrets: 1.2,
+    productivePlants: 1.2,
+    largerLoads: 1.3,
+    fasterPumps: 1.25,
+    supplyHack: 1.25,
+    implantTuning: 1.1,
+    gridRerouting: 1.25,
+  },
+
   units: {
     rifleInfantry: { substrate: 0, water: 40, buildTime: 10, health: 120, speed: 1.5, vision: 7 },
     rocketInfantry: { substrate: 0, water: 70, buildTime: 14, health: 100, speed: 1.4, vision: 7 },

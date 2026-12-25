@@ -33,7 +33,8 @@ export function aimTurrets(state: MissionState, index: UnitIndex): TurretShot[] 
       ({ type, finished, health, nextShotTick }) =>
         type === 'gunTurret' && finished && health > 0 && state.tick >= nextShotTick,
     );
-    if (loaded.length === 0 || !turretsActive(fuelBalance(own, flareFactor(state)))) continue;
+    if (loaded.length === 0 || !turretsActive(fuelBalance(state, own, flareFactor(state))))
+      continue;
     for (const turret of loaded) {
       const target = chooseTarget(state, index, { ...middleOf(turret), faction }, 'gunTurret');
       // A gun turret never chooses a building, but the type doesn't say so.
@@ -47,7 +48,7 @@ export function aimTurrets(state: MissionState, index: UnitIndex): TurretShot[] 
 export function fireTurret(state: MissionState, { turret, target }: TurretShot): void {
   const { id, faction } = turret;
   const from = middleOf(turret);
-  target.health = Math.max(0, target.health - damageToUnit('gunTurret', faction, target));
+  target.health = Math.max(0, target.health - damageToUnit(state, 'gunTurret', faction, target));
   turret.nextShotTick = state.tick + ticksBetweenShots('gunTurret');
   state.events.push({
     type: 'fired',

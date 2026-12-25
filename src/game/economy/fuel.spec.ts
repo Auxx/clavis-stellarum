@@ -2,20 +2,22 @@ import { describe, expect, it } from 'vitest';
 import type { BuildingType } from '../values';
 import { fuelBalance, turretsActive } from './fuel';
 
+const NONE = { bonuses: [] };
+
 /** A building of the given type, finished or not. */
 function building(type: BuildingType, finished = true) {
-  return { type, finished };
+  return { type, faction: 'blue' as const, finished };
 }
 
 describe('fuelBalance', () => {
   it('adds up production from finished fuel plants', () => {
-    const balance = fuelBalance([building('fuelPlant'), building('fuelPlant')], 1);
+    const balance = fuelBalance(NONE, [building('fuelPlant'), building('fuelPlant')], 1);
     expect(balance.production).toBe(200);
   });
 
   it('adds up need from finished fuelled buildings', () => {
     // A vehicle factory needs 40 and a water pump 20.
-    const balance = fuelBalance([building('vehicleFactory'), building('waterPump')], 1);
+    const balance = fuelBalance(NONE, [building('vehicleFactory'), building('waterPump')], 1);
     expect(balance.need).toBe(60);
   });
 
@@ -28,6 +30,7 @@ describe('fuelBalance', () => {
       'gunTurret',
     ] as const;
     const balance = fuelBalance(
+      NONE,
       fuelled.map((type) => building(type)),
       1,
     );
@@ -37,6 +40,7 @@ describe('fuelBalance', () => {
 
   it('ignores buildings that are not finished, both for production and for need', () => {
     const balance = fuelBalance(
+      NONE,
       [building('fuelPlant', false), building('vehicleFactory', false)],
       1,
     );
@@ -52,8 +56,8 @@ describe('fuelBalance', () => {
       building('vehicleFactory'),
       building('waterPump'),
     ];
-    expect(fuelBalance(buildings, 1).efficiency).toBe(1);
-    expect(fuelBalance(buildings, 0.5).efficiency).toBe(0.5);
+    expect(fuelBalance(NONE, buildings, 1).efficiency).toBe(1);
+    expect(fuelBalance(NONE, buildings, 0.5).efficiency).toBe(0.5);
   });
 
   it('gives 0.6 when 60 fuel covers a need of 100', () => {
@@ -63,7 +67,7 @@ describe('fuelBalance', () => {
       building('vehicleFactory'),
       building('waterPump'),
     ];
-    const balance = fuelBalance(buildings, 0.6);
+    const balance = fuelBalance(NONE, buildings, 0.6);
     expect(balance.production).toBe(60);
     expect(balance.need).toBe(100);
     expect(balance.efficiency).toBe(0.6);
@@ -71,6 +75,7 @@ describe('fuelBalance', () => {
 
   it('is at most 1 when production is more than the need', () => {
     const balance = fuelBalance(
+      NONE,
       [building('fuelPlant'), building('fuelPlant'), building('waterPump')],
       1,
     );
@@ -79,13 +84,13 @@ describe('fuelBalance', () => {
   });
 
   it('is exactly 1 with no need, even with no production', () => {
-    expect(fuelBalance([], 1).efficiency).toBe(1);
-    expect(fuelBalance([building('fuelPlant', false)], 0.5).efficiency).toBe(1);
-    expect(fuelBalance([building('fuelPlant')], 0).efficiency).toBe(1);
+    expect(fuelBalance(NONE, [], 1).efficiency).toBe(1);
+    expect(fuelBalance(NONE, [building('fuelPlant', false)], 0.5).efficiency).toBe(1);
+    expect(fuelBalance(NONE, [building('fuelPlant')], 0).efficiency).toBe(1);
   });
 
   it('scales production by the production factor, and leaves the need alone', () => {
-    const balance = fuelBalance([building('fuelPlant'), building('waterPump')], 0.5);
+    const balance = fuelBalance(NONE, [building('fuelPlant'), building('waterPump')], 0.5);
     expect(balance.production).toBe(50);
     expect(balance.need).toBe(20);
   });
@@ -105,15 +110,15 @@ describe('turretsActive', () => {
       building('vehicleFactory'),
       building('waterPump'),
     ];
-    expect(fuelBalance(buildings, 0.5).need).toBe(100);
-    expect(turretsActive(fuelBalance(buildings, 0.5))).toBe(true);
-    expect(turretsActive(fuelBalance(buildings, 0.49))).toBe(false);
+    expect(fuelBalance(NONE, buildings, 0.5).need).toBe(100);
+    expect(turretsActive(fuelBalance(NONE, buildings, 0.5))).toBe(true);
+    expect(turretsActive(fuelBalance(NONE, buildings, 0.49))).toBe(false);
     expect(turretsActive({ production: 50, need: 100, efficiency: 0.5 })).toBe(true);
   });
 
   it('is true when there is no need', () => {
-    expect(turretsActive(fuelBalance([], 1))).toBe(true);
-    expect(turretsActive(fuelBalance([], 0))).toBe(true);
+    expect(turretsActive(fuelBalance(NONE, [], 1))).toBe(true);
+    expect(turretsActive(fuelBalance(NONE, [], 0))).toBe(true);
   });
 });
 
@@ -125,7 +130,7 @@ describe('both factions', () => {
       building('fuelPlant'),
       ...Array.from({ length: 5 }, () => building('vehicleFactory')),
     ];
-    expect(fuelBalance(blue, 1)).toEqual({ production: 100, need: 20, efficiency: 1 });
-    expect(fuelBalance(red, 1)).toEqual({ production: 100, need: 200, efficiency: 0.5 });
+    expect(fuelBalance(NONE, blue, 1)).toEqual({ production: 100, need: 20, efficiency: 1 });
+    expect(fuelBalance(NONE, red, 1)).toEqual({ production: 100, need: 200, efficiency: 0.5 });
   });
 });

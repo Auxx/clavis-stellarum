@@ -182,7 +182,16 @@ export class CanvasRenderer implements Renderer {
     drawShots(context, shots, camera, this.pixelRatio);
     // With the shots, so that a flash shows whenever its shot does.
     context.globalAlpha = 1;
-    drawMuzzleFlashes(context, shots, state.units, frame.aim, camera, frame.alpha, this.pixelRatio);
+    drawMuzzleFlashes(
+      context,
+      state,
+      shots,
+      state.units,
+      frame.aim,
+      camera,
+      frame.alpha,
+      this.pixelRatio,
+    );
     context.globalAlpha = 1;
     // Over the fog, because it shows what the player's own buildings are doing, and under the
     // bars, which say more.
@@ -200,8 +209,8 @@ export class CanvasRenderer implements Renderer {
       this.pixelRatio,
       frame.fogHidden === true,
     );
-    drawHealthBars(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
-    drawBuildingHealthBars(context, state.buildings, selected, camera, this.pixelRatio);
+    drawHealthBars(context, state, state.units, selected, camera, frame.alpha, this.pixelRatio);
+    drawBuildingHealthBars(context, state, state.buildings, selected, camera, this.pixelRatio);
     if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);
     drawRallyMark(context, rally, camera, this.pixelRatio);
     // Over the units, because an order can go to a place among them.
@@ -244,7 +253,7 @@ export class CanvasRenderer implements Renderer {
     for (const faction of FACTIONS) {
       // With the fog, what is drawn of an enemy has the fuel it was last seen with.
       if (!fogHidden && faction !== this.playerFaction) continue;
-      fuel[faction] = fuelBalance(byFaction[faction], factor);
+      fuel[faction] = fuelBalance(state, byFaction[faction], factor);
     }
     const level = levelFor(scale);
     const ratio = scale / level;
@@ -256,7 +265,7 @@ export class CanvasRenderer implements Renderer {
     for (const building of visible) {
       const { type, faction } = building;
       const { width, height } = VALUES.buildings[type].size;
-      const step = stepOf(building);
+      const step = stepOf(state, building);
       const sprite = sprites.get(level, type, faction, step, 'full', 'shadow', joins.of(building));
       context.setTransform(
         ratio,
@@ -271,7 +280,7 @@ export class CanvasRenderer implements Renderer {
     context.globalAlpha = 1;
     for (const building of visible) {
       const { type, faction } = building;
-      const step = stepOf(building);
+      const step = stepOf(state, building);
       // A building that is rising does nothing, so it needs no fuel and shows none.
       const isRig = type === 'surveyRig' && 'health' in building;
       let look: FuelLook = 'full';
@@ -397,7 +406,7 @@ export class CanvasRenderer implements Renderer {
         part === 'turret' || part === 'gun'
           ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
           : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
-      const soldiers = isSquad(unit.type) ? soldiersShown(unit) : 0;
+      const soldiers = isSquad(unit.type) ? soldiersShown(state, unit) : 0;
       // How far a slab has stood up, which its hull has a frame for.
       const rise = riseStep(unit, state.tick);
       const isRising = unit.type === 'slab' && rise < RISE_STEPS;

@@ -1,7 +1,7 @@
 import { type Building, placeBuilding } from '../../game/buildings/building';
 import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
-import type { Unit } from '../../game/units/unit';
+import { createUnit, type Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import { INTERFACE_INK } from './palette';
 import {
@@ -12,6 +12,12 @@ import {
   RING_RADIUS,
 } from './selection-marks';
 import { fakeCanvas } from './testing/fake-canvas';
+
+/** The health bars of a mission without research. */
+const healthBars: typeof drawSelectionRings = (context, ...rest) =>
+  drawHealthBars(context, { bonuses: [] }, ...rest);
+const healthBarsOfBuildings: typeof drawBuildingRings = (context, ...rest) =>
+  drawBuildingHealthBars(context, { bonuses: [] }, ...rest);
 
 describe('selection marks', () => {
   // The middle of the screen is tile (24, 24), 20 pixels to a tile.
@@ -102,7 +108,7 @@ describe('selection marks', () => {
     function bar(health: number) {
       const units = unitsAt({ type: 'mainTank', x: 24, y: 24 });
       if (units[0]) units[0].health = health;
-      const { rects } = draw(units, [1], drawHealthBars);
+      const { rects } = draw(units, [1], healthBars);
       return rects;
     }
 
@@ -128,7 +134,7 @@ describe('selection marks', () => {
     ])('colours a bar at a share of %s', (share, ink) => {
       const units = unitsAt({ type: 'mainTank', x: 24, y: 24 });
       if (units[0]) units[0].health = VALUES.units.mainTank.health * share;
-      expect(draw(units, [1], drawHealthBars).rectInks[1]).toBe(ink);
+      expect(draw(units, [1], healthBars).rectInks[1]).toBe(ink);
     });
 
     it('never shows an empty or negative bar as more than nothing', () => {
@@ -142,14 +148,14 @@ describe('selection marks', () => {
         { type: 'mainTank', x: 25, y: 24 },
         { type: 'mainTank', x: 60, y: 24 },
       );
-      expect(draw(units, [1, 3], drawHealthBars).rects).toHaveLength(2);
+      expect(draw(units, [1, 3], healthBars).rects).toHaveLength(2);
     });
 
     it('keeps the bar a readable size when zoomed far out', () => {
       const units = unitsAt({ type: 'rifleInfantry', x: 24, y: 24 });
       const screen = fakeCanvas();
       const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-      drawHealthBars(context, units, new Set([1]), { ...camera, zoom: 4 }, 0, 1);
+      healthBars(context, units, new Set([1]), { ...camera, zoom: 4 }, 0, 1);
       expect(screen.rects[0]?.width).toBeGreaterThanOrEqual(20);
     });
   });
@@ -219,8 +225,8 @@ describe('selection marks of buildings (AC-CTL-001.7)', () => {
   describe('health bar', () => {
     it('is drawn above each selected building, as wide as it is, in two parts', () => {
       const list = buildings();
-      expect(draw(drawBuildingHealthBars, list, []).rects).toEqual([]);
-      const { rects, rectInks } = draw(drawBuildingHealthBars, list, [list[0]?.id ?? 0]);
+      expect(draw(healthBarsOfBuildings, list, []).rects).toEqual([]);
+      const { rects, rectInks } = draw(healthBarsOfBuildings, list, [list[0]?.id ?? 0]);
       expect(rects).toHaveLength(2);
       const [back, front] = rects;
       expect(back?.y).toBeLessThan(60);
@@ -242,21 +248,58 @@ describe('selection marks of buildings (AC-CTL-001.7)', () => {
         [0.1, INTERFACE_INK.healthBad],
       ] as const) {
         barracks.health = full * share;
-        const { rects, rectInks } = draw(drawBuildingHealthBars, list, [barracks.id]);
+        const { rects, rectInks } = draw(healthBarsOfBuildings, list, [barracks.id]);
         expect((rects[1]?.width ?? 0) / (rects[0]?.width ?? 1)).toBeCloseTo(share);
         expect(rectInks[1]).toBe(ink);
       }
       barracks.health = full * 2;
-      const over = draw(drawBuildingHealthBars, list, [barracks.id]);
+      const over = draw(healthBarsOfBuildings, list, [barracks.id]);
       expect(over.rects[1]?.width).toBe(over.rects[0]?.width);
     });
 
     it('is the same size in CSS pixels whatever the pixel ratio', () => {
       const list = buildings();
-      const one = draw(drawBuildingHealthBars, list, [list[0]?.id ?? 0]);
-      const two = draw(drawBuildingHealthBars, list, [list[0]?.id ?? 0], 2);
+      const one = draw(healthBarsOfBuildings, list, [list[0]?.id ?? 0]);
+      const two = draw(healthBarsOfBuildings, list, [list[0]?.id ?? 0], 2);
       expect(two.rects[0]?.transform).toEqual([2, 0, 0, 2, 0, 0]);
       expect(two.rects[0]?.width).toBe(one.rects[0]?.width);
     });
+  });
+});
+
+describe('health bars with research (REQ-HUB-006)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  /** The share of the bar that is filled, of something with this health. */
+  function shareOf(what: 'rifleInfantry' | 'wall', faction: 'blue' | 'red', health: number) {
+    const mission = createMission({
+      scenario: TEST_MISSION,
+      seed: 1,
+      bonuses: ['tougherInfantry', 'strongerWalls'],
+    });
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    if (what === 'wall') {
+      const wall = placeBuilding(mission, 'wall', faction, 24, 24, { finished: true });
+      wall.health = health;
+      drawBuildingHealthBars(context, mission, [wall], new Set([wall.id]), camera, 1);
+    } else {
+      const squad = createUnit(mission, what, faction, 24, 24);
+      squad.health = health;
+      drawHealthBars(context, mission, [squad], new Set([squad.id]), camera, 0, 1);
+    }
+    return (screen.rects[1]?.width ?? 0) / (screen.rects[0]?.width ?? 1);
+  }
+
+  it('are full at the higher number, and show the share of it that is left', () => {
+    expect(shareOf('rifleInfantry', 'blue', 144)).toBe(1);
+    expect(shareOf('rifleInfantry', 'blue', 72)).toBeCloseTo(0.5);
+    expect(shareOf('wall', 'blue', 450)).toBe(1);
+    expect(shareOf('wall', 'blue', 225)).toBeCloseTo(0.5);
+  });
+
+  it("are as before for red's", () => {
+    expect(shareOf('rifleInfantry', 'red', 60)).toBeCloseTo(0.5);
+    expect(shareOf('wall', 'red', 150)).toBeCloseTo(0.5);
   });
 });

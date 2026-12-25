@@ -1,5 +1,6 @@
+import { constructionTicksOf, type WithBonuses } from '../../game/bonuses';
 import type { Building } from '../../game/buildings/building';
-import { secondsToTicks, TICK_RATE } from '../../game/clock';
+import { TICK_RATE } from '../../game/clock';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
@@ -54,9 +55,12 @@ export const BUILDING_STEPS = 10;
  * `BUILDING_STEPS` once it is finished (AC-BLD-002.5). Rounded down, so that a
  * building makes few sprites on its way up.
  */
-export function stepOf(building: Pick<Building, 'type' | 'builtTicks' | 'finished'>): number {
+export function stepOf(
+  state: WithBonuses,
+  building: Pick<Building, 'type' | 'faction' | 'builtTicks' | 'finished'>,
+): number {
   if (building.finished) return BUILDING_STEPS;
-  const total = secondsToTicks(VALUES.buildings[building.type].buildTime);
+  const total = constructionTicksOf(state, building.type, building.faction);
   const share = total > 0 ? building.builtTicks / total : 0;
   return Math.min(Math.max(Math.floor(share * BUILDING_STEPS), 0), BUILDING_STEPS - 1);
 }

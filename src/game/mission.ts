@@ -1,9 +1,9 @@
+import { type Bonus, constructionTicksOf } from './bonuses';
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { riseBuildings } from './buildings/construction';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availability';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
-import { secondsToTicks } from './clock';
 import { attack } from './combat/attack';
 import { defend } from './enemy/guards';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
@@ -95,6 +95,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   ranges: WeaponRanges;
   /** The goals of the mission and what has happened in it, or null for one without a story. */
   story: StoryState | null;
+  /** What the player researched or won for this mission (REQ-HUB-006, REQ-HUB-008). */
+  bonuses: readonly Bonus[];
   /** What happened in the last tick. */
   events: MissionEvent[];
 }
@@ -103,9 +105,11 @@ export interface MissionOptions {
   scenario: Scenario;
   /** A 32-bit seed. The same seed repeats the mission exactly. */
   seed: number;
+  /** The player's research and boosts. Those of the scenario if left out. */
+  bonuses?: readonly Bonus[];
 }
 
-export function createMission({ scenario, seed }: MissionOptions): MissionState {
+export function createMission({ scenario, seed, bonuses }: MissionOptions): MissionState {
   const map = loadMap(scenario.map, VALUES.economy.substratePerFieldTile);
   const randomFlares = scenario.flares !== 'announced';
   const state: MissionState = {
@@ -134,6 +138,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
     },
     ranges: startingRanges(),
     story: null,
+    bonuses: [...(bonuses ?? scenario.bonuses ?? [])],
     events: [],
     ...createVision(map, scenario.uncovered),
     ...createResultStore(),
@@ -158,7 +163,7 @@ export function createMission({ scenario, seed }: MissionOptions): MissionState 
       finished: built === undefined,
     });
     if (built !== undefined) {
-      building.builtTicks = Math.round(built * secondsToTicks(VALUES.buildings[type].buildTime));
+      building.builtTicks = Math.round(built * constructionTicksOf(state, type, faction));
     }
     if (health !== undefined) building.health *= health;
     if (queue) building.production = { queue: [...queue], progress: 0, rally: null };

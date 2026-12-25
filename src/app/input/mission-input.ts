@@ -392,16 +392,14 @@ export class MissionInput {
   }
 
   /** The player's unit or building of an id, if one of the selected repair bots can repair it. */
-  private repairable(
-    { units, buildings }: MissionState,
-    id: number | undefined,
-  ): Unit | Building | undefined {
+  private repairable(state: MissionState, id: number | undefined): Unit | Building | undefined {
+    const { units, buildings } = state;
     // A bot can't repair itself.
     const isForBot = this.selectedUnits().some((bot) => bot.type === 'repairBot' && bot.id !== id);
     if (id === undefined || !isForBot) return undefined;
     const thing =
       units.find((unit) => unit.id === id) ?? buildings.find((building) => building.id === id);
-    return thing?.faction === this.player && isRepairable(thing) ? thing : undefined;
+    return thing?.faction === this.player && isRepairable(state, thing) ? thing : undefined;
   }
 
   /** The target of an order at something damaged, placed where the player sees it. */

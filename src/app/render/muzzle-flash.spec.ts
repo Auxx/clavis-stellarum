@@ -32,7 +32,7 @@ function shot(weapon: FiringWeapon, shooterId = 1, ageMs = 0): Shot {
 }
 
 function unitOf(type: UnitType, rest: Partial<Unit> = {}): Unit {
-  const store: UnitStore = { units: [], nextId: 1 };
+  const store: UnitStore = { units: [], nextId: 1, bonuses: [] };
   return Object.assign(createUnit(store, type, 'blue', 11, 9), rest);
 }
 
@@ -44,7 +44,7 @@ function flashes(
 ) {
   const screen = fakeCanvas();
   const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-  drawMuzzleFlashes(context, shots, units, aim, camera, alpha, pixelRatio);
+  drawMuzzleFlashes(context, { bonuses: [] }, shots, units, aim, camera, alpha, pixelRatio);
   return screen.shapes.map(({ steps, transform: [a = 0, b = 0, , , x = 0, y = 0] }) => {
     const points = steps
       .filter((step) => step.startsWith('lineTo'))
@@ -135,7 +135,16 @@ describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
   it('draws it in the colour of the flash', () => {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-    drawMuzzleFlashes(context, [shot('mainTank')], [], new TurretAim(), camera, 0, 1);
+    drawMuzzleFlashes(
+      context,
+      { bonuses: [] },
+      [shot('mainTank')],
+      [],
+      new TurretAim(),
+      camera,
+      0,
+      1,
+    );
     expect(context.fillStyle).toBe(FLASH_INK);
   });
 

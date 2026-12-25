@@ -52,7 +52,7 @@ export function chooseTarget(
     const target = index.byId.get(id) as Unit;
     if (!canTarget(state, shooter, target)) continue;
     const distance = (target.x - shooter.x) ** 2 + (target.y - shooter.y) ** 2;
-    const damage = damageToUnit(weapon, shooter.faction, target);
+    const damage = damageToUnit(state, weapon, shooter.faction, target);
     if (damage < bestDamage) continue;
     if (
       damage === bestDamage &&
@@ -78,7 +78,7 @@ function chooseBuilding(
   weapon: WeaponType,
   range: number,
 ): Building | undefined {
-  if (damagePerShot(weapon, 'building') === 0) return undefined;
+  if (damagePerShot(state, weapon, shooter.faction, 'building') === 0) return undefined;
   let best: Building | undefined;
   let bestDistance = Infinity;
   let bestWall: Building | undefined;

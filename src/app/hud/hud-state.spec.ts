@@ -432,6 +432,13 @@ describe('siteOf', () => {
     });
   });
 
+  it('goes by the shorter time with grid rerouting (REQ-HUB-008)', () => {
+    const { state, plant } = setUp();
+    state.bonuses = ['gridRerouting'];
+    plant.builtTicks = 80;
+    expect(siteWith(state, plant.id)).toMatchObject({ percent: 50 });
+  });
+
   it('cannot cancel a camp centre that is deploying (AC-BLD-001.3)', () => {
     const { state, centre } = setUp();
     expect(siteWith(state, centre.id)).toMatchObject({ percent: 0, cancellable: false });

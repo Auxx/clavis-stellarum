@@ -1,3 +1,4 @@
+import { buildingHealthOf, unitHealthOf, type WithBonuses } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { TICK_RATE, secondsToTicks } from '../clock';
 import { findTarget, headFor, isWithin } from '../combat/attack';
@@ -60,16 +61,18 @@ let top = 0;
 const probe: Point = { x: 0, y: 0 };
 
 /** The most health a unit or building has. */
-function fullHealth(target: Unit | Building): number {
-  return isUnit(target) ? VALUES.units[target.type].health : VALUES.buildings[target.type].health;
+function fullHealth(state: WithBonuses, target: Unit | Building): number {
+  return isUnit(target)
+    ? unitHealthOf(state, target.type, target.faction)
+    : buildingHealthOf(state, target.type, target.faction);
 }
 
 /**
  * Whether something is in a state that a bot can repair: it still stands, is damaged, is not
  * infantry and, if a building, is finished (AC-UNT-008.5).
  */
-export function isRepairable(target: Unit | Building): boolean {
-  if (target.health <= 0 || target.health >= fullHealth(target)) return false;
+export function isRepairable(state: WithBonuses, target: Unit | Building): boolean {
+  if (target.health <= 0 || target.health >= fullHealth(state, target)) return false;
   return isUnit(target) ? targetKindOf(target.type) !== 'infantry' : target.finished;
 }
 
@@ -77,8 +80,8 @@ export function isRepairable(target: Unit | Building): boolean {
  * Whether a bot can repair a target now: something repairable of its own faction, and not the
  * bot itself (AC-UNT-008.4, AC-UNT-008.5).
  */
-function canRepair(bot: Unit, target: Unit | Building): boolean {
-  return target !== bot && target.faction === bot.faction && isRepairable(target);
+function canRepair(state: WithBonuses, bot: Unit, target: Unit | Building): boolean {
+  return target !== bot && target.faction === bot.faction && isRepairable(state, target);
 }
 
 /**
@@ -89,7 +92,7 @@ export function repairedBy(state: MissionState, bot: Unit): Unit | Building | un
   const { order } = bot;
   if (bot.health <= 0 || order?.type !== 'repair') return undefined;
   const target = findById(state, order.targetId);
-  if (!target || !canRepair(bot, target)) return undefined;
+  if (!target || !canRepair(state, bot, target)) return undefined;
   const near = isUnit(target) && isUnderway(target) ? reach + CATCH_UP : reach;
   return distanceTo(bot, target) <= near ? target : undefined;
 }
@@ -114,7 +117,7 @@ function distanceTo(from: Point, target: Unit | Building): number {
 export function orderRepair(state: MissionState, bot: Unit, targetId: number): void {
   if (bot.type !== 'repairBot') return;
   const target = findById(state, targetId);
-  if (!target || !canRepair(bot, target)) return;
+  if (!target || !canRepair(state, bot, target)) return;
   endOwnWork(bot);
   bot.order = { type: 'repair', targetId, chase: null };
   stopHere(bot);
@@ -149,7 +152,7 @@ function work(state: MissionState, index: UnitIndex, bot: Unit, order: RepairOrd
   const { workHome } = bot;
   if (
     !target ||
-    !canRepair(bot, target) ||
+    !canRepair(state, bot, target) ||
     (workHome && distanceTo(workHome, target) > searchRange)
   ) {
     finish(bot);
@@ -163,8 +166,9 @@ function work(state: MissionState, index: UnitIndex, bot: Unit, order: RepairOrd
   order.chase = null;
   stopHere(bot);
   face(bot, isUnit(target) ? target : middleOf(target));
-  target.health = Math.min(fullHealth(target), target.health + perSecond / TICK_RATE);
-  if (target.health >= fullHealth(target)) finish(bot);
+  const full = fullHealth(state, target);
+  target.health = Math.min(full, target.health + perSecond / TICK_RATE);
+  if (target.health >= full) finish(bot);
 }
 
 /**
@@ -224,10 +228,11 @@ function findWork(
   queryRadius(index.grid, place.x, place.y, searchRange + MAX_UNIT_RADIUS, nearby);
   for (const id of nearby) {
     const unit = index.byId.get(id) as Unit;
-    if (canRepair(bot, unit) && distanceTo(place, unit) <= searchRange) candidates.push(unit);
+    if (canRepair(state, bot, unit) && distanceTo(place, unit) <= searchRange)
+      candidates.push(unit);
   }
   for (const building of state.buildings) {
-    if (canRepair(bot, building) && distanceTo(place, building) <= searchRange) {
+    if (canRepair(state, bot, building) && distanceTo(place, building) <= searchRange) {
       candidates.push(building);
     }
   }

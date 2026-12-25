@@ -74,8 +74,8 @@ export function drawRepairs(
   for (const target of repaired) {
     if (isUnit(target)) {
       const isHurt = isHurtByFlare(state, target);
-      markVehicle(context, target, isHurt, selected, camera, alpha, pixelRatio);
-    } else markBuilding(context, target, selected, camera, pixelRatio);
+      markVehicle(context, state, target, isHurt, selected, camera, alpha, pixelRatio);
+    } else markBuilding(context, state, target, selected, camera, pixelRatio);
   }
   repaired.clear();
   // As it was, for what is drawn after it.
@@ -134,6 +134,7 @@ function drawSparks(
 /** Marks a vehicle: its health bar, and the sign left of the bar. */
 function markVehicle(
   context: CanvasRenderingContext2D,
+  state: MissionState,
   unit: Unit,
   isHurt: boolean,
   selected: ReadonlySet<number>,
@@ -151,7 +152,8 @@ function markVehicle(
     return;
   }
   // The heat over a unit that a flare is hurting comes with the bar too.
-  if (!selected.has(unit.id) && !isHurt) drawHealthBar(context, unit, camera, alpha, pixelRatio);
+  if (!selected.has(unit.id) && !isHurt)
+    drawHealthBar(context, state, unit, camera, alpha, pixelRatio);
   const radius = busySignSize(zoom, 2 * UNIT_RADIUS[unit.type]) / 2;
   const left = (x - centre.x) * zoom + viewport.width / 2 - unitBarWidth(unit.type, zoom) / 2;
   const top = (y - centre.y) * zoom + viewport.height / 2 - unitBarRise(unit.type, zoom);
@@ -161,6 +163,7 @@ function markVehicle(
 /** Marks a building: its health bar, and the sign in its upper left corner. */
 function markBuilding(
   context: CanvasRenderingContext2D,
+  state: MissionState,
   building: Building,
   selected: ReadonlySet<number>,
   camera: Camera,
@@ -180,7 +183,8 @@ function markBuilding(
   ) {
     return;
   }
-  if (!selected.has(building.id)) drawBuildingHealthBar(context, building, camera, pixelRatio);
+  if (!selected.has(building.id))
+    drawBuildingHealthBar(context, state, building, camera, pixelRatio);
   // The busy spinner has the upper right corner.
   const radius = busySignSize(zoom, Math.min(width, height)) / 2;
   const inset = Math.min(SIGN_GAP, radius / 2);

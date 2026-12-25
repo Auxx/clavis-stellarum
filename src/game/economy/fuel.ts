@@ -1,8 +1,11 @@
+import { fuelProducedBy, type WithBonuses } from '../bonuses';
+import type { Faction } from '../faction';
 import { type BuildingType, VALUES } from '../values';
 
 /** A building as the fuel rules see it. Only finished buildings produce or need fuel (D-7.7). */
 export interface FuelBuilding {
   type: BuildingType;
+  faction: Faction;
   finished: boolean;
 }
 
@@ -19,6 +22,7 @@ export interface FuelBalance {
  * during a flare (REQ-ECO-005), and it scales production only.
  */
 export function fuelBalance(
+  state: WithBonuses,
   buildings: readonly FuelBuilding[],
   productionFactor: number,
 ): FuelBalance {
@@ -29,7 +33,7 @@ export function fuelBalance(
       continue;
     }
     const values = VALUES.buildings[building.type];
-    fullProduction += values.fuelProduced;
+    fullProduction += fuelProducedBy(state, building.type, building.faction);
     need += values.fuelNeeded;
   }
   const production = fullProduction * productionFactor;

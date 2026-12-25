@@ -257,10 +257,10 @@ function shoot(state: MissionState, shooter: Unit, target: Unit | Building): voi
   const weapon = weaponOf(shooter.type);
   if (weapon === null) return;
   if (isUnit(target)) {
-    if (!fireAt(state.tick, shooter, target)) return;
+    if (!fireAt(state, shooter, target)) return;
   } else {
     if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
-    damageBuilding(weapon, shooter.faction, target);
+    damageBuilding(state, weapon, shooter.faction, target);
     shooter.nextShotTick = state.tick + ticksBetweenShots(weapon);
   }
   const { x, y } = pointOf(target);

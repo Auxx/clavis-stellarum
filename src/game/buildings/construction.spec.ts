@@ -386,7 +386,7 @@ describe('losing the camp centre (AC-BLD-004.3)', () => {
     centre.health = 0;
     tick(state);
     expect(buildingsOf(state, 'blue', 'campCentre')).toEqual([]);
-    const { production } = fuelBalance(buildingsOf(state, 'blue'), 1);
+    const { production } = fuelBalance(state, buildingsOf(state, 'blue'), 1);
     expect(production).toBe(VALUES.buildings.fuelPlant.fuelProduced);
     expect(availability(state, 'blue', 'barracks').available).toBe(true);
   });

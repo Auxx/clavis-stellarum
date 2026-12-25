@@ -1,4 +1,4 @@
-import { secondsToTicks } from '../clock';
+import { buildingHealthOf, constructionTicksOf, type WithBonuses } from '../bonuses';
 import type { Faction } from '../faction';
 import { type TileRect, tilesOfRect } from '../map/map-checks';
 import { type BlockedGrid, blockRect, isBlocked } from '../path/blocked-grid';
@@ -45,7 +45,7 @@ export interface Building {
 }
 
 /** The part of the mission state that placing a building changes. */
-export interface BuildingStore {
+export interface BuildingStore extends WithBonuses {
   buildings: Building[];
   /** The id the next unit or building gets. Ids are never reused. */
   nextId: number;
@@ -67,15 +67,14 @@ export function placeBuilding(
   tileY: number,
   { finished, campId }: { finished: boolean; campId?: number },
 ): Building {
-  const { health, buildTime } = VALUES.buildings[type];
   const building: Building = {
     id: state.nextId,
     type,
     faction,
     x: tileX,
     y: tileY,
-    health,
-    builtTicks: finished ? secondsToTicks(buildTime) : 0,
+    health: buildingHealthOf(state, type, faction),
+    builtTicks: finished ? constructionTicksOf(state, type, faction) : 0,
     finished,
     nextShotTick: 0,
     nextAlertTick: 0,

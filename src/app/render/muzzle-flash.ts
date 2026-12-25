@@ -1,3 +1,4 @@
+import type { WithBonuses } from '../../game/bonuses';
 import { type FiringWeapon, hasTurret } from '../../game/combat/weapons';
 import { soldiersShown, type Unit } from '../../game/units/unit';
 import { TURRET_MUZZLE } from './building-sprites';
@@ -37,6 +38,7 @@ const waiting = new Map<number, Shot>();
  */
 export function drawMuzzleFlashes(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   shots: readonly Shot[],
   units: readonly Unit[],
   aim: TurretAim,
@@ -64,7 +66,7 @@ export function drawMuzzleFlashes(
       blend(unit.prevX, unit.x, alpha),
       blend(unit.prevY, unit.y, alpha),
       angle,
-      isSquad(unit.type) ? soldiersShown(unit) : 0,
+      isSquad(unit.type) ? soldiersShown(state, unit) : 0,
       camera,
       pixelRatio,
     );

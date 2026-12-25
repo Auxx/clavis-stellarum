@@ -1,7 +1,8 @@
+import { unitHealthOf, type WithBonuses } from '../bonuses';
 import type { Building } from '../buildings/building';
 import type { Harvest } from '../economy/harvesting';
 import { type Faction, isFaction, type Side } from '../faction';
-import { type UnitType, VALUES } from '../values';
+import type { UnitType } from '../values';
 
 /** Go to a place, in tiles. */
 export interface MoveOrder {
@@ -173,7 +174,7 @@ export function isCalm(unit: Pick<Unit, 'grazing' | 'calm'>): boolean {
 }
 
 /** The part of the mission state that holds units. */
-export interface UnitStore {
+export interface UnitStore extends WithBonuses {
   units: Unit[];
   /** The id the next unit or building gets. Ids are never reused. */
   nextId: number;
@@ -204,7 +205,7 @@ export function createUnit<Owner extends Side>(
     turretAngle: 0,
     prevHullAngle: 0,
     prevTurretAngle: 0,
-    health: VALUES.units[type].health,
+    health: unitHealthOf(state, type, faction),
     nextShotTick: 0,
     nextAlertTick: 0,
     order: null,
@@ -266,7 +267,7 @@ export function isUnderway(unit: Unit): boolean {
 }
 
 /** The soldiers a squad shows (AC-UNT-002.2): 4 at full health, 1 below a quarter. */
-export function soldiersShown(unit: Unit): number {
-  const share = unit.health / VALUES.units[unit.type].health;
+export function soldiersShown(state: WithBonuses, unit: Unit): number {
+  const share = unit.health / unitHealthOf(state, unit.type, unit.faction);
   return Math.min(4, Math.max(1, Math.ceil(share * 4)));
 }

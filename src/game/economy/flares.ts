@@ -1,3 +1,4 @@
+import { flareDamageOf } from '../bonuses';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { armourOf } from '../combat/damage';
 import type { Faction } from '../faction';
@@ -157,11 +158,11 @@ export function unitsInTheOpen(state: MissionState, faction: Faction): number {
 export function hurtUnitsInTheOpen(state: MissionState): void {
   // Decided once, because it is so for every unit alike.
   if (!state.flaresHurtUnits || !isFlareOn(state)) return;
-  const damage = VALUES.flares.damagePerSecond / TICK_RATE;
   // Rounded, because hundreds of small steps add up to an error that shows: a squad with a
   // hair more than half its health has 3 soldiers and not 2.
   for (const unit of state.units) {
     if (!isInTheOpen(state, unit)) continue;
+    const damage = flareDamageOf(state, unit.faction) / TICK_RATE;
     unit.health = Math.max(0, Math.round((unit.health - damage) * 1e6) / 1e6);
   }
 }

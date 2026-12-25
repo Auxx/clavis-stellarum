@@ -102,7 +102,7 @@ describe('the test mission', () => {
     });
 
     it('has two fuel plants that cover all its buildings (AC-ECO-004.6)', () => {
-      const balance = fuelBalance(red, 1);
+      const balance = fuelBalance({ bonuses: [] }, red, 1);
       expect(balance.production).toBe(200);
       expect(balance.need).toBe(120);
       expect(balance.efficiency).toBe(1);

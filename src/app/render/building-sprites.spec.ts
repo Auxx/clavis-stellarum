@@ -427,14 +427,23 @@ describe('a building that rises (AC-BLD-002.5)', () => {
 
   it('turns build progress into a step, rounded down so that few sprites are made', () => {
     const type = 'fuelPlant';
-    expect(stepOf(building(type, 0))).toBe(0);
-    expect(stepOf(building(type, 0.05))).toBe(0);
-    expect(stepOf(building(type, 0.5))).toBe(5);
-    expect(stepOf(building(type, 0.54))).toBe(5);
-    expect(stepOf(building(type, 0.99))).toBe(BUILDING_STEPS - 1);
+    expect(stepOf({ bonuses: [] }, building(type, 0))).toBe(0);
+    expect(stepOf({ bonuses: [] }, building(type, 0.05))).toBe(0);
+    expect(stepOf({ bonuses: [] }, building(type, 0.5))).toBe(5);
+    expect(stepOf({ bonuses: [] }, building(type, 0.54))).toBe(5);
+    expect(stepOf({ bonuses: [] }, building(type, 0.99))).toBe(BUILDING_STEPS - 1);
     // Whatever the ticks say, a finished building is whole, and an unfinished one never is.
-    expect(stepOf(building(type, 1, true))).toBe(BUILDING_STEPS);
-    expect(stepOf(building(type, 1))).toBe(BUILDING_STEPS - 1);
+    expect(stepOf({ bonuses: [] }, building(type, 1, true))).toBe(BUILDING_STEPS);
+    expect(stepOf({ bonuses: [] }, building(type, 1))).toBe(BUILDING_STEPS - 1);
+  });
+
+  it('rises by the shorter time with grid rerouting, for the player only (REQ-HUB-008)', () => {
+    const bonuses = ['gridRerouting'] as const;
+    // Half of the 160 ticks that it takes then, and of the 200 that it takes otherwise.
+    const plant = { type: 'fuelPlant', builtTicks: 80, finished: false } as const;
+    expect(stepOf({ bonuses }, { ...plant, faction: 'blue' })).toBe(5);
+    expect(stepOf({ bonuses }, { ...plant, faction: 'red' })).toBe(4);
+    expect(stepOf({ bonuses: [] }, { ...plant, faction: 'blue' })).toBe(4);
   });
 
   it('draws a new sprite for each step, and none for a change within a step', () => {
@@ -462,24 +471,27 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     look,
   });
   const plants = (count: number) =>
-    Array.from({ length: count }, () => ({ type: 'fuelPlant', finished: true }) as const);
+    Array.from(
+      { length: count },
+      () => ({ type: 'fuelPlant', faction: 'blue', finished: true }) as const,
+    );
   const consumers = [
-    { type: 'substrateRefinery', finished: true },
-    { type: 'waterPump', finished: true },
-    { type: 'barracks', finished: true },
-    { type: 'vehicleFactory', finished: true },
-    { type: 'gunTurret', finished: true },
+    { type: 'substrateRefinery', faction: 'blue', finished: true },
+    { type: 'waterPump', faction: 'blue', finished: true },
+    { type: 'barracks', faction: 'blue', finished: true },
+    { type: 'vehicleFactory', faction: 'blue', finished: true },
+    { type: 'gunTurret', faction: 'blue', finished: true },
   ] as const;
   // They need 130 fuel, and one plant makes 100.
-  const need = fuelBalance([...plants(0), ...consumers], 1);
+  const need = fuelBalance({ bonuses: [] }, [...plants(0), ...consumers], 1);
 
   it('looks normal at full fuel, whatever the building', () => {
-    const balance = fuelBalance([...plants(2), ...consumers], 1);
+    const balance = fuelBalance({ bonuses: [] }, [...plants(2), ...consumers], 1);
     for (const type of BUILDING_TYPES) expect(fuelLookOf(type, balance), type).toBe('full');
   });
 
   it('looks dimmer when slowed, taking the look from the fuel balance', () => {
-    const balance = fuelBalance([...plants(1), ...consumers], 1);
+    const balance = fuelBalance({ bonuses: [] }, [...plants(1), ...consumers], 1);
     expect(balance.efficiency).toBeCloseTo(100 / 130);
     for (const type of ['substrateRefinery', 'waterPump', 'barracks', 'vehicleFactory'] as const) {
       expect(fuelLookOf(type, balance), type).toBe('slowed');
@@ -495,12 +507,17 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
 
   it('keeps a gun turret normal until it stops firing, which is below half the need', () => {
     const factories = (count: number) =>
-      Array.from({ length: count }, () => ({ type: 'vehicleFactory', finished: true }) as const);
+      Array.from(
+        { length: count },
+        () => ({ type: 'vehicleFactory', faction: 'blue', finished: true }) as const,
+      );
     // One plant makes 100, and each factory needs 40: 5 of them need exactly twice that.
-    const exactlyHalf = fuelBalance([...plants(1), ...factories(5)], 1);
+    const exactlyHalf = fuelBalance({ bonuses: [] }, [...plants(1), ...factories(5)], 1);
     expect(exactlyHalf.production * 2).toBe(exactlyHalf.need);
     expect(fuelLookOf('gunTurret', exactlyHalf)).toBe('full');
-    expect(fuelLookOf('gunTurret', fuelBalance([...plants(1), ...factories(6)], 1))).toBe('dark');
+    expect(
+      fuelLookOf('gunTurret', fuelBalance({ bonuses: [] }, [...plants(1), ...factories(6)], 1)),
+    ).toBe('dark');
     expect(fuelLookOf('gunTurret', need)).toBe('dark');
     // Factories slow down in the same balance, as they should.
     expect(fuelLookOf('vehicleFactory', exactlyHalf)).toBe('slowed');

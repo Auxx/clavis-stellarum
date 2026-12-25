@@ -583,16 +583,16 @@ describe('repairs in the order of a tick', () => {
 describe('what can be repaired', () => {
   it('is a damaged vehicle or a damaged finished building, and no infantry or wreck', () => {
     const state = openGround();
-    expect(isRepairable(add(state, 'mainTank', 4.5, 5.5, 1))).toBe(true);
-    expect(isRepairable(add(state, 'repairBot', 4.5, 6.5, 1))).toBe(true);
-    expect(isRepairable(build(state, 'barracks', 8, 4, 1))).toBe(true);
-    expect(isRepairable(add(state, 'mainTank', 4.5, 7.5))).toBe(false);
-    expect(isRepairable(build(state, 'barracks', 12, 4))).toBe(false);
-    expect(isRepairable(build(state, 'barracks', 16, 4, 1, false))).toBe(false);
-    expect(isRepairable(add(state, 'rifleInfantry', 4.5, 8.5, 1))).toBe(false);
+    expect(isRepairable(state, add(state, 'mainTank', 4.5, 5.5, 1))).toBe(true);
+    expect(isRepairable(state, add(state, 'repairBot', 4.5, 6.5, 1))).toBe(true);
+    expect(isRepairable(state, build(state, 'barracks', 8, 4, 1))).toBe(true);
+    expect(isRepairable(state, add(state, 'mainTank', 4.5, 7.5))).toBe(false);
+    expect(isRepairable(state, build(state, 'barracks', 12, 4))).toBe(false);
+    expect(isRepairable(state, build(state, 'barracks', 16, 4, 1, false))).toBe(false);
+    expect(isRepairable(state, add(state, 'rifleInfantry', 4.5, 8.5, 1))).toBe(false);
     const wreck = add(state, 'mainTank', 4.5, 9.5);
     wreck.health = 0;
-    expect(isRepairable(wreck)).toBe(false);
+    expect(isRepairable(state, wreck)).toBe(false);
   });
 });
 
