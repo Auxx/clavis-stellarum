@@ -1,41 +1,56 @@
 name: Runner test
 
-# Temporary: shows what the self-hosted runner can do. It changes nothing on the
-# machine. It runs only for this branch, never for pull requests, because the
-# repository is public and a fork's pull request must not reach the runner.
+# Temporary: tries the project's checks on the self-hosted runner. It runs only
+# for this branch, never for pull requests.
 
 on:
   push:
     branches: [claude/project-thread-vog8qg]
     paths: [.github/workflows/runner-test.yml]
 
-permissions: {}
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-test
+  cancel-in-progress: true
 
 jobs:
-  look:
-    name: Look at the runner
+  try:
+    name: Try the checks
     runs-on: self-hosted
-    timeout-minutes: 5
+    timeout-minutes: 25
+    env:
+      IMAGE: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      NAME: ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - name: Machine
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Get the image
+        run: podman pull -q "$IMAGE"
+      - name: Start the container
         run: |
-          grep PRETTY_NAME /etc/os-release
-          echo "labels: OS=$RUNNER_OS arch=$RUNNER_ARCH"
-          grep -m 1 'model name' /proc/cpuinfo; echo "cores: $(nproc)"
-          free -h; df -h "$RUNNER_WORKSPACE" /tmp
-          echo "SELinux: $(getenforce 2>&1)"
-      - name: Runner user
-        run: |
-          id
-          if sudo -n true 2> /dev/null; then echo 'sudo: works WITHOUT a password'; else echo 'sudo: no'; fi
-          grep -c "^$(id -un):" /etc/subuid /etc/subgid || true
-          echo "lingering: $(loginctl show-user "$(id -un)" -p Linger 2>&1)"
-          echo "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset} DOCKER_HOST=${DOCKER_HOST:-unset}"
-      - name: Tools
-        run: |
-          for tool in git node npm docker podman tar unzip; do
-            echo "$tool: $(command -v "$tool" || echo missing) $("$tool" --version 2>&1 | head -n 1 || true)"
-          done
-          docker info --format '{{.OperatingSystem}} {{.ServerVersion}} {{.SecurityOptions}}' 2>&1 || true
-          podman info --format '{{.Host.Security.Rootless}}' 2>&1 || true
-          ls -l /var/run/docker.sock 2>&1 || true
+          node=$(dirname "$(dirname "$(command -v node)")")
+          podman run -d --rm --init --shm-size=2g --name "$NAME" \
+            -v "$PWD:/work:Z" -v "$node:/opt/node:ro,z" -v clavis-npm:/root/.npm \
+            -w /work -e CI=true -e GITHUB_ACTIONS=true -e HOME=/root \
+            -e PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            "$IMAGE" sleep infinity
+          podman exec "$NAME" sh -c 'node --version; nproc'
+      - run: podman exec "$NAME" npm ci
+      - run: podman exec "$NAME" npm run lint
+      - run: podman exec "$NAME" npm test
+        if: ${{ !cancelled() }}
+      - run: podman exec "$NAME" npm run build
+        if: ${{ !cancelled() }}
+      - run: podman exec "$NAME" npm run e2e -- --workers 6
+        if: ${{ !cancelled() }}
+      - name: Remove the container
+        if: always()
+        run: podman rm -f -t 5 "$NAME" || true
