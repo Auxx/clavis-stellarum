@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
+import type { HubBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
 import type { TutorialMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
@@ -317,6 +318,40 @@ export async function openHub(page: Page, save: CampaignSave = AFTER_MISSION_1) 
   await openWithSave(page, writeSave(save));
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('hub-dietz')).toBeVisible();
+}
+
+/**
+ * Puts finished buildings and one under construction in the city, as winning missions does. A save
+ * can't show that yet, because nobody in the hub has anything to say after mission 4. Goes through
+ * Angular's tools for debugging, which only a development build has.
+ */
+export async function setBuildings(
+  page: Page,
+  buildings: readonly HubBuilding[],
+  building: HubBuilding | null = null,
+) {
+  await page.evaluate(
+    (changes) => {
+      const { ng } = window as unknown as {
+        ng: {
+          getComponent(el: Element | null): {
+            campaign: {
+              progress: { update(change: (now: { visit: object }) => object): void };
+            };
+          };
+          applyChanges(component: object): void;
+        };
+      };
+      const app = ng.getComponent(document.querySelector('app-root'));
+      app.campaign.progress.update((now) => ({
+        ...now,
+        buildings: changes.buildings,
+        visit: { ...now.visit, building: changes.building },
+      }));
+      ng.applyChanges(app);
+    },
+    { buildings, building },
+  );
 }
 
 /** Goes through a conversation to its end. */

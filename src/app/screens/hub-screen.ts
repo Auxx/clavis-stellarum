@@ -1,10 +1,12 @@
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
-  type ElementRef,
+  effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -12,12 +14,17 @@ import {
   viewChild,
 } from '@angular/core';
 import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
+import type { HubBuilding, Offers, Research, Visit } from '../../game/campaign/visit';
 import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
-import type { BuildingStates } from '../hub/city-buildings';
+import { BuildDialog } from '../hub/build-dialog';
+import { ChoiceDialog } from '../hub/choice-dialog';
+import { type BuildingStates, CITY_BUILDINGS } from '../hub/city-buildings';
 import { CITY_PLACES, type PlaceId } from '../hub/city-places';
 import { CityView } from '../hub/city-view';
 import { fitCity, project } from '../hub/perspective';
 import { PlaceMarker } from '../hub/place-marker';
+import { ResearchDialog } from '../hub/research-dialog';
+import { VisitBar, type VisitChoice } from '../hub/visit-bar';
 import { Conversation } from '../story/conversation';
 import { Texts } from '../i18n/texts';
 
@@ -39,26 +46,44 @@ const NEARLY = 8;
 
 /** What is said, and by whom. The briefing if it isn't a conversation with somebody. */
 interface Talk {
+  kind: 'talk';
   person: PersonId | undefined;
   lines: readonly Line[];
 }
 
+/** Where the way to the next mission leads: to its briefing, or into it without that. */
+type Way = Talk | 'mission';
+
+/** What covers the hub. Only one thing at a time. */
+type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
+
 /**
  * The hub between two missions: a view of the city, with a marker for everybody who can be talked
- * to, and the next mission (REQ-HUB-001 to 003). On a narrow screen the city scrolls sideways. It
+ * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 007). On a narrow screen the city scrolls sideways. It
  * only shows what it is given and says what the player did.
  */
 @Component({
   selector: 'app-hub-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CityView, Conversation, PlaceMarker],
+  imports: [
+    BuildDialog,
+    ChoiceDialog,
+    CityView,
+    Conversation,
+    PlaceMarker,
+    ResearchDialog,
+    VisitBar,
+  ],
   template: `
-    <main [attr.inert]="talk() ? '' : null">
+    <main [attr.inert]="cover() ? '' : null">
       <h1 class="spoken">{{ texts.text('hub.title') }}</h1>
       <div class="bar">
         <p>
           {{ texts.text('hub.debt') }} <b data-testid="hub-debt">{{ credits() }}</b>
         </p>
+        @if (researched()) {
+          <p class="researched" data-testid="hub-researched">{{ researched() }}</p>
+        }
         <button type="button" class="button" data-testid="hub-leave" (click)="left.emit()">
           {{ texts.text('hub.startScreen') }}
         </button>
@@ -87,78 +112,120 @@ interface Talk {
               [hiddenLeft]="scrolled()"
               [hiddenRight]="ahead()"
             />
-            @for (place of places(); track place.person) {
+            @for (marker of markers(); track marker.id) {
               <app-place-marker
-                [class.aside]="place.id === 'airlock'"
-                [style.left.px]="place.x"
-                [style.top.px]="place.y"
-                [testId]="'hub-' + place.person"
-                [person]="place.name"
-                [place]="place.where"
-                [news]="place.news"
-                (chosen)="talk.set(place.talk)"
+                [class.aside]="marker.makesWay === 'aside'"
+                [class.above]="marker.makesWay === 'above'"
+                [class.building]="marker.isBuilding"
+                [style.left.px]="marker.x"
+                [style.top.px]="marker.y"
+                [testId]="'hub-' + marker.id"
+                [person]="marker.above"
+                [place]="marker.name"
+                [news]="marker.news"
+                (chosen)="choose(marker.opens)"
               />
             }
           </div>
         </div>
         <div class="controls">
-          @if (!fits()) {
-            <div class="arrows">
-              @for (arrow of arrows(); track arrow.id) {
+          @if (choices()) {
+            <app-visit-bar
+              [offers]="offers()"
+              [visit]="visit()"
+              (opened)="cover.set({ kind: $event })"
+            />
+          }
+          <div class="go">
+            @if (!fits()) {
+              <div class="arrows">
+                @for (arrow of arrows(); track arrow.id) {
+                  <button
+                    type="button"
+                    class="button"
+                    [attr.data-testid]="'hub-' + arrow.id"
+                    [attr.aria-label]="arrow.label"
+                    [attr.aria-disabled]="arrow.atEnd"
+                    (click)="turn(arrow.way)"
+                  >
+                    <!-- chevron-left and chevron-right from Lucide (lucide.dev), ISC licence. -->
+                    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                      <path [attr.d]="arrow.shape" />
+                    </svg>
+                    @if (arrow.news) {
+                      <span class="sign" data-testid="news" aria-hidden="true">!</span>
+                    }
+                  </button>
+                }
+              </div>
+            }
+            <div class="next">
+              @if (briefing(); as next) {
                 <button
                   type="button"
                   class="button"
-                  [attr.data-testid]="'hub-' + arrow.id"
-                  [attr.aria-label]="arrow.label"
-                  [attr.aria-disabled]="arrow.atEnd"
-                  (click)="turn(arrow.way)"
+                  [class.primary]="!briefingSeen()"
+                  data-testid="hub-next"
+                  (click)="choose(next.talk)"
                 >
-                  <!-- chevron-left and chevron-right from Lucide (lucide.dev), ISC licence. -->
-                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                    <path [attr.d]="arrow.shape" />
-                  </svg>
-                  @if (arrow.news) {
-                    <span class="sign" data-testid="news" aria-hidden="true">!</span>
-                  }
+                  {{ texts.text('hub.nextMission', { mission: next.name }) }}
                 </button>
+                @if (briefingSeen()) {
+                  <button
+                    type="button"
+                    class="button primary"
+                    data-testid="hub-start"
+                    (click)="setOut('mission')"
+                  >
+                    {{ texts.text('hub.startMission') }}
+                  </button>
+                }
+              } @else {
+                <p data-testid="hub-end">{{ texts.text('hub.later') }}</p>
               }
             </div>
-          }
-          <div class="next">
-            @if (briefing(); as next) {
-              <button
-                type="button"
-                class="button"
-                [class.primary]="!briefingSeen()"
-                data-testid="hub-next"
-                (click)="talk.set(next.talk)"
-              >
-                {{ texts.text('hub.nextMission', { mission: next.name }) }}
-              </button>
-              @if (briefingSeen()) {
-                <button
-                  type="button"
-                  class="button primary"
-                  data-testid="hub-start"
-                  (click)="started.emit()"
-                >
-                  {{ texts.text('hub.startMission') }}
-                </button>
-              }
-            } @else {
-              <p data-testid="hub-end">{{ texts.text('hub.later') }}</p>
-            }
           </div>
         </div>
       </div>
     </main>
-    @if (talk(); as open) {
-      <app-conversation
-        [lines]="open.lines"
-        [action]="texts.text(open.person ? 'hub.done' : 'hub.startMission')"
-        (finished)="finish(open)"
-        (left)="talk.set(undefined)"
-      />
+    @switch (cover()?.kind) {
+      @case ('talk') {
+        @if (talk(); as open) {
+          <app-conversation
+            [lines]="open.lines"
+            [action]="texts.text(open.person ? 'hub.done' : 'hub.startMission')"
+            (finished)="finish(open)"
+            (left)="close()"
+          />
+        }
+      }
+      @case ('research') {
+        <app-research-dialog
+          [offered]="offers().research"
+          [current]="visit().research"
+          (confirmed)="research($event)"
+          (left)="close()"
+        />
+      }
+      @case ('build') {
+        <app-build-dialog
+          [offered]="offers().buildings"
+          [current]="visit().building"
+          (confirmed)="build($event)"
+          (left)="close()"
+        />
+      }
+      @case ('without') {
+        <app-choice-dialog
+          class="question"
+          [heading]="texts.text('hub.without.title')"
+          [lead]="texts.text(question())"
+          [cancel]="texts.text('hub.without.back')"
+          [confirm]="texts.text('hub.without.goOn')"
+          (confirmed)="goOn()"
+          (left)="close()"
+        />
+      }
     }
   `,
   styles: `
@@ -197,6 +264,34 @@ interface Talk {
       color: var(--ui-goal);
       font-size: 1.25rem;
       font-variant-numeric: tabular-nums;
+    }
+
+    .researched {
+      margin-left: auto;
+      color: rgb(var(--ui-light) / 80%);
+      font-size: 0.8125rem;
+      line-height: 1.2;
+      text-align: right;
+    }
+
+    .bar :is(p:first-child, .button) {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    /* Below the rest, where it has room for more than a word. */
+    @media (max-width: 35rem) {
+      .bar {
+        flex-wrap: wrap;
+        row-gap: 0;
+      }
+
+      .researched {
+        order: 1;
+        width: 100%;
+        margin: 0;
+        text-align: left;
+      }
     }
 
     .view {
@@ -239,6 +334,7 @@ interface Talk {
       position: absolute;
       inset: auto 0 0;
       display: flex;
+      flex-wrap: wrap;
       align-items: end;
       gap: 0.5rem;
       padding: 0 max(0.75rem, var(--safe-right)) calc(0.75rem + var(--safe-bottom))
@@ -249,6 +345,21 @@ interface Talk {
     .controls .button {
       box-shadow: var(--ui-shadow);
       pointer-events: auto;
+    }
+
+    .go {
+      display: flex;
+      align-items: end;
+      gap: 0.5rem;
+      margin-left: auto;
+    }
+
+    /* Two rows: what can be chosen, and the way on. */
+    @media (max-width: 35rem) {
+      app-visit-bar,
+      .go {
+        width: 100%;
+      }
     }
 
     .arrows {
@@ -307,6 +418,11 @@ interface Talk {
       border-radius: 6px;
       background: var(--ui-dialog);
       font-size: 0.875rem;
+      line-height: 1.25;
+    }
+
+    .question {
+      --width: 32rem;
     }
 
     /* For screen readers only. */
@@ -335,6 +451,18 @@ export class HubScreen {
   readonly buildings = input.required<BuildingStates>();
   /** Whose conversations were read to the end since the last mission. */
   readonly read = input.required<readonly PersonId[]>();
+  /** What can be chosen in this visit, and what was (REQ-HUB-005). */
+  readonly offers = input.required<Offers>();
+  readonly visit = input.required<Visit>();
+  /** What was researched in the visits before (AC-HUB-006.4). */
+  readonly known = input.required<readonly Research[]>();
+  /** Whether the player was asked in this visit about going on without a choice. */
+  readonly warned = input.required<boolean>();
+  /** The player chose the research of this visit, or its building. */
+  readonly researchChosen = output<Research>();
+  readonly buildingChosen = output<HubBuilding>();
+  /** The player is asked now whether to go on without what is still to choose. */
+  readonly warning = output();
   /** A conversation with somebody was read to the end. */
   readonly talked = output<PersonId>();
   /** The player starts the next mission, after the briefing or without it. */
@@ -343,14 +471,39 @@ export class HubScreen {
   readonly left = output();
 
   protected readonly credits = computed(() => this.texts.number(this.debt()));
-  protected readonly talk = signal<Talk | undefined>(undefined);
+  protected readonly researched = computed(() => {
+    const names = this.known().map((id) => this.texts.text(`hub.research.${id}.name`));
+    return names.length > 0
+      ? this.texts.text('hub.researched', { names: this.texts.list(names) })
+      : '';
+  });
+  protected readonly cover = signal<Cover | undefined>(undefined);
+  protected readonly talk = computed(() => {
+    const cover = this.cover();
+    return cover?.kind === 'talk' ? cover : undefined;
+  });
+  /** Whether anything is open in this visit (AC-HUB-005.2). */
+  protected readonly choices = computed(() => {
+    const { research, buildings } = this.offers();
+    return research.length > 0 || buildings.length > 0;
+  });
+  /** What is missing for a player who goes on now, or nothing (AC-HUB-005.3). */
+  private readonly missing = computed(() => {
+    const { research, buildings } = this.offers();
+    const visit = this.visit();
+    const noResearch = research.length > 0 && !visit.research;
+    const noBuilding = buildings.length > 0 && !visit.building;
+    if (noResearch) return noBuilding ? 'both' : 'research';
+    return noBuilding ? 'building' : undefined;
+  });
+  protected readonly question = computed(() => `hub.without.${this.missing() ?? 'both'}` as const);
   protected readonly briefing = computed(() => {
     const next = this.next();
     if (!next) return undefined;
     const { name, briefing } = DIALOGUE[next];
     return {
       name: this.texts.text(name),
-      talk: { person: undefined, lines: briefing } satisfies Talk,
+      talk: { kind: 'talk', person: undefined, lines: briefing } satisfies Talk,
     };
   });
 
@@ -370,39 +523,71 @@ export class HubScreen {
   protected readonly grabbed = signal<number | undefined>(undefined);
 
   /**
-   * The places with somebody who has something to say, and where they are in the city. At Dispatch
-   * that is the briefing first.
+   * The places with somebody who has something to say, where at Dispatch that is the briefing
+   * first, and the buildings that the player added. From left to right, as Tab goes through them.
    */
-  protected readonly places = computed(() => {
+  protected readonly markers = computed(() => {
     const { width, height } = this.size();
     const fit = fitCity(width, height);
-    return CITY_PLACES.flatMap(({ id, marker }) => {
+    return [...this.places(), ...this.sites()]
+      .map(({ at, ...marker }) => ({ ...marker, point: project(...at) }))
+      .sort((one, other) => one.point.x - other.point.x)
+      .map(({ point, ...marker }) => ({
+        ...marker,
+        x: fit.x + point.x * fit.scale,
+        y: Math.max(fit.y + point.y * fit.scale, LABEL_ROOM),
+      }));
+  });
+
+  private readonly places = computed(() =>
+    CITY_PLACES.flatMap(({ id, marker }) => {
       const person = PERSON_AT[id];
       const lines = DIALOGUE[this.last()].hub[person];
       const briefing = person === 'brandt' ? this.briefing()?.talk : undefined;
-      const talk: Talk | undefined = briefing ?? (lines && { person, lines });
+      const talk: Talk | undefined = briefing ?? (lines && { kind: 'talk', person, lines });
       if (!talk) return [];
-      const point = project(...marker);
       return [
         {
-          id,
-          person,
-          name: PEOPLE[person].name,
-          where: this.texts.text(`people.${person}.place`),
-          talk,
+          id: person as HubPersonId | HubBuilding,
+          isBuilding: false,
+          makesWay: id === 'airlock' ? ('aside' as const) : undefined,
+          at: marker,
+          above: PEOPLE[person].name,
+          name: this.texts.text(`people.${person}.place`),
           news: briefing ? !this.briefingSeen() : !this.read().includes(person),
-          x: fit.x + point.x * fit.scale,
-          y: Math.max(fit.y + point.y * fit.scale, LABEL_ROOM),
+          opens: talk as Cover,
         },
       ];
-    });
-  });
+    }),
+  );
+
+  /** The buildings whose marker leads somewhere (AC-HUB-007.2, D-5.15). */
+  private readonly sites = computed(() =>
+    CITY_BUILDINGS.flatMap(({ id, marker, makesWay }) => {
+      const state = this.buildings()[id];
+      const finished = state === 'finished';
+      const { research, buildings } = this.offers();
+      if (state === 'empty' || (finished ? research : buildings).length === 0) return [];
+      return [
+        {
+          id: id as HubPersonId | HubBuilding,
+          isBuilding: true,
+          makesWay,
+          at: marker,
+          above: this.texts.text(finished ? 'hub.visit.research' : 'hub.underConstruction'),
+          name: this.texts.text(`hub.build.${id}.name`),
+          news: false,
+          opens: { kind: finished ? 'research' : 'build' } as Cover,
+        },
+      ];
+    }),
+  );
 
   /** The arrows, each with the sign of news that is out of sight on its side (AC-HUB-001.6). */
   protected readonly arrows = computed(() => {
     const from = this.scrolled();
     const to = from + this.size().shown;
-    const news = this.places().filter((place) => place.news);
+    const news = this.markers().filter((marker) => marker.news);
     const arrow = (
       id: 'left' | 'right',
       way: -1 | 1,
@@ -435,12 +620,38 @@ export class HubScreen {
   });
 
   constructor() {
+    this.keepFocus();
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const resized = new ResizeObserver(() => this.measure());
       resized.observe(this.pan().nativeElement);
       resized.observe(this.scene().nativeElement);
       destroyRef.onDestroy(() => resized.disconnect());
+    });
+  }
+
+  /**
+   * What covers the hub gives the focus back to what opened it. That is gone if it was the marker of
+   * a building that was changed, and out of reach if one cover followed another. Then the focus
+   * goes to what opened the first one, or to the button for buildings.
+   */
+  private keepFocus(): void {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let opener: Element | null = null;
+    let covered = false;
+    // Before the cover is created and takes the focus.
+    effect(() => {
+      if (this.cover() && !covered) opener = document.activeElement;
+      covered = this.cover() !== undefined;
+    });
+    afterRenderEffect(() => {
+      if (this.cover() || !opener) return;
+      const lost = document.activeElement === document.body || !document.activeElement;
+      const target = opener.isConnected
+        ? opener
+        : host.querySelector('[data-testid="visit-build"]');
+      if (lost && target instanceof HTMLElement) target.focus({ preventScroll: true });
+      opener = null;
     });
   }
 
@@ -474,12 +685,11 @@ export class HubScreen {
 
   /** Moves the city on by a step, or to its end if little would be left after that. */
   protected turn(way: -1 | 1): void {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const step = STEP * this.size().shown;
     const rest = way < 0 ? this.scrolled() : this.ahead();
     this.pan().nativeElement.scrollBy({
       left: way * (rest < 1.5 * step ? rest : step),
-      behavior: calm ? 'auto' : 'smooth',
+      behavior: scrolling(),
     });
   }
 
@@ -502,9 +712,61 @@ export class HubScreen {
     this.grabbed.set(undefined);
   }
 
+  /** Opens what a marker or a button leads to. The briefing is the way to the next mission. */
+  protected choose(cover: Cover): void {
+    if (cover.kind === 'talk' && !cover.person) this.setOut(cover);
+    else this.cover.set(cover);
+  }
+
+  /** Goes on to the next mission, but asks once about what is still to choose (AC-HUB-005.3). */
+  protected setOut(way: Way): void {
+    if (this.missing() && !this.warned()) {
+      this.cover.set({ kind: 'without', way });
+      this.warning.emit();
+    } else if (way === 'mission') this.started.emit();
+    else this.cover.set(way);
+  }
+
+  /** The player goes on without the rest. */
+  protected goOn(): void {
+    const cover = this.cover();
+    if (cover?.kind !== 'without') return;
+    this.close();
+    if (cover.way === 'mission') this.started.emit();
+    else this.cover.set(cover.way);
+  }
+
+  protected research(id: Research): void {
+    this.close();
+    this.researchChosen.emit(id);
+  }
+
+  /** Chooses the building, and looks at its place (AC-HUB-007.2). */
+  protected build(id: HubBuilding): void {
+    this.close();
+    this.buildingChosen.emit(id);
+    const building = CITY_BUILDINGS.find((other) => other.id === id);
+    if (!building || this.fits()) return;
+    const { width, height, shown } = this.size();
+    const fit = fitCity(width, height);
+    this.pan().nativeElement.scrollTo({
+      left: fit.x + project(...building.marker).x * fit.scale - shown / 2,
+      behavior: scrolling(),
+    });
+  }
+
+  protected close(): void {
+    this.cover.set(undefined);
+  }
+
   protected finish({ person }: Talk): void {
-    this.talk.set(undefined);
+    this.close();
     if (person) this.talked.emit(person);
     else this.started.emit();
   }
+}
+
+/** How to move the city: at once for players who ask for less motion. */
+function scrolling(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }

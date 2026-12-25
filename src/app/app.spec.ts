@@ -75,6 +75,7 @@ describe('App', () => {
     };
     await press('continue');
     TestBed.inject(Campaign).chooseResearch('strongerWalls');
+    await fixture.whenStable();
     await press('hub-start');
     expect(bonuses()).toEqual(['strongerWalls']);
     TestBed.inject(Campaign).toStart();
@@ -84,6 +85,21 @@ describe('App', () => {
     });
     await press('practice-battle');
     expect(bonuses()).toBeUndefined();
+  });
+
+  it('asks only once about starting without research (AC-HUB-005.3)', async () => {
+    storage.read = () => Promise.resolve(oldSave);
+    const { fixture, el } = await open();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    await press('continue');
+    await press('hub-start');
+    expect(el.querySelector('app-choice-dialog')).not.toBeNull();
+    await press('choice-cancel');
+    await press('hub-start');
+    expect(el.querySelector('app-mission-screen')).not.toBeNull();
   });
 
   it('starts the mission anew when restart is confirmed (AC-MIS-004.4)', async () => {

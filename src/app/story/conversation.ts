@@ -3,8 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
-  ElementRef,
+  type ElementRef,
   inject,
   input,
   linkedSignal,
@@ -16,6 +15,7 @@ import type { PersonId } from '../../game/story/people';
 import { personName } from '../hud/names';
 import { Portrait } from '../hud/portrait';
 import { Texts } from '../i18n/texts';
+import { modalKeys } from '../modal';
 
 /**
  * People talk, one line at a time (REQ-STO-005). Briefings and the hub use the same one. Modal,
@@ -232,25 +232,13 @@ export class Conversation {
   });
   protected readonly line = computed(() => this.lines()[this.index()] as Line);
   protected readonly last = computed(() => this.index() === this.lines().length - 1);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly speech = viewChild.required<ElementRef<HTMLElement>>('speech');
   private readonly nextButton = viewChild.required<ElementRef<HTMLButtonElement>>('nextButton');
 
   constructor() {
     // So that Enter and the space bar go on.
     afterNextRender(() => this.nextButton().nativeElement.focus());
-    // Read before the dialog takes the focus.
-    const opener = document.activeElement;
-    const listeners = new AbortController();
-    window.addEventListener('keydown', (event) => this.onKeyDown(event), {
-      capture: true,
-      signal: listeners.signal,
-    });
-    inject(DestroyRef).onDestroy(() => {
-      listeners.abort();
-      ignoreHeldEnter();
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
-    });
+    modalKeys(() => this.left.emit());
   }
 
   protected goOn(): void {
@@ -263,52 +251,4 @@ export class Conversation {
     this.nextButton().nativeElement.focus();
     this.index.update((index) => index + 1);
   }
-
-  private onKeyDown(event: KeyboardEvent): void {
-    // Held down, Enter would press the button again and again, or close the dialog unread if it
-    // is the Enter that opened it.
-    if (event.key === 'Enter' && event.repeat) event.preventDefault();
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (!event.repeat) this.left.emit();
-    }
-    if (event.key === 'Tab') this.moveFocus(event);
-  }
-
-  /**
-   * Tab goes round the buttons and never leaves the dialog. Done here, because Safari passes over
-   * buttons with Tab by itself.
-   */
-  private moveFocus(event: KeyboardEvent): void {
-    event.preventDefault();
-    const buttons = [...this.host.querySelectorAll('button')];
-    const from = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    buttons.at((from + (event.shiftKey ? -1 : 1)) % buttons.length)?.focus();
-  }
-}
-
-/**
- * The Enter that closes the dialog may still be down, and would press the button that has the
- * focus again, which would open the dialog anew. Its repeats are dropped until it goes up, or
- * until it is pressed again.
- */
-function ignoreHeldEnter(): void {
-  const listeners = new AbortController();
-  const options = { capture: true, signal: listeners.signal };
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== 'Enter') return;
-      if (event.repeat) event.preventDefault();
-      else listeners.abort();
-    },
-    options,
-  );
-  window.addEventListener(
-    'keyup',
-    (event) => {
-      if (event.key === 'Enter') listeners.abort();
-    },
-    options,
-  );
 }

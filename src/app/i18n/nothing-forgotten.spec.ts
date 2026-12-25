@@ -8,6 +8,7 @@ import { Component, input, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
+import { HUB_BUILDINGS, NEW_VISIT, RESEARCH } from '../../game/campaign/visit';
 import type { MissionResult } from '../../game/mission-result';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DIALOGUE } from '../../game/story/dialogue';
@@ -87,6 +88,7 @@ class PlainCity {
   readonly hiddenRight = input(0);
 }
 
+const NO_OFFERS = { research: [], buildings: [], miniGames: [] };
 const LINE = { who: 'brandt', key: 'arrivalFee.briefing.0' } as const;
 /** What the HUD is given of the story, which is text already. Only once the texts are marked. */
 const goalText = () => TestBed.inject(Texts).text('arrivalFee.goals.beaconReached');
@@ -416,6 +418,10 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         debt: 411_440,
         buildings: NO_BUILDINGS,
         read: [],
+        offers: NO_OFFERS,
+        visit: NEW_VISIT,
+        known: [],
+        warned: false,
       };
       expect(show(HubScreen, { ...inputs, next: undefined }).found()).toEqual([]);
       const hub = show(HubScreen, { ...inputs, next: 'firstInstalment' });
@@ -440,6 +446,44 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       expect(hub.found()).toEqual([]);
       hub.press('hub-next');
       expect(hub.found()).toEqual([]);
+    });
+
+    it('what can be chosen in the hub', () => {
+      const offers = { research: Object.keys(RESEARCH), buildings: HUB_BUILDINGS, miniGames: [] };
+      const hub = show(HubScreen, {
+        last: 'firstInstalment',
+        next: 'foundation',
+        briefingSeen: true,
+        debt: 411_440,
+        buildings: buildingStatesOf(['market'], 'clinic'),
+        read: [],
+        offers,
+        visit: NEW_VISIT,
+        known: Object.keys(RESEARCH),
+        warned: false,
+      });
+      expect(hub.found()).toEqual([]);
+      for (const choice of ['research', 'build']) {
+        hub.press(`visit-${choice}`);
+        expect(hub.root.querySelector(`app-${choice}-dialog`)).not.toBeNull();
+        expect(hub.found()).toEqual([]);
+        hub.press('choice-cancel');
+      }
+      const [research, building] = ['strongerWalls', 'clinic'];
+      for (const visit of [
+        { ...NEW_VISIT, research },
+        { ...NEW_VISIT, building },
+        NEW_VISIT,
+        { ...NEW_VISIT, research, building },
+      ]) {
+        hub.set('visit', visit);
+        expect(hub.found()).toEqual([]);
+        if (visit.research && visit.building) continue;
+        hub.press('hub-start');
+        expect(hub.root.querySelector('app-choice-dialog')).not.toBeNull();
+        expect(hub.found()).toEqual([]);
+        hub.press('choice-cancel');
+      }
     });
 
     it('the mission, with the goal of the practice battle and a text to read', async () => {

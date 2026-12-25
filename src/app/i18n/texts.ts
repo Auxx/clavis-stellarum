@@ -103,6 +103,16 @@ export class Texts {
     });
   }
 
+  /** A share in percent, where 1 is 100%. */
+  percent(share: number): string {
+    return share.toLocaleString(this.locale(), { style: 'percent' });
+  }
+
+  /** Names one after the other, without an "and". */
+  list(names: readonly string[]): string {
+    return new Intl.ListFormat(this.locale(), { type: 'unit', style: 'short' }).format(names);
+  }
+
   private translate(key: string, params: TextParams): string {
     const language = this.transloco.activeLang();
     if (isDevMode()) checkValues(key, this.transloco.getTranslation(language)[key], params);
