@@ -58,6 +58,19 @@ list.
 Missions still waiting when green's city falls are gone, because that war is
 over.
 
+### What the story adds in missions 4 and 5
+
+- **The promotion:** the player becomes site supervisor before mission 4. Their
+  pay doubles, and they are billed for their room and its window.
+- **Signs that the wildlife is one:** Dr Roux notices that all animals go
+  underground in the same second, a minute before a flare. Under the ice are
+  grown channels that draw back from the pumps. When red's tower falls silent,
+  the animals stand still.
+- **What red knows:** El Mandato's towers have recorded the same tremors for
+  years, and called them interference.
+- **What the tower says:** it speaks to everybody near it, and says that nobody
+  there is in debt.
+
 ## Mission 9: the end of Shinsei Biotech
 
 The player picks one of two ways to attack the same city. The other doesn't come
