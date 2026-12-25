@@ -1,12 +1,7 @@
 import { signal } from '@angular/core';
 import type { Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
-import {
-  DIALOGUE,
-  type Line,
-  type RadioEntry,
-  type TutorialMission,
-} from '../../game/story/dialogue';
+import { DIALOGUE, type Line, type RadioEntry, type StoryMission } from '../../game/story/dialogue';
 import type { Condition } from '../../game/story/triggers';
 import { VALUES } from '../../game/values';
 import { personName } from '../hud/names';
@@ -20,9 +15,9 @@ export interface SentMessage extends Line {
 }
 
 /** The story mission that is played, which is one with dialogue. */
-export function storyMissionOf({ story }: MissionState): TutorialMission | undefined {
+export function storyMissionOf({ story }: MissionState): StoryMission | undefined {
   return story && Object.hasOwn(DIALOGUE, story.script)
-    ? (story.script as TutorialMission)
+    ? (story.script as StoryMission)
     : undefined;
 }
 

@@ -6,6 +6,7 @@ import { ENDING_LOST, ENDING_WON } from './endings';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
 import { GOALS, LONG_GOALS } from './goals';
+import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
 import { MOVEMENT } from './movement';
 import { OUTPOSTS, RAIDS } from './raids';
 import { REPAIRS } from './repairs';
@@ -26,6 +27,8 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [ARRIVAL_FEE.name]: ARRIVAL_FEE,
   [FIRST_INSTALMENT.name]: FIRST_INSTALMENT,
   [FOUNDATION.name]: FOUNDATION,
+  [HOT_EDGE.name]: HOT_EDGE,
+  [HOT_EDGE_HARDER.name]: HOT_EDGE_HARDER,
   [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,
   [COMBAT.name]: COMBAT,

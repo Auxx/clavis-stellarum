@@ -404,6 +404,11 @@ export const VALUES = {
         pay: 5_000,
       },
       foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
+      hotEdge: {
+        interest: 0.012,
+        charges: { twoCampCentres: 34_000, supervisorRoom: 3_900, roomWindow: 900 },
+        pay: 14_000,
+      },
     },
   },
 
@@ -477,6 +482,37 @@ export const VALUES = {
       { time: 0, units: { rifleInfantry: 2, rocketInfantry: 0, mainTank: 0, scoutVehicle: 1 } },
       { time: 100, units: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 } },
     ] satisfies [Wave, Wave] as [Wave, Wave],
+  },
+
+  /** The hot edge, a mission 4 or 5 (REQ-ENC-002). Distances are in tiles, times in seconds. */
+  hotEdge: {
+    /** The first flare on the way is announced this long after the second mobile camp was sent. */
+    firstFlare: 40,
+    /** From one flare to the next while that camp is on its way. */
+    flareInterval: 90,
+    /** A mobile camp this near the east site has reached it. */
+    siteNear: 5,
+    /** A camp centre whose middle is this near the east site is the second camp, and any other the first. */
+    siteRange: 12,
+    /** From when the second camp stands to the raid. */
+    raidDelay: 120,
+    /** What the raid sends to each of the two camps. */
+    wave: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 1 } satisfies RaidForce as RaidForce,
+    harderWave: {
+      rifleInfantry: 3,
+      rocketInfantry: 2,
+      mainTank: 2,
+    } satisfies RaidForce as RaidForce,
+    /** How far the guards of the outpost notice an enemy and chase it, from its middle. */
+    outpost: { alertRange: 9, chaseLimit: 13 },
+    /** The same for those of a shelter that is held in the harder version. */
+    heldShelter: { alertRange: 7, chaseLimit: 10 },
+  },
+
+  /** What missions 4 and 5 share (REQ-ENC-001). */
+  encirclement: {
+    /** How long the player can't go on for want of substrate or water before they are given some. */
+    advance: 60,
   },
 
   guards: {

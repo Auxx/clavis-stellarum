@@ -8,6 +8,7 @@ import type { BuildingType, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
+import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
 import { TEST_MISSION } from './test-mission';
 
 /**
@@ -166,4 +167,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   [ARRIVAL_FEE.name]: ARRIVAL_FEE,
   [FIRST_INSTALMENT.name]: FIRST_INSTALMENT,
   [FOUNDATION.name]: FOUNDATION,
+  [HOT_EDGE.name]: HOT_EDGE,
+  [HOT_EDGE_HARDER.name]: HOT_EDGE_HARDER,
 };

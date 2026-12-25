@@ -1,0 +1,86 @@
+import { type ConstructibleType } from '../buildings/availability';
+import { buildingsOf } from '../buildings/queries';
+import type { MissionState } from '../mission';
+import { type UnitType, VALUES } from '../values';
+import { all, after, type Condition, happened, not, type Trigger } from './triggers';
+
+/** What the player has to make to go on with the goals. */
+export interface Needs {
+  /** In an order in which they can be constructed. One that the player has already costs nothing. */
+  buildings: readonly ConstructibleType[];
+  /** A unit to make once those stand, or null for none. */
+  unit: UnitType | null;
+}
+
+/** The player's stock that the next step needs, if it is more than they have and nothing brings it in. */
+interface Lacking {
+  substrate: number;
+  water: number;
+}
+
+const NOTHING: Lacking = { substrate: 0, water: 0 };
+
+/** Whether somebody brings in substrate, or soon will: a refinery that is still rising comes with a harvester. */
+function isHarvesting(state: MissionState): boolean {
+  const own = buildingsOf(state, 'blue');
+  const refineries = own.filter(({ type }) => type === 'substrateRefinery');
+  const hasHarvester =
+    refineries.some(({ finished }) => !finished) ||
+    state.units.some(({ faction, type }) => faction === 'blue' && type === 'harvester') ||
+    own.some(({ production }) => production?.queue.includes('harvester'));
+  return (
+    refineries.length > 0 &&
+    hasHarvester &&
+    own.some(({ type }) => type === 'fuelPlant') &&
+    state.map.substrate.some((amount) => amount > 0)
+  );
+}
+
+/** What the player lacks for the next thing that they need, and can't get on their own. */
+function lackingFor(state: MissionState, needs: Needs | null): Lacking {
+  if (!needs) return NOTHING;
+  const own = buildingsOf(state, 'blue');
+  const building = needs.buildings.find((type) => !own.some((other) => other.type === type));
+  const cost = building
+    ? { substrate: VALUES.buildings[building].substrate, water: 0 }
+    : needs.unit
+      ? VALUES.units[needs.unit]
+      : NOTHING;
+  const { substrate, water } = state.resources.blue;
+  const pumps = own.some(({ type }) => type === 'waterPump');
+  return {
+    substrate: substrate >= cost.substrate || isHarvesting(state) ? 0 : cost.substrate,
+    water: water >= cost.water || pumps ? 0 : cost.water,
+  };
+}
+
+/**
+ * Keeps a mission from getting stuck (AC-TUT-001.5): a player who can't pay for what they need next,
+ * and has nothing that brings it in, is given that much after a while. If they spend it
+ * on something else, it comes again after another while. `needsOf` gives null while they need nothing.
+ */
+export function advances(needsOf: (state: MissionState) => Needs | null): Trigger[] {
+  const lacking = (state: MissionState) => lackingFor(state, needsOf(state));
+  const isShort: Condition = all(
+    // So that the wait begins anew after each time, also when it was spent at once.
+    not(happened('suppliesAdvanced')),
+    (state) => {
+      const { substrate, water } = lacking(state);
+      return substrate > 0 || water > 0;
+    },
+  );
+  return [
+    { name: 'outOfSupplies', when: isShort, until: not(isShort) },
+    {
+      name: 'suppliesAdvanced',
+      when: after(VALUES.encirclement.advance, 'outOfSupplies'),
+      until: not(happened('outOfSupplies')),
+      then: (state) => {
+        const { substrate, water } = lacking(state);
+        const { blue } = state.resources;
+        blue.substrate = Math.max(blue.substrate, substrate);
+        blue.water = Math.max(blue.water, water);
+      },
+    },
+  ];
+}

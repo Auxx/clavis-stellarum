@@ -4,6 +4,7 @@ import { ARRIVAL_FEE_SCRIPT } from './arrival-fee';
 import { FIRST_INSTALMENT_SCRIPT } from './first-instalment';
 import { FOUNDATION_SCRIPT } from './foundation';
 import { advanceGoals, bringUpGoals, type GoalSteps, type GoalStore, MAX_GOALS } from './goals';
+import { HOT_EDGE_SCRIPT } from './hot-edge';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
 
 /**
@@ -29,6 +30,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   arrivalFee: ARRIVAL_FEE_SCRIPT,
   firstInstalment: FIRST_INSTALMENT_SCRIPT,
   foundation: FOUNDATION_SCRIPT,
+  hotEdge: HOT_EDGE_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {

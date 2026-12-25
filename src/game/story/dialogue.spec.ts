@@ -1,28 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
+import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
 import story from '../../i18n/en/story.json';
-import { differences, gameScript, readDocument, textsByKey } from '../testing/dialogue-document';
+import {
+  differences,
+  gameScript,
+  numbered,
+  readDocument,
+  textsByKey,
+} from '../testing/dialogue-document';
 import { VALUES } from '../values';
-import { DIALOGUE } from './dialogue';
+import { briefingOf, DIALOGUE } from './dialogue';
 import { PEOPLE } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
 import { noFlareComing, noFlareUnderWay } from './triggers';
 
 const missions = Object.values(DIALOGUE);
+const tutorial = [DIALOGUE.arrivalFee, DIALOGUE.firstInstalment, DIALOGUE.foundation];
 const TEXTS = textsByKey(story);
 /** The keys of everything that is said on the radio, of every goal, and of the rest. */
 const RADIO_KEYS = missions.flatMap(({ radio }) =>
   radio.flatMap(({ lines }) => lines.map(({ key }) => key)),
 );
 const GOAL_KEYS = missions.flatMap(({ goals }) => goals.map(({ key }) => key));
-const OTHER_KEYS = missions.flatMap(({ name, briefing, hub }) => [
+const OTHER_KEYS = missions.flatMap(({ name, briefing, harderBriefing = [], hub }) => [
   name,
-  ...[briefing, ...Object.values(hub)].flat().map(({ key }) => key),
+  ...[briefing, harderBriefing, ...Object.values(hub)].flat().map(({ key }) => key),
 ]);
 
 describe('dialogue', () => {
-  it('has the three missions of the tutorial, in order', () => {
-    expect(Object.keys(DIALOGUE)).toEqual(['arrivalFee', 'firstInstalment', 'foundation']);
+  it('has the missions in the order of the campaign', () => {
+    expect(Object.keys(DIALOGUE)).toEqual([
+      'arrivalFee',
+      'firstInstalment',
+      'foundation',
+      'hotEdge',
+    ]);
+  });
+
+  it('has another briefing for the harder version, where there is one (AC-HUB-009.2)', () => {
+    const { foundation, hotEdge } = DIALOGUE;
+    expect(briefingOf('hotEdge', false)).toBe(hotEdge.briefing);
+    expect(briefingOf('hotEdge', true)).toBe(hotEdge.harderBriefing);
+    expect(briefingOf('foundation', true)).toBe(foundation.briefing);
   });
 
   it('names each time for a radio message once in a mission', () => {
@@ -44,7 +64,12 @@ describe('dialogue', () => {
     const onLoss = missions.map(({ radio }) =>
       radio.filter((entry) => entry.onLoss).map(({ when }) => when),
     );
-    expect(onLoss).toEqual([['missionLost'], ['rigDestroyed', 'everyUnitLost'], ['campLost']]);
+    expect(onLoss).toEqual([
+      ['missionLost'],
+      ['rigDestroyed', 'everyUnitLost'],
+      ['campLost'],
+      ['missionLost'],
+    ]);
   });
 
   it('drops the announcement of a flare that has started (AC-STO-002.5)', () => {
@@ -54,6 +79,7 @@ describe('dialogue', () => {
     expect(dropped).toEqual([
       ['firstFlareAnnounced', 'secondFlareAnnounced'],
       [],
+      ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
     ]);
   });
@@ -66,6 +92,7 @@ describe('dialogue', () => {
       ['firstFlareStartedAllInShade', 'firstFlareStartedUnitInOpen'],
       [],
       ['turretsStopped'],
+      ['firstFlareStartedUnitInOpen'],
     ]);
   });
 
@@ -80,6 +107,13 @@ describe('dialogue', () => {
       ['beaconReached', 'teamFound', 'recorderDelivered'],
       ['depositFound', 'rigRepaired', 'readingDone', 'patrolDefeated', 'ridgeReached'],
       ['campDeployed', 'raidDefeated'],
+      [
+        'campDeployed',
+        'barracksAndFactoryBuilt',
+        'siteReached',
+        'secondCampDeployed',
+        'raidDefeated',
+      ],
     ]);
   });
 });
@@ -113,7 +147,22 @@ describe('the keys of the text (AC-APP-007.1)', () => {
 
 /** What differs between a text of the document and the dialogue in the game. */
 function compare(text: string, english: object = story): string[] {
-  return differences(readDocument(text), gameScript(missions, english));
+  return differences(readDocument(text), gameScript(numbered(tutorial), english));
+}
+
+/** The same for the document of missions 4 and 5, with what is in the game of them. */
+function compareEncirclement(text: string): string[] {
+  const document = readDocument(text, {
+    known: Object.entries(PEOPLE).map(
+      ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
+    ),
+    notYet: ['The dark edge', 'Collateral', 'mission 5'],
+  });
+  // The person that it adds comes with The dark edge or Collateral.
+  return differences(
+    document.filter(([part]) => part !== 'People'),
+    gameScript([['The hot edge', DIALOGUE.hotEdge]], story, { people: false }),
+  );
 }
 
 /** The document with one place changed. Fails if the place isn't there, or is there twice. */
@@ -125,6 +174,27 @@ function altered(from: string, to: string): string {
 describe('the dialogue and its document (D-32.4)', () => {
   it('has the same people, lines, speakers and order', () => {
     expect(compare(document)).toEqual([]);
+  });
+
+  it('has the same in the document of missions 4 and 5', () => {
+    expect(compareEncirclement(encirclement)).toEqual([]);
+  });
+
+  it.each([
+    ['a briefing', 'So the shade shoots back.', 'The shade shoots.', /^The hot edge, harder br/],
+    ['a goal', '4. Deploy the second camp there', '4. Deploy it', /^The hot edge, goals, line 4/],
+    ['a message', 'They had a kettle on.', 'They had tea.', /^The hot edge, radio, line 1\d/],
+    ['a conversation', 'Counting what?', 'Counting?', /^The hot edge, after it, Anselm Dietz/],
+  ])('notices a change to %s there', (_, from, to, message) => {
+    expect(encirclement.split(from)).toHaveLength(2);
+    expect(compareEncirclement(encirclement.replace(from, to))).toEqual([
+      expect.stringMatching(message),
+    ]);
+  });
+
+  it('refuses a chapter there that it does not know', () => {
+    const changed = encirclement.replace('## The dark edge\n', '## The other edge\n');
+    expect(() => compareEncirclement(changed)).toThrow(/unknown heading/);
   });
 
   it('reads a document with Windows line ends', () => {
@@ -170,14 +240,16 @@ describe('the dialogue and its document (D-32.4)', () => {
 
     expect(text).toContain(first + second);
     expect(compare(text.replace(first + second, second + first))).toEqual([
-      expect.stringMatching(/^After mission 3, Dr Amélie Roux, line 3: /),
-      expect.stringMatching(/^After mission 3, Dr Amélie Roux, line 4: /),
+      expect.stringMatching(/^Mission 3, after it, Dr Amélie Roux, line 3: /),
+      expect.stringMatching(/^Mission 3, after it, Dr Amélie Roux, line 4: /),
     ]);
   });
 
   it('notices a line that is only in the game', () => {
     expect(compare(altered('- **You:** What did it record?', ''))).toContainEqual(
-      expect.stringMatching(/^After mission 1, Dr Amélie Roux, line 7: the document has nothing/),
+      expect.stringMatching(
+        /^Mission 1, after it, Dr Amélie Roux, line 7: the document has nothing/,
+      ),
     );
   });
 
@@ -201,10 +273,10 @@ describe('the dialogue and its document (D-32.4)', () => {
   });
 
   it('notices a conversation that is missing', () => {
-    const from = document.indexOf('### Ilse Brandt, after mission 3');
+    const from = document.indexOf('### Dr Amélie Roux, after mission 3');
 
     expect(compare(document.slice(0, from))).toContainEqual(
-      expect.stringContaining('After mission 3, Ilse Brandt'),
+      expect.stringContaining('Mission 3, after it, Dr Amélie Roux'),
     );
   });
 

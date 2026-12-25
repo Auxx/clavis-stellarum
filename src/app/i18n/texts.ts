@@ -17,7 +17,7 @@ import {
   type TranslocoMissingHandler,
   TranslocoService,
 } from '@jsverse/transloco';
-import type { StoryKey, TutorialMission } from '../../game/story/dialogue';
+import type { StoryKey, StoryMission } from '../../game/story/dialogue';
 import type english from './english';
 import { LANGUAGE_CODES, TextLoader } from './text-loader';
 
@@ -49,7 +49,7 @@ export type PluralKeyOf<T> = {
  * What is said in the missions is left out, because its keys are made from the place of each line in
  * the dialogue. A test of the dialogue sees to it that each has a text.
  */
-type PlainText = Omit<typeof english, TutorialMission>;
+type PlainText = Omit<typeof english, StoryMission>;
 
 export type TextKey = TextKeyOf<PlainText> | StoryKey;
 export type PluralKey = PluralKeyOf<PlainText>;

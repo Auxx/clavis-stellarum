@@ -1,9 +1,9 @@
 /**
- * Who speaks in the tutorial, when, and in what order. What they say is in the language's files, such
+ * Who speaks in the missions, when, and in what order. What they say is in the language's files, such
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
- * is docs/product/dialogue/hartmann-valois-tutorial.md (D-32.4): change it there first. A test keeps
- * them the same.
+ * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
+import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import {
   type Condition,
@@ -15,16 +15,17 @@ import {
   slabProvoked,
 } from './triggers';
 
-/** The missions of the tutorial. */
-export type TutorialMission = 'arrivalFee' | 'firstInstalment' | 'foundation';
+/** The missions with dialogue, which are those of the campaign that are in the game. */
+export type StoryMission = 'arrivalFee' | 'firstInstalment' | 'foundation' | 'hotEdge';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
-  | `${TutorialMission}.name`
-  | `${TutorialMission}.briefing.${number}`
-  | `${TutorialMission}.goals.${string}`
-  | `${TutorialMission}.radio.${string}.${number}`
-  | `${TutorialMission}.hub.${PersonId}.${number}`;
+  | `${StoryMission}.name`
+  | `${StoryMission}.briefing.${number}`
+  | `${StoryMission}.harderBriefing.${number}`
+  | `${StoryMission}.goals.${string}`
+  | `${StoryMission}.radio.${string}.${number}`
+  | `${StoryMission}.hub.${PersonId}.${number}`;
 
 export interface Line {
   who: PersonId;
@@ -60,6 +61,8 @@ export interface MissionDialogue {
   /** The key of the mission's name. */
   name: StoryKey;
   briefing: readonly Line[];
+  /** The briefing when the mission comes back harder (AC-HUB-009.2), if it can. */
+  harderBriefing?: readonly Line[];
   /** In the order in which they come. */
   goals: readonly GoalText[];
   radio: readonly RadioEntry[];
@@ -70,6 +73,7 @@ export interface MissionDialogue {
 /** The dialogue of a mission as it is written below: only who speaks each line, in order. */
 interface Speakers {
   briefing: readonly PersonId[];
+  harderBriefing?: readonly PersonId[];
   /** The ids of the goals. */
   goals: readonly string[];
   radio: readonly (RadioTime & { who: readonly PersonId[] })[];
@@ -77,14 +81,17 @@ interface Speakers {
 }
 
 /** Gives each line the key of its text, made from the mission, the part and its place in that. */
-function dialogueOf(mission: TutorialMission, speakers: Speakers): MissionDialogue {
-  const { briefing, goals, radio, hub } = speakers;
+function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue {
+  const { briefing, harderBriefing, goals, radio, hub } = speakers;
   const linesOf = (who: readonly PersonId[], keyOf: (index: number) => StoryKey): Line[] =>
     who.map((person, index) => ({ who: person, key: keyOf(index) }));
   const conversations = Object.entries(hub) as [PersonId, readonly PersonId[]][];
   return {
     name: `${mission}.name`,
     briefing: linesOf(briefing, (index) => `${mission}.briefing.${index}`),
+    ...(harderBriefing && {
+      harderBriefing: linesOf(harderBriefing, (index) => `${mission}.harderBriefing.${index}`),
+    }),
     goals: goals.map((id) => ({ id, key: `${mission}.goals.${id}` })),
     radio: radio.map(({ who, ...time }) => ({
       ...time,
@@ -99,8 +106,14 @@ function dialogueOf(mission: TutorialMission, speakers: Speakers): MissionDialog
   };
 }
 
+/** What is said before a mission, or before its harder version. */
+export function briefingOf(mission: StoryMission, harder: boolean): readonly Line[] {
+  const { briefing, harderBriefing } = DIALOGUE[mission];
+  return (harder && harderBriefing) || briefing;
+}
+
 /** The dialogue of the missions, in the order in which they are played. */
-export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
+export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
   arrivalFee: dialogueOf('arrivalFee', {
     briefing: ['brandt', 'brandt', 'you', 'brandt', 'brandt', 'brandt', 'brandt', 'you', 'brandt'],
     goals: ['beaconReached', 'teamFound', 'recorderDelivered'],
@@ -181,7 +194,43 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       dietz: ['dietz', 'you', 'dietz', 'dietz', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
       roux: ['roux', 'you', 'roux', 'roux'],
-      brandt: ['brandt', 'brandt'],
+    },
+  }),
+  hotEdge: dialogueOf('hotEdge', {
+    briefing: ['brandt', 'you', 'brandt', 'brandt', 'brandt', 'you', 'brandt', 'brandt'],
+    harderBriefing: ['brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    goals: [
+      'campDeployed',
+      'barracksAndFactoryBuilt',
+      'siteReached',
+      'secondCampDeployed',
+      'raidDefeated',
+    ],
+    radio: [
+      { when: 'missionStarted', who: ['brandt'] },
+      { when: 'campDeployed', who: ['penrose'] },
+      { when: 'barracksAndFactoryBuilt', who: ['brandt', 'dietz'] },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'firstFlareStartedUnitInOpen', who: ['dietz'], tooLate: noFlareUnderWay },
+      { when: 'firstFlareEnded', who: ['roux'], tooLate: happened('siteReached') },
+      { when: 'outpostSeen', who: ['dietz'], tooLate: happened('outpostFought') },
+      { when: 'outpostFought', who: ['mandato'] },
+      { when: 'outpostGuardsDestroyed', who: ['dietz'] },
+      { when: 'heldShelterSeen', who: ['dietz'], tooLate: happened('heldSheltersTaken') },
+      { when: 'heldSheltersTaken', who: ['brandt'] },
+      { when: 'secondCampLost', who: ['penrose'] },
+      { when: 'siteReached', who: ['roux'] },
+      { when: 'secondCampDeployed', who: ['brandt', 'dietz'] },
+      { when: 'firstWaveSetOut', who: ['brandt'] },
+      { when: 'firstWaveSeen', who: ['mandato'] },
+      { when: 'campCentreLost', who: ['penrose'], tooLate: bothCampsStand },
+      { when: 'raidDefeated', who: ['dietz', 'roux', 'brandt'] },
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
     },
   }),
 };

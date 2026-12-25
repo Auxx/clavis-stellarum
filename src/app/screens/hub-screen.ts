@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
+import { briefingOf, DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
 import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
 import type { BuildingStates } from '../hub/city-buildings';
 import { CITY_PLACES, type PlaceId } from '../hub/city-places';
@@ -324,9 +324,11 @@ interface Talk {
 export class HubScreen {
   protected readonly texts = inject(Texts);
   /** The mission that was won last, which people talk about. */
-  readonly last = input.required<TutorialMission>();
+  readonly last = input.required<StoryMission>();
   /** The next mission, or nothing after the last one there is (AC-STO-001.5). */
-  readonly next = input.required<TutorialMission | undefined>();
+  readonly next = input.required<StoryMission | undefined>();
+  /** Whether that one was turned down before, and has another briefing (AC-HUB-009.2). */
+  readonly harder = input(false);
   /** Whether the player has seen the next mission's briefing to the end before. */
   readonly briefingSeen = input.required<boolean>();
   /** What the player owes. */
@@ -347,10 +349,9 @@ export class HubScreen {
   protected readonly briefing = computed(() => {
     const next = this.next();
     if (!next) return undefined;
-    const { name, briefing } = DIALOGUE[next];
     return {
-      name: this.texts.text(name),
-      talk: { person: undefined, lines: briefing } satisfies Talk,
+      name: this.texts.text(DIALOGUE[next].name),
+      talk: { person: undefined, lines: briefingOf(next, this.harder()) } satisfies Talk,
     };
   });
 

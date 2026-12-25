@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
+import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
 import story from '../../i18n/en/story.json';
 import { type BuildingStates, buildingStatesOf } from '../hub/city-buildings';
@@ -39,8 +39,8 @@ describe('HubScreen', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   function open(
-    last: TutorialMission,
-    next?: TutorialMission,
+    last: StoryMission,
+    next?: StoryMission,
     briefingSeen = false,
     read: readonly PersonId[] = [],
   ) {
@@ -135,6 +135,19 @@ describe('HubScreen', () => {
     },
   );
 
+  it('has another briefing for a mission that comes back harder (AC-HUB-009.2)', () => {
+    const { fixture, press, text, goOn, chosen } = open('foundation', 'hotEdge');
+    press('hub-next');
+    expect(text()).toBe(story.hotEdge.briefing[0]);
+    press('conversation-leave');
+    fixture.componentRef.setInput('harder', true);
+    fixture.detectChanges();
+    press('hub-next');
+    expect(text()).toBe(story.hotEdge.harderBriefing[0]);
+    goOn(DIALOGUE.hotEdge.harderBriefing?.length ?? 0);
+    expect(chosen).toEqual(['started']);
+  });
+
   it('starts the mission at once for a player who has seen the briefing (AC-HUB-003.2)', () => {
     const { press, chosen } = open('arrivalFee', 'firstInstalment', true);
     press('hub-start');
@@ -142,12 +155,9 @@ describe('HubScreen', () => {
   });
 
   it('says that the story goes on later in place of the next mission (AC-STO-001.5)', () => {
-    const { find, press, text } = open('foundation');
+    const { find } = open('foundation');
     expect(find('hub-next')).toBeNull();
     expect(find('hub-end')?.textContent).toContain('later version');
-    // Brandt has something else to say then.
-    press('hub-brandt');
-    expect(text()).toBe(story.foundation.hub.brandt[0]);
   });
 
   it('has nobody at Dispatch while there is neither a briefing nor anything to say', () => {
@@ -182,14 +192,6 @@ describe('HubScreen', () => {
     fixture.componentRef.setInput('briefingSeen', true);
     fixture.detectChanges();
     expect(news()).toEqual(['roux']);
-  });
-
-  it('marks Brandt after the last mission until the conversation was read', () => {
-    const { fixture, news } = open('foundation');
-    expect(news()).toContain('brandt');
-    fixture.componentRef.setInput('read', ['brandt']);
-    fixture.detectChanges();
-    expect(news()).toEqual(['dietz', 'penrose', 'roux']);
   });
 
   it('has arrows only where the city is wider than the screen (AC-HUB-001.6)', () => {

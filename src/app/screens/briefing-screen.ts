@@ -7,7 +7,7 @@ import {
   output,
   inject,
 } from '@angular/core';
-import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
+import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import { Conversation } from '../story/conversation';
 import { Texts } from '../i18n/texts';
 
@@ -65,7 +65,7 @@ import { Texts } from '../i18n/texts';
 })
 export class BriefingScreen {
   protected readonly texts = inject(Texts);
-  readonly mission = input.required<TutorialMission>();
+  readonly mission = input.required<StoryMission>();
   /** Whether the player has seen the briefing to the end before. */
   readonly seen = input.required<boolean>();
   /** The player starts the mission, after the briefing or without it. */

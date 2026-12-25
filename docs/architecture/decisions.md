@@ -1342,3 +1342,29 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   so a slab also stays that long after somebody who hit it and got out of its sight. A pack still lets
   go of an attacker after 5 seconds, which is before the next burst. _(My call.)_
 - **D-40.6** Implant tuning makes its shots stronger, as those of every unit. _(My call.)_
+
+## D-41 The hot edge
+
+- **D-41.1** Both waves of the raid leave at once, from the south edge, one for each camp. AC-ENC-002.7 says
+  "two waves", and the radio speaks of one raid for each camp. The west camp can't help the east one in
+  time, so each has to defend itself. _(My call.)_
+- **D-41.2** A camp centre within 12 tiles of the middle of the east site is the second camp, and any other is
+  the first. So a camp that is a little off the mark counts, and a lost one can be replaced anywhere
+  near. _(My call.)_
+- **D-41.3** The west has two substrate fields. With one, it was used up halfway through the mission, and the
+  harvesters then drove to the east field straight through the outpost and were destroyed one by one. That can
+  still happen to a player who plays on for long. _(My call.)_
+- **D-41.4** El Mandato's infantry and scouts have their posts in the shade, at the outpost under a wreck, because
+  flares hurt their units too. Otherwise the outpost would be empty after a few flares. _(My call.)_
+- **D-41.5** The outpost has two fuel plants, so that the turrets of the held shelters also fire during a flare.
+  _(My call.)_
+- **D-41.6** A player who can't pay for the next step, and has nothing that brings it in, is given that much
+  substrate or water after 60 seconds, as in mission 3 (D-34.24). It covers the buildings for goal 2 and, once a
+  mobile camp is needed, a refinery, a factory and the mobile camp. Missions 4 and 5 share it.
+  Nobody on the radio says so. _(My call.)_
+- **D-41.7** The mission is lost when no camp centre and no mobile camp is left, not while the second one is still on
+  its way in from the edge. Nothing loses it after the last goal. _(My call.)_
+- **D-41.8** Both versions follow the same script. The state of a mission says whether it is the harder one.
+  _(My call.)_
+- **D-41.9** The hot edge is mission 4 of the campaign from now on, without a choice until the hub offers it
+  (0.4.0-14). Brandt has nothing to say after mission 3 any more, only the briefing.

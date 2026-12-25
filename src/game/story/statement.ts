@@ -1,11 +1,11 @@
 import { TICK_RATE } from '../clock';
 import { type MissionResult, resultTime } from '../mission-result';
 import { VALUES } from '../values';
-import type { TutorialMission } from './dialogue';
+import type { StoryMission } from './dialogue';
 
 type MissionCharge = {
-  [M in TutorialMission]: keyof (typeof VALUES.statements.missions)[M]['charges'];
-}[TutorialMission];
+  [M in StoryMission]: keyof (typeof VALUES.statements.missions)[M]['charges'];
+}[StoryMission];
 
 /** What a line can be for. The app looks up the words by these names (D-38.5). */
 export const PLAIN_CHARGES = [
@@ -17,6 +17,9 @@ export const PLAIN_CHARGES = [
   'rocketTransport',
   'surveyRig',
   'campCentre',
+  'twoCampCentres',
+  'supervisorRoom',
+  'roomWindow',
   'rounding',
   'pay',
 ] as const satisfies readonly (MissionCharge | 'interest' | 'rounding' | 'pay')[];
@@ -33,7 +36,7 @@ export type StatementLine =
  * that fits `SavedStatement`, with whole credits only.
  */
 export interface Statement {
-  mission: TutorialMission;
+  mission: StoryMission;
   oldBalance: number;
   /** The charges and the pay, which take the old balance to the new one. */
   lines: StatementLine[];
@@ -46,7 +49,7 @@ export interface Statement {
 
 /** The statement of a mission that was won, from the balance before it (AC-STO-004.1, 004.2). */
 export function statementOf(
-  mission: TutorialMission,
+  mission: StoryMission,
   oldBalance: number,
   result: MissionResult,
 ): Statement {

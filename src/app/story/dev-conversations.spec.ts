@@ -18,8 +18,8 @@ describe('the development page of conversations', () => {
     }
   });
 
-  async function open() {
-    window.history.replaceState(null, '', '?conversation=arrivalFee');
+  async function open(mission = 'arrivalFee') {
+    window.history.replaceState(null, '', `?conversation=${mission}`);
     const page = devPageFor(window.location.search);
     if (!page) throw new Error('no page');
     const fixture = TestBed.createComponent(page);
@@ -55,6 +55,12 @@ describe('the development page of conversations', () => {
     await goOn(DIALOGUE.arrivalFee.briefing.length);
     expect(shown()).toBeNull();
     expect(outcome()).toBe('finished');
+  });
+
+  it('has the briefing of a mission that comes back harder', async () => {
+    const { press, shown } = await open('hotEdge');
+    await press('open-harder-briefing');
+    expect(shown()?.textContent).toContain(story.hotEdge.harderBriefing[0]);
   });
 
   it('gives the briefing and the hub their own last button', async () => {

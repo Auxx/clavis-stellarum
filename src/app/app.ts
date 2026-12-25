@@ -1,7 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import type { CampaignMission } from '../game/campaign/missions';
-import { DIALOGUE, type TutorialMission } from '../game/story/dialogue';
+import { DIALOGUE, type StoryMission } from '../game/story/dialogue';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
@@ -15,8 +15,8 @@ import { StartScreen } from './screens/start-screen';
 import { devPageFor } from './story/dev-conversations';
 
 /** The mission, if it has dialogue. Only those that aren't in the game yet have none. */
-function withDialogue(mission: CampaignMission | undefined): TutorialMission | undefined {
-  return mission && Object.hasOwn(DIALOGUE, mission) ? (mission as TutorialMission) : undefined;
+function withDialogue(mission: CampaignMission | undefined): StoryMission | undefined {
+  return mission && Object.hasOwn(DIALOGUE, mission) ? (mission as StoryMission) : undefined;
 }
 
 @Component({
@@ -43,6 +43,8 @@ export class App {
     return mission && this.texts.text(`${mission}.name`);
   });
   protected readonly next = computed(() => withDialogue(this.campaign.next()));
+  /** Whether that is one that was turned down before. */
+  protected readonly harder = computed(() => this.campaign.missions()[0]?.harder ?? false);
   /** What the city shows of the buildings that the player chose. */
   protected readonly buildings = computed(() =>
     buildingStatesOf(this.campaign.buildings(), this.campaign.visit().building),

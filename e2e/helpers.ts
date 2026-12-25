@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
 import type { MissionResult } from '../src/game/mission-result';
-import type { TutorialMission } from '../src/game/story/dialogue';
+import type { StoryMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
 
@@ -140,7 +140,7 @@ export async function startMission(page: Page, address = '/') {
   await expect(page.locator('canvas')).toBeVisible();
   if (
     !address.includes('scenario=') ||
-    /scenario=(arrival-fee|first-instalment|foundation)/.test(address)
+    /scenario=(arrival-fee|first-instalment|foundation|hotEdge)/.test(address)
   ) {
     await page.getByTestId('goal-start').click();
     await expect(page.getByTestId('goal-start')).toHaveCount(0);
@@ -258,7 +258,7 @@ const FIRST_BILL = billOf('arrivalFee', VALUES.statements.openingBalance);
 const SECOND_BILL = billOf('firstInstalment', FIRST_BILL.newBalance);
 const THIRD_BILL = billOf('foundation', SECOND_BILL.newBalance);
 
-function billOf(mission: TutorialMission, oldBalance: number) {
+function billOf(mission: StoryMission, oldBalance: number) {
   return statementOf(mission, oldBalance, WON);
 }
 

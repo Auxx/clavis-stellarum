@@ -50,6 +50,26 @@ const WHEN_NAMES: Readonly<Record<string, string>> = {
   'The raid is defeated': 'raidDefeated',
   'The camp is lost': 'campLost',
 };
+/** Those that mean something else in another mission, or are only in one, by the mission's name. */
+const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'The hot edge': {
+    'The first camp centre is finished': 'campDeployed',
+    'Goal 2 is done': 'barracksAndFactoryBuilt',
+    'The first flare on the way is announced': 'firstFlareAnnounced',
+    'The first flare on the way starts, and a unit is in the open': 'firstFlareStartedUnitInOpen',
+    'The first flare on the way ends': 'firstFlareEnded',
+    'The outpost is seen': 'outpostSeen',
+    'The outpost fires at a unit, or is fired at': 'outpostFought',
+    "All of the outpost's guards are destroyed": 'outpostGuardsDestroyed',
+    'A held shelter is seen _(harder)_': 'heldShelterSeen',
+    'Both held shelters are taken _(harder)_': 'heldSheltersTaken',
+    'The mobile camp is destroyed before it deploys': 'secondCampLost',
+    'A mobile camp reaches the east site': 'siteReached',
+    'The second camp centre is finished': 'secondCampDeployed',
+    'The first wave sets out': 'firstWaveSetOut',
+    'A camp centre is lost during goal 5': 'campCentreLost',
+  },
+};
 
 /** A further message of the entry above it, rather than one with a time of its own. */
 const RIGHT_AFTER = 'Right after';
@@ -76,11 +96,22 @@ export function textsByKey(file: object, before = ''): Map<string, string> {
   );
 }
 
+/** What a document calls a mission: by its number in the tutorial, and by its name after that. */
+type Labelled = readonly [label: string, mission: MissionDialogue];
+
+/** The missions of the tutorial, as its document calls them. */
+export const numbered = (missions: readonly MissionDialogue[]): Labelled[] =>
+  missions.map((mission, index) => [`Mission ${index + 1}`, mission]);
+
 /**
  * The dialogue in the game, in the parts of the document: who speaks and when from the code, and
- * the words from the English file.
+ * the words from the English file. The people are only in the document of the tutorial.
  */
-export function gameScript(missions: readonly MissionDialogue[], english: object): Script {
+export function gameScript(
+  missions: readonly Labelled[],
+  english: object,
+  { people = true } = {},
+): Script {
   const texts = textsByKey(english);
   const text = (key: string): string => {
     const found = texts.get(key);
@@ -89,8 +120,9 @@ export function gameScript(missions: readonly MissionDialogue[], english: object
   };
   const nameOf = (who: PersonId) => PEOPLE[who].name ?? text(`people.${who}.name`);
   const line = ({ who, key }: Line) => spoken(nameOf(who), text(key));
-  const script: Script = [
-    [
+  const script: Script = [];
+  if (people) {
+    script.push([
       'People',
       (Object.keys(PEOPLE) as PersonId[]).map((who) =>
         personRow(
@@ -99,16 +131,15 @@ export function gameScript(missions: readonly MissionDialogue[], english: object
           PEOPLE[who].inHub ? text(`people.${who}.place`) : null,
         ),
       ),
-    ],
-  ];
-  missions.forEach(({ name, briefing, goals, radio, hub }, index) => {
-    const number = index + 1;
+    ]);
+  }
+  for (const [label, { name, briefing, harderBriefing, goals, radio, hub }] of missions) {
+    script.push([`${label}, name`, [text(name)]], [`${label}, briefing`, briefing.map(line)]);
+    if (harderBriefing) script.push([`${label}, harder briefing`, harderBriefing.map(line)]);
     script.push(
-      [`Mission ${number}, name`, [text(name)]],
-      [`Mission ${number}, briefing`, briefing.map(line)],
-      [`Mission ${number}, goals`, goals.map(({ key }) => text(key))],
+      [`${label}, goals`, goals.map(({ key }) => text(key))],
       [
-        `Mission ${number}, radio`,
+        `${label}, radio`,
         radio.flatMap(({ when, lines }) =>
           lines.map(({ who, key }, at) =>
             radioRow(at === 0 ? when : RIGHT_AFTER, nameOf(who), text(key)),
@@ -117,9 +148,9 @@ export function gameScript(missions: readonly MissionDialogue[], english: object
       ],
     );
     for (const [who, lines] of Object.entries(hub)) {
-      script.push([`After mission ${number}, ${nameOf(who as PersonId)}`, lines.map(line)]);
+      script.push([`${label}, after it, ${nameOf(who as PersonId)}`, lines.map(line)]);
     }
-  });
+  }
   return script;
 }
 
@@ -128,13 +159,29 @@ type Place =
   | { in: 'prose' | 'mission' | 'hub' }
   | { in: 'people' | 'briefing' | 'conversation' | 'goals' | 'radio'; lines: string[] };
 
+interface ReadOptions {
+  /** The names of people who are in the table of another document. */
+  known?: readonly string[];
+  /**
+   * The missions that aren't in the game yet, whose chapters are passed over, by what the document calls
+   * them in `Hub after ...`.
+   */
+  notYet?: readonly string[];
+}
+
 /** Reads a dialogue document. Throws at the first line that it doesn't understand. */
-export function readDocument(text: string): Script {
+export function readDocument(text: string, { known = [], notYet = [] }: ReadOptions = {}): Script {
   const script: Script = [];
-  const names = new Set<string>();
+  const names = new Set<string>(known);
   let place: Place = { in: 'prose' };
-  /** How many missions have begun. */
+  /** How many missions have begun that have a number. */
   let mission = 0;
+  /** What the document calls the mission that it is at, such as `mission 2` or `The hot edge`. */
+  let called = '';
+  /** The same at the start of the name of a part. */
+  let label = '';
+  /** Whether the chapter is one of `notYet`. */
+  let passing = false;
   /** The rows of the table being read, with its heading. */
   let rows = 0;
 
@@ -148,8 +195,8 @@ export function readDocument(text: string): Script {
       script.push([name, lines]);
       return lines;
     };
-    const thisMission = (number: string | undefined) => {
-      if (Number(number) !== mission) fail(`this is in mission ${mission}`);
+    const thisMission = (name: string | undefined) => {
+      if (name !== called) fail(`this is in ${called || 'no mission'}`);
     };
     const speaker = (name: string): string =>
       names.has(name) ? name : fail(`"${name}" is not in the table of people`);
@@ -170,31 +217,48 @@ export function readDocument(text: string): Script {
       rows = 0;
       let match: RegExpExecArray | null;
       if (index === 0 && line.startsWith('# ')) return;
-      if (line === '## Writing rules') {
+      if (line.startsWith('## ')) {
+        passing = notYet.some((name) => line === `## ${name}` || line === `## Hub after ${name}`);
+        place = { in: 'prose' };
+      }
+      if (passing) return;
+      if (line === '## Writing rules' || line === '## How it fits together') {
         place = { in: 'prose' };
       } else if (line === '## People') {
         place = { in: 'people', lines: part('People') };
       } else if ((match = /^## Mission (\d+): (.+)$/.exec(line))) {
         mission++;
-        thisMission(match[1]);
-        part(`Mission ${mission}, name`).push(match[2] ?? '');
+        if (Number(match[1]) !== mission) fail(`this should be mission ${mission}`);
+        called = `mission ${mission}`;
+        label = `Mission ${mission}`;
+        part(`${label}, name`).push(match[2] ?? '');
         place = { in: 'mission' };
-      } else if ((match = /^## Hub after mission (\d+)$/.exec(line))) {
+      } else if ((match = /^## Hub after (.+)$/.exec(line))) {
         thisMission(match[1]);
         place = { in: 'hub' };
-      } else if ((match = /^### Briefing before mission (\d+)$/.exec(line))) {
+      } else if ((match = /^### Briefing before (.+?)(, when it comes back)?$/.exec(line))) {
         thisMission(match[1]);
-        place = { in: 'briefing', lines: part(`Mission ${mission}, briefing`) };
-      } else if ((match = /^### Goals of mission (\d+)$/.exec(line))) {
+        place = {
+          in: 'briefing',
+          lines: part(`${label}, ${match[2] ? 'harder briefing' : 'briefing'}`),
+        };
+      } else if ((match = /^### Goals of (.+)$/.exec(line))) {
         thisMission(match[1]);
-        place = { in: 'goals', lines: part(`Mission ${mission}, goals`) };
-      } else if ((match = /^### Radio in mission (\d+)$/.exec(line))) {
+        place = { in: 'goals', lines: part(`${label}, goals`) };
+      } else if ((match = /^### Radio in (.+)$/.exec(line))) {
         thisMission(match[1]);
-        place = { in: 'radio', lines: part(`Mission ${mission}, radio`) };
-      } else if ((match = /^### (.+), after mission (\d+)$/.exec(line))) {
+        place = { in: 'radio', lines: part(`${label}, radio`) };
+      } else if ((match = /^### (.+), after (.+)$/.exec(line))) {
         thisMission(match[2]);
         const name = speaker(match[1] ?? '');
-        place = { in: 'conversation', lines: part(`After mission ${mission}, ${name}`) };
+        place = { in: 'conversation', lines: part(`${label}, after it, ${name}`) };
+      } else if (
+        (match = /^## (.+)$/.exec(line)) &&
+        Object.hasOwn(OWN_WHEN_NAMES, match[1] ?? '')
+      ) {
+        called = label = match[1] ?? '';
+        part(`${label}, name`).push(label);
+        place = { in: 'mission' };
       } else {
         fail('unknown heading');
       }
@@ -205,6 +269,8 @@ export function readDocument(text: string): Script {
       case 'prose':
         return;
       case 'people': {
+        // What is said about the table, above or below it.
+        if (!line.startsWith('|')) return;
         const row = cells(['Person', 'Role', 'Where in the hub']);
         if (!row) return;
         const [name = '', role = '', where = ''] = row;
@@ -232,7 +298,7 @@ export function readDocument(text: string): Script {
         const [when = '', who = '', message = ''] = row;
         const after = when === RIGHT_AFTER;
         if (after && place.lines.length === 0) fail('there is nothing for this to come after');
-        const name = after ? RIGHT_AFTER : WHEN_NAMES[when];
+        const name = after ? RIGHT_AFTER : (OWN_WHEN_NAMES[label]?.[when] ?? WHEN_NAMES[when]);
         if (!name) fail(`no name for the time "${when}"`);
         place.lines.push(radioRow(name ?? '', speaker(who), message));
         return;

@@ -83,6 +83,19 @@ export function after(seconds: number, name?: string): Condition {
   };
 }
 
+/**
+ * True in one tick again and again: a number of seconds after something happened, and then
+ * at every interval.
+ */
+export function every(interval: number, first: number, name: string): Condition {
+  return (state) => {
+    const since = tickOf(state, name);
+    if (since === null) return false;
+    const ticks = state.tick - since - secondsToTicks(first);
+    return ticks >= 0 && ticks % secondsToTicks(interval) === 0;
+  };
+}
+
 /** Any of the player's units is within a number of tiles of a place. */
 export function unitNear({ x, y }: Point, tiles: number): Condition {
   return ({ units }) =>

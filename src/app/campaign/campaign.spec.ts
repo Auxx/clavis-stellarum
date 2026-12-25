@@ -4,7 +4,7 @@ import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
 import type { CampaignMission } from '../../game/campaign/missions';
-import type { TutorialMission } from '../../game/story/dialogue';
+import type { StoryMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
 import { Campaign, CAMPAIGN_SCENARIOS, practiceScenario } from './campaign';
@@ -16,7 +16,7 @@ import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
 
 const { openingBalance } = VALUES.statements;
 
-function billOf(mission: TutorialMission, oldBalance: number): Statement {
+function billOf(mission: StoryMission, oldBalance: number): Statement {
   return statementOf(mission, oldBalance, {
     outcome: 'won',
     ticks: 1200,
