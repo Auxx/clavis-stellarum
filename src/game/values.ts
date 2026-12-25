@@ -324,7 +324,7 @@ export const VALUES = {
     /** While the player watches all of an edge, units from there wait this long, and then come in sight. */
     arrivalPatience: 15,
     /** How long a radio message takes to read, in seconds of real time (AC-STO-002.4). */
-    readingTime: { base: 4, perCharacter: 0.06 },
+    readingTime: { base: 3, perCharacter: 0.06 },
     /** The most characters of a radio message (AC-STO-002.1). */
     maxRadioLength: 90,
     /** The most characters of a goal (AC-STO-003.1). */
@@ -374,9 +374,9 @@ export const VALUES = {
      * The second flare is announced no sooner than this after the rover was seen, which is the
      * time to read what is said about it (D-34.13).
      */
-    roverTalk: 17,
+    roverTalk: 15,
     /** The same after the beacon was reached, which is also spoken about first. */
-    beaconTalk: 33,
+    beaconTalk: 29,
   },
 
   /** Mission 2 of the tutorial (REQ-TUT-003). Distances are in tiles, times in seconds. */
