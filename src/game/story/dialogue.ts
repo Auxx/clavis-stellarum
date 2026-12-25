@@ -470,7 +470,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
         { who: 'you', text: "They don't like the noise?" },
         {
           who: 'roux',
-          text: "Perhaps. I wrote 'perhaps' in my report. It came back with the word taken out.",
+          text: 'Perhaps. I wrote "perhaps" in my report. It came back with the word taken out.',
         },
         {
           who: 'roux',
@@ -588,7 +588,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
         lines: [
           {
             who: 'brandt',
-            text: 'El Mandato is on the road with infantry. They know where you live now.',
+            text: 'El Mandato are on the road with infantry. They know where you live now.',
           },
         ],
       },
@@ -677,7 +677,7 @@ export const DIALOGUE: Readonly<Record<TutorialMission, MissionDialogue>> = {
       brandt: [
         {
           who: 'brandt',
-          text: 'El Mandato holds everything between us and the east. The board would like a way round it.',
+          text: 'El Mandato hold everything between us and the east. The board would like a way round it.',
         },
         {
           who: 'brandt',
