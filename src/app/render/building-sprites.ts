@@ -147,8 +147,8 @@ export function buildingMargin(type: BuildingType): number {
 }
 
 /**
- * The way a gun turret's gun points, in radians. Buildings have no aim yet, so each
- * turret keeps a fixed direction of its own, which differs from turret to turret.
+ * The way a gun turret's gun points until it first fires, in radians (D-9.14). Each turret
+ * has a fixed direction of its own, which differs from turret to turret.
  */
 export function idleGunAngle(id: number): number {
   const goldenAngle = 2.399963;
@@ -348,12 +348,17 @@ function drawTurretBase(g: Painter, [light, mid, dark]: Shades): void {
   g.disc(0, 0, 0.07, light);
 }
 
+/** Where the dark tips of the turret's barrels start, and how long they are, in tiles. */
+const BARREL_TIP = { x: 0.55, length: 0.14 };
+/** How far the end of the barrels is from the turret's middle, in tiles. */
+export const TURRET_MUZZLE = BARREL_TIP.x + BARREL_TIP.length;
+
 /** The gun of the turret, pointing right. Nothing in it is lit on one side only. */
 function drawTurretGun(g: Painter, [light, mid]: Shades): void {
   g.rect(0.05, -0.2, 0.62, 0.09, 0.04, INK.mid);
   g.rect(0.05, 0.11, 0.62, 0.09, 0.04, INK.mid);
-  g.rect(0.55, -0.23, 0.14, 0.15, 0.04, INK.dark);
-  g.rect(0.55, 0.08, 0.14, 0.15, 0.04, INK.dark);
+  g.rect(BARREL_TIP.x, -0.23, BARREL_TIP.length, 0.15, 0.04, INK.dark);
+  g.rect(BARREL_TIP.x, 0.08, BARREL_TIP.length, 0.15, 0.04, INK.dark);
   g.rect(-0.28, -0.28, 0.56, 0.56, 0.14, mid);
   g.disc(0, 0, 0.12, light);
 }

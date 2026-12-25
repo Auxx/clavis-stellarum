@@ -1,6 +1,6 @@
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
-import { placeBuilding } from '../../game/buildings/building';
+import { type Building, placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { objectTiles, tileIndex, TileKind } from '../../game/map/map-data';
 import { createMission, type MissionState, tick } from '../../game/mission';
@@ -8,7 +8,12 @@ import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
 import { createUnit, type Unit } from '../../game/units/unit';
 import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game/values';
-import { BUILDING_STEPS, type BuildingKey, GUN_SHADOW_OFFSET } from './building-sprites';
+import {
+  BUILDING_STEPS,
+  type BuildingKey,
+  GUN_SHADOW_OFFSET,
+  idleGunAngle,
+} from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
@@ -22,6 +27,7 @@ import {
   SHADOW_OPACITY,
 } from './palette';
 import { Recoil } from './recoil';
+import { TurretAim } from './turret-aim';
 import type { Shot } from './shots';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings, uncover } from '../../game/vision';
@@ -83,6 +89,7 @@ describe('CanvasRenderer', () => {
         explosions: [],
         motion: new UnitMotion(),
         recoil: new Recoil(),
+        aim: new TurretAim(),
       });
       return rectInks.filter((ink) => ink === FLARE_TINT).length;
     };
@@ -107,6 +114,7 @@ describe('CanvasRenderer', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     });
     expect(images).toMatchObject([{ x: -80, y: -100, width: 320, height: 320 }]);
 
@@ -123,6 +131,7 @@ describe('CanvasRenderer', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     });
     expect(images).toMatchObject([{ x: -240, y: -300, width: 960, height: 960 }]);
   });
@@ -161,6 +170,7 @@ describe('CanvasRenderer marks', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
       ...frame,
     });
     return screen;
@@ -228,6 +238,7 @@ describe('CanvasRenderer marks', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     });
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
@@ -259,6 +270,7 @@ describe('CanvasRenderer marks', () => {
       explosions: [{ event, ageMs: 0 }],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     });
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
@@ -337,6 +349,7 @@ describe('CanvasRenderer units', () => {
           explosions: [],
           motion: new UnitMotion(),
           recoil: new Recoil(),
+          aim: new TurretAim(),
         });
         return screen.images
           .filter((image) => (image.source as HTMLCanvasElement).width < 100)
@@ -534,6 +547,7 @@ describe('CanvasRenderer units', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
     renderer.render(frame);
     renderer.render(frame);
@@ -585,6 +599,7 @@ describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
           explosions: [],
           motion,
           recoil: new Recoil(),
+          aim: new TurretAim(),
         });
         return screen.images
           .map(({ source }) => keys.get(source as object))
@@ -666,6 +681,7 @@ describe('CanvasRenderer selection', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
@@ -703,6 +719,7 @@ describe('CanvasRenderer buildings', () => {
 
   function setUp(placed: Placed[], playerFaction: Faction = 'blue', selected: number[] = []) {
     const mission = noUnits();
+    const aim = new TurretAim();
     const buildings = placed.map(({ type, faction = 'blue', x, y, built }) => {
       const building = placeBuilding(mission, type, faction, x, y, {
         finished: built === undefined,
@@ -734,24 +751,26 @@ describe('CanvasRenderer buildings', () => {
     return {
       mission,
       buildings,
+      aim,
       /** The number of sprites drawn so far, not drawn again from the cache. */
       get made() {
         return drawn;
       },
       /** The sprites in a frame, in order, with the key of each. */
-      sprites() {
+      sprites(alpha = 0) {
         // As at the end of every tick.
         rememberBuildings(mission);
         screen.images.length = 0;
         renderer.render({
           camera,
           state: mission,
-          alpha: 0,
+          alpha,
           marks: [],
           shots: [],
           explosions: [],
           motion: new UnitMotion(),
           recoil: new Recoil(),
+          aim,
           box: undefined,
           selected: new Set(selected),
         });
@@ -843,6 +862,88 @@ describe('CanvasRenderer buildings', () => {
     expect(parts.indexOf('gunShadow')).toBeGreaterThan(parts.indexOf('body'));
     expect(parts.indexOf('gun')).toBeGreaterThan(parts.indexOf('gunShadow'));
     expect(first.find(({ key }) => key?.part === 'gunShadow')?.opacity).toBe(SHADOW_OPACITY);
+  });
+
+  describe('of a gun turret that fired (AC-APP-005.8)', () => {
+    /** Fires a turret down, at a target under it, and turns its gun for some ticks. */
+    function fireDown({ mission, aim }: ReturnType<typeof setUp>, turret: Building, ticks = 7) {
+      const [fromX, fromY] = [turret.x + 0.5, turret.y + 0.5];
+      mission.events = [
+        {
+          type: 'fired',
+          weapon: 'gunTurret',
+          faction: turret.faction,
+          shooterId: turret.id,
+          targetId: 0,
+          fromX,
+          fromY,
+          toX: fromX,
+          toY: fromY + 4,
+        },
+      ];
+      for (let i = 0; i < ticks; i++) {
+        aim.record(mission, 'blue');
+        mission.events = [];
+      }
+    }
+
+    const partOf = (scene: ReturnType<typeof setUp>, part: string, alpha?: number) =>
+      scene.sprites(alpha).find(({ key }) => key?.part === part);
+
+    for (const faction of ['blue', 'red'] as const) {
+      it(`points the gun of a ${faction} one and its shadow where it aims`, () => {
+        const scene = setUp([{ type: 'gunTurret', faction, x: 25, y: 25 }]);
+        const [turret] = scene.buildings;
+        if (!turret) throw new Error('no turret');
+        const idle = partOf(scene, 'gun')?.angle;
+        fireDown(scene, turret);
+        const gun = partOf(scene, 'gun');
+        const shadow = partOf(scene, 'gunShadow');
+        expect(gun?.angle).not.toBeCloseTo(idle ?? 0);
+        expect(gun?.angle).toBeCloseTo(Math.PI / 2);
+        expect(shadow?.angle).toBeCloseTo(Math.PI / 2);
+        // The light keeps its direction (D-9.3).
+        expect((shadow?.x ?? 0) - (gun?.x ?? 0)).toBeCloseTo(GUN_SHADOW_OFFSET.x * camera.zoom);
+        expect((shadow?.y ?? 0) - (gun?.y ?? 0)).toBeCloseTo(GUN_SHADOW_OFFSET.y * camera.zoom);
+        // Its base stays as it is.
+        expect(partOf(scene, 'body')?.angle).toBe(0);
+      });
+    }
+
+    it('blends the turn between two ticks', () => {
+      const scene = setUp([{ type: 'gunTurret', x: 25, y: 25 }]);
+      const [turret] = scene.buildings;
+      if (!turret) throw new Error('no turret');
+      fireDown(scene, turret, 1);
+      for (const part of ['gun', 'gunShadow']) {
+        const [start, middle, end] = [0, 0.5, 1].map((alpha) => {
+          const { angle = 0 } = partOf(scene, part, alpha) ?? {};
+          return angle;
+        });
+        const wanted = [0, 0.5, 1].map((alpha) => scene.aim.angle(turret.id, alpha));
+        [start, middle, end].forEach((angle, i) => {
+          expect(Math.cos((angle ?? 0) - (wanted[i] ?? 0))).toBeCloseTo(1);
+        });
+        expect(start).not.toBeCloseTo(middle ?? 0);
+        expect(middle).not.toBeCloseTo(end ?? 0);
+      }
+    });
+
+    it('leaves the gun where it points when the turret goes dark (AC-ECO-004.4)', () => {
+      const scene = setUp([
+        { type: 'gunTurret', x: 25, y: 25 },
+        { type: 'fuelPlant', x: 22, y: 22 },
+      ]);
+      const [turret] = scene.buildings;
+      if (!turret) throw new Error('no turret');
+      fireDown(scene, turret);
+      expect(partOf(scene, 'gun')?.key?.look).toBe('full');
+      scene.mission.buildings = [turret];
+      for (let i = 0; i < 20; i++) scene.aim.record(scene.mission, 'blue');
+      const gun = partOf(scene, 'gun');
+      expect(gun?.key?.look).toBe('dark');
+      expect(gun?.angle).toBeCloseTo(Math.PI / 2);
+    });
   });
 
   it('draws the drill of a survey rig in it, which turns while it drills (AC-TUT-003.2)', () => {
@@ -1054,6 +1155,7 @@ describe('CanvasRenderer buildings', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
     renderer.render({ ...frame, selected: new Set<number>() });
     expect(screen.shapes).toEqual([]);
@@ -1107,6 +1209,7 @@ describe('CanvasRenderer firing (AC-APP-005.5)', () => {
           explosions: [],
           motion: new UnitMotion(),
           recoil,
+          aim: new TurretAim(),
         });
         return new Map(
           screen.images.map(({ source, transform: [, , , , x = 0, y = 0] }) => [
@@ -1211,6 +1314,7 @@ describe('CanvasRenderer animal attacks (AC-APP-005.7)', () => {
           explosions: [],
           motion: new UnitMotion(),
           recoil,
+          aim: new TurretAim(),
         });
         return screen.images.flatMap(({ source, transform }) => {
           const key = keys.get(source as object);
@@ -1375,6 +1479,7 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
         explosions: [],
         motion: new UnitMotion(),
         recoil: new Recoil(),
+        aim: new TurretAim(),
         box: undefined,
         selected: new Set<number>(),
       });
@@ -1527,6 +1632,7 @@ describe('CanvasRenderer muzzle flashes over the fog (D-27.7)', () => {
   function setUp() {
     const mission = noUnits({ covered: true });
     mission.buildings = [];
+    const aim = new TurretAim();
     const screen = fakeCanvas();
     const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
       draw: () => undefined,
@@ -1548,6 +1654,7 @@ describe('CanvasRenderer muzzle flashes over the fog (D-27.7)', () => {
         explosions: [],
         motion: new UnitMotion(),
         recoil: new Recoil(),
+        aim,
         box: undefined,
         selected: new Set<number>(),
       });
@@ -1560,7 +1667,7 @@ describe('CanvasRenderer muzzle flashes over the fog (D-27.7)', () => {
       }
       return found;
     };
-    return { mission, stars };
+    return { mission, stars, aim };
   }
 
   it('flashes for a shooter that the fog hides', () => {
@@ -1579,6 +1686,29 @@ describe('CanvasRenderer muzzle flashes over the fog (D-27.7)', () => {
     const enemy = createUnit(mission, 'rocketInfantry', 'red', 24.5, 24.5);
     mission.units = [];
     expect(stars([{ event: firedBy(enemy), ageMs: 0 }])).toHaveLength(1);
+  });
+
+  it('flashes for a gun turret that the fog hides, at its barrels', () => {
+    const { mission, stars, aim } = setUp();
+    const { id } = placeBuilding(mission, 'gunTurret', 'red', 24, 24, { finished: true });
+    const event: Shot['event'] = {
+      type: 'fired',
+      weapon: 'gunTurret',
+      faction: 'red',
+      shooterId: id,
+      targetId: 0,
+      fromX: 24.5,
+      fromY: 24.5,
+      toX: 28.5,
+      toY: 24.5,
+    };
+    mission.events = [event];
+    aim.record(mission, 'blue');
+    const [flash, ...others] = stars([{ event, ageMs: 0 }]);
+    expect(others).toEqual([]);
+    const [a = 0, b = 0] = flash?.transform ?? [];
+    // A frame shows the start of the tick, when the gun hadn't turned yet.
+    expect(Math.cos(Math.atan2(b, a) - idleGunAngle(id))).toBeCloseTo(1);
   });
 
   it('flashes no longer than 80 ms', () => {
@@ -1653,6 +1783,7 @@ describe('CanvasRenderer range outlines (AC-APP-006.3)', () => {
         selected: new Set([tank.id]),
         motion: new UnitMotion(),
         recoil: new Recoil(),
+        aim: new TurretAim(),
         shots: [],
         explosions: [],
         ranges,
@@ -1732,6 +1863,7 @@ describe('CanvasRenderer with the fog hidden (AC-APP-006.4)', () => {
         explosions: [],
         motion: new UnitMotion(),
         recoil: new Recoil(),
+        aim: new TurretAim(),
         box: undefined,
         selected: new Set<number>(),
         fogHidden,
@@ -1890,6 +2022,7 @@ describe('CanvasRenderer and the mission (AC-APP-006.4)', () => {
           explosions: [],
           motion,
           recoil: new Recoil(),
+          aim: new TurretAim(),
           box: undefined,
           selected: new Set(unitIds),
           ranges: true,
@@ -1961,6 +2094,7 @@ describe('CanvasRenderer busy signs (AC-BLD-005.1)', () => {
       selected: new Set(select ? [barracks.id] : []),
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
       shots: [],
       explosions: [],
     });
@@ -2039,6 +2173,7 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
       selected: new Set<number>(),
       motion,
       recoil: new Recoil(),
+      aim: new TurretAim(),
       groundMarks,
       shots: [],
       explosions: [],
@@ -2087,6 +2222,7 @@ describe('CanvasRenderer during a flare (REQ-ECO-006)', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
       box: undefined,
       selected: new Set<number>(),
       fogHidden,
@@ -2195,6 +2331,7 @@ describe('CanvasRenderer repairs (AC-UNT-008.6)', () => {
       selected: new Set<number>(),
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
       shots: [],
       explosions: [],
       fogHidden,

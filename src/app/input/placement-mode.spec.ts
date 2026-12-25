@@ -6,6 +6,7 @@ import { VALUES } from '../../game/values';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
+import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
 import { CameraInput } from './camera-input';
 import { PlacementMode } from './placement-mode';
@@ -42,6 +43,7 @@ describe('PlacementMode', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
     sent = [];
     mode = new PlacementMode(

@@ -67,6 +67,7 @@ import { GroundMarks } from '../render/ground-marks';
 import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
+import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
 import { Radio, radioOf, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
@@ -465,6 +466,7 @@ export class MissionScreen {
     const explosions = new Explosions();
     const motion = new UnitMotion();
     const recoil = new Recoil();
+    const aim = new TurretAim();
     const groundMarks = new GroundMarks();
     // Exists once the canvas has a size, and is reused for every frame.
     let frame: FrameInput | undefined;
@@ -490,6 +492,7 @@ export class MissionScreen {
         explosions: explosions.current,
         motion,
         recoil,
+        aim,
         groundMarks,
         box: undefined,
         selected: missionInput.selection.ids(),
@@ -713,6 +716,7 @@ export class MissionScreen {
         motion.record(state.units);
         // The player is blue for now.
         groundMarks.record(state, motion, 'blue');
+        aim.record(state, this.player, this.debugSettings.hideFog());
       }
       postEvents(this.notifications, state.events, this.player);
       radio.afterTick();
