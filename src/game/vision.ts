@@ -159,7 +159,7 @@ export function changeSides(state: MissionState, building: Building, faction: Fa
   state.watching[id] = next;
   watch(state, next, 1);
   const { x, y, builtTicks, finished } = building;
-  const fuel = fuelBalance(buildingsOf(state, faction), flareFactor(state));
+  const fuel = fuelBalance(state, buildingsOf(state, faction), flareFactor(state));
   state.vision[loser].remembered.push({ id, type, faction, x, y, builtTicks, finished, fuel });
 }
 
