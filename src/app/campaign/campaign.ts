@@ -165,11 +165,16 @@ export class Campaign {
   }
 
   /**
-   * Uses the one attempt of this visit. Show the game only once this has ended, so that closing
-   * the page can't bring the attempt back (AC-HUB-008.4). Never rejects.
+   * Uses the one attempt of this visit. Show the game only once this gives true, so that closing the
+   * page can't bring the attempt back (AC-HUB-008.4). Gives false if there is no attempt left or the
+   * game isn't open. Never rejects.
    */
-  startMiniGame(game: MiniGame): Promise<void> {
-    return this.change(withMiniGameStarted(this.progress(), game));
+  async startMiniGame(game: MiniGame): Promise<boolean> {
+    const before = this.progress();
+    const started = withMiniGameStarted(before, game);
+    if (started === before) return false;
+    await this.save(started);
+    return true;
   }
 
   /** The mini game that was started is won. A lost one is saved already, as one without a boost. */

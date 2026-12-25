@@ -1224,7 +1224,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   won and the one that was turned down. _(My call.)_
 - **D-36.8** A save also has to follow the rules of the campaign: missions in an order in which they can be
   played, and no more research, buildings and mini games than the visits so far allow. Any other can't
-  be read. _(My call.)_
+  be read. What was chosen after mission 5 is let through, though 0.4.0 offers nothing there, because
+  that visit is still open for a later version. _(My call.)_
 - **D-36.9** An older save gets the new shape when it is loaded, but stays as it is in the browser until the
   game next saves. _(My call.)_
 

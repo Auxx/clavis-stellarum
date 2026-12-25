@@ -388,11 +388,13 @@ describe('Campaign', () => {
 
     it('has stored the start of a mini game when it may show (AC-HUB-008.4)', async () => {
       const { campaign, stored, open } = await afterThird();
-      await campaign.startMiniGame('supplyHack');
+      expect(await campaign.startMiniGame('implantTuning')).toBe(false);
+      expect(await campaign.startMiniGame('supplyHack')).toBe(true);
       expect(stored.data).toMatchObject({ visit: { miniGame: { won: false } } });
       // The page is closed during the game.
       const { campaign: again, where } = await open();
       expect(again.offers().miniGames).toEqual([]);
+      expect(await again.startMiniGame('supplyHack')).toBe(false);
       again.startMission('hotEdge');
       expect(where()).toBe('hot');
       expect(again.place()).toMatchObject({ bonuses: [] });
