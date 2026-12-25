@@ -15,7 +15,8 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
 
 /**
  * The global actions besides pausing, which need no selection: go back to the camp, if there
- * is one, and, on touch, switch on box selection. It only shows what it is given and says what was pressed.
+ * is one, and, on touch, switch on box selection. It only shows what it is given and says what
+ * was pressed.
  */
 @Component({
   selector: 'app-action-bar',
