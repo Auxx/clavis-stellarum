@@ -12,6 +12,7 @@ import {
   viewportOf,
   zoomOf,
   slidIn,
+  startZoom,
 } from './helpers';
 
 async function fillsViewport(page: Page) {
@@ -162,13 +163,10 @@ test('the interface layer keeps its content clear of the notch (AC-APP-003.4)', 
   });
 });
 
-test("the mission starts at blue's start, closer on a phone (AC-MAP-002.4)", async ({
-  page,
-  isMobile,
-}) => {
+test("the mission starts at blue's start (AC-MAP-002.4)", async ({ page }) => {
   await startMission(page);
   const { width, height } = viewportOf(page);
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   // Centred on the middle of `B`, at (8.5, 32.5), but never past the left edge.
   const left = Math.max(8.5 - width / 2 / zoom, 0);
   const top = 32.5 - height / 2 / zoom;
@@ -270,7 +268,7 @@ test('a unit is selected and sent somewhere, by touch or mouse (AC-CTL-001.1, AC
 }) => {
   await startMission(page);
   const { width, height } = viewportOf(page);
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   // The tank stands two tiles below the middle of `B`, at (8.5, 32.5).
   const tank = {
     x: isMobile ? width / 2 : 8.5 * zoom,
@@ -485,7 +483,7 @@ test('the space bar pauses and Enter presses while the debug panel has the focus
 test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page, isMobile }) => {
   await startMission(page);
   const { width, height } = viewportOf(page);
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   const left = Math.max(8.5 - width / 2 / zoom, 0);
   const at = (x: number, y: number) => ({
     x: (x - left) * zoom,
@@ -498,9 +496,10 @@ test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page,
       const context = canvas.getContext('2d');
       return [...(context?.getImageData(x * ratio, y * ratio, 1, 1).data ?? [])].slice(0, 3);
     }, point);
-  // A tile beyond the edge of what the infantry at (10.5, 32.5) see, where nothing shows.
-  // Above its middle, because below it the fog already begins to fade.
-  const place = at(8.5, 23.2);
+  // A tile beyond the edge of what the infantry at (10.5, 32.5) see, where nothing shows, and
+  // where the tank is sent to see it. North on a phone, above the middle of the tile, because
+  // below it the fog already begins to fade. A desktop's screen is wide and low, so east there.
+  const place = isMobile ? at(8.5, 23.2) : at(19.5, 32.5);
   // Browsers round a scaled picture differently, by 1.
   const isFog = async () => {
     const colour = await colourAt(place);
@@ -510,7 +509,7 @@ test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page,
   expect(await isFog()).toBe(true);
 
   const tank = at(8.5, 34.5);
-  const target = at(5.5, 28.5);
+  const target = isMobile ? at(5.5, 28.5) : at(16.5, 32.5);
   if (isMobile) {
     await page.touchscreen.tap(tank.x, tank.y);
     await page.touchscreen.tap(target.x, target.y);
@@ -563,7 +562,7 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
 
     // Blue's tank stands on (8.5, 29.5).
     const { width, height } = viewportOf(page);
-    const zoom = isMobile ? 40 : 24;
+    const zoom = startZoom(page);
     const left = Math.max(8.5 - width / 2 / zoom, 0);
     await press(page, isMobile, { x: (8.5 - left) * zoom, y: height / 2 - 3 * zoom });
     const slider = page.getByRole('slider', { name: 'Main tank' });

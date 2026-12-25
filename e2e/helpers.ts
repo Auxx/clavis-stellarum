@@ -27,6 +27,16 @@ export function viewportOf(page: Page) {
   return size;
 }
 
+/**
+ * The zoom a mission starts with, in CSS pixels per tile (AC-MAP-002.4). Like the game, it goes by
+ * the shorter side of the viewport. Not the game's constants, so that the tests notice if those
+ * change.
+ */
+export function startZoom(page: Page) {
+  const { width, height } = viewportOf(page);
+  return Math.min(width, height) < 600 ? 40 : 44;
+}
+
 export function zoomOf(page: Page) {
   return page.evaluate(() => window.visualViewport?.scale);
 }
@@ -171,10 +181,7 @@ export async function screenPlaces(
   // map is not drawn under it for good.
   const bar = (await page.locator('.right-side').boundingBox())?.y ?? 0;
   // The start zoom, but never so far out that the map no longer reaches an edge of the screen.
-  const zoom = Math.max(
-    Math.min(width, height) < 600 ? 40 : 24,
-    Math.min(width / map.width, (height - bar) / map.height),
-  );
+  const zoom = Math.max(startZoom(page), Math.min(width / map.width, (height - bar) / map.height));
   // The camera stops at the map's edge, and centres a map that is smaller than the screen.
   const centre = (wanted: number, screen: number, size: number) => {
     const half = screen / zoom / 2;

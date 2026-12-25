@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boxOf, drag, PHONE_SIZES, pictureOf, press, startMission, viewportOf } from './helpers';
+import {
+  boxOf,
+  drag,
+  PHONE_SIZES,
+  pictureOf,
+  press,
+  startMission,
+  viewportOf,
+  startZoom,
+} from './helpers';
 
 test('the mission opens paused behind its goal, and closing it starts the mission (AC-MIS-001.4)', async ({
   page,
@@ -27,7 +36,7 @@ async function openGoal(page: Page) {
 /** Where blue's tank is on the screen, two tiles below the middle of `B`, beside the goal. */
 async function tankBesideGoal(page: Page, isMobile: boolean) {
   const { width, height } = viewportOf(page);
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   const tank = { x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
   const goal = await boxOf(page.locator('app-mission-goal section'));
   const inside =

@@ -211,7 +211,8 @@ test('a repair bot made in the factory repairs what it is sent to (AC-UNT-008.1,
   const at = await screenPlaces(page, REPAIRS_MAP, { x: 4.5, y: 10.5 });
 
   // The factory stands on 1..4 x 1..4, and new units stop below its left side.
-  await press(page, isMobile, at(2.5, 2.5));
+  // Pressed below its middle, which the top bar covers on a desktop.
+  await press(page, isMobile, at(2.5, 3.5));
   await page.getByTestId('make-repairBot').click();
   await expect(page.getByTestId('queued-0')).toBeVisible();
   await expect(page.getByTestId('queued-0')).toHaveCount(0, { timeout: 60_000 });

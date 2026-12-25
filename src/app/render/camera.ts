@@ -11,7 +11,8 @@ export const CHUNK_TILES = 16;
 /** A viewport whose shorter side is under this many CSS pixels is a phone's. */
 const PHONE_SHORT_SIDE = 600;
 const PHONE_START_ZOOM = 40;
-const DESKTOP_START_ZOOM = 24;
+/** Three notches of the mouse wheel closer than 24, rounded (D-9.22). */
+const DESKTOP_START_ZOOM = 44;
 
 /**
  * A position, either in map coordinates (tiles) or on the screen (CSS pixels).
@@ -144,8 +145,8 @@ export function clampCamera(camera: Camera, map: MapSize): Camera {
 }
 
 /**
- * The camera a mission starts with, zoomed in closer on phones (AC-MAP-002.4,
- * NF-1.4). It doesn't know the map, so follow with `clampCamera`.
+ * The camera a mission starts with, at the zoom of a phone or of a desktop
+ * (AC-MAP-002.4, NF-1.4). It doesn't know the map, so follow with `clampCamera`.
  */
 export function initialCamera(viewport: Viewport, centre: Point): Camera {
   const isPhone = Math.min(viewport.width, viewport.height) < PHONE_SHORT_SIDE;

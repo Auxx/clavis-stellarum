@@ -1,3 +1,4 @@
+import { GestureRecogniser } from '../input/gesture-recogniser';
 import {
   Camera,
   clampCamera,
@@ -215,15 +216,27 @@ describe('initialCamera (AC-MAP-002.4, NF-1.4)', () => {
     expect(view.viewport).toEqual({ width: 1920, height: 1080 });
   });
 
-  it('starts phones, held either way, closer than desktops', () => {
-    expect(start(1920, 1080).zoom).toBe(24);
+  it('starts desktops at 44, and phones, held either way, at 40', () => {
+    expect(start(1920, 1080).zoom).toBe(44);
     expect(start(412, 915).zoom).toBe(40);
     expect(start(915, 412).zoom).toBe(40);
   });
 
   it('counts a shorter side of 600 pixels or more as a desktop', () => {
     expect(start(599, 900).zoom).toBe(40);
-    expect(start(600, 900).zoom).toBe(24);
+    expect(start(600, 900).zoom).toBe(44);
+  });
+
+  it('starts a desktop three notches of the wheel closer than 24 (D-9.22)', () => {
+    const wheel = new GestureRecogniser();
+    const point = { x: 960, y: 540 };
+    let view: Camera = { ...start(1920, 1080), zoom: 24 };
+    for (let notch = 0; notch < 3; notch++) {
+      const [intent] = wheel.wheel({ ...point, deltaY: -100, deltaMode: 0, ctrlKey: false });
+      if (intent?.type !== 'zoom') throw new Error('Expected a zoom');
+      view = zoomAt(view, intent.factor, point, map);
+    }
+    expect(Math.abs(view.zoom - start(1920, 1080).zoom)).toBeLessThan(1);
   });
 });
 

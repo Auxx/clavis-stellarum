@@ -13,12 +13,13 @@ import {
   startMission,
   viewportOf,
   watchPicture,
+  startZoom,
 } from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
 function tankOnScreen(page: Page, isMobile: boolean) {
   const { width, height } = viewportOf(page);
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   return { zoom, x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
 }
 
