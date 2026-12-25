@@ -1,15 +1,15 @@
 import type { TileRect } from '../map/map-checks';
-import { inBounds, type MapData, tileIndex, TileKind } from '../map/map-data';
+import { inBounds, type MapData, propTiles, tileIndex, TileKind } from '../map/map-data';
 
 const FREE = 0;
 /** Under a building. Can be freed again. */
 const BUILT = 1;
-/** Permanent. */
+/** Rock, or under a prop. Permanent. */
 const ROCK = 2;
 
 /**
- * Which tiles block movement: the rock of the map and whatever has been blocked
- * since, such as buildings. Plain data (A-1.13).
+ * Which tiles block movement: the rock of the map, its props and whatever has been
+ * blocked since, such as buildings. Plain data (A-1.13).
  *
  * Blocked rectangles are not counted, because buildings never overlap: freeing a
  * tile opens it however often it was blocked.
@@ -24,12 +24,9 @@ export interface BlockedGrid {
 }
 
 export function createBlockedGrid(map: MapData): BlockedGrid {
-  return {
-    width: map.width,
-    height: map.height,
-    version: 0,
-    tiles: map.tiles.map((kind) => (kind === TileKind.Rock ? ROCK : FREE)),
-  };
+  const tiles = map.tiles.map((kind) => (kind === TileKind.Rock ? ROCK : FREE));
+  for (const { x, y } of map.props.flatMap(propTiles)) tiles[tileIndex(map, x, y)] = ROCK;
+  return { width: map.width, height: map.height, version: 0, tiles };
 }
 
 /** Blocks the tiles of a rectangle. The part outside the map is ignored. */
@@ -37,7 +34,7 @@ export function blockRect(grid: BlockedGrid, rect: TileRect): void {
   changeRect(grid, rect, FREE, BUILT);
 }
 
-/** Frees the tiles of a rectangle, except rock. The part outside the map is ignored. */
+/** Frees the tiles of a rectangle, except rock and props. The part outside the map is ignored. */
 export function freeRect(grid: BlockedGrid, rect: TileRect): void {
   changeRect(grid, rect, BUILT, FREE);
 }

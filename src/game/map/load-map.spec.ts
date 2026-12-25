@@ -6,7 +6,9 @@ import {
   isPassableTerrain,
   MAP_OBJECT_KINDS,
   type MapObjectKind,
+  type MapPropKind,
   objectTiles,
+  propTiles,
   redStartOf,
   tileAt,
   tileIndex,
@@ -194,7 +196,7 @@ describe('rock overhangs and wrecks (REQ-MAP-004)', () => {
 });
 
 describe('props and tracks', () => {
-  const load = (extra: object) => loadMap({ name: 'small', rows: ['B..', '.#.'], ...extra }, 0);
+  const load = (extra: object) => loadMap({ name: 'small', rows: ['B...', '.#..'], ...extra }, 0);
 
   it('keeps them, and has none if the map says nothing', () => {
     const props = [{ kind: 'rover', x: 2.5, y: 0.5, angle: 1 }];
@@ -212,16 +214,51 @@ describe('props and tracks', () => {
     expect(load({ props: [{ kind: 'beacon', x: 0.5, y: 1.5 }] }).props[0]?.angle).toBe(0);
   });
 
-  it('leaves the ground free under a prop', () => {
-    const { tiles } = load({ props: [{ kind: 'rover', x: 2.5, y: 0.5 }] });
+  it('leaves the terrain under a prop as it is, so that it is drawn as before', () => {
+    const { tiles } = load({ props: [{ kind: 'rover', x: 3, y: 0.5 }] });
     expect(tiles).toEqual(load({}).tiles);
   });
 
-  it('rejects a prop that nobody can get to', () => {
-    expect(() => load({ props: [{ kind: 'beacon', x: 1.5, y: 1.5 }] })).toThrow(
-      /the beacon at 1.5, 1.5 is in rock or off the map/,
+  it('rejects a prop with a tile in rock or off the map', () => {
+    const at = (kind: string, x: number, y: number) => () => load({ props: [{ kind, x, y }] });
+    expect(at('beacon', 1.5, 1.5)).toThrow(/the beacon at 1.5, 1.5 is in rock or off the map/);
+    expect(at('pickupPoint', 1.5, 1.5)).toThrow(/in rock or off the map/);
+    expect(at('pickupPoint', 4, 0.5)).toThrow(/in rock or off the map/);
+    // Its middle is on free ground, but one of its two tiles isn't.
+    expect(at('rover', 2.2, 1.5)).toThrow(/in rock or off the map/);
+    expect(at('rover', 3.8, 0.5)).toThrow(/in rock or off the map/);
+    expect(at('rover', 3, 1.5)).not.toThrow();
+  });
+
+  it('rejects two props that block the same tile', () => {
+    const rover = { kind: 'rover', x: 2, y: 0.5 };
+    expect(() => load({ props: [rover, { kind: 'beacon', x: 2.5, y: 0.5 }] })).toThrow(
+      /the beacon at 2.5, 0.5 is on another prop/,
     );
-    expect(() => load({ props: [{ kind: 'rover', x: 3, y: 0.5 }] })).toThrow(/off the map/);
+    // Nothing gets in the way of what is painted on the ground.
+    expect(() => load({ props: [rover, { kind: 'pickupPoint', x: 2.5, y: 0.5 }] })).not.toThrow();
+    expect(() => load({ props: [rover, { kind: 'beacon', x: 3.5, y: 0.5 }] })).not.toThrow();
+  });
+});
+
+describe('propTiles', () => {
+  const tiles = (kind: MapPropKind, x: number, y = 4.5) => propTiles({ kind, x, y, angle: 0 });
+
+  it('are the tiles that something blocks, or none', () => {
+    expect(tiles('beacon', 3.5)).toEqual([{ x: 3, y: 4 }]);
+    const pair = [
+      { x: 3, y: 4 },
+      { x: 4, y: 4 },
+    ];
+    expect(tiles('rover', 4)).toEqual(pair);
+    expect(tiles('surveyTeam', 4)).toEqual(pair);
+    expect(tiles('pickupPoint', 3.5)).toEqual([]);
+  });
+
+  it('are those that it covers most of if it lies across more', () => {
+    expect(tiles('beacon', 3.1, 4.9)).toEqual([{ x: 3, y: 4 }]);
+    expect(tiles('surveyTeam', 3.6)).toEqual(tiles('surveyTeam', 4));
+    expect(tiles('surveyTeam', 4.4)).toEqual(tiles('surveyTeam', 4));
   });
 });
 
