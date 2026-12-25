@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import type { DeployStage } from '../input/deploy-preview';
+import { Texts } from '../i18n/texts';
 
 /**
  * The buttons for deploying: one to start while a mobile camp is selected, then confirm and
@@ -17,10 +18,10 @@ import type { DeployStage } from '../input/deploy-preview';
           type="button"
           class="button text"
           data-testid="deploy-start"
-          aria-label="Deploy camp"
+          [attr.aria-label]="texts.text('hud.deploy.deployLabel')"
           (click)="start.emit()"
         >
-          Deploy
+          {{ texts.text('hud.deploy.deploy') }}
         </button>
       }
       @case ('previewing') {
@@ -28,20 +29,20 @@ import type { DeployStage } from '../input/deploy-preview';
           type="button"
           class="button text"
           data-testid="deploy-confirm"
-          aria-label="Confirm deploying"
+          [attr.aria-label]="texts.text('hud.deploy.confirmLabel')"
           [disabled]="!fits()"
           (click)="confirm.emit()"
         >
-          Confirm
+          {{ texts.text('hud.deploy.confirm') }}
         </button>
         <button
           type="button"
           class="button text"
           data-testid="deploy-cancel"
-          aria-label="Cancel deploying"
+          [attr.aria-label]="texts.text('hud.deploy.cancelLabel')"
           (click)="dismiss.emit()"
         >
-          Cancel
+          {{ texts.text('hud.deploy.cancel') }}
         </button>
       }
     }
@@ -54,6 +55,7 @@ import type { DeployStage } from '../input/deploy-preview';
   `,
 })
 export class DeployBar {
+  protected readonly texts = inject(Texts);
   readonly stage = input.required<DeployStage>();
   /** Whether the camp centre fits where the mobile camp stands. */
   readonly fits = input.required<boolean>();

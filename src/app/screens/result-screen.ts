@@ -15,6 +15,7 @@ import { type MissionResult, resultTime } from '../../game/mission-result';
 import type { Line, TutorialMission } from '../../game/story/dialogue';
 import { PEOPLE } from '../../game/story/people';
 import { Portrait } from '../hud/portrait';
+import { Texts } from '../i18n/texts';
 
 /** How long the buttons take no press, so that one meant for the battle does nothing. */
 export const PRESS_DELAY_MS = 600;
@@ -43,7 +44,7 @@ export function formatTime(totalSeconds: number): string {
   template: `
     <section #dialog role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="result-title">
       <h2 id="result-title" data-testid="result-outcome" [class.lost]="result().outcome === 'lost'">
-        {{ result().outcome === 'won' ? 'Mission won' : 'Mission lost' }}
+        {{ texts.text(result().outcome === 'won' ? 'result.won' : 'result.lost') }}
       </h2>
       @if (message(); as said) {
         <div class="message">
@@ -55,12 +56,12 @@ export function formatTime(totalSeconds: number): string {
         </div>
       }
       <dl>
-        <dt>Time taken</dt>
+        <dt>{{ texts.text('result.timeTaken') }}</dt>
         <dd data-testid="result-time">{{ time() }}</dd>
-        <dt>Units lost</dt>
-        <dd data-testid="result-lost">{{ result().unitsLost }}</dd>
-        <dt>Enemy units destroyed</dt>
-        <dd data-testid="result-destroyed">{{ result().enemiesDestroyed }}</dd>
+        <dt>{{ texts.text('result.unitsLost') }}</dt>
+        <dd data-testid="result-lost">{{ texts.number(result().unitsLost) }}</dd>
+        <dt>{{ texts.text('result.enemiesDestroyed') }}</dt>
+        <dd data-testid="result-destroyed">{{ texts.number(result().enemiesDestroyed) }}</dd>
       </dl>
       <div class="choices">
         <button
@@ -70,7 +71,7 @@ export function formatTime(totalSeconds: number): string {
           [disabled]="!ready()"
           (click)="again.emit()"
         >
-          Play again
+          {{ texts.text('result.playAgain') }}
         </button>
         <button
           type="button"
@@ -168,6 +169,7 @@ export function formatTime(totalSeconds: number): string {
   `,
 })
 export class ResultScreen {
+  protected readonly texts = inject(Texts);
   readonly result = input.required<MissionResult>();
   /** The story mission this was, or nothing for a mission without a story. */
   readonly mission = input<TutorialMission>();
@@ -182,8 +184,8 @@ export class ResultScreen {
   /** Where leaving leads in the campaign (AC-STO-001.3), which has no hub before mission 2. */
   protected readonly leaveLabel = computed(() => {
     const mission = this.mission();
-    if (mission === undefined) return 'Start screen';
-    return mission === 'arrivalFee' ? 'Back to the briefing' : 'Back to the hub';
+    if (mission === undefined) return this.texts.text('result.startScreen');
+    return this.texts.text(mission === 'arrivalFee' ? 'result.toBriefing' : 'result.toHub');
   });
   protected readonly time = computed(() => formatTime(resultTime(this.result())));
   /** Whether the buttons can be pressed yet. */

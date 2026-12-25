@@ -15,7 +15,8 @@ import { startingRanges, type WeaponRanges, weaponOf } from '../../game/combat/w
 import { RANGE_LIMITS } from '../../game/debug/debug-commands';
 import type { MissionState } from '../../game/mission';
 import { VALUES, WEAPON_TYPES, type WeaponType } from '../../game/values';
-import { NAMES } from './names';
+import { Texts } from '../i18n/texts';
+import { nameKey } from './names';
 import { DebugSettings } from './debug-settings';
 
 /** Four times a second, not every frame (A-1.11). */
@@ -40,11 +41,11 @@ function visionOf(weapon: WeaponType): number {
 }
 
 /** The ranges as text, one line for each weapon, changed or not. */
-function asText(ranges: Readonly<WeaponRanges>): string {
+function asText(ranges: Readonly<WeaponRanges>, texts: Texts): string {
   const starting = startingRanges();
   return WEAPON_TYPES.map((weapon) => {
     const was = ranges[weapon] === starting[weapon] ? '' : ` (was ${starting[weapon]})`;
-    return `${NAMES[weapon]}: ${ranges[weapon]}${was}`;
+    return `${texts.text(nameKey(weapon))}: ${ranges[weapon]}${was}`;
   }).join('\n');
 }
 
@@ -62,7 +63,7 @@ function asText(ranges: Readonly<WeaponRanges>): string {
         <!-- By weapon, so that a new reading leaves a slider that is held or focused alone. -->
         @for (weapon of weapons(); track weapon) {
           <li>
-            <label [for]="'debug-range-' + weapon">{{ names[weapon] }}</label>&ngsp;
+            <label [for]="'debug-range-' + weapon">{{ texts.text(nameKey(weapon)) }}</label>&ngsp;
             <input
               type="range"
               [id]="'debug-range-' + weapon"
@@ -179,7 +180,8 @@ function asText(ranges: Readonly<WeaponRanges>): string {
 export class WeaponRangesPanel implements OnInit {
   /** Reads the kinds of weapon among what is selected. */
   readonly read = input.required<() => readonly WeaponType[]>();
-  protected readonly names = NAMES;
+  protected readonly texts = inject(Texts);
+  protected readonly nameKey = nameKey;
   protected readonly limits = RANGE_LIMITS;
   protected readonly starting = startingRanges();
   protected readonly visionOf = visionOf;
@@ -198,7 +200,7 @@ export class WeaponRangesPanel implements OnInit {
   /** Shown for the player to copy, when the clipboard is not to be had. */
   protected readonly textToCopy = computed(() => {
     const current = this.current();
-    return current && !current.taken ? asText(current.ranges) : undefined;
+    return current && !current.taken ? asText(current.ranges, this.texts) : undefined;
   });
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
   private readonly destroyRef = inject(DestroyRef);
@@ -230,7 +232,7 @@ export class WeaponRangesPanel implements OnInit {
     let taken = true;
     try {
       // Missing on a page that is not served over https, which then throws here.
-      await navigator.clipboard.writeText(asText(ranges));
+      await navigator.clipboard.writeText(asText(ranges, this.texts));
     } catch {
       taken = false;
     }

@@ -13,7 +13,8 @@ import type { NextRaid, RaidForecast, RaidOnTheWay } from '../../game/enemy/raid
 import type { RaidTarget } from '../../game/scenarios/scenario';
 import type { BuildingType, RaidForce, UnitType } from '../../game/values';
 import { countdown } from './countdown';
-import { NAMES } from './names';
+import { Texts } from '../i18n/texts';
+import { nameInSentenceKey } from './names';
 
 /** What the list shows of the mission's raids. */
 export interface RaidReading {
@@ -146,9 +147,13 @@ export class RaidTimers implements OnInit {
   /** The line that says what the timer waits for, while it stands still. */
   protected readonly waiting = computed(() => {
     const targets = this.reading()?.next.waitingFor;
-    return targets && `Waiting for ${targets.map(targetName).join(' or ')}`;
+    return (
+      targets &&
+      `Waiting for ${targets.map((target) => targetName(target, this.nameOf)).join(' or ')}`
+    );
   });
   private readonly destroyRef = inject(DestroyRef);
+  private readonly texts = inject(Texts);
 
   ngOnInit(): void {
     const update = () => this.reading.set(this.read()());
@@ -161,7 +166,7 @@ export class RaidTimers implements OnInit {
     const force = (Object.keys(units) as (keyof RaidForce)[])
       .map((type) => ({ type, count: units[type] ?? 0 }))
       .filter(({ count }) => count > 0)
-      .map(({ type, count }) => counted(count, type));
+      .map(({ type, count }) => counted(count, this.nameOf(type)));
     return `Raid ${number}, route ${route}: ${force.join(', ')}, in ${countdown(ticks)}`;
   }
 
@@ -171,24 +176,24 @@ export class RaidTimers implements OnInit {
     const inside = waiting > 0 ? `, ${waiting} of them waiting for a free exit` : '';
     return `Raid ${number}, route ${route}${hand}: ${units}${inside}`;
   }
-}
 
-/** A name from `NAMES` as it is written inside a sentence. */
-function nameOf(type: UnitType | BuildingType): string {
-  return NAMES[type].toLowerCase();
+  /** A unit's or building's name as it is written inside a sentence. */
+  private readonly nameOf = (type: UnitType | BuildingType): string =>
+    this.texts.text(nameInSentenceKey(type));
 }
 
 /** "Infantry" is the same for one and for many, and takes no article. */
-function isMass(type: UnitType | BuildingType): boolean {
-  return nameOf(type).endsWith('infantry');
+function isMass(name: string): boolean {
+  return name.endsWith('infantry');
 }
 
-function counted(count: number, type: UnitType): string {
-  return `${count} ${nameOf(type)}${count === 1 || isMass(type) ? '' : 's'}`;
+function counted(count: number, name: string): string {
+  return `${count} ${name}${count === 1 || isMass(name) ? '' : 's'}`;
 }
 
-function targetName(target: RaidTarget): string {
+function targetName(target: RaidTarget, nameOf: (type: UnitType | BuildingType) => string): string {
   const type = 'unit' in target ? target.unit : target.building;
   if (type === 'any') return 'unit' in target ? 'a unit' : 'a building';
-  return isMass(type) ? nameOf(type) : `a ${nameOf(type)}`;
+  const name = nameOf(type);
+  return isMass(name) ? name : `a ${name}`;
 }

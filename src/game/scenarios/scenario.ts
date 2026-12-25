@@ -59,15 +59,18 @@ export interface ScenarioBuilding {
  */
 export type RaidTarget = { building: BuildingType | 'any' } | { unit: UnitType | 'any' };
 
+/** The names under which the app looks up the text of a scenario's goal (D-38.5). */
+export type GoalName = 'practiceBattle';
+
 /** How a mission starts: the map and who is on it. */
 export interface Scenario {
   name: string;
   /**
-   * What the player is told when the mission opens (AC-MIS-001.4). The mission is paused
+   * The goal that the player is told when the mission opens (AC-MIS-001.4). The mission is paused
    * until they have read it. A mission with dialogue shows its first goal instead (AC-STO-003.6).
    * Leave out for a development scenario that should run at once.
    */
-  goal?: string;
+  goal?: GoalName;
   map: MapDefinition;
   units: ScenarioUnit[];
   /** Leave out for none. */

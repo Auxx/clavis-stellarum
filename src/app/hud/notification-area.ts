@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import type { Point } from '../render/camera';
 import { Portrait } from './portrait';
 import { type Notification, spokenOf } from './notifications';
+import { Texts } from '../i18n/texts';
 
 /**
  * Shows the notifications in a list that hangs from the top bar on the right, the most urgent
@@ -17,7 +18,12 @@ import { type Notification, spokenOf } from './notifications';
   template: `
     <!-- Always there, because a screen reader only announces what is added to it. Apart from the
          list, whose order and countdowns change. -->
-    <div class="announcement" role="log" aria-live="polite" aria-label="Notifications">
+    <div
+      class="announcement"
+      role="log"
+      aria-live="polite"
+      [attr.aria-label]="texts.text('hud.notifications.label')"
+    >
       @for (notice of oldestFirst(); track notice.id) {
         <p>{{ spoken(notice) }}</p>
       }
@@ -31,7 +37,7 @@ import { type Notification, spokenOf } from './notifications';
           animate.enter="slide-in"
           animate.leave="slide-out"
           [class]="urgency"
-          [attr.aria-label]="'Close the menu and show ' + notices().length + ' notifications'"
+          [attr.aria-label]="texts.count('hud.notifications.expand', notices().length)"
           (click)="expand.emit()"
         >
           <!-- circle-exclamation-point from Lucide (lucide.dev), ISC licence. -->
@@ -54,7 +60,7 @@ import { type Notification, spokenOf } from './notifications';
       } @else {
         <ul
           data-testid="notifications"
-          aria-label="Notifications"
+          [attr.aria-label]="texts.text('hud.notifications.label')"
           animate.enter="slide-in"
           animate.leave="slide-out"
         >
@@ -71,7 +77,9 @@ import { type Notification, spokenOf } from './notifications';
                     }
                     {{ notice.text }}
                   </span>
-                  <span class="action">{{ notice.more ? 'Read' : 'Show' }}</span>
+                  <span class="action">{{
+                    texts.text(notice.more ? 'hud.notifications.read' : 'hud.notifications.show')
+                  }}</span>
                 </button>
               } @else {
                 <p>
@@ -259,6 +267,7 @@ import { type Notification, spokenOf } from './notifications';
   `,
 })
 export class NotificationArea {
+  protected readonly texts = inject(Texts);
   /** What to show, in order. */
   readonly notices = input.required<readonly Notification[]>();
   /** Whether a menu takes the room. */
@@ -270,7 +279,7 @@ export class NotificationArea {
   /** The icon was pressed. */
   readonly expand = output();
 
-  protected readonly spoken = spokenOf;
+  protected readonly spoken = (notice: Notification) => spokenOf(notice, this.texts);
   protected readonly mostUrgent = computed(() => this.notices()[0]?.urgency);
   /** In the order they came, so that a new one is added at the end. */
   protected readonly oldestFirst = computed(() => [...this.notices()].sort((a, b) => a.id - b.id));

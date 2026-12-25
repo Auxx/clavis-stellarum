@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Texts } from '../i18n/texts';
 
 /** Counts the dialogs, to give each its own ids. */
 let opened = 0;
@@ -42,7 +43,7 @@ let opened = 0;
         [attr.aria-describedby]="id + '-text'"
         (keydown.enter)="ignoreHeld($event)"
       >
-        <h2 [id]="id + '-title'" data-testid="goal-title">{{ title() }}</h2>
+        <h2 [id]="id + '-title'" data-testid="goal-title">{{ heading() }}</h2>
         <p [id]="id + '-text'" data-testid="goal-text">{{ goal }}</p>
         <button
           #startButton
@@ -52,7 +53,7 @@ let opened = 0;
           [disabled]="!ready()"
           (click)="start.emit()"
         >
-          {{ action() }}
+          {{ button() }}
         </button>
       </section>
     }
@@ -115,11 +116,12 @@ let opened = 0;
   `,
 })
 export class MissionGoal {
+  private readonly texts = inject(Texts);
   /** What to tell. Nothing is shown without it. */
   readonly text = input<string>();
-  /** What stands above it, and on the button that closes it. */
-  readonly title = input('Goal');
-  readonly action = input('Start');
+  /** What stands above it, and on the button that closes it. Those of a goal if left out. */
+  readonly title = input<string>();
+  readonly action = input<string>();
   /** How long the button takes no press, if the dialog may come in the middle of play. */
   readonly delayMs = input(0);
   /** The player closed it. */
@@ -127,6 +129,8 @@ export class MissionGoal {
 
   /** Its own, because the app's message can be over the goal of a mission. */
   protected readonly id = `goal-${++opened}`;
+  protected readonly heading = computed(() => this.title() ?? this.texts.text('hud.goal.title'));
+  protected readonly button = computed(() => this.action() ?? this.texts.text('hud.goal.start'));
   private readonly waited = signal(false);
   /** Whether the button can be pressed yet. */
   protected readonly ready = computed(() => this.delayMs() === 0 || this.waited());

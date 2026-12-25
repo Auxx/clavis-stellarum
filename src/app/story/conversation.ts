@@ -14,6 +14,7 @@ import {
 import type { Line } from '../../game/story/dialogue';
 import { PEOPLE } from '../../game/story/people';
 import { Portrait } from '../hud/portrait';
+import { Texts } from '../i18n/texts';
 
 /**
  * People talk, one line at a time (REQ-STO-005). Briefings and the hub use the same one. Modal,
@@ -63,10 +64,15 @@ import { Portrait } from '../hud/portrait';
       </div>
       <div class="bar">
         <span class="count" data-testid="conversation-count">
-          {{ index() + 1 }} of {{ lines().length }}
+          {{
+            texts.text('conversation.count', {
+              line: texts.number(index() + 1),
+              lines: texts.number(lines().length),
+            })
+          }}
         </span>
         <button type="button" class="button" data-testid="conversation-leave" (click)="left.emit()">
-          Leave
+          {{ texts.text('conversation.leave') }}
         </button>
         <button
           #nextButton
@@ -75,7 +81,9 @@ import { Portrait } from '../hud/portrait';
           data-testid="conversation-next"
           (click)="goOn()"
         >
-          <span [class.current]="!last()" [attr.aria-hidden]="last() || null">Next</span>
+          <span [class.current]="!last()" [attr.aria-hidden]="last() || null">{{
+            texts.text('conversation.next')
+          }}</span>
           <span [class.current]="last()" [attr.aria-hidden]="!last() || null">{{ action() }}</span>
         </button>
       </div>
@@ -205,6 +213,7 @@ import { Portrait } from '../hud/portrait';
   `,
 })
 export class Conversation {
+  protected readonly texts = inject(Texts);
   readonly lines = input.required<readonly Line[]>();
   /** What the button says on the last line, such as "Start mission" or "Done". */
   readonly action = input.required<string>();

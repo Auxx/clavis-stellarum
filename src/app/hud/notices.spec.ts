@@ -1,8 +1,14 @@
+import { TestBed } from '@angular/core/testing';
 import type { MissionEvent } from '../../game/events';
 import type { Faction } from '../../game/faction';
 import type { FlareStatus } from '../../game/economy/flares';
+import { Texts } from '../i18n/texts';
+import { outsideMarks, useMarkedTexts } from '../i18n/testing-marks';
 import { ALERT_MS, flareNotice, placingNotice, postEvents, siteNotice } from './notices';
 import { Notifications } from './notifications';
+
+let texts: Texts;
+beforeEach(() => (texts = TestBed.inject(Texts)));
 
 const unitAttacked = (faction: Faction = 'blue'): MissionEvent => ({
   type: 'underAttack',
@@ -39,7 +45,7 @@ describe('postEvents', () => {
       buildingAttacked(),
       buildingAttacked('red'),
     ];
-    postEvents(notifications, events, 'blue');
+    postEvents(notifications, events, 'blue', texts);
     expect(notifications.current()).toMatchObject([
       { urgency: 'alert', text: 'Gun turret under attack', place: { x: 6, y: 7 } },
       { urgency: 'alert', text: 'Harvester under attack', place: { x: 3.5, y: 4.5 } },
@@ -48,42 +54,78 @@ describe('postEvents', () => {
 
   it('warns once that there is no field left, while that is shown (AC-ECO-002.4)', () => {
     const notifications = new Notifications();
-    postEvents(notifications, [noField(1, 'red'), noField(3), noField(4)], 'blue');
+    postEvents(notifications, [noField(1, 'red'), noField(3), noField(4)], 'blue', texts);
     expect(notifications.current()).toMatchObject([{ urgency: 'warning', place: { x: 3, y: 2 } }]);
     notifications.update(0);
     notifications.update(ALERT_MS);
-    postEvents(notifications, [noField(5)], 'blue');
+    postEvents(notifications, [noField(5)], 'blue', texts);
     expect(notifications.current()).toMatchObject([{ place: { x: 5, y: 2 } }]);
   });
 });
 
 describe('flareNotice (AC-ECO-005.2)', () => {
   it('counts down to the flare and through it, as a warning', () => {
-    expect(flareNotice({ phase: 'none' }, 0)).toBeUndefined();
-    expect(flareNotice({ phase: 'coming', seconds: 7 }, 0)).toMatchObject({
+    expect(flareNotice({ phase: 'none' }, 0, texts)).toBeUndefined();
+    expect(flareNotice({ phase: 'coming', seconds: 7 }, 0, texts)).toMatchObject({
       urgency: 'warning',
       text: 'Flare in 7 s',
       spoken: 'A flare is coming',
     });
-    expect(flareNotice({ phase: 'under way', seconds: 30 }, 0)?.text).toBe('Flare now, 30 s left');
+    expect(flareNotice({ phase: 'under way', seconds: 30 }, 0, texts)?.text).toBe(
+      'Flare now, 30 s left',
+    );
   });
 
   it('says how many units are in the open, in both phases (AC-ECO-006.4)', () => {
-    expect(flareNotice({ phase: 'coming', seconds: 12 }, 2)?.text).toBe(
+    expect(flareNotice({ phase: 'coming', seconds: 12 }, 2, texts)?.text).toBe(
       'Flare in 12 s, 2 units in the open',
     );
-    expect(flareNotice({ phase: 'coming', seconds: 12 }, 1)?.text).toBe(
+    expect(flareNotice({ phase: 'coming', seconds: 12 }, 1, texts)?.text).toBe(
       'Flare in 12 s, 1 unit in the open',
     );
-    expect(flareNotice({ phase: 'under way', seconds: 30 }, 3)?.text).toBe(
+    expect(flareNotice({ phase: 'under way', seconds: 30 }, 3, texts)?.text).toBe(
       'Flare now, 30 s, 3 units in the open',
     );
   });
 
+  it.each([
+    ['coming', 0, 'Flare in 12 s', 'A flare is coming'],
+    [
+      'coming',
+      1,
+      'Flare in 12 s, 1 unit in the open',
+      'A flare is coming, and units are in the open',
+    ],
+    [
+      'coming',
+      2,
+      'Flare in 12 s, 2 units in the open',
+      'A flare is coming, and units are in the open',
+    ],
+    ['under way', 0, 'Flare now, 12 s left', 'A flare is under way and cuts fuel production'],
+    [
+      'under way',
+      1,
+      'Flare now, 12 s, 1 unit in the open',
+      'A flare is under way and cuts fuel production, and units in the open are hurt',
+    ],
+    [
+      'under way',
+      2,
+      'Flare now, 12 s, 2 units in the open',
+      'A flare is under way and cuts fuel production, and units in the open are hurt',
+    ],
+  ] as const)(
+    'has a whole sentence for each form: %s, %i in the open',
+    (phase, n, text, spoken) => {
+      expect(flareNotice({ phase, seconds: 12 }, n, texts)).toMatchObject({ text, spoken });
+    },
+  );
+
   it('speaks the number of units in the open only when it changes to or from none', () => {
     const notifications = new Notifications();
     const keep = (status: FlareStatus, inTheOpen: number) =>
-      notifications.keep('flare', flareNotice(status, inTheOpen));
+      notifications.keep('flare', flareNotice(status, inTheOpen, texts));
     const id = () => notifications.current()[0]?.id;
     keep({ phase: 'coming', seconds: 12 }, 2);
     const first = id();
@@ -102,8 +144,10 @@ describe('flareNotice (AC-ECO-005.2)', () => {
 
 describe('siteNotice (AC-BLD-002.7)', () => {
   it('shows how far a building has risen', () => {
-    expect(siteNotice(undefined)).toBeUndefined();
-    expect(siteNotice({ id: 4, type: 'fuelPlant', percent: 25, cancellable: true })).toMatchObject({
+    expect(siteNotice(undefined, texts)).toBeUndefined();
+    expect(
+      siteNotice({ id: 4, type: 'fuelPlant', percent: 25, cancellable: true }, texts),
+    ).toMatchObject({
       urgency: 'info',
       text: 'Fuel plant 25%',
       progress: 25,
@@ -113,8 +157,10 @@ describe('siteNotice (AC-BLD-002.7)', () => {
 
 describe('placingNotice (AC-BLD-002.4)', () => {
   it('says nothing where the building may go', () => {
-    expect(placingNotice(undefined)).toBeUndefined();
-    expect(placingNotice({ type: 'barracks', byTouch: true, refusal: null })).toBeUndefined();
+    expect(placingNotice(undefined, texts)).toBeUndefined();
+    expect(
+      placingNotice({ type: 'barracks', byTouch: true, refusal: null }, texts),
+    ).toBeUndefined();
   });
 
   it.each([
@@ -125,17 +171,48 @@ describe('placingNotice (AC-BLD-002.4)', () => {
     ['busy', 'The camp centre is already building'],
     ['cost', 'Not enough substrate'],
   ] as const)('says why it may not: %s', (refusal, text) => {
-    const notice = placingNotice({ type: 'barracks', byTouch: true, refusal });
+    const notice = placingNotice({ type: 'barracks', byTouch: true, refusal }, texts);
     expect(notice).toEqual({ urgency: 'info', title: 'Barracks', text });
   });
 
   it('says nothing about tiles that a line of walls leaves out', () => {
     const status = { type: 'wall', byTouch: true, refusal: null, walls: 3, substrate: 60 } as const;
-    expect(placingNotice(status)).toBeUndefined();
+    expect(placingNotice(status, texts)).toBeUndefined();
   });
 
   it('says that a water pump goes on ice', () => {
-    const notice = placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' });
+    const notice = placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' }, texts);
     expect(notice?.text).toBe('Water pumps go on ice');
+  });
+});
+
+describe('the text of the notices (AC-APP-007.1)', () => {
+  it('all comes from the files of the language', () => {
+    useMarkedTexts();
+    const notifications = new Notifications();
+    postEvents(notifications, [unitAttacked(), buildingAttacked(), noField(1)], 'blue', texts);
+    const notices = [
+      ...notifications.current(),
+      ...[0, 1, 2].flatMap((n) => [
+        flareNotice({ phase: 'coming', seconds: 12 }, n, texts),
+        flareNotice({ phase: 'under way', seconds: 12 }, n, texts),
+      ]),
+      siteNotice({ id: 4, type: 'fuelPlant', percent: 25, cancellable: true }, texts),
+      placingNotice({ type: 'barracks', byTouch: true, refusal: 'cost' }, texts),
+      placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' }, texts),
+    ];
+    const all = notices
+      .flatMap((n) => [n?.title, n?.text, n?.spoken])
+      .filter((t) => t !== undefined);
+    expect(all.length).toBeGreaterThan(20);
+    expect(all.filter((text) => outsideMarks(text).match(/\p{L}/u))).toEqual([]);
+  });
+
+  it('warns once that there is no field left, even if the language changes meanwhile', () => {
+    const notifications = new Notifications();
+    postEvents(notifications, [noField(3)], 'blue', texts);
+    useMarkedTexts();
+    postEvents(notifications, [noField(4)], 'blue', texts);
+    expect(notifications.current()).toHaveLength(1);
   });
 });

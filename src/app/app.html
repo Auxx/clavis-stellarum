@@ -56,9 +56,9 @@
     <!-- It can come in the middle of play, when a mission is won. -->
     <app-mission-goal
       class="refused"
-      title="Not saved"
-      text="Your browser refused to save. You can go on playing, but what you have reached is lost when you close the page."
-      action="OK"
+      [title]="texts.text('app.notSaved.title')"
+      [text]="texts.text('app.notSaved.text')"
+      [action]="texts.text('app.notSaved.ok')"
       [delayMs]="pressDelayMs"
       (start)="store.told()"
     />

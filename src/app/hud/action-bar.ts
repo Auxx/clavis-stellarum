@@ -6,6 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { Texts } from '../i18n/texts';
 
 /** Whether the device has a touchscreen, which has no right button and no keyboard. */
 export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
@@ -26,7 +27,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   template: `
     @if (hasCamp()) {
       <button type="button" class="button text" data-testid="action-home" (click)="home.emit()">
-        Show camp
+        {{ texts.text('hud.actionBar.showCamp') }}
       </button>
     }
     @if (touch) {
@@ -37,7 +38,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
         [attr.aria-pressed]="boxNext()"
         (click)="box.emit()"
       >
-        Select units
+        {{ texts.text('hud.actionBar.selectUnits') }}
       </button>
     }
   `,
@@ -49,6 +50,7 @@ export const TOUCH_DEVICE = new InjectionToken<boolean>('TOUCH_DEVICE', {
   `,
 })
 export class ActionBar {
+  protected readonly texts = inject(Texts);
   /** Whether box selection is on. */
   readonly boxNext = input.required<boolean>();
   /** Whether there is a camp to go back to (AC-MAP-002.5). */

@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import english from '../../i18n/en/interface.json';
+import { unmarkedIn, useMarkedTexts } from '../i18n/testing-marks';
 import { CITY_LAYERS } from './city-drawing';
 import { CityView, cityRatio, MAX_LAYER_PIXELS } from './city-view';
 import { recordingContext } from './testing/recording-context';
@@ -160,6 +163,31 @@ describe('CityView', () => {
     fixture.componentRef.setInput('debt', 413_925);
     await fixture.whenStable();
     expect(recordings.get('square')?.texts().slice(-30)).toContain('413,925');
+  });
+
+  it('draws its texts anew when the language changes (AC-APP-007.1)', async () => {
+    const transloco = TestBed.inject(TranslocoService);
+    transloco.setAvailableLangs(['en', 'pl']);
+    transloco.setTranslation(
+      { ...english, city: { ...english.city, owed: 'Dług', stores: 'MAGAZYN' } },
+      'pl',
+    );
+    const { fixture, host } = await open();
+    const texts = () => recordings.get('square')?.texts() ?? [];
+    expect(texts()).toContain('STORES');
+    recordings.get('square')?.steps.splice(0);
+    transloco.setActiveLang('pl');
+    await fixture.whenStable();
+    expect(texts()).toContain('MAGAZYN');
+    expect(texts()).toContain('Dług');
+    expect(texts()).not.toContain('STORES');
+    expect(host.getAttribute('aria-label')).toContain('Dispatch');
+  });
+
+  it('is described with the text of the language (AC-APP-007.1)', async () => {
+    useMarkedTexts();
+    const { host } = await open();
+    expect(unmarkedIn(host, new Set())).toEqual([]);
   });
 
   it('waits for the font of its signs', async () => {

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { Texts } from '../i18n/texts';
 
 /** What stands before a goal: a yellow diamond, or a green tick once it is done (D-35.10). */
 @Component({
@@ -10,7 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         <path d="M2 9.5l5 5L16 4" class="under" />
         <path d="M2 9.5l5 5L16 4" class="tick" />
       </svg>
-      <span class="spoken">Done:&ngsp;</span>
+      <span class="spoken">{{ texts.text('hud.goalSign.done') }}&ngsp;</span>
     } @else {
       <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" data-sign="open">
         <path d="M9 1l8 8-8 8-8-8z" class="diamond" />
@@ -60,5 +61,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class GoalSign {
+  protected readonly texts = inject(Texts);
   readonly done = input.required<boolean>();
 }

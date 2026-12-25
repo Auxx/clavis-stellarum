@@ -10,5 +10,261 @@
     "practice": "Practice battle",
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen"
+  },
+  "names": {
+    "rifleInfantry": "Rifle infantry",
+    "rocketInfantry": "Rocket infantry",
+    "mainTank": "Main tank",
+    "harvester": "Harvester",
+    "mobileCamp": "Mobile camp",
+    "scoutVehicle": "Scout vehicle",
+    "repairBot": "Repair bot",
+    "nipper": "Nipper",
+    "slab": "Slab",
+    "campCentre": "Camp centre",
+    "fuelPlant": "Fuel plant",
+    "substrateRefinery": "Substrate refinery",
+    "waterPump": "Water pump",
+    "barracks": "Barracks",
+    "vehicleFactory": "Vehicle factory",
+    "gunTurret": "Gun turret",
+    "wall": "Wall",
+    "surveyRig": "Survey rig"
+  },
+  "namesInSentence": {
+    "rifleInfantry": "rifle infantry",
+    "rocketInfantry": "rocket infantry",
+    "mainTank": "main tank",
+    "harvester": "harvester",
+    "mobileCamp": "mobile camp",
+    "scoutVehicle": "scout vehicle",
+    "repairBot": "repair bot",
+    "nipper": "nipper",
+    "slab": "slab",
+    "campCentre": "camp centre",
+    "fuelPlant": "fuel plant",
+    "substrateRefinery": "substrate refinery",
+    "waterPump": "water pump",
+    "barracks": "barracks",
+    "vehicleFactory": "vehicle factory",
+    "gunTurret": "gun turret",
+    "wall": "wall",
+    "surveyRig": "survey rig"
+  },
+  "notices": {
+    "underAttack": "{{ name }} under attack",
+    "noField": "No known substrate left to gather",
+    "site": "{{ name }} {{ percent }}%",
+    "siteSpoken": "{{ name }} under construction",
+    "flare": {
+      "coming": "Flare in {{ seconds }} s",
+      "comingInTheOpen": {
+        "one": "Flare in {{ seconds }} s, {{ count }} unit in the open",
+        "other": "Flare in {{ seconds }} s, {{ count }} units in the open"
+      },
+      "comingSpoken": "A flare is coming",
+      "comingSpokenInTheOpen": "A flare is coming, and units are in the open",
+      "underWay": "Flare now, {{ seconds }} s left",
+      "underWayInTheOpen": {
+        "one": "Flare now, {{ seconds }} s, {{ count }} unit in the open",
+        "other": "Flare now, {{ seconds }} s, {{ count }} units in the open"
+      },
+      "underWaySpoken": "A flare is under way and cuts fuel production",
+      "underWaySpokenInTheOpen": "A flare is under way and cuts fuel production, and units in the open are hurt"
+    },
+    "refusal": {
+      "occupied": "Something is in the way",
+      "terrain": "Can't build on this ground",
+      "notRevealed": "Not explored yet",
+      "outOfArea": "Too far from a camp centre",
+      "notALine": "Walls go in a straight line",
+      "cutsMap": "Would cut off part of the map",
+      "unavailable": "Not available",
+      "busy": "The camp centre is already building",
+      "cost": "Not enough substrate",
+      "waterPumpOnIce": "Water pumps go on ice"
+    }
+  },
+  "hud": {
+    "actionBar": {
+      "showCamp": "Show camp",
+      "selectUnits": "Select units"
+    },
+    "unitActions": {
+      "stop": "Stop",
+      "clear": "Clear",
+      "clearSelection": "Clear selection"
+    },
+    "cost": {
+      "substrate": "{{ substrate }} substrate",
+      "water": "{{ water }} water",
+      "both": "{{ substrate }} substrate, {{ water }} water",
+      "missingSubstrate": "Not enough substrate",
+      "missingWater": "Not enough water",
+      "missingBoth": "Not enough substrate and water"
+    },
+    "goalSign": {
+      "done": "Done:"
+    },
+    "goalList": {
+      "label": "Goals",
+      "news": "News of the goals",
+      "newGoal": "New goal: {{ goal }}",
+      "goalDone": "Goal done: {{ goal }}"
+    },
+    "goal": {
+      "title": "Goal",
+      "start": "Start",
+      "close": "Close"
+    },
+    "messages": {
+      "label": "Messages",
+      "back": "Back"
+    },
+    "notifications": {
+      "label": "Notifications",
+      "expand": {
+        "one": "Close the menu and show {{ count }} notification",
+        "other": "Close the menu and show {{ count }} notifications"
+      },
+      "read": "Read",
+      "show": "Show",
+      "titled": "{{ title }}: {{ text }}"
+    },
+    "pause": {
+      "pause": "Pause",
+      "continue": "Continue",
+      "paused": "Game paused",
+      "messages": "Messages",
+      "messagesButton": "Messages ({{ count }})",
+      "goals": "Goals",
+      "restartQuestion": "Restart the mission? Your progress will be lost.",
+      "leaveQuestion": "Leave the mission? Your progress will be lost.",
+      "cancel": "Cancel",
+      "restart": "Restart",
+      "leave": "Leave"
+    },
+    "production": {
+      "gatheringPoint": "Gathering point",
+      "pickPlace": "Pick a place on the map",
+      "units": "Units",
+      "queue": "Queue",
+      "progress": "{{ name }} progress",
+      "remove": "Remove {{ name }} from the queue",
+      "full": "Queue full"
+    },
+    "resources": {
+      "label": "Resources",
+      "substrate": "Substrate",
+      "substrateShort": "Sub.",
+      "water": "Water",
+      "waterRate": "+{{ rate }}/s",
+      "waterPerSecond": "{{ rate }} water per second",
+      "fuel": "Fuel",
+      "low": "Low"
+    },
+    "construction": {
+      "constructing": "Constructing: {{ name }}",
+      "buildings": "Buildings",
+      "needs": "Needs {{ name }} first",
+      "confirm": "Confirm",
+      "confirmBuilding": "Confirm building",
+      "confirmWalls": {
+        "one": "Confirm {{ count }} wall",
+        "other": "Confirm {{ count }} walls"
+      },
+      "walls": {
+        "one": "{{ count }} wall",
+        "other": "{{ count }} walls"
+      },
+      "cancelLabel": "Cancel building",
+      "cancel": "Cancel"
+    },
+    "cancelSite": {
+      "label": "Cancel construction",
+      "cancel": "Cancel"
+    },
+    "deploy": {
+      "deploy": "Deploy",
+      "deployLabel": "Deploy camp",
+      "confirm": "Confirm",
+      "confirmLabel": "Confirm deploying",
+      "cancel": "Cancel",
+      "cancelLabel": "Cancel deploying"
+    }
+  },
+  "app": {
+    "notSaved": {
+      "title": "Not saved",
+      "text": "Your browser refused to save. You can go on playing, but what you have reached is lost when you close the page.",
+      "ok": "OK"
+    }
+  },
+  "mission": {
+    "goals": {
+      "practiceBattle": "Set up a camp, survive red's raids and destroy its camp centre."
+    }
+  },
+  "briefing": {
+    "startMission": "Start mission",
+    "briefing": "Briefing",
+    "startScreen": "Start screen"
+  },
+  "conversation": {
+    "count": "{{ line }} of {{ lines }}",
+    "leave": "Leave",
+    "next": "Next"
+  },
+  "result": {
+    "won": "Mission won",
+    "lost": "Mission lost",
+    "timeTaken": "Time taken",
+    "unitsLost": "Units lost",
+    "enemiesDestroyed": "Enemy units destroyed",
+    "playAgain": "Play again",
+    "startScreen": "Start screen",
+    "toBriefing": "Back to the briefing",
+    "toHub": "Back to the hub"
+  },
+  "statement": {
+    "title": "Statement of account",
+    "account": "Account 7741. Mission: {{ mission }}, completed.",
+    "balanceFromEarth": "Balance brought from Earth",
+    "balance": "Balance",
+    "youOwe": "You owe",
+    "timeTaken": "Time taken",
+    "unitsLost": "Units lost",
+    "enemiesDestroyed": "Enemy units destroyed",
+    "thanks": "Thank you for choosing Hartmann-Valois.",
+    "continue": "Continue"
+  },
+  "hub": {
+    "title": "Central city",
+    "debt": "Your debt",
+    "startScreen": "Start screen",
+    "lookLeft": "Look left",
+    "lookLeftNews": "Look left, new conversation",
+    "lookRight": "Look right",
+    "lookRightNews": "Look right, new conversation",
+    "nextMission": "Next mission: {{ mission }}",
+    "startMission": "Start mission",
+    "done": "Done",
+    "later": "The story goes on in a later version.",
+    "marker": "{{ person }}, {{ place }}",
+    "markerNews": "{{ person }}, {{ place }}, new conversation"
+  },
+  "city": {
+    "description": "The central city of Hartmann-Valois from a high floor, in permanent sunset. Airlock 4, the stores, the Dispatch tower and the glass dome of Survey stand round a square.",
+    "account": "Account",
+    "owed": "Owed",
+    "closed": "Closed",
+    "airlock": "AIRLOCK 4",
+    "stores": "STORES",
+    "beds": "BEDS",
+    "loans": "LOANS",
+    "air": "AIR",
+    "suits": "SUITS",
+    "breatheEasy": "Breathe easy.",
+    "payMonthly": "Pay monthly."
   }
 }

@@ -18,6 +18,7 @@ import { CityView } from '../hub/city-view';
 import { fitCity, project } from '../hub/perspective';
 import { PlaceMarker } from '../hub/place-marker';
 import { Conversation } from '../story/conversation';
+import { Texts } from '../i18n/texts';
 
 /** Who can be talked to at each place (AC-HUB-002.4). */
 const PERSON_AT: Readonly<Record<PlaceId, PersonId>> = {
@@ -34,8 +35,6 @@ const REACH = { left: 45, right: 95 } as const;
 const STEP = 0.7;
 /** How many pixels from an edge of the city count as being there. */
 const NEARLY = 8;
-
-const CREDITS = new Intl.NumberFormat('en-GB');
 
 /** What is said, and by whom. The briefing if it isn't a conversation with somebody. */
 interface Talk {
@@ -54,13 +53,13 @@ interface Talk {
   imports: [CityView, Conversation, PlaceMarker],
   template: `
     <main [attr.inert]="talk() ? '' : null">
-      <h1 class="spoken">Central city</h1>
+      <h1 class="spoken">{{ texts.text('hub.title') }}</h1>
       <div class="bar">
         <p>
-          Your debt <b data-testid="hub-debt">{{ credits() }}</b>
+          {{ texts.text('hub.debt') }} <b data-testid="hub-debt">{{ credits() }}</b>
         </p>
         <button type="button" class="button" data-testid="hub-leave" (click)="left.emit()">
-          Start screen
+          {{ texts.text('hub.startScreen') }}
         </button>
       </div>
       <div class="view">
@@ -128,7 +127,7 @@ interface Talk {
                 data-testid="hub-next"
                 (click)="talk.set(next.talk)"
               >
-                Next mission: {{ next.name }}
+                {{ texts.text('hub.nextMission', { mission: next.name }) }}
               </button>
               @if (briefingSeen()) {
                 <button
@@ -137,11 +136,11 @@ interface Talk {
                   data-testid="hub-start"
                   (click)="started.emit()"
                 >
-                  Start mission
+                  {{ texts.text('hub.startMission') }}
                 </button>
               }
             } @else {
-              <p data-testid="hub-end">The story goes on in a later version.</p>
+              <p data-testid="hub-end">{{ texts.text('hub.later') }}</p>
             }
           </div>
         </div>
@@ -150,7 +149,7 @@ interface Talk {
     @if (talk(); as open) {
       <app-conversation
         [lines]="open.lines"
-        [action]="open.person ? 'Done' : 'Start mission'"
+        [action]="texts.text(open.person ? 'hub.done' : 'hub.startMission')"
         (finished)="finish(open)"
         (left)="talk.set(undefined)"
       />
@@ -317,6 +316,7 @@ interface Talk {
   `,
 })
 export class HubScreen {
+  protected readonly texts = inject(Texts);
   /** The mission that was won last, which people talk about. */
   readonly last = input.required<TutorialMission>();
   /** The next mission, or nothing after the last one there is (AC-STO-001.5). */
@@ -334,7 +334,7 @@ export class HubScreen {
   /** The player goes back to the start screen. */
   readonly left = output();
 
-  protected readonly credits = computed(() => CREDITS.format(this.debt()));
+  protected readonly credits = computed(() => this.texts.number(this.debt()));
   protected readonly talk = signal<Talk | undefined>(undefined);
   protected readonly briefing = computed(() => {
     const next = this.next();
@@ -393,15 +393,19 @@ export class HubScreen {
     const from = this.scrolled();
     const to = from + this.size().shown;
     const news = this.places().filter((place) => place.news);
-    const arrow = (id: string, way: -1 | 1, shape: string, atEnd: boolean, hasNews: boolean) => ({
-      id,
-      way,
-      shape,
-      atEnd,
+    const arrow = (
+      id: 'left' | 'right',
+      way: -1 | 1,
+      shape: string,
+      atEnd: boolean,
+      hasNews: boolean,
+    ) => {
       // At the end of the city everything on that side is on the screen.
-      news: hasNews && !atEnd,
-      label: `Look ${id}${hasNews && !atEnd ? ', new conversation' : ''}`,
-    });
+      const shows = hasNews && !atEnd;
+      const side = id === 'left' ? 'hub.lookLeft' : 'hub.lookRight';
+      const label = this.texts.text(shows ? `${side}News` : side);
+      return { id, way, shape, atEnd, news: shows, label };
+    };
     return [
       arrow(
         'left',

@@ -13,10 +13,15 @@ import {
 import { GoalSign } from './goal-sign';
 import type { GoalView } from './hud-state';
 import { MessageHistory, type MessageView } from './message-history';
+import { type TextKey, Texts } from '../i18n/texts';
 
 type Choice = 'restart' | 'leave';
 
-const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
+const LABELS: Record<Choice, TextKey> = { restart: 'hud.pause.restart', leave: 'hud.pause.leave' };
+const QUESTIONS: Record<Choice, TextKey> = {
+  restart: 'hud.pause.restartQuestion',
+  leave: 'hud.pause.leaveQuestion',
+};
 
 /**
  * The button and the space bar that pause and continue (AC-MIS-004.1), and while paused the
@@ -42,10 +47,12 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
       data-testid="pause-toggle"
       (click)="toggled.emit()"
     >
-      {{ paused() ? 'Continue' : 'Pause' }}
+      {{ texts.text(paused() ? 'hud.pause.continue' : 'hud.pause.pause') }}
     </button>
     <!-- Always there, because a screen reader only announces what is added to it. -->
-    <div class="announcement" aria-live="polite">{{ paused() ? 'Game paused' : '' }}</div>
+    <div class="announcement" aria-live="polite">
+      {{ paused() ? texts.text('hud.pause.paused') : '' }}
+    </div>
     @if (paused()) {
       <section
         #panel
@@ -55,12 +62,14 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
         [class.with-goals]="goals().length > 0 && !viewing()"
         [class.with-messages]="viewing()"
       >
-        <h2 id="pause-title">{{ viewing() ? 'Messages' : 'Game paused' }}</h2>
+        <h2 id="pause-title">
+          {{ texts.text(viewing() ? 'hud.pause.messages' : 'hud.pause.paused') }}
+        </h2>
         @if (viewing()) {
           <app-message-history [messages]="messages() ?? []" (back)="closeMessages()" />
         } @else {
           @if (goals().length > 0) {
-            <ul aria-label="Goals">
+            <ul [attr.aria-label]="texts.text('hud.pause.goals')">
               @for (goal of goals(); track goal.id) {
                 <li [class.done]="goal.done">
                   <app-goal-sign [done]="goal.done" />
@@ -78,7 +87,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                a double one does no harm. -->
             @if (asking(); as choice) {
               <p id="pause-question" [class.tall]="messages()">
-                {{ labels[choice] }} the mission? Your progress will be lost.
+                {{ texts.text(questions[choice]) }}
               </p>
               <div class="choices" [class.swapped]="choice === 'leave'">
                 <button
@@ -89,7 +98,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                   aria-describedby="pause-question"
                   (click)="cancel()"
                 >
-                  Cancel
+                  {{ texts.text('hud.pause.cancel') }}
                 </button>
                 <button
                   type="button"
@@ -98,7 +107,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                   aria-describedby="pause-question"
                   (click)="confirm(choice)"
                 >
-                  {{ labels[choice] }}
+                  {{ texts.text(labels[choice]) }}
                 </button>
               </div>
             } @else {
@@ -108,7 +117,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                 data-testid="pause-continue"
                 (click)="toggled.emit()"
               >
-                Continue
+                {{ texts.text('hud.pause.continue') }}
               </button>
               @if (messages(); as all) {
                 <button
@@ -119,7 +128,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                   [disabled]="all.length === 0"
                   (click)="viewing.set(true)"
                 >
-                  Messages ({{ all.length }})
+                  {{ texts.text('hud.pause.messagesButton', { count: texts.number(all.length) }) }}
                 </button>
               }
               <div class="choices">
@@ -129,7 +138,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                   data-testid="pause-restart"
                   (click)="asking.set('restart')"
                 >
-                  Restart
+                  {{ texts.text('hud.pause.restart') }}
                 </button>
                 <button
                   type="button"
@@ -137,7 +146,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
                   data-testid="pause-leave"
                   (click)="asking.set('leave')"
                 >
-                  Leave
+                  {{ texts.text('hud.pause.leave') }}
                 </button>
               </div>
             }
@@ -346,6 +355,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
   `,
 })
 export class PauseMenu {
+  protected readonly texts = inject(Texts);
   readonly paused = input.required<boolean>();
   /** Every goal so far, the oldest first. None in a mission without a story. */
   readonly goals = input<readonly GoalView[]>([]);
@@ -360,6 +370,7 @@ export class PauseMenu {
   readonly leave = output();
 
   protected readonly labels = LABELS;
+  protected readonly questions = QUESTIONS;
   /** What is being asked about. Dropped when the mission pauses or continues. */
   protected readonly asking = linkedSignal<boolean, Choice | undefined>({
     source: () => this.paused(),

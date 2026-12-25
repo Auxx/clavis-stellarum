@@ -1,23 +1,17 @@
 import type { BuildingType, UnitType } from '../../game/values';
+import type { TextKey } from '../i18n/texts';
 
-/** What units and buildings are called in the interface. */
-export const NAMES: Record<UnitType | BuildingType, string> = {
-  rifleInfantry: 'Rifle infantry',
-  rocketInfantry: 'Rocket infantry',
-  mainTank: 'Main tank',
-  harvester: 'Harvester',
-  mobileCamp: 'Mobile camp',
-  scoutVehicle: 'Scout vehicle',
-  repairBot: 'Repair bot',
-  nipper: 'Nipper',
-  slab: 'Slab',
-  campCentre: 'Camp centre',
-  fuelPlant: 'Fuel plant',
-  substrateRefinery: 'Substrate refinery',
-  waterPump: 'Water pump',
-  barracks: 'Barracks',
-  vehicleFactory: 'Vehicle factory',
-  gunTurret: 'Gun turret',
-  wall: 'Wall',
-  surveyRig: 'Survey rig',
-};
+// The key is put together from the type, so a type without a name in the text fails the build.
+
+/** The key of what a unit or building is called in the interface. */
+export function nameKey(type: UnitType | BuildingType): TextKey {
+  return `names.${type}`;
+}
+
+/**
+ * The key of its name as it is written inside a sentence. A text of its own, because not every
+ * language writes a noun in small letters.
+ */
+export function nameInSentenceKey(type: UnitType | BuildingType): TextKey {
+  return `namesInSentence.${type}`;
+}

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import type { Resources } from '../../game/economy/resources';
 import type { FuelLevel } from './hud-state';
+import { Texts } from '../i18n/texts';
 
 /**
  * The player's substrate and water, and fuel as production against need, always in view
@@ -15,32 +16,38 @@ import type { FuelLevel } from './hud-state';
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
     <div class="bar">
-      <dl aria-label="Resources">
+      <dl [attr.aria-label]="texts.text('hud.resources.label')">
         <div>
           <dt>
-            <span class="full">Substrate</span>
-            <span class="abbreviated" aria-hidden="true">Sub.</span>
+            <span class="full">{{ texts.text('hud.resources.substrate') }}</span>
+            <span class="abbreviated" aria-hidden="true">{{
+              texts.text('hud.resources.substrateShort')
+            }}</span>
           </dt>
-          <dd data-testid="resource-substrate">{{ substrate() }}</dd>
+          <dd data-testid="resource-substrate">{{ texts.number(substrate()) }}</dd>
         </div>
         <div>
-          <dt>Water</dt>
+          <dt>{{ texts.text('hud.resources.water') }}</dt>
           <dd>
-            <span data-testid="resource-water">{{ water() }}</span>
+            <span data-testid="resource-water">{{ texts.number(water()) }}</span>
             @if (rate(); as perSecond) {
               <span data-testid="resource-water-rate">
-                <span aria-hidden="true">+{{ perSecond }}/s</span>
-                <span class="spoken">{{ perSecond }} water per second</span>
+                <span aria-hidden="true">{{
+                  texts.text('hud.resources.waterRate', { rate: perSecond })
+                }}</span>
+                <span class="spoken">{{
+                  texts.text('hud.resources.waterPerSecond', { rate: perSecond })
+                }}</span>
               </span>
             }
           </dd>
         </div>
         <div [class.short]="short()">
-          <dt>Fuel</dt>
+          <dt>{{ texts.text('hud.resources.fuel') }}</dt>
           <dd data-testid="resource-fuel">
-            {{ production() }} / {{ need() }}
+            {{ texts.number(production()) }} / {{ texts.number(need()) }}
             @if (short()) {
-              <strong data-testid="fuel-warning">Low</strong>
+              <strong data-testid="fuel-warning">{{ texts.text('hud.resources.low') }}</strong>
             }
           </dd>
         </div>
@@ -154,6 +161,7 @@ import type { FuelLevel } from './hud-state';
   `,
 })
 export class ResourceBar {
+  protected readonly texts = inject(Texts);
   readonly resources = input.required<Resources>();
   readonly fuel = input.required<FuelLevel>();
   /** The water the pumps add per second, if there is a finished pump (D-25.3). */
@@ -163,7 +171,10 @@ export class ResourceBar {
   protected readonly substrate = computed(() => Math.floor(this.resources().substrate));
   protected readonly water = computed(() => Math.floor(this.resources().water));
   // Text, so that a rate of zero still shows.
-  protected readonly rate = computed(() => this.waterRate()?.toFixed(1));
+  protected readonly rate = computed(() => {
+    const rate = this.waterRate();
+    return rate === undefined ? undefined : this.texts.number(rate, 1);
+  });
   protected readonly production = computed(() => Math.floor(this.fuel().production));
   protected readonly need = computed(() => Math.ceil(this.fuel().need));
   protected readonly short = computed(() => this.fuel().need > this.fuel().production);

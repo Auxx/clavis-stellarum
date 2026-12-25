@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { missingFor, type Resources } from '../../game/economy/resources';
 import { type UnitType, VALUES } from '../../game/values';
-import { NAMES } from './names';
+import { Texts } from '../i18n/texts';
+import { nameInSentenceKey, nameKey } from './names';
 import { CostLabel } from './cost-label';
 import type { Production } from './hud-state';
 
@@ -27,9 +28,9 @@ export interface Unmake {
         <section
           animate.enter="slide-in"
           animate.leave="slide-out"
-          [attr.aria-label]="names[now.type]"
+          [attr.aria-label]="texts.text(nameKey(now.type))"
         >
-          <h2>{{ names[now.type] }}</h2>
+          <h2>{{ texts.text(nameKey(now.type)) }}</h2>
           <button
             type="button"
             class="button point"
@@ -37,11 +38,15 @@ export interface Unmake {
             [attr.aria-pressed]="now.settingPoint"
             (click)="setPoint.emit()"
           >
-            {{ now.settingPoint ? 'Pick a place on the map' : 'Gathering point' }}
+            {{
+              texts.text(
+                now.settingPoint ? 'hud.production.pickPlace' : 'hud.production.gatheringPoint'
+              )
+            }}
           </button>
           <!-- While it waits for a place, the map is what the player needs to reach. -->
           @if (!now.settingPoint) {
-            <ul aria-label="Units">
+            <ul [attr.aria-label]="texts.text('hud.production.units')">
               @for (item of items(); track item.type) {
                 <li>
                   <button
@@ -51,14 +56,14 @@ export interface Unmake {
                     [disabled]="item.disabled"
                     (click)="make.emit(item.type)"
                   >
-                    <span class="name">{{ names[item.type] }}</span>
+                    <span class="name">{{ texts.text(nameKey(item.type)) }}</span>
                     <app-cost-label [cost]="item.cost" [resources]="resources()" />
                   </button>
                 </li>
               }
             </ul>
             @if (now.queue.length > 0) {
-              <ol class="queue" aria-label="Queue">
+              <ol class="queue" [attr.aria-label]="texts.text('hud.production.queue')">
                 @for (type of now.queue; track $index) {
                   <li>
                     <!-- Behind the first one, which fills up. -->
@@ -66,24 +71,30 @@ export interface Unmake {
                       <progress
                         max="100"
                         [value]="now.percent"
-                        [attr.aria-label]="names[type] + ' progress'"
+                        [attr.aria-label]="
+                          texts.text('hud.production.progress', { name: texts.text(nameKey(type)) })
+                        "
                       ></progress>
                     }
                     <button
                       type="button"
                       class="button"
                       [attr.data-testid]="'queued-' + $index"
-                      [attr.aria-label]="'Remove ' + names[type].toLowerCase() + ' from the queue'"
+                      [attr.aria-label]="
+                        texts.text('hud.production.remove', {
+                          name: texts.text(nameInSentenceKey(type)),
+                        })
+                      "
                       (click)="unmake.emit({ index: $index, unitType: type })"
                     >
-                      {{ names[type] }} <span aria-hidden="true">×</span>
+                      {{ texts.text(nameKey(type)) }} <span aria-hidden="true">×</span>
                     </button>
                   </li>
                 }
               </ol>
             }
             @if (full()) {
-              <p class="full">Queue full</p>
+              <p class="full">{{ texts.text('hud.production.full') }}</p>
             }
           }
         </section>
@@ -158,7 +169,9 @@ export class ProductionPanel {
   /** The gathering point button was pressed. */
   readonly setPoint = output();
 
-  protected readonly names = NAMES;
+  protected readonly texts = inject(Texts);
+  protected readonly nameKey = nameKey;
+  protected readonly nameInSentenceKey = nameInSentenceKey;
 
   protected readonly full = computed(
     () => (this.production()?.queue.length ?? 0) >= VALUES.production.queueLimit,

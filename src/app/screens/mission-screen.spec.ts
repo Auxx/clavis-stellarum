@@ -881,7 +881,7 @@ describe('MissionScreen', () => {
       const work = harvester.harvest;
       if (!work) throw new Error('no work');
       work.load = VALUES.economy.harvesterLoad;
-      const shown = () => Number(find('resource-substrate')?.textContent);
+      const shown = () => Number(find('resource-substrate')?.textContent.replace(',', ''));
       /** Frames near enough to each other that no time of the mission is dropped. */
       const run = (ms: number) => {
         for (let passed = 0; passed < ms; passed += 100) settle(100);
@@ -1552,7 +1552,9 @@ describe('MissionScreen', () => {
         fixture.detectChanges();
       };
       const shown = () =>
-        ['substrate', 'water'].map((name) => Number(find(`resource-${name}`)?.textContent));
+        ['substrate', 'water'].map((name) =>
+          Number(find(`resource-${name}`)?.textContent.replace(',', '')),
+        );
       press('debug-section-resources');
       const { substrate, water } = VALUES.start;
       return { settle, press, shown, substrate, water };
