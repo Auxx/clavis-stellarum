@@ -32,7 +32,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 - Should units that are ordered into a shelter together look for places in the shade first? Now they
   spread out round the place by distance alone, and in mission 1 one of the three usually stops
-  just outside the shade and is hurt by the flare.
+  just outside the shade and is hurt by the flare. An order onto the survey team is worse since the
+  team is in the way (AC-TUT-002.6): most often all three stop in the open beside it, although the
+  marks of the shade include its two tiles. Should those tiles be left out of the marks?
 
 ## Walls
 

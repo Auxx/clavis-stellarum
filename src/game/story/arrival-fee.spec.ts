@@ -3,7 +3,7 @@ import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Command } from '../commands';
 import { flareStatus, unitsInTheOpen } from '../economy/flares';
 import { BEACON, FIRST_SHELTER, PICKUP_POINT, ROVER, SURVEY_TEAM } from '../map/arrival-fee-map';
-import { objectTiles, TileKind } from '../map/map-data';
+import { objectTiles, propTiles, TileKind } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { ARRIVAL_FEE } from '../scenarios/arrival-fee';
@@ -31,6 +31,12 @@ function alone(state: MissionState): Unit {
 
 /** On the free tile south of something that is in the way, near enough for what happens there. */
 const beside = ({ x, y }: Point): Point => ({ x, y: y + 1 });
+
+/** Whether a unit is neither in rock nor on what lies about. That is asked of the map itself. */
+function isClear(state: MissionState, unit: Unit): boolean {
+  const isUnder = ({ x, y }: Point) => x === Math.floor(unit.x) && y === Math.floor(unit.y);
+  return isOnFreeTile(state, unit) && !state.map.props.flatMap(propTiles).some(isUnder);
+}
 
 /** A place this many tiles west of another. */
 const west = ({ x, y }: Point, tiles: number): Point => ({ x: x - tiles, y });
@@ -205,15 +211,15 @@ describe('going to what lies about in mission 1 (AC-TUT-002.6)', () => {
         const unit = state.units.find((one) => one.type === type) as Unit;
         state.units = [unit];
         put([unit], { x: place.x + dx, y: place.y + dy });
-        expect(isOnFreeTile(state, unit)).toBe(true);
+        expect(isClear(state, unit)).toBe(true);
         tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], ...place }]);
         for (let left = secondsToTicks(15); left > 0 && unit.order; left--) {
           tick(state);
-          expect(isOnFreeTile(state, unit)).toBe(true);
+          expect(isClear(state, unit)).toBe(true);
         }
         expect(unit.order).toBeNull();
         expect(at(state, name)).not.toBeNull();
-        // On a tile next to those of the thing, which are at most two wide.
+        // Near the tiles of the thing, which are at most two wide.
         expect(Math.abs(unit.x - place.x)).toBeLessThan(2.1);
         expect(Math.abs(unit.y - place.y)).toBeLessThan(1.6);
       }
@@ -231,7 +237,7 @@ describe('going to what lies about in mission 1 (AC-TUT-002.6)', () => {
         tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], ...target }]);
         for (let left = secondsToTicks(15); left > 0 && unit.order; left--) {
           tick(state);
-          expect(isOnFreeTile(state, unit)).toBe(true);
+          expect(isClear(state, unit)).toBe(true);
         }
         expect(unit.x).toBeGreaterThan(place.x + 2);
       }
@@ -522,7 +528,7 @@ describe('playing mission 1 with orders', () => {
         }
         sent = wanted;
         tick(state, commands);
-        for (const unit of state.units) if (!isOnFreeTile(state, unit)) strays.push({ ...unit });
+        for (const unit of state.units) if (!isClear(state, unit)) strays.push({ ...unit });
         const there = state.units.every(
           (unit) => Math.hypot(unit.x - place.x, unit.y - place.y) < 2.5,
         );
