@@ -1,5 +1,6 @@
 import type { TurretedType } from '../../game/combat/weapons';
 import type { MissionEvent } from '../../game/events';
+import type { UnitType } from '../../game/values';
 
 /** How long the animation of a shot lasts on the one who fired. */
 const RECOIL_MS = 500;
@@ -20,6 +21,34 @@ const FRESH = -1;
  */
 export function recoilBack(type: TurretedType, ageMs: number | undefined): number {
   return ageMs === undefined ? 0 : KICK[type] * KEPT ** (ageMs / STEP_MS);
+}
+
+/**
+ * How an animal snaps forward as it attacks (D-9.21): how far, in the art set's units, and
+ * after how long it is farthest and back. The heavy slab is the slower one. It must be back by
+ * the time the attack is forgotten.
+ */
+const LUNGE: Partial<Record<UnitType, { far: number; peakMs: number; backMs: number }>> = {
+  nipper: { far: 3, peakMs: 80, backMs: 250 },
+  slab: { far: 5, peakMs: 150, backMs: RECOIL_MS },
+};
+
+/** The farthest that a unit's body gets forward, in the art set's units. */
+export function lungeReach(type: UnitType): number {
+  return LUNGE[type]?.far ?? 0;
+}
+
+/**
+ * How far an animal is forward this long after its attack, in the art set's units: 0 for
+ * other units. It goes out fast and slows down, and starts back slowly.
+ */
+export function lungeForward(type: UnitType, ageMs: number | undefined): number {
+  const lunge = LUNGE[type];
+  if (!lunge || ageMs === undefined || ageMs >= lunge.backMs) return 0;
+  const { far, peakMs, backMs } = lunge;
+  // The share of a quarter turn from the place it was in to the farthest.
+  const turn = ageMs < peakMs ? ageMs / peakMs : (backMs - ageMs) / (backMs - peakMs);
+  return far * Math.sin((turn * Math.PI) / 2);
 }
 
 /**

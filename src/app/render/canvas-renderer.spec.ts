@@ -28,6 +28,7 @@ import { look, rememberBuildings, uncover } from '../../game/vision';
 import type { SpriteKey } from './sprite-cache';
 import { UnitMotion } from './unit-motion';
 import {
+  ART_SCALE,
   gearFrame,
   MARK_HEIGHT,
   SHADE_OFFSET,
@@ -1167,6 +1168,154 @@ describe('CanvasRenderer firing (AC-APP-005.5)', () => {
     const rest = places();
     fire();
     expect(moved(places().get('gun body'), rest.get('gun body')).back).toBeCloseTo(6);
+  });
+});
+
+describe('CanvasRenderer animal attacks (AC-APP-005.7)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+  /** When each animal is farthest forward, and how far in art units (D-9.21). */
+  const FARTHEST = { nipper: { ms: 80, far: 3 }, slab: { ms: 150, far: 5 } } as const;
+
+  /** One unit, and the sprites of a frame that shows it. */
+  function setUp(type: UnitType, faction: Unit['faction'] = 'wildlife', angle = 1) {
+    const mission = noUnits();
+    const unit = createUnit(mission, type, faction, 24, 24);
+    unit.hullAngle = unit.prevHullAngle = angle;
+    if (unit.grazing) unit.grazing.mood = 'provoked';
+    const recoil = new Recoil();
+    const keys = new WeakMap<object, SpriteKey>();
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: (context, key) => keys.set(context.canvas, { ...key }),
+      reach: () => 0.5,
+    });
+    return {
+      mission,
+      unit,
+      recoil,
+      attack() {
+        recoil.record([firedBy(unit)]);
+        recoil.update(0);
+      },
+      sprites(zoom = camera.zoom, pixelRatio = 1) {
+        renderer.resize(160, 120, pixelRatio);
+        screen.images.length = 0;
+        renderer.render({
+          camera: { ...camera, zoom },
+          state: mission,
+          alpha: 0,
+          marks: [],
+          box: undefined,
+          selected: new Set<number>(),
+          shots: [],
+          explosions: [],
+          motion: new UnitMotion(),
+          recoil,
+        });
+        return screen.images.flatMap(({ source, transform }) => {
+          const key = keys.get(source as object);
+          return key ? [{ ...key, transform }] : [];
+        });
+      },
+    };
+  }
+
+  type Sprites = ReturnType<ReturnType<typeof setUp>['sprites']>;
+
+  /** Checks that the hull is this many device pixels farther along its angle, and no more. */
+  function expectForward(rest: Sprites, now: Sprites, angle: number, forward: number) {
+    // The same images in the same order, each turned and sized as before.
+    expect(now.map(({ transform, ...key }) => [key, transform.slice(0, 4)])).toEqual(
+      rest.map(({ transform, ...key }) => [key, transform.slice(0, 4)]),
+    );
+    expect(rest.filter(({ part }) => part === 'hull').map(({ layer }) => layer)).toEqual([
+      'shadow',
+      'shade',
+      'body',
+      'top',
+    ]);
+    now.forEach(({ part, layer, transform }, i) => {
+      const [, , , , x = NaN, y = NaN] = transform;
+      const [, , , , restX = NaN, restY = NaN] = rest[i]?.transform ?? [];
+      const by = part === 'hull' ? forward : 0;
+      expect(x - restX, `${part} ${layer}`).toBeCloseTo(Math.cos(angle) * by);
+      expect(y - restY, `${part} ${layer}`).toBeCloseTo(Math.sin(angle) * by);
+    });
+  }
+
+  describe.each(['nipper', 'slab'] as const)('a %s', (type) => {
+    const { ms, far } = FARTHEST[type];
+
+    it.each([
+      { angle: 0, zoom: 20, pixelRatio: 1 },
+      { angle: 1, zoom: 44, pixelRatio: 1 },
+      { angle: 2.5, zoom: 24, pixelRatio: 2 },
+      { angle: -2, zoom: 33, pixelRatio: 3 },
+    ])(
+      'moves its hull forward, not its legs or its mark: angle $angle, zoom $zoom at $pixelRatio',
+      ({ angle, zoom, pixelRatio }) => {
+        const { sprites, attack, recoil } = setUp(type, 'wildlife', angle);
+        const rest = sprites(zoom, pixelRatio);
+        expect(rest.map(({ part }) => part)).toContain('gear');
+        expect(rest.map(({ part }) => part)).toContain('mark');
+        attack();
+        recoil.update(ms);
+        const forward = far * ART_SCALE[type] * zoom * pixelRatio;
+        expectForward(rest, sprites(zoom, pixelRatio), angle, forward);
+        recoil.update(500);
+        expectForward(rest, sprites(zoom, pixelRatio), angle, 0);
+      },
+    );
+
+    it('stays where it is until it attacks', () => {
+      const { sprites, recoil, mission } = setUp(type);
+      const rest = sprites();
+      // Another one attacks.
+      const other = createUnit(mission, type, 'wildlife', 60, 60);
+      recoil.record([firedBy(other)]);
+      recoil.update(0);
+      recoil.update(ms);
+      expectForward(rest, sprites(), 1, 0);
+    });
+  });
+
+  it('draws a slab above the screen whose shadow reaches onto it as it attacks', () => {
+    // The top edge is y = 21, and it faces down. Its shadow reaches 1.4 tiles from its centre,
+    // which is 0.22 lower because it stands, and 0.21 forward as it attacks.
+    const { unit, sprites } = setUp('slab', 'wildlife', Math.PI / 2);
+    unit.y = unit.prevY = 21 - 1.8;
+    expect(sprites().length).toBeGreaterThan(0);
+  });
+
+  it('leaves a squad that fires where it is', () => {
+    const { sprites, attack, recoil } = setUp('rifleInfantry', 'blue');
+    const rest = sprites();
+    attack();
+    recoil.update(80);
+    expect(sprites()).toEqual(rest);
+  });
+
+  it('leaves a calm slab where it is, as a boulder', () => {
+    const { unit, sprites, attack, recoil } = setUp('slab');
+    Object.assign(unit.grazing ?? {}, { mood: 'calm' });
+    const rest = sprites();
+    attack();
+    recoil.update(150);
+    expect(sprites()).toEqual(rest);
+  });
+
+  it('has a slab that is still standing up attack without a jump', () => {
+    const { mission, unit, sprites, attack, recoil } = setUp('slab');
+    mission.tick = 105;
+    Object.assign(unit.grazing ?? {}, { changedTick: 100 });
+    const rest = sprites();
+    const hull = rest.find(({ part }) => part === 'hull')?.frame ?? NaN;
+    expect(hull).toBeGreaterThan(0);
+    expect(hull).toBeLessThan(RISE_STEPS);
+    attack();
+    expect(sprites()).toEqual(rest);
+    recoil.update(150);
+    expectForward(rest, sprites(), 1, FARTHEST.slab.far * ART_SCALE.slab * camera.zoom);
   });
 });
 

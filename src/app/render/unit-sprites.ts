@@ -4,6 +4,7 @@ import type { Side } from '../../game/faction';
 import { isCalm, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
 import { MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
+import { lungeReach } from './recoil';
 import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 
 /**
@@ -137,15 +138,32 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
 };
 export const MARK_REACH = 0.3;
 
+/** Tiles per unit of the art set, by unit type. Soldiers are drawn larger than the tank's scale. */
+export const ART_SCALE: Record<UnitType, number> = {
+  rifleInfantry: 0.055,
+  rocketInfantry: 0.055,
+  mainTank: 0.05,
+  harvester: 0.05,
+  mobileCamp: 0.06,
+  scoutVehicle: 0.05,
+  repairBot: 0.05,
+  nipper: 0.05,
+  // Smaller, so that its head doesn't cover what it bites.
+  slab: 0.042,
+};
+
 /**
  * How far from a unit's centre anything of it can show, in tiles: its sprite
- * with its shadow, and the mark of an enemy. A unit farther than this from the
- * screen can be skipped.
+ * with its shadow, moved forward if it is an animal that attacks, and the mark of
+ * an enemy. A unit farther than this from the screen can be skipped.
  */
 export const UNIT_MARGIN: Record<UnitType, number> = Object.fromEntries(
   (Object.keys(UNIT_REACH) as UnitType[]).map((type) => [
     type,
-    Math.max(UNIT_REACH[type] + 0.2, MARK_HEIGHT[type] + MARK_REACH),
+    Math.max(
+      UNIT_REACH[type] + lungeReach(type) * ART_SCALE[type] + 0.2,
+      MARK_HEIGHT[type] + MARK_REACH,
+    ),
   ]),
 ) as Record<UnitType, number>;
 
@@ -431,7 +449,10 @@ export function risingLegs(step: number): number {
 /** How far each foot of a slab swings, in the art set's units. */
 const SLAB_SWING = 2;
 
-/** The six thick legs of a slab, from the tutorial prototype. A boulder shows none. */
+/**
+ * The six thick legs of a slab, from the tutorial prototype. A boulder shows none. They begin far
+ * under the shell, so that it still covers their ends when it snaps forward.
+ */
 function drawSlabLegs(g: Brush, frame: number): void {
   const isWalking = frame > 0 && frame <= WALK_FRAMES;
   const up = frame > WALK_FRAMES ? (frame - WALK_FRAMES - 1) / RISE_STEPS : 1;
@@ -441,7 +462,7 @@ function drawSlabLegs(g: Brush, frame: number): void {
     for (let i = 0; i < 3; i++) {
       const swing = isWalking ? Math.sin(phase + i * 2 + (side > 0 ? 1.5 : 0)) * SLAB_SWING : 0;
       const x = 10 - i * 10;
-      g.line('shade', WILD.dark, 5, [x, side * 9], [x + swing, side * (11 + 7 * up)]);
+      g.line('shade', WILD.dark, 5, [x, side * 4], [x + swing, side * (11 + 7 * up)]);
       g.disc('shade', x + swing, side * (12 + 7 * up), 2.8, WILD.dark);
     }
   }
@@ -760,20 +781,6 @@ function drawSoldier(g: Brush, shades: Shades, rocket: boolean): void {
 }
 
 type Shades = (typeof SIDE_SHADES)[Side];
-
-/** Tiles per unit of the art set, by unit type. Soldiers are drawn larger than the tank's scale. */
-export const ART_SCALE: Record<UnitType, number> = {
-  rifleInfantry: 0.055,
-  rocketInfantry: 0.055,
-  mainTank: 0.05,
-  harvester: 0.05,
-  mobileCamp: 0.06,
-  scoutVehicle: 0.05,
-  repairBot: 0.05,
-  nipper: 0.05,
-  // Smaller, so that its head doesn't cover what it bites.
-  slab: 0.042,
-};
 
 /** The same places as `MUZZLE_ART`, in tiles. */
 export const MUZZLE = Object.fromEntries(
