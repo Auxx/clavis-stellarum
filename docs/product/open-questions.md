@@ -50,11 +50,6 @@ and the question is removed. Suggestions waiting for a yes or no are in
   follow scripted raids? The first playable version uses a script.
 - How do difficulty levels differ?
 
-## Hub
-
-- How do research, build mode and the mini games look in the hub, and where are they opened? A draft
-  for desktop and phone is in `prototypes/hub/`, and has to be agreed before they are planned.
-
 ## Testing
 
 - How is the game tested on iOS, with nobody on the team owning an Apple

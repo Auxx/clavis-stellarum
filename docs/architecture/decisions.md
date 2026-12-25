@@ -135,6 +135,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-5.13** A campaign saved in 0.3.0 after mission 3 goes on without the research it missed.
 - **D-5.14** What the player chose in the hub can be changed until the next mission is won, also after
   losing it. Then a player who is stuck can try something else. _(My call.)_
+- **D-5.15** The new parts of the hub look and work as in the [prototype](../../prototypes/hub/), which Aux
+  approved for desktop and phone:
+  - Research, Build and Mini game are buttons at the bottom left. Each has a yellow "!" while it can
+    still be used in this visit, and then a tick with what was chosen.
+  - Each opens a dialog with cards. On a phone it comes up from the bottom.
+  - The clinic stands between Stores and Dispatch, the workshop between Dispatch and Survey, and the
+    market on the right of the square. Until one is chosen, its place looks as it did in 0.3.0.
+  - The marker of a finished clinic or workshop opens its mini game, and that of the market opens
+    research. One under construction opens build mode.
+  - The choice of a mission shows a small map on each card, with the way it takes around El Mandato
+    and the land that blue holds.
 
 ## D-6 Mini games
 

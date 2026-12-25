@@ -4,8 +4,8 @@
 
 The central city, based on D-5 and D-11.4. REQ-HUB-001 to 004 are its first version in 0.3.0, and
 REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
-[prototype](../../prototypes/tutorial/) shows how it looks and works, and a
-[draft of the 0.4.0 parts](../../prototypes/hub/) shows how those could.
+[prototype](../../prototypes/tutorial/) shows how it looks and works, and
+[another](../../prototypes/hub/) shows the same for these (D-5.15).
 
 ## REQ-HUB-001 The screen
 
