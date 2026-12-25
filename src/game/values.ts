@@ -25,8 +25,8 @@ export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
 export type UnitType = (typeof ALL_UNIT_TYPES)[number];
 
 /**
- * The buildings a camp can hold in this version (REQ-BLD-002), and the survey rig of mission 2,
- * which nobody can make (AC-TUT-003.8).
+ * The buildings a camp can hold in this version (REQ-BLD-002), and two that nobody can make: the
+ * survey rig of mission 2 (AC-TUT-003.8) and red's broadcast tower (REQ-BLD-007).
  */
 export const BUILDING_TYPES = [
   'campCentre',
@@ -38,6 +38,7 @@ export const BUILDING_TYPES = [
   'gunTurret',
   'wall',
   'surveyRig',
+  'broadcastTower',
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
@@ -253,7 +254,25 @@ export const VALUES = {
       size: { width: 2, height: 2 },
       vision: 6,
     },
+    // Nobody makes one of these either.
+    broadcastTower: {
+      substrate: 0,
+      buildTime: 0,
+      health: 900,
+      fuelProduced: 0,
+      fuelNeeded: 20,
+      size: { width: 2, height: 2 },
+      vision: 12,
+    },
   } satisfies Record<BuildingType, BuildingValues>,
+
+  /** How red's broadcast tower helps red's units (AC-BLD-007.2). */
+  broadcastTower: {
+    /** How far from the edge of the tower, in tiles. */
+    range: 8,
+    /** What it multiplies their damage by. */
+    damageFactor: 1.15,
+  },
 
   construction: {
     /** How far from the edge of a camp centre a building can be constructed. */

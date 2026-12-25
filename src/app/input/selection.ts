@@ -94,6 +94,14 @@ export function closestAt<T extends Selectable>(
 }
 
 /**
+ * Whether a tap may select something of an enemy: only a broadcast tower, to see how far it helps
+ * (AC-BLD-007.2).
+ */
+export function isSelectableOfEnemy({ kind, type }: Pick<Selectable, 'kind' | 'type'>): boolean {
+  return kind === 'building' && type === 'broadcastTower';
+}
+
+/**
  * The player's units whose middle is inside a box between two opposite corners on
  * the screen, in any order. Never buildings (AC-CTL-001.2, 001.4).
  */
@@ -140,8 +148,8 @@ export function selectSameType<T extends Selectable>(
 }
 
 /**
- * The ids of the selected units, or of the selected building. It belongs to the interface and isn't part of the
- * mission state.
+ * The ids of the selected units, or of the selected building, which may be a broadcast tower of an
+ * enemy. It belongs to the interface and isn't part of the mission state.
  */
 export class Selection {
   private readonly current = signal<ReadonlySet<number>>(new Set());

@@ -73,16 +73,18 @@ export function damageToUnit(
 
 /**
  * Takes the damage of one shot off a building's health: none from the building's own
- * faction (AC-UNT-004.5). At zero health it is removed at the end of the tick.
+ * faction (AC-UNT-004.5). At zero health it is removed at the end of the tick. The damage is
+ * multiplied by `factor`, which a broadcast tower raises (AC-BLD-007.2).
  */
 export function damageBuilding(
   state: WithBonuses,
   weapon: WeaponType,
   shooterFaction: Side,
   target: Building,
+  factor = 1,
 ): void {
   if (target.faction === shooterFaction) return;
-  const damage = damagePerShot(state, weapon, shooterFaction, 'building');
+  const damage = damagePerShot(state, weapon, shooterFaction, 'building') * factor;
   target.health = Math.max(0, target.health - damage);
 }
 
@@ -90,19 +92,21 @@ export function damageBuilding(
  * Fires one shot at a unit on this tick, if the shooter has a loaded weapon and
  * the target is not of its own faction. Says whether a shot was fired. Whether
  * the target is in range, and whether both still have health, is for the caller
- * to check.
+ * to check. The damage is multiplied by `factor`, as in `damageBuilding`.
  */
 export function fireAt(
   state: WithBonuses & { tick: number },
   shooter: Unit,
   target: Unit,
+  factor = 1,
 ): boolean {
   const { tick } = state;
   const weapon = weaponOf(shooter.type);
   if (weapon === null || target.faction === shooter.faction || tick < shooter.nextShotTick) {
     return false;
   }
-  target.health = Math.max(0, target.health - damageToUnit(state, weapon, shooter.faction, target));
+  const damage = damageToUnit(state, weapon, shooter.faction, target) * factor;
+  target.health = Math.max(0, target.health - damage);
   reload(shooter, weapon, tick);
   return true;
 }

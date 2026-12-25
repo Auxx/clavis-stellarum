@@ -1,6 +1,6 @@
 import type { ConstructibleType } from '../../game/buildings/availability';
 import { type Building, middleOf } from '../../game/buildings/building';
-import { buildingAt } from '../../game/buildings/queries';
+import { buildingAt, buildingsOf } from '../../game/buildings/queries';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
 import { refineryOf } from '../../game/economy/refinery-dock';
@@ -27,6 +27,7 @@ import {
   boxSelect,
   buildingTarget,
   closestAt,
+  isSelectableOfEnemy,
   pickAt,
   selectSameType,
   type Selectable,
@@ -141,7 +142,12 @@ export class MissionInput {
     this.placement.update();
     this.rally.update();
     const view = this.view();
-    if (view) this.selection.dropMissing(view.state.units, view.state.buildings);
+    if (view) {
+      const { units, vision } = view.state;
+      // An enemy's as remembered, or losing the selection would tell that it is gone (D-27.4).
+      const { remembered } = vision[this.player];
+      this.selection.dropMissing(units, buildingsOf(view.state, this.player), remembered);
+    }
     // The preview follows the camp, and ends with it or with its selection.
     if (this.deployingId !== undefined && this.deployCandidate()?.id !== this.deployingId) {
       this.deployingId = undefined;
@@ -295,7 +301,7 @@ export class MissionInput {
     // an order to repair bots. The mouse has its right button.
     const isForUnits =
       pointerType !== 'mouse' && (this.isOrderToUnload(tapped) || this.isOrderToRepair(tapped));
-    const picked = isForUnits ? undefined : tapped;
+    const picked = isForUnits ? undefined : (tapped ?? this.pickOfEnemy(screen, pointerType));
     this.tappedId = picked?.id;
     this.orderedId = isForUnits ? tapped?.id : undefined;
     if (picked) {
@@ -307,6 +313,17 @@ export class MissionInput {
     const isOrder = pointerType !== 'mouse' && this.selectedUnits().length > 0;
     if (isOrder) this.order(screen);
     else if (!this.isEnemyAt(screen)) this.clearSelection();
+  }
+
+  /**
+   * What a tap selects of an enemy, if anything (AC-BLD-007.2). By touch, a tap on an enemy is an
+   * order while units are selected. The mouse has its right button for that.
+   */
+  private pickOfEnemy(screen: Point, pointerType: string): Selectable | undefined {
+    const view = this.view();
+    if (!view || (pointerType !== 'mouse' && this.selectedUnits().length > 0)) return undefined;
+    const closest = closestAt(selectablesOf(view, this.player), view.camera, screen);
+    return closest && isSelectableOfEnemy(closest) ? closest : undefined;
   }
 
   /** Whether a place on the screen is meant for an enemy that the player is shown (D-13.8). */

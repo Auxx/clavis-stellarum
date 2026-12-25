@@ -3,6 +3,7 @@ import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { createUnit, type Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
+import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
 import {
   drawBuildingHealthBars,
@@ -16,7 +17,15 @@ import { fakeCanvas } from './testing/fake-canvas';
 /** The health bars of a mission without research. */
 const healthBars: typeof drawSelectionRings = (context, ...rest) =>
   drawHealthBars(context, { bonuses: [] }, ...rest);
-const healthBarsOfBuildings: typeof drawBuildingRings = (context, ...rest) =>
+type DrawMarks = (
+  context: CanvasRenderingContext2D,
+  buildings: readonly Building[],
+  selected: ReadonlySet<number>,
+  camera: Camera,
+  pixelRatio: number,
+) => void;
+
+const healthBarsOfBuildings: DrawMarks = (context, ...rest) =>
   drawBuildingHealthBars(context, { bonuses: [] }, ...rest);
 
 describe('selection marks', () => {
@@ -175,12 +184,7 @@ describe('selection marks of buildings (AC-CTL-001.7)', () => {
     return mission.buildings;
   }
 
-  function draw(
-    mark: typeof drawBuildingRings,
-    list: readonly Building[],
-    selected: number[],
-    pixelRatio = 1,
-  ) {
+  function draw(mark: DrawMarks, list: readonly Building[], selected: number[], pixelRatio = 1) {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
     mark(context, list, new Set(selected), camera, pixelRatio);

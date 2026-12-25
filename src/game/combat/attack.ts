@@ -1,3 +1,4 @@
+import { helpingTowers, towerDamageFactor } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
@@ -108,8 +109,12 @@ export function attack(state: MissionState): void {
     shooters.push(unit);
     targets.push(target);
   }
+  // Before anyone fires too, and only once, because every shot asks.
+  const towers = shooters.length > 0 ? helpingTowers(state) : [];
   for (let i = 0; i < shooters.length; i++) {
-    shoot(state, shooters[i] as Unit, targets[i] as Unit | Building);
+    const shooter = shooters[i] as Unit;
+    const factor = towerDamageFactor(towers, shooter);
+    shoot(state, shooter, targets[i] as Unit | Building, factor);
   }
   for (const shot of turretShots) fireTurret(state, shot);
 }
@@ -257,15 +262,18 @@ function face(unit: Unit, target: Point): void {
   }
 }
 
-/** Fires if the weapon is loaded, and records the shot for the interface. */
-function shoot(state: MissionState, shooter: Unit, target: Unit | Building): void {
+/**
+ * Fires if the weapon is loaded, with the damage multiplied by a factor, and records the shot for
+ * the interface.
+ */
+function shoot(state: MissionState, shooter: Unit, target: Unit | Building, factor: number): void {
   const weapon = weaponOf(shooter.type);
   if (weapon === null) return;
   if (isUnit(target)) {
-    if (!fireAt(state, shooter, target)) return;
+    if (!fireAt(state, shooter, target, factor)) return;
   } else {
     if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
-    damageBuilding(state, weapon, shooter.faction, target);
+    damageBuilding(state, weapon, shooter.faction, target, factor);
     reload(shooter, weapon, state.tick);
   }
   const { x, y } = pointOf(target);

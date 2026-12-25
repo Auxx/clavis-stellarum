@@ -1,3 +1,4 @@
+import { towersWork } from './buildings/broadcast-tower';
 import { type Building, footprintOf } from './buildings/building';
 import { buildingsOf } from './buildings/queries';
 import { flareFactor } from './economy/flares';
@@ -110,8 +111,18 @@ export function sawDestroyed(
 }
 
 /**
+ * How far a building sees now. A broadcast tower sees nothing without fuel or before it is
+ * finished (AC-BLD-007.3), and any other sees as far as ever.
+ */
+function visionOf(state: MissionState, { type, faction, finished }: Building): number {
+  if (type === 'broadcastTower' && !(finished && towersWork(state, faction))) return 0;
+  return VALUES.buildings[type].vision;
+}
+
+/**
  * Brings what each faction sees up to date with where its units and buildings are. Only
- * those that have crossed into another tile, are new or are gone cost more than a look.
+ * those that have crossed into another tile, are new or are gone cost more than a look, and
+ * broadcast towers, whose fuel comes and goes. Must run after what changes the fuel in a tick.
  * Must run after movement and before anything that asks what is in sight.
  */
 export function look(state: MissionState): void {
@@ -131,9 +142,12 @@ export function look(state: MissionState): void {
   // Buildings never move. One that is still rising sees too.
   for (const building of state.buildings) {
     present++;
-    if (state.watching[building.id]) continue;
-    const { faction, type } = building;
-    const next = { faction, vision: VALUES.buildings[type].vision, ...footprintOf(building) };
+    const watcher = state.watching[building.id];
+    if (watcher && building.type !== 'broadcastTower') continue;
+    const vision = visionOf(state, building);
+    if (watcher?.vision === vision) continue;
+    if (watcher) watch(state, watcher, -1);
+    const next = { faction: building.faction, vision, ...footprintOf(building) };
     state.watching[building.id] = next;
     watch(state, next, 1);
   }
@@ -155,7 +169,8 @@ export function changeSides(state: MissionState, building: Building, faction: Fa
   const watcher = state.watching[building.id];
   if (watcher) watch(state, watcher, -1);
   const { type, id } = building;
-  const next = { faction, vision: VALUES.buildings[type].vision, ...footprintOf(building) };
+  // With the fuel of its new owner.
+  const next = { faction, vision: visionOf(state, building), ...footprintOf(building) };
   state.watching[id] = next;
   watch(state, next, 1);
   const { x, y, builtTicks, finished } = building;

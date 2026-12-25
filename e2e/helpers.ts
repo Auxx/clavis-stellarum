@@ -157,7 +157,7 @@ export const PHONE_SIZES = [
 ];
 
 /** The size of the buildings scenario's map, in tiles. */
-const BUILDINGS_MAP = { width: 20, height: 21 };
+const BUILDINGS_MAP = { width: 23, height: 21 };
 
 /**
  * Takes the camera home in the buildings scenario, and says where a place on its map is on the

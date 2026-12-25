@@ -1,12 +1,13 @@
 import { type Building, placeBuilding } from '../../game/buildings/building';
+import type { Faction } from '../../game/faction';
 import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import type { Unit } from '../../game/units/unit';
 import { type BuildingType, type UnitType, VALUES } from '../../game/values';
 import { type Camera, MAX_ZOOM } from './camera';
-import { RANGE_INK } from './palette';
-import { drawRangeOutlines } from './range-outlines';
+import { INTERFACE_INK, RANGE_INK } from './palette';
+import { drawRangeOutlines, drawTowerReach } from './range-outlines';
 import { fakeCanvas } from './testing/fake-canvas';
 
 // The middle of the screen is tile (24, 24), 20 pixels to a tile.
@@ -241,5 +242,61 @@ describe('range outlines at the edge of the screen', () => {
     const turret = placeBuilding(mission, 'gunTurret', 'blue', 40, 23, { finished: true });
     const units = unitsAt({ type: 'mainTank', x: 24, y: 40 });
     expect(draw({ units, buildings: [turret], selected: [1, turret.id] }).lines).toEqual([]);
+  });
+});
+
+describe('how far a broadcast tower helps red (AC-BLD-007.2)', () => {
+  /** The outlines of a tower on (25, 23), with fuel unless told otherwise. */
+  function reachOf({
+    type = 'broadcastTower' as BuildingType,
+    faction = 'red' as Faction,
+    production = 100,
+    isSelected = true,
+    x = 25,
+  } = {}) {
+    const mission = createMission({ scenario: TEST_MISSION, seed: 1 });
+    mission.buildings = [];
+    const tower = placeBuilding(mission, type, faction, x, 23, { finished: true });
+    const balance = { production, need: 20, efficiency: Math.min(production / 20, 1) };
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const inks: unknown[] = [];
+    const stroke = context.stroke.bind(context);
+    context.stroke = () => {
+      stroke();
+      inks.push(context.strokeStyle);
+    };
+    const selected = new Set(isSelected ? [tower.id] : []);
+    const fuel = { red: balance, blue: balance };
+    drawTowerReach(context, [tower], selected, fuel, camera, 1);
+    return { inks, steps: screen.shapes.map((shape) => shape.steps) };
+  }
+
+  it('is the footprint grown by the range, light over dark', () => {
+    const { inks, steps } = reachOf();
+    const grown = VALUES.broadcastTower.range * 20;
+    const outline = [
+      `roundRect ${100 - grown} ${40 - grown} ${40 + grown * 2} ${40 + grown * 2} ${grown}`,
+    ];
+    expect(inks).toEqual([INTERFACE_INK.under, INTERFACE_INK.towerReach]);
+    expect(steps).toEqual([outline, outline]);
+  });
+
+  it('is shown for a tower off the screen that reaches in, and not beyond', () => {
+    expect(reachOf({ x: 34 }).steps).toHaveLength(2);
+    expect(reachOf({ x: 37 }).steps).toEqual([]);
+  });
+
+  it.each([
+    ["the player's tower (AC-BLD-007.4)", { faction: 'blue' }],
+    ['a tower without fuel (AC-BLD-007.3)', { production: 9 }],
+    ['a tower that is not selected', { isSelected: false }],
+    ['any other building', { type: 'barracks' }],
+  ] as const)('is not shown for %s', (_, options) => {
+    expect(reachOf(options).steps).toEqual([]);
+  });
+
+  it('is shown while just half of the need is covered', () => {
+    expect(reachOf({ production: 10 }).steps).toHaveLength(2);
   });
 });

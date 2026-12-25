@@ -21,7 +21,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it('lists exactly the eight building types in REQ-BLD-002, and the rig of mission 2', () => {
+  it("lists exactly the eight building types in REQ-BLD-002, the rig of mission 2 and red's tower", () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -32,6 +32,7 @@ describe('value types', () => {
       'gunTurret',
       'wall',
       'surveyRig',
+      'broadcastTower',
     ]);
   });
 

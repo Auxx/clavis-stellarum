@@ -28,7 +28,7 @@ import { drawGroundMarks } from './ground-marks';
 import { drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
 import { lungeForward, recoilBack } from './recoil';
-import { drawRangeOutlines } from './range-outlines';
+import { drawRangeOutlines, drawTowerReach } from './range-outlines';
 import { blend, blendAngle } from './interpolate';
 import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
@@ -103,6 +103,8 @@ export class CanvasRenderer implements Renderer {
   private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
   /** The fuel in this frame of the player, and of the others with the fog hidden. Reused too. */
   private readonly fuel = {} as Record<Faction, FuelBalance>;
+  /** The selected buildings whose health shows in this frame. Reused too. */
+  private readonly withHealth: Building[] = [];
   private readonly joins = new WallJoins();
   private readonly fog: Fog;
   /** The units on screen in this frame, so that they are found once and not three times. */
@@ -147,8 +149,8 @@ export class CanvasRenderer implements Renderer {
     // On the terrain and its marks only, so that units and buildings keep their own colours.
     drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
-    // Under the units, like a shadow.
-    drawBuildingRings(context, state.buildings, selected, camera, this.pixelRatio);
+    // Under the units, like a shadow. Round those of enemies as the player knows them.
+    drawBuildingRings(context, this.known, selected, camera, this.pixelRatio);
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
     this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
@@ -166,6 +168,8 @@ export class CanvasRenderer implements Renderer {
       frame.fogHidden === true,
       this.pixelRatio,
     );
+    // Over the fog, which it reaches into.
+    drawTowerReach(context, this.known, selected, this.fuel, camera, this.pixelRatio);
     // Over the fog, because a unit sees and reaches into what is covered too.
     if (frame.ranges) {
       drawRangeOutlines(
@@ -211,7 +215,7 @@ export class CanvasRenderer implements Renderer {
       frame.fogHidden === true,
     );
     drawHealthBars(context, state, state.units, selected, camera, frame.alpha, this.pixelRatio);
-    drawBuildingHealthBars(context, state, state.buildings, selected, camera, this.pixelRatio);
+    this.drawBuildingHealth(frame);
     if (footprint) drawFootprintOverlay(context, footprint, camera, this.pixelRatio);
     drawRallyMark(context, rally, camera, this.pixelRatio);
     // Over the units, because an order can go to a place among them.
@@ -248,7 +252,6 @@ export class CanvasRenderer implements Renderer {
         visible.push(building);
       }
     }
-    if (visible.length === 0) return;
     // A flare lowers the production factor (AC-ECO-005.3).
     const factor = flareFactor(state);
     for (const faction of FACTIONS) {
@@ -256,6 +259,8 @@ export class CanvasRenderer implements Renderer {
       if (!fogHidden && faction !== this.playerFaction) continue;
       fuel[faction] = fuelBalance(state, byFaction[faction], factor);
     }
+    // The fuel is needed all the same, for the reach of a tower off the screen.
+    if (visible.length === 0) return;
     const level = levelFor(scale);
     const ratio = scale / level;
     const originX = (viewport.width / 2) * this.pixelRatio;
@@ -324,6 +329,21 @@ export class CanvasRenderer implements Renderer {
       context.drawImage(gun, -gun.width / 2, -gun.height / 2);
     }
     context.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /**
+   * Draws the health of the selected buildings. That of an enemy's shows only while it is in
+   * sight, because how it is now would tell what the player can't know.
+   */
+  private drawBuildingHealth({ state, selected, camera, fogHidden }: FrameInput): void {
+    const { withHealth } = this;
+    withHealth.length = 0;
+    if (selected.size === 0) return;
+    for (const building of state.buildings) {
+      if (!selected.has(building.id)) continue;
+      if (fogHidden || canSee(state, this.playerFaction, building)) withHealth.push(building);
+    }
+    drawBuildingHealthBars(this.context, state, withHealth, selected, camera, this.pixelRatio);
   }
 
   /** Draws the mark of an enemy over each of its buildings on screen, upright. */

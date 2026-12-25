@@ -1082,6 +1082,74 @@ describe('MissionInput', () => {
       });
     });
 
+    describe("and red's broadcast tower (AC-BLD-007.2)", () => {
+      const middle = { x: 26, y: 28 };
+      const addTower = () => {
+        if (!frame) throw new Error('no frame');
+        const tower = placeBuilding(frame.state, 'broadcastTower', 'red', 25, 27, {
+          finished: true,
+        });
+        rememberBuildings(frame.state);
+        return tower;
+      };
+
+      it.each(['touch', 'mouse', 'pen'])('selects it by a tap with %s', (pointerType) => {
+        const tower = addTower();
+        tap(middle, pointerType);
+        expect(selected()).toEqual([tower.id]);
+        doubleTap(middle, pointerType);
+        expect(selected()).toEqual([tower.id]);
+        expect(sent).toEqual([]);
+        input.update(16);
+        expect(selected()).toEqual([tower.id]);
+      });
+
+      it('selects it in place of a building', () => {
+        const tower = addTower();
+        add('blue', 25, 31);
+        tap({ x: 26, y: 32 });
+        tap(middle);
+        expect(selected()).toEqual([tower.id]);
+      });
+
+      it('attacks it by a tap with units selected, but selects it with the left mouse button', () => {
+        const tower = addTower();
+        tap(tank);
+        tap(middle);
+        expect(sent).toMatchObject([{ type: 'attack', targetId: tower.id }]);
+        expect(selected()).toEqual([tank.id]);
+        tap(middle, 'mouse');
+        expect(sent).toHaveLength(1);
+        expect(selected()).toEqual([tower.id]);
+      });
+
+      it('gives it no orders', () => {
+        addTower();
+        tap(middle);
+        rightClick(ground);
+        input.stop();
+        expect(sent).toEqual([]);
+        expect(input.startRally()).toBe(false);
+      });
+
+      it('takes a unit that stands in front of it, and not the tower', () => {
+        addTower();
+        Object.assign(enemy, { x: 25.5, prevX: 25.5, y: 27.5, prevY: 27.5 });
+        tap(enemy);
+        expect(selected()).toEqual([]);
+      });
+
+      it("keeps it selected when it becomes the player's", () => {
+        const tower = addTower();
+        tap(middle);
+        if (!frame) throw new Error('no frame');
+        tower.faction = 'blue';
+        rememberBuildings(frame.state);
+        input.update(16);
+        expect(selected()).toEqual([tower.id]);
+      });
+    });
+
     it('keeps a building selected until it is gone', () => {
       const barracks = add('blue', 25, 27);
       tap({ x: 26, y: 28 });
@@ -1533,6 +1601,30 @@ describe('MissionInput where the player sees only part of the map (REQ-MAP-003)'
     tap(tank, 'mouse');
     input.handle({ type: 'order', ...worldToScreen(camera, enemy) });
     expect(sent).toMatchObject([{ type: 'move', x: 38.5, y: 30.5 }]);
+  });
+
+  it('keeps a remembered broadcast tower selected until the player sees that it is gone', () => {
+    const { state, input, tap } = setUp();
+    placeBuilding(state, 'broadcastTower', 'red', 30, 30, { finished: true });
+    const scout = createUnit(state, 'rifleInfantry', 'blue', 27.5, 30.5);
+    const lookAgain = () => {
+      look(state);
+      rememberBuildings(state);
+      input.update(16);
+    };
+    tap({ x: 31, y: 31 }, 'mouse');
+    expect(input.selection.ids().size).toBe(0);
+    lookAgain();
+    scout.x = 5.5;
+    lookAgain();
+    tap({ x: 31, y: 31 }, 'mouse');
+    expect(input.selection.ids().size).toBe(1);
+    state.buildings = [];
+    lookAgain();
+    expect(input.selection.ids().size).toBe(1);
+    scout.x = 27.5;
+    lookAgain();
+    expect(input.selection.ids().size).toBe(0);
   });
 
   it('clears the selection by a click where an unseen enemy stands (AC-CTL-001.6, D-13.8)', () => {
