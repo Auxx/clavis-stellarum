@@ -168,4 +168,35 @@ describe('what a scenario says of its units and buildings', () => {
     const state = createMission({ scenario: { name: 'x', map, units: [], buildings }, seed: 1 });
     expect(state.buildings.map(({ health }) => health)).toEqual([200, 800]);
   });
+
+  it('has groups of guards round a place measured from either camp, each with its own limits', () => {
+    const map = { name: 'open', rows: ['B....', '....R', '.....'] };
+    const limits = { alertRange: 3, chaseLimit: 5 };
+    const guard = { type: 'mainTank', faction: 'red', dx: 3, dy: 1 } as const;
+    const scenario: Scenario = {
+      name: 'x',
+      map,
+      guardGroups: [
+        { name: 'camp', dx: 0, dy: 1, from: 'red', ...limits },
+        { name: 'outpost', dx: 1, dy: 2, alertRange: 1, chaseLimit: 2 },
+      ],
+      units: [
+        { ...guard, guard: 'outpost' },
+        { ...guard, dy: 2 },
+      ],
+    };
+    const state = createMission({ scenario, seed: 1 });
+    expect(state.guardGroups).toEqual([
+      { name: 'camp', x: 4.5, y: 2.5, ...limits, targetIds: [] },
+      { name: 'outpost', x: 1.5, y: 2.5, alertRange: 1, chaseLimit: 2, targetIds: [] },
+    ]);
+    expect(state.units[0]?.guardPost).toEqual({ x: 3.5, y: 1.5, group: 'outpost' });
+    expect(state.units[1]?.guardPost).toBeUndefined();
+  });
+
+  it('fails as it opens with a guard of a group that there is not', () => {
+    const units = [{ type: 'mainTank', faction: 'red', dx: 1, dy: 0, guard: 'outpost' }] as const;
+    const scenario: Scenario = { ...smallScenario(), units: [...units] };
+    expect(() => createMission({ scenario, seed: 1 })).toThrow(/"small".*"outpost"/);
+  });
 });

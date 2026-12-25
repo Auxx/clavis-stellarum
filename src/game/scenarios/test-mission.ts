@@ -1,4 +1,4 @@
-import type { BuildingType, UnitType } from '../values';
+import { type BuildingType, type UnitType, VALUES } from '../values';
 import { TEST_MAP } from '../map/test-map';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenario';
 
@@ -49,9 +49,11 @@ export const TEST_MISSION: Scenario = {
       dx,
       dy,
       from: 'red',
-      guard: true,
+      guard: 'camp',
     })),
   ],
+  // Round the middle of the camp centre, which is on `R`.
+  guardGroups: [{ name: 'camp', dx: 0, dy: 0, from: 'red', ...VALUES.guards }],
   // It comes with the first harvester, so raids leave the player time to set up a camp.
   raidTargets: [{ building: 'substrateRefinery' }],
   buildings: RED_BUILDINGS.map(([type, dx, dy]): ScenarioBuilding => ({

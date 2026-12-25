@@ -68,6 +68,12 @@ export interface HijackOrder {
 /** What a unit has been told to do. */
 export type Order = MoveOrder | AttackOrder | RepairOrder | HijackOrder;
 
+/** Where a guard of red stands when nothing is up, and which group it belongs to. */
+export interface GuardPost extends Point {
+  /** The `name` of its `GuardGroup`. */
+  group: string;
+}
+
 /** What a slab does (REQ-WLD-003). Plain data. */
 export interface Grazing {
   /** `returning` is on its way back to its place, still on its feet. */
@@ -159,7 +165,7 @@ export interface Unit {
    */
   hold: Point;
   /** For one of red's guards, the place it defends and returns to. Left out for other units. */
-  guardPost?: Point;
+  guardPost?: GuardPost;
   /** The work of a harvester. Made when it first has something to do. */
   harvest?: Harvest;
   /**

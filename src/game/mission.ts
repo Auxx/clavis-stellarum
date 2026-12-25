@@ -5,7 +5,7 @@ import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availab
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
 import { attack } from './combat/attack';
-import { defend } from './enemy/guards';
+import { defend, type GuardGroup } from './enemy/guards';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
 import { startingRanges, type WeaponRanges } from './combat/weapons';
@@ -60,11 +60,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   resources: Record<Faction, Resources>;
   /** Water each faction has pumped that doesn't make a whole unit yet, from 0 to 1. */
   pumpedWater: Record<Faction, number>;
-  /**
-   * The ids of the enemy units that red's guards are after: those that came near red's
-   * camp or damaged one of its buildings or guards, until they are destroyed or get away.
-   */
-  guardTargets: number[];
+  /** The groups of red's guards, and what each is after (AC-ENC-001.6). */
+  guardGroups: GuardGroup[];
   /** Red's raids: what they head for, when the next one starts, and those on their way. */
   raids: RaidState;
   /** The packs of nippers that are still alive (REQ-WLD-002). */
@@ -123,7 +120,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     units: [],
     buildings: [],
     nextId: 1,
-    guardTargets: [],
+    guardGroups: [],
     raids: createRaidState(scenario.raidTargets),
     packs: [],
     harvestPacks: scenario.harvestingDrawsPacks ? createHarvestPacks() : null,
@@ -146,6 +143,12 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
   };
   // Raids are measured from red's camp, so a map without one fails here and not later.
   if (state.raids.targets.length > 0) redStartOf(map);
+  for (const { name, dx, dy, from, alertRange, chaseLimit } of scenario.guardGroups ?? []) {
+    const origin = from === 'red' ? redStartOf(map) : map.blueStart;
+    const x = origin.x + dx + 0.5;
+    const y = origin.y + dy + 0.5;
+    state.guardGroups.push({ name, x, y, alertRange, chaseLimit, targetIds: [] });
+  }
   // Units stand in the middle of their tile.
   for (const { type, faction, dx, dy, from, guard, bystander, angle = 0 } of scenario.units) {
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
@@ -154,7 +157,12 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     const unit = createUnit(state, type, faction, x, y);
     // Made like any other, so that its id is its own too.
     if (bystander) state.bystanders.push(...state.units.splice(-1));
-    if (guard) unit.guardPost = { x, y };
+    if (guard !== undefined) {
+      if (!state.guardGroups.some(({ name }) => name === guard)) {
+        throw new Error(`Scenario "${scenario.name}": there is no guard group "${guard}"`);
+      }
+      unit.guardPost = { x, y, group: guard };
+    }
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
   }

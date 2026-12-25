@@ -33,7 +33,7 @@ rebuild. _(My call.)_
   substrate refinery. A raid heads for the target nearest to red's camp, and
   attacks what it meets on the way.
 - **AC-MIS-002.4** Raids alternate between the routes across the map.
-- **AC-MIS-002.5** Red's guards attack anyone who comes near the camp or attacks
+- **AC-MIS-002.5** Red's guards attack anyone they see near the camp and anyone who attacks
   it, and return to their place afterwards.
 - **AC-MIS-002.6** Raids only come while the player has a target for them. The
   raid timer starts when a target enters the game, which for a building is when

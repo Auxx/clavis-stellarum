@@ -65,15 +65,16 @@ rather than alphabetically.
 
 ## Camps and buildings
 
-| Term             | Meaning                                                                            | Avoid             |
-| ---------------- | ---------------------------------------------------------------------------------- | ----------------- |
-| Mobile camp      | The vehicle that deploys into a camp centre                                        | MCV               |
-| Camp centre      | The building a mobile camp becomes, which can't move again                         | Construction yard |
-| Camp             | A camp centre and the mission buildings near it                                    | Base, colony      |
-| Mission building | A building constructed in a camp during a mission, as opposed to a hub building    |                   |
-| Fuel plant       | The mission building that raises fuel production                                   | Power plant       |
-| Fuelled          | Said of a building that slows down or goes dark when fuel production falls short   | Powered           |
-| Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub |                   |
+| Term             | Meaning                                                                                                                        | Avoid             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| Red's outpost    | A small group of El Mandato's buildings and guards away from its city. In code an `outpost`; not the Outpost of the whole game |                   |
+| Mobile camp      | The vehicle that deploys into a camp centre                                                                                    | MCV               |
+| Camp centre      | The building a mobile camp becomes, which can't move again                                                                     | Construction yard |
+| Camp             | A camp centre and the mission buildings near it                                                                                | Base, colony      |
+| Mission building | A building constructed in a camp during a mission, as opposed to a hub building                                                |                   |
+| Fuel plant       | The mission building that raises fuel production                                                                               | Power plant       |
+| Fuelled          | Said of a building that slows down or goes dark when fuel production falls short                                               | Powered           |
+| Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                             |                   |
 
 ## Units
 
