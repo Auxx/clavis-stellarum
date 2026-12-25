@@ -49,6 +49,20 @@ import { Texts } from '../i18n/texts';
       :host(.aside) {
         --anchor: 100%;
       }
+
+      /* And this one goes over the others, as far from its point as on a high screen. */
+      :host(.above) {
+        --right: 20px;
+        --up: 50px;
+        --line: 54px;
+        --lean: 22deg;
+        --anchor: 0%;
+      }
+
+      /* There is no room for two lines on every building. A screen reader still reads both. */
+      :host(.building) .person {
+        display: none;
+      }
     }
 
     button {

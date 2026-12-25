@@ -253,15 +253,16 @@ export async function emptyQueue(page: Page) {
   }
 }
 
-/** The bills of the first two missions, from the balance that a campaign opens with. */
+/** The bills of the first three missions, from the balance that a campaign opens with. */
 const FIRST_BILL = billOf('arrivalFee', VALUES.statements.openingBalance);
 const SECOND_BILL = billOf('firstInstalment', FIRST_BILL.newBalance);
+const THIRD_BILL = billOf('foundation', SECOND_BILL.newBalance);
 
 function billOf(mission: TutorialMission, oldBalance: number) {
   return statementOf(mission, oldBalance, WON);
 }
 
-/** The save of a player who has just won mission 1, and mission 2. */
+/** The save of a player who has just won mission 1, mission 2, and mission 3. */
 export const AFTER_MISSION_1: CampaignSave = {
   ...NEW_SAVE,
   statements: [FIRST_BILL],
@@ -269,6 +270,10 @@ export const AFTER_MISSION_1: CampaignSave = {
 export const AFTER_MISSION_2: CampaignSave = {
   ...NEW_SAVE,
   statements: [FIRST_BILL, SECOND_BILL],
+};
+export const AFTER_MISSION_3: CampaignSave = {
+  ...NEW_SAVE,
+  statements: [FIRST_BILL, SECOND_BILL, THIRD_BILL],
 };
 
 /**

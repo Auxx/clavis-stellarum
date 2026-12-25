@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
 import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
+import type { BuildingStates } from '../hub/city-buildings';
 import { CITY_PLACES, type PlaceId } from '../hub/city-places';
 import { CityView } from '../hub/city-view';
 import { fitCity, project } from '../hub/perspective';
@@ -80,7 +81,12 @@ interface Talk {
           (lostpointercapture)="letGo()"
         >
           <div #scene class="scene">
-            <app-city-view [debt]="debt()" [hiddenLeft]="scrolled()" [hiddenRight]="ahead()" />
+            <app-city-view
+              [debt]="debt()"
+              [buildings]="buildings()"
+              [hiddenLeft]="scrolled()"
+              [hiddenRight]="ahead()"
+            />
             @for (place of places(); track place.person) {
               <app-place-marker
                 [class.aside]="place.id === 'airlock'"
@@ -325,6 +331,8 @@ export class HubScreen {
   readonly briefingSeen = input.required<boolean>();
   /** What the player owes. */
   readonly debt = input.required<number>();
+  /** What stands at the places of the buildings that the player adds (AC-HUB-007.2). */
+  readonly buildings = input.required<BuildingStates>();
   /** Whose conversations were read to the end since the last mission. */
   readonly read = input.required<readonly PersonId[]>();
   /** A conversation with somebody was read to the end. */

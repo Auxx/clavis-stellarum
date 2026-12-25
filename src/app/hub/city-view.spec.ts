@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import english from '../../i18n/en/interface.json';
 import { unmarkedIn, useMarkedTexts } from '../i18n/testing-marks';
+import { buildingStatesOf, NO_BUILDINGS } from './city-buildings';
 import { CITY_LAYERS } from './city-drawing';
 import { CityView, cityRatio, MAX_LAYER_PIXELS } from './city-view';
 import { recordingContext } from './testing/recording-context';
@@ -74,6 +75,7 @@ describe('CityView', () => {
   async function open(width = 1600, height = 900) {
     const fixture = TestBed.createComponent(CityView);
     fixture.componentRef.setInput('debt', 411_440);
+    fixture.componentRef.setInput('buildings', NO_BUILDINGS);
     const host = fixture.nativeElement as HTMLElement;
     const setSize = (w: number, h: number) => {
       Object.defineProperty(host, 'clientWidth', { configurable: true, value: w });
@@ -165,6 +167,34 @@ describe('CityView', () => {
     expect(recordings.get('square')?.texts().slice(-30)).toContain('413,925');
   });
 
+  it('draws what stands still once for a new building, and not in each frame (AC-HUB-007.2)', async () => {
+    const { fixture } = await open();
+    const set = async (...states: Parameters<typeof buildingStatesOf>) => {
+      for (const { steps } of recordings.values()) steps.length = 0;
+      fixture.componentRef.setInput('buildings', buildingStatesOf(...states));
+      await fixture.whenStable();
+    };
+    const drawn = (id: string) => recordings.get(id)?.steps.length ?? 0;
+    const boards = () =>
+      recordings
+        .get('square')
+        ?.texts()
+        .filter((text) => text === '7741').length;
+
+    await set([], 'clinic');
+    expect(boards()).toBe(1);
+    expect(drawn('back')).toBeGreaterThan(0);
+    expect(recordings.get('square')?.texts()).not.toContain('CLINIC');
+    expect(frame()).toEqual(moving);
+    // The same again, as after a conversation, which changes the campaign but no building.
+    await set([], 'clinic');
+    expect([drawn('back'), drawn('square')]).toEqual([0, 0]);
+    await set(['clinic'], null);
+    expect(boards()).toBe(1);
+    expect(recordings.get('square')?.texts()).toContain('CLINIC');
+    expect(frame()).toEqual(moving);
+  });
+
   it('draws its texts anew when the language changes (AC-APP-007.1)', async () => {
     const transloco = TestBed.inject(TranslocoService);
     transloco.setAvailableLangs(['en', 'pl']);
@@ -193,6 +223,7 @@ describe('CityView', () => {
   it('waits for the font of its signs', async () => {
     const fixture = TestBed.createComponent(CityView);
     fixture.componentRef.setInput('debt', 1);
+    fixture.componentRef.setInput('buildings', NO_BUILDINGS);
     await fixture.whenStable();
     expect(recordings.size).toBe(0);
   });

@@ -1,3 +1,4 @@
+import type { HubBuilding } from '../../game/campaign/visit';
 import { createRandom, nextFloat, nextInt } from '../../game/random';
 import {
   type Box,
@@ -13,6 +14,13 @@ import {
   topOf,
   WINDOW_GRID,
 } from './city-brush';
+import {
+  type BuildingStates,
+  CITY_BUILDINGS,
+  drawBuilding,
+  drawBuildingGround,
+  shadeOf,
+} from './city-buildings';
 import { CITY_PLACES } from './city-places';
 import type { CityText } from './city-text';
 import { drawParkedScout, PARKED_SCOUT } from './city-scout';
@@ -37,6 +45,8 @@ export interface CityMoment {
   readonly seconds: number;
   /** What is painted, in the chosen language. */
   readonly text: CityText;
+  /** What stands at the places of the buildings that the player adds. */
+  readonly buildings: BuildingStates;
 }
 
 export interface CityLayer {
@@ -276,7 +286,7 @@ function drawGround(brush: CityBrush): void {
 }
 
 /** The shadows of all buildings as one shape, so that they don't darken each other. */
-function drawShadows(brush: CityBrush): void {
+function drawShadows(brush: CityBrush, buildings: BuildingStates): void {
   const { context } = brush;
   const boxOf = ({ x, z, w, d, h }: Pick<Tower, 'x' | 'z' | 'w' | 'd' | 'h'>): Metres[] =>
     [x, x + w].flatMap((across) =>
@@ -289,6 +299,10 @@ function drawShadows(brush: CityBrush): void {
   const solids = [
     ...TOWERS.filter(({ z }) => z < 200).map(boxOf),
     ...CITY_PLACES.map((place) => place.solid ?? boxOf(place)),
+    ...CITY_BUILDINGS.flatMap((building) => {
+      const shade = shadeOf(building, buildings[building.id]);
+      return shade ? [boxOf({ ...shade, h: shade.to })] : [];
+    }),
     plant,
     PARKED_SCOUT.solid,
   ];
@@ -487,6 +501,13 @@ function drawVignette({ context }: CityBrush): void {
   context.fillRect(-HALF, 640, CITY_MAX_WIDTH, CITY_HEIGHT - 640);
 }
 
+/** Draws a thing only while the place of a building is empty, because the building takes its place. */
+const until =
+  (id: HubBuilding, draw: (brush: CityBrush) => void) =>
+  (brush: CityBrush, { buildings }: CityMoment) => {
+    if (buildings[id] === 'empty') draw(brush);
+  };
+
 /** What stands on the square, from far to near. */
 const ON_SQUARE = [
   ...NEAR_TOWERS.map((tower) => ({
@@ -504,14 +525,28 @@ const ON_SQUARE = [
       place.draw(brush, moment);
     },
   })),
-  ...STALLS.map((stall) => ({
-    x: stall[0],
-    z: stall[1],
-    w: STALL_WIDTH,
-    draw: (brush: CityBrush) => drawStall(brush, stall),
+  ...CITY_BUILDINGS.map((building, index) => ({
+    x: building.x,
+    z: building.z,
+    w: building.w,
+    draw: (brush: CityBrush, { buildings, text }: CityMoment) => {
+      brush.seed(200 + index);
+      drawBuilding(brush, building, buildings[building.id], text);
+    },
   })),
+  ...STALLS.map((stall) => {
+    const draw = (brush: CityBrush) => drawStall(brush, stall);
+    const [x, z] = stall;
+    // Those on the right stand where the market goes.
+    return { x, z, w: STALL_WIDTH, draw: x > 0 ? until('market', draw) : draw };
+  }),
   { x: -45, z: 116, w: 6.4, draw: (brush: CityBrush) => drawCrates(brush, CRATES_LEFT) },
-  { x: -1, z: 126, w: 13.6, draw: (brush: CityBrush) => drawCrates(brush, CRATES_RIGHT) },
+  {
+    x: -1,
+    z: 126,
+    w: 13.6,
+    draw: until('clinic', (brush) => drawCrates(brush, CRATES_RIGHT)),
+  },
   { ...PARKED_SCOUT, draw: drawParkedScout },
   { x: AIR.x - AIR.radius, z: AIR.z, w: 2 * AIR.radius, draw: drawAirPlant },
 ].sort(farToNear);
@@ -643,11 +678,14 @@ const back: CityLayer = {
   id: 'back',
   area: WHOLE,
   moves: false,
-  draw(brush, { text }, seen) {
+  draw(brush, { text, buildings }, seen) {
     drawSky(brush);
     drawGround(brush);
+    for (const building of CITY_BUILDINGS) {
+      drawBuildingGround(brush, building, buildings[building.id]);
+    }
     for (const place of CITY_PLACES) place.drawGround?.(brush);
-    drawShadows(brush);
+    drawShadows(brush, buildings);
     let drawn = 0;
     for (const tower of BACK_TOWERS) {
       for (let haze = HAZES[drawn]; haze && tower.z < haze[0]; haze = HAZES[++drawn]) {

@@ -155,6 +155,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - "25% faster" means that the time is divided by 1.25. Grid rerouting counts for the camp centre too,
     but not for making units.
   - The resource bar still shows the water rate with one decimal, so one faster pump shows as 1.3.
+- **D-5.17** Where the buildings in the city differ from the prototype _(My call.)_:
+  - They throw a shadow, like everything else in the city.
+  - On a screen up to 608 pixels high, a marker on a building shows only the building's name, without
+    "Under construction" or the name of the mini game, because two lines don't fit between Stores and
+    Survey. A screen reader still reads both.
+  - The markers are at slightly different points, so that no label covers another, or the "!" of another,
+    with any two of the three buildings.
 
 ## D-6 Mini games
 

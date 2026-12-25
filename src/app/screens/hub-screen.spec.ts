@@ -3,13 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
 import story from '../../i18n/en/story.json';
+import { type BuildingStates, buildingStatesOf } from '../hub/city-buildings';
 import { CityView } from '../hub/city-view';
 import { HubScreen } from './hub-screen';
 
 /** The city without its drawing, which needs a canvas. */
-@Component({ selector: 'app-city-view', template: '{{ debt() }}' })
+@Component({ selector: 'app-city-view', template: '{{ debt() }}, {{ buildings().clinic }}' })
 class PlainCity {
   readonly debt = input.required<number>();
+  readonly buildings = input.required<BuildingStates>();
   readonly hiddenLeft = input(0);
   readonly hiddenRight = input(0);
 }
@@ -47,6 +49,7 @@ describe('HubScreen', () => {
     fixture.componentRef.setInput('next', next);
     fixture.componentRef.setInput('briefingSeen', briefingSeen);
     fixture.componentRef.setInput('debt', 411_440);
+    fixture.componentRef.setInput('buildings', buildingStatesOf([], 'clinic'));
     fixture.componentRef.setInput('read', read);
     const chosen: string[] = [];
     fixture.componentInstance.talked.subscribe((person) => chosen.push(person));
@@ -160,7 +163,16 @@ describe('HubScreen', () => {
   it('shows the debt in the bar and in the city (AC-HUB-001.2)', () => {
     const { find, root } = open('arrivalFee');
     expect(find('hub-debt')?.textContent).toBe('411,440');
-    expect(root.querySelector('app-city-view')?.textContent).toBe('411440');
+    expect(root.querySelector('app-city-view')?.textContent).toContain('411440');
+  });
+
+  it('shows the buildings in the city (AC-HUB-007.2)', () => {
+    const { fixture, root } = open('foundation');
+    const city = () => root.querySelector('app-city-view')?.textContent;
+    expect(city()).toContain('underConstruction');
+    fixture.componentRef.setInput('buildings', buildingStatesOf(['clinic'], null));
+    fixture.detectChanges();
+    expect(city()).toContain('finished');
   });
 
   it('marks who has something new to say (AC-HUB-002.2)', () => {
