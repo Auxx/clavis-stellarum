@@ -34,6 +34,7 @@ import { ResourceBar } from '../hud/resource-bar';
 import { Notifications } from '../hud/notifications';
 import { UnitActions } from '../hud/unit-actions';
 import { CityBrush } from '../hub/city-brush';
+import { type BuildingStates, buildingStatesOf, NO_BUILDINGS } from '../hub/city-buildings';
 import { CITY_LAYERS } from '../hub/city-drawing';
 import { cityTextOf } from '../hub/city-text';
 import { CityView } from '../hub/city-view';
@@ -81,6 +82,7 @@ const STATEMENT: Statement = {
 @Component({ selector: 'app-city-view', template: '' })
 class PlainCity {
   readonly debt = input.required<number>();
+  readonly buildings = input.required<BuildingStates>();
   readonly hiddenLeft = input(0);
   readonly hiddenRight = input(0);
 }
@@ -408,7 +410,13 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     });
 
     it('the hub', () => {
-      const inputs = { last: 'arrivalFee', briefingSeen: false, debt: 411_440, read: [] };
+      const inputs = {
+        last: 'arrivalFee',
+        briefingSeen: false,
+        debt: 411_440,
+        buildings: NO_BUILDINGS,
+        read: [],
+      };
       expect(show(HubScreen, { ...inputs, next: undefined }).found()).toEqual([]);
       const hub = show(HubScreen, { ...inputs, next: 'firstInstalment' });
       expect(hub.found()).toEqual([]);
@@ -487,7 +495,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       value: { load: () => new Promise(() => undefined) },
     });
     try {
-      expect(show(CityView, { debt: 1 }).found()).toEqual([]);
+      expect(show(CityView, { debt: 1, buildings: NO_BUILDINGS }).found()).toEqual([]);
     } finally {
       Reflect.deleteProperty(document, 'fonts');
       vi.unstubAllGlobals();
@@ -502,9 +510,12 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       right: CITY_MAX_WIDTH / 2,
       bottom: CITY_HEIGHT,
     };
+    // With every building, whose names are on them once they are finished.
+    const buildings = buildingStatesOf(['clinic', 'workshop', 'market'], null);
+    const moment = { debt: 411_440, seconds: 25, text, buildings };
     const painted = CITY_LAYERS.flatMap((layer) => {
       const recording = recordingContext();
-      layer.draw(new CityBrush(recording.context), { debt: 411_440, seconds: 25, text }, seen);
+      layer.draw(new CityBrush(recording.context), moment, seen);
       // A neon sign is painted letter by letter.
       const words: string[] = [];
       let letters = false;

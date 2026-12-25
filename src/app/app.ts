@@ -7,6 +7,7 @@ import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
 import { BriefingScreen } from './screens/briefing-screen';
+import { buildingStatesOf } from './hub/city-buildings';
 import { HubScreen } from './screens/hub-screen';
 import { MissionScreen } from './screens/mission-screen';
 import { PRESS_DELAY_MS } from './screens/result-screen';
@@ -42,6 +43,10 @@ export class App {
     return mission && this.texts.text(`${mission}.name`);
   });
   protected readonly next = computed(() => withDialogue(this.campaign.next()));
+  /** What the city shows of the buildings that the player chose. */
+  protected readonly buildings = computed(() =>
+    buildingStatesOf(this.campaign.buildings(), this.campaign.visit().building),
+  );
   protected readonly lastWon = computed(() => withDialogue(this.campaign.lastWon()));
   protected readonly briefingSeen = computed(() => {
     const next = this.next();

@@ -11,6 +11,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { CityBrush } from './city-brush';
+import { type BuildingStates, sameBuildings } from './city-buildings';
 import { type Area, CITY_LAYERS } from './city-drawing';
 import { cityTextOf } from './city-text';
 import { CITY_HEIGHT, CITY_MIN_WIDTH, type CityFit, fitCity } from './perspective';
@@ -148,6 +149,8 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
 export class CityView {
   /** What the player owes, for the board on the Dispatch tower. */
   readonly debt = input.required<number>();
+  /** What stands at the places of the buildings that the player adds (AC-HUB-007.2). */
+  readonly buildings = input.required<BuildingStates>();
   /**
    * How much of it is scrolled out of sight on each side, in CSS pixels. The dark things in front
    * move by half as much again, because they are closer to the viewer.
@@ -158,6 +161,8 @@ export class CityView {
   protected readonly texts = inject(Texts);
   /** Looked up anew only when the language changes, not for each frame. */
   private readonly text = computed(() => cityTextOf(this.texts));
+  /** Another object with the same states is no reason to draw everything anew. */
+  private readonly standing = computed(() => this.buildings(), { equal: sameBuildings });
   protected readonly layers = CITY_LAYERS;
   protected readonly shape = `${CITY_MIN_WIDTH} / ${CITY_HEIGHT}`;
   private readonly canvases = viewChildren<ElementRef<HTMLCanvasElement>>('layer');
@@ -178,6 +183,7 @@ export class CityView {
     const destroyRef = inject(DestroyRef);
     effect(() => {
       this.debt();
+      this.standing();
       this.text();
       this.drawAll();
     });
@@ -246,7 +252,7 @@ export class CityView {
     this.settling = setTimeout(() => this.drawAll(), SETTLE_MS);
   }
 
-  /** Draws every layer anew, for a new size, a new debt or another language. */
+  /** Draws every layer anew, for a new size, debt or building, or another language. */
   private drawAll(): void {
     const { width, height } = this.size;
     if (!this.ready || !width || !height) return;
@@ -254,6 +260,7 @@ export class CityView {
     const [across, down] = [Math.round(width * ratio), Math.round(height * ratio)];
     const fit = fitCity(across, down);
     const text = this.text();
+    const buildings = this.standing();
     this.brushes = this.canvases().flatMap(({ nativeElement: canvas }, index) => {
       const layer = CITY_LAYERS[index];
       if (!layer) return [];
@@ -279,7 +286,8 @@ export class CityView {
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, place.width, place.height);
         context.setTransform(fit.scale, 0, 0, fit.scale, x, y);
-        layer.draw(brush, { debt: this.debt(), seconds: this.seconds, text }, seen);
+        const moment = { debt: this.debt(), seconds: this.seconds, text, buildings };
+        layer.draw(brush, moment, seen);
       };
       draw();
       return [{ moves: layer.moves, draw }];

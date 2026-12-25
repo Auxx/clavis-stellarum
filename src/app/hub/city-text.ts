@@ -10,6 +10,9 @@ export interface CityText {
   readonly closed: string;
   readonly airlock: string;
   readonly stores: string;
+  readonly clinic: string;
+  readonly workshop: string;
+  readonly market: string;
   readonly beds: string;
   readonly loans: string;
   readonly air: string;
@@ -27,6 +30,9 @@ export function cityTextOf(texts: Texts): CityText {
     closed: texts.text('city.closed'),
     airlock: texts.text('city.airlock'),
     stores: texts.text('city.stores'),
+    clinic: texts.text('city.clinic'),
+    workshop: texts.text('city.workshop'),
+    market: texts.text('city.market'),
     beds: texts.text('city.beds'),
     loans: texts.text('city.loans'),
     air: texts.text('city.air'),

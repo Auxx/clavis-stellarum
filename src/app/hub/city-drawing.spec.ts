@@ -1,6 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { HUB_BUILDINGS } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
+import {
+  type BuildingStates,
+  buildingStatesOf,
+  CITY_BUILDINGS,
+  NO_BUILDINGS,
+} from './city-buildings';
 import { type Area, CITY_LAYERS, isWindowLit } from './city-drawing';
 import { FIRST_SECOND } from './city-view';
 import { CITY_PLACES } from './city-places';
@@ -18,12 +25,22 @@ const NARROW: Area = { ...WHOLE, left: -CITY_MIN_WIDTH / 2, right: CITY_MIN_WIDT
 
 const PAINTING = ['moveTo', 'lineTo', 'fillRect'];
 
-function draw(id: string, { debt = 411_440, seconds = 0, seen = WHOLE } = {}) {
+interface Shown {
+  debt?: number;
+  seconds?: number | undefined;
+  seen?: Area;
+  buildings?: BuildingStates;
+}
+
+function draw(
+  id: string,
+  { debt = 411_440, seconds = 0, seen = WHOLE, buildings = NO_BUILDINGS }: Shown = {},
+) {
   const layer = CITY_LAYERS.find((one) => one.id === id);
   if (!layer) throw new Error(`no layer ${id}`);
   const recording = recordingContext();
   const text = cityTextOf(TestBed.inject(Texts));
-  layer.draw(new CityBrush(recording.context), { debt, seconds, text }, seen);
+  layer.draw(new CityBrush(recording.context), { debt, seconds, text, buildings }, seen);
   return recording;
 }
 
@@ -128,17 +145,90 @@ describe('the drawing of the city', () => {
   });
 });
 
+describe('the places of the buildings (AC-HUB-007.2)', () => {
+  const NAMES = ['WORKSHOP', 'CLINIC', 'MARKET'];
+  const names = (buildings: BuildingStates) =>
+    draw('square', { buildings })
+      .texts()
+      .filter((text) => NAMES.includes(text));
+  /** How often something is painted in a colour. */
+  const painted = (colour: string, buildings: BuildingStates) =>
+    draw('square', { buildings }).steps.filter(
+      ({ name, values }) => name === 'fillStyle' && values[0] === colour,
+    ).length;
+  const AWNING = '#7a5a8a';
+  const BOARD = '#ffd257';
+
+  it('have the name of a building on it once it is finished, the furthest first', () => {
+    expect(names(NO_BUILDINGS)).toEqual([]);
+    expect(names(buildingStatesOf([], 'clinic'))).toEqual([]);
+    expect(names(buildingStatesOf(['clinic'], 'market'))).toEqual(['CLINIC']);
+    expect(names(buildingStatesOf(['market', 'clinic', 'workshop'], null))).toEqual(NAMES);
+  });
+
+  it('look different in each state, on the square and in the shadows behind it', () => {
+    for (const id of HUB_BUILDINGS) {
+      for (const layer of ['back', 'square']) {
+        const [empty, started, finished] = [
+          NO_BUILDINGS,
+          buildingStatesOf([], id),
+          buildingStatesOf([id], null),
+        ].map((buildings) => JSON.stringify(draw(layer, { buildings }).steps));
+        expect(started, `${id}, ${layer}`).not.toBe(empty);
+        expect(finished, `${id}, ${layer}`).not.toBe(empty);
+        expect(finished, `${id}, ${layer}`).not.toBe(started);
+      }
+    }
+  });
+
+  it('have boards in front while a building is under construction', () => {
+    for (const id of HUB_BUILDINGS) {
+      const boards = painted(BOARD, buildingStatesOf([], id)) - painted(BOARD, NO_BUILDINGS);
+      expect(boards, id).toBe(4);
+      expect(painted(BOARD, buildingStatesOf([id], null)), id).toBe(painted(BOARD, NO_BUILDINGS));
+    }
+  });
+
+  it('are cleared for the building, and only for that one', () => {
+    // One stall on the right has this awning.
+    expect(painted(AWNING, NO_BUILDINGS)).toBeGreaterThan(0);
+    expect(painted(AWNING, buildingStatesOf([], 'market'))).toBe(0);
+    expect(painted(AWNING, buildingStatesOf(['clinic', 'workshop'], null))).toBe(
+      painted(AWNING, NO_BUILDINGS),
+    );
+    // Those on the left stay.
+    expect(painted('#f0c08a', buildingStatesOf([], 'market'))).toBeGreaterThan(0);
+    // The ribs of the containers: five on each, with three on one side of the stores and six on
+    // the other.
+    const ribs = (buildings: BuildingStates) =>
+      draw('square', { buildings }).steps.filter(
+        ({ name, values }) => name === 'strokeStyle' && values[0] === 'rgba(29,14,18,.45)',
+      ).length;
+    expect(ribs(buildingStatesOf(['market'], 'workshop'))).toBe(45);
+    expect(ribs(buildingStatesOf([], 'clinic'))).toBe(15);
+    expect(ribs(buildingStatesOf(['clinic'], null))).toBe(15);
+  });
+
+  it('change nothing in the layers that move', () => {
+    const all = buildingStatesOf(HUB_BUILDINGS, null);
+    for (const { id } of CITY_LAYERS.filter(({ moves }) => moves)) {
+      expect(draw(id, { buildings: all }).steps, id).toEqual(draw(id).steps);
+    }
+  });
+});
+
 describe('the places', () => {
   it('are the four that the player can visit (AC-HUB-002.4)', () => {
     expect(CITY_PLACES.map(({ id }) => id)).toEqual(['airlock', 'stores', 'dispatch', 'survey']);
   });
 
   it('have their markers in the part of the picture that every screen can reach', () => {
-    for (const { id, marker } of CITY_PLACES) {
+    for (const { id, marker } of [...CITY_PLACES, ...CITY_BUILDINGS]) {
       const { x, y } = project(...marker);
       expect(Math.abs(x), id).toBeLessThan(CITY_MIN_WIDTH / 2 - 50);
       expect(y, id).toBeGreaterThan(200);
-      expect(y, id).toBeLessThan(CITY_HEIGHT - 200);
+      // On a screen 360 pixels high, the buttons at the bottom take this much of the city.
+      expect(y, id).toBeLessThan(CITY_HEIGHT - 165);
     }
   });
 });
