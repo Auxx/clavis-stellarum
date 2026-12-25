@@ -150,6 +150,29 @@ export const VALUES = {
     gridRerouting: 1.25,
   },
 
+  /**
+   * The puzzles of the mini games (REQ-HUB-008). This version has the small size of each
+   * (AC-HUB-008.5), and larger ones can be added next to it.
+   */
+  puzzles: {
+    supplyHack: {
+      /** In nodes. `deductions` is the fewest that a puzzle takes to solve. */
+      size: { width: 5, height: 6, traps: 7, deductions: 2 },
+      /** The trap that loses when it is hit. */
+      trapsToLose: 3,
+    },
+    implantTuning: {
+      /** In implants. The signal has `pulses` in the first round, and one more in each after it. */
+      size: { width: 2, height: 2, pulses: 3, rounds: 3 },
+      /** The mistake that loses. */
+      mistakesToLose: 3,
+    },
+    gridRerouting: {
+      /** In tiles. `burnt` are the burnt-out ones that can't turn, and `time` is in seconds. */
+      size: { width: 4, height: 5, systems: 3, burnt: 0, time: 60 },
+    },
+  },
+
   units: {
     rifleInfantry: { substrate: 0, water: 40, buildTime: 10, health: 120, speed: 1.5, vision: 7 },
     rocketInfantry: { substrate: 0, water: 70, buildTime: 14, health: 100, speed: 1.4, vision: 7 },

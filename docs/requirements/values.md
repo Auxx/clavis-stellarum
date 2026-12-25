@@ -227,6 +227,14 @@ New in 0.4.0. Each research counts for the rest of the campaign, and each boost 
 
 How they work together and what exactly they change is in D-5.16.
 
+The puzzles have the small size in 0.4.0 (AC-HUB-008.5):
+
+| Mini game      | Small puzzle                                                              | Loses at              |
+| -------------- | ------------------------------------------------------------------------- | --------------------- |
+| Supply hack    | 5 × 6 nodes, 7 traps, at least 2 deductions to solve                      | The third trap        |
+| Implant tuning | 4 implants, 3 rounds, 3 pulses in the first and one more in each after it | The third mistake     |
+| Grid rerouting | 4 × 5 tiles, 3 systems, no burnt-out tiles                                | The end of 60 seconds |
+
 ## Missions 4 and 5
 
 New in 0.4.0, and first guesses until the missions can be played.
