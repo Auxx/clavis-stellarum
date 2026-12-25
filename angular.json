@@ -82,7 +82,8 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "include": ["src/app/**/*.spec.ts"]
+            "include": ["src/app/**/*.spec.ts"],
+            "providersFile": "src/app/i18n/testing.ts"
           }
         },
         "lint": {

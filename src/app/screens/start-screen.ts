@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { LoadedSave } from '../campaign/save';
+import { Texts } from '../i18n/texts';
 
 /** Opening the game, with the choices of REQ-SAV-002. It says what was chosen. */
 @Component({
@@ -18,19 +19,19 @@ import type { LoadedSave } from '../campaign/save';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page">
-      <h1>Clavis Stellarum</h1>
+      <h1>{{ texts.text('start.title') }}</h1>
       <!-- All at once when the save is loaded, so that no button moves under a finger. -->
       @if (saved(); as save) {
         @if (save.status === 'unreadable') {
           <p data-testid="save-unreadable">
-            Your saved campaign can't be read. It may come from a newer version of the game.
+            {{ texts.text('start.unreadable') }}
           </p>
         }
         <!-- Cancel takes the place of the button that was pressed, so that a second press of a
              double one does no harm. -->
         @if (asking()) {
           <p id="new-question">
-            Start a new campaign? It replaces your saved one when you win the first mission.
+            {{ texts.text('start.replaceQuestion') }}
           </p>
           <button
             #cancelButton
@@ -40,7 +41,7 @@ import type { LoadedSave } from '../campaign/save';
             aria-describedby="new-question"
             (click)="asking.set(false)"
           >
-            Cancel
+            {{ texts.text('start.cancel') }}
           </button>
           <button
             type="button"
@@ -49,7 +50,7 @@ import type { LoadedSave } from '../campaign/save';
             aria-describedby="new-question"
             (click)="startedNew.emit()"
           >
-            New campaign
+            {{ texts.text('start.newCampaign') }}
           </button>
         } @else {
           @if (save.status === 'found') {
@@ -59,7 +60,11 @@ import type { LoadedSave } from '../campaign/save';
               data-testid="continue"
               (click)="resumed.emit()"
             >
-              {{ next() ? 'Continue: ' + next() : 'Continue' }}
+              @if (next(); as mission) {
+                {{ texts.text('start.continueWith', { mission }) }}
+              } @else {
+                {{ texts.text('start.continue') }}
+              }
             </button>
           }
           <button
@@ -69,7 +74,7 @@ import type { LoadedSave } from '../campaign/save';
             data-testid="new-campaign"
             (click)="startNew(save)"
           >
-            New campaign
+            {{ texts.text('start.newCampaign') }}
           </button>
           <button
             type="button"
@@ -77,11 +82,11 @@ import type { LoadedSave } from '../campaign/save';
             data-testid="practice-battle"
             (click)="practised.emit()"
           >
-            Practice battle
+            {{ texts.text('start.practice') }}
           </button>
           @if (canFill) {
             <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
-              {{ full() ? 'Exit full screen' : 'Full screen' }}
+              {{ texts.text(full() ? 'start.exitFullScreen' : 'start.fullScreen') }}
             </button>
           }
         }
@@ -110,6 +115,7 @@ export class StartScreen {
   protected readonly asking = signal(false);
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
 
+  protected readonly texts = inject(Texts);
   private readonly document = inject(DOCUMENT);
   /** Not every browser can, such as those on some phones. */
   protected readonly canFill = this.document.fullscreenEnabled;
