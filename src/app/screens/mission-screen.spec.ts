@@ -2158,6 +2158,7 @@ describe('MissionScreen', () => {
         name: 'radio',
         map: TEST_MISSION.map,
         units: TEST_MISSION.units,
+        guardGroups: TEST_MISSION.guardGroups ?? [],
         story: 'arrivalFee',
       };
     });
