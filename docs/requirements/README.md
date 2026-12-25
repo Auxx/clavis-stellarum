@@ -18,21 +18,22 @@ cheaply.
 
 ## Documents
 
-| File                         | Area | Covers                                              |
-| ---------------------------- | ---- | --------------------------------------------------- |
-| [app.md](app.md)             | APP  | Starting, screen, devices and performance           |
-| [map.md](map.md)             | MAP  | The map, camera and what the player can see         |
-| [controls.md](controls.md)   | CTL  | Selecting and giving orders by mouse and touch      |
-| [economy.md](economy.md)     | ECO  | Substrate, water, fuel and flares                   |
-| [buildings.md](buildings.md) | BLD  | Camps, construction and production                  |
-| [units.md](units.md)         | UNT  | Units, movement and combat                          |
-| [mission.md](mission.md)     | MIS  | The enemy, winning, losing and pausing              |
-| [tutorial.md](tutorial.md)   | TUT  | The three tutorial missions and the practice battle |
-| [story.md](story.md)         | STO  | The campaign, radio messages, goals and statements  |
-| [hub.md](hub.md)             | HUB  | The first version of the hub                        |
-| [wildlife.md](wildlife.md)   | WLD  | Nippers, slabs and nests                            |
-| [saving.md](saving.md)       | SAV  | Saving and the start screen                         |
-| [values.md](values.md)       |      | Costs, strengths and timings to start balancing     |
+| File                               | Area | Covers                                              |
+| ---------------------------------- | ---- | --------------------------------------------------- |
+| [app.md](app.md)                   | APP  | Starting, screen, devices and performance           |
+| [map.md](map.md)                   | MAP  | The map, camera and what the player can see         |
+| [controls.md](controls.md)         | CTL  | Selecting and giving orders by mouse and touch      |
+| [economy.md](economy.md)           | ECO  | Substrate, water, fuel and flares                   |
+| [buildings.md](buildings.md)       | BLD  | Camps, construction and production                  |
+| [units.md](units.md)               | UNT  | Units, movement and combat                          |
+| [mission.md](mission.md)           | MIS  | The enemy, winning, losing and pausing              |
+| [tutorial.md](tutorial.md)         | TUT  | The three tutorial missions and the practice battle |
+| [encirclement.md](encirclement.md) | ENC  | Missions 4 and 5                                    |
+| [story.md](story.md)               | STO  | The campaign, radio messages, goals and statements  |
+| [hub.md](hub.md)                   | HUB  | The first version of the hub                        |
+| [wildlife.md](wildlife.md)         | WLD  | Nippers, slabs and nests                            |
+| [saving.md](saving.md)             | SAV  | Saving and the start screen                         |
+| [values.md](values.md)             |      | Costs, strengths and timings to start balancing     |
 
 ## What is included
 
@@ -56,8 +57,10 @@ New in 0.3.0:
 These are in the design but not in 0.3.0. Don't build them yet, and don't
 add placeholders for them.
 
-- Research, build mode, hub buildings and mini games. They are planned for 0.4.0.
-- Missions 4 to 12, and the other two campaigns.
+- Research, build mode, hub buildings and mini games. They are planned for 0.4.0 (D-11.6). Their
+  requirements are REQ-HUB-005 to 009, REQ-ENC, REQ-UNT-009 and 010, REQ-BLD-007 and, for
+  translations, REQ-APP-007.
+- Missions 4 to 12, and the other two campaigns. Missions 4 and 5 are planned for 0.4.0.
 - Offline use, installing the app, and exporting saves.
 - Shinsei Biotech, unique units and buildings, overcharging and mutation.
 - Mech, artillery and radar.

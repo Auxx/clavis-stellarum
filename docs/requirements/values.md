@@ -43,6 +43,7 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Vehicle factory    | 300       | 25         | 1000   | Needs 40     | 3 × 3 | 5      |
 | Gun turret         | 120       | 12         | 400    | Needs 20     | 1 × 1 | 8      |
 | Wall               | 20        | 2          | 300    | None         | 1 × 1 | None   |
+| Broadcast tower    | None      | None       | 900    | Needs 20     | 2 × 2 | 12     |
 | Survey rig         | None      | None       | 800    | None         | 2 × 2 | 6      |
 
 - The camp centre's build time is the time a mobile camp takes to deploy.
@@ -62,6 +63,9 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Mobile camp     | 500       | 50    | 40         | 600    | 1.0                     | 5      |
 | Scout vehicle   | 80        | 15    | 12         | 160    | 3.5                     | 10     |
 | Repair bot      | 100       | 20    | 15         | 100    | 1.6                     | 5      |
+| Arc bot         | 160       | 10    | 18         | 180    | 1.6                     | 7      |
+
+The arc bot is new in 0.4.0.
 
 A repair bot repairs 10 health per second, at a distance of up to 1 tile from the edge of its target.
 Without an order it looks for something to repair within 4 tiles of its place.
@@ -75,10 +79,13 @@ Without an order it looks for something to repair within 4 tiles of its place.
 | Main tank       | 30                | 1.0                | 5.5   | 50%      | 100%          | 100%         | 100%     |
 | Gun turret      | 25                | 0.8                | 7     | 100%     | 100%          | 100%         | None     |
 | Scout vehicle   | 14                | 0.2                | 4.5   | 100%     | 60%           | 15%          | 15%      |
+| Arc bot, burst  | None              | 0.4                | 5.5   | 100%     | 100%          | 75%          | 50%      |
 | Nipper          | 8                 | 0.5                | 1     | 100%     | 50%           | 25%          | 25%      |
 | Slab            | 40                | 1.0                | 1.5   | 100%     | 100%          | 100%         | 100%     |
 
 Nippers count as infantry when they are hit, and slabs as heavy armour.
+
+The arc bot fires 3 shots of 40 damage each, then recharges for 6 seconds.
 
 Damage per second is an average. Each shot does the damage that builds up in the
 time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
@@ -195,6 +202,58 @@ both survive.
 | Second wave       | 100                       | 2              | 2               | None           | 1          |
 
 The packs of mission 3 have 6 nippers from the third on.
+
+## Research and boosts
+
+New in 0.4.0. Each research counts for the rest of the campaign, and each boost for one mission.
+
+| Research               | Needs    | What changes                       | From | To   |
+| ---------------------- | -------- | ---------------------------------- | ---- | ---- |
+| Flare protection       | Nothing  | Flare damage to units, per second  | 2    | 1    |
+| Stronger walls         | Nothing  | Health of a wall                   | 300  | 450  |
+| Tougher infantry       | Clinic   | Health of infantry                 | 100% | 120% |
+| Sharper infantry       | Clinic   | Damage of infantry                 | 100% | 115% |
+| Stronger turrets       | Workshop | Damage of a gun turret, per second | 25   | 30   |
+| More productive plants | Workshop | Fuel from a fuel plant             | 100  | 120  |
+| Larger harvester loads | Market   | Harvester load                     | 100  | 130  |
+| Faster pumps           | Market   | Water from one pump, per second    | 1    | 1.25 |
+
+| Mini game      | Boost for the next mission       | Amount |
+| -------------- | -------------------------------- | ------ |
+| Supply hack    | Harvesters gather faster         | 25%    |
+| Implant tuning | All units do more damage         | 10%    |
+| Grid rerouting | Buildings are constructed faster | 25%    |
+
+## Missions 4 and 5
+
+New in 0.4.0, and first guesses until the missions can be played.
+
+| Value                                                           | Amount       |
+| --------------------------------------------------------------- | ------------ |
+| Time to hijack a building, seconds                              | 6            |
+| Broadcast tower: red's units do more damage within, tiles       | 8            |
+| Broadcast tower: how much more                                  | 15%          |
+| Substrate and water at the start of each mission                | 1000 and 200 |
+| The hot edge: from one flare to the next during goal 3, seconds | 90           |
+| The hot edge: from the second camp to the raid, seconds         | 120          |
+| The dark edge: from one pack to the next, seconds               | 100          |
+| The dark edge: packs come after the third pump for, seconds     | 120          |
+| Collateral: from the camp centre to the first raid, seconds     | 240          |
+| Collateral: from one raid to the next, seconds                  | 180          |
+| Collateral: how long the tower has to be held, seconds          | 240          |
+
+| Red's units                        | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks | Gun turrets |
+| ---------------------------------- | -------------- | --------------- | -------------- | ---------- | ----------- |
+| The hot edge: outpost              | 2              | 1               | 1              | 1          | 1           |
+| The hot edge: raid, each wave      | 2              | 1               | None           | 1          | None        |
+| _Harder:_ each held shelter        | 2              | 1               | None           | None       | 1           |
+| _Harder:_ raid, each wave          | 3              | 2               | None           | 2          | None        |
+| The dark edge: outpost             | 3              | 2               | None           | 1          | 2           |
+| _Harder:_ at the ice               | 2              | 2               | None           | 1          | 2           |
+| _Harder:_ raid from the outpost    | 2              | 1               | 1              | None       | None        |
+| Collateral: guards of the tower    | 3              | 2               | None           | 2          | 3           |
+| Collateral: raid                   | 2              | 1               | 1              | None       | None        |
+| Collateral: each wave at the tower | 2              | 2               | None           | 1          | None        |
 
 ## Statements of account
 

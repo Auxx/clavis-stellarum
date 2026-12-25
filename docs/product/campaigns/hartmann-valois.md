@@ -44,16 +44,16 @@ These eight missions fill the five choices. Each choice shows the mission turned
 down last time, if it can still come back, and new missions from the top of this
 list.
 
-| Mission          | New at | Against         | Goal                                                                             | If it comes back                                  |
-| ---------------- | ------ | --------------- | -------------------------------------------------------------------------------- | ------------------------------------------------- |
-| The hot edge     | 4      | Red             | Lead a convoy past red along the hot side, moving between shelters as flares hit | Red has fortified the shelters                    |
-| The dark edge    | 4      | Red, wildlife   | Go around red along the dark side and take an ice deposit for water              | Red holds the ice                                 |
-| Collateral       | 5      | Red             | Hijack a broadcast tower with a repair bot, so that red can't see the convoys    | The tower has turrets and patrols                 |
-| Hostile takeover | 6      | Green           | Set up a camp in the jungle and capture green's water pumps                      | Green has a gene clinic nearby, so its units heal |
-| Run on the bank  | 6 or 7 | Green           | **City attack:** defend the central city from tamed beasts                       | A second, larger attack                           |
-| Asset recovery   | 7 or 8 | Green           | Bring back blue workers who fled their debts and found shelter with Shinsei      | They are guarded, and don't want to leave         |
-| The big strike   | 8      | Green, wildlife | A flare uncovers a huge fuel deposit. Hold it until it is drained                | It can't come back                                |
-| Short supply     | 8      | Green           | Destroy green's harvesters and refineries before the attack on its city          | It can't come back                                |
+| Mission          | New at | Against         | Goal                                                                                                                                               | If it comes back                                  |
+| ---------------- | ------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| The hot edge     | 4      | Red             | Set up a camp in the west, lead a second mobile camp past red along the hot side, moving between shelters as flares hit, and set it up in the east | Red has fortified the shelters                    |
+| The dark edge    | 4      | Red, wildlife   | Go around red along the dark side, put pumps on a large ice deposit and destroy red's outpost beyond it                                            | Red holds the ice                                 |
+| Collateral       | 5      | Red             | From a camp nearby, hijack a broadcast tower with a repair bot and hold it, so that red can't see the convoys                                      | The tower has turrets and patrols                 |
+| Hostile takeover | 6      | Green           | Set up a camp in the jungle and capture green's water pumps                                                                                        | Green has a gene clinic nearby, so its units heal |
+| Run on the bank  | 6 or 7 | Green           | **City attack:** defend the central city from tamed beasts                                                                                         | A second, larger attack                           |
+| Asset recovery   | 7 or 8 | Green           | Bring back blue workers who fled their debts and found shelter with Shinsei                                                                        | They are guarded, and don't want to leave         |
+| The big strike   | 8      | Green, wildlife | A flare uncovers a huge fuel deposit. Hold it until it is drained                                                                                  | It can't come back                                |
+| Short supply     | 8      | Green           | Destroy green's harvesters and refineries before the attack on its city                                                                            | It can't come back                                |
 
 Missions still waiting when green's city falls are gone, because that war is
 over.

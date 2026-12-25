@@ -100,3 +100,16 @@ tests the game, not for players. Based on D-31.
   the starting values back.
 - **AC-APP-006.8** The mission can run at a quarter, half, normal, double and four times its
   speed. What happens in it doesn't depend on the speed.
+
+## REQ-APP-007 Languages
+
+The game can be translated without changing its code. English is the only language so far (D-38.1).
+
+- **AC-APP-007.1** Everything the player reads or a screen reader says comes from the files of the
+  chosen language, dialogue and text painted on the canvas included. The debug tools and development
+  scenarios are left out (D-38.6).
+- **AC-APP-007.2** The first screen shows only once its text is loaded. The player never sees the key of
+  a text.
+- **AC-APP-007.3** A text with a number in it has the right form for that number, such as "1 flare" and
+  "2 flares". Numbers are written as in the chosen language.
+- **AC-APP-007.4** A save made in one language can be continued in another.

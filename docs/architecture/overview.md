@@ -145,6 +145,9 @@ tested by the first playable slice (D-11.1).
   from the tick count, and chance from the seeded generator (A-1.14). ESLint
   enforces this in `src/game/`. _(My call.)_
 
+- **A-1.34** Text for the player is in `src/i18n/`, and the app gets it through Transloco (D-38). Game
+  logic passes on names, never text, and the app turns them into text when it draws them.
+
 ### Code layout
 
 - **A-1.33** The code is split by what it may depend on. _(My call.)_

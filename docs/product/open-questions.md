@@ -50,10 +50,6 @@ and the question is removed. Suggestions waiting for a yes or no are in
   follow scripted raids? The first playable version uses a script.
 - How do difficulty levels differ?
 
-## Hub
-
-- What are blue's research options? They are needed for 0.4.0.
-
 ## Testing
 
 - How is the game tested on iOS, with nobody on the team owning an Apple
