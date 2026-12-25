@@ -1,22 +1,17 @@
 import { type FiringWeapon, hasTurret } from '../../game/combat/weapons';
 import { soldiersShown, type Unit } from '../../game/units/unit';
-import { VALUES } from '../../game/values';
+import { TURRET_MUZZLE } from './building-sprites';
 import type { Camera } from './camera';
 import { blend, blendAngle } from './interpolate';
 import { FLASH_INK } from './palette';
 import type { Shot } from './shots';
+import type { TurretAim } from './turret-aim';
 import { ART_SCALE, isSquad, MUZZLE, soldierSlots } from './unit-sprites';
 
 /** How long a flash shows. */
 const FLASH_MS = 80;
 
-/**
- * A gun turret's muzzle. Its gun doesn't aim yet (D-9.14), so the flash is at the edge of its
- * tile, the way the shot goes, and as large as a tank's, in the same units.
- */
-const TURRET_EDGE = VALUES.buildings.gunTurret.size.width / 2;
-
-/** How far each weapon's flash reaches, in the art set's units. */
+/** How far each weapon's flash reaches, in the art set's units. A gun turret's is a tank's. */
 const RADIUS: Record<FiringWeapon, number> = {
   rifleInfantry: 2.6,
   rocketInfantry: 5,
@@ -44,6 +39,7 @@ export function drawMuzzleFlashes(
   context: CanvasRenderingContext2D,
   shots: readonly Shot[],
   units: readonly Unit[],
+  aim: TurretAim,
   camera: Camera,
   alpha: number,
   pixelRatio: number,
@@ -75,7 +71,12 @@ export function drawMuzzleFlashes(
   }
   // Gun turrets, which are no units, and units that are gone.
   for (const { event } of waiting.values()) {
-    const angle = Math.atan2(event.toY - event.fromY, event.toX - event.fromX);
+    const { shooterId, weapon } = event;
+    // The way the barrels point. A turret that was destroyed as it fired has no aim any more.
+    const angle =
+      weapon === 'gunTurret' && aim.has(shooterId)
+        ? aim.angle(shooterId, alpha)
+        : Math.atan2(event.toY - event.fromY, event.toX - event.fromX);
     drawFlash(context, event.weapon, event.fromX, event.fromY, angle, 0, camera, pixelRatio);
   }
 }
@@ -97,7 +98,7 @@ function drawFlash(
 ): void {
   const slot = soldierSlots(soldiers)[0];
   const turret = weapon === 'gunTurret';
-  const ahead = (slot?.x ?? 0) + (turret ? TURRET_EDGE : MUZZLE[weapon].x);
+  const ahead = (slot?.x ?? 0) + (turret ? TURRET_MUZZLE : MUZZLE[weapon].x);
   const aside = (slot?.y ?? 0) + (turret ? 0 : MUZZLE[weapon].y);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);

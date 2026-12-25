@@ -15,7 +15,6 @@ import {
   type FuelLook,
   fuelLookOf,
   GUN_SHADOW_OFFSET,
-  idleGunAngle,
   rigLookOf,
   stepOf,
 } from './building-sprites';
@@ -183,7 +182,7 @@ export class CanvasRenderer implements Renderer {
     drawShots(context, shots, camera, this.pixelRatio);
     // With the shots, so that a flash shows whenever its shot does.
     context.globalAlpha = 1;
-    drawMuzzleFlashes(context, shots, state.units, camera, frame.alpha, this.pixelRatio);
+    drawMuzzleFlashes(context, shots, state.units, frame.aim, camera, frame.alpha, this.pixelRatio);
     context.globalAlpha = 1;
     // Over the fog, because it shows what the player's own buildings are doing, and under the
     // bars, which say more.
@@ -219,7 +218,8 @@ export class CanvasRenderer implements Renderer {
    * the fog hidden: every shadow first, so that none lies over a roof, then each building,
    * with its gun if it is a turret. They are under the units.
    */
-  private drawBuildings({ camera, state, fogHidden, alpha }: FrameInput, scale: number): void {
+  private drawBuildings(frame: FrameInput, scale: number): void {
+    const { camera, state, fogHidden, alpha, aim } = frame;
     const { context, visibleBuildings: visible, known, byFaction, fuel, joins } = this;
     visible.length = 0;
     collectShownBuildings(state, this.playerFaction, known, byFaction, fogHidden);
@@ -294,7 +294,7 @@ export class CanvasRenderer implements Renderer {
       }
       if (type !== 'gunTurret' || step < BUILDING_STEPS) continue;
       // The gun's shadow falls on the base, so it can't be drawn with the other shadows.
-      const angle = idleGunAngle(building.id);
+      const angle = aim.angle(building.id, alpha);
       const cos = Math.cos(angle) * ratio;
       const sin = Math.sin(angle) * ratio;
       const shadow = sprites.get(level, type, faction, step, 'full', 'gunShadow');

@@ -2407,6 +2407,33 @@ describe('MissionScreen', () => {
       expect(age()).toBe(before);
     });
 
+    it('holds the gun of a gun turret still, and starts anew after a restart', async () => {
+      const { fixture, state, tank, press, settle } = await openMission();
+      const x = Math.floor(tank.x) + 3;
+      const y = Math.floor(tank.y);
+      const turret = placeBuilding(state, 'gunTurret', 'blue', x, y, { finished: true });
+      placeBuilding(state, 'fuelPlant', 'blue', x + 3, y, { finished: true });
+      const enemy = createUnit(state, 'mobileCamp', 'red', x + 0.5, y + 4.5);
+      const angle = () => rendered.at(-1)?.aim.angle(turret.id, 1) ?? 0;
+      const idle = angle();
+      settle(60);
+      const turning = angle();
+      expect(turning).not.toBeCloseTo(idle);
+      press('toggle');
+      settle(5000);
+      settle(5000);
+      expect(angle()).toBe(turning);
+      press('toggle');
+      for (let i = 0; i < 10; i++) settle(50);
+      const towards = Math.atan2(enemy.y - turret.y - 0.5, enemy.x - turret.x - 0.5);
+      expect(Math.cos(angle() - towards)).toBeCloseTo(1, 1);
+      fixture.destroy();
+      await open();
+      resizeTo(400, 800);
+      expect(rendered.at(-1)?.aim.has(turret.id)).toBe(false);
+      expect(angle()).toBe(idle);
+    });
+
     it('holds explosions still', async () => {
       const { tank, press, settle } = await openMission();
       tank.health = 0;

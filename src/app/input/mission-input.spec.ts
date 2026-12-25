@@ -11,6 +11,7 @@ import { canSee, look, rememberBuildings } from '../../game/vision';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
+import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
 import { MissionInput } from './mission-input';
 
@@ -51,6 +52,7 @@ describe('MissionInput', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
   });
 
@@ -1171,6 +1173,7 @@ describe('MissionInput while a building is placed', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
     input.handle({ type: 'tap', ...at(tank), pointerType: 'touch' });
   });
