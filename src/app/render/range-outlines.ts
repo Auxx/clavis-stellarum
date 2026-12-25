@@ -1,10 +1,14 @@
+import { helpsUnits } from '../../game/buildings/broadcast-tower';
 import type { Building } from '../../game/buildings/building';
 import { type WeaponRanges, weaponOf } from '../../game/combat/weapons';
+import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
+import type { Faction } from '../../game/faction';
 import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import type { Camera, Viewport } from './camera';
 import { blend } from './interpolate';
-import { RANGE_INK } from './palette';
+import { INTERFACE_INK, RANGE_INK } from './palette';
+import { type ShownBuilding, shownFuel } from './remembered-buildings';
 
 /** In CSS pixels, so that a gap stays between the two outlines where the ranges are the same. */
 const LINE_WIDTH = 1.5;
@@ -69,6 +73,43 @@ export function drawRangeOutlines(
     const x = left + (width * zoom) / 2;
     const y = top + (height * zoom) / 2;
     strokeCircle(context, viewport, x, y, reachOf(ranges.gunTurret, zoom), RANGE_INK.reach);
+  }
+}
+
+/**
+ * Outlines how far a selected broadcast tower of red helps red's units (AC-BLD-007.2), as far as the
+ * player knows. There is none without fuel, or once the tower is the player's, because then it
+ * helps nobody (AC-BLD-007.3, 007.4). `fuel` is what each faction has now. Leaves the transform changed.
+ */
+export function drawTowerReach(
+  context: CanvasRenderingContext2D,
+  buildings: readonly ShownBuilding[],
+  selected: ReadonlySet<number>,
+  fuel: Readonly<Record<Faction, FuelBalance>>,
+  { centre, zoom, viewport }: Camera,
+  pixelRatio: number,
+): void {
+  if (selected.size === 0) return;
+  for (const building of buildings) {
+    if (!selected.has(building.id) || !building.finished || !helpsUnits(building)) continue;
+    if (!turretsActive(shownFuel(building, fuel[building.faction]))) continue;
+    const { width, height } = VALUES.buildings[building.type].size;
+    const reach = VALUES.broadcastTower.range * zoom;
+    const left = (building.x - centre.x) * zoom + viewport.width / 2 - reach;
+    const top = (building.y - centre.y) * zoom + viewport.height / 2 - reach;
+    const across = width * zoom + reach * 2;
+    const down = height * zoom + reach * 2;
+    if (!reachesScreen(viewport, left, top, left + across, top + down)) continue;
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.beginPath();
+    context.roundRect(left, top, across, down, reach);
+    // Dark under light, so that it shows on light ground and dark ground alike.
+    context.strokeStyle = INTERFACE_INK.under;
+    context.lineWidth = 4;
+    context.stroke();
+    context.strokeStyle = INTERFACE_INK.towerReach;
+    context.lineWidth = 2;
+    context.stroke();
   }
 }
 

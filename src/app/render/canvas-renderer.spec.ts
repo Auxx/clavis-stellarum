@@ -1446,6 +1446,96 @@ function firedBy({ id, type, faction, x, y }: Unit): Shot['event'] {
   };
 }
 
+describe("CanvasRenderer with red's broadcast tower selected (AC-BLD-007.2)", () => {
+  function setUp() {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const tower = placeBuilding(mission, 'broadcastTower', 'red', 24, 24, { finished: true });
+    const plant = placeBuilding(mission, 'fuelPlant', 'red', 50, 40, { finished: true });
+    const scout = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    const screen = fakeCanvas();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const inks: unknown[] = [];
+    const stroke = context.stroke.bind(context);
+    context.stroke = () => {
+      stroke();
+      inks.push(context.strokeStyle);
+    };
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    /** What shows of the selection in a frame, after everyone has looked. */
+    const shown = (fogHidden = false) => {
+      look(mission);
+      rememberBuildings(mission);
+      inks.length = 0;
+      screen.rects.length = 0;
+      renderer.render({
+        camera: { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } },
+        state: mission,
+        alpha: 0,
+        marks: [],
+        shots: [],
+        explosions: [],
+        motion: new UnitMotion(),
+        recoil: new Recoil(),
+        aim: new TurretAim(),
+        box: undefined,
+        selected: new Set([tower.id]),
+        fogHidden,
+      });
+      return {
+        ring: inks.includes(INTERFACE_INK.select),
+        reach: inks.includes(INTERFACE_INK.towerReach),
+        // All but the background.
+        health: screen.rects.length > 1,
+      };
+    };
+    return { mission, tower, plant, scout, shown };
+  }
+
+  it('shows its ring, its health and how far it helps red', () => {
+    expect(setUp().shown()).toEqual({ ring: true, reach: true, health: true });
+  });
+
+  it('goes by what the player saw last once it is out of sight, and hides its health', () => {
+    const { mission, scout, shown } = setUp();
+    shown();
+    scout.x = 5.5;
+    expect(shown()).toEqual({ ring: true, reach: true, health: false });
+    // Neither that it has no fuel any more, nor that it is gone, shows from afar.
+    mission.buildings = [];
+    expect(shown()).toEqual({ ring: true, reach: true, health: false });
+    scout.x = 21.5;
+    expect(shown()).toEqual({ ring: false, reach: false, health: false });
+  });
+
+  it('shows no reach without fuel', () => {
+    const { mission, tower, shown } = setUp();
+    mission.buildings = [tower];
+    expect(shown()).toEqual({ ring: true, reach: false, health: true });
+  });
+
+  it("shows no reach once it is the player's", () => {
+    const { tower, plant, shown } = setUp();
+    tower.faction = plant.faction = 'blue';
+    expect(shown()).toEqual({ ring: true, reach: false, health: true });
+  });
+
+  it('shows all of it with the fog hidden', () => {
+    const { scout, shown } = setUp();
+    scout.x = 5.5;
+    expect(shown(true)).toEqual({ ring: true, reach: true, health: true });
+  });
+});
+
 describe('CanvasRenderer fog (REQ-MAP-003)', () => {
   // Shows x from 20 to 28 and y from 21 to 27, at 20 pixels per tile.
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };

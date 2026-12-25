@@ -505,23 +505,26 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     }
   });
 
-  it('keeps a gun turret normal until it stops firing, which is below half the need', () => {
-    const factories = (count: number) =>
-      Array.from(
-        { length: count },
-        () => ({ type: 'vehicleFactory', faction: 'blue', finished: true }) as const,
-      );
-    // One plant makes 100, and each factory needs 40: 5 of them need exactly twice that.
-    const exactlyHalf = fuelBalance({ bonuses: [] }, [...plants(1), ...factories(5)], 1);
-    expect(exactlyHalf.production * 2).toBe(exactlyHalf.need);
-    expect(fuelLookOf('gunTurret', exactlyHalf)).toBe('full');
-    expect(
-      fuelLookOf('gunTurret', fuelBalance({ bonuses: [] }, [...plants(1), ...factories(6)], 1)),
-    ).toBe('dark');
-    expect(fuelLookOf('gunTurret', need)).toBe('dark');
-    // Factories slow down in the same balance, as they should.
-    expect(fuelLookOf('vehicleFactory', exactlyHalf)).toBe('slowed');
-  });
+  it.each(['gunTurret', 'broadcastTower'] as const)(
+    'keeps a %s normal until it stops working, which is below half the need',
+    (type) => {
+      const factories = (count: number) =>
+        Array.from(
+          { length: count },
+          () => ({ type: 'vehicleFactory', faction: 'blue', finished: true }) as const,
+        );
+      // One plant makes 100, and each factory needs 40: 5 of them need exactly twice that.
+      const exactlyHalf = fuelBalance({ bonuses: [] }, [...plants(1), ...factories(5)], 1);
+      expect(exactlyHalf.production * 2).toBe(exactlyHalf.need);
+      expect(fuelLookOf(type, exactlyHalf)).toBe('full');
+      expect(
+        fuelLookOf(type, fuelBalance({ bonuses: [] }, [...plants(1), ...factories(6)], 1)),
+      ).toBe('dark');
+      expect(fuelLookOf(type, need)).toBe('dark');
+      // Factories slow down in the same balance, as they should.
+      expect(fuelLookOf('vehicleFactory', exactlyHalf)).toBe('slowed');
+    },
+  );
 
   it('looks normal for what needs no fuel, even with none', () => {
     expect(fuelLookOf('fuelPlant', need)).toBe('full');

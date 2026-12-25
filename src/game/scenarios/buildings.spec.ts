@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { towersWork } from '../buildings/broadcast-tower';
 import { secondsToTicks } from '../clock';
 import { FACTIONS } from '../faction';
 import { TileKind, tileAt } from '../map/map-data';
@@ -23,7 +24,16 @@ describe('the buildings scenario', () => {
     const expected = FACTIONS.flatMap((faction) =>
       CAMP_BUILDINGS.flatMap((type) => [`${faction} ${type} done`, `${faction} ${type} rising`]),
     );
-    expect(kinds.sort()).toEqual(expected.sort());
+    const ofCamps = kinds.filter((kind) => !kind.includes('broadcastTower'));
+    expect(ofCamps.sort()).toEqual(expected.sort());
+  });
+
+  it('has a finished broadcast tower for both factions, both with fuel, and none that is rising', () => {
+    const towers = state.buildings.filter(({ type }) => type === 'broadcastTower');
+    expect(towers.map(({ faction, finished }) => ({ faction, finished }))).toEqual(
+      FACTIONS.map((faction) => ({ faction, finished: true })),
+    );
+    for (const faction of FACTIONS) expect(towersWork(state, faction), faction).toBe(true);
   });
 
   it('gives each rising building a share built between none and all, and no two the same', () => {
@@ -74,7 +84,10 @@ describe('the buildings scenario', () => {
   });
 
   it('starts blue in the middle of its two groups, so that a phone shows them both', () => {
-    const blue = state.buildings.filter((building) => building.faction === 'blue');
+    // The towers stand apart, at the right edge.
+    const blue = state.buildings.filter(
+      ({ faction, type }) => faction === 'blue' && type !== 'broadcastTower',
+    );
     const xs = blue.map((building) => building.x + VALUES.buildings[building.type].size.width / 2);
     const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
     expect(Math.abs(state.map.blueStart.x + 0.5 - middle)).toBeLessThan(1);

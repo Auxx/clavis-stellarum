@@ -31,7 +31,8 @@
     "vehicleFactory": "Vehicle factory",
     "gunTurret": "Gun turret",
     "wall": "Wall",
-    "surveyRig": "Survey rig"
+    "surveyRig": "Survey rig",
+    "broadcastTower": "Broadcast tower"
   },
   "namesInSentence": {
     "rifleInfantry": "rifle infantry",
@@ -52,7 +53,8 @@
     "vehicleFactory": "vehicle factory",
     "gunTurret": "gun turret",
     "wall": "wall",
-    "surveyRig": "survey rig"
+    "surveyRig": "survey rig",
+    "broadcastTower": "broadcast tower"
   },
   "notices": {
     "underAttack": "{{ name }} under attack",

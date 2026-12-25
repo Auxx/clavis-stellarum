@@ -167,7 +167,7 @@ const BUILDING_RING_GAP = 0.12;
 /** Draws a ring round each selected building (AC-CTL-001.7). Leaves the transform changed. */
 export function drawBuildingRings(
   context: CanvasRenderingContext2D,
-  buildings: readonly Building[],
+  buildings: readonly Pick<Building, 'id' | 'type' | 'x' | 'y'>[],
   selected: ReadonlySet<number>,
   camera: Camera,
   pixelRatio: number,

@@ -4,10 +4,13 @@ import { type Building } from './building';
 import { buildingsOf } from './queries';
 
 /**
- * What can be constructed. The camp centre comes from deploying a mobile camp instead, and the
- * survey rig is there from the start (AC-TUT-003.8).
+ * What can be constructed. The camp centre comes from deploying a mobile camp instead. The survey
+ * rig (AC-TUT-003.8) and red's broadcast tower (REQ-BLD-007) are there from the start.
  */
-export type ConstructibleType = Exclude<BuildingType, 'campCentre' | 'surveyRig'>;
+export type ConstructibleType = Exclude<
+  BuildingType,
+  'campCentre' | 'surveyRig' | 'broadcastTower'
+>;
 
 /** The finished building each one needs first (AC-BLD-002.2). */
 export const NEEDS: Record<ConstructibleType, BuildingType> = {

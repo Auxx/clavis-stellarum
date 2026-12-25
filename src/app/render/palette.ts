@@ -179,6 +179,8 @@ export const INTERFACE_INK = {
   /** The area where a building allows construction. */
   areaFill: 'rgba(214,229,233,.1)',
   areaEdge: 'rgba(214,229,233,.85)',
+  /** The line round where red's broadcast tower helps red's units. */
+  towerReach: '#ff9c86',
 } as const;
 
 /** The heat over a unit that a flare is hurting (AC-ECO-006.4). */

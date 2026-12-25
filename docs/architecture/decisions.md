@@ -436,8 +436,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-13.11** A left click where there is no unit or building clears the selection, as
   in other real-time strategy games (AC-CTL-001.6). That includes rock, fields and the
-  space outside the map. A click on an enemy leaves the selection as it is, and so does
-  an empty box. By touch, a tap on such a place clears a selected building, but is an
+  space outside the map. A click on an enemy leaves the selection as it is, except on a broadcast
+  tower (D-42.4), and so does an empty box. By touch, a tap on such a place clears a selected building, but is an
   order to selected units. _(All but the first sentence: my call.)_
 - **D-13.12** A tap or right click outside the map, which shows when zoomed out, gives
   no order. One on rock sends the units as near as they can get. _(My call.)_
@@ -749,7 +749,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   wider than the number in values.md, so that no weapon reaches farther than its owner sees.
   A building sees as far from its nearest edge. Rock doesn't block sight. _(My call.)_
 - **D-27.2** A building that is still rising sees as far as a finished one, so the player
-  isn't left blind while the mobile camp deploys. _(My call.)_
+  isn't left blind while the mobile camp deploys. A broadcast tower is the exception
+  (D-42.1). _(My call.)_
 - **D-27.3** An enemy building is in sight as a whole when any of its tiles is. It is
   remembered with how far it had risen and whether it got fuel. _(My call.)_
 - **D-27.4** An order on an enemy building that is only remembered is an order to attack it
@@ -1400,3 +1401,19 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-41.10** The normal version stays as hard and as long as it is. Playing it took 14 minutes and 21 seconds on
   2026-12-25, a little under the 15 to 20 of AC-ENC-001.3, and it was a decent challenge without being too
   hard.
+
+## D-42 Broadcast tower
+
+- **D-42.1** A tower is without fuel when less than half of its faction's need is covered, as gun turrets are
+  (AC-ECO-004.4). It then sees nothing, not even its own tiles, and looks dark. One that is
+  still rising does nothing either, but no mission has one. _(My call.)_
+- **D-42.2** The 8 tiles are measured from the edge of the tower to the unit that fires, wherever its target is.
+  Two towers don't add up. Gun turrets are no units, so a tower doesn't help them. _(My call.)_
+- **D-42.3** A tower that falls still helps all who fire in the same tick, so that the order of the shots
+  doesn't matter. _(My call.)_
+- **D-42.4** It is the only thing of an enemy that the player can select, to see how far it helps red. A left click
+  selects it, also with units selected. By touch, a tap does only while no units are selected, because otherwise it
+  is an order to attack or hijack it. _(My call.)_
+- **D-42.5** The line shows what the player knows, so out of sight it is as the tower was last seen, and its health
+  doesn't show. There is no line round a tower without fuel, because it helps nobody then. _(My call.)_
+- **D-42.6** Hijacked, it runs on the player's own fuel, and stays dark if they have too little. _(My call.)_

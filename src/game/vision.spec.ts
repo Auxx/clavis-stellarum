@@ -55,7 +55,8 @@ describe('seeing (AC-MAP-003.1)', () => {
     expect(isTileInSight(state, 'blue', 20 + vision, 12 + vision)).toBe(false);
   });
 
-  it.each(BUILDING_TYPES.filter((type) => type !== 'wall'))(
+  // A broadcast tower sees only with fuel, which its own spec is about.
+  it.each(BUILDING_TYPES.filter((type) => type !== 'wall' && type !== 'broadcastTower'))(
     'reveals the tiles within the vision of a %s from its edges',
     (type) => {
       const state = setUp();

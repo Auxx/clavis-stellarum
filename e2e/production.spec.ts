@@ -12,7 +12,7 @@ import {
 } from './helpers';
 
 /**
- * Where a place on the buildings scenario's map is on a phone's screen. The map is 20 tiles
+ * Where a place on the buildings scenario's map is on a phone's screen. The map is 23 tiles
  * wide, so the camera stands against its left edge, and it is shorter than the screen, so
  * it is centred. Both at the zoom of 40 pixels to a tile that a phone starts with.
  */

@@ -71,12 +71,14 @@ export const FUEL_DIMMING: Record<FuelLook, number> = { full: 0, slowed: 0.28, d
 /**
  * How a building looks for its faction's fuel balance (AC-ECO-004.5). What needs no
  * fuel always looks normal. A gun turret goes dark when it stops firing, which is
- * below half the need (AC-ECO-004.4), and is otherwise normal. The rest slow down
+ * below half the need (AC-ECO-004.4), and is otherwise normal. So does a broadcast
+ * tower, which then does nothing (AC-BLD-007.3). The rest slow down
  * with the share of the need that is covered (AC-ECO-004.3), and stop with none.
  */
 export function fuelLookOf(type: BuildingType, balance: FuelBalance): FuelLook {
   if (VALUES.buildings[type].fuelNeeded === 0) return 'full';
-  if (type === 'gunTurret') return turretsActive(balance) ? 'full' : 'dark';
+  if (type === 'gunTurret' || type === 'broadcastTower')
+    return turretsActive(balance) ? 'full' : 'dark';
   if (balance.efficiency >= 1) return 'full';
   return balance.efficiency > 0 ? 'slowed' : 'dark';
 }
@@ -114,6 +116,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   gunTurret: 0.1,
   wall: 0.07,
   surveyRig: 0.1,
+  broadcastTower: 0.38,
 };
 
 /**
@@ -405,6 +408,29 @@ function drawSurveyRig(g: Painter, [light, mid]: Shades): void {
   }
 }
 
+/** The broadcast tower: a hall with a lattice mast behind it, which carries a wide dish. */
+function drawBroadcastTower(g: Painter, [light, mid, dark]: Shades): void {
+  g.box(-0.85, 0.1, 1.7, 0.7, 0.13, 0.1, INK.roof);
+  g.rect(-0.85, 0.36, 1.7, 0.18, 0, mid);
+  g.rect(-0.85, 0.36, 1.7, 0.06, 0, light);
+  for (const x of [-0.75, -0.53, 0.41, 0.63]) g.light(x, 0.62);
+  // The mast, a lattice from its feet on the roof up to the dish.
+  g.poly(INK.mid, [-0.4, 0.3], [-0.3, 0.3], [-0.06, -0.5], [-0.15, -0.5]);
+  g.poly(INK.mid, [0.4, 0.3], [0.3, 0.3], [0.06, -0.5], [0.15, -0.5]);
+  g.rect(-0.31, 0.12, 0.62, 0.05, 0, INK.mid);
+  g.poly(INK.mid, [-0.31, 0.16], [-0.27, 0.19], [0.24, -0.08], [0.2, -0.11]);
+  // The dish, which looks up and to the left, so its hollow lies towards there.
+  g.disc(0.06, -0.55, 0.54, INK.side);
+  g.disc(0, -0.62, 0.54, INK.pale);
+  g.disc(0, -0.62, 0.47, mid);
+  g.disc(0, -0.62, 0.39, INK.roof);
+  g.disc(0.06, -0.56, 0.29, INK.pale);
+  // The receiver, on one arm from the rim.
+  g.poly(INK.dark, [0.27, -0.29], [0.33, -0.35], [-0.09, -0.75], [-0.13, -0.7]);
+  g.disc(-0.12, -0.74, 0.13, dark);
+  g.disc(-0.12, -0.74, 0.07, g.lamp);
+}
+
 /** The drill of the rig, seen from above: three blades. It lies in the housing, without a shadow. */
 function drawDrill(g: Painter): void {
   for (let i = 0; i < 3; i++) {
@@ -596,6 +622,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'surveyRig':
       drawSurveyRig(g, shades);
+      break;
+    case 'broadcastTower':
+      drawBroadcastTower(g, shades);
       break;
   }
 }

@@ -44,7 +44,7 @@ export function fuelBalance(
 
 /**
  * Whether gun turrets fire. They stop when less than half the need is covered
- * (AC-ECO-004.4). With no need, they always fire.
+ * (AC-ECO-004.4). With no need, they always fire. Broadcast towers go by the same (AC-BLD-007.3).
  */
 export function turretsActive(balance: FuelBalance): boolean {
   // Doubling the production avoids dividing, so exactly half is reliably true.

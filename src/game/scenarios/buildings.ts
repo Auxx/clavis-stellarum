@@ -6,8 +6,8 @@ import { isFactionUnit } from '../units/unit';
 import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
-/** The map is 20 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
-const WIDTH = 20;
+/** The map is 23 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
+const WIDTH = 23;
 const HEIGHT = 21;
 /** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 8 x 9 tiles. */
 const BLUE_COLUMN = 1;
@@ -30,11 +30,17 @@ const MAP: MapDefinition = {
   ),
 };
 
-/** The survey rig is left out: it is no part of a camp, and only mission 2 has one. */
-type CampBuilding = Exclude<BuildingType, 'surveyRig'>;
+/**
+ * The survey rig and the broadcast tower are left out, because they are no part of a camp. Only
+ * mission 2 has a rig, and the towers have a place of their own.
+ */
+type CampBuilding = Exclude<BuildingType, 'surveyRig' | 'broadcastTower'>;
 export const CAMP_BUILDINGS = BUILDING_TYPES.filter(
-  (type): type is CampBuilding => type !== 'surveyRig',
+  (type): type is CampBuilding => type !== 'surveyRig' && type !== 'broadcastTower',
 );
+
+/** Where the broadcast towers stand, right of red's groups. */
+const TOWERS = { blue: { x: 20, y: 1 }, red: { x: 20, y: 5 } };
 
 /** Where each type stands in a group, from its top-left tile. The 2 x 2 and 3 x 3 ones leave a gap of one tile. */
 const PLACES: Record<CampBuilding, { x: number; y: number }> = {
@@ -79,7 +85,8 @@ function keepUnloading(state: MissionState): [] {
  * which start built to a different share each and finish within their build time, so
  * reload to see them rise again. Blue's finished barracks starts with a full queue, to
  * show the spinner of a busy building, and a harvester of blue's unloads at its finished
- * refinery all the time, to show that spinner too. Start it with `?scenario=buildings`.
+ * refinery all the time, to show that spinner too. A broadcast tower of each stands at the right
+ * edge, only finished, because nobody can construct one. Start it with `?scenario=buildings`.
  * It isn't part of a player's path.
  */
 export const BUILDINGS: Scenario = {
@@ -97,7 +104,13 @@ export const BUILDINGS: Scenario = {
   script: keepUnloading,
   buildings: FACTIONS.flatMap((faction, column): ScenarioBuilding[] => {
     const left = column === 0 ? BLUE_COLUMN : RED_COLUMN;
-    return [FINISHED_ROW, RISING_ROW].flatMap((top) =>
+    const tower: ScenarioBuilding = {
+      type: 'broadcastTower',
+      faction,
+      dx: TOWERS[faction].x - START.x,
+      dy: TOWERS[faction].y - START.y,
+    };
+    const camp = [FINISHED_ROW, RISING_ROW].flatMap((top) =>
       CAMP_BUILDINGS.map((type, i) => {
         const place = PLACES[type];
         const building: ScenarioBuilding = {
@@ -119,5 +132,6 @@ export const BUILDINGS: Scenario = {
           : building;
       }),
     );
+    return [...camp, tower];
   }),
 };
