@@ -9,6 +9,7 @@ import {
   drawGroundMarks,
   GroundMarks,
   SCORCH_LIMIT,
+  TYRE_OPACITY,
   TYRE_SPACING,
   TYRE_STEPS,
 } from './ground-marks';
@@ -326,6 +327,89 @@ describe('drawGroundMarks', () => {
     }
     expect(opacities.size).toBe(TYRE_STEPS);
     expect(draw(marks, state.tick).prints).toEqual([]);
+  });
+
+  describe('fading (AC-APP-005.6)', () => {
+    /**
+     * Makes a mark for each tank as it starts to drive, and then has the tanks swing in place,
+     * which ages the marks without making new ones. Returns the opacity of every print once the
+     * marks are `records` ticks old, where the tick that makes them is the first.
+     */
+    function opacitiesAfter(count: number, records: number): number[] {
+      const { state, marks, step } = setUp();
+      const tanks = Array.from({ length: count }, (_, i) => withTank(state, 20, 20 + i));
+      step(tanks.map((tank) => [tank, 0.2]));
+      for (let i = 1; i < records; i++) {
+        step(tanks.map((tank) => [tank, i % 2 ? -0.1 : 0.1]));
+      }
+      return draw(marks, state.tick).prints.map(({ alpha }) => alpha);
+    }
+
+    for (const [count, seconds] of [
+      [1, 30],
+      [10, 5],
+    ] as const) {
+      const life = seconds * TICK_RATE;
+      const vehicles = `${count} vehicle${count === 1 ? '' : 's'}`;
+
+      it(`is at full opacity when new, and at 74% of its life, for ${vehicles}`, () => {
+        for (const records of [1, Math.round(life * 0.74)]) {
+          const alphas = opacitiesAfter(count, records);
+          expect(alphas).toHaveLength(2 * count);
+          for (const alpha of alphas) expect(alpha).toBeCloseTo(TYRE_OPACITY);
+        }
+      });
+
+      it(`has just begun to fade at 77% of its life for ${vehicles}`, () => {
+        const alphas = opacitiesAfter(count, Math.round(life * 0.77));
+        expect(alphas).toHaveLength(2 * count);
+        for (const alpha of alphas) {
+          expect(alpha).toBeLessThan(TYRE_OPACITY);
+          expect(alpha).toBeGreaterThan(TYRE_OPACITY / 2);
+        }
+      });
+
+      it(`is about half as opaque at 87.5% of its life for ${vehicles}`, () => {
+        const alphas = opacitiesAfter(count, Math.round(life * 0.875));
+        expect(alphas).toHaveLength(2 * count);
+        for (const alpha of alphas) {
+          expect(alpha).toBeGreaterThan(0);
+          expect(alpha).toBeLessThan(TYRE_OPACITY);
+          // Within one of the steps of opacity from half.
+          expect(Math.abs(alpha - TYRE_OPACITY / 2)).toBeLessThanOrEqual(TYRE_OPACITY / TYRE_STEPS);
+        }
+      });
+
+      it(`is not drawn at all at the end of its life for ${vehicles}`, () => {
+        expect(opacitiesAfter(count, life)).toEqual([]);
+      });
+    }
+
+    it('keeps a row of marks in order, from the oldest to the newest, though vehicles changed', () => {
+      const { state, marks, step } = setUp();
+      const tank = withTank(state, 14, 24);
+      const swingers = Array.from({ length: 10 }, (_, i) => withTank(state, 20, 17 + i));
+      // One vehicle drives, which leaves a row of marks of different ages...
+      for (let i = 0; i < 150; i++) step([[tank, 0.02]]);
+      // ...then ten swing in place, which ages the row six times as fast...
+      for (let i = 0; i < 74; i++) step(swingers.map((swinger) => [swinger, i % 2 ? -0.1 : 0.1]));
+      // ...and the one vehicle drives again, leaving new marks at full strength.
+      for (let i = 0; i < 20; i++) step([[tank, 0.02]]);
+
+      const alphas = draw(marks, state.tick).prints.map(({ alpha }) => alpha);
+      expect(alphas.length).toBeGreaterThan(20);
+      // Not vacuous: the row really goes from full strength to faint, in several steps.
+      expect(new Set(alphas.map((alpha) => alpha.toFixed(3))).size).toBeGreaterThanOrEqual(3);
+      expect(alphas[0]).toBeLessThan(TYRE_OPACITY / 2);
+      expect(alphas.at(-1)).toBeCloseTo(TYRE_OPACITY);
+
+      // Oldest first, a newer mark is never fainter.
+      for (let i = 1; i < alphas.length; i++) {
+        expect(alphas[i]).toBeGreaterThanOrEqual(alphas[i - 1] ?? 0);
+      }
+      const changes = alphas.filter((alpha, i) => i > 0 && alpha !== alphas[i - 1]).length;
+      expect(changes).toBeLessThanOrEqual(5);
+    });
   });
 
   it('never makes a mark stronger again when vehicles stop', () => {
