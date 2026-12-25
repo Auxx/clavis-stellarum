@@ -56,8 +56,8 @@ New in 0.3.0:
 These are in the design but not in 0.3.0. Don't build them yet, and don't
 add placeholders for them.
 
-- Research, build mode, hub buildings and mini games. They are planned for 0.4.0 (D-11.6), whose
-  requirements aren't written yet, except for translations (REQ-APP-007).
+- Research, build mode, hub buildings and mini games. They are planned for 0.4.0 (D-11.6). Their
+  requirements are REQ-HUB-005 to 009, and those of translations REQ-APP-007.
 - Missions 4 to 12, and the other two campaigns. Missions 4 and 5 are planned for 0.4.0.
 - Offline use, installing the app, and exporting saves.
 - Shinsei Biotech, unique units and buildings, overcharging and mutation.

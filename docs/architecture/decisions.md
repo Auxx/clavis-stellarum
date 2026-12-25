@@ -94,6 +94,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-4.15** Red's missions, city attacks, unit unlocks and endings are settled
   in the [El Mandato campaign](../product/campaigns/el-mandato.md). In its
   mission 10, the option the player turns down doesn't come back.
+- **D-4.16** Most missions have a camp, because every faction's goal is to secure land. A few later
+  ones may go without for a reason. All of blue's missions 4 and 5 have one, The hot edge included:
+  blue takes land step by step and slowly encircles red.
 
 ## D-5 City hub
 
@@ -118,6 +121,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the third.
 - **D-5.11** Blue's first research offers two options: less flare damage to units, and stronger
   walls. Both are there from the start, before any building.
+- **D-5.12** In 0.4.0, three buildings each add two more options to blue's research:
+  - Clinic: infantry with more health, or infantry that does more damage.
+  - Workshop: turrets that do more damage, or fuel plants that produce more.
+  - Market: harvesters that carry more, or pumps that give more water.
+
+  No research lets infantry heal by itself, because healing is what makes green special.
+
+- **D-5.13** A campaign saved in 0.3.0 after mission 3 goes on without the research it missed.
+- **D-5.14** What the player chose in the hub can be changed until the next mission is won, also after
+  losing it. Then a player who is stuck can try something else. _(My call.)_
 
 ## D-6 Mini games
 

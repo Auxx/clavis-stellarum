@@ -196,6 +196,27 @@ both survive.
 
 The packs of mission 3 have 6 nippers from the third on.
 
+## Research and boosts
+
+New in 0.4.0. Each research counts for the rest of the campaign, and each boost for one mission.
+
+| Research               | Needs    | What changes                       | From | To   |
+| ---------------------- | -------- | ---------------------------------- | ---- | ---- |
+| Flare protection       | Nothing  | Flare damage to units, per second  | 2    | 1    |
+| Stronger walls         | Nothing  | Health of a wall                   | 300  | 450  |
+| Tougher infantry       | Clinic   | Health of infantry                 | 100% | 120% |
+| Sharper infantry       | Clinic   | Damage of infantry                 | 100% | 115% |
+| Stronger turrets       | Workshop | Damage of a gun turret, per second | 25   | 30   |
+| More productive plants | Workshop | Fuel from a fuel plant             | 100  | 120  |
+| Larger harvester loads | Market   | Harvester load                     | 100  | 130  |
+| Faster pumps           | Market   | Water from one pump, per second    | 1    | 1.25 |
+
+| Mini game      | Boost for the next mission       | Amount |
+| -------------- | -------------------------------- | ------ |
+| Supply hack    | Harvesters gather faster         | 25%    |
+| Implant tuning | All units do more damage         | 10%    |
+| Grid rerouting | Buildings are constructed faster | 25%    |
+
 ## Statements of account
 
 Amounts are in credits, and are only story (AC-STO-004.5). The campaign starts with a balance of 96,400.

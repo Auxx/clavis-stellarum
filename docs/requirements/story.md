@@ -15,7 +15,7 @@ the screen belongs to the redesign of the mission HUD.
   mission 2, they go back to the briefing instead. Nothing else is lost.
 - **AC-STO-001.4** Leaving a mission from the pause menu leads to the same place, after asking for
   confirmation.
-- **AC-STO-001.5** After mission 3, the hub stays open. It says that the story goes on in a later
+- **AC-STO-001.5** After the last mission there is, the hub stays open. It says that the story goes on in a later
   version, in the place where the next mission would be.
 
 ## REQ-STO-002 Radio messages

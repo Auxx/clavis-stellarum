@@ -52,10 +52,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## Hub
 
-- What do the clinic, the workshop and the market each let blue research? The first two options, which
-  need no building, are in D-5.11. The others are needed for 0.4.0.
-- What about a campaign saved in 0.3.0 after mission 2 or 3, which had no research yet? It could
-  offer the missed research at the next visit, or go on without it.
+- How do research, build mode and the mini games look in the hub, and where are they opened? They need a
+  prototype for desktop and phone before they are planned.
 
 ## Testing
 
