@@ -5,7 +5,7 @@ import { createBlockedGrid, isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
 import { ARRIVAL_FEE } from '../scenarios/arrival-fee';
 import { runTicks } from '../testing/run-ticks';
-import { deepestOverlap } from '../testing/units';
+import { deepestOverlap, isOnFreeTile } from '../testing/units';
 import { createUnit, type Point } from '../units/unit';
 import { VALUES } from '../values';
 import {
@@ -18,7 +18,16 @@ import {
 } from './arrival-fee-map';
 import { loadMap } from './load-map';
 import { distance, floodFill, isReached } from './map-checks';
-import { isInShelter, objectTiles, tileIndex, TileKind, type TilePosition } from './map-data';
+import {
+  isInShelter,
+  isPassableTerrain,
+  type MapObject,
+  objectTiles,
+  propTiles,
+  tileAt,
+  TileKind,
+  type TilePosition,
+} from './map-data';
 
 const map = loadMap(ARRIVAL_FEE_MAP, 0);
 const grid = createBlockedGrid(map);
@@ -38,8 +47,11 @@ function walk(from: TilePosition, to: TilePosition): number {
   return length;
 }
 
+/** The tiles of each shade that a unit can be on. The team sits on two of the last one. */
 const shelters = map.objects.map((object) =>
-  objectTiles(object).filter(({ kind }) => kind === TileKind.Shelter),
+  objectTiles(object).filter(
+    ({ kind, x, y }) => kind === TileKind.Shelter && !isBlocked(grid, x, y),
+  ),
 );
 /** The shortest walk to any shade, and where it ends. */
 function toShelter(from: TilePosition): { length: number; tile: TilePosition } {
@@ -49,11 +61,25 @@ function toShelter(from: TilePosition): { length: number; tile: TilePosition } {
     .reduce((best, one) => (one.length < best.length ? one : best));
 }
 
-const reached = floodFill(map, map.blueStart);
+/** Where units can get to from the start, if they can't go to the tiles that `closed` accepts. */
+const reachable = (closed: (x: number, y: number) => boolean = () => false) =>
+  floodFill(map, map.blueStart, (x, y) => isBlocked(grid, x, y) || closed(x, y));
+
+const reached = reachable();
+const teamTiles = map.props.filter(({ kind }) => kind === 'surveyTeam').flatMap(propTiles);
 const ground: TilePosition[] = [];
 for (let y = 0; y < map.height; y++) {
   for (let x = 0; x < map.width; x++) if (isReached(map, reached, { x, y })) ground.push({ x, y });
 }
+
+/** Whether a unit on one of the tiles reached can be near enough to a place for what happens there. */
+const isNearReached = (tiles: boolean[], place: Point) =>
+  ground.some((tile) => {
+    if (!isReached(map, tiles, tile)) return false;
+    const dx = Math.max(tile.x - place.x, 0, place.x - tile.x - 1);
+    const dy = Math.max(tile.y - place.y, 0, place.y - tile.y - 1);
+    return Math.hypot(dx, dy) <= VALUES.arrivalFee.reached;
+  });
 
 describe('the map of mission 1 (AC-TUT-001.1)', () => {
   it('has blue in the west, and the goals east of it', () => {
@@ -66,21 +92,27 @@ describe('the map of mission 1 (AC-TUT-001.1)', () => {
   });
 
   it('has no ground that nobody can get to', () => {
-    expect(ground).toHaveLength(map.tiles.filter((kind) => kind !== TileKind.Rock).length);
+    const free = map.tiles.filter(
+      (_, i) => !isBlocked(grid, i % map.width, Math.floor(i / map.width)),
+    );
+    expect(ground).toHaveLength(free.length);
   });
 
   it('has two overhangs on the way and a wreck at the end, with the team in its shade', () => {
     expect(map.objects.map(({ kind }) => kind)).toEqual(['overhang', 'overhang', 'wreck']);
     expect(isInShelter(map, SURVEY_TEAM)).toBe(true);
-    expect(toShelter(tileOf(SURVEY_TEAM)).length).toBe(0);
-    expect(shelters[2]).toContainEqual(expect.objectContaining(tileOf(SURVEY_TEAM)));
+    const shade = objectTiles(map.objects[2] as MapObject);
+    for (const tile of teamTiles) {
+      expect(shade).toContainEqual({ ...tile, kind: TileKind.Shelter });
+    }
   });
 
   it('has only ways that lead past the first overhang, where the flare is announced', () => {
     const near = (x: number, y: number) => distance({ x: x + 0.5, y: y + 0.5 }, FIRST_SHELTER) <= 8;
-    const without = floodFill(map, map.blueStart, near);
+    const without = reachable(near);
     for (const place of [BEACON, ROVER, SURVEY_TEAM, PICKUP_POINT]) {
-      expect(isReached(map, without, tileOf(place))).toBe(false);
+      expect(isNearReached(reached, place)).toBe(true);
+      expect(isNearReached(without, place)).toBe(false);
     }
     // The player isn't warned before the first step.
     expect(isReached(map, without, map.blueStart)).toBe(true);
@@ -90,19 +122,19 @@ describe('the map of mission 1 (AC-TUT-001.1)', () => {
     const { reached: near } = VALUES.arrivalFee;
     // Whoever is on any part of such a tile is near enough.
     const corners = [0, 1].flatMap((dx) => [0, 1].map((dy) => ({ dx, dy })));
-    const without = floodFill(map, map.blueStart, (x, y) =>
+    const without = reachable((x, y) =>
       corners.every(({ dx, dy }) => distance({ x: x + dx, y: y + dy }, BEACON) <= near),
     );
     for (const place of [ROVER, SURVEY_TEAM, PICKUP_POINT]) {
-      expect(isReached(map, without, tileOf(place))).toBe(false);
+      expect(isNearReached(without, place)).toBe(false);
     }
   });
 
   it('has only ways to the team that pass the rover, in sight of it', () => {
     const sight = Math.min(...ARRIVAL_FEE.units.map(({ type }) => VALUES.units[type].vision));
     const near = (x: number, y: number) => distance({ x: x + 0.5, y: y + 0.5 }, ROVER) <= sight - 1;
-    const without = floodFill(map, map.blueStart, near);
-    expect(isReached(map, without, tileOf(SURVEY_TEAM))).toBe(false);
+    const without = reachable(near);
+    expect(isNearReached(without, SURVEY_TEAM)).toBe(false);
   });
 });
 
@@ -129,6 +161,16 @@ describe('the shelters of mission 1 (AC-MAP-004.5)', () => {
     expect(squad.health).toBe(VALUES.units.rifleInfantry.health);
   });
 
+  it('have their free tiles in one piece, so that nobody is cut off in one', () => {
+    for (const tiles of shelters) {
+      const first = tiles[0] as TilePosition;
+      const isOther = (x: number, y: number) => !tiles.some((tile) => tile.x === x && tile.y === y);
+      const piece = floodFill(map, first, isOther);
+      expect(tiles.length).toBeGreaterThanOrEqual(ARRIVAL_FEE.units.length);
+      expect(tiles.every((tile) => isReached(map, piece, tile))).toBe(true);
+    }
+  });
+
   it.each([0, 1, 2])('have room for all units of the mission: number %i', (index) => {
     const state = createMission({ scenario: ARRIVAL_FEE, seed: 1 });
     // One in each corner of the shade, which is as wide as it is for a squad beside another.
@@ -142,6 +184,7 @@ describe('the shelters of mission 1 (AC-MAP-004.5)', () => {
     // They push each other aside if they are too close.
     runTicks(state, 200);
     expect(state.units.map((unit) => isInShelter(map, unit))).toEqual([true, true, true]);
+    expect(state.units.every((unit) => isOnFreeTile(state, unit))).toBe(true);
     expect(deepestOverlap(state.units)).toBeLessThan(0.01);
   });
 });
@@ -156,16 +199,28 @@ describe('what lies about in mission 1 (REQ-TUT-002)', () => {
     ]);
   });
 
-  it('blocks no way', () => {
-    for (const { x, y } of map.props) {
-      for (const [dx, dy] of [
-        [0, 0],
-        [0.6, 0],
-        [-0.6, 0],
-        [0, 0.6],
-      ] as const) {
-        expect(isBlocked(grid, Math.floor(x + dx), Math.floor(y + dy))).toBe(false);
+  it('blocks one tile of the beacon, two of the rover and two of the team (AC-TUT-002.6)', () => {
+    const blocked: TilePosition[] = [];
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (isBlocked(grid, x, y) && isPassableTerrain(map, x, y)) blocked.push({ x, y });
       }
+    }
+    expect(blocked).toEqual([
+      { x: 37, y: 9 },
+      { x: 64, y: 9 },
+      { x: 65, y: 9 },
+      { x: 74, y: 21 },
+      { x: 75, y: 21 },
+    ]);
+  });
+
+  it('lies in the middle of the tiles it blocks, so that nothing sticks out of them', () => {
+    for (const prop of map.props) {
+      const tiles = propTiles(prop);
+      if (tiles.length === 0) continue;
+      const middle = tiles.reduce((sum, { x }) => sum + x + 0.5, 0) / tiles.length;
+      expect(Math.abs(prop.x - middle), prop.kind).toBeLessThanOrEqual(0.11);
     }
   });
 
@@ -173,13 +228,15 @@ describe('what lies about in mission 1 (REQ-TUT-002)', () => {
     expect(map.tracks).toHaveLength(1);
     const [track = []] = map.tracks;
     expect(distance(track[0] as Point, BEACON)).toBeLessThanOrEqual(2);
-    expect(distance(track.at(-1) as Point, ROVER)).toBeLessThanOrEqual(1);
+    expect(distance(track.at(-1) as Point, ROVER)).toBeLessThanOrEqual(1.2);
     track.slice(1).forEach((to, i) => {
       const from = track[i] as Point;
       for (let t = 0; t <= 1; t += 0.05) {
         const x = from.x + (to.x - from.x) * t;
         const y = from.y + (to.y - from.y) * t;
-        expect(map.tiles[tileIndex(map, Math.floor(x), Math.floor(y))]).toBe(TileKind.Ground);
+        const tile = tileOf({ x, y });
+        expect(tileAt(map, tile.x, tile.y)).toBe(TileKind.Ground);
+        expect(isBlocked(grid, tile.x, tile.y)).toBe(false);
       }
     });
   });

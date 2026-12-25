@@ -18,8 +18,34 @@ function draw(grid: ReturnType<typeof createBlockedGrid>): string[] {
 const ROCK_ONLY = ['....#', '#....', '.....', '.....'];
 
 describe('createBlockedGrid', () => {
-  it('blocks the rock tiles of the map and nothing else', () => {
+  it('blocks only the rock tiles of a map without props', () => {
     expect(draw(createBlockedGrid(map))).toEqual(ROCK_ONLY);
+  });
+
+  it('blocks the tiles of what lies about for good, without a change to the map', () => {
+    const withProps = loadMap(
+      {
+        name: 'small',
+        rows: ['B.s.#', '#i1..', '.2.R.', '.....'],
+        props: [
+          { kind: 'beacon', x: 1.5, y: 1.5 },
+          { kind: 'rover', x: 4, y: 2.5 },
+          { kind: 'pickupPoint', x: 1.5, y: 3.5 },
+        ],
+      },
+      100,
+    );
+    const grid = createBlockedGrid(withProps);
+    const drawn = ['....#', '##...', '...##', '.....'];
+    expect(draw(grid)).toEqual(drawn);
+    expect(withProps.tiles).toEqual(map.tiles);
+
+    const all = { x: 0, y: 0, width: 5, height: 4 };
+    freeRect(grid, all);
+    expect(draw(grid)).toEqual(drawn);
+    blockRect(grid, all);
+    freeRect(grid, all);
+    expect(draw(grid)).toEqual(drawn);
   });
 
   it('counts everything outside the map as blocked', () => {

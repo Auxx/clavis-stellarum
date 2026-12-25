@@ -8,6 +8,7 @@ import {
   type MapObject,
   type MapProp,
   objectTiles,
+  propTiles,
   type TilePosition,
   tileIndex,
   TileKind,
@@ -127,11 +128,24 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
   return map;
 }
 
-/** Throws if a prop lies where no unit can get to it. */
+/**
+ * Throws if a prop lies in rock or off the map, with its middle or with a tile that it blocks,
+ * or if two block the same tile.
+ */
 function checkProps(map: MapData, props: readonly MapProp[]): void {
-  for (const { kind, x, y } of props) {
-    if (isPassableTerrain(map, Math.floor(x), Math.floor(y))) continue;
-    throw new Error(`Map "${map.name}": the ${kind} at ${x}, ${y} is in rock or off the map`);
+  const taken = new Set<number>();
+  for (const prop of props) {
+    const label = `the ${prop.kind} at ${prop.x}, ${prop.y}`;
+    const middle = { x: Math.floor(prop.x), y: Math.floor(prop.y) };
+    const tiles = propTiles(prop);
+    if ([middle, ...tiles].some(({ x, y }) => !isPassableTerrain(map, x, y))) {
+      throw new Error(`Map "${map.name}": ${label} is in rock or off the map`);
+    }
+    for (const { x, y } of tiles) {
+      const index = tileIndex(map, x, y);
+      if (taken.has(index)) throw new Error(`Map "${map.name}": ${label} is on another prop`);
+      taken.add(index);
+    }
   }
 }
 

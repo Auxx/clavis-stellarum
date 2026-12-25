@@ -2,9 +2,9 @@ import type { MapDefinition } from './load-map';
 
 /** What the survey team left behind, and where the recorder has to go. In tiles. */
 export const BEACON = { x: 37.5, y: 9.5 };
-export const ROVER = { x: 64.5, y: 9.5 };
-/** In the shade of the wreck. */
-export const SURVEY_TEAM = { x: 75.3, y: 21.4 };
+export const ROVER = { x: 65, y: 9.5 };
+/** At the western end of the wreck's shade, so that the rest of it stays in one piece (D-34.15). */
+export const SURVEY_TEAM = { x: 74.9, y: 21.4 };
 export const PICKUP_POINT = { x: 39.5, y: 29.5 };
 
 const FIRST_OVERHANG = { kind: 'overhang', x: 21, y: 16 } as const;
@@ -69,11 +69,12 @@ export const ARRIVAL_FEE_MAP: MapDefinition = {
   objects: [FIRST_OVERHANG, { kind: 'overhang', x: 49, y: 16 }, { kind: 'wreck', x: 73, y: 19 }],
   props: [
     { kind: 'beacon', ...BEACON },
-    { kind: 'rover', ...ROVER, angle: -0.35 },
+    { kind: 'rover', ...ROVER, angle: -0.15 },
     { kind: 'surveyTeam', ...SURVEY_TEAM },
     { kind: 'pickupPoint', ...PICKUP_POINT },
   ],
-  // The rover went from the beacon past the second overhang to where it stands now.
+  // The rover went from the beacon past the second overhang to where it stands now. The marks end
+  // behind it, in front of the tiles it blocks.
   tracks: [
     [
       { x: 38.5, y: 9.8 },
@@ -83,7 +84,8 @@ export const ARRIVAL_FEE_MAP: MapDefinition = {
       { x: 52, y: 15 },
       { x: 56, y: 15 },
       { x: 60, y: 11.5 },
-      { x: 63.8, y: 9.75 },
+      { x: 62, y: 9.95 },
+      { x: 63.9, y: 9.66 },
     ],
   ],
 };

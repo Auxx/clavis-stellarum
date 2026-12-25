@@ -5,9 +5,11 @@ import { flareStatus, unitsInTheOpen } from '../economy/flares';
 import { BEACON, FIRST_SHELTER, PICKUP_POINT, ROVER, SURVEY_TEAM } from '../map/arrival-fee-map';
 import { objectTiles, TileKind } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
+import { isBlocked } from '../path/blocked-grid';
 import { ARRIVAL_FEE } from '../scenarios/arrival-fee';
 import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { runTicks } from '../testing/run-ticks';
+import { isOnFreeTile } from '../testing/units';
 import type { Point, Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { DIALOGUE } from './dialogue';
@@ -27,17 +29,27 @@ function alone(state: MissionState): Unit {
   return unit;
 }
 
+/** On the free tile south of something that is in the way, near enough for what happens there. */
+const beside = ({ x, y }: Point): Point => ({ x, y: y + 1 });
+
 /** A place this many tiles west of another. */
 const west = ({ x, y }: Point, tiles: number): Point => ({ x: x - tiles, y });
 const at = ({ story }: MissionState, name: string) => story?.happened[name];
 const goals = ({ story }: MissionState) => story?.goals.map(({ id, done }) => [id, done]);
 const run = (state: MissionState, seconds: number) => runTicks(state, secondsToTicks(seconds));
 
+/** The tiles of each shade that a unit can be on. */
+const shadesOf = ({ map, blocked }: MissionState) =>
+  map.objects.map((object) =>
+    objectTiles(object).filter(
+      ({ kind, x, y }) => kind === TileKind.Shelter && !isBlocked(blocked, x, y),
+    ),
+  );
+
 /** One shelter tile for each unit, by the number of the object that throws the shade. */
 function putInShade(state: MissionState, object: number): void {
-  const shape = state.map.objects[object];
-  if (!shape) throw new Error('no such object');
-  const tiles = objectTiles(shape).filter(({ kind }) => kind === TileKind.Shelter);
+  const tiles = shadesOf(state)[object];
+  if (!tiles) throw new Error('no such object');
   const places = [tiles[0], tiles[1], tiles.at(-1)];
   state.units.forEach((unit, i) => {
     const tile = places[i];
@@ -89,9 +101,9 @@ describe('the start of mission 1 (REQ-TUT-002)', () => {
 describe('the goals of mission 1', () => {
   it.each([
     ['beaconReached', BEACON, [], null],
-    ['teamFound', SURVEY_TEAM, [BEACON], null],
+    ['teamFound', SURVEY_TEAM, [beside(BEACON)], null],
     // The only one whose place is shown, because the others are a search.
-    ['recorderDelivered', PICKUP_POINT, [BEACON, SURVEY_TEAM], PICKUP_POINT],
+    ['recorderDelivered', PICKUP_POINT, [beside(BEACON), beside(SURVEY_TEAM)], PICKUP_POINT],
   ] as const)('%s is done within 3 tiles (AC-TUT-002.1 to 002.3)', (id, place, before, shown) => {
     const state = start();
     const unit = alone(state);
@@ -112,13 +124,13 @@ describe('the goals of mission 1', () => {
     const state = start();
     const unit = alone(state);
     expect(goals(state)).toEqual([['beaconReached', false]]);
-    put([unit], BEACON);
+    put([unit], beside(BEACON));
     tick(state);
     expect(goals(state)).toEqual([
       ['beaconReached', true],
       ['teamFound', false],
     ]);
-    put([unit], SURVEY_TEAM);
+    put([unit], beside(SURVEY_TEAM));
     tick(state);
     put([unit], PICKUP_POINT);
     tick(state);
@@ -130,10 +142,10 @@ describe('the goals of mission 1', () => {
   it('counts a visit to the team before the beacon was reached (AC-TUT-001.4)', () => {
     const state = start();
     const unit = alone(state);
-    put([unit], SURVEY_TEAM);
+    put([unit], beside(SURVEY_TEAM));
     tick(state);
     expect(goals(state)).toEqual([['beaconReached', false]]);
-    put([unit], BEACON);
+    put([unit], beside(BEACON));
     tick(state);
     expect(goals(state)).toEqual([
       ['beaconReached', true],
@@ -147,9 +159,9 @@ describe('the goals of mission 1', () => {
     const unit = alone(state);
     put([unit], PICKUP_POINT);
     tick(state);
-    put([unit], BEACON);
+    put([unit], beside(BEACON));
     tick(state);
-    put([unit], SURVEY_TEAM);
+    put([unit], beside(SURVEY_TEAM));
     tick(state);
     expect(goals(state)?.at(-1)).toEqual(['recorderDelivered', false]);
   });
@@ -157,9 +169,9 @@ describe('the goals of mission 1', () => {
   it('lets another unit bring the recorder when its finder is lost (AC-TUT-002.3)', () => {
     const state = start();
     const [finder, other] = state.units as [Unit, Unit];
-    put([other], BEACON);
+    put([other], beside(BEACON));
     tick(state);
-    put([finder], SURVEY_TEAM);
+    put([finder], beside(SURVEY_TEAM));
     tick(state);
     finder.health = 0;
     tick(state);
@@ -168,6 +180,71 @@ describe('the goals of mission 1', () => {
     put([other], PICKUP_POINT);
     tick(state);
     expect(goals(state)?.at(-1)).toEqual(['recorderDelivered', true]);
+  });
+});
+
+describe('going to what lies about in mission 1 (AC-TUT-002.6)', () => {
+  const TYPES = [...new Set(ARRIVAL_FEE.units.map(({ type }) => type))];
+  const PLACES = [
+    ['beaconReached', BEACON],
+    ['roverReached', ROVER],
+    ['teamVisited', SURVEY_TEAM],
+  ] as const;
+  /** From the north there is only the wreck at the team, so nobody comes from there. */
+  const SIDES = [
+    [-3, 0.5],
+    [4, 0.5],
+    [0, 4],
+  ] as const;
+
+  it.each(TYPES.flatMap((type) => PLACES.map(([name, place]) => ({ type, name, place }))))(
+    'an order onto it takes a $type beside it, and $name happens',
+    ({ type, name, place }) => {
+      for (const [dx, dy] of SIDES) {
+        const state = start();
+        const unit = state.units.find((one) => one.type === type) as Unit;
+        state.units = [unit];
+        put([unit], { x: place.x + dx, y: place.y + dy });
+        expect(isOnFreeTile(state, unit)).toBe(true);
+        tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], ...place }]);
+        for (let left = secondsToTicks(15); left > 0 && unit.order; left--) {
+          tick(state);
+          expect(isOnFreeTile(state, unit)).toBe(true);
+        }
+        expect(unit.order).toBeNull();
+        expect(at(state, name)).not.toBeNull();
+        // On a tile next to those of the thing, which are at most two wide.
+        expect(Math.abs(unit.x - place.x)).toBeLessThan(2.1);
+        expect(Math.abs(unit.y - place.y)).toBeLessThan(1.6);
+      }
+    },
+  );
+
+  it('an order to the other side of it goes round it', () => {
+    for (const type of TYPES) {
+      for (const [, place] of PLACES.slice(0, 2)) {
+        const state = start();
+        const unit = state.units.find((one) => one.type === type) as Unit;
+        state.units = [unit];
+        put([unit], { x: place.x - 3, y: place.y });
+        const target = { x: place.x + 3, y: place.y };
+        tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], ...target }]);
+        for (let left = secondsToTicks(15); left > 0 && unit.order; left--) {
+          tick(state);
+          expect(isOnFreeTile(state, unit)).toBe(true);
+        }
+        expect(unit.x).toBeGreaterThan(place.x + 2);
+      }
+    }
+  });
+
+  it('nothing is in the way on the pickup point', () => {
+    const state = start();
+    const unit = alone(state);
+    put([unit], west(PICKUP_POINT, 2));
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [unit.id], ...PICKUP_POINT }]);
+    run(state, 10);
+    expect(Math.hypot(unit.x - PICKUP_POINT.x, unit.y - PICKUP_POINT.y)).toBeLessThan(0.5);
   });
 });
 
@@ -284,7 +361,7 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     // Past the first flare, as everybody is who gets here.
     put([unit], FIRST_SHELTER);
     runUntil(state, 'firstFlareEnded', 60);
-    put([unit], ROVER);
+    put([unit], beside(ROVER));
     tick(state);
     runUntil(state, 'secondFlareAnnounced', 60);
     const since = (state.tick - (at(state, 'roverSeen') as number)) / TICK_RATE;
@@ -303,9 +380,9 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     const unit = alone(state);
     put([unit], FIRST_SHELTER);
     runUntil(state, 'firstFlareEnded', 60);
-    put([unit], BEACON);
+    put([unit], beside(BEACON));
     run(state, 6);
-    put([unit], ROVER);
+    put([unit], beside(ROVER));
     runUntil(state, 'secondFlareAnnounced', 60);
     const since = (state.tick - (at(state, 'beaconReached') as number)) / TICK_RATE;
     expect(since).toBeGreaterThanOrEqual(reading);
@@ -315,9 +392,9 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
   it('does not come for somebody who found the team without the rover', () => {
     const state = start();
     const unit = alone(state);
-    put([unit], SURVEY_TEAM);
+    put([unit], beside(SURVEY_TEAM));
     tick(state);
-    put([unit], ROVER);
+    put([unit], beside(ROVER));
     run(state, 40);
     expect(at(state, 'roverSeen')).toBeNull();
     expect(at(state, 'secondFlareAnnounced')).toBeNull();
@@ -326,7 +403,7 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
   it('waits for the first one, and is spoken of when its own warning starts (D-34.10)', () => {
     const state = start();
     const unit = alone(state);
-    put([unit], ROVER);
+    put([unit], beside(ROVER));
     run(state, 16);
     put([unit], FIRST_SHELTER);
     tick(state);
@@ -343,7 +420,7 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     const state = start();
     put(state.units, west(FIRST_SHELTER, 5));
     runUntil(state, 'firstFlareEnded', 60);
-    put(state.units, ROVER);
+    put(state.units, beside(ROVER));
     runUntil(state, 'secondFlareAnnounced', 40);
     run(state, 60);
     expect(state.units.map(({ type }) => type)).toEqual(['scoutVehicle']);
@@ -372,7 +449,7 @@ describe('the radio of mission 1', () => {
     putInShade(state, index);
     expect(others.length).toBeGreaterThan(0);
     for (const place of [BEACON, SURVEY_TEAM]) {
-      put([finder], place);
+      put([finder], beside(place));
       tick(state);
     }
     expect(at(state, 'teamFound')).toBe(state.tick);
@@ -389,7 +466,7 @@ describe('the radio of mission 1', () => {
     setOut(state, unit, halfway);
     expect(at(state, 'halfwayToPickup')).toBeNull();
     for (const place of [BEACON, SURVEY_TEAM]) {
-      put([unit], place);
+      put([unit], beside(place));
       tick(state);
     }
     // Further away than halfway.
@@ -402,7 +479,7 @@ describe('the radio of mission 1', () => {
   it('says nothing of coming back later once the recorder is there', () => {
     const state = start();
     const unit = alone(state);
-    for (const place of [BEACON, SURVEY_TEAM, PICKUP_POINT]) {
+    for (const place of [beside(BEACON), beside(SURVEY_TEAM), PICKUP_POINT]) {
       put([unit], place);
       tick(state);
     }
@@ -423,9 +500,9 @@ describe('playing mission 1 with orders', () => {
   /** Sends all units somewhere, and into the shade when a flare is announced. Returns the seconds. */
   function play(route: readonly Point[]): { state: MissionState; seconds: number } {
     const state = start();
-    const shades = state.map.objects.map((object) =>
-      objectTiles(object).filter(({ kind }) => kind === TileKind.Shelter),
-    );
+    const shades = shadesOf(state);
+    /** Units on a blocked tile, at any time. */
+    const strays: Unit[] = [];
     for (const place of route) {
       let sent: 'on' | 'shade' | undefined;
       for (let left = secondsToTicks(400); left > 0; left--) {
@@ -445,6 +522,7 @@ describe('playing mission 1 with orders', () => {
         }
         sent = wanted;
         tick(state, commands);
+        for (const unit of state.units) if (!isOnFreeTile(state, unit)) strays.push({ ...unit });
         const there = state.units.every(
           (unit) => Math.hypot(unit.x - place.x, unit.y - place.y) < 2.5,
         );
@@ -452,6 +530,7 @@ describe('playing mission 1 with orders', () => {
       }
     }
     run(state, VALUES.story.lastWords);
+    expect(strays).toEqual([]);
     return { state, seconds: (state.result?.ticks ?? NaN) / TICK_RATE };
   }
 

@@ -66,7 +66,9 @@ tested by the first playable slice (D-11.1).
   rock overhangs and wrecks, each with a kind and a top-left tile. The grid shows
   their tiles too, `#` and `h`, and loading fails if the two disagree. _(The last
   sentence: my call.)_ Small things that lie about and old tyre marks are listed too
-  (D-34.15). They aren't in the grid, and loading fails if a thing lies in rock.
+  (D-34.15). They aren't in the text grid. Units go round the tiles that a thing blocks, as they do
+  round rock, but the terrain under it stays what it is. Loading fails if one of those tiles is
+  rock, off the map or blocked by another thing.
 - **A-1.22** The debug overlay can tune weapon ranges while playing
   (AC-APP-006.7). It is our own Angular component, without a library such as
   Tweakpane. _(The last sentence: my call.)_

@@ -55,7 +55,7 @@ export function objectTiles({ kind, x, y }: MapObject): (TilePosition & { kind: 
   );
 }
 
-/** The small things that lie about in a mission, which block nothing (REQ-TUT-002). */
+/** The small things that lie about in a mission (REQ-TUT-002). */
 export const MAP_PROP_KINDS = ['beacon', 'rover', 'surveyTeam', 'pickupPoint'] as const;
 export type MapPropKind = (typeof MAP_PROP_KINDS)[number];
 
@@ -66,6 +66,29 @@ export interface MapProp {
   y: number;
   /** Which way it faces, as `Unit` angles are given. */
   angle: number;
+}
+
+/**
+ * How many tiles each kind of prop blocks, from left to right and from top to bottom (D-34.15).
+ * Units have to get onto the pickup point, so it blocks none.
+ */
+const PROP_SIZES: Record<MapPropKind, { width: number; height: number } | null> = {
+  beacon: { width: 1, height: 1 },
+  rover: { width: 2, height: 1 },
+  surveyTeam: { width: 2, height: 1 },
+  pickupPoint: null,
+};
+
+/** The tiles that a prop blocks: those that its size covers most of, wherever they are. */
+export function propTiles({ kind, x, y }: MapProp): TilePosition[] {
+  const size = PROP_SIZES[kind];
+  if (!size) return [];
+  const left = Math.round(x - size.width / 2);
+  const top = Math.round(y - size.height / 2);
+  return Array.from({ length: size.width * size.height }, (_, i) => ({
+    x: left + (i % size.width),
+    y: top + Math.floor(i / size.width),
+  }));
 }
 
 /**
@@ -92,7 +115,7 @@ export interface MapData {
   nests: TilePosition[];
   /** The rock overhangs and wrecks. Their tiles are in `tiles` too. */
   objects: MapObject[];
-  /** What lies about and blocks nothing. */
+  /** What lies about. The tiles that it blocks are not rock in `tiles`: see `propTiles`. */
   props: MapProp[];
   /**
    * Tyre marks that were there before the mission and don't fade: the way each vehicle went, as
@@ -123,7 +146,7 @@ export function tileAt(map: MapData, x: number, y: number): TileKind {
   return (inBounds(map, x, y) ? map.tiles[tileIndex(map, x, y)] : undefined) ?? TileKind.Rock;
 }
 
-/** Whether the terrain lets units move. Buildings are not considered. */
+/** Whether the terrain lets units move. Buildings and props are not considered. */
 export function isPassableTerrain(map: MapData, x: number, y: number): boolean {
   return tileAt(map, x, y) !== TileKind.Rock;
 }
