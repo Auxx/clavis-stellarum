@@ -663,8 +663,8 @@ describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
     tick(0);
     gear();
     const sprites = made.filter(({ part }) => part === 'gear');
-    // Five kinds of vehicle, and squads of 1 to 4 soldiers that walk or stand.
-    expect(sprites).toHaveLength(5 * TREAD_FRAMES + 4 * (WALK_FRAMES + 1));
+    // Six kinds of vehicle, and squads of 1 to 4 soldiers that walk or stand.
+    expect(sprites).toHaveLength(6 * TREAD_FRAMES + 4 * (WALK_FRAMES + 1));
   });
 });
 
@@ -1572,6 +1572,21 @@ describe('CanvasRenderer fog (REQ-MAP-003)', () => {
     expect(standing).toMatchObject({ hull: RISE_STEPS, legs: 0 });
     expect(rising.shadow).toBeGreaterThan(calm.shadow);
     expect(standing.shadow).toBeCloseTo(2 * calm.shadow);
+  });
+
+  it('draws an arc bot as charged until its burst is over, and again later (AC-UNT-009.1)', () => {
+    const { mission, drawn, frameOf } = setUp();
+    const bot = createUnit(mission, 'arcBot', 'blue', 21.5, 24.5);
+    look(mission);
+    const hull = () => frameOf(drawn().indexOf('blue hull top'));
+    const charged = hull();
+    mission.tick = 100;
+    Object.assign(bot, { nextShotTick: 108, burstShotsLeft: 2 });
+    expect(hull()).toBe(charged);
+    Object.assign(bot, { nextShotTick: 220, burstShotsLeft: 0 });
+    expect(hull()).not.toBe(charged);
+    mission.tick = 220;
+    expect(hull()).toBe(charged);
   });
 
   it('draws an enemy building as it last looked, and not before it was seen (AC-MAP-003.3)', () => {

@@ -160,7 +160,7 @@ both survive.
 | It gives up when it is farther than this from its place, tiles           | 8      |
 | Then nobody provokes it until it is this much nearer to its place, tiles | 2      |
 | It gives up when nobody has been in its sight for this long, seconds     | 5      |
-| Somebody who hits it again within this time doesn't count anew, seconds  | 3      |
+| Somebody who hits it again within this time doesn't count anew, seconds  | 7      |
 
 ## Tutorial missions
 

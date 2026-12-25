@@ -46,6 +46,7 @@ const VEHICLES: Partial<Record<UnitType, { side: number; scorch: number }>> = {
   mobileCamp: { side: 9.2, scorch: 14 },
   scoutVehicle: { side: 5.6, scorch: 9 },
   repairBot: { side: 4.7, scorch: 9 },
+  arcBot: { side: 7.1, scorch: 9 },
 };
 
 /** The dark patches of a scorch mark: x, y and radius, as shares of its own radius. */

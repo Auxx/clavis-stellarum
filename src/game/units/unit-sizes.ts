@@ -9,6 +9,7 @@ export const UNIT_RADIUS: Record<UnitType, number> = {
   mobileCamp: 0.6,
   scoutVehicle: 0.4,
   repairBot: 0.4,
+  arcBot: 0.4,
   nipper: 0.3,
   slab: 0.65,
 };
@@ -25,6 +26,7 @@ export const TURN_RATE: Record<UnitType, number> = {
   mobileCamp: 3,
   scoutVehicle: 9,
   repairBot: 5,
+  arcBot: 5,
   nipper: 14,
   slab: 3,
 };

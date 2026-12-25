@@ -5,9 +5,15 @@
  *
  * Nothing here allocates, because the renderer asks in every frame.
  */
-import { secondsToTicks } from './clock';
+import { secondsToTicks, TICK_RATE } from './clock';
 import type { Side } from './faction';
-import { type BuildingType, type UnitType, VALUES, type WeaponType } from './values';
+import {
+  type BuildingType,
+  type UnitType,
+  VALUES,
+  type WeaponType,
+  type WeaponValues,
+} from './values';
 
 export const BONUSES = [
   // Research.
@@ -57,9 +63,16 @@ export function buildingHealthOf(state: WithBonuses, type: BuildingType, side: S
   return type === 'wall' ? health * factor(state, 'strongerWalls', side) : health;
 }
 
-/** The damage per second of a weapon, before what its target takes of it. */
-export function damagePerSecondOf(state: WithBonuses, weapon: WeaponType, side: Side): number {
-  let damage: number = VALUES.weapons[weapon].damagePerSecond;
+/**
+ * The damage of one shot of a weapon, before what its target takes of it. For a weapon with a
+ * damage per second, it is the share that builds up between two shots.
+ */
+export function shotDamageOf(state: WithBonuses, weapon: WeaponType, side: Side): number {
+  const values: WeaponValues = VALUES.weapons[weapon];
+  let damage =
+    'burst' in values
+      ? values.damagePerShot
+      : values.damagePerSecond * (secondsToTicks(values.timeBetweenShots) / TICK_RATE);
   if (isInfantry(weapon)) damage *= factor(state, 'sharperInfantry', side);
   // A gun turret is a building, so the boost for units isn't for it.
   if (weapon === 'gunTurret') damage *= factor(state, 'strongerTurrets', side);

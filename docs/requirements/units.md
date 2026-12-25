@@ -57,8 +57,8 @@ Units find their own way around obstacles.
   out of sight is remembered, so the order stands (AC-CTL-002.7).
 - **AC-UNT-004.2** A unit with no order fires at enemies in range and doesn't
   chase them.
-- **AC-UNT-004.3** Main tanks and scout vehicles can fire while moving. Infantry must stop, so
-  infantry with a move order keep going without firing. _(My call.)_
+- **AC-UNT-004.3** Main tanks and scout vehicles can fire while moving. Infantry and arc bots must stop, so
+  with a move order they keep going without firing. _(My call.)_
 - **AC-UNT-004.4** Units that choose their own target prefer the one they do
   most damage to, and pick the nearest if several are equal.
 - **AC-UNT-004.5** Nobody can damage their own faction.

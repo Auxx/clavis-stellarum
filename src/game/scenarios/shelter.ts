@@ -42,6 +42,7 @@ const UNITS: [UnitType, number, number][] = [
   ['rocketInfantry', -2, 5],
   ['harvester', 0, 5],
   ['mobileCamp', 2, 5],
+  ['arcBot', -1, 5],
 
   ['rifleInfantry', -2, -1],
   ['mainTank', 0, -1],
@@ -50,6 +51,7 @@ const UNITS: [UnitType, number, number][] = [
   ['rocketInfantry', -2, 1],
   ['harvester', 0, 1],
   ['mobileCamp', 2, 1],
+  ['arcBot', -1, 1],
 ];
 
 /**

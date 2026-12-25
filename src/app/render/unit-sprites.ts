@@ -1,9 +1,9 @@
 import { TICK_RATE } from '../../game/clock';
-import { hasTurret } from '../../game/combat/weapons';
+import { hasTurret, isCharged } from '../../game/combat/weapons';
 import type { Side } from '../../game/faction';
 import { isCalm, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
-import { MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
+import { ARC_INK, MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
 import { lungeReach } from './recoil';
 import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 
@@ -87,6 +87,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   mobileCamp: 1.2,
   scoutVehicle: 0.65,
   repairBot: 0.8,
+  arcBot: 0.75,
   nipper: 0.45,
   slab: 1.4,
 };
@@ -100,6 +101,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   mobileCamp: 0.75,
   scoutVehicle: 0.5,
   repairBot: 0.45,
+  arcBot: 0.6,
   nipper: 0.45,
   slab: 0.95,
 };
@@ -116,6 +118,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   mobileCamp: 'mobileCamp',
   scoutVehicle: 'scoutVehicle',
   repairBot: 'repairBot',
+  arcBot: 'arcBot',
   nipper: 'nipper',
   slab: 'slab',
 };
@@ -133,6 +136,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   mobileCamp: 1.2,
   scoutVehicle: 0.9,
   repairBot: 1.05,
+  arcBot: 1,
   nipper: 0.65,
   slab: 1.35,
 };
@@ -147,6 +151,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   mobileCamp: 0.06,
   scoutVehicle: 0.05,
   repairBot: 0.05,
+  arcBot: 0.05,
   nipper: 0.05,
   // Smaller, so that its head doesn't cover what it bites.
   slab: 0.042,
@@ -207,6 +212,7 @@ const MUZZLE_ART = {
   rocketInfantry: { x: 10, y: 2.8 },
   mainTank: { x: 16.4, y: 0 },
   scoutVehicle: { x: 8.8, y: 0 },
+  arcBot: { x: 11.6, y: 0 },
 } as const;
 
 type ShapeLayer = Exclude<SpriteLayer, 'shadow'>;
@@ -347,6 +353,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   mobileCamp: 3,
   scoutVehicle: 5.5,
   repairBot: 3,
+  arcBot: 3,
   nipper: 10,
   slab: 18,
 };
@@ -439,6 +446,18 @@ export function riseStep(unit: Pick<Unit, 'grazing'>, tick: number): number {
 }
 
 /**
+ * The frame of a unit's hull: how far a slab has stood up, and whether an arc bot is charged.
+ * Other hulls have only one.
+ */
+export function hullFrame(
+  unit: Pick<Unit, 'type' | 'grazing' | 'nextShotTick' | 'burstShotsLeft'>,
+  tick: number,
+): number {
+  if (unit.type === 'arcBot') return isCharged(unit, tick) ? CHARGED : EMPTY;
+  return riseStep(unit, tick);
+}
+
+/**
  * The frame of a slab's legs while it stands up. They come after those of its steps, and it
  * doesn't step until it is on its feet.
  */
@@ -468,6 +487,9 @@ function drawSlabLegs(g: Brush, frame: number): void {
   }
 }
 
+/** The middle of the arc bot's coil, in the art set's units. */
+const COIL = { x: -0.6 };
+
 /** What moves under a unit: its tracks, wheels or legs. */
 function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): void {
   const lap = GEAR_LAP[type];
@@ -490,6 +512,9 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
       break;
     case 'repairBot':
       for (const y of [-6.4, 3]) tread(g, -7.4, y, 13.4, 3.4, lap, frame);
+      break;
+    case 'arcBot':
+      for (const y of [-9, 5.2]) tread(g, -6.6, y, 12.4, 3.8, lap, frame);
       break;
     case 'nipper':
       drawNipperLegs(g, frame);
@@ -607,6 +632,42 @@ const REPAIR_ARM: [[number, number], [number, number], [number, number]] = [
   [6.4, -2.4],
   [11, 0.4],
 ];
+
+/** The frames of an arc bot's hull: while it recharges, and charged. */
+const EMPTY = 0;
+const CHARGED = 1;
+
+/** The points of the star that a charged coil throws out, every second one near the middle. */
+const COIL_STAR = Array.from({ length: 16 }, (_, i): [number, number] => {
+  const angle = (i / 16) * Math.PI * 2;
+  const reach = i % 2 ? 4.4 : 7.4;
+  return [COIL.x + Math.cos(angle) * reach, Math.sin(angle) * reach];
+});
+
+/**
+ * The arc bot: a round body between two short tracks, with a coil on top and two prongs in
+ * front that the arc leaps from. Charged, the coil is a large bright star and a spark stands
+ * between the prongs. Empty, it is a dark hole in a thin ring. So the two differ in shape and
+ * in how bright they are, and not only in colour (AC-UNT-009.1). The shadow is the same.
+ */
+function drawArcBot(g: Brush, layer: SpriteLayer, shades: Shades, frame: number): void {
+  const [, mid, dark] = shades;
+  g.disc('shade', -0.6, 0, 7, dark);
+  g.disc('body', -0.6, 0, 6.7, mid);
+  const tip = MUZZLE_ART.arcBot.x;
+  for (const side of [-1, 1]) {
+    g.line('body', INK.dark, 2, [4, side * 4], [8, side * 4], [tip, side * 2.6]);
+  }
+  g.disc('body', COIL.x, 0, 5, INK.dark);
+  if (frame === CHARGED && layer !== 'shadow') {
+    g.poly('top', ARC_INK.glow, ...COIL_STAR);
+    g.disc('top', COIL.x, 0, 3.4, ARC_INK.core);
+    g.disc('top', tip - 1.4, 0, 1.7, ARC_INK.core);
+  } else {
+    g.disc('top', COIL.x, 0, 3.6, INK.stone);
+    g.disc('top', COIL.x, 0, 2.6, INK.markUnder);
+  }
+}
 
 function drawHarvester(g: Brush, shades: Shades): void {
   const [light, mid, dark] = shades;
@@ -849,6 +910,9 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       break;
     case 'repairBot':
       drawRepairBot(brush, shades);
+      break;
+    case 'arcBot':
+      drawArcBot(brush, layer, shades, key.frame);
       break;
     case 'nipper':
       drawNipper(brush, shades);

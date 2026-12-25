@@ -1305,3 +1305,22 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   is used up, and the others keep standing there without an order. _(My call.)_
 - **D-39.7** The bot shows the sparks of a repair. The building has a ring in its middle that fills up, one
   for the bot that is farthest. The player is told once the building is theirs. _(My call.)_
+
+## D-40 Arc bot
+
+- **D-40.1** An arc bot stands still to fire, as infantry do, because it has no turret. If it is still
+  on its way when the next shot of a burst is due, it loses the rest of the burst and recharges. _(My call.)_
+- **D-40.2** It stays with its target until the burst is over, even if a better one comes. If the target
+  is gone when the next shot is due, and nothing else is in range, the 6 seconds count from then.
+  _(My call.)_
+- **D-40.3** Charged, its coil is a large bright star with a spark between its prongs. Empty, it is a dark
+  hole in a thin ring. It looks charged until the last shot of a burst, and doesn't show how far it has
+  recharged. _(My call.)_
+- **D-40.4** Its shot is a jagged arc all the way to the target, which leaps to another shape a few times
+  within 0.18 seconds. The bot fires before it has turned, as infantry do, so the first arc at an enemy
+  behind it doesn't start at its prongs. _(My call.)_
+- **D-40.5** A slab remembers for 7 seconds who hit it, and not 3 as before, so that an arc bot that fires
+  its next burst goes on with the same attack and doesn't provoke it anew. This counts for every weapon,
+  so a slab also stays that long after somebody who hit it and got out of its sight. A pack still lets
+  go of an attacker after 5 seconds, which is before the next burst. _(My call.)_
+- **D-40.6** Implant tuning makes its shots stronger, as those of every unit. _(My call.)_

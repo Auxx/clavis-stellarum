@@ -217,6 +217,12 @@ export const SHOT_INK = {
   under: 'rgba(51,36,26,.6)',
 } as const;
 
+/** The arc bot's charge and its shots (REQ-UNT-009). */
+export const ARC_INK = {
+  core: '#f2fbff',
+  glow: '#9fe3ff',
+} as const;
+
 /** The flash at a muzzle that fires. */
 export const FLASH_INK = '#ffd257';
 

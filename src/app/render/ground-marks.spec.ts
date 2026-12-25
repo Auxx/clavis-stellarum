@@ -17,7 +17,14 @@ import { PALETTE } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
 import { UnitMotion } from './unit-motion';
 
-const VEHICLES = ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot'] as const;
+const VEHICLES = [
+  'mainTank',
+  'harvester',
+  'mobileCamp',
+  'scoutVehicle',
+  'repairBot',
+  'arcBot',
+] as const;
 const INFANTRY = ['rifleInfantry', 'rocketInfantry'] as const;
 
 /** A mission without units, in which everything is in sight unless it is covered. */

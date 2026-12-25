@@ -20,6 +20,7 @@ export const RING_RADIUS: Record<UnitType, number> = {
   mobileCamp: 1.1,
   scoutVehicle: 0.7,
   repairBot: 0.7,
+  arcBot: 0.75,
   nipper: 0.5,
   slab: 0.9,
 };
