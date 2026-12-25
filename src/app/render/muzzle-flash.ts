@@ -4,7 +4,7 @@ import { soldiersShown, type Unit } from '../../game/units/unit';
 import { TURRET_MUZZLE } from './building-sprites';
 import type { Camera } from './camera';
 import { blend, blendAngle } from './interpolate';
-import { FLASH_INK } from './palette';
+import { ARC_INK, FLASH_INK } from './palette';
 import type { Shot } from './shots';
 import type { TurretAim } from './turret-aim';
 import { ART_SCALE, isSquad, MUZZLE, soldierSlots } from './unit-sprites';
@@ -19,6 +19,7 @@ const RADIUS: Record<FiringWeapon, number> = {
   mainTank: 5,
   gunTurret: 5,
   scoutVehicle: 3,
+  arcBot: 4,
 };
 
 /** The art set's star: 16 points, every second one nearer the middle. */
@@ -51,7 +52,6 @@ export function drawMuzzleFlashes(
     if (shot.ageMs < FLASH_MS) waiting.set(shot.event.shooterId, shot);
   }
   if (waiting.size === 0) return;
-  context.fillStyle = FLASH_INK;
   // Once through the units for all flashes.
   for (const unit of units) {
     const shot = waiting.get(unit.id);
@@ -127,6 +127,7 @@ function drawFlash(
     screenX * pixelRatio,
     screenY * pixelRatio,
   );
+  context.fillStyle = weapon === 'arcBot' ? ARC_INK.core : FLASH_INK;
   context.beginPath();
   for (const point of STAR) context.lineTo(point.x * radius, point.y * radius);
   context.fill();

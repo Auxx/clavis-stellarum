@@ -9,6 +9,7 @@ import { distanceToBuilding, middleOf, placeBuilding } from '../buildings/buildi
 import { createUnit, type FactionUnit, type Unit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
 import { canSee } from '../vision';
+import { isCharged } from './weapons';
 
 vi.mock('../vision', async (original) => ({
   ...(await original<typeof import('../vision')>()),
@@ -668,5 +669,147 @@ describe('a unit with no order and a building in range', () => {
     barracks(state, 6);
     runTicks(state, 40);
     expect(state.events).toEqual([]);
+  });
+});
+
+describe('an arc bot (REQ-UNT-009)', () => {
+  const SHOT = secondsToTicks(0.4);
+  const RECHARGE = secondsToTicks(6);
+
+  /** Runs some ticks, and gives the tick and the target of each shot of a unit in them. */
+  function shotsOf(state: MissionState, unit: Unit, ticks: number) {
+    const shots: { tick: number; targetId: number }[] = [];
+    for (let i = 0; i < ticks; i++) {
+      tick(state);
+      for (const event of state.events) {
+        if (event.type !== 'fired' || event.shooterId !== unit.id) continue;
+        shots.push({ tick: state.tick, targetId: event.targetId });
+      }
+    }
+    return shots;
+  }
+
+  const move = (unit: Unit, x: number, y = 4.5): Command => ({
+    type: 'move',
+    faction: 'blue',
+    unitIds: [unit.id],
+    x,
+    y,
+  });
+
+  it('fires 3 shots 0.4 seconds apart, and then nothing for 6 seconds (AC-UNT-009.1)', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    const target = add('mobileCamp', 'red', 8.5);
+    const shots = shotsOf(state, bot, 2 * RECHARGE);
+    const burst = [0, SHOT, 2 * SHOT];
+    const again = 2 * SHOT + RECHARGE;
+    const expected = [...burst, ...burst.map((at) => again + at)];
+    expect(shots.map((shot) => shot.tick - (shots[0]?.tick ?? 0))).toEqual(expected);
+    expect(full(target) - target.health).toBeCloseTo(6 * 30, 8);
+  });
+
+  it('does the same to a building', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    const target = placeBuilding(state, 'barracks', 'red', 8, 4, { finished: true });
+    const shots = shotsOf(state, bot, RECHARGE);
+    expect(shots.map((shot) => shot.tick - (shots[0]?.tick ?? 0))).toEqual([0, SHOT, 2 * SHOT]);
+    expect(VALUES.buildings.barracks.health - target.health).toBe(3 * 20);
+  });
+
+  it('stays charged while nothing is in range (AC-UNT-009.2)', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    add('mobileCamp', 'red', 12.5);
+    expect(shotsOf(state, bot, 40)).toEqual([]);
+    expect(isCharged(bot, state.tick)).toBe(true);
+    const near = add('mobileCamp', 'red', 8.5);
+    expect(shotsOf(state, bot, 2 * SHOT + 1).map(({ targetId }) => targetId)).toEqual(
+      Array(3).fill(near.id),
+    );
+  });
+
+  it('fires the rest of a burst at the next one in range if its target falls (AC-UNT-009.2)', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    const first = add('harvester', 'red', 7.5);
+    const next = add('harvester', 'red', 9.5);
+    first.health = 1;
+    const shots = shotsOf(state, bot, RECHARGE);
+    expect(shots.map(({ targetId }) => targetId)).toEqual([first.id, next.id, next.id]);
+    expect(shots.map((shot) => shot.tick - (shots[0]?.tick ?? 0))).toEqual([0, SHOT, 2 * SHOT]);
+  });
+
+  it('does the same if it was ordered to attack the one that fell', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    const next = add('harvester', 'red', 7.5);
+    const ordered = add('harvester', 'red', 9.5);
+    ordered.health = 1;
+    attack(state, ordered, bot);
+    expect(ordered.health).toBe(0);
+    const shots = shotsOf(state, bot, RECHARGE);
+    expect(shots.map(({ targetId }) => targetId)).toEqual([next.id, next.id]);
+  });
+
+  it('stays with its target during a burst, though a better one comes', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    const first = add('mobileCamp', 'red', 8.5);
+    tick(state);
+    const better = add('repairBot', 'red', 5.5, 7.5);
+    const shots = shotsOf(state, bot, 2 * SHOT + RECHARGE);
+    expect(shots.map(({ targetId }) => targetId)).toEqual([first.id, first.id, better.id]);
+  });
+
+  it('ends its burst and recharges without another one in range', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    const only = add('harvester', 'red', 7.5);
+    only.health = 1;
+    expect(shotsOf(state, bot, 1)).toHaveLength(1);
+    // The next shot is due, and there is nothing to fire it at.
+    expect(shotsOf(state, bot, SHOT)).toEqual([]);
+    const ended = state.tick;
+    expect(isCharged(bot, state.tick)).toBe(false);
+    add('mobileCamp', 'red', 8.5);
+    const shots = shotsOf(state, bot, RECHARGE + 2 * SHOT);
+    expect(shots.map((shot) => shot.tick - ended)).toEqual([
+      RECHARGE,
+      RECHARGE + SHOT,
+      RECHARGE + 2 * SHOT,
+    ]);
+  });
+
+  it('loses the rest of its burst when it is sent off, because it has to stand to fire', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    add('mobileCamp', 'red', 8.5);
+    expect(shotsOf(state, bot, 1)).toHaveLength(1);
+    tick(state, [move(bot, 4.5)]);
+    const shots = shotsOf(state, bot, SHOT + RECHARGE - 2);
+    expect(bot.travel).toBeNull();
+    expect(shots).toEqual([]);
+    expect(shotsOf(state, bot, 1)).toHaveLength(1);
+  });
+
+  it('does not get its charge back by moving off (AC-UNT-009.2)', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    add('mobileCamp', 'red', 8.5);
+    const [first, , third] = shotsOf(state, bot, 2 * SHOT + 1);
+    expect(first).toBeDefined();
+    tick(state, [move(bot, 4.5)]);
+    const [next] = shotsOf(state, bot, 2 * RECHARGE);
+    expect((next?.tick ?? 0) - (third?.tick ?? 0)).toBe(RECHARGE);
+  });
+
+  it('keeps its state plain data', () => {
+    const { state, add } = setUp();
+    const bot = add('arcBot', 'blue', 5.5);
+    add('mobileCamp', 'red', 8.5);
+    tick(state);
+    expect(JSON.parse(JSON.stringify(bot))).toEqual(bot);
   });
 });

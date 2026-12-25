@@ -7,6 +7,7 @@ import {
   ART_SCALE,
   drawUnitSprite,
   gearFrame,
+  hullFrame,
   RISE_STEPS,
   riseStep,
   risingLegs,
@@ -624,5 +625,47 @@ describe('the repair bot (REQ-UNT-008)', () => {
       expect(used).toContain(FACTION_SHADES[faction][1]);
       expect(used).toContain(FACTION_SHADES[faction][2]);
     }
+  });
+});
+
+describe('the arc bot (REQ-UNT-009)', () => {
+  const charged = { type: 'arcBot', nextShotTick: 0 } as const;
+
+  /** How bright a colour like #a1b2c3 is, from 0 to 1. */
+  function brightness(colour: string): number {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  }
+
+  /** The top of its hull, where the coil is. */
+  const top = (frame: number) => record(keyOf('arcBot', 'top', 'hull', 0, 'blue', frame));
+
+  it('has another hull while it recharges (AC-UNT-009.1)', () => {
+    const full = hullFrame(charged, 10);
+    const empty = hullFrame({ ...charged, nextShotTick: 11 }, 10);
+    expect(full).not.toBe(empty);
+    expect(hullFrame({ ...charged, nextShotTick: 11, burstShotsLeft: 2 }, 10)).toBe(full);
+    expect(hullFrame({ ...charged, nextShotTick: 10 }, 10)).toBe(full);
+  });
+
+  it('shows its charge by shape and brightness, and not only by colour', () => {
+    const full = top(hullFrame(charged, 10));
+    const empty = top(hullFrame({ ...charged, nextShotTick: 11 }, 10));
+    const width = ({ points }: typeof full) =>
+      Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
+    expect(width(full)).toBeGreaterThan(1.5 * width(empty));
+    const darkest = Math.min(...[...full.colours].map(brightness));
+    const brightest = Math.max(...[...empty.colours].map(brightness));
+    expect(darkest - brightest).toBeGreaterThan(0.3);
+  });
+
+  it('casts the same shadow charged or not', () => {
+    const shadow = (frame: number) =>
+      record(keyOf('arcBot', 'shadow', 'hull', 0, 'blue', frame)).points;
+    expect(shadow(1)).toEqual(shadow(0));
+  });
+
+  it('has the hull of any other unit be the same whether its weapon is loaded', () => {
+    expect(hullFrame({ type: 'mainTank', nextShotTick: 11 }, 10)).toBe(0);
   });
 });

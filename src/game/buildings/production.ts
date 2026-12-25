@@ -13,8 +13,25 @@ import { buildingsOf } from './queries';
 /** What each production building makes (REQ-UNT-001). */
 export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
   barracks: ['rifleInfantry', 'rocketInfantry'],
-  vehicleFactory: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot'],
+  vehicleFactory: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot', 'arcBot'],
 };
+
+/** The units that only one faction makes (AC-UNT-001.1). */
+const UNIQUE_UNITS: Partial<Record<UnitType, Faction>> = { arcBot: 'blue' };
+
+/**
+ * The units that a building of a faction makes in this mission, which may not offer all of
+ * them (AC-TUT-001.2).
+ */
+export function unitsMadeIn(
+  state: Pick<MissionState, 'canMake'>,
+  faction: Faction,
+  building: BuildingType,
+): UnitType[] {
+  return (PRODUCES[building] ?? []).filter(
+    (unit) => state.canMake.units.includes(unit) && (UNIQUE_UNITS[unit] ?? faction) === faction,
+  );
+}
 
 /** What a unit costs. */
 function costOf(type: UnitType): Cost {
@@ -42,9 +59,9 @@ function productionOf(building: Building) {
 
 /**
  * Adds a unit to the end of a building's queue and takes its full cost at once
- * (AC-BLD-003.2, 003.3). Does nothing, and returns false, if the building can't make
- * that unit, the mission doesn't offer it (AC-TUT-001.2), the queue is full or the faction
- * can't afford it (AC-ECO-001.3).
+ * (AC-BLD-003.2, 003.3). Does nothing, and returns false, if the building can't make that
+ * unit for the faction in this mission, the queue is full or the faction can't afford it
+ * (AC-ECO-001.3).
  */
 export function enqueueUnit(
   state: MissionState,
@@ -53,8 +70,7 @@ export function enqueueUnit(
   unitType: UnitType,
 ): boolean {
   const building = productionBuilding(state, faction, buildingId);
-  if (!building || !PRODUCES[building.type]?.includes(unitType)) return false;
-  if (!state.canMake.units.includes(unitType)) return false;
+  if (!building || !unitsMadeIn(state, faction, building.type).includes(unitType)) return false;
   if ((building.production?.queue.length ?? 0) >= VALUES.production.queueLimit) return false;
   if (missingFor(state.resources[faction], costOf(unitType)).length > 0) return false;
   spend(state.resources[faction], costOf(unitType));

@@ -5,7 +5,7 @@
  * fractions (0.25 is 25%). A "None" cost is 0.
  */
 
-/** The units in REQ-UNT-001. Every faction has the same ones. */
+/** The units in REQ-UNT-001. Every faction has the same ones, but not every faction can make all of them. */
 export const UNIT_TYPES = [
   'rifleInfantry',
   'rocketInfantry',
@@ -14,6 +14,7 @@ export const UNIT_TYPES = [
   'mobileCamp',
   'scoutVehicle',
   'repairBot',
+  'arcBot',
 ] as const;
 
 /** The animals (REQ-WLD-002, 003). They follow the same rules as units, but nobody can make them. */
@@ -47,6 +48,7 @@ export const WEAPON_TYPES = [
   'mainTank',
   'gunTurret',
   'scoutVehicle',
+  'arcBot',
   'nipper',
   'slab',
 ] as const;
@@ -93,14 +95,24 @@ export interface BuildingValues {
 /** What a shot can hit. Damage depends on it (REQ-UNT-005). */
 export type TargetKind = 'infantry' | 'lightVehicle' | 'heavy' | 'building';
 
-/** The values of one weapon. Each multiplier is between 0 and 1. */
-export interface WeaponValues {
-  damagePerSecond: number;
-  /** A whole number of ticks. */
+interface AnyWeaponValues {
+  /** A whole number of ticks. In a burst, the time between two of its shots. */
   timeBetweenShots: number;
   range: number;
+  /** Each is between 0 and 1. */
   damageMultiplier: Record<TargetKind, number>;
 }
+
+/** How a weapon fires that has to recharge (REQ-UNT-009). */
+export interface Burst {
+  shots: number;
+  /** From the last shot until it can fire again. A whole number of ticks. */
+  rechargeTime: number;
+}
+
+/** The values of one weapon, which fires at a steady rate or in bursts. */
+export type WeaponValues = AnyWeaponValues &
+  ({ damagePerSecond: number } | { damagePerShot: number; burst: Burst });
 
 /** The starting values. Read them from here, never from literals in game logic. */
 export const VALUES = {
@@ -152,6 +164,7 @@ export const VALUES = {
       vision: 10,
     },
     repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
+    arcBot: { substrate: 160, water: 10, buildTime: 18, health: 180, speed: 1.6, vision: 7 },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
     slab: { substrate: 0, water: 0, buildTime: 0, health: 400, speed: 0.7, vision: 4 },
@@ -262,7 +275,7 @@ export const VALUES = {
   },
 
   /**
-   * Damage per second is an average. `damageMultiplier` is the share of that
+   * Damage per second is an average, and `damagePerShot` is exact. `damageMultiplier` is the share of that
    * damage that lands on each kind of target; 0 means none.
    */
   weapons: {
@@ -295,6 +308,13 @@ export const VALUES = {
       timeBetweenShots: 0.2,
       range: 4.5,
       damageMultiplier: { infantry: 1, lightVehicle: 0.6, heavy: 0.15, building: 0.15 },
+    },
+    arcBot: {
+      damagePerShot: 40,
+      timeBetweenShots: 0.4,
+      burst: { shots: 3, rechargeTime: 6 },
+      range: 5.5,
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
     },
     nipper: {
       damagePerSecond: 8,
@@ -491,9 +511,9 @@ export const VALUES = {
     patience: 5,
     /**
      * Somebody who hits it again within this many seconds goes on with the same attack, and
-     * doesn't provoke it anew. More than any weapon takes to fire again.
+     * doesn't provoke it anew. More than any weapon takes to fire again, an arc bot's included.
      */
-    memory: 3,
+    memory: 7,
   },
 
   raids: {

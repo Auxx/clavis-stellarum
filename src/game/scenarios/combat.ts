@@ -30,10 +30,14 @@ function side(faction: Faction, start: number, towards: number): ScenarioUnit[] 
 
 /**
  * A development scenario for trying combat by hand: a few units of each side that face
- * each other. Start it with `?scenario=combat`. It isn't part of a player's path.
+ * each other, and an arc bot for blue. Start it with `?scenario=combat`. It isn't part of a player's path.
  */
 export const COMBAT: Scenario = {
   name: 'combat',
   map: TEST_MISSION.map,
-  units: [...side('blue', BLUE_REAR, 1), ...side('red', BLUE_REAR + APART, -1)],
+  units: [
+    ...side('blue', BLUE_REAR, 1),
+    { type: 'arcBot', faction: 'blue', dx: BLUE_REAR + 1, dy: 0, angle: 0 },
+    ...side('red', BLUE_REAR + APART, -1),
+  ],
 };

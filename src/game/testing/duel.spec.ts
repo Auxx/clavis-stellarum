@@ -32,6 +32,20 @@ describe('matchups', () => {
       expect(beats(['mainTank'], ['scoutVehicle'], seed)).toBe(true);
     },
   );
+
+  it('has one arc bot beat one squad of any infantry (AC-UNT-009.3)', () => {
+    expect(beats(['arcBot'], ['rifleInfantry'])).toBe(true);
+    expect(beats(['arcBot'], ['rocketInfantry'])).toBe(true);
+  });
+
+  it('has one arc bot beat two squads of rifle infantry, but not three (AC-UNT-009.3)', () => {
+    expect(beats(['arcBot'], ['rifleInfantry', 'rifleInfantry'])).toBe(true);
+    expect(beats(['rifleInfantry', 'rifleInfantry', 'rifleInfantry'], ['arcBot'])).toBe(true);
+  });
+
+  it('has one main tank beat one arc bot (AC-UNT-009.3)', () => {
+    expect(beats(['mainTank'], ['arcBot'])).toBe(true);
+  });
 });
 
 describe('duel', () => {

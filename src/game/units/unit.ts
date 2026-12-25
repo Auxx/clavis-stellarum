@@ -151,6 +151,8 @@ export interface Unit {
   health: number;
   /** The first tick on which its weapon can fire again; 0 for a weapon that is loaded. */
   nextShotTick: number;
+  /** The shots left of a burst that has begun (REQ-UNT-009). 0 or left out while there is none. */
+  burstShotsLeft?: number;
   /** The first tick on which damage can raise an "under attack" event again. */
   nextAlertTick: number;
   /** The current order, or null for none. */

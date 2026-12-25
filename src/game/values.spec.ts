@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from './clock';
+import { burstOf } from './combat/weapons';
 import { ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
 
 describe('value types', () => {
-  it('lists exactly the seven unit types there are so far in values.md', () => {
+  it('lists exactly the eight unit types there are so far in values.md', () => {
     expect(UNIT_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -12,6 +13,7 @@ describe('value types', () => {
       'mobileCamp',
       'scoutVehicle',
       'repairBot',
+      'arcBot',
     ]);
   });
 
@@ -33,13 +35,14 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the seven weapons in values.md', () => {
+  it('lists exactly the eight weapons in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
       'mainTank',
       'gunTurret',
       'scoutVehicle',
+      'arcBot',
       'nipper',
       'slab',
     ]);
@@ -103,6 +106,14 @@ describe('value tables', () => {
       speed: 1.6,
       vision: 5,
     });
+    expect(VALUES.units.arcBot).toEqual({
+      substrate: 160,
+      water: 10,
+      buildTime: 18,
+      health: 180,
+      speed: 1.6,
+      vision: 7,
+    });
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
   });
 
@@ -118,7 +129,7 @@ describe('value tables', () => {
       leash: 8,
       retreat: 2,
       patience: 5,
-      memory: 3,
+      memory: 7,
     });
   });
 
@@ -184,6 +195,13 @@ describe('value tables', () => {
         timeBetweenShots: 0.2,
         range: 4.5,
         damageMultiplier: { infantry: 1, lightVehicle: 0.6, heavy: 0.15, building: 0.15 },
+      },
+      arcBot: {
+        damagePerShot: 40,
+        timeBetweenShots: 0.4,
+        burst: { shots: 3, rechargeTime: 6 },
+        range: 5.5,
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
       },
       nipper: {
         damagePerSecond: 8,
@@ -366,6 +384,14 @@ describe('value consistency', () => {
       const { timeBetweenShots } = VALUES.weapons[weapon];
       expect(timeBetweenShots).toBeGreaterThan(0);
       expect(secondsToTicks(timeBetweenShots) / TICK_RATE).toBeCloseTo(timeBetweenShots, 8);
+    }
+  });
+
+  it('has a slab remember who hit it for longer than any weapon takes to fire again', () => {
+    for (const weapon of WEAPON_TYPES) {
+      const { timeBetweenShots } = VALUES.weapons[weapon];
+      const longest = Math.max(timeBetweenShots, burstOf(weapon)?.rechargeTime ?? 0);
+      expect(VALUES.slabs.memory, weapon).toBeGreaterThan(longest);
     }
   });
 

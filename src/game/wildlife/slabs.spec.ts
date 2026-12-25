@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
+import type { Command } from '../commands';
 import { FACTIONS } from '../faction';
 import { type MissionState, tick } from '../mission';
 import { blockRect } from '../path/blocked-grid';
@@ -304,6 +305,31 @@ describe('provoking a slab (AC-WLD-003.1, 003.3)', () => {
     // Provoked, it is fired at by the other one too, a moment later. It still gets to one.
     right.nextShotTick = state.tick + 3;
     runUntil(state, () => right.health < 1e6 || left.health < 1e6, 10);
+  });
+
+  it('has it stay after one who fires steadily when an arc bot fires its next burst (D-40.5)', () => {
+    const { state, slab } = setUp();
+    makeTough(slab);
+    const bot = makeTough(createUnit(state, 'arcBot', 'blue', HOME.x - 4, HOME.y));
+    // Near enough that the slab stays in range of the bot, but not that it provokes it by that.
+    const tank = makeTough(createUnit(state, 'mainTank', 'blue', HOME.x + 2.5, HOME.y));
+    tank.nextShotTick = secondsToTicks(2);
+    const order = (unit: Unit): Command => ({
+      type: 'attack',
+      faction: 'blue',
+      unitIds: [unit.id],
+      targetId: slab.id,
+    });
+    tick(state, [order(bot), order(tank)]);
+    expect(attackedBy(slab)).toBe(bot.id);
+    runUntil(state, () => attackedBy(slab) === tank.id, 3);
+    let shots = 0;
+    for (let i = 0; i < secondsToTicks(6); i++) {
+      tick(state);
+      shots += state.events.filter((e) => e.type === 'fired' && e.shooterId === bot.id).length;
+      expect(attackedBy(slab)).toBe(tank.id);
+    }
+    expect(shots).toBe(3);
   });
 
   it('has it leave one who got away for one who has fired at it all along', () => {

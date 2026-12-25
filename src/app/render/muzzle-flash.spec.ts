@@ -88,6 +88,14 @@ describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
     },
   );
 
+  it('flashes at the prongs of an arc bot, the way its hull faces', () => {
+    const bot = unitOf('arcBot', { hullAngle: 1, prevHullAngle: 1, turretAngle: 2 });
+    const [flash, ...others] = flashes([shot('arcBot', bot.id)], [bot]);
+    expect(others).toEqual([]);
+    expectAt(flash, muzzle('arcBot', 11, 9, 1));
+    expect(flash?.angle).toBeCloseTo(1);
+  });
+
   it('flashes once for a squad, at the weapon of its first soldier, the way the hull faces', () => {
     for (const type of ['rifleInfantry', 'rocketInfantry'] as const) {
       for (const soldiers of [1, 4]) {

@@ -1,15 +1,14 @@
-import { damagePerSecondOf, type WithBonuses } from '../bonuses';
-import { TICK_RATE } from '../clock';
+import { shotDamageOf, type WithBonuses } from '../bonuses';
 import type { Building } from '../buildings/building';
 import type { Side } from '../faction';
 import type { Unit } from '../units/unit';
 import { type TargetKind, type UnitType, VALUES, type WeaponType } from '../values';
-import { ticksBetweenShots, weaponOf } from './weapons';
+import { reload, weaponOf } from './weapons';
 
 export type Armour = 'light' | 'heavy';
 
 /**
- * Infantry, scout vehicles, repair bots and nippers are lightly armoured, and other vehicles
+ * Infantry, scout vehicles, bots and nippers are lightly armoured, and other vehicles
  * and slabs heavily (REQ-UNT-001, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
@@ -20,6 +19,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   mobileCamp: 'heavy',
   scoutVehicle: 'light',
   repairBot: 'light',
+  arcBot: 'light',
   nipper: 'light',
   slab: 'heavy',
 };
@@ -33,6 +33,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   mobileCamp: 'heavy',
   scoutVehicle: 'lightVehicle',
   repairBot: 'lightVehicle',
+  arcBot: 'lightVehicle',
   nipper: 'infantry',
   slab: 'heavy',
 };
@@ -46,9 +47,8 @@ export function targetKindOf(type: UnitType): TargetKind {
 }
 
 /**
- * The damage of one shot. It is the share of the damage per second that builds up
- * between two shots, so the average matches values.md (AC-UNT-005.1). It doesn't
- * depend on the shooter's health (AC-UNT-002.3).
+ * The damage of one shot at a kind of target (AC-UNT-005.1). It doesn't depend on the
+ * shooter's health (AC-UNT-002.3).
  */
 export function damagePerShot(
   state: WithBonuses,
@@ -57,9 +57,7 @@ export function damagePerShot(
   targetKind: TargetKind,
 ): number {
   const { damageMultiplier } = VALUES.weapons[weapon];
-  const damagePerSecond = damagePerSecondOf(state, weapon, side);
-  const seconds = ticksBetweenShots(weapon) / TICK_RATE;
-  return damagePerSecond * seconds * damageMultiplier[targetKind];
+  return shotDamageOf(state, weapon, side) * damageMultiplier[targetKind];
 }
 
 /** The damage of one shot at a unit: none to the shooter's own faction (AC-UNT-004.5). */
@@ -105,6 +103,6 @@ export function fireAt(
     return false;
   }
   target.health = Math.max(0, target.health - damageToUnit(state, weapon, shooter.faction, target));
-  shooter.nextShotTick = tick + ticksBetweenShots(weapon);
+  reload(shooter, weapon, tick);
   return true;
 }

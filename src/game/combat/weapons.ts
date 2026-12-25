@@ -1,6 +1,14 @@
 import { secondsToTicks } from '../clock';
 import type { MissionState } from '../mission';
-import { type UnitType, VALUES, WEAPON_TYPES, type WeaponType } from '../values';
+import type { Unit } from '../units/unit';
+import {
+  type Burst,
+  type UnitType,
+  VALUES,
+  WEAPON_TYPES,
+  type WeaponType,
+  type WeaponValues,
+} from '../values';
 
 /** The weapon of each unit, or null for one that can't fight (REQ-UNT-001). */
 const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
@@ -11,6 +19,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   mobileCamp: null,
   scoutVehicle: 'scoutVehicle',
   repairBot: null,
+  arcBot: 'arcBot',
   nipper: 'nipper',
   slab: 'slab',
 };
@@ -51,7 +60,53 @@ export function rangeOf(state: MissionState, weapon: WeaponType): number {
   return state.ranges[weapon];
 }
 
-/** How long a weapon takes to fire again. A weapon fires at a steady rate. */
+/** How long a weapon takes to fire again, or in a burst, to fire the next shot of it. */
 export function ticksBetweenShots(weapon: WeaponType): number {
   return secondsToTicks(VALUES.weapons[weapon].timeBetweenShots);
+}
+
+/** How a weapon fires in bursts, or null for one that fires at a steady rate. */
+export function burstOf(weapon: WeaponType): Burst | null {
+  const values: WeaponValues = VALUES.weapons[weapon];
+  return 'burst' in values ? values.burst : null;
+}
+
+type Loading = Pick<Unit, 'nextShotTick' | 'burstShotsLeft'>;
+
+/** Whether a unit is in the middle of a burst, with shots left. */
+export function isInBurst({ burstShotsLeft }: Pick<Unit, 'burstShotsLeft'>): boolean {
+  return burstShotsLeft !== undefined && burstShotsLeft > 0;
+}
+
+/** Whether a unit can fire, or go on with its burst, and isn't recharging (AC-UNT-009.1). */
+export function isCharged(unit: Loading, tick: number): boolean {
+  return isInBurst(unit) || tick >= unit.nextShotTick;
+}
+
+/** Notes that a unit has just fired, so that it has to wait for its next shot. */
+export function reload(shooter: Loading, weapon: WeaponType, tick: number): void {
+  const burst = burstOf(weapon);
+  if (burst) {
+    const left = (isInBurst(shooter) ? (shooter.burstShotsLeft as number) : burst.shots) - 1;
+    shooter.burstShotsLeft = left;
+    if (left === 0) {
+      recharge(shooter, burst, tick);
+      return;
+    }
+  }
+  shooter.nextShotTick = tick + ticksBetweenShots(weapon);
+}
+
+/**
+ * Ends the burst of a unit that had nothing to fire at when its next shot was due. It then
+ * recharges as after a whole one (AC-UNT-009.2).
+ */
+export function endBurst(shooter: Loading, weapon: WeaponType, tick: number): void {
+  const burst = burstOf(weapon);
+  if (burst && isInBurst(shooter) && tick >= shooter.nextShotTick) recharge(shooter, burst, tick);
+}
+
+function recharge(shooter: Loading, { rechargeTime }: Burst, tick: number): void {
+  shooter.burstShotsLeft = 0;
+  shooter.nextShotTick = tick + secondsToTicks(rechargeTime);
 }

@@ -33,6 +33,7 @@ const UNITS: [UnitType, number, number][] = [
   ['mobileCamp', 0, -3],
   ['scoutVehicle', -2, -3],
   ['repairBot', -2, -2],
+  ['arcBot', 0, -1.5],
 ];
 
 /** The top-left tile of each building, in tiles from `B`. The ways between them are one tile wide. */
