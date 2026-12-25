@@ -239,9 +239,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   a turret that the player only remembers turns to where its shots go, which show anyway, and
   follows nothing in between, so that it never tells whether the turret still stands. _(All but the
   first part: my call.)_
-- **D-9.21** A nipper that bites snaps forward by 0.15 tiles and back within a quarter of a second, with
-  its whole body over legs that stand still, because the head alone could move only about 2 of
-  these 3 art units before it came off the body. _(My call. Aux suggested a movement of the head.)_
+- **D-9.21** An animal that attacks snaps forward and back (Aux): a nipper by 0.15 tiles within a
+  quarter of a second, and the heavier slab by 0.21 tiles within half a second. The whole body moves
+  over legs that stand still, because a nipper's head alone could move only about 2 art units, instead
+  of 3, before it came off the body. _(All but the first part: my call.)_
 - **D-9.22** Missions start three steps of the mouse wheel closer on a desktop than they did before
   (Aux), which is 44 CSS pixels per tile and not 24. A step is one notch of the wheel. _(The last
   sentence: my call.)_
