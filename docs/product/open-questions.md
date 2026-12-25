@@ -14,11 +14,6 @@ and the question is removed. Suggestions waiting for a yes or no are in
   [tutorial.md](../requirements/tutorial.md), and those of 4 and 5 in
   [encirclement.md](../requirements/encirclement.md).
 
-## People
-
-- What is the player's role called after the promotion before mission 4? A portrait still says "Account
-  7741, recon squad leader", also in the briefing that makes them site supervisor.
-
 ## Radio messages
 
 - Can the player dismiss a radio message before its time is up, and how? AC-STO-002.4 allows it, and

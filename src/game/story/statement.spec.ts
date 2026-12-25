@@ -77,7 +77,7 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     expect(linesOf(statement)).toEqual([
       ['interest', 5_174],
       ['twoCampCentres', 34_000],
-      ['supervisorRoom', 3_900],
+      ['managerRoom', 3_900],
       ['roomWindow', 900],
       ['air', 17, 1_190],
       ['shade', 4, 600],

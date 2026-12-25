@@ -2,7 +2,8 @@
   "people": {
     "you": {
       "name": "You",
-      "role": "Account 7741, recon squad leader"
+      "role": "Account 7741, recon squad leader",
+      "promotedRole": "Account 7741, camp manager"
     },
     "brandt": {
       "role": "Dispatcher",
@@ -35,7 +36,7 @@
     "surveyRig": "Wear of survey rig",
     "campCentre": "Lease of camp centre",
     "twoCampCentres": "Lease of two camp centres",
-    "supervisorRoom": "Supervisor's room",
+    "managerRoom": "Manager's room",
     "roomWindow": "Window of the same",
     "air": {
       "one": "Air, {{ count }} minute",
@@ -287,7 +288,7 @@
   "hotEdge": {
     "name": "The hot edge",
     "briefing": [
-      "Account 7741. You have been promoted to site supervisor. Your pay is doubled.",
+      "Account 7741. You have been promoted to camp manager. Your pay is doubled.",
       "What's the catch?",
       "There is no catch. There is a room, and the room carries a rent. The window is listed separately.",
       "Now, El Mandato. They sit in the middle of the belt, and we will take the land around them. You go along the hot side.",
@@ -297,7 +298,7 @@
       "There will be flares on the way, one after another. The mobile camp can take the heat. Your people can't, so move from shade to shade."
     ],
     "harderBriefing": [
-      "Supervisor. The way along the hot side is still open. It is less open than it was.",
+      "Manager. The way along the hot side is still open. It is less open than it was.",
       "El Mandato have noticed that people hide from flares. They have put turrets and infantry in two of the shelters.",
       "So the shade shoots back.",
       "Two of them. Clear them before the flare comes, or be somewhere else when it does.",
@@ -314,7 +315,7 @@
     },
     "radio": {
       "missionStarted": [
-        "Supervisor, this is Dispatch. Deploy the first camp. The second one is being invoiced."
+        "Manager, this is Dispatch. Deploy the first camp. The second one is being invoiced."
       ],
       "campDeployed": [
         "Camp centre, signed for. No vehicle factory without a refinery, so build that first."
@@ -359,7 +360,7 @@
       "raidDefeated": [
         "Both camps standing. I'd wave at the other one, if I could see that far.",
         "Before each flare, the animals went underground. A full minute before we knew of it.",
-        "Well done, Supervisor. The board has moved its map pins. They are very small pins."
+        "Well done, Manager. The board has moved its map pins. They are very small pins."
       ],
       "missionLost": ["Both camps are gone. The invoices were sent separately, so they are safe."]
     },

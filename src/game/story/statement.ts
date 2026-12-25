@@ -18,7 +18,7 @@ export const PLAIN_CHARGES = [
   'surveyRig',
   'campCentre',
   'twoCampCentres',
-  'supervisorRoom',
+  'managerRoom',
   'roomWindow',
   'rounding',
   'pay',

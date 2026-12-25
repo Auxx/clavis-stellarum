@@ -406,7 +406,7 @@ export const VALUES = {
       foundation: { interest: 0.012, charges: { campCentre: 18_000 }, pay: 7_000 },
       hotEdge: {
         interest: 0.012,
-        charges: { twoCampCentres: 34_000, supervisorRoom: 3_900, roomWindow: 900 },
+        charges: { twoCampCentres: 34_000, managerRoom: 3_900, roomWindow: 900 },
         pay: 14_000,
       },
     },

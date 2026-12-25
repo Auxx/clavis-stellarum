@@ -373,7 +373,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - All three mini games: supply hack after mission 3, and the other two with their buildings (D-6.3).
   - The arc bot, hijacking with repair bots, red's broadcast tower, and the main tank and vehicle
     factory in the campaign.
-  - The promotion to site supervisor, with briefings, radio messages and conversations.
+  - The promotion to camp manager, with briefings, radio messages and conversations.
   - Translation support, before anything else (D-38).
 
   The radar moves from mission 4 to 0.5.0, because its minimap needs a design for phones. The bar,
@@ -962,13 +962,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - A drag with the mouse that begins on a marker doesn't scroll. The press belongs to the marker.
   - The dark shapes in front don't slide for players who ask their device for less motion.
 - **D-32.14** The dialogue of missions 4 and 5 is agreed, and with it these parts of the story:
-  - The player is promoted to site supervisor before mission 4. Their pay doubles, and their room and its
+  - The player is promoted to camp manager before mission 4. Their pay doubles, and their room and its
     window are billed.
   - Dr Roux finds signs that the wildlife is one: all animals go underground in the same second, a
     minute before a flare. Under the ice are grown channels that draw back from the pumps. When red's
     tower falls silent, the animals stand still.
   - El Mandato's towers have recorded the same tremors for years, and called them interference.
   - The tower speaks to everybody near it, and says that nobody there is in debt.
+- **D-32.15** The role after the promotion is **camp manager**, which replaces site supervisor. It sounds
+  corporate and shows the progress. The player's portrait says so from the briefing of mission 4 on.
+  - Dispatch and Roux now say "Manager" where they said "Supervisor", and the statement has a "Manager's
+    room". _(My call.)_
+  - The outline of the campaign in the design document still has to follow.
 
 ## D-33 New units, wildlife and walls
 

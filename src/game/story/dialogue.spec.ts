@@ -10,7 +10,7 @@ import {
   textsByKey,
 } from '../testing/dialogue-document';
 import { VALUES } from '../values';
-import { briefingOf, DIALOGUE } from './dialogue';
+import { briefingOf, DIALOGUE, type Line, roleKeyOf } from './dialogue';
 import { PEOPLE } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
 import { noFlareComing, noFlareUnderWay } from './triggers';
@@ -51,6 +51,16 @@ describe('dialogue', () => {
       expect(names).toEqual([...new Set(names)]);
       expect(radio.every(({ lines }) => lines.length > 0)).toBe(true);
     }
+  });
+
+  it('has the player promoted from the briefing of mission 4 on, and nobody else', () => {
+    const { foundation, hotEdge } = DIALOGUE;
+    const roles = (lines: readonly Line[] = []) => [...new Set(lines.map(roleKeyOf))].sort();
+    expect(roles(foundation.hub.roux)).toEqual(['people.roux.role', 'people.you.role']);
+    for (const lines of [hotEdge.briefing, hotEdge.harderBriefing]) {
+      expect(roles(lines)).toEqual(['people.brandt.role', 'people.you.promotedRole']);
+    }
+    expect(roles(hotEdge.hub.roux)).toEqual(['people.roux.role', 'people.you.promotedRole']);
   });
 
   it('names each goal once in a mission', () => {
@@ -133,6 +143,7 @@ describe('the keys of the text (AC-APP-007.1)', () => {
     const people = Object.entries(PEOPLE).flatMap(([who, { name, inHub }]) => [
       ...(name === null ? [`people.${who}.name`] : []),
       `people.${who}.role`,
+      ...(who === 'you' ? ['people.you.promotedRole'] : []),
       ...(inHub ? [`people.${who}.place`] : []),
     ]);
     const charges = [
@@ -158,7 +169,8 @@ function compareEncirclement(text: string): string[] {
     ),
     notYet: ['The dark edge', 'Collateral', 'mission 5'],
   });
-  // The person that it adds comes with The dark edge or Collateral.
+  expect(document[0]?.[1]).toContain(`You | ${story.people.you.promotedRole} | not in the hub`);
+  // The other person that it adds comes with The dark edge or Collateral.
   return differences(
     document.filter(([part]) => part !== 'People'),
     gameScript([['The hot edge', DIALOGUE.hotEdge]], story, { people: false }),

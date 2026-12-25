@@ -280,7 +280,7 @@ The balance is rounded up to a multiple of 5, with its own line if that changes 
 | Wear of survey rig                    | None      | 428       | None      | None         | None          | None       |
 | Lease of camp centre                  | None      | None      | 18,000    | None         | 18,000        | 18,000     |
 | Lease of two camp centres             | None      | None      | None      | 34,000       | None          | None       |
-| Supervisor's room                     | None      | None      | None      | 3,900        | 3,900         | 3,900      |
+| Manager's room                        | None      | None      | None      | 3,900        | 3,900         | 3,900      |
 | Window of the same                    | None      | None      | None      | 900          | 900           | 900        |
 | Licence to pump water                 | None      | None      | None      | None         | 9,600         | None       |
 | Storage of seized tower               | None      | None      | None      | None         | None          | 7,500      |

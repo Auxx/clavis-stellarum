@@ -20,6 +20,10 @@ describe('people', () => {
 
   it('names the protagonist only by their account number (D-32.2)', () => {
     expect(PEOPLE.you).toEqual({ name: null, inHub: false });
-    expect(story.people.you).toEqual({ name: 'You', role: 'Account 7741, recon squad leader' });
+    expect(story.people.you).toEqual({
+      name: 'You',
+      role: 'Account 7741, recon squad leader',
+      promotedRole: 'Account 7741, camp manager',
+    });
   });
 });

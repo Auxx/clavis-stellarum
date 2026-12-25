@@ -106,6 +106,24 @@ function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue 
   };
 }
 
+/** Before the promotion, which the briefing of mission 4 tells of. */
+const BEFORE_PROMOTION: readonly string[] = [
+  'arrivalFee',
+  'firstInstalment',
+  'foundation',
+] satisfies StoryMission[];
+
+/** The key of what somebody is when they say a line. The player is promoted on the way (D-32.15). */
+export function roleKeyOf({
+  who,
+  key,
+}: Line): `people.${PersonId}.role` | 'people.you.promotedRole' {
+  const [mission = ''] = key.split('.');
+  return who === 'you' && !BEFORE_PROMOTION.includes(mission)
+    ? 'people.you.promotedRole'
+    : `people.${who}.role`;
+}
+
 /** What is said before a mission, or before its harder version. */
 export function briefingOf(mission: StoryMission, harder: boolean): readonly Line[] {
   const { briefing, harderBriefing } = DIALOGUE[mission];
