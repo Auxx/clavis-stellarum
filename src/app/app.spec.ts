@@ -75,6 +75,7 @@ describe('App', () => {
     };
     await press('continue');
     TestBed.inject(Campaign).chooseResearch('strongerWalls');
+    await fixture.whenStable();
     await press('hub-start');
     expect(bonuses()).toEqual(['strongerWalls']);
     TestBed.inject(Campaign).toStart();

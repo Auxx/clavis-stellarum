@@ -162,6 +162,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     Survey. A screen reader still reads both.
   - The markers are at slightly different points, so that no label covers another, or the "!" of another,
     with any two of the three buildings.
+- **D-5.18** Where research and build mode differ from the prototype, or it left something open _(My
+  call.)_:
+  - Whoever starts without research or a building is asked before the briefing, as in the prototype, or
+    before the mission if the briefing was seen. That counts for Dispatch too. It is asked once per
+    visit, also after a lost mission, but isn't saved, so after closing the page it is asked again.
+  - On a phone, the buttons for this visit say what was chosen too. In the prototype they only had a
+    tick there.
+  - On a narrow screen, what was researched before has a line of its own in the bar at the top.
+  - A marker on a building is only there while it leads somewhere. That of a finished building is gone
+    once there is no research left to choose.
+  - Until the mini games are in the hub, a finished clinic or workshop leads to research, like the
+    market.
 
 ## D-6 Mini games
 

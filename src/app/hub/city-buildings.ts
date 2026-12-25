@@ -293,3 +293,36 @@ export function shadeOf(building: CityBuilding, state: BuildingState): Box | und
   const { x, z, w, d, h } = building;
   return { x, z, w, d, to: h };
 }
+
+/**
+ * Draws a building alone, finished and in the middle of a picture of this size, for choosing it.
+ * It is seen from where it will stand.
+ */
+export function drawBuildingPicture(
+  brush: CityBrush,
+  building: CityBuilding,
+  text: CityText,
+  width: number,
+  height: number,
+): void {
+  const { context } = brush;
+  const { x, z, w, d, h } = building;
+  const middle = x + w / 2;
+  const low = project(middle, 0, z);
+  const high = project(middle, h + VAULT, z + d / 2);
+  const zoom = Math.min(height / ((low.y - high.y) * 1.35), width / (w * low.scale * 1.5));
+  const [left, top] = [
+    width / 2 - low.x * zoom,
+    height / 2 - ((low.y + high.y) / 2) * zoom,
+  ] as const;
+  context.setTransform(zoom, 0, 0, zoom, left, top);
+  const sky = context.createLinearGradient(0, high.y - 60, 0, low.y);
+  sky.addColorStop(0, '#7d3f45');
+  sky.addColorStop(1, '#a3543f');
+  context.fillStyle = sky;
+  context.fillRect(-left / zoom, -top / zoom, width / zoom, height / zoom);
+  brush.fill(topOf(middle - 200, z - 60, middle + 200, z + d + 6, 0), '#7f4a48');
+  brush.seed(200 + CITY_BUILDINGS.indexOf(building));
+  drawBuildingGround(brush, building, 'finished');
+  drawBuilding(brush, building, 'finished', text);
+}

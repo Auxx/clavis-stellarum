@@ -80,6 +80,16 @@ describe('Texts', () => {
     ]);
   });
 
+  it('writes percents and lists as in the chosen language (AC-APP-007.3)', () => {
+    const { transloco, texts } = setUp();
+    expect(texts.percent(1.15)).toBe('115%');
+    expect(texts.list(['Clinic'])).toBe('Clinic');
+    expect(texts.list(['Clinic', 'Workshop', 'Market'])).toBe('Clinic, Workshop, Market');
+    transloco.setActiveLang('fr');
+    expect(texts.percent(1.15)).toBe((1.15).toLocaleString('fr', { style: 'percent' }));
+    expect(texts.percent(1.15)).not.toBe('115%');
+  });
+
   it('writes numbers as in the chosen language (AC-APP-007.3)', () => {
     const { transloco, texts } = setUp();
     expect(texts.number(1234567)).toBe('1,234,567');
