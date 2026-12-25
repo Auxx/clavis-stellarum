@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { Point } from '../render/camera';
-import { Portrait } from '../story/portrait';
+import { Portrait } from './portrait';
 import { type Notification, spokenOf } from './notifications';
 
 /**
@@ -207,6 +207,12 @@ import { type Notification, spokenOf } from './notifications';
       flex: none;
       margin-left: auto;
       text-decoration: underline;
+    }
+
+    p:has(app-portrait),
+    li > button:has(app-portrait) {
+      gap: 0.625rem;
+      padding: 0.5rem 0.625rem 0.5rem 0.5rem;
     }
 
     progress {

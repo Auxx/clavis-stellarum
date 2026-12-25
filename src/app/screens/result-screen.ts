@@ -14,7 +14,7 @@ import {
 import { type MissionResult, resultTime } from '../../game/mission-result';
 import type { Line, TutorialMission } from '../../game/story/dialogue';
 import { PEOPLE } from '../../game/story/people';
-import { Portrait } from '../story/portrait';
+import { Portrait } from '../hud/portrait';
 
 /** How long the buttons take no press, so that one meant for the battle does nothing. */
 export const PRESS_DELAY_MS = 600;

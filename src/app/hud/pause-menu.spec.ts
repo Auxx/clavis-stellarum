@@ -181,6 +181,21 @@ describe('PauseMenu', () => {
       expect(event.defaultPrevented).toBe(false);
     });
 
+    it('leaves Escape to the menu that hides the dialog on a narrow phone', () => {
+      const { root, press, fixture } = withMessages(MESSAGES);
+      press('messages');
+      root.querySelector<HTMLElement>('.panel')?.style.setProperty('display', 'none');
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      fixture.detectChanges();
+      expect(event.defaultPrevented).toBe(false);
+      expect(root.querySelector('app-message-history')).not.toBeNull();
+    });
+
     it('shows the dialog again, not the messages, after the game was continued', () => {
       const { root, press, set } = withMessages(MESSAGES);
       press('messages');

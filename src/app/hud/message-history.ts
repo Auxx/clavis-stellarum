@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { TICK_RATE } from '../../game/clock';
 import { PEOPLE, type PersonId } from '../../game/story/people';
-import { Portrait } from '../story/portrait';
+import { Portrait } from './portrait';
 
 /** A radio message that was sent, and when. */
 export interface MessageView {

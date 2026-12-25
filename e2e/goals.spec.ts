@@ -123,6 +123,8 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
       );
     });
     await expect(page.getByTestId('pause-messages')).toContainText('30');
+    await postNotices(page, { urgency: 'info', who: 'dietz', title: 'Anselm Dietz', text: 'Hold' });
+    await expect(page.getByTestId('notifications')).toBeVisible();
     await page.getByTestId('pause-messages').click();
     const dialog = page.locator('app-pause-menu .panel');
     const list = page.locator('app-message-history ul');
@@ -139,6 +141,7 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
       expect(button.y + button.height).toBeLessThanOrEqual(panel.y + panel.height);
     };
     await check();
+    await expect(page.getByTestId('notifications')).toBeHidden();
     // Scrolled to the newest, and the list is what scrolls.
     const scroll = () =>
       list.evaluate((el) => ({
@@ -150,6 +153,19 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     await list.evaluate((el) => (el.scrollTop = 0));
     expect(await scroll()).toMatchObject({ atStart: true });
     await check();
+    // It keeps clear of a menu on the left, or makes way for it. Mission 1 has no menu to open.
+    const setBeside = (beside: boolean) =>
+      page
+        .locator('app-pause-menu')
+        .evaluate((el, on) => el.classList.toggle('beside-panel', on), beside);
+    await setBeside(true);
+    if (width <= 640) await expect(dialog).toBeHidden();
+    else {
+      const beside = await boxOf(dialog);
+      expect(beside.x).toBeGreaterThanOrEqual(18 * 16);
+      expect(beside.x + beside.width).toBeLessThanOrEqual(width);
+    }
+    await setBeside(false);
     // Back is visible, and returns with the mission still paused.
     await back.click();
     await expect(page.getByTestId('pause-messages')).toBeFocused();
@@ -242,6 +258,13 @@ test('a radio message has a portrait of 44 pixels, with the name above the text 
   await postNotices(page, { urgency: 'info', who: 'dietz', title: 'Anselm Dietz', text: 'Hold' });
   const portrait = await boxOf(page.locator('app-notification-area app-portrait'));
   const name = await boxOf(page.locator('app-notification-area strong'));
+  const textTop = await page.locator('app-notification-area .words').evaluate((words) => {
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    range.setStartAfter(words.querySelector('strong') as Element);
+    return range.getBoundingClientRect().top;
+  });
+  expect(textTop).toBeGreaterThanOrEqual(name.y + name.height - 1);
   expect(portrait.width).toBe(44);
   expect(name.x).toBeGreaterThanOrEqual(portrait.x + portrait.width);
 });

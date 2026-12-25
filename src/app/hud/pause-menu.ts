@@ -31,6 +31,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
   imports: [GoalSign, MessageHistory],
   host: {
     '(contextmenu)': '$event.preventDefault()',
+    '[class.viewing]': 'viewing()',
   },
   template: `
     <!-- The same button in both states, so that it keeps the focus. -->
@@ -47,6 +48,7 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
     <div class="announcement" aria-live="polite">{{ paused() ? 'Game paused' : '' }}</div>
     @if (paused()) {
       <section
+        #panel
         class="panel"
         role="dialog"
         aria-labelledby="pause-title"
@@ -303,6 +305,14 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
       }
     }
 
+    /* The messages are wider than the rest, and meet the menu sooner. */
+    @media (max-width: 63rem) {
+      :host(.beside-panel) .with-messages {
+        left: calc(var(--safe-left) + 18rem);
+        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 19rem);
+      }
+    }
+
     /* With the goals beside the buttons it is wider, and meets the menu sooner. */
     @media (max-width: 72rem) and (max-height: 30rem) {
       :host(.beside-panel) .with-goals {
@@ -361,6 +371,7 @@ export class PauseMenu {
     computation: () => false,
   });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>('toggleButton');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly messagesButton = viewChild<ElementRef<HTMLButtonElement>>('messagesButton');
@@ -392,6 +403,12 @@ export class PauseMenu {
     this.viewing.set(false);
   }
 
+  /** Not on a narrow phone while a menu is open, because the dialog makes way for it. */
+  private panelShows(): boolean {
+    const panel = this.panel()?.nativeElement;
+    return panel !== undefined && getComputedStyle(panel).display !== 'none';
+  }
+
   protected cancel(): void {
     this.toggleButton().nativeElement.focus();
     this.asking.set(undefined);
@@ -407,7 +424,7 @@ export class PauseMenu {
     if (event.key === 'Enter' && event.repeat && this.host.contains(document.activeElement)) {
       event.preventDefault();
     }
-    if (event.key === 'Escape' && this.viewing()) {
+    if (event.key === 'Escape' && this.viewing() && this.panelShows()) {
       // Back, and nothing else that listens for Escape.
       event.preventDefault();
       event.stopPropagation();

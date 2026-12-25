@@ -307,6 +307,11 @@ const EMPTY_HUD: HudSnapshot = {
       align-items: flex-end;
     }
 
+    /* The past messages take its place, unless a menu does (D-35.10). */
+    .interface-layer:has(app-pause-menu.viewing:not(.beside-panel)) app-notification-area {
+      visibility: hidden;
+    }
+
     app-notification-area {
       flex-shrink: 0;
     }
@@ -719,8 +724,6 @@ export class MissionScreen {
         this.end(state.result);
       }
     });
-    // Nothing was said yet. A restarted mission starts the history again.
-    this.messages.set([]);
     const radio = new Radio(
       state,
       radioOf(state),

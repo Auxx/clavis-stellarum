@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import type { Line } from '../../game/story/dialogue';
 import { PEOPLE } from '../../game/story/people';
-import { Portrait } from './portrait';
+import { Portrait } from '../hud/portrait';
 
 /**
  * People talk, one line at a time (REQ-STO-005). Briefings and the hub use the same one. Modal,
