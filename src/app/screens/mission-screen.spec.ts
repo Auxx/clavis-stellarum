@@ -130,7 +130,7 @@ describe('MissionScreen', () => {
     fixture.detectChanges();
   }
 
-  it("starts centred on blue's start, closer on a phone (AC-MAP-002.4)", async () => {
+  it("starts centred on blue's start (AC-MAP-002.4)", async () => {
     await open();
     resizeTo(400, 800);
     // `B` is at tile (8, 32).
@@ -140,7 +140,8 @@ describe('MissionScreen', () => {
   it("starts as near blue's start as the map's edge allows (AC-MAP-002.4)", async () => {
     await open();
     resizeTo(1200, 720);
-    expect(lastCamera()).toMatchObject({ centre: { x: 25, y: 32.5 }, zoom: 24 });
+    // Half of the 1200 pixels, at 44 to a tile, from the left edge of the map.
+    expect(lastCamera()).toMatchObject({ centre: { x: 600 / 44, y: 32.5 }, zoom: 44 });
   });
 
   it('knows what the bar, the actions and a notch cover (AC-STO-003.8)', async () => {
@@ -388,7 +389,7 @@ describe('MissionScreen', () => {
     resizeTo(0, 0);
     expect(rendered).toEqual([]);
     resizeTo(1200, 720);
-    expect(lastCamera()?.zoom).toBe(24);
+    expect(lastCamera()?.zoom).toBe(44);
   });
 
   it('keeps the mission and the view when the size changes (AC-APP-003.1)', async () => {
@@ -1514,7 +1515,7 @@ describe('MissionScreen', () => {
     await open();
     resizeTo(1200, 720);
     const pixels = (lastCamera()?.zoom ?? 0) * 16 * 1.1;
-    expect(pixels).toBeCloseTo(422, 9);
+    expect(pixels).toBeCloseTo(774, 9);
   });
 
   const overlay = (fixture: { nativeElement: HTMLElement }) =>

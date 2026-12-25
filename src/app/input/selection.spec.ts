@@ -43,8 +43,8 @@ function near(view: Camera, place: Point, dx: number, dy = 0): Point {
 }
 
 describe('pickAt', () => {
-  // The farthest zoom on a phone, both starting zooms and the closest.
-  describe.each([6, 24, 40, 64])('at zoom %d', (zoom) => {
+  // The farthest zoom on a phone, one in between, both starting zooms and the closest.
+  describe.each([6, 24, 40, 44, 64])('at zoom %d', (zoom) => {
     const view = { ...camera, zoom };
 
     it('picks the unit under the point (AC-CTL-001.1)', () => {

@@ -9,6 +9,7 @@ import {
   slidIn,
   startMission,
   viewportOf,
+  startZoom,
 } from './helpers';
 
 /** Where a place on the map is on the screen, with the camera where the mission starts. */
@@ -16,7 +17,7 @@ function onScreen(page: Page, isMobile: boolean, x: number, y: number) {
   const { width, height } = viewportOf(page);
   // The mobile camp stands on `B`, at (8.5, 32.5), which is the middle of a phone's screen.
   // A desktop screen is wide enough for the map's edge to hold the view to the left.
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   const middle = isMobile ? { x: width / 2, column: 8.5 } : { x: 0, column: 0 };
   return { x: middle.x + (x - middle.column) * zoom, y: height / 2 + (y - 32.5) * zoom };
 }

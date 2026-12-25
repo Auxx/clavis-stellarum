@@ -7,12 +7,13 @@ import {
   setSafeAreaInsets,
   startMission,
   viewportOf,
+  startZoom,
 } from './helpers';
 
 /** Where the tank is on the screen: two tiles below the middle of `B`, at (8.5, 32.5). */
 function tankOnScreen(page: Page, isMobile: boolean) {
   const { width, height } = viewportOf(page);
-  const zoom = isMobile ? 40 : 24;
+  const zoom = startZoom(page);
   return { zoom, x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
 }
 
@@ -143,7 +144,7 @@ test('a button over the map does not pan, select or order (AC-CTL-003.3)', async
 /** Where the mobile camp is on the screen: on `B`, at (8.5, 32.5), the middle of the screen on a phone. */
 function campOnScreen(page: Page, isMobile: boolean) {
   const { width, height } = viewportOf(page);
-  return { x: isMobile ? width / 2 : 8.5 * 24, y: height / 2 };
+  return { x: isMobile ? width / 2 : 8.5 * startZoom(page), y: height / 2 };
 }
 
 test('a mobile camp is deployed after a preview, and the camp button then finds the camp centre (AC-BLD-001.1, AC-MAP-002.5)', async ({

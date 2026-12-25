@@ -96,6 +96,12 @@ confirmed; they can be revisited cheaply.
   be tried with a small group in a mission too. With at most 420 pairs in five paths, as
   first built, nobody saw a difference on the reference desktop or phone. With the rectangles the frame rate is stable on both, checked by hand on 2026-12-24.
 
+  Desktops start at 44 CSS pixels per tile since 2026-12-25 (D-9.22), so the "Desktop, start" rows
+  above were measured farther out, at 24. Without a graphics card, on a cloud machine, the stress
+  scenario runs about as fast at 44 as at 24 in a window of 1280 × 720 (57 and 53 frames per second),
+  but slower at 1920 × 1080 (42 and 47), with spells of 25 to 30. It isn't measured on the reference
+  desktop yet.
+
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a
