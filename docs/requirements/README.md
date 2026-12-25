@@ -65,7 +65,7 @@ add placeholders for them.
 - Shinsei Biotech, unique units and buildings, overcharging and mutation.
 - Mech, artillery and radar.
 - Storms, and nests that can be destroyed.
-- Selling or hijacking buildings.
+- Selling buildings, and hijacking them, which is planned for 0.4.0.
 - Attack-move, patrols, unit groups and waypoints.
 - Sound, music and voices.
 

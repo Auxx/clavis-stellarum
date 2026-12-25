@@ -6,11 +6,13 @@ import type { TargetMarkKind } from '../render/target-marks';
 /** What the player points at when giving an order. Positions are in tiles. */
 export type OrderTarget =
   | { kind: 'ground'; x: number; y: number }
-  /**
-   * An enemy unit that the player can see, or an enemy building that they see or remember,
-   * and where it is drawn, in tiles.
-   */
+  /** An enemy unit that the player can see, and where it is drawn. */
   | { kind: 'enemy'; id: number; x: number; y: number }
+  /**
+   * An enemy building that the player sees or remembers, its middle, and whether repair bots can
+   * hijack it as far as the player knows.
+   */
+  | { kind: 'enemyBuilding'; id: number; x: number; y: number; isHijackable: boolean }
   /** A known tile that has substrate left. */
   | { kind: 'field'; x: number; y: number }
   /** A finished refinery of the player, and its middle. */
@@ -90,15 +92,39 @@ const repair: OwnOrder<{ id: number }> = {
   order: ({ id: targetId }, faction, unitIds) => ({ type: 'repair', faction, unitIds, targetId }),
 };
 
+const attack: OrderRule<{ id: number } & OrderTarget> = ({ id: targetId }, faction, units) => ({
+  mark: 'attack',
+  commands: [{ type: 'attack', faction, unitIds: units.map(({ id }) => id), targetId }],
+});
+
+/**
+ * Repair bots hijack a building only when nobody else is selected. Otherwise the others attack it and
+ * the bots come along, so that nobody destroys what a bot is about to take (AC-UNT-010.1).
+ */
+const attackOrHijack: OrderRule<TargetOf<'enemyBuilding'>> = (target, faction, units) => {
+  const bots = units.filter(({ type }) => type === 'repairBot');
+  const others = units.filter(({ type }) => type !== 'repairBot');
+  if (bots.length === 0) return attack(target, faction, others);
+  const along = moveThere(target, faction, bots);
+  if (others.length > 0) {
+    const { mark, commands } = attack(target, faction, others);
+    return { mark, commands: [...commands, ...along.commands] };
+  }
+  if (!target.isHijackable) return along;
+  const unitIds = bots.map(({ id }) => id);
+  return {
+    mark: 'hijack',
+    commands: [{ type: 'hijack', faction, unitIds, targetId: target.id }],
+  };
+};
+
 /** The table of REQ-CTL-002: the order that fits each kind of target. */
 const ORDERS: {
   [Kind in OrderTarget['kind']]: OrderRule<TargetOf<Kind>>;
 } = {
   ground: moveThere,
-  enemy: ({ id: targetId }, faction, units) => ({
-    mark: 'attack',
-    commands: [{ type: 'attack', faction, unitIds: units.map(({ id }) => id), targetId }],
-  }),
+  enemy: attack,
+  enemyBuilding: attackOrHijack,
   field: someDo<TargetOf<'field'>>(() => [gather]),
   refinery: someDo<TargetOf<'refinery'>>(() => [unload]),
   damaged: someDo<TargetOf<'damaged'>>(({ isRefinery }) =>

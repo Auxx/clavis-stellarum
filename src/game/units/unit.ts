@@ -50,8 +50,23 @@ export interface RepairOrder {
   chase: Chase | null;
 }
 
+/**
+ * Take over an enemy building (AC-UNT-010.1). Only a repair bot has one, and it is used up by it. A
+ * building out of sight is gone to as it is remembered, as with an attack.
+ */
+export interface HijackOrder {
+  type: 'hijack';
+  targetId: number;
+  /** Where the building stood, while it is out of sight. Null while it is in sight. */
+  remembered: Pick<Building, 'type' | 'x' | 'y'> | null;
+  /** For how many ticks the bot has worked on it. Lost with the order. */
+  workedTicks: number;
+  /** Where the way to the building is heading, or null while it is within reach. */
+  chase: Chase | null;
+}
+
 /** What a unit has been told to do. */
-export type Order = MoveOrder | AttackOrder | RepairOrder;
+export type Order = MoveOrder | AttackOrder | RepairOrder | HijackOrder;
 
 /** What a slab does (REQ-WLD-003). Plain data. */
 export interface Grazing {

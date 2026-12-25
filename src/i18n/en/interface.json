@@ -53,6 +53,7 @@
   },
   "notices": {
     "underAttack": "{{ name }} under attack",
+    "hijacked": "{{ name }} hijacked",
     "noField": "No known substrate left to gather",
     "site": "{{ name }} {{ percent }}%",
     "siteSpoken": "{{ name }} under construction",

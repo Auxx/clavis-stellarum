@@ -1,5 +1,6 @@
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
+import type { Faction } from '../faction';
 import type { BuildingType, UnitType } from '../values';
 import type { Scenario } from './scenario';
 
@@ -20,8 +21,8 @@ const DAMAGED: Partial<Record<BuildingType | UnitType, number>> = {
   mainTank: 100,
 };
 
-/** The top-left tiles of the buildings. */
-const BUILDINGS: [BuildingType, number, number][] = [
+/** The top-left tiles of the buildings, which are blue's unless another faction is given. */
+const BUILDINGS: [BuildingType, number, number, Faction?][] = [
   ['vehicleFactory', 1, 1],
   ['campCentre', 5, 1],
   ['fuelPlant', 5, 5],
@@ -29,6 +30,8 @@ const BUILDINGS: [BuildingType, number, number][] = [
   ['waterPump', 7, 8],
   // Too far from where new bots stop for them to repair it by themselves (AC-UNT-008.2).
   ['barracks', 1, 13],
+  // For a bot to take over (REQ-UNT-010), and out of range of the tank, which would destroy it.
+  ['barracks', 1, 8, 'red'],
 ];
 
 /** The bot stands beside the pump, and the tank as far out as the barracks. */
@@ -41,15 +44,17 @@ const UNITS: [UnitType, number, number][] = [
 function damage(state: MissionState): [] {
   if (state.tick !== 0) return [];
   for (const thing of [...state.buildings, ...state.units]) {
+    if (thing.faction !== 'blue') continue;
     thing.health = DAMAGED[thing.type] ?? thing.health;
   }
   return [];
 }
 
 /**
- * A development scenario to try out repairs (REQ-UNT-008): a repair bot at work on a water
- * pump, a damaged barracks and tank that only an order has repaired, and a vehicle factory
- * that makes more bots. Start it with `?scenario=repairs`. It isn't part of a player's path.
+ * A development scenario to try out repairs and hijacking (REQ-UNT-008, REQ-UNT-010): a repair bot
+ * at work on a water pump, a damaged barracks and tank that only an order has repaired, a barracks
+ * of red's to hijack, and a vehicle factory that makes more bots. Start it with
+ * `?scenario=repairs`. It isn't part of a player's path.
  */
 export const REPAIRS: Scenario = {
   name: 'repairs',
@@ -57,9 +62,9 @@ export const REPAIRS: Scenario = {
   uncovered: true,
   flares: 'announced',
   script: damage,
-  buildings: BUILDINGS.map(([type, x, y]) => ({
+  buildings: BUILDINGS.map(([type, x, y, faction = 'blue']) => ({
     type,
-    faction: 'blue',
+    faction,
     dx: x - START.x,
     dy: y - START.y,
   })),

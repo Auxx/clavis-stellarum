@@ -6,6 +6,7 @@ import type { Faction } from '../../game/faction';
 import { refineryOf } from '../../game/economy/refinery-dock';
 import { inBounds, tileIndex } from '../../game/map/map-data';
 import type { MissionState } from '../../game/mission';
+import { isHijackable } from '../../game/units/hijack';
 import { isRepairable } from '../../game/units/repair';
 import { isUnit, type Unit } from '../../game/units/unit';
 import type { UnitType } from '../../game/values';
@@ -353,7 +354,11 @@ export class MissionInput {
     const closest = closestAt(selectablesOf(view, this.player), view.camera, screen);
     if (!closest || closest.faction === this.player) return undefined;
     const { id, x, y } = closest;
-    return { kind: 'enemy', id, x, y };
+    if (closest.kind === 'unit') return { kind: 'enemy', id, x, y };
+    // By what the player knows, which may be out of date.
+    const known = view.state.vision[this.player].remembered.find((building) => building.id === id);
+    const canBeTaken = known !== undefined && isHijackable(known);
+    return { kind: 'enemyBuilding', id, x, y, isHijackable: canBeTaken };
   }
 
   /** What is at a place inside the map, in tiles, when no enemy is meant. */

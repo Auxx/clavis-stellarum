@@ -1018,8 +1018,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   What it repairs has a wrench and its health bar, once however many bots work on it. The wrench is
   in the upper left corner of a building, because the spinner of a busy one has the upper right, and
   left of the health bar of a vehicle. _(My call.)_
-- **D-33.28** The development scenario `repairs` shows a bot at work, and a damaged barracks and tank that
-  only an order has repaired.
+- **D-33.28** The development scenario `repairs` shows a bot at work. It also has a damaged barracks and
+  tank that are repaired only by an order, and a barracks of red's to hijack.
 - **D-33.29** By touch, a tap says where a line of walls starts, because a drag on the wall draws the
   line and can't move it. The line stays when the finger lifts, and a drag that starts on it changes
   the end nearer to the finger. It can be taken within 22 CSS pixels of the middle of any of its walls,
@@ -1273,3 +1273,22 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-38.11** A statement is kept as names and numbers, such as 8 minutes of `air`, and turned into
   words when it is shown. A campaign saved in 0.3.0 keeps the words in its old statements, because
   nothing shows them again. _(My call.)_
+
+## D-39 Hijacking
+
+- **D-39.1** A repair bot takes over a building from as near as it repairs one, up to 1 tile from its
+  edge. If it is pushed away it goes back and carries on. Any other order loses what it has done, but
+  the same order again doesn't, so that tapping twice costs nothing. _(My call.)_
+- **D-39.2** The survey rig can't be hijacked either, because no enemy ever has one. _(My call.)_
+- **D-39.3** Whether a building that is only remembered can be hijacked is judged by how it was last seen,
+  so that a refusal never tells what the player doesn't know. If it turns out to be gone, the bot
+  moves to where it stood, as in AC-CTL-002.7. _(My call.)_
+- **D-39.4** Repair bots alone that are sent to an enemy building they can't hijack go there. With other
+  units selected, armed or not, they come along to any enemy building, but not after enemy units.
+  _(My call.)_
+- **D-39.5** What the building was making is lost, and nobody gets the cost back. Its gathering point is
+  forgotten. _(My call.)_
+- **D-39.6** Several bots at one building work side by side, each for the full time. The first to finish
+  is used up, and the others keep standing there without an order. _(My call.)_
+- **D-39.7** The bot shows the sparks of a repair. The building has a ring in its middle that fills up, one
+  for the bot that is farthest. The player is told once the building is theirs. _(My call.)_

@@ -32,6 +32,7 @@ import type { Shot } from './shots';
 import type { FrameInput } from './renderer';
 import { look, rememberBuildings, uncover } from '../../game/vision';
 import type { SpriteKey } from './sprite-cache';
+import type { TargetMarkKind } from './target-marks';
 import { UnitMotion } from './unit-motion';
 import {
   ART_SCALE,
@@ -275,8 +276,8 @@ describe('CanvasRenderer marks', () => {
     expect(screen.shapes.length).toBeGreaterThan(0);
   });
 
-  it('draws different shapes for moving and attacking (AC-CTL-002.3)', () => {
-    const steps = (kind: 'move' | 'attack') =>
+  it('draws different shapes for moving, attacking and hijacking (AC-CTL-002.3)', () => {
+    const steps = (kind: TargetMarkKind) =>
       draw({
         marks: [{ ...moveMark, kind }],
         box: undefined,
@@ -284,6 +285,9 @@ describe('CanvasRenderer marks', () => {
       }).shapes.map((shape) => shape.steps);
     expect(steps('attack').length).toBeGreaterThan(0);
     expect(steps('move')).not.toEqual(steps('attack'));
+    expect(steps('hijack').length).toBeGreaterThan(0);
+    expect(steps('hijack')).not.toEqual(steps('move'));
+    expect(steps('hijack')).not.toEqual(steps('attack'));
   });
 
   it('fades a mark as it gets older (AC-CTL-002.3)', () => {

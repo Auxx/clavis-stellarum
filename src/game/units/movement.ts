@@ -194,13 +194,13 @@ function lengthVia(from: Point, via: Point, to: Point): number {
 }
 
 /**
- * The tiles of the building that a unit is on its way to attack or repair, if it is. One out
+ * The tiles of the building that a unit is on its way to attack, repair or hijack, if it is. One out
  * of sight may be gone, but the way there mustn't tell (D-27.4).
  */
 function targetBuilding(state: MissionState, unit: Unit, travel: Travel): TileRect | undefined {
   const { order } = unit;
-  if ((order?.type !== 'attack' && order?.type !== 'repair') || travel.returning) return undefined;
-  const remembered = order.type === 'attack' ? order.remembered : null;
+  if (!order || order.type === 'move' || travel.returning) return undefined;
+  const remembered = order.type === 'repair' ? null : order.remembered;
   const building = remembered ?? state.buildings.find(({ id }) => id === order.targetId);
   return building && footprintOf(building);
 }
@@ -329,10 +329,10 @@ function checkProgress(unit: Unit, travel: Travel, distance: number, isLast: boo
 
 /**
  * Ends a unit's travel, because it has arrived or can't get nearer. A move order is
- * done with that. An attack or repair order lasts as long as its target.
+ * done with that. Any other order lasts as long as its target.
  */
 function endTravel(unit: Unit): void {
-  if (unit.order?.type === 'attack' || unit.order?.type === 'repair') stopHere(unit);
+  if (unit.order && unit.order.type !== 'move') stopHere(unit);
   else settle(unit);
 }
 

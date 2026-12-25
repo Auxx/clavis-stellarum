@@ -238,3 +238,28 @@ test('a repair bot made in the factory repairs what it is sent to (AC-UNT-008.1,
   // The tap was an order: the bot is still selected, and the barracks is not.
   await expect(page.getByTestId('action-stop')).toBeVisible();
 });
+
+test('a repair bot takes over an enemy building that it is sent to (AC-UNT-010.1, 010.3)', async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(120_000);
+  await startMission(page, '/?scenario=repairs&debug');
+  await page.getByTestId('debug-section-speed').click();
+  await page.getByTestId('debug-speed-4').click();
+  await setDebugSections(page, false);
+  const at = await screenPlaces(page, REPAIRS_MAP, { x: 4.5, y: 10.5 });
+
+  await press(page, isMobile, at(6.5, 8.5));
+  await expect(page.getByTestId('action-stop')).toBeVisible();
+  const barracks = at(2, 9);
+  if (isMobile) await page.touchscreen.tap(barracks.x, barracks.y);
+  else await page.mouse.click(barracks.x, barracks.y, { button: 'right' });
+  await expect(page.getByTestId('notice-open').getByText('Barracks hijacked')).toBeVisible({
+    timeout: 60_000,
+  });
+  // The bot is used up, so no units are selected, and the barracks is the player's.
+  await expect(page.getByTestId('action-stop')).toHaveCount(0);
+  await press(page, isMobile, barracks);
+  await expect(page.getByTestId('make-rifleInfantry')).toBeVisible();
+});

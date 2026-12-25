@@ -7,7 +7,7 @@ import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { createUnit, type Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import { look } from '../../game/vision';
-import { INTERFACE_INK, REPAIR_INK } from './palette';
+import { HIJACK_INK, INTERFACE_INK, REPAIR_INK } from './palette';
 import { drawRepairs } from './repair-sparks';
 import { fakeCanvas } from './testing/fake-canvas';
 import { ART_SCALE, REPAIR_CLAW, TOP_OFFSET } from './unit-sprites';
@@ -243,5 +243,78 @@ describe('showing repairs (AC-UNT-008.6)', () => {
     expect(sparks[0]?.transform).toEqual([2, 0, 0, 2, 0, 0]);
     expect(context.lineCap).toBe('butt');
     expect(context.globalAlpha).toBe(1);
+  });
+});
+
+describe('showing a hijacking (AC-UNT-010.2)', () => {
+  const HALF = secondsToTicks(VALUES.hijack.time) / 2;
+
+  function hijacking(state = openGround(), workedTicks = HALF, y = 14) {
+    const building =
+      state.buildings[0] ?? placeBuilding(state, 'barracks', 'red', 14, 13, { finished: true });
+    const bot = createUnit(state, 'repairBot', 'blue', 13.4, y);
+    bot.order = {
+      type: 'hijack',
+      targetId: building.id,
+      remembered: null,
+      workedTicks,
+      chase: null,
+    };
+    return { state, building, bot };
+  }
+
+  /** The arcs that are filled, as the angles from and to which they go. */
+  const filled = (state: MissionState, options: Options = {}) => {
+    const { screen } = draw(state, options);
+    return screen.shapes
+      .filter((_, i) => screen.shapeInks[i] === HIJACK_INK.done)
+      .map(({ steps, transform }) => {
+        const [, x, y, radius, from, to] = (steps[0] ?? '').split(' ').map(Number);
+        const [a = 1, , , , left = 0, top = 0] = transform;
+        return {
+          x: (x as number) + left / a,
+          y: (y as number) + top / a,
+          radius: radius as number,
+          turn: ((to as number) - (from as number)) / (2 * Math.PI),
+        };
+      });
+  };
+
+  it('shows sparks at the bot, and a ring in the middle of the building that fills up', () => {
+    const { state, bot } = hijacking();
+    expect(draw(state).sparks.length).toBeGreaterThanOrEqual(3);
+    const [ring, ...others] = filled(state);
+    expect(others).toEqual([]);
+    const middle = onScreen(15, 14);
+    expect(ring?.x).toBeCloseTo(middle.x);
+    expect(ring?.y).toBeCloseTo(middle.y);
+    // Inside the building.
+    expect(ring?.radius).toBeLessThan(40);
+    expect(ring?.turn).toBeCloseTo(0.5);
+    Object.assign(bot.order ?? {}, { workedTicks: HALF * 1.5 });
+    expect(filled(state)[0]?.turn).toBeCloseTo(0.75);
+  });
+
+  it('shows one ring for several bots, of the one that is farthest', () => {
+    const { state } = hijacking();
+    hijacking(state, HALF * 1.5, 13.2);
+    hijacking(state, HALF / 2, 14.8);
+    const rings = filled(state);
+    expect(rings).toHaveLength(1);
+    expect(rings[0]?.turn).toBeCloseTo(0.75);
+  });
+
+  it('shows nothing while the bot is on its way', () => {
+    const { state, bot } = hijacking();
+    Object.assign(bot, { x: 9, prevX: 9 });
+    expect(draw(state).screen.order).toEqual([]);
+  });
+
+  it('leaves out a ring that is off the screen', () => {
+    const state = openGround();
+    placeBuilding(state, 'barracks', 'red', 30, 13, { finished: true });
+    const { bot } = hijacking(state);
+    Object.assign(bot, { x: 29.4, prevX: 29.4 });
+    expect(filled(state)).toEqual([]);
   });
 });

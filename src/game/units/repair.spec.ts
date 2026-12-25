@@ -235,7 +235,7 @@ describe('what a repair bot refuses (AC-UNT-008.5)', () => {
     ['what is not there', () => 999],
   ];
 
-  it("doesn't hijack a building of the enemy's (AC-UNT-008.7)", () => {
+  it("neither repairs nor hijacks a building of the enemy's when told to repair it (AC-UNT-008.5)", () => {
     const state = openGround();
     const bot = add(state, 'repairBot', 3.5, 5.5);
     const enemy = placeBuilding(state, 'barracks', 'red', 4, 7, { finished: true });

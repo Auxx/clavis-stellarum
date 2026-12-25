@@ -3,6 +3,7 @@ import { TICK_RATE } from '../../game/clock';
 import { isHurtByFlare } from '../../game/economy/flares';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
+import { hijackedBy, hijackProgress } from '../../game/units/hijack';
 import { repairedBy } from '../../game/units/repair';
 import { isUnit, type Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
@@ -11,7 +12,7 @@ import { canSee } from '../../game/vision';
 import { busySignSize } from './busy-signs';
 import type { Camera } from './camera';
 import { blend, blendAngle } from './interpolate';
-import { INTERFACE_INK, REPAIR_INK } from './palette';
+import { HIJACK_INK, INTERFACE_INK, REPAIR_INK } from './palette';
 import {
   BAR_HEIGHT,
   drawBuildingHealthBar,
@@ -37,12 +38,24 @@ const SIGN_GAP = 2;
 /** A vehicle this far outside the screen, in tiles, can't have a sign or bar that reaches in. */
 const MARK_REACH = 1.5;
 
+/** The most the ring over a hijacked building measures to its middle, and its line, in CSS pixels. */
+const RING_RADIUS = 20;
+/** The least, so that the ring over a gun turret can be read zoomed out. */
+const RING_LEAST_RADIUS = 8;
+/** Its radius as a share of the shorter side of the building, between the two. */
+const RING_SHARE = 0.35;
+const RING_WIDTH = 5;
+const RING_UNDER_WIDTH = 8;
+
 /** What is being repaired, so that each is marked once. Reused in every frame. */
 const repaired = new Set<Unit | Building>();
+/** What is being hijacked, and how far the bot is that is farthest. Reused too. */
+const hijacked = new Map<Building, number>();
 
 /**
  * Shows each repair that is going on (AC-UNT-008.6): sparks at the claw of the bot, and on
  * what it repairs a sign and the health bar, if it isn't selected and so has one already.
+ * A hijacking has the same sparks, and a ring over the building that fills up (AC-UNT-010.2).
  * The bot and its target each show only if the player sees them, or the fog is hidden.
  *
  * The sparks follow the mission's own time, so that they stand still while it is paused
@@ -59,14 +72,19 @@ export function drawRepairs(
   fogHidden: boolean,
 ): void {
   repaired.clear();
+  hijacked.clear();
   const lives = (state.tick + alpha) / TICK_RATE / SPARK_SECONDS;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   context.lineCap = 'round';
   for (const bot of state.units) {
     if (bot.type !== 'repairBot') continue;
     const target = repairedBy(state, bot);
-    if (!target) continue;
-    if (fogHidden || canSee(state, faction, target)) repaired.add(target);
+    const taken = target ? undefined : hijackedBy(state, bot);
+    if (!target && !taken) continue;
+    if (target && (fogHidden || canSee(state, faction, target))) repaired.add(target);
+    if (taken && (fogHidden || canSee(state, faction, taken))) {
+      hijacked.set(taken, Math.max(hijacked.get(taken) ?? 0, hijackProgress(bot)));
+    }
     if (fogHidden || canSee(state, faction, bot)) drawSparks(context, bot, camera, alpha, lives);
   }
   context.globalAlpha = 1;
@@ -78,6 +96,10 @@ export function drawRepairs(
     } else markBuilding(context, state, target, selected, camera, pixelRatio);
   }
   repaired.clear();
+  for (const [building, progress] of hijacked) {
+    drawRing(context, building, progress, camera, pixelRatio);
+  }
+  hijacked.clear();
   // As it was, for what is drawn after it.
   context.lineCap = 'butt';
 }
@@ -189,6 +211,37 @@ function markBuilding(
   const radius = busySignSize(zoom, Math.min(width, height)) / 2;
   const inset = Math.min(SIGN_GAP, radius / 2);
   drawSign(context, left + inset + radius, top + inset + radius, radius, pixelRatio);
+}
+
+/** Draws a ring in the middle of a building, filled clockwise from the top as far as it has come. */
+function drawRing(
+  context: CanvasRenderingContext2D,
+  building: Building,
+  progress: number,
+  { centre, zoom, viewport }: Camera,
+  pixelRatio: number,
+): void {
+  const { width, height } = VALUES.buildings[building.type].size;
+  const x = (building.x + width / 2 - centre.x) * zoom + viewport.width / 2;
+  const y = (building.y + height / 2 - centre.y) * zoom + viewport.height / 2;
+  const wanted = Math.min(width, height) * zoom * RING_SHARE;
+  const radius = Math.max(Math.min(RING_RADIUS, wanted), RING_LEAST_RADIUS);
+  const reach = radius + RING_UNDER_WIDTH;
+  if (x + reach < 0 || x - reach > viewport.width || y + reach < 0 || y - reach > viewport.height) {
+    return;
+  }
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, x * pixelRatio, y * pixelRatio);
+  context.lineCap = 'butt';
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.strokeStyle = HIJACK_INK.rest;
+  context.lineWidth = RING_UNDER_WIDTH;
+  context.stroke();
+  context.beginPath();
+  context.arc(0, 0, radius, -Math.PI / 2, (progress * 2 - 0.5) * Math.PI);
+  context.strokeStyle = HIJACK_INK.done;
+  context.lineWidth = RING_WIDTH;
+  context.stroke();
 }
 
 /** Draws a wrench on a dark disc, round a place in CSS pixels. */

@@ -75,6 +75,19 @@ export interface NoFieldLeft {
   y: number;
 }
 
+/**
+ * A building was taken over in this tick (AC-UNT-010.3). The faction is its new owner, and the
+ * position that of its middle, in tiles.
+ */
+export interface BuildingHijacked {
+  type: 'hijacked';
+  id: number;
+  buildingType: BuildingType;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /** A goal was done or a trigger went off, by its name in the mission's script. */
 export interface StoryHappened {
   type: 'happened';
@@ -92,4 +105,5 @@ export type MissionEvent =
   | BuildingUnderAttack
   | ShotFired
   | NoFieldLeft
+  | BuildingHijacked
   | StoryHappened;

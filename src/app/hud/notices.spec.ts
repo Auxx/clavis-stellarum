@@ -52,6 +52,22 @@ describe('postEvents', () => {
     ]);
   });
 
+  it('tells the player of a building that is theirs now, and not of one that is lost (AC-UNT-010.3)', () => {
+    const notifications = new Notifications();
+    const hijacked = (faction: Faction): MissionEvent => ({
+      type: 'hijacked',
+      id: 3,
+      buildingType: 'waterPump',
+      faction,
+      x: 6,
+      y: 7,
+    });
+    postEvents(notifications, [hijacked('red'), hijacked('blue')], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      { urgency: 'info', text: 'Water pump hijacked', place: { x: 6, y: 7 } },
+    ]);
+  });
+
   it('warns once that there is no field left, while that is shown (AC-ECO-002.4)', () => {
     const notifications = new Notifications();
     postEvents(notifications, [noField(1, 'red'), noField(3), noField(4)], 'blue', texts);
