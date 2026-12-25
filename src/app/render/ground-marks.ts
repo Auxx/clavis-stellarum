@@ -159,8 +159,8 @@ export class GroundMarks {
   private readonly trails = new Map<number, Trail>();
   private records = 0;
   /**
-   * How far a tyre mark that was there from the start would have faded, where 1 is all of it.
-   * It grows faster while many vehicles drive. All marks fade by it, so none ever gets stronger
+   * How much of its life a tyre mark that was there from the start has behind it, where 1 is all.
+   * It grows faster while many vehicles drive. All marks age by it, so none ever gets stronger
    * again when they stop, and an older mark is never stronger than a newer one.
    */
   private wear = 0;

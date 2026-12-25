@@ -360,6 +360,15 @@ describe('drawGroundMarks', () => {
         }
       });
 
+      it(`has just begun to fade at 77% of its life for ${vehicles}`, () => {
+        const alphas = opacitiesAfter(count, Math.round(life * 0.77));
+        expect(alphas).toHaveLength(2 * count);
+        for (const alpha of alphas) {
+          expect(alpha).toBeLessThan(TYRE_OPACITY);
+          expect(alpha).toBeGreaterThan(TYRE_OPACITY / 2);
+        }
+      });
+
       it(`is about half as opaque at 87.5% of its life for ${vehicles}`, () => {
         const alphas = opacitiesAfter(count, Math.round(life * 0.875));
         expect(alphas).toHaveLength(2 * count);
