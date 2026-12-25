@@ -52,8 +52,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## Hub
 
-- How do research, build mode and the mini games look in the hub, and where are they opened? They need a
-  prototype for desktop and phone before they are planned.
+- How do research, build mode and the mini games look in the hub, and where are they opened? A draft
+  for desktop and phone is in `prototypes/hub/`, and has to be agreed before they are planned.
 
 ## Testing
 
