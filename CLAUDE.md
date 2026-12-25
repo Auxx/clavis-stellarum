@@ -54,6 +54,20 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
 - The `ai-tools` skill describes command-line tools in `tools/ai-tools`. Load it
   before writing any one-off script, and use it to add a tool when none fits.
 
+## Text for the player
+
+- Everything the player reads or a screen reader says goes in `src/i18n/en/`, in British English,
+  never in the code (D-38). `interface.json` holds the interface, with keys nested by screen, such as
+  `start.practice`. Debug tools and development scenarios are left out.
+- Get it from the `Texts` service in `src/app/i18n/texts.ts`: `texts.text('start.practice')`,
+  `texts.count(key, n)` for a text with `one` and `other` forms, where the text writes the number as
+  `{{ count }}`, and `texts.number(n)`. Call them in the template or a `computed`, so that they follow
+  the language.
+- Write whole sentences with values in them, `Continue: {{ mission }}`, rather than joining pieces. Put
+  no HTML in a text.
+- `src/game/` holds no text, only names that the app looks up. Component tests get the real English
+  text without setting anything up.
+
 ## Knowledge base (read when relevant)
 
 - Game design: `docs/product/game-design.md` - the full design. "Settled" is

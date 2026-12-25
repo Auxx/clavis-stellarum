@@ -57,6 +57,9 @@ tested by the first playable slice (D-11.1).
   not used.
 - **A-1.19** Fonts are served with the app, for example Saira from
   `@fontsource/saira`, never from a font CDN (AC-APP-001.2).
+- **A-1.35** Text comes from Transloco, `@jsverse/transloco`, with a loader of our own that imports the
+  files of a language from the build (D-38). Everything uses it through the `Texts` service, not
+  through Transloco's pipe or directive.
 - **A-1.6** Input uses Pointer Events, for both mouse and touch, with our own
   gesture recognition for REQ-CTL-003.
 - **A-1.20** Map data, and later imported saves, are checked with Zod when they
@@ -155,6 +158,8 @@ tested by the first playable slice (D-11.1).
   | Folder              | Holds                                                | May use                        |
   | ------------------- | ---------------------------------------------------- | ------------------------------ |
   | `src/game/`         | Mission state, rules, pathfinding, scenarios         | Nothing else                   |
+  | `src/i18n/`         | The text of each language, as JSON                   | Nothing else                   |
+  | `src/app/i18n/`     | The `Texts` service and loading a language           | `src/i18n/`                    |
   | `src/app/render/`   | The `Renderer`, sprites, terrain and the camera      | `src/game/`                    |
   | `src/app/input/`    | Pointer, keyboard and gesture recognition            | `src/game/`, `src/app/render/` |
   | `src/app/hud/`      | Angular components over the canvas during a mission  | All of the above               |
@@ -162,3 +167,5 @@ tested by the first playable slice (D-11.1).
   | `src/app/campaign/` | The way through the campaign, and saving it          | `src/game/`                    |
   | `src/app/hub/`      | The view of the central city                         | `src/game/`, `src/app/render/` |
   | `src/app/screens/`  | The start, briefing, hub, mission and result screens | All of the above               |
+
+  Every folder in `src/app/` may also use `src/app/i18n/`.

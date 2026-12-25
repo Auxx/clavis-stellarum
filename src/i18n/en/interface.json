@@ -1,0 +1,14 @@
+{
+  "start": {
+    "title": "Clavis Stellarum",
+    "unreadable": "Your saved campaign can't be read. It may come from a newer version of the game.",
+    "replaceQuestion": "Start a new campaign? It replaces your saved one when you win the first mission.",
+    "cancel": "Cancel",
+    "newCampaign": "New campaign",
+    "continue": "Continue",
+    "continueWith": "Continue: {{ mission }}",
+    "practice": "Practice battle",
+    "fullScreen": "Full screen",
+    "exitFullScreen": "Exit full screen"
+  }
+}
