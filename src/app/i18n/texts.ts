@@ -18,7 +18,7 @@ import {
   TranslocoService,
 } from '@jsverse/transloco';
 import type english from '../../i18n/en/interface.json';
-import { TextLoader } from './text-loader';
+import { LANGUAGE_CODES, TextLoader } from './text-loader';
 
 /** The forms of a text with a number in it. English has these two, other languages may have more. */
 interface Forms {
@@ -57,7 +57,8 @@ const LOCALES = new Map([['en', 'en-GB']]);
 
 /**
  * All text for the player (D-38.3). Its methods read the chosen language from a signal, so a
- * template or `computed` that calls them follows a change of language.
+ * template or `computed` that calls them follows a change of language. Load a language before
+ * making it the active one, because nothing here notices when a load finishes.
  */
 @Injectable({ providedIn: 'root' })
 export class Texts {
@@ -91,7 +92,17 @@ export class Texts {
   }
 
   private translate(key: string, params: TextParams): string {
-    return this.transloco.translate(key, params, this.transloco.activeLang());
+    const language = this.transloco.activeLang();
+    if (isDevMode()) checkValues(key, this.transloco.getTranslation(language)[key], params);
+    return this.transloco.translate(key, params, language);
+  }
+}
+
+/** Makes a forgotten value impossible to miss. Transloco leaves its place in the text empty. */
+function checkValues(key: string, text: unknown, params: TextParams): void {
+  if (typeof text !== 'string') return;
+  for (const [, name = ''] of text.matchAll(/{{\s*(.*?)\s*}}/g)) {
+    if (!Object.hasOwn(params, name)) throw new Error(`The text "${key}" needs a value "${name}".`);
   }
 }
 
@@ -106,7 +117,7 @@ class ThrowOnMissingText implements TranslocoMissingHandler {
 export function provideTexts(loader: Type<TranslocoLoader> = TextLoader): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideTransloco({
-      config: { availableLangs: [DEFAULT_LANGUAGE], defaultLang: DEFAULT_LANGUAGE },
+      config: { availableLangs: [...LANGUAGE_CODES], defaultLang: DEFAULT_LANGUAGE },
       loader,
     }),
     // In production Transloco's own handler shows the key instead.

@@ -6,6 +6,9 @@ const LANGUAGES = new Map<string, () => Promise<Translation>>([
   ['en', async () => (await import('../../i18n/en/interface.json')).default],
 ]);
 
+/** The codes of all languages there are. */
+export const LANGUAGE_CODES: readonly string[] = [...LANGUAGES.keys()];
+
 /** Gets the text of a language from the build, without an HTTP client. */
 @Injectable({ providedIn: 'root' })
 export class TextLoader implements TranslocoLoader {

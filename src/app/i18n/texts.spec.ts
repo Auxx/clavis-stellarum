@@ -94,6 +94,12 @@ describe('Texts', () => {
     expect(() => texts.count('test.nothing' as string as PluralKey, 1)).toThrow('test.nothing.one');
   });
 
+  it('throws when a value is missing or misspelt, in development and tests', () => {
+    const { texts } = setUp();
+    expect(() => texts.text(PLACE, { unit: 'Slab' })).toThrow('"place"');
+    expect(() => texts.count(FLARES, 1, { plaec: 'the ridge' })).toThrow('"place"');
+  });
+
   it('shows the new text in a template when the language changes, and tells the browser', async () => {
     const { transloco } = setUp();
     const fixture = TestBed.createComponent(Probe);
