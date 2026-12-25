@@ -281,6 +281,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   requirements are in [docs/requirements](../requirements/README.md), starting with
   [tutorial.md](../requirements/tutorial.md).
 
+- **D-11.5** Missions are played to their end only in the game tests, which run without a browser
+  and take about a second for a mission. No end-to-end test plays a mission through. With three
+  missions those tests already took CI over its time limit, and there will be 36. What has to be
+  tested after a mission, such as its statement, ends it with a development shortcut.
+
 ## D-12 Camera
 
 - **D-12.1** Missions start at 40 CSS pixels per tile on phones and 24 on
