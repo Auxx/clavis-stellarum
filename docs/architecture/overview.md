@@ -93,13 +93,14 @@ tested by the first playable slice (D-11.1).
   phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
   only, as a desktop and as an emulated phone. CI also runs them on Firefox and
-  WebKit, in three parallel jobs that each run two tests at a time: one for the
-  Chromium projects, one for Firefox and one for WebKit. They don't play missions
+  WebKit, with a job for each Playwright project. WebKit, the slowest, runs on
+  the self-hosted runner (A-1.28), four tests at a time. The others run on
+  GitHub's machines, two at a time. They don't play missions
   to their end (D-11.5). A new Playwright project must
-  be added to one of them in `ci.yml`. The jobs run inside Playwright's own
-  Docker image, which has the browsers and their system packages. Upgrading
-  `@playwright/test` means updating the image's version and digest in `ci.yml`
-  too.
+  be added to them in `ci.yml`. The jobs run inside Playwright's own
+  container image, which has the browsers and their system packages. Upgrading
+  `@playwright/test` means updating the image's version and digest in
+  `.github/actions/start-container/action.yml` too.
 - **A-1.28** GitHub Actions runs formatting checks, linting, tests, the Trivy
   check and the build on every push to `master` and every pull request. Linting,
   tests and the build are skipped when a pull request changes only documentation,
@@ -107,7 +108,9 @@ tested by the first playable slice (D-11.1).
   Markdown files) counts as code. A pass is remembered for 30 days. A forced run
   ignores earlier passes, and removes them if it fails (see "Continuous
   integration" in the [README](../../README.md)). Actions are pinned to commit
-  SHAs, not tags.
+  SHAs, not tags. The WebKit tests run on a self-hosted runner, in a container
+  started with Podman without root. Pull requests from forks use only GitHub's
+  machines, because the repository is public.
 - **A-1.29** The app is hosted on Netlify, which also gives each pull request a
   preview link to open on a phone.
 - **A-1.30** Performance is measured on a real Android phone through Chrome

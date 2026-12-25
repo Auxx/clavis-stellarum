@@ -114,37 +114,39 @@ jobs:
     name: End-to-end tests
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
-    runs-on: ubuntu-latest
+    # WebKit, the slowest, runs on the self-hosted runner, `devbox`. The rest run
+    # on GitHub's machines at the same time, because devbox does one job at a time.
+    # Pull requests from forks never use devbox, because the repository is public.
+    # To run WebKit on GitHub's machines too, such as while devbox is off, set the
+    # repository variable CI_RUNNER to `ubuntu-latest`.
+    runs-on: >-
+      ${{ matrix.project == 'webkit'
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && (vars.CI_RUNNER || 'self-hosted') || 'ubuntu-latest' }}
     timeout-minutes: 15
-    # Firefox and WebKit are the slowest, so each has a job of its own.
     # Every project in playwright.config.ts must be listed here, or CI doesn't
-    # run it. GitHub adds the projects to the name of the job.
+    # run it. GitHub adds the project to the name of the job.
     strategy:
       fail-fast: false
       matrix:
-        projects: [chromium mobile-chromium, firefox, webkit]
-    # The image comes with the browsers and their system packages. Installing
-    # those with apt took up to half an hour when the Ubuntu mirror was slow.
-    # Its version must match @playwright/test in package.json, or the browsers
-    # aren't found.
-    container:
-      image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
-      options: --init --ipc=host
+        project: [chromium, mobile-chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run e2e -- --project ${{ matrix.projects }}
-        env:
-          # Firefox only starts if the user owns the home directory.
-          HOME: /root
+          persist-credentials: false
+      - uses: ./.github/actions/start-container
+      # GitHub's machines have too few cores for more than two tests at a time.
+      - run: >-
+          podman exec ci npm run e2e -- --project ${{ matrix.project }}
+          --workers ${{ runner.environment == 'self-hosted' && 4 || 2 }}
+      - name: Remove the container
+        if: always()
+        run: podman rm --force --ignore ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report ${{ matrix.projects }}
+          name: playwright-report ${{ matrix.project }}
           path: playwright-report/
           retention-days: 14
 
