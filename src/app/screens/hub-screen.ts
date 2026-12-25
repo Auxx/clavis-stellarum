@@ -129,11 +129,13 @@ type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
           </div>
         </div>
         <div class="controls">
-          <app-visit-bar
-            [offers]="offers()"
-            [visit]="visit()"
-            (opened)="cover.set({ kind: $event })"
-          />
+          @if (choices()) {
+            <app-visit-bar
+              [offers]="offers()"
+              [visit]="visit()"
+              (opened)="cover.set({ kind: $event })"
+            />
+          }
           <div class="go">
             @if (!fits()) {
               <div class="arrows">
@@ -480,6 +482,11 @@ export class HubScreen {
     const cover = this.cover();
     return cover?.kind === 'talk' ? cover : undefined;
   });
+  /** Whether anything is open in this visit (AC-HUB-005.2). */
+  protected readonly choices = computed(() => {
+    const { research, buildings } = this.offers();
+    return research.length > 0 || buildings.length > 0;
+  });
   /** What is missing for a player who goes on now, or nothing (AC-HUB-005.3). */
   private readonly missing = computed(() => {
     const { research, buildings } = this.offers();
@@ -626,7 +633,7 @@ export class HubScreen {
   /**
    * What covers the hub gives the focus back to what opened it. That is gone if it was the marker of
    * a building that was changed, and out of reach if one cover followed another. Then the focus
-   * goes to what opened the first one, or to the first button for this visit.
+   * goes to what opened the first one, or to the button for buildings.
    */
   private keepFocus(): void {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -640,7 +647,9 @@ export class HubScreen {
     afterRenderEffect(() => {
       if (this.cover() || !opener) return;
       const lost = document.activeElement === document.body || !document.activeElement;
-      const target = opener.isConnected ? opener : host.querySelector('app-visit-bar button');
+      const target = opener.isConnected
+        ? opener
+        : host.querySelector('[data-testid="visit-build"]');
       if (lost && target instanceof HTMLElement) target.focus({ preventScroll: true });
       opener = null;
     });

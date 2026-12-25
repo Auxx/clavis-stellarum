@@ -342,15 +342,24 @@ describe('HubScreen', () => {
       expect(dialog(root)).toBe('Build');
     });
 
-    it('has a marker for the finished market, which opens research while there is any (D-5.15)', () => {
-      const { press, root, fixture, find } = start({ offers: ALL_OFFERS, finished: ['market'] });
-      press('hub-market');
-      expect(dialog(root)).toBe('Research');
-      press('choice-cancel');
-      fixture.componentRef.setInput('offers', NO_OFFERS);
-      fixture.detectChanges();
-      expect(find('hub-market')).toBeNull();
+    it('has no group of buttons while nothing is open (AC-HUB-005.2)', () => {
+      expect(start({}).root.querySelector('app-visit-bar')).toBeNull();
+      expect(start({ offers: ALL_OFFERS }).root.querySelector('app-visit-bar')).not.toBeNull();
     });
+
+    // The clinic and the workshop only until their mini games are there (D-5.18).
+    it.each(HUB_BUILDINGS)(
+      'has a marker for the finished %s, which opens research while there is any (D-5.15)',
+      (building) => {
+        const { press, root, fixture, find } = start({ offers: ALL_OFFERS, finished: [building] });
+        press(`hub-${building}`);
+        expect(dialog(root)).toBe('Research');
+        press('choice-cancel');
+        fixture.componentRef.setInput('offers', NO_OFFERS);
+        fixture.detectChanges();
+        expect(find(`hub-${building}`)).toBeNull();
+      },
+    );
 
     it.each([
       [{}, /chosen research or a building/],
@@ -423,7 +432,7 @@ describe('HubScreen', () => {
         expect(document.activeElement).toBe(find('hub-next'));
       });
 
-      it('goes to the first button if the marker that opened the dialog is gone', () => {
+      it('goes to the button for buildings if the marker that opened the dialog is gone', () => {
         const { press, find, root, fixture } = start({
           offers: ALL_OFFERS,
           visit: { building: 'clinic' },
@@ -438,7 +447,7 @@ describe('HubScreen', () => {
         press('build-workshop');
         press('choice-confirm');
         expect(find('hub-clinic')).toBeNull();
-        expect(document.activeElement).toBe(find('visit-research'));
+        expect(document.activeElement).toBe(find('visit-build'));
       });
     });
   });
