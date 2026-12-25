@@ -17,6 +17,8 @@ from here, so change it here first.
   from the people who suffer under them (D-2.7).
 - The spelling is British, as everywhere in the game: "centre", "fuelled", "armour".
 - A radio message has at most 90 characters, and a goal at most 40 (REQ-STO-002, REQ-STO-003).
+- El Mandato is plural, as factions often are in British English: "El Mandato are", "they have".
+- Quoted speech has double quotation marks.
 - Dispatch gives orders. Brandt never asks, says please or shows compassion. The people in the
   hub do that, and Roux most of all.
 - The corporation calls the protagonist by their account number, 7741. Nobody uses a name, a
@@ -178,7 +180,7 @@ from here, so change it here first.
 
 - **Dr Amélie Roux:** I listened to the rig while you protected it. When the drill stopped, the animals stopped. Within a second.
 - **You:** They don't like the noise?
-- **Dr Amélie Roux:** Perhaps. I wrote 'perhaps' in my report. It came back with the word taken out.
+- **Dr Amélie Roux:** Perhaps. I wrote "perhaps" in my report. It came back with the word taken out.
 - **Dr Amélie Roux:** And the big one you met. There is crust growing on its back. The same crust we are about to harvest.
 - **You:** Is that bad?
 - **Dr Amélie Roux:** It is interesting. Out here, that is usually the same thing.
@@ -215,7 +217,7 @@ from here, so change it here first.
 | The first flare is announced                        | Ilse Brandt       | Flare in twenty seconds. Infantry into the shade, and check your fuel.       |
 | The turrets stop during the flare                   | Anselm Dietz      | Turrets are dead! No fuel! We need another plant when this is over!          |
 | The first flare ends, and the turrets never stopped | Anselm Dietz      | Lights went dim, but the turrets kept turning. Somebody here can count.      |
-| The first wave of the raid sets out                 | Ilse Brandt       | El Mandato is on the road with infantry. They know where you live now.       |
+| The first wave of the raid sets out                 | Ilse Brandt       | El Mandato are on the road with infantry. They know where you live now.      |
 | The first wave is seen                              | El Mandato patrol | You were told whose ground this is. We will not send a letter.               |
 | The second wave sets out                            | Ilse Brandt       | Second wave, and this one has a tank. Use your rockets.                      |
 | The only harvester is lost                          | Tobiah Penrose    | New harvester on its way. The old one stays on your account, naturally.      |
@@ -254,5 +256,5 @@ from here, so change it here first.
 
 In place of a briefing, because 0.3.0 has no fourth mission.
 
-- **Ilse Brandt:** El Mandato holds everything between us and the east. The board would like a way round it.
+- **Ilse Brandt:** El Mandato hold everything between us and the east. The board would like a way round it.
 - **Ilse Brandt:** There are two. You will like neither. Your next contract is being drawn up.

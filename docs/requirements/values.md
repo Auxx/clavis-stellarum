@@ -260,17 +260,25 @@ New in 0.4.0, and first guesses until the missions can be played.
 Amounts are in credits, and are only story (AC-STO-004.5). The campaign starts with a balance of 96,400.
 The balance is rounded up to a multiple of 5, with its own line if that changes it.
 
-| Charge                                | Mission 1 | Mission 2 | Mission 3 |
-| ------------------------------------- | --------- | --------- | --------- |
-| Passage to Proxima b, one way         | 310,000   | None      | None      |
-| Arrival fee                           | 950       | None      | None      |
-| Suit hire                             | 4,200     | None      | None      |
-| Lease of survey recorder              | 530       | None      | None      |
-| Interest                              | None      | 1.2%      | 1.2%      |
-| Transport of two rocket squads        | None      | 1,200     | None      |
-| Wear of survey rig                    | None      | 428       | None      |
-| Lease of camp centre                  | None      | None      | 18,000    |
-| Air, for each minute begun            | 70        | 70        | 70        |
-| Company shade, for each flare         | 150       | 150       | 150       |
-| Early termination, for each unit lost | 650       | 650       | 650       |
-| **Pay**                               | 1,500     | 5,000     | 7,000     |
+| Charge                                | Mission 1 | Mission 2 | Mission 3 | The hot edge | The dark edge | Collateral |
+| ------------------------------------- | --------- | --------- | --------- | ------------ | ------------- | ---------- |
+| Passage to Proxima b, one way         | 310,000   | None      | None      | None         | None          | None       |
+| Arrival fee                           | 950       | None      | None      | None         | None          | None       |
+| Suit hire                             | 4,200     | None      | None      | None         | None          | None       |
+| Lease of survey recorder              | 530       | None      | None      | None         | None          | None       |
+| Interest                              | None      | 1.2%      | 1.2%      | 1.2%         | 1.2%          | 1.2%       |
+| Transport of two rocket squads        | None      | 1,200     | None      | None         | None          | None       |
+| Wear of survey rig                    | None      | 428       | None      | None         | None          | None       |
+| Lease of camp centre                  | None      | None      | 18,000    | None         | 18,000        | 18,000     |
+| Lease of two camp centres             | None      | None      | None      | 34,000       | None          | None       |
+| Supervisor's room                     | None      | None      | None      | 3,900        | 3,900         | 3,900      |
+| Window of the same                    | None      | None      | None      | 900          | 900           | 900        |
+| Licence to pump water                 | None      | None      | None      | None         | 9,600         | None       |
+| Storage of seized tower               | None      | None      | None      | None         | None          | 7,500      |
+| Broadcast licence                     | None      | None      | None      | None         | None          | 240        |
+| Air, for each minute begun            | 70        | 70        | 70        | 70           | 70            | 70         |
+| Company shade, for each flare         | 150       | 150       | 150       | 150          | 150           | 150        |
+| Early termination, for each unit lost | 650       | 650       | 650       | 650          | 650           | 650        |
+| **Pay**                               | 1,500     | 5,000     | 7,000     | 14,000       | 14,000        | 14,000     |
+
+The last three missions are new in 0.4.0. Their harder versions have the same charges.

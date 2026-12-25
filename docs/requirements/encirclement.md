@@ -5,7 +5,8 @@
 The missions of 0.4.0 (D-11.6), in which Hartmann-Valois takes land around El Mandato (D-4.16). They
 are based on the [campaign outline](../product/campaigns/hartmann-valois.md), but each has a camp now.
 Numbers are in [values.md](values.md). The layouts, the numbers of units and the steps are _(My
-call.)_. What people say isn't written yet, and neither are the charges on the statements.
+call.)_. What people say is in
+the [dialogue](../product/dialogue/hartmann-valois-encirclement.md).
 
 ## REQ-ENC-001 What all three have in common
 

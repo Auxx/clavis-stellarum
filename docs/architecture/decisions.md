@@ -922,6 +922,14 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - An arrow keeps its sign until the whole marker with the news is on the screen.
   - A drag with the mouse that begins on a marker doesn't scroll. The press belongs to the marker.
   - The dark shapes in front don't slide for players who ask their device for less motion.
+- **D-32.14** The dialogue of missions 4 and 5 is agreed, and with it these parts of the story:
+  - The player is promoted to site supervisor before mission 4. Their pay doubles, and their room and its
+    window are billed.
+  - Dr Roux finds signs that the wildlife is one: all animals go underground in the same second, a
+    minute before a flare. Under the ice are grown channels that draw back from the pumps. When red's
+    tower falls silent, the animals stand still.
+  - El Mandato's towers have recorded the same tremors for years, and called them interference.
+  - The tower speaks to everybody near it, and says that nobody there is in debt.
 
 ## D-33 New units, wildlife and walls
 
