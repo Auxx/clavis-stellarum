@@ -1,4 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import english from '../../i18n/en/interface.json';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
@@ -106,6 +108,14 @@ describe('MissionScreen', () => {
       fixture.detectChanges();
     }
     return fixture;
+  }
+
+  /** Changes to a language that exists only here, with the given texts and otherwise English. */
+  function changeLanguage(texts: Partial<Record<keyof typeof english, object>>) {
+    const transloco = TestBed.inject(TranslocoService);
+    transloco.setAvailableLangs(['en', 'pl']);
+    transloco.setTranslation({ ...english, ...texts }, 'pl');
+    transloco.setActiveLang('pl');
   }
 
   function nextFrame(timeMs: number) {
@@ -1212,6 +1222,16 @@ describe('MissionScreen', () => {
       state.tick = secondsToTicks(VALUES.flares.first + 10);
       settle();
       expect(find('notice-warning')?.textContent).toContain('Flare now');
+    });
+
+    it('says a warning in the new language when the language changes (AC-APP-007.1)', async () => {
+      const { state, settle, find } = await openMission();
+      state.tick = secondsToTicks(VALUES.flares.first - 10);
+      settle();
+      const flare = { ...english.notices.flare, coming: 'Rozbłysk za {{ seconds }} s' };
+      changeLanguage({ notices: { ...english.notices, flare } });
+      settle(0);
+      expect(find('notice-warning')?.textContent).toContain('Rozbłysk za');
     });
 
     it('says how many of the player’s units are in the open (AC-ECO-006.4)', async () => {
@@ -2814,6 +2834,13 @@ describe('MissionScreen', () => {
       settle();
       settle();
       expect(state.tick).toBeGreaterThan(0);
+    });
+
+    it('is told in the new language when the language changes (AC-APP-007.1)', async () => {
+      const { root, settle } = await openGoal();
+      changeLanguage({ mission: { goals: { practiceBattle: 'Zbuduj obóz.' } } });
+      settle(0);
+      expect(root.querySelector('[data-testid="goal-text"]')?.textContent).toBe('Zbuduj obóz.');
     });
 
     it("is the first goal of a story mission, under the mission's name (AC-STO-003.6)", async () => {
