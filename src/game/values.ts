@@ -170,6 +170,10 @@ export const VALUES = {
     gridRerouting: {
       /** In tiles. `burnt` are the burnt-out ones that can't turn, and `time` is in seconds. */
       size: { width: 4, height: 5, systems: 3, burnt: 0, time: 60 },
+      /** The fewest tiles from the reactor to a system, along the lines and counting the system. */
+      shortestWay: 3,
+      /** The fewest tiles on the ways to the systems that the player can turn. */
+      fewestToTurn: 4,
     },
   },
 

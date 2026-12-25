@@ -235,6 +235,9 @@ The puzzles have the small size in 0.4.0 (AC-HUB-008.5):
 | Implant tuning | 4 implants, 3 rounds, 3 pulses in the first and one more in each after it | The third mistake     |
 | Grid rerouting | 4 × 5 tiles, 3 systems, no burnt-out tiles                                | The end of 60 seconds |
 
+In grid rerouting each system is at least 3 tiles from the reactor along the lines, and at least 4 tiles
+on the ways to the systems can be turned.
+
 ## Missions 4 and 5
 
 New in 0.4.0, and first guesses until the missions can be played.

@@ -30,6 +30,34 @@ function solve(grid: GridRerouting): void {
   });
 }
 
+/** The puzzle as it was drawn, before its tiles were turned about. */
+const asDrawn = (grid: GridRerouting): GridRerouting => ({
+  ...grid,
+  turns: grid.turns.map(() => 0),
+});
+
+/** How many tiles it is along the lines from the reactor to each tile that is connected to it. */
+function lengthsOfWays(grid: GridRerouting): Map<number, number> {
+  const lengths = new Map([[grid.reactor, 0]]);
+  const sides = [
+    { line: UP, back: DOWN, step: -grid.width },
+    { line: RIGHT, back: LEFT, step: 1 },
+    { line: DOWN, back: UP, step: grid.width },
+    { line: LEFT, back: RIGHT, step: -1 },
+  ];
+  // A map goes on to what is added to it on the way.
+  for (const [tile, length] of lengths) {
+    for (const { line, back, step } of sides) {
+      const next = tile + step;
+      const sameRow = Math.floor(next / grid.width) === Math.floor(tile / grid.width);
+      if (Math.abs(step) === 1 && !sameRow) continue;
+      if (!(linesOf(grid, tile) & line) || !(linesOf(grid, next) & back)) continue;
+      if (!lengths.has(next)) lengths.set(next, length + 1);
+    }
+  }
+  return lengths;
+}
+
 /** A row of tiles: the reactor on the left, a straight line, and a system on the right. */
 function row(...turns: number[]): GridRerouting {
   return {
@@ -76,8 +104,9 @@ describe('createGridRerouting', () => {
       expect(grid.systems).toHaveLength(4);
       expect(grid.burnt).toHaveLength(2);
       expect(grid.time).toBe(75);
+      const connected = connectedTiles(asDrawn(grid));
       for (const tile of grid.burnt) {
-        expect(grid.lines[tile]).toBeGreaterThan(0);
+        expect(connected[tile]).toBe(true);
         expect(canRotate(grid, tile)).toBe(false);
       }
       solve(grid);
@@ -94,6 +123,18 @@ describe('createGridRerouting', () => {
       solve(grid);
       expect(grid.outcome, `seed ${seed}`).toBe('won');
       expect(grid.systems.every((system) => connectedTiles(grid)[system])).toBe(true);
+    }
+  });
+
+  it('keeps the systems away from the reactor, and leaves enough tiles to turn', () => {
+    for (let seed = 0; seed < 1000; seed++) {
+      const grid = createGridRerouting(seed);
+      const lengths = lengthsOfWays(asDrawn(grid));
+      for (const system of grid.systems) {
+        expect(lengths.get(system), `seed ${seed}`).toBeGreaterThanOrEqual(3);
+      }
+      const toTurn = [...lengths.keys()].filter((tile) => canRotate(grid, tile));
+      expect(toTurn.length, `seed ${seed}`).toBeGreaterThanOrEqual(4);
     }
   });
 

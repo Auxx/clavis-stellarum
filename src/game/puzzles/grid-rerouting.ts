@@ -145,6 +145,7 @@ function growTree(random: RandomState, width: number, height: number, root: numb
  */
 function draw(random: RandomState, size: GridReroutingSize): GridRerouting | null {
   const { width, height, time } = size;
+  const { shortestWay, fewestToTurn } = VALUES.puzzles.gridRerouting;
   const tiles = width * height;
   const reactor = Math.floor(height / 2) * width + nextInt(random, width);
   const from = growTree(random, width, height, reactor);
@@ -156,7 +157,9 @@ function draw(random: RandomState, size: GridReroutingSize): GridRerouting | nul
 
   // The systems are at ends of the tree, not too near the reactor.
   const inner = new Set(from);
-  const ends = [...from.keys()].filter((tile) => !inner.has(tile) && lengthOfWay(tile) >= 3);
+  const ends = [...from.keys()].filter(
+    (tile) => !inner.has(tile) && lengthOfWay(tile) >= shortestWay,
+  );
   const systems = shuffled(random, ends).slice(0, size.systems);
   if (systems.length < size.systems) return null;
 
@@ -176,7 +179,7 @@ function draw(random: RandomState, size: GridReroutingSize): GridRerouting | nul
   const fixed = new Set([reactor, ...systems]);
   const onTheWay = [...lines.keys()].filter((tile) => lines[tile] && !fixed.has(tile));
   // Enough has to be left to turn.
-  if (onTheWay.length < size.burnt + 4) return null;
+  if (onTheWay.length < size.burnt + fewestToTurn) return null;
   const burnt = shuffled(random, onTheWay).slice(0, size.burnt);
   for (const tile of burnt) fixed.add(tile);
 
