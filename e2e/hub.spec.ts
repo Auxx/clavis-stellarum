@@ -1,5 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
-import { AFTER_MISSION_1, boxOf, drag, openHub, readToTheEnd, viewportOf } from './helpers';
+import {
+  AFTER_MISSION_1,
+  AFTER_MISSION_2,
+  AFTER_MISSION_3,
+  boxOf,
+  drag,
+  openHub,
+  PHONE_SIZES,
+  readToTheEnd,
+  viewportOf,
+} from './helpers';
 
 const PEOPLE = ['dietz', 'penrose', 'brandt', 'roux'];
 const PHONE = { width: 360, height: 640 };
@@ -164,4 +174,97 @@ test('the keyboard keeps its place on an arrow at the end of the city (AC-HUB-00
   await page.keyboard.press('Enter');
   await expect(right).toHaveAttribute('aria-disabled', 'true');
   await expect(right).toBeFocused();
+});
+
+test('research and a building are chosen, and still there after a reload (REQ-HUB-006, 007)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(PHONE);
+  await openHub(page, AFTER_MISSION_3);
+  const research = page.getByTestId('visit-research');
+  const build = page.getByTestId('visit-build');
+  await expect(research.getByTestId('to-do')).toBeVisible();
+  await research.click();
+  await page.getByTestId('research-strongerWalls').click();
+  await page.getByTestId('choice-confirm').click();
+  await expect(research).toContainText('Stronger walls');
+  await expect(page.getByTestId('hub-workshop')).toHaveCount(0);
+  await build.click();
+  await page.getByTestId('build-workshop').click();
+  await page.getByTestId('choice-confirm').click();
+  // The view goes to its place.
+  await expect.poll(() => inView(page, 'workshop')).toBe(true);
+
+  await page.reload();
+  await page.getByTestId('continue').click();
+  await expect(research).toContainText('Stronger walls');
+  await expect(research.getByTestId('to-do')).toHaveCount(0);
+  await expect(build).toContainText('Workshop');
+  // It can be changed, from its marker too (AC-HUB-005.4).
+  await page.getByTestId('hub-workshop').click();
+  await expect(page.getByTestId('build-workshop')).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
+  test(`the buttons of a choice stay in sight, and all of it can be reached at ${size.width} × ${size.height} (AC-HUB-005.5)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openHub(page, AFTER_MISSION_3);
+    for (const [choice, last] of [
+      ['research', 'research-strongerWalls'],
+      ['build', 'build-market'],
+    ] as const) {
+      await page.getByTestId(`visit-${choice}`).click();
+      const seen = async (id: string) => {
+        const box = await boxOf(page.getByTestId(id));
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        return { top: box.y, bottom: box.y + box.height };
+      };
+      const cancel = await seen('choice-cancel');
+      expect((await seen('choice-confirm')).bottom).toBeLessThanOrEqual(size.height);
+      expect(cancel.bottom).toBeLessThanOrEqual(size.height);
+      // Its lower end comes out above them.
+      await page.getByTestId('choice-body').evaluate((body) => (body.scrollTop = 10_000));
+      expect((await seen(last)).bottom).toBeLessThanOrEqual(cancel.top);
+      await page.getByTestId('choice-cancel').click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  });
+}
+
+test('the keyboard is enough to research and to start without it (AC-HUB-005.3, 005.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await openHub(page, { ...AFTER_MISSION_2, briefingsSeen: ['foundation'] });
+  const start = page.getByTestId('hub-start');
+  await start.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toContainText("You haven't chosen research");
+  await page.keyboard.press('Escape');
+  await expect(start).toBeFocused();
+
+  const research = page.getByTestId('visit-research');
+  await research.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const confirm = page.getByTestId('choice-confirm');
+  await expect(confirm).toBeEnabled();
+  // Past the other card and Cancel.
+  for (let press = 0; press < 3; press++) await page.keyboard.press('Tab');
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(research).toContainText('Flare protection');
+  await expect(research).toBeFocused();
+
+  await start.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('goal-start')).toBeVisible();
 });

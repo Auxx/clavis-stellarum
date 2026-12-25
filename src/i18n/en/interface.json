@@ -254,7 +254,88 @@
     "done": "Done",
     "later": "The story goes on in a later version.",
     "marker": "{{ person }}, {{ place }}",
-    "markerNews": "{{ person }}, {{ place }}, new conversation"
+    "markerNews": "{{ person }}, {{ place }}, new conversation",
+    "researched": "Researched: {{ names }}",
+    "underConstruction": "Under construction",
+    "visit": {
+      "title": "This visit",
+      "research": "Research",
+      "build": "Build",
+      "chooseOne": "Choose one",
+      "open": "{{ name }}, choose one",
+      "chosen": "{{ name }}, chosen: {{ choice }}"
+    },
+    "choice": {
+      "cancel": "Cancel",
+      "changeable": "You can change it until you win the next mission."
+    },
+    "research": {
+      "title": "Research",
+      "lead": "Choose one. It works from the next mission on, for the rest of the campaign.",
+      "confirm": "Research it",
+      "general": "General",
+      "gain": "From {{ from }} to {{ to }}",
+      "flareProtection": {
+        "name": "Flare protection",
+        "what": "Damage that a flare does each second to units in the open"
+      },
+      "strongerWalls": {
+        "name": "Stronger walls",
+        "what": "Health of every wall"
+      },
+      "tougherInfantry": {
+        "name": "Tougher infantry",
+        "what": "Health of all infantry"
+      },
+      "sharperInfantry": {
+        "name": "Sharper infantry",
+        "what": "Damage that infantry does"
+      },
+      "strongerTurrets": {
+        "name": "Stronger turrets",
+        "what": "Damage that a gun turret does each second"
+      },
+      "productivePlants": {
+        "name": "More productive plants",
+        "what": "Fuel from each fuel plant"
+      },
+      "largerLoads": {
+        "name": "Larger loads",
+        "what": "Substrate that a harvester carries"
+      },
+      "fasterPumps": {
+        "name": "Faster pumps",
+        "what": "Water from each pump, per second"
+      }
+    },
+    "build": {
+      "title": "Build",
+      "lead": "Choose one building. It is ready once you have won the next mission.",
+      "confirm": "Build it",
+      "clinic": {
+        "name": "Clinic",
+        "research": "Research for infantry",
+        "more": "Mini game: Implant tuning"
+      },
+      "workshop": {
+        "name": "Workshop",
+        "research": "Research for turrets and fuel plants",
+        "more": "Mini game: Grid rerouting"
+      },
+      "market": {
+        "name": "Market",
+        "research": "Research for harvesters and pumps",
+        "more": "More goods on the square"
+      }
+    },
+    "without": {
+      "title": "Start without everything?",
+      "research": "You haven't chosen research in this visit. After you win the mission, the chance is gone.",
+      "building": "You haven't chosen a building in this visit. After you win the mission, the chance is gone.",
+      "both": "You haven't chosen research or a building in this visit. After you win the mission, the chance is gone.",
+      "back": "Back to the city",
+      "goOn": "Go on"
+    }
   },
   "city": {
     "description": "The central city of Hartmann-Valois from a high floor, in permanent sunset. Airlock 4, the stores, the Dispatch tower and the glass dome of Survey stand round a square.",

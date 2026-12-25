@@ -105,6 +105,14 @@ export class Campaign {
   readonly research = computed(() => this.progress().research);
   readonly buildings = computed(() => this.progress().buildings);
 
+  /** How many missions were won when the player was last asked about going on without a choice. */
+  private readonly warnedAfter = signal<number | undefined>(undefined);
+  /**
+   * Whether that was in this visit (AC-HUB-005.3). It isn't saved, so after closing the page the
+   * player is asked again.
+   */
+  readonly warned = computed(() => this.warnedAfter() === this.progress().statements.length);
+
   constructor() {
     this.toStart();
   }
@@ -119,6 +127,7 @@ export class Campaign {
   /** Leads to the briefing of mission 1. A save stays until that is won (AC-SAV-002.3). */
   startNew(): void {
     this.progress.set(NEW_SAVE);
+    this.warnedAfter.set(undefined);
     this.current.set({ at: 'briefing' });
   }
 
@@ -162,6 +171,11 @@ export class Campaign {
   /** The same for the building. */
   chooseBuilding(building: HubBuilding): void {
     void this.change(withBuilding(this.progress(), building));
+  }
+
+  /** The player is asked whether to go on without research or a building, once per visit. */
+  warn(): void {
+    this.warnedAfter.set(this.progress().statements.length);
   }
 
   /**

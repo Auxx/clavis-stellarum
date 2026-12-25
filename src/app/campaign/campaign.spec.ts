@@ -386,6 +386,23 @@ describe('Campaign', () => {
       expect(again.visit()).toEqual(NEW_SAVE.visit);
     });
 
+    it('remembers in this visit that the player was asked about going on without (AC-HUB-005.3)', async () => {
+      const { campaign } = await visit({ data: writeSave(AFTER_SECOND) }, ALL);
+      campaign.resume();
+      expect(campaign.warned()).toBe(false);
+      campaign.warn();
+      campaign.startMission();
+      campaign.leaveMission();
+      // Not again after a lost mission, but in the next visit, and in a new campaign.
+      expect(campaign.warned()).toBe(true);
+      campaign.startMission();
+      campaign.won(THIRD_BILL);
+      expect(campaign.warned()).toBe(false);
+      campaign.warn();
+      campaign.startNew();
+      expect(campaign.warned()).toBe(false);
+    });
+
     it('has stored the start of a mini game when it may show (AC-HUB-008.4)', async () => {
       const { campaign, stored, open } = await afterThird();
       expect(await campaign.startMiniGame('implantTuning')).toBe(false);

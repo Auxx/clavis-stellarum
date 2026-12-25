@@ -66,7 +66,7 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
 - **AC-HUB-005.2** The hub shows what can still be done in this visit. What isn't open yet isn't
   mentioned.
 - **AC-HUB-005.3** All of it is optional. A player who starts the next mission with research or a building
-  still to choose is asked once whether to go on without. What wasn't used is lost. _(My call.)_
+  still to choose is asked once per visit whether to go on without. What wasn't used is lost. _(My call.)_
 - **AC-HUB-005.4** Research and the building can be changed until the next mission is won, also after
   losing it (D-5.14).
 - **AC-HUB-005.5** All of it is usable as in AC-HUB-001.3, and nothing depends on colour or sound alone.

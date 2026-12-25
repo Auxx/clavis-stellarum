@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { Texts } from '../i18n/texts';
 
 /**
- * Marks a place in the city where the player can talk to somebody: a point on the building, and a
- * label with the person and the place, joined by a line (AC-HUB-002.4). Whoever shows it puts it
+ * Marks a place in the city where the player can talk to somebody, or a building that they added: a
+ * point on the building, and a label with the person and the place, joined by a line (AC-HUB-002.4,
+ * D-5.15). Whoever shows it puts it
  * where the point is. Point, line and label are one button, whose box is the label.
  */
 @Component({
@@ -150,6 +151,7 @@ import { Texts } from '../i18n/texts';
   `,
 })
 export class PlaceMarker {
+  /** Who is there. For a building, that it is under construction or what it leads to. */
   readonly person = input.required<string>();
   readonly place = input.required<string>();
   /** Whether the person has something to say that the player hasn't heard (AC-HUB-002.2). */
