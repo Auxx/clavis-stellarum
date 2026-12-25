@@ -5,6 +5,7 @@ import { missionOn } from '../../game/testing/units';
 import { type Point, worldToScreen } from '../render/camera';
 import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
+import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
 import { RallyMode, selectedProduction } from './rally-mode';
 
@@ -34,6 +35,7 @@ describe('RallyMode', () => {
       explosions: [],
       motion: new UnitMotion(),
       recoil: new Recoil(),
+      aim: new TurretAim(),
     };
     selected = new Set([barracks.id]);
     sent = [];

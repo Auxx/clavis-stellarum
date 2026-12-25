@@ -8,6 +8,7 @@ import type { Recoil } from './recoil';
 import type { SelectionBox } from './selection-box';
 import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
+import type { TurretAim } from './turret-aim';
 import type { UnitMotion } from './unit-motion';
 
 /** Everything needed to draw one frame. The renderer only reads it. */
@@ -26,6 +27,8 @@ export interface FrameInput {
   motion: UnitMotion;
   /** How long ago each unit and gun turret fired, for what shows on it. */
   recoil: Recoil;
+  /** Where the gun of each gun turret points. */
+  aim: TurretAim;
   /** The tyre and scorch marks on the ground, if any are kept. */
   groundMarks?: GroundMarks | undefined;
   /** The selection box that is being drawn, if any. */

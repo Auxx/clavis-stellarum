@@ -1,10 +1,14 @@
 import type { FiringWeapon } from '../../game/combat/weapons';
+import { placeBuilding } from '../../game/buildings/building';
+import { missionOn } from '../../game/testing/units';
 import { createUnit, type Unit, type UnitStore } from '../../game/units/unit';
 import { type UnitType, VALUES } from '../../game/values';
+import { TURRET_MUZZLE } from './building-sprites';
 import { drawMuzzleFlashes } from './muzzle-flash';
 import { FLASH_INK } from './palette';
 import type { Shot } from './shots';
 import { fakeCanvas } from './testing/fake-canvas';
+import { TurretAim } from './turret-aim';
 import { ART_SCALE, MUZZLE, soldierSlots } from './unit-sprites';
 
 // The middle of the screen is (10, 10), at 20 pixels per tile.
@@ -36,11 +40,11 @@ function unitOf(type: UnitType, rest: Partial<Unit> = {}): Unit {
 function flashes(
   shots: readonly Shot[],
   units: readonly Unit[] = [],
-  { alpha = 0, pixelRatio = 1 } = {},
+  { alpha = 0, pixelRatio = 1, aim = new TurretAim() } = {},
 ) {
   const screen = fakeCanvas();
   const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-  drawMuzzleFlashes(context, shots, units, camera, alpha, pixelRatio);
+  drawMuzzleFlashes(context, shots, units, aim, camera, alpha, pixelRatio);
   return screen.shapes.map(({ steps, transform: [a = 0, b = 0, , , x = 0, y = 0] }) => {
     const points = steps
       .filter((step) => step.startsWith('lineTo'))
@@ -131,7 +135,7 @@ describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
   it('draws it in the colour of the flash', () => {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-    drawMuzzleFlashes(context, [shot('mainTank')], [], camera, 0, 1);
+    drawMuzzleFlashes(context, [shot('mainTank')], [], new TurretAim(), camera, 0, 1);
     expect(context.fillStyle).toBe(FLASH_INK);
   });
 
@@ -174,28 +178,53 @@ describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
 });
 
 describe('drawMuzzleFlashes for a gun turret', () => {
-  /** The turret stands on one tile, so its edge is half a tile from its middle. */
-  const EDGE = VALUES.buildings.gunTurret.size.width / 2;
+  /** A turret with its middle at (8.5, 10.5) that fires at a place, and its aim after one tick. */
+  function fire(toX: number, toY: number, { destroyed = false } = {}) {
+    const state = missionOn(`B${'.'.repeat(19)}`, ...Array<string>(19).fill('.'.repeat(20)));
+    const turret = placeBuilding(state, 'gunTurret', 'blue', 8, 10, { finished: true });
+    const { ageMs, event } = shot('gunTurret', turret.id);
+    const fired = { event: { ...event, fromX: 8.5, fromY: 10.5, toX, toY }, ageMs };
+    if (destroyed) state.buildings = [];
+    state.events = [fired.event];
+    const aim = new TurretAim();
+    aim.record(state, 'blue');
+    return { turret, aim, fired };
+  }
 
-  it('flashes at its edge towards the target, because its gun does not aim (D-9.14)', () => {
+  function barrels(angle: number) {
+    return {
+      x: (8.5 + TURRET_MUZZLE * Math.cos(angle) - 10) * 20 + 200,
+      y: (10.5 + TURRET_MUZZLE * Math.sin(angle) - 10) * 20 + 150,
+    };
+  }
+
+  it('flashes at the end of the barrels, the way they point and not the way the shot goes', () => {
+    // Beyond the edge of its tile.
+    expect(TURRET_MUZZLE).toBeGreaterThan(VALUES.buildings.gunTurret.size.width / 2);
     for (const [toX, toY] of [
-      [8, 14],
-      [4, 10],
-      [11, 14],
+      [8.5, 14.5],
+      [4.5, 10.5],
+      [11.5, 14.5],
     ] as const) {
-      const { event, ageMs } = shot('gunTurret');
-      const aimed = { event: { ...event, toX, toY }, ageMs };
-      const angle = Math.atan2(toY - 10, toX - 8);
-      const [flash, ...others] = flashes([aimed]);
-      expect(others).toEqual([]);
-      expectAt(flash, {
-        x: (8 + EDGE * Math.cos(angle) - 10) * 20 + 200,
-        y: (10 + EDGE * Math.sin(angle) - 10) * 20 + 150,
-      });
-      expect(flash?.angle).toBeCloseTo(angle);
-      // As large as a tank's.
-      expect(flash?.radius).toBeCloseTo(5 * ART_SCALE.mainTank * 20);
+      const { turret, aim, fired } = fire(toX, toY);
+      for (const alpha of [0, 0.5]) {
+        const angle = aim.angle(turret.id, alpha);
+        const [flash, ...others] = flashes([fired], [], { aim, alpha });
+        expect(others).toEqual([]);
+        expectAt(flash, barrels(angle));
+        expect(Math.cos((flash?.angle ?? 0) - angle)).toBeCloseTo(1);
+        // As large as a tank's.
+        expect(flash?.radius).toBeCloseTo(5 * ART_SCALE.mainTank * 20);
+      }
     }
+  });
+
+  it('flashes the way the shot went if the turret was destroyed as it fired (D-9.17)', () => {
+    const { aim, fired } = fire(8.5, 14.5, { destroyed: true });
+    const [flash, ...others] = flashes([fired], [], { aim });
+    expect(others).toEqual([]);
+    expectAt(flash, barrels(Math.PI / 2));
+    expect(flash?.angle).toBeCloseTo(Math.PI / 2);
   });
 
   it('shows for 80 ms too', () => {

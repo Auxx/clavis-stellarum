@@ -21,7 +21,8 @@ export interface TurretShot {
  * The shots that finished gun turrets fire in this tick: at enemy units in range, chosen
  * as units do and never at buildings. There are none while less than half of a faction's
  * fuel need is covered (AC-ECO-004.4). Changes nothing, so that units can choose too
- * before anyone fires. A turret doesn't aim, so it has no direction to turn (D-9.14).
+ * before anyone fires. A turret fires without waiting for its gun to turn, which is only
+ * shown (D-9.20, D-16.5).
  */
 export function aimTurrets(state: MissionState, index: UnitIndex): TurretShot[] {
   const shots: TurretShot[] = [];

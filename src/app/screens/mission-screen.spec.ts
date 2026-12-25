@@ -1539,6 +1539,35 @@ describe('MissionScreen', () => {
       expect(next()?.state.tick).toBe(tickBefore);
     });
 
+    for (const hidden of [false, true]) {
+      it(`${hidden ? 'follows' : "doesn't follow"} the target of an unseen turret with the fog ${hidden ? 'hidden' : 'shown'}`, async () => {
+        const { next, press } = await openMission();
+        press('debug-section-view');
+        if (hidden) press('debug-hide-fog');
+        const state = next()?.state;
+        const turret = state?.buildings.find(({ type }) => type === 'gunTurret');
+        if (!state || !turret) throw new Error('no turret');
+        // Far from blue, so that only red sees the fight.
+        const target = createUnit(state, 'nipper', 'wildlife', turret.x - 3.5, turret.y + 0.5);
+        /** Where the gun points after a frame of two ticks with the target held in a place. */
+        const gunWith = (dx: number, dy: number) => {
+          target.health = 1e6;
+          target.x = turret.x + 0.5 + dx;
+          target.y = turret.y + 0.5 + dy;
+          return next()?.aim.angle(turret.id, 1) ?? 0;
+        };
+        for (let i = 0; i < 10; i++) gunWith(-4, 0);
+        // Just after a shot, so that the next one is far off.
+        for (let i = 0; i < 20 && turret.nextShotTick - state.tick < 12; i++) gunWith(-4, 0);
+        expect(turret.nextShotTick - state.tick).toBeGreaterThanOrEqual(12);
+        const before = gunWith(-4, 0);
+        for (let i = 0; i < 3; i++) gunWith(-3, -3);
+        const after = gunWith(-3, -3);
+        expect(state.tick).toBeLessThan(turret.nextShotTick);
+        expect(Math.abs(Math.sin(after - before)) > 0.5).toBe(hidden);
+      });
+    }
+
     it('keeps the fog hidden after a restart', async () => {
       const first = await openMission();
       first.press('debug-section-view');
@@ -2405,6 +2434,33 @@ describe('MissionScreen', () => {
       press('toggle');
       settle(5000);
       expect(age()).toBe(before);
+    });
+
+    it('holds the gun of a gun turret still, and starts anew after a restart', async () => {
+      const { fixture, state, tank, press, settle } = await openMission();
+      const x = Math.floor(tank.x) + 3;
+      const y = Math.floor(tank.y);
+      const turret = placeBuilding(state, 'gunTurret', 'blue', x, y, { finished: true });
+      placeBuilding(state, 'fuelPlant', 'blue', x + 3, y, { finished: true });
+      const enemy = createUnit(state, 'mobileCamp', 'red', x + 0.5, y + 4.5);
+      const angle = () => rendered.at(-1)?.aim.angle(turret.id, 1) ?? 0;
+      const idle = angle();
+      settle(60);
+      const turning = angle();
+      expect(turning).not.toBeCloseTo(idle);
+      press('toggle');
+      settle(5000);
+      settle(5000);
+      expect(angle()).toBe(turning);
+      press('toggle');
+      for (let i = 0; i < 10; i++) settle(50);
+      const towards = Math.atan2(enemy.y - turret.y - 0.5, enemy.x - turret.x - 0.5);
+      expect(Math.cos(angle() - towards)).toBeCloseTo(1, 1);
+      fixture.destroy();
+      await open();
+      resizeTo(400, 800);
+      expect(rendered.at(-1)?.aim.has(turret.id)).toBe(false);
+      expect(angle()).toBe(idle);
     });
 
     it('holds explosions still', async () => {
