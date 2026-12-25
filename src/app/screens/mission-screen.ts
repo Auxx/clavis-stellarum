@@ -782,9 +782,17 @@ export class MissionScreen {
       if (document.visibilityState === 'hidden') this.actions?.setPaused(true);
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    // Also when the player switches to another program, which the browser reports as a blur of the
+    // window (D-29.6). A blur of an element doesn't reach the window, because it doesn't bubble.
+    // While the goal shows, the mission is paused already. Once it is over, nothing is left to pause.
+    const onBlur = () => {
+      if (!this.result()) this.actions?.setPaused(true);
+    };
+    window.addEventListener('blur', onBlur);
     this.destroyRef.onDestroy(() => {
       loop.stop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onBlur);
       input.disconnect();
       missionInput.disconnect();
       observer.disconnect();
