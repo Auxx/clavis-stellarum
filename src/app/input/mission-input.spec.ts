@@ -851,7 +851,7 @@ describe('MissionInput', () => {
       );
     });
 
-    it('ends the preview of a camp about to deploy, then the selection (D-22.5)', () => {
+    it('ends the preview of a camp about to deploy, then the selection (D-29.7)', () => {
       const camp = addCamp();
       tap(camp);
       input.startDeploy();

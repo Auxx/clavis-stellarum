@@ -2111,9 +2111,13 @@ describe('MissionScreen', () => {
     }
 
     it('go back to the dialog with Escape, and the mission stays paused (D-29.7)', async () => {
-      const { next, pause, fixture } = await openMission();
+      const { next, tap, pause, fixture } = await openMission();
       const root = fixture.nativeElement as HTMLElement;
       next(50);
+      tap(200, 480);
+      next(400);
+      const selected = new Set(rendered.at(-1)?.selected);
+      expect(selected.size).toBe(1);
       pause();
       fixture.detectChanges();
       root.querySelector<HTMLButtonElement>('[data-testid="pause-messages"]')?.click();
@@ -2122,6 +2126,8 @@ describe('MissionScreen', () => {
       pressEscape(fixture);
       expect(root.querySelector('app-message-history')).toBeNull();
       expect(fixture.componentInstance['paused']()).toBe(true);
+      next(50);
+      expect(rendered.at(-1)?.selected).toEqual(selected);
     });
 
     it.each(DEBUG_SPEEDS)(
@@ -2862,6 +2868,9 @@ describe('MissionScreen', () => {
     it('takes no Escape to continue the mission behind it (AC-MIS-004.5)', async () => {
       const { fixture, root, state, settle } = await openGoal();
       pressEscape(fixture);
+      expect(fixture.componentInstance['paused']()).toBe(true);
+      // The first frame after a pause runs no tick, whether it goes on or not.
+      settle(1000);
       settle(1000);
       expectOnlyGoal(root);
       expect(state.tick).toBe(0);
