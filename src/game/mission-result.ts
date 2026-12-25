@@ -1,4 +1,4 @@
-import { buildingsOf } from './buildings/queries';
+import { buildingsOf, hasCamp } from './buildings/queries';
 import { TICK_RATE } from './clock';
 import type { Side } from './faction';
 import type { MissionState } from './mission';
@@ -54,19 +54,6 @@ export function resultTime({ ticks }: Pick<MissionResult, 'ticks'>): number {
   return ticks / TICK_RATE;
 }
 
-/** The player has a camp centre, finished or rising, or a mobile camp, or one that is being built. */
-function playerHasCamp(state: MissionState): boolean {
-  if (buildingsOf(state, 'blue', 'campCentre').length > 0) return true;
-  if (state.units.some(({ faction, type }) => faction === 'blue' && type === 'mobileCamp')) {
-    return true;
-  }
-  // The first in a queue is the one in progress. One that waits behind another isn't started.
-  return state.buildings.some(
-    ({ faction, finished, health, production }) =>
-      faction === 'blue' && finished && health > 0 && production?.queue[0] === 'mobileCamp',
-  );
-}
-
 /**
  * Called once the mission has a camp to win or lose by: sets what can end it from what
  * the mission starts with, so that a development scenario without a camp never ends.
@@ -74,7 +61,7 @@ function playerHasCamp(state: MissionState): boolean {
 export function startJudging(state: MissionState): void {
   state.judged = {
     win: buildingsOf(state, 'red', 'campCentre').length > 0,
-    lose: playerHasCamp(state),
+    lose: hasCamp(state, 'blue'),
   };
 }
 
@@ -96,7 +83,7 @@ export function countBegunFlares(state: MissionState): void {
 /** How a mission without a story ends in this tick, if it does (REQ-MIS-003). */
 function campOutcome(state: MissionState): Outcome | undefined {
   if (state.judged.win && buildingsOf(state, 'red', 'campCentre').length === 0) return 'won';
-  if (state.judged.lose && !playerHasCamp(state)) return 'lost';
+  if (state.judged.lose && !hasCamp(state, 'blue')) return 'lost';
   return undefined;
 }
 

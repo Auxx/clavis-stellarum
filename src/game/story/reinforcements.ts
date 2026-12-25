@@ -29,11 +29,16 @@ export interface Reinforcements {
   target?: number;
 }
 
-/** Those that haven't appeared yet. Plain data (A-1.13). */
-export interface Arrival extends Reinforcements {
+/** A group at an edge of the map, with those of it that haven't appeared yet. */
+export interface EdgeGroup extends Omit<Reinforcements, 'target'> {
   units: UnitType[];
   /** The ticks in which none of them found a place. */
   waited: number;
+}
+
+/** Reinforcements that haven't all appeared yet. Plain data (A-1.13). */
+export interface Arrival extends EdgeGroup, Pick<Reinforcements, 'target'> {
+  units: UnitType[];
   /** The key of the raid that those with a target are in, once the first of them have come. */
   raid?: number;
 }
@@ -87,15 +92,27 @@ export function arrive(state: MissionState): void {
   state.arrivals = state.arrivals.filter(({ units }) => units.length > 0);
 }
 
-/** Lets as many units of a group appear as there is room for, and says whether any did. */
+/** Lets in those there is room for, as raiders if they have a target, and says whether any came. */
 function bringIn(state: MissionState, arrival: Arrival): boolean {
-  const { faction, units, edge, to, target } = arrival;
+  const placed = enterFromEdge(state, arrival);
+  if (arrival.target !== undefined && placed.length > 0) {
+    arrival.raid = joinRaid(state, arrival.raid, placed, arrival.target);
+  }
+  return placed.length > 0;
+}
+
+/**
+ * Lets as many units of a group appear as there is room for, takes them out of its list, and
+ * returns their ids. Counts how long the group has waited. Must run after `look`.
+ */
+export function enterFromEdge(state: MissionState, group: EdgeGroup): number[] {
+  const { faction, units, edge, to } = group;
   const { map, blocked } = state;
   // There is a way between any two places in it, so nobody is stuck at the edge.
   const isUsable = largestPart(blocked);
   const types = [...new Set(units)];
   const free = new Set<number>();
-  const mayBeSeen = arrival.waited >= secondsToTicks(VALUES.story.arrivalPatience);
+  const mayBeSeen = group.waited >= secondsToTicks(VALUES.story.arrivalPatience);
   for (const { x, y } of edgeTiles(map, edge)) {
     if (!isUsable(x, y) || (!mayBeSeen && isTileInSight(state, PLAYER, x, y))) continue;
     if (types.some((type) => isClear(state, type, x + 0.5, y + 0.5)))
@@ -104,8 +121,8 @@ function bringIn(state: MissionState, arrival: Arrival): boolean {
   // The place itself may be inside a building, or closed off by one.
   const start = free.size > 0 ? nearestUsable(blocked, isUsable, to) : undefined;
   if (!start) {
-    arrival.waited++;
-    return false;
+    group.waited++;
+    return [];
   }
 
   // The free tiles, the shortest walk to the place first.
@@ -138,11 +155,8 @@ function bringIn(state: MissionState, arrival: Arrival): boolean {
     placed.push(unit.id);
   }
   orderMove(state, placed, to.x, to.y);
-  if (target !== undefined && placed.length > 0) {
-    arrival.raid = joinRaid(state, arrival.raid, placed, target);
-  }
-  if (placed.length === 0) arrival.waited++;
-  return placed.length > 0;
+  if (placed.length === 0) group.waited++;
+  return placed;
 }
 
 /** The outermost row or column of tiles at an edge. */

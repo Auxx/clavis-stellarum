@@ -12,11 +12,11 @@ import { rangeOf } from './weapons';
 const nearby: number[] = [];
 
 /** What picks a target: a unit, or a gun turret, which fires from the middle of its tile. */
-export type Shooter = Pick<Unit, 'x' | 'y' | 'faction' | 'grazing'>;
+export type Shooter = Pick<Unit, 'x' | 'y' | 'faction' | 'grazing' | 'calm'>;
 
 /**
  * Whether a shooter may fire at a target on its own: an enemy that it can see and that still
- * stands. A calm slab is nobody's enemy, and has none (AC-WLD-003.2).
+ * stands. A calm animal is nobody's enemy, and has none (AC-WLD-003.2, AC-WLD-005.3).
  */
 export function canTarget(state: MissionState, shooter: Shooter, target: Unit | Building): boolean {
   return (

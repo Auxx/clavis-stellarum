@@ -12,14 +12,17 @@ const MARKER_REACH = 2;
  * Moves the raiders of every active raid: along the route past its marker, then to the target
  * (AC-MIS-002.3, 002.4). A raider that has an enemy in range on the way attacks it first and
  * then goes on, but never stops for a wall (AC-BLD-006.6). Run it after `attack`. A raid whose
- * target is gone takes the nearest one, if there is any.
+ * target is gone takes the nearest one, if there is any, which `nearestTargetOf` tells.
  */
-export function marchRaids(state: MissionState, nearestTargetId: number | null): void {
+export function marchRaids(
+  state: MissionState,
+  nearestTargetOf: (raid: Raid) => number | null,
+): void {
   const index = indexUnits(state);
   for (const raid of state.raids.active) {
     raid.unitIds = raid.unitIds.filter((id) => (index.byId.get(id)?.health ?? 0) > 0);
     raid.passed = raid.passed.filter((id) => raid.unitIds.includes(id));
-    if (!findStanding(state, index, raid.targetId)) raid.targetId = nearestTargetId;
+    if (!findStanding(state, index, raid.targetId)) raid.targetId = nearestTargetOf(raid);
     const marker = markerOf(state, raid.route);
     for (const id of raid.unitIds) {
       march(state, index, raid, index.byId.get(id) as Unit, marker);

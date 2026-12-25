@@ -1,8 +1,13 @@
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
-import type { Point } from '../units/unit';
+import type { Point, Unit } from '../units/unit';
 import type { BuildingType } from '../values';
 import { type Building, distanceToBuilding, footprintOf } from './building';
+
+/** What `hasCamp` needs of the mission state. */
+interface WithCamps extends WithBuildings {
+  units: readonly Unit[];
+}
 
 /** What the queries need of the mission state. */
 interface WithBuildings {
@@ -25,6 +30,19 @@ export function buildingsOf(
 ): Building[] {
   return buildings.filter(
     (building) => building.faction === faction && (type === undefined || building.type === type),
+  );
+}
+
+/** A faction has a camp centre, finished or rising, or a mobile camp, or one that is being built. */
+export function hasCamp(state: WithCamps, faction: Faction): boolean {
+  if (buildingsOf(state, faction, 'campCentre').length > 0) return true;
+  if (state.units.some((unit) => unit.faction === faction && unit.type === 'mobileCamp')) {
+    return true;
+  }
+  // The first in a queue is the one in progress. One that waits behind another isn't started.
+  return state.buildings.some(
+    ({ faction: owner, finished, health, production }) =>
+      owner === faction && finished && health > 0 && production?.queue[0] === 'mobileCamp',
   );
 }
 

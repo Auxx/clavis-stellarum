@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
 import type { MissionResult } from '../src/game/mission-result';
-import { DIALOGUE, type TutorialMission } from '../src/game/story/dialogue';
+import type { TutorialMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
 
@@ -128,7 +128,10 @@ export async function startMission(page: Page, address = '/') {
   await page.goto(address);
   await page.getByRole('button', { name: 'Practice battle' }).click();
   await expect(page.locator('canvas')).toBeVisible();
-  if (!address.includes('scenario=') || /scenario=(arrival-fee|first-instalment)/.test(address)) {
+  if (
+    !address.includes('scenario=') ||
+    /scenario=(arrival-fee|first-instalment|foundation)/.test(address)
+  ) {
     await page.getByTestId('goal-start').click();
     await expect(page.getByTestId('goal-start')).toHaveCount(0);
   }
@@ -334,60 +337,4 @@ export async function winMission(page: Page) {
     ng.getComponent(document.querySelector('app-mission-screen')).end(result);
   }, WON);
   await expect(page.getByTestId('statement')).toBeVisible();
-}
-
-/** What is said first when something happens in a mission. */
-export function saidAt(mission: TutorialMission, when: string): string {
-  const entry = DIALOGUE[mission].radio.find((one) => one.when === when);
-  if (!entry?.lines[0]) throw new Error(`Nothing is said at ${when}`);
-  return entry.lines[0].text;
-}
-
-/** The mission screen, through Angular's tools for debugging, which only a development build has. */
-interface Screen {
-  actions: { goTo(place: { x: number; y: number }): void };
-  notifications: {
-    current(): { id: number; urgency: string; text: string }[];
-    withdraw(id: number): void;
-  };
-}
-
-/** Sends the camera to a place, as pressing a notification does, and says where it is then. */
-export async function showPlace(
-  page: Page,
-  map: { width: number; height: number },
-  place: { x: number; y: number },
-) {
-  await page.evaluate(({ x, y }) => {
-    const { ng } = window as unknown as { ng: { getComponent(el: Element | null): Screen } };
-    ng.getComponent(document.querySelector('app-mission-screen')).actions.goTo({ x, y });
-  }, place);
-  const at = await screenPlaces(page, map, place);
-  return at(place.x, place.y);
-}
-
-/** Gives the selected units an order at a place on the screen: with a tap, or the right button of a mouse. */
-export async function order(page: Page, isMobile: boolean, { x, y }: { x: number; y: number }) {
-  if (isMobile) await page.touchscreen.tap(x, y);
-  else await page.mouse.click(x, y, { button: 'right' });
-}
-
-/**
- * Waits for a radio message. Each one is taken away as soon as it is there, as if the player read
- * at once, so that the messages keep up with a mission that runs four times as fast.
- */
-export async function hear(page: Page, text: string, timeout = 120_000) {
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const { ng } = window as unknown as { ng: { getComponent(el: Element | null): Screen } };
-          const { notifications } = ng.getComponent(document.querySelector('app-mission-screen'));
-          const messages = notifications.current().filter(({ urgency }) => urgency === 'info');
-          for (const { id } of messages) notifications.withdraw(id);
-          return messages.map((message) => message.text);
-        }),
-      { timeout, intervals: [50] },
-    )
-    .toContain(text);
 }

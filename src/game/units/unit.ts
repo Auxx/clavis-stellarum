@@ -153,6 +153,8 @@ export interface Unit {
   workHome?: Point;
   /** What a slab does (REQ-WLD-003). Left out for other units. */
   grazing?: Grazing;
+  /** For a nipper that attacks nobody any more, and whom nobody attacks (AC-WLD-005.3). */
+  calm?: true;
 }
 
 /** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */
@@ -162,9 +164,12 @@ export function isFactionUnit(unit: Unit): unit is FactionUnit {
   return isFaction(unit.faction);
 }
 
-/** Whether it is a slab that grazes, which nobody takes for an enemy (AC-WLD-003.2). */
-export function isCalm(unit: Pick<Unit, 'grazing'>): boolean {
-  return unit.grazing?.mood === 'calm';
+/**
+ * Whether nobody takes it for an enemy: a slab that grazes (AC-WLD-003.2), or a nipper that has
+ * gathered with others round a field (AC-WLD-005.3).
+ */
+export function isCalm(unit: Pick<Unit, 'grazing' | 'calm'>): boolean {
+  return unit.calm === true || unit.grazing?.mood === 'calm';
 }
 
 /** The part of the mission state that holds units. */

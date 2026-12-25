@@ -10,7 +10,7 @@ import { clearanceOf, isTooNearRock } from '../units/rock-clearance';
 import { createUnit, isFactionUnit, isUnit, type Point, settle, type Unit } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { UNIT_RADIUS } from '../units/unit-sizes';
-import { VALUES } from '../values';
+import { type UnitType, VALUES } from '../values';
 
 /** A group of nippers that hunts together (REQ-WLD-002). Plain data (A-1.13). */
 export interface Pack {
@@ -18,6 +18,8 @@ export interface Pack {
   unitIds: number[];
   /** The unit or building the pack heads for, or null while there is none. */
   targetId: number | null;
+  /** The type of unit it goes for as long as there is one, or null for any. */
+  prey: UnitType | null;
   /** Who attacked the pack, and the tick of the last hit. The pack turns on them first. */
   attacker: { id: number; tick: number } | null;
   /** For how many ticks in a row some have waited for others. */
@@ -29,14 +31,16 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
 
 /**
  * Has a pack of nippers appear at a nest and go for a unit or building, or for the nearest
- * unit without one (AC-WLD-002.1, 002.2). Throws if there is no nest at the place, or if the
- * size isn't that of a pack, because that is a mistake in the mission.
+ * unit without one (AC-WLD-002.1, 002.2). With `prey`, it goes on to the nearest unit of that type
+ * when its target is gone, and only takes another if there is none. Throws if there is no nest at
+ * the place, or if the size isn't that of a pack, because that is a mistake in the mission.
  */
 export function sendPack(
   state: MissionState,
   nest: TilePosition,
   size: number,
   targetId: number | null = null,
+  prey: UnitType | null = null,
 ): Pack {
   if (!state.map.nests.some(({ x, y }) => x === nest.x && y === nest.y)) {
     throw new Error(`Map "${state.map.name}" has no nest at ${nest.x}, ${nest.y}`);
@@ -46,10 +50,12 @@ export function sendPack(
     throw new Error(`A pack has ${min} to ${max} nippers, not ${size}`);
   }
   const middle = { x: nest.x + 0.5, y: nest.y + 0.5 };
-  const target = findStanding(state, indexUnits(state), targetId) ?? nearestUnit(state, middle);
+  const target =
+    findStanding(state, indexUnits(state), targetId) ?? nearestPrey(state, middle, prey);
   const pack: Pack = {
     unitIds: [],
     targetId: target?.id ?? null,
+    prey,
     attacker: null,
     waitedTicks: 0,
   };
@@ -127,7 +133,7 @@ function noticeAttackers(state: MissionState, index: UnitIndex): void {
 function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   const nippers = pack.unitIds.map((id) => index.byId.get(id) as Unit);
   if (!findStanding(state, index, pack.targetId)) {
-    pack.targetId = nearestUnit(state, middleOfAll(nippers))?.id ?? null;
+    pack.targetId = nearestPrey(state, middleOfAll(nippers), pack.prey)?.id ?? null;
   }
   const attacker = findStanding(state, index, pack.attacker?.id ?? null);
   const wanted = attacker ?? findStanding(state, index, pack.targetId);
@@ -198,12 +204,21 @@ function wayLeft(nipper: Unit, to: Point): number {
   return left;
 }
 
-/** The unit of a faction that is nearest to a place, and the first of two that are equally near. */
-function nearestUnit(state: MissionState, from: Point): Unit | undefined {
+/** The nearest unit of the type a pack goes for, or else the nearest of any type. */
+function nearestPrey(state: MissionState, from: Point, prey: UnitType | null): Unit | undefined {
+  return (prey && nearestUnit(state, from, prey)) || nearestUnit(state, from);
+}
+
+/**
+ * The unit of a faction, of one type if it is given, that is nearest to a place, and the first
+ * of two that are equally near.
+ */
+export function nearestUnit(state: MissionState, from: Point, type?: UnitType): Unit | undefined {
   let nearest: Unit | undefined;
   let nearestDistance = Infinity;
   for (const unit of state.units) {
     if (!isFactionUnit(unit) || unit.health <= 0) continue;
+    if (type !== undefined && unit.type !== type) continue;
     const apart = distance(unit, from);
     if (apart < nearestDistance) {
       nearest = unit;

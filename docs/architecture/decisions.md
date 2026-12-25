@@ -284,6 +284,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   requirements are in [docs/requirements](../requirements/README.md), starting with
   [tutorial.md](../requirements/tutorial.md).
 
+- **D-11.5** Missions are played to their end only in the game tests, which run without a browser
+  and take about a second for a mission. No end-to-end test plays a mission through. With three
+  missions those tests already took CI over its time limit, and there will be 36. What has to be
+  tested after a mission, such as its statement, ends it with a development shortcut.
+
 ## D-12 Camera
 
 - **D-12.1** Missions start at 40 CSS pixels per tile on phones and 24 on
@@ -1015,6 +1020,24 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.22** In mission 2, no place is shown for "Find the fuel deposit", which is a search, nor for
   the patrol, which moves. The rig and the ridge are shown (D-34.16). A message about animals or
   a patrol that are already gone is left out (D-34.9). _(My call.)_
+- **D-34.23** In mission 3, there is ice for a water pump in the area of every place where the mobile
+  camp can deploy, because a camp centre never moves again and the mission needs a pump. For the
+  same reason, no camp can see all of the west or the east edge with its buildings, so that harvesters
+  and the raid always find a way in. While the player's units see all of an edge, those
+  who come wait, but for 15 seconds at most (AC-TUT-001.6). _(My call.)_
+- **D-34.24** A player of mission 3 who can't pay for the next building that the goals need, and
+  has nothing that brings in substrate, gets what is missing for it after 60 seconds. If they spend
+  it on something else, it comes again after another 60, which is about what a harvester brings
+  in. Without it, somebody who constructs six other buildings before the refinery could neither win
+  nor lose. Nobody says anything about it yet. _(My call.)_
+- **D-34.25** A raid can come in from an edge of the map in place of red's buildings. It heads for the
+  target nearest to where it comes in, and is otherwise a raid like any other (D-28). _(My call.)_
+- **D-34.26** A pack that harvesting draws goes for the harvester nearest to the field that the last of
+  the substrate came from, and then for the next harvester. It takes other units only when there is
+  no harvester. A pack that has to wait for others to fall keeps its turn. _(My call.)_
+- **D-34.27** After the raid of mission 3, the nippers on the map and new ones, 12 at most, gather round
+  the field that was harvested last. They bite nobody, have no enemy marks and nobody fires at them
+  without an order, like a calm slab. _(My call.)_
 
 ## D-35 HUD redesign
 
