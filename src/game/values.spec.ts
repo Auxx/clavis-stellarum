@@ -286,6 +286,20 @@ describe('missions 4 and 5', () => {
       outpost: { alertRange: 9, chaseLimit: 13 },
       heldShelter: { alertRange: 7, chaseLimit: 10 },
     });
+    expect(VALUES.darkEdge).toEqual({
+      pumps: 3,
+      icePack: { near: 9, size: 5 },
+      packInterval: 100,
+      packSizes: [4, 5, 6],
+      packsAfterThird: 120,
+      firstFlare: 180,
+      flareInterval: 240,
+      firstRaid: 240,
+      raidInterval: 180,
+      raid: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 0, scoutVehicle: 1 },
+      outpost: { alertRange: 10, chaseLimit: 14 },
+      heldIce: { alertRange: 8, chaseLimit: 11 },
+    });
   });
 });
 
@@ -312,6 +326,11 @@ describe('statements of account', () => {
         hotEdge: {
           interest: 0.012,
           charges: { twoCampCentres: 34_000, managerRoom: 3_900, roomWindow: 900 },
+          pay: 14_000,
+        },
+        darkEdge: {
+          interest: 0.012,
+          charges: { campCentre: 18_000, managerRoom: 3_900, roomWindow: 900, waterLicence: 9_600 },
           pay: 14_000,
         },
       },

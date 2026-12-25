@@ -35,13 +35,18 @@ describe('dialogue', () => {
       'firstInstalment',
       'foundation',
       'hotEdge',
+      'darkEdge',
     ]);
   });
 
   it('has another briefing for the harder version, where there is one (AC-HUB-009.2)', () => {
-    const { foundation, hotEdge } = DIALOGUE;
-    expect(briefingOf('hotEdge', false)).toBe(hotEdge.briefing);
-    expect(briefingOf('hotEdge', true)).toBe(hotEdge.harderBriefing);
+    for (const mission of ['hotEdge', 'darkEdge'] as const) {
+      const { briefing, harderBriefing } = DIALOGUE[mission];
+      expect(harderBriefing).toBeDefined();
+      expect(briefingOf(mission, false)).toBe(briefing);
+      expect(briefingOf(mission, true)).toBe(harderBriefing);
+    }
+    const { foundation } = DIALOGUE;
     expect(briefingOf('foundation', true)).toBe(foundation.briefing);
   });
 
@@ -54,13 +59,15 @@ describe('dialogue', () => {
   });
 
   it('has the player promoted from the briefing of mission 4 on, and nobody else', () => {
-    const { foundation, hotEdge } = DIALOGUE;
+    const { foundation, hotEdge, darkEdge } = DIALOGUE;
     const roles = (lines: readonly Line[] = []) => [...new Set(lines.map(roleKeyOf))].sort();
     expect(roles(foundation.hub.roux)).toEqual(['people.roux.role', 'people.you.role']);
-    for (const lines of [hotEdge.briefing, hotEdge.harderBriefing]) {
-      expect(roles(lines)).toEqual(['people.brandt.role', 'people.you.promotedRole']);
+    for (const { briefing, harderBriefing, hub } of [hotEdge, darkEdge]) {
+      for (const lines of [briefing, harderBriefing]) {
+        expect(roles(lines)).toEqual(['people.brandt.role', 'people.you.promotedRole']);
+      }
+      expect(roles(hub.roux)).toEqual(['people.roux.role', 'people.you.promotedRole']);
     }
-    expect(roles(hotEdge.hub.roux)).toEqual(['people.roux.role', 'people.you.promotedRole']);
   });
 
   it('names each goal once in a mission', () => {
@@ -79,6 +86,7 @@ describe('dialogue', () => {
       ['rigDestroyed', 'everyUnitLost'],
       ['campLost'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -89,6 +97,7 @@ describe('dialogue', () => {
     expect(dropped).toEqual([
       ['firstFlareAnnounced', 'secondFlareAnnounced'],
       [],
+      ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
     ]);
@@ -103,6 +112,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
     ]);
   });
 
@@ -124,6 +134,7 @@ describe('dialogue', () => {
         'secondCampDeployed',
         'raidDefeated',
       ],
+      ['campDeployed', 'iceCleared', 'pumpsBuilt', 'outpostDestroyed'],
     ]);
   });
 });
@@ -167,13 +178,20 @@ function compareEncirclement(text: string): string[] {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    notYet: ['The dark edge', 'Collateral', 'mission 5'],
+    notYet: ['Collateral', 'mission 5'],
   });
   expect(document[0]?.[1]).toContain(`You | ${story.people.you.promotedRole} | not in the hub`);
-  // The other person that it adds comes with The dark edge or Collateral.
+  // The other person that it adds comes with Collateral.
   return differences(
     document.filter(([part]) => part !== 'People'),
-    gameScript([['The hot edge', DIALOGUE.hotEdge]], story, { people: false }),
+    gameScript(
+      [
+        ['The hot edge', DIALOGUE.hotEdge],
+        ['The dark edge', DIALOGUE.darkEdge],
+      ],
+      story,
+      { people: false },
+    ),
   );
 }
 
@@ -205,7 +223,7 @@ describe('the dialogue and its document (D-32.4)', () => {
   });
 
   it('refuses a chapter there that it does not know', () => {
-    const changed = encirclement.replace('## The dark edge\n', '## The other edge\n');
+    const changed = encirclement.replace('## Collateral\n', '## The other edge\n');
     expect(() => compareEncirclement(changed)).toThrow(/unknown heading/);
   });
 

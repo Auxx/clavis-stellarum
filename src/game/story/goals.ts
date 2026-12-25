@@ -13,6 +13,8 @@ export type GoalRule = {
   id: string;
   /** Where the goal is, in tiles, or null for nowhere. Asked again every tick until it is done. */
   place?: (state: MissionState) => Point | null;
+  /** Further places that would do as well, for a goal that can be done at any of several. */
+  otherPlaces?: (state: MissionState) => readonly Point[];
 } &
   /**
    * Done once this is true. It is also asked in the tick the goal comes up, before the
@@ -37,6 +39,8 @@ export interface Goal {
   ticksLeft: number | null;
   /** In tiles. */
   place: Point | null;
+  /** Further places that would do as well. None for most goals. */
+  otherPlaces: Point[];
 }
 
 /** The part of the story that goals are kept in. */
@@ -61,6 +65,7 @@ export function bringUpGoals(state: MissionState, story: GoalStore, steps: GoalS
       count: null,
       ticksLeft: 'seconds' in rule ? secondsToTicks(rule.seconds) : null,
       place: null,
+      otherPlaces: [],
     };
     refresh(state, goal, rule);
     story.goals.push(goal);
@@ -75,6 +80,7 @@ function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
   // A copy, because the script may give a unit, which moves on.
   const place = rule.place?.(state);
   goal.place = place ? { x: place.x, y: place.y } : null;
+  if (rule.otherPlaces) goal.otherPlaces = rule.otherPlaces(state).map(({ x, y }) => ({ x, y }));
 }
 
 function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {

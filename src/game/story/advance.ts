@@ -8,7 +8,10 @@ import { all, after, type Condition, happened, not, type Trigger } from './trigg
 
 /** What the player has to make to go on with the goals. */
 export interface Needs {
-  /** In an order in which they can be constructed. One that the player has already costs nothing. */
+  /**
+   * In an order in which they can be constructed. One that the player has already costs nothing. A
+   * type is here as many times as it is needed.
+   */
   buildings: readonly ConstructibleType[];
   /** A unit to make once those stand, or null for none. */
   unit: UnitType | null;
@@ -60,7 +63,12 @@ function isHarvesting(state: MissionState): boolean {
 function lackingFor(state: MissionState, needs: Needs | null): Lacking {
   if (!needs) return NOTHING;
   const own = usableBuildings(state);
-  const building = needs.buildings.find((type) => !own.some((other) => other.type === type));
+  const left = own.map(({ type }) => type);
+  const building = needs.buildings.find((type) => {
+    const at = left.indexOf(type);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
   const cost = building
     ? { substrate: VALUES.buildings[building].substrate, water: 0 }
     : needs.unit

@@ -25,7 +25,7 @@ import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGoalMarks } from './goal-marks';
 import { drawGroundMarks } from './ground-marks';
-import { drawFlareLight } from './lighting';
+import { drawDusk, drawFlareLight } from './lighting';
 import { drawRallyMark } from './rally-marks';
 import { lungeForward, recoilBack } from './recoil';
 import { drawRangeOutlines, drawTowerReach } from './range-outlines';
@@ -147,6 +147,7 @@ export class CanvasRenderer implements Renderer {
       drawGroundMarks(context, frame.groundMarks, state.tick, camera, this.pixelRatio);
     }
     // On the terrain and its marks only, so that units and buildings keep their own colours.
+    drawDusk(context, state.map.dark, canvas.width, canvas.height);
     drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow. Round those of enemies as the player knows them.

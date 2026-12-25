@@ -30,7 +30,7 @@ describe('goals one after another (AC-TUT-001.4)', () => {
   it('shows only the first ones when the mission opens, none of them done', () => {
     const state = missionWithScript({ goals: [[from('a', 0)], [never('b')]] });
     expect(goalsOf(state)).toEqual([
-      { id: 'a', done: false, count: null, ticksLeft: null, place: null },
+      { id: 'a', done: false, count: null, ticksLeft: null, place: null, otherPlaces: [] },
     ]);
   });
 
@@ -170,5 +170,32 @@ describe('the place of a goal (AC-STO-003.3)', () => {
     runTicks(state, 3);
     expect(goalsOf(state)[0]?.place).toEqual({ x: 3, y: 7 });
     expect(goalsOf(state)[1]?.place).toBeNull();
+  });
+});
+
+describe('the places of a goal (AC-STO-003.8)', () => {
+  it('can be several, which follow the mission', () => {
+    const places = [
+      { x: 3, y: 4 },
+      { x: 5, y: 6 },
+    ];
+    const state = missionWithScript({
+      goals: [
+        [
+          {
+            ...never('a'),
+            place: () => ({ x: 1, y: 2 }),
+            otherPlaces: ({ tick }) => (tick < 5 ? places : []),
+          },
+          never('b'),
+        ],
+      ],
+    });
+    expect(goalsOf(state).map(({ place, otherPlaces }) => [place, otherPlaces])).toEqual([
+      [{ x: 1, y: 2 }, places],
+      [null, []],
+    ]);
+    runTicks(state, 5);
+    expect(goalsOf(state)[0]).toMatchObject({ place: { x: 1, y: 2 }, otherPlaces: [] });
   });
 });

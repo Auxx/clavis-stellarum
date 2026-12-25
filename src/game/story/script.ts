@@ -1,6 +1,7 @@
 import type { MissionState } from '../mission';
 import type { Outcome } from '../mission-result';
 import { ARRIVAL_FEE_SCRIPT } from './arrival-fee';
+import { DARK_EDGE_SCRIPT } from './dark-edge';
 import { FIRST_INSTALMENT_SCRIPT } from './first-instalment';
 import { FOUNDATION_SCRIPT } from './foundation';
 import { advanceGoals, bringUpGoals, type GoalSteps, type GoalStore, MAX_GOALS } from './goals';
@@ -31,6 +32,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   firstInstalment: FIRST_INSTALMENT_SCRIPT,
   foundation: FOUNDATION_SCRIPT,
   hotEdge: HOT_EDGE_SCRIPT,
+  darkEdge: DARK_EDGE_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {

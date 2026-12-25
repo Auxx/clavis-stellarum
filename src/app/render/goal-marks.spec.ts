@@ -16,12 +16,13 @@ const CAMERA: Camera = {
 };
 const MIDDLE = { x: 200, y: 360 };
 
-const goal = (place: Point | null, done = false): Goal => ({
+const goal = (place: Point | null, done = false, otherPlaces: Point[] = []): Goal => ({
   id: 'goal',
   done,
   count: null,
   ticksLeft: null,
   place,
+  otherPlaces,
 });
 
 function mission(goals: Goal[]): MissionState {
@@ -127,6 +128,40 @@ describe('goal marks (AC-STO-003.3, AC-STO-003.8)', () => {
     const far = draw(goals, { ...CAMERA, zoom: 10 });
     expect(near.shapes).toHaveLength(6);
     expect(far.shapes.map(({ steps }) => steps)).toEqual(near.shapes.map(({ steps }) => steps));
+  });
+
+  it('marks every place of a goal that has several (AC-STO-003.8)', () => {
+    const places = [
+      { x: 48, y: 50 },
+      { x: 53, y: 45 },
+    ];
+    const { shapes } = draw([goal({ x: 50, y: 50 }, false, places)]);
+    const marked = shapes.map(({ transform }) => transform.slice(4));
+    // The first place is drawn last. Each mark has a ring besides.
+    expect(marked.filter((_, i) => i % 4 === 0)).toEqual([
+      [160, 400],
+      [260, 300],
+      [200, 400],
+    ]);
+    expect(draw([goal({ x: 50, y: 50 }, true, places)]).shapes).toEqual([]);
+  });
+
+  it('points only at the nearest of several places, and at none while one is on the screen', () => {
+    const [near, far, seen] = [
+      { x: 75, y: 48 },
+      { x: 10, y: 48 },
+      { x: 52, y: 47 },
+    ];
+    const lengths = [goal(far, false, [near]), goal(near, false, [far])].map((one) => {
+      const { shapes } = draw([one]);
+      expect(shapes.at(-1)?.transform[4]).toBeCloseTo(366);
+      return shapes.length;
+    });
+    // One arrow, without a ring.
+    expect(lengths).toEqual([2, 2]);
+    const { shapes } = draw([goal(far, false, [seen, near])]);
+    expect(shapes).toHaveLength(4);
+    for (const { transform } of shapes) expect(transform.slice(4)).toEqual([240, 340]);
   });
 
   it('is sharp on a screen with more pixels', () => {

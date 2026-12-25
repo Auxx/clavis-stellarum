@@ -36,6 +36,7 @@ export const mapDefinitionSchema = z.object({
     )
     .default([]),
   tracks: z.array(z.array(z.object({ x: z.number(), y: z.number() })).min(2)).default([]),
+  dark: z.boolean().default(false),
 });
 export type MapDefinition = z.input<typeof mapDefinitionSchema>;
 
@@ -60,7 +61,7 @@ const OBJECT_CHARS: Partial<Record<TileKind, string>> = {
 
 /** Checks a map definition and turns it into `MapData`. Throws with row and column on a mistake. */
 export function loadMap(definition: unknown, substratePerTile: number): MapData {
-  const { name, rows, objects, props, tracks } = mapDefinitionSchema.parse(definition);
+  const { name, rows, objects, props, tracks, dark } = mapDefinitionSchema.parse(definition);
   const width = rows[0]?.length ?? 0;
   if (width === 0) {
     throw new Error(`Map "${name}": row 1 is empty`);
@@ -123,6 +124,7 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     objects,
     props,
     tracks,
+    dark,
   };
   checkProps(map, props);
   return map;

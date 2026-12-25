@@ -5,7 +5,7 @@ import {
   AFTER_MISSION_3,
   boxOf,
   drag,
-  offerChoice,
+  offerLongestChoice,
   openHub,
   PHONE_SIZES,
   readToTheEnd,
@@ -244,8 +244,7 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     await page.setViewportSize(size);
     const visit = { ...AFTER_MISSION_3.visit, building: 'market' } as const;
     await openHub(page, { ...AFTER_MISSION_3, visit });
-    // With the longest cards, and the most buttons.
-    await offerChoice(page, { mission: 'darkEdge', harder: true }, true);
+    await offerLongestChoice(page);
     // One row, so that the buttons of the visit leave the marker of the market free.
     // It is out of sight on a narrow screen until the city is scrolled there.
     const point = page.getByTestId('hub-market').locator('.point');
@@ -310,7 +309,6 @@ test('a mission is picked and started with the keyboard alone (REQ-HUB-009, AC-H
     research: 'strongerWalls',
   } as const;
   await openHub(page, { ...AFTER_MISSION_3, visit });
-  await offerChoice(page, { mission: 'darkEdge', harder: false });
   const open = page.getByTestId('hub-next');
   await open.focus();
   await page.keyboard.press('Enter');

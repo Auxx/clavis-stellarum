@@ -20,6 +20,7 @@ export const PLAIN_CHARGES = [
   'twoCampCentres',
   'managerRoom',
   'roomWindow',
+  'waterLicence',
   'rounding',
   'pay',
 ] as const satisfies readonly (MissionCharge | 'interest' | 'rounding' | 'pay')[];

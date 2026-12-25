@@ -38,6 +38,7 @@
     "twoCampCentres": "Lease of two camp centres",
     "managerRoom": "Manager's room",
     "roomWindow": "Window of the same",
+    "waterLicence": "Licence to pump water",
     "air": {
       "one": "Air, {{ count }} minute",
       "other": "Air, {{ count }} minutes"
@@ -388,6 +389,114 @@
         "Somebody tells them.",
         "That is a very unscientific way to put it. I have been trying to think of a better one all shift.",
         "I asked for forty seconds more warning for your people. Dispatch asked what it would cost. I said, \"Nothing.\" That made them suspicious."
+      ]
+    }
+  },
+  "darkEdge": {
+    "name": "The dark edge",
+    "briefing": [
+      "Account 7741. You have been promoted to camp manager. Your pay is doubled.",
+      "What's the catch?",
+      "There is no catch. There is a room, and the room carries a rent. The window is listed separately.",
+      "Now, El Mandato. They sit in the middle of the belt, and we will take the land around them. You go along the dark side.",
+      "There is an ice deposit there, the largest we know of. Deploy a camp beside it and build three water pumps on it.",
+      "Who's on it now?",
+      "Dr Roux says two of the big ones, asleep. Wake them from a distance.",
+      "East of the ice is an outpost of El Mandato. It is in the way. When the pumps run, clear it."
+    ],
+    "harderBriefing": [
+      "Manager. You remember the ice deposit on the dark side. So do El Mandato.",
+      "They have a pump on the ice now, with turrets and guards. The large animals that lived there are no longer a concern.",
+      "What happened to them?",
+      "El Mandato happened to them.",
+      "Take the ice and build your pumps. A repair bot can hijack their pump, which saves us building one. Then clear the outpost behind it.",
+      "They will send raids while you work. Keep something at home that shoots."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp near the ice",
+      "iceCleared": "Clear the ice deposit",
+      "pumpsBuilt": "Build three water pumps on the ice",
+      "outpostDestroyed": "Destroy El Mandato's outpost"
+    },
+    "radio": {
+      "missionStarted": [
+        "Manager, the ice is east of you. Deploy the camp on one of the marks.",
+        "Any further away, and you can't build water pumps on the ice.",
+        "Can't see my own boots out here. Everyone stay close, and count your people."
+      ],
+      "campTooFar": [
+        "Lovely camp, but too far away for pumps on the ice. You'll need a second mobile camp."
+      ],
+      "campDeployed": [
+        "One camp centre right by the ice, signed for. Bring a coat. Coats are extra."
+      ],
+      "slabSeen": [
+        "Two of the big animals, asleep on the ice. Use rockets, from as far away as you can."
+      ],
+      "slabProvoked": ["They're up! Back off and keep shooting! Don't let them get close!"],
+      "enemyPumpSeen": [
+        "There's their water pump, with two turrets. A repair bot can hijack it for us."
+      ],
+      "pumpHijacked": [
+        "One water pump, nearly new, previous owner upset. It counts as one of your three."
+      ],
+      "iceCleared": [
+        "The ice is clear. Now build three water pumps on it. The board is already thirsty."
+      ],
+      "firstPumpFinished": [
+        "The pump runs, and the ground answers. Watch the nests. I think they heard it."
+      ],
+      "pumpPackSeen": ["Nippers! Straight for the pumps! Get between them!"],
+      "pumpLost": [
+        "We're a water pump short. Build another. I'll file the old one under wildlife."
+      ],
+      "pumpsBuilt": [
+        "Three pumps are running. Now clear the outpost. All of it, except the walls."
+      ],
+      "firstFlareAnnounced": [
+        "Flare in twenty seconds. It can't burn you this far out. Your fuel will still drop."
+      ],
+      "firstRaidSetOut": ["A raid has left the outpost. It is coming to complain about the water."],
+      "outpostSeen": [
+        "There's the outpost. Camp centre, barracks, two turrets. They've put up curtains."
+      ],
+      "outpostAttacked": [
+        "This ground was empty when we came. We gave it a name. You will not need it."
+      ],
+      "outpostCentreDestroyed": [
+        "Their camp centre's down! Now the rest, before somebody comes to look!"
+      ],
+      "outpostDestroyed": [
+        "The outpost is gone. The way east is open, and it belongs to us.",
+        "The pumps have drawn the ice down a hand's width. There is something under it. Lines.",
+        "Well done, Manager. Dr Roux, that channel is for work."
+      ],
+      "missionLost": ["The dark side has gone quiet. Quieter. I am closing the site."]
+    },
+    "hub": {
+      "dietz": [
+        "I went through that outpost after. Bunks, a stove, a shelf with cups on it. All the same cup.",
+        "What did you expect?",
+        "Something worse. There was a list on the wall of who cooks when. They'd put little stars next to the good ones.",
+        "They'd have done the same to us.",
+        "They would. They'd have believed in it, too. We just get billed.",
+        "I took a cup. Don't tell Penrose, he'll want to depreciate it."
+      ],
+      "penrose": [
+        "Do you know what you've done? You've found water. Free, endless, frozen water!",
+        "That's good, isn't it?",
+        "It's a disaster! They've had to put the price up, so that nobody panics.",
+        "That makes no sense.",
+        "It came with a chart. The chart makes no sense either, but it's in colour.",
+        "Here, have a glass. It's from your own pump. I've put it down as a leak."
+      ],
+      "roux": [
+        "Under the ice, there are channels. Thin as a finger, and they go on for as far as I can follow them.",
+        "Made by what?",
+        "Made by nothing. Grown. The same crust as in the fields, and on the backs of the big ones.",
+        "When you turned on the pumps, something moved in them. Away from us. Like a hand from a hot stove.",
+        "Did you put that in your report?",
+        "I wrote that there is more ice than we thought. It is true, and they stopped reading there."
       ]
     }
   }

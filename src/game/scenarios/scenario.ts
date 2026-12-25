@@ -6,6 +6,7 @@ import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
+import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
 import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
@@ -169,4 +170,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   [FOUNDATION.name]: FOUNDATION,
   [HOT_EDGE.name]: HOT_EDGE,
   [HOT_EDGE_HARDER.name]: HOT_EDGE_HARDER,
+  [DARK_EDGE.name]: DARK_EDGE,
+  [DARK_EDGE_HARDER.name]: DARK_EDGE_HARDER,
 };

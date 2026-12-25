@@ -52,6 +52,11 @@ describe('loadMap format', () => {
     expect(redStartOf(loadMap(small, 1))).toEqual({ x: 3, y: 2 });
   });
 
+  it('is dark only where the map says so', () => {
+    expect(loadMap(small, 1).dark).toBe(false);
+    expect(loadMap({ ...small, dark: true }, 1).dark).toBe(true);
+  });
+
   it('is plain data that survives a JSON round trip', () => {
     const map = loadMap(small, 100);
     expect(JSON.parse(JSON.stringify(map))).toEqual(map);

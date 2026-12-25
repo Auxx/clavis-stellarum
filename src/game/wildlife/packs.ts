@@ -22,6 +22,8 @@ export interface Pack {
   prey: UnitType | null;
   /** Who attacked the pack, and the tick of the last hit. The pack turns on them first. */
   attacker: { id: number; tick: number } | null;
+  /** What a mission's script calls it, so that it can ask for it later. Left out if it has no name. */
+  name?: string;
   /** For how many ticks in a row some have waited for others. */
   waitedTicks: number;
 }

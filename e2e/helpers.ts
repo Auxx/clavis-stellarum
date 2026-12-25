@@ -4,7 +4,7 @@ import { TICK_RATE } from '../src/game/clock';
 import type { HubBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
 import type { NextMission } from '../src/app/hub/next-mission';
-import { DIALOGUE, type StoryMission } from '../src/game/story/dialogue';
+import { briefingOf, DIALOGUE, type StoryMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
 
@@ -142,7 +142,7 @@ export async function startMission(page: Page, address = '/') {
   await expect(page.locator('canvas')).toBeVisible();
   if (
     !address.includes('scenario=') ||
-    /scenario=(arrival-fee|first-instalment|foundation|hotEdge)/.test(address)
+    /scenario=(arrival-fee|first-instalment|foundation|hotEdge|darkEdge)/.test(address)
   ) {
     await page.getByTestId('goal-start').click();
     await expect(page.getByTestId('goal-start')).toHaveCount(0);
@@ -356,30 +356,20 @@ export async function setBuildings(
 }
 
 /**
- * Has the open hub offer The hot edge and another mission, which is not in the game yet and has the
- * name and the briefing of Foundation. Goes through Angular's tools for debugging, which only a
- * development build has. Once two missions of a choice are in the game, a save does the same.
+ * Has the open hub offer the choice with the longest cards and the most buttons: The hot edge, whose
+ * briefing was heard, and the harder version of The dark edge. No save does this, because the harder
+ * version comes with Collateral, which is not in the game yet. Goes through Angular's tools for
+ * debugging, which only a development build has.
  */
-export async function offerChoice(
-  page: Page,
-  other: Pick<NextMission, 'mission' | 'harder'>,
-  hotEdgeSeen = false,
-) {
-  const missions: NextMission[] = [
-    {
-      mission: 'hotEdge',
-      harder: false,
-      name: DIALOGUE.hotEdge.name,
-      briefing: DIALOGUE.hotEdge.briefing,
-      seen: hotEdgeSeen,
-    },
-    {
-      ...other,
-      name: DIALOGUE.foundation.name,
-      briefing: DIALOGUE.foundation.briefing,
-      seen: false,
-    },
-  ];
+export async function offerLongestChoice(page: Page) {
+  const offer = (mission: 'hotEdge' | 'darkEdge', harder: boolean): NextMission => ({
+    mission,
+    harder,
+    name: DIALOGUE[mission].name,
+    briefing: briefingOf(mission, harder),
+    seen: mission === 'hotEdge',
+  });
+  const missions = [offer('hotEdge', false), offer('darkEdge', true)];
   await page.evaluate((missions) => {
     const { ng } = window as unknown as {
       ng: {

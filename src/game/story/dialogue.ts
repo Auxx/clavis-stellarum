@@ -16,7 +16,7 @@ import {
 } from './triggers';
 
 /** The missions with dialogue, which are those of the campaign that are in the game. */
-export type StoryMission = 'arrivalFee' | 'firstInstalment' | 'foundation' | 'hotEdge';
+export type StoryMission = 'arrivalFee' | 'firstInstalment' | 'foundation' | 'hotEdge' | 'darkEdge';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -249,6 +249,37 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
       roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
+    },
+  }),
+  darkEdge: dialogueOf('darkEdge', {
+    briefing: ['brandt', 'you', 'brandt', 'brandt', 'brandt', 'you', 'brandt', 'brandt'],
+    harderBriefing: ['brandt', 'brandt', 'you', 'brandt', 'brandt', 'brandt'],
+    goals: ['campDeployed', 'iceCleared', 'pumpsBuilt', 'outpostDestroyed'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'brandt', 'dietz'] },
+      { when: 'campTooFar', who: ['penrose'], tooLate: happened('campDeployed') },
+      { when: 'campDeployed', who: ['penrose'] },
+      { when: 'slabSeen', who: ['dietz'], tooLate: happened('slabProvoked') },
+      { when: 'slabProvoked', who: ['dietz'], tooLate: not(slabProvoked) },
+      { when: 'enemyPumpSeen', who: ['dietz'], tooLate: happened('pumpHijacked') },
+      { when: 'pumpHijacked', who: ['penrose'] },
+      { when: 'iceCleared', who: ['brandt'], tooLate: happened('pumpsBuilt') },
+      { when: 'firstPumpFinished', who: ['roux'] },
+      { when: 'pumpPackSeen', who: ['dietz'], tooLate: noPackLeft },
+      { when: 'pumpLost', who: ['penrose'], tooLate: happened('pumpsBuilt') },
+      { when: 'pumpsBuilt', who: ['brandt'], tooLate: happened('outpostDestroyed') },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'firstRaidSetOut', who: ['brandt'] },
+      { when: 'outpostSeen', who: ['dietz'], tooLate: happened('outpostAttacked') },
+      { when: 'outpostAttacked', who: ['mandato'] },
+      { when: 'outpostCentreDestroyed', who: ['dietz'], tooLate: happened('outpostDestroyed') },
+      { when: 'outpostDestroyed', who: ['brandt', 'roux', 'brandt'] },
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
     },
   }),
 };
