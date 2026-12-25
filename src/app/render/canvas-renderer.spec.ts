@@ -1192,7 +1192,6 @@ describe('CanvasRenderer firing (AC-APP-005.5)', () => {
     renderer.resize(160, 120, pixelRatio);
     return {
       recoil,
-      aim: new TurretAim(),
       fire() {
         recoil.record([firedBy(tank)]);
         recoil.update(0);
@@ -1297,7 +1296,6 @@ describe('CanvasRenderer animal attacks (AC-APP-005.7)', () => {
       mission,
       unit,
       recoil,
-      aim: new TurretAim(),
       attack() {
         recoil.record([firedBy(unit)]);
         recoil.update(0);

@@ -72,7 +72,7 @@ export function drawMuzzleFlashes(
   // Gun turrets, which are no units, and units that are gone.
   for (const { event } of waiting.values()) {
     const { shooterId, weapon } = event;
-    // The way the barrels point. A turret that was destroyed as it fired has no aim any more.
+    // The way the barrels point. A turret that was destroyed since has no aim any more.
     const angle =
       weapon === 'gunTurret' && aim.has(shooterId)
         ? aim.angle(shooterId, alpha)
