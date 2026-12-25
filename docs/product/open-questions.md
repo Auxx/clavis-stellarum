@@ -52,7 +52,10 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## Hub
 
-- What are blue's research options? They are needed for 0.4.0.
+- What do the clinic, the workshop and the market each let blue research? The first two options, which
+  need no building, are in D-5.11. The others are needed for 0.4.0.
+- What about a campaign saved in 0.3.0 after mission 2 or 3, which had no research yet? It could
+  offer the missed research at the next visit, or go on without it.
 
 ## Testing
 

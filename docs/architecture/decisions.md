@@ -105,7 +105,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-5.5** Each green research adds a mutation to the pool and gives all green
   units a small stat increase, smaller than other factions get. Units still earn
   mutations in combat.
-- **D-5.6** Work started in the hub is completed during the next mission.
+- **D-5.6** A building started in the hub is completed during the next mission. Research already
+  works in the next mission.
 - **D-5.7** There are five hub buildings (bar, clinic, workshop, market and
   faction landmark), each upgradable once.
 - **D-5.8** There are slightly more buildings and upgrades than chances to
@@ -115,6 +116,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-5.10** The hub opens up during the tutorial: people after the first
   mission, research after the second, build mode and the first mini game after
   the third.
+- **D-5.11** Blue's first research offers two options: less flare damage to units, and stronger
+  walls. Both are there from the start, before any building.
 
 ## D-6 Mini games
 
@@ -302,6 +305,24 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   and take about a second for a mission. No end-to-end test plays a mission through. With three
   missions those tests already took CI over its time limit, and there will be 36. What has to be
   tested after a mission, such as its statement, ends it with a development shortcut.
+
+- **D-11.6** Version 0.4.0 makes the hub matter: what the player researches, constructs and wins there
+  changes the next mission. It has:
+  - Missions 4 and 5 of the Hartmann-Valois campaign. Three missions are made and two are played: The
+    hot edge or The dark edge, and then Collateral or a harder version of the one that was turned down.
+  - Research from the visit after mission 2, starting with D-5.11.
+  - Build mode from the visit after mission 3, with the clinic, the workshop and the market. Each adds
+    its own research. A building started after mission 3 is ready after mission 4, which is why
+    mission 5 belongs to this version.
+  - All three mini games: supply hack after mission 3, and the other two with their buildings (D-6.3).
+  - The arc bot, hijacking with repair bots, red's broadcast tower, and the main tank and vehicle
+    factory in the campaign.
+  - The promotion to site supervisor, with briefings, radio messages and conversations.
+  - Translation support, before anything else (D-38).
+
+  The radar moves from mission 4 to 0.5.0, because its minimap needs a design for phones. The bar,
+  the debt office, upgrades of hub buildings, city attacks, overcharging, sound and the other two
+  campaigns also come later.
 
 ## D-12 Camera
 
@@ -1176,3 +1197,23 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   changes the save, not even with a mission of the campaign. _(My call.)_
 - **D-37.7** Nobody is at Dispatch in the hub while there is neither a briefing nor a conversation for
   it. _(My call.)_
+
+## D-38 Text and languages
+
+- **D-38.1** All text the player reads goes through [Transloco](https://jsverse.gitbook.io/transloco),
+  so that the game can be translated. English is the only language for now, and nothing on the
+  screen offers a choice.
+- **D-38.2** The text of a language is in JSON files in `src/i18n/`, built into the app as a part of its
+  own. It is loaded before the first screen shows, so that no key is ever seen and playing makes no
+  requests (AC-APP-001.2). _(My call.)_
+- **D-38.3** Templates and code get text from one typed service around Transloco. Its keys come from the
+  English file, so a wrong key fails the build. _(My call.)_
+- **D-38.4** Singular and plural are separate texts, chosen with the browser's `Intl.PluralRules`,
+  because languages differ in how many forms they have. Transloco's own plugin for this would add
+  a whole message parser to the download. _(My call.)_
+- **D-38.5** `src/game/` holds no text for the player, only names that the app looks up. The mission state
+  and saves don't depend on the language either. _(My call.)_
+- **D-38.6** The debug tools, development scenarios and error messages in the console stay in English in
+  the code. _(My call.)_
+- **D-38.7** The names of factions and people are the same in every language, such as El Mandato.
+  _(My call.)_
