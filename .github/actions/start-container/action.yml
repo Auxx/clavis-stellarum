@@ -1,0 +1,38 @@
+name: Start the container
+description: >-
+  Starts a container with the project, its dependencies, Node and the Playwright
+  browsers, for the steps after it to run commands in with `podman exec ci`.
+
+# Podman without root is used in place of the `container` option of a job, which
+# needs Docker. Whoever can use Docker is in effect root on the self-hosted
+# runner. The project's code runs only inside the container, so it can't reach
+# the rest of that machine's files.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - shell: bash
+      env:
+        # The image comes with the browsers and their system packages. Its
+        # version must match @playwright/test in package.json, or the browsers
+        # aren't found.
+        IMAGE: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      run: |
+        node=$(dirname "$(dirname "$(command -v node)")")
+        # A job that was cut off can leave its container behind.
+        podman rm --force --ignore ci
+        # The container ends by itself after an hour, in case nothing removes it.
+        # The volume keeps npm's downloads between jobs on the self-hosted runner.
+        # Firefox only starts if the user owns the home directory.
+        podman run --detach --rm --init --name ci --shm-size 2g \
+          --volume "$PWD:/work:Z" --workdir /work \
+          --volume "$node:/opt/node:ro,z" \
+          --volume clavis-npm:/root/.npm \
+          --env PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+          --env HOME=/root --env CI=true --env GITHUB_ACTIONS=true \
+          "$IMAGE" sleep 1h
+        podman exec ci npm ci

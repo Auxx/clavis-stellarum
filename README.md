@@ -75,6 +75,19 @@ If a forced run fails or is cancelled, the earlier pass no longer counts, and th
 tests run every time until they pass again. "Re-run failed jobs" repeats only
 what failed.
 
+Linting, tests and the build run on `devbox`, a self-hosted runner that does one
+job at a time. While it is off, those jobs wait for it. To run them on GitHub's
+machines instead, add a repository variable named `CI_RUNNER` with the value
+`ubuntu-latest` (Settings, "Secrets and variables", "Actions", "Variables"), and
+delete it to go back. Jobs that are already waiting must be cancelled and run
+again.
+
+The runner needs only Git and Podman. Its user must be allowed to keep running
+without being logged in: `sudo loginctl enable-linger github-runner`.
+
+Pull requests from forks never use `devbox` with the workflow as it is, but a
+pull request can change the workflow. Read its changes before approving its run.
+
 ## Deployment
 
 Netlify builds and hosts the app using `netlify.toml`, with a preview link for
