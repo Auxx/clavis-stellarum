@@ -463,6 +463,18 @@ describe("two groups of red's guards (AC-ENC-001.6)", () => {
     expectUnmoved(east.guards);
   });
 
+  it('go after who destroyed one of them, in the same tick', () => {
+    const { state, west } = twoGroups();
+    const [tank, squad] = west.guards as [Unit, Unit];
+    putAt(tank, WEST.x - 9);
+    tank.health = 1;
+    const shooter = createUnit(state, 'mainTank', 'blue', WEST.x - 12, tank.y);
+    orderAttack(state, shooter, tank);
+    for (let i = 0; i < 40 && state.units.includes(tank); i++) tick(state);
+    expect(state.units).not.toContain(tank);
+    expect(squad.order).toMatchObject({ type: 'attack', targetId: shooter.id });
+  });
+
   it('go after whoever damages a building that is nearer to them than to the other group', () => {
     const { state, west, east } = twoGroups();
     // Within the chase limit of both, as the shooter is.

@@ -218,6 +218,16 @@ describe('what a raid from a script heads for (AC-MIS-002.3, AC-ENC-002.7)', () 
     for (const unit of red(state)) expect(unit.travel).toBeNull();
   });
 
+  it('does not come when its only building falls before anyone is out', () => {
+    const { state } = outposts();
+    const { southPlant } = camps(state);
+    send(state, 'north', { at: southPlant, targets: [] });
+    southPlant.health = 0;
+    runTicks(state, 3);
+    expect(red(state)).toEqual([]);
+    expect(raidsOnTheWay(state)).toEqual([]);
+  });
+
   it('can be a building that is still rising', () => {
     const { state } = outposts();
     const { north } = camps(state);
