@@ -1220,11 +1220,18 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-36.5** The debt isn't saved by itself. It is the new balance of the last statement. _(My call.)_
 - **D-36.6** _(Replaced.)_ There was a page at `?save` to try saving, until the campaign saved by
   itself.
+- **D-36.7** Which missions come next isn't saved by itself either. It follows from the missions that were
+  won and the one that was turned down. _(My call.)_
+- **D-36.8** A save also has to follow the rules of the campaign: missions in an order in which they can be
+  played, and no more research, buildings and mini games than the visits so far allow. Any other can't
+  be read. _(My call.)_
+- **D-36.9** An older save gets the new shape when it is loaded, but stays as it is in the browser until the
+  game next saves. _(My call.)_
 
 ## D-37 The way through the campaign
 
-- **D-37.1** The mission that comes next is saved also while it isn't in the game yet. The hub then says
-  that the story goes on in a later version, and the same save goes on once the mission is there.
+- **D-37.1** A campaign can be continued also while its next mission isn't in the game yet. The hub then
+  says that the story goes on in a later version, and the same save goes on once the mission is there.
   _(My call.)_
 - **D-37.2** Until the hub is open, the briefing of mission 1 has a plain page behind it. Whoever leaves
   the briefing or the mission gets there, and can hear the briefing again, go back to the start
@@ -1242,6 +1249,11 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   changes the save, not even with a mission of the campaign. _(My call.)_
 - **D-37.7** Nobody is at Dispatch in the hub while there is neither a briefing nor a conversation for
   it. _(My call.)_
+- **D-37.8** Of the two missions on offer, the one that isn't played counts as turned down, also if it isn't in
+  the game yet. That matters only while 0.4.0 is being built. _(My call.)_
+- **D-37.9** Research, buildings and mini games are offered as the list of missions in the campaign says,
+  whether or not the next one is in the game yet. After mission 5 that list ends (AC-HUB-005.6).
+  _(My call.)_
 
 ## D-38 Text and languages
 

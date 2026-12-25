@@ -1,20 +1,28 @@
 /**
  * What the campaign's save holds (AC-SAV-001.2), and the check it goes through when it is
- * loaded (AC-SAV-001.6, A-1.20). The debt isn't stored on its own: it is the `newBalance` of
- * the last statement.
+ * loaded (AC-SAV-001.6, A-1.20). Two things follow from the statements and aren't stored on their
+ * own (D-36.5, D-36.7): the debt is the `newBalance` of the last one, and which missions come next
+ * depends on which were won.
  */
 import { z } from 'zod';
-import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
+import { CAMPAIGN_MISSIONS } from '../../game/campaign/missions';
+import {
+  HUB_BUILDINGS,
+  isPossible,
+  MINI_GAMES,
+  type MiniGame,
+  NEW_CAMPAIGN,
+  NEW_VISIT,
+  RESEARCH,
+  type Research,
+} from '../../game/campaign/visit';
 import { PEOPLE, type PersonId } from '../../game/story/people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from '../../game/story/statement';
 
-/**
- * Goes up when the shape of the save changes. Plan 0.4.0-09 makes it 2, also for the lines of a
- * statement, which have two shapes in version 1.
- */
-export const SAVE_VERSION = 1;
+/** Goes up when the shape of the save changes. Version 1 is that of the game's version 0.3.0. */
+export const SAVE_VERSION = 2;
 
-const mission = z.enum(Object.keys(DIALOGUE) as TutorialMission[]);
+const mission = z.enum(CAMPAIGN_MISSIONS);
 const person = z.enum(Object.keys(PEOPLE) as PersonId[]);
 const amount = z.int();
 const count = z.int().min(0);
@@ -42,21 +50,70 @@ const statement = z
   })
   .readonly();
 
+const research = z.enum(Object.keys(RESEARCH) as Research[]);
+const building = z.enum(HUB_BUILDINGS);
+const miniGame = z.enum(Object.keys(MINI_GAMES) as MiniGame[]);
+
+/** One for each mission that was won. At least one, because the first save is made then. */
+const statements = z.array(statement).min(1).readonly();
+/** The people whose conversations were read since the last mission. */
+const conversationsRead = z.array(person).readonly();
+
+/** The rest is explained at `CampaignProgress`, whose rules it has to follow. */
 const content = z.object({
-  /** Null after the last mission. */
-  nextMission: mission.nullable(),
-  /** At least one, because the first save is made when mission 1 is won. */
-  statements: z.array(statement).min(1).readonly(),
-  /** The people whose conversations were read since the last mission. */
-  conversationsRead: z.array(person).readonly(),
-  /** Whether the next mission's briefing was seen to the end (AC-HUB-003.2). */
-  briefingSeen: z.boolean(),
+  statements,
+  turnedDown: mission.nullable(),
+  research: z.array(research).readonly(),
+  buildings: z.array(building).readonly(),
+  visit: z
+    .object({
+      research: research.nullable(),
+      building: building.nullable(),
+      miniGame: z.object({ game: miniGame, won: z.boolean() }).readonly().nullable(),
+    })
+    .readonly(),
+  conversationsRead,
+  /** The missions whose briefing was seen to the end since the last mission (AC-HUB-003.2). */
+  briefingsSeen: z.array(mission).readonly(),
 });
 
-const stored = content.extend({ version: z.literal(SAVE_VERSION) });
+/** What version 0.3.0 wrote. It had one mission after another, and nothing to choose. */
+const firstVersion = z
+  .object({
+    /** Null after mission 3, which was the last. */
+    nextMission: mission.nullable(),
+    statements,
+    conversationsRead,
+    briefingSeen: z.boolean(),
+  })
+  .transform(({ nextMission, briefingSeen, ...kept }): CampaignSave => ({
+    ...NEW_SAVE,
+    ...kept,
+    briefingsSeen: nextMission && briefingSeen ? [nextMission] : [],
+  }));
+
+/** How to read each version there was. */
+const VERSIONS: ReadonlyMap<unknown, z.ZodType<CampaignSave>> = new Map<
+  unknown,
+  z.ZodType<CampaignSave>
+>([
+  [1, firstVersion],
+  [SAVE_VERSION, content],
+]);
+
+const versioned = z.object({ version: z.int() });
 
 export type SavedStatement = z.infer<typeof statement>;
 export type CampaignSave = Readonly<z.infer<typeof content>>;
+
+/** A campaign before mission 1 is won, which is never stored. */
+export const NEW_SAVE: CampaignSave = {
+  ...NEW_CAMPAIGN,
+  statements: [],
+  visit: NEW_VISIT,
+  conversationsRead: [],
+  briefingsSeen: [],
+};
 
 export type LoadedSave =
   { status: 'none' } | { status: 'found'; save: CampaignSave } | { status: 'unreadable' };
@@ -67,12 +124,13 @@ export function writeSave(save: CampaignSave): unknown {
 }
 
 /**
- * Checks what was stored, where `undefined` means nothing was. Anything that doesn't fit is
+ * Checks what was stored, where `undefined` means nothing was, and gives an older version the
+ * shape of this one (AC-SAV-001.7). Anything that doesn't fit or can't have been played is
  * unreadable, a newer version included (AC-SAV-001.6).
  */
 export function readSave(data: unknown): LoadedSave {
   if (data === undefined) return { status: 'none' };
-  if (!stored.safeParse(data).success) return { status: 'unreadable' };
-  // Parsed again without the version, which is no part of the save.
-  return { status: 'found', save: content.parse(data) };
+  const version = versioned.safeParse(data).data?.version;
+  const save = VERSIONS.get(version)?.safeParse(data).data;
+  return save && isPossible(save) ? { status: 'found', save } : { status: 'unreadable' };
 }

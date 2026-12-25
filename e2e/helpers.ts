@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { type CampaignSave, writeSave } from '../src/app/campaign/save';
+import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
 import type { MissionResult } from '../src/game/mission-result';
 import type { TutorialMission } from '../src/game/story/dialogue';
@@ -263,16 +263,12 @@ function billOf(mission: TutorialMission, oldBalance: number) {
 
 /** The save of a player who has just won mission 1, and mission 2. */
 export const AFTER_MISSION_1: CampaignSave = {
-  nextMission: 'firstInstalment',
+  ...NEW_SAVE,
   statements: [FIRST_BILL],
-  conversationsRead: [],
-  briefingSeen: false,
 };
 export const AFTER_MISSION_2: CampaignSave = {
-  nextMission: 'foundation',
+  ...NEW_SAVE,
   statements: [FIRST_BILL, SECOND_BILL],
-  conversationsRead: [],
-  briefingSeen: false,
 };
 
 /**

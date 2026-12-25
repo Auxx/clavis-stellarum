@@ -3,13 +3,16 @@ import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
+import type { CampaignMission } from '../../game/campaign/missions';
 import type { TutorialMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
 import { Campaign, CAMPAIGN_SCENARIOS, practiceScenario } from './campaign';
-import { type CampaignSave, writeSave } from './save';
+import { type CampaignSave, NEW_SAVE, type SavedStatement, writeSave } from './save';
 import { SAVE_STORAGE } from './save-store';
-import oldSave from './testing/save-0.3.0.json';
+import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
+import afterMission2 from './testing/save-0.3.0-after-mission-2.json';
+import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
 
 const { openingBalance } = VALUES.statements;
 
@@ -27,27 +30,43 @@ const FIRST_BILL = billOf('arrivalFee', openingBalance);
 const SECOND_BILL = billOf('firstInstalment', FIRST_BILL.newBalance);
 
 const AFTER_FIRST: CampaignSave = {
-  nextMission: 'firstInstalment',
+  ...NEW_SAVE,
   statements: [FIRST_BILL],
   conversationsRead: ['dietz'],
-  briefingSeen: false,
 };
-const AFTER_LAST: CampaignSave = {
-  nextMission: null,
-  statements: [FIRST_BILL, SECOND_BILL, billOf('foundation', SECOND_BILL.newBalance)],
-  conversationsRead: [],
-  briefingSeen: false,
+const AFTER_SECOND: CampaignSave = { ...NEW_SAVE, statements: [FIRST_BILL, SECOND_BILL] };
+const THIRD_BILL = billOf('foundation', SECOND_BILL.newBalance);
+const AFTER_THIRD: CampaignSave = {
+  ...NEW_SAVE,
+  statements: [FIRST_BILL, SECOND_BILL, THIRD_BILL],
 };
 
+const scenarioOf = (story: CampaignMission, name: string, harder = false): Scenario => ({
+  ...ARRIVAL_FEE,
+  name,
+  story,
+  ...(harder && { harder }),
+});
+/** The missions of the tutorial. */
+const TUTORIAL = [
+  ARRIVAL_FEE,
+  scenarioOf('firstInstalment', 'second'),
+  scenarioOf('foundation', 'third'),
+];
 /** Every mission of the story, also those that aren't in the game yet. */
-const ALL: Record<TutorialMission, Scenario> = {
-  arrivalFee: ARRIVAL_FEE,
-  firstInstalment: { ...ARRIVAL_FEE, name: 'second' },
-  foundation: { ...ARRIVAL_FEE, name: 'third' },
-};
+const ALL = [
+  ...TUTORIAL,
+  scenarioOf('hotEdge', 'hot'),
+  scenarioOf('hotEdge', 'hot, harder', true),
+  scenarioOf('darkEdge', 'dark'),
+  scenarioOf('darkEdge', 'dark, harder', true),
+  scenarioOf('collateral', 'tower'),
+];
+/** The bill of a mission that has no charges yet. */
+const laterBill = (mission: CampaignMission): SavedStatement => ({ ...THIRD_BILL, mission });
 
 /** Opens the game, as after loading the page. */
-async function visit(stored: { data: unknown }, scenarios?: Partial<typeof ALL>) {
+async function visit(stored: { data: unknown }, scenarios?: readonly Scenario[]) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -120,14 +139,14 @@ describe('Campaign', () => {
       },
     },
     'the statement of mission 3': {
-      save: { ...AFTER_LAST, nextMission: 'foundation', statements: [FIRST_BILL, SECOND_BILL] },
+      save: AFTER_SECOND,
       go: (campaign) => {
         campaign.resume();
         campaign.startMission();
-        campaign.won(billOf('foundation', SECOND_BILL.newBalance));
+        campaign.won(THIRD_BILL);
       },
     },
-    'the hub after mission 3': { save: AFTER_LAST, go: (campaign) => campaign.resume() },
+    'the hub after mission 3': { save: AFTER_THIRD, go: (campaign) => campaign.resume() },
     'the practice battle': { go: (campaign) => campaign.practise(TEST_MISSION) },
     'the practice battle with a save': {
       save: AFTER_FIRST,
@@ -164,7 +183,7 @@ describe('Campaign', () => {
     const way = TO[from];
     if (!way) throw new Error(`no way to ${from}`);
     const data = way.save && writeSave(way.save);
-    const { campaign, where } = await visit({ data }, ALL);
+    const { campaign, where } = await visit({ data }, TUTORIAL);
     way.go(campaign);
     const before = campaign.place();
     campaign[step]();
@@ -173,14 +192,16 @@ describe('Campaign', () => {
   });
 
   it('goes on to the next mission after each, with the debt so far (AC-STO-001.2)', async () => {
-    const { campaign, where } = await visit({ data: undefined }, ALL);
+    const { campaign, where } = await visit({ data: undefined }, TUTORIAL);
     campaign.startNew();
     let balance: number = openingBalance;
-    for (const mission of ['arrivalFee', 'firstInstalment', 'foundation'] as const) {
+    for (const [index, mission] of (
+      ['arrivalFee', 'firstInstalment', 'foundation'] as const
+    ).entries()) {
       expect(campaign.next()).toBe(mission);
-      expect(campaign.briefingSeen()).toBe(false);
+      expect(campaign.briefingsSeen()).toEqual([]);
       campaign.startMission();
-      expect(where()).toBe(ALL[mission].name);
+      expect(where()).toBe(TUTORIAL[index]?.name);
       expect(campaign.place()).toMatchObject({ balance });
       const bill = billOf(mission, balance);
       campaign.won(bill);
@@ -208,21 +229,21 @@ describe('Campaign', () => {
     campaign.startNew();
     campaign.startMission();
     campaign.leaveMission();
-    expect(campaign.briefingSeen()).toBe(true);
+    expect(campaign.briefingsSeen()).toEqual(['arrivalFee']);
     // A new campaign tells it anew.
     campaign.startNew();
-    expect(campaign.briefingSeen()).toBe(false);
+    expect(campaign.briefingsSeen()).toEqual([]);
 
     stored.data = writeSave(AFTER_FIRST);
     ({ campaign } = await visit(stored, ALL));
     campaign.resume();
-    expect(campaign.briefingSeen()).toBe(false);
+    expect(campaign.briefingsSeen()).toEqual([]);
     campaign.startMission();
     await settle();
     // Also after a reload, which leads back to before the mission (AC-SAV-001.4).
     ({ campaign } = await visit(stored, ALL));
     campaign.resume();
-    expect(campaign.briefingSeen()).toBe(true);
+    expect(campaign.briefingsSeen()).toEqual(['firstInstalment']);
     expect(campaign.next()).toBe('firstInstalment');
   });
 
@@ -236,26 +257,17 @@ describe('Campaign', () => {
       expect(stored.data).toBeUndefined();
       campaign.won(FIRST_BILL);
       await settle();
-      expect(stored.data).toEqual(
-        writeSave({ ...AFTER_FIRST, conversationsRead: [], briefingSeen: false }),
-      );
+      expect(stored.data).toEqual(writeSave({ ...AFTER_FIRST, conversationsRead: [] }));
     });
 
     it('starts over with conversations and the briefing after each mission (AC-SAV-001.2)', async () => {
-      const stored = { data: writeSave({ ...AFTER_FIRST, briefingSeen: true }) };
+      const stored = { data: writeSave({ ...AFTER_FIRST, briefingsSeen: ['firstInstalment'] }) };
       const { campaign } = await visit(stored, ALL);
       campaign.resume();
       campaign.startMission();
       campaign.won(SECOND_BILL);
       await settle();
-      expect(stored.data).toEqual(
-        writeSave({
-          nextMission: 'foundation',
-          statements: [FIRST_BILL, SECOND_BILL],
-          conversationsRead: [],
-          briefingSeen: false,
-        }),
-      );
+      expect(stored.data).toEqual(writeSave(AFTER_SECOND));
     });
 
     it('saves each conversation once (AC-SAV-001.1)', async () => {
@@ -270,7 +282,7 @@ describe('Campaign', () => {
     });
 
     it('leaves the old save until mission 1 of the new campaign is won (AC-SAV-002.3)', async () => {
-      const old = writeSave(AFTER_LAST);
+      const old = writeSave(AFTER_THIRD);
       const stored = { data: old };
       const { campaign, loaded } = await visit(stored, ALL);
       campaign.startNew();
@@ -279,7 +291,7 @@ describe('Campaign', () => {
       campaign.toStart();
       await loaded();
       expect(stored.data).toBe(old);
-      expect(campaign.saved()).toEqual({ status: 'found', save: AFTER_LAST });
+      expect(campaign.saved()).toEqual({ status: 'found', save: AFTER_THIRD });
       campaign.startNew();
       campaign.startMission();
       campaign.won(FIRST_BILL);
@@ -302,28 +314,170 @@ describe('Campaign', () => {
   });
 
   it('names what a save goes on with (AC-SAV-002.1)', async () => {
-    const next = async (save: CampaignSave) =>
-      (await visit({ data: writeSave(save) }, ALL)).campaign.savedNext();
-    expect(await next(AFTER_FIRST)).toBe('firstInstalment');
-    expect(await next(AFTER_LAST)).toBeUndefined();
+    const next = async (save: CampaignSave, scenarios: readonly Scenario[]) =>
+      (await visit({ data: writeSave(save) }, scenarios)).campaign
+        .savedMissions()
+        .map(({ mission }) => mission);
+    expect(await next(AFTER_FIRST, ALL)).toEqual(['firstInstalment']);
+    expect(await next(AFTER_THIRD, ALL)).toEqual(['hotEdge', 'darkEdge']);
+    expect(await next(AFTER_THIRD, TUTORIAL)).toEqual([]);
   });
 
-  it('continues a save of version 0.3.0, and saves it again (AC-SAV-001.7)', async () => {
-    const stored: { data: unknown } = { data: oldSave };
-    const { campaign } = await visit(stored, ALL);
-    campaign.resume();
-    expect(campaign.next()).toBe('foundation');
-    expect(campaign.lastWon()).toBe('firstInstalment');
-    expect(campaign.balance()).toBe(416_605);
-    expect(campaign.conversationsRead()).toEqual(['roux']);
-    expect(campaign.briefingSeen()).toBe(true);
-    campaign.startMission();
-    const bill = billOf('foundation', campaign.balance());
-    campaign.won(bill);
-    await settle();
-    const again = (await visit(stored, ALL)).campaign;
-    again.resume();
-    expect(again.balance()).toBe(bill.newBalance);
+  // Written by the code of 0.3.0.
+  it.each([
+    [1, afterMission1, 412_090, ['firstInstalment'], []],
+    [2, afterMission2, 416_605, ['foundation'], ['flareProtection', 'strongerWalls']],
+    [3, afterMission3, 436_475, ['hotEdge', 'darkEdge'], ['flareProtection', 'strongerWalls']],
+  ])(
+    'continues what 0.3.0 saved after mission %i, in the right visit (AC-SAV-001.7, AC-HUB-006.6)',
+    async (_, old, debt, missions, research) => {
+      const stored: { data: unknown } = { data: old };
+      const { campaign, where } = await visit(stored, ALL);
+      campaign.resume();
+      expect(where()).toBe('hub');
+      expect(campaign.balance()).toBe(debt);
+      expect(campaign.missions().map(({ mission }) => mission)).toEqual(missions);
+      expect(campaign.offers().research).toEqual(research);
+      expect(campaign.research()).toEqual([]);
+      await settle();
+      // Nothing is written until the game saves anyway.
+      expect(stored.data).toBe(old);
+      campaign.startMission();
+      campaign.won(laterBill(campaign.next() ?? 'arrivalFee'));
+      await settle();
+      const again = (await visit(stored, ALL)).campaign;
+      again.resume();
+      expect(again.balance()).toBe(THIRD_BILL.newBalance);
+      expect(stored.data).toHaveProperty('version', 2);
+    },
+  );
+
+  describe('a visit (REQ-HUB-005 to 009)', () => {
+    /** The hub after mission 3, and what reloading the page leads to. */
+    async function afterThird(scenarios = ALL) {
+      const stored = { data: writeSave(AFTER_THIRD) };
+      const open = async () => {
+        await settle();
+        const opened = await visit(stored, scenarios);
+        opened.campaign.resume();
+        return opened;
+      };
+      return { stored, open, ...(await open()) };
+    }
+
+    it('saves each choice, which can be changed after a loss (AC-SAV-001.1, AC-HUB-005.4)', async () => {
+      const { campaign, open } = await afterThird();
+      campaign.chooseResearch('strongerWalls');
+      campaign.chooseBuilding('clinic');
+      let again = (await open()).campaign;
+      expect(again.visit()).toMatchObject({ research: 'strongerWalls', building: 'clinic' });
+      again.startMission('hotEdge');
+      again.leaveMission();
+      again.chooseResearch('flareProtection');
+      again.chooseBuilding('market');
+      again = (await open()).campaign;
+      expect(again.visit()).toMatchObject({ research: 'flareProtection', building: 'market' });
+      expect(again.research()).toEqual([]);
+      again.startMission('hotEdge');
+      again.won(laterBill('hotEdge'));
+      again = (await open()).campaign;
+      expect(again.research()).toEqual(['flareProtection']);
+      expect(again.buildings()).toEqual(['market']);
+      expect(again.visit()).toEqual(NEW_SAVE.visit);
+    });
+
+    it('has stored the start of a mini game when it may show (AC-HUB-008.4)', async () => {
+      const { campaign, stored, open } = await afterThird();
+      await campaign.startMiniGame('supplyHack');
+      expect(stored.data).toMatchObject({ visit: { miniGame: { won: false } } });
+      // The page is closed during the game.
+      const { campaign: again, where } = await open();
+      expect(again.offers().miniGames).toEqual([]);
+      again.startMission('hotEdge');
+      expect(where()).toBe('hot');
+      expect(again.place()).toMatchObject({ bonuses: [] });
+    });
+
+    it('keeps a boost after a lost mission, and not after a won one (AC-HUB-008.3)', async () => {
+      const { campaign, open } = await afterThird();
+      await campaign.startMiniGame('supplyHack');
+      campaign.winMiniGame();
+      const again = (await open()).campaign;
+      again.startMission('hotEdge');
+      expect(again.place()).toMatchObject({ bonuses: ['supplyHack'] });
+      again.restart();
+      expect(again.place()).toMatchObject({ bonuses: ['supplyHack'] });
+      again.leaveMission();
+      again.startMission('darkEdge');
+      expect(again.place()).toMatchObject({ bonuses: ['supplyHack'] });
+      again.won(laterBill('darkEdge'));
+      again.leaveMission();
+      again.startMission();
+      expect(again.place()).toMatchObject({ bonuses: [] });
+    });
+
+    it("starts a mission with all research, this visit's too (AC-HUB-006.3)", async () => {
+      const { campaign } = await visit({ data: writeSave(AFTER_SECOND) }, ALL);
+      campaign.resume();
+      campaign.chooseResearch('strongerWalls');
+      campaign.startMission();
+      expect(campaign.place()).toMatchObject({ bonuses: ['strongerWalls'] });
+      campaign.won(THIRD_BILL);
+      campaign.leaveMission();
+      campaign.chooseResearch('flareProtection');
+      campaign.startMission();
+      expect(campaign.place()).toMatchObject({ bonuses: ['strongerWalls', 'flareProtection'] });
+      // Neither a practice battle nor a new campaign has any of it (AC-HUB-006.5).
+      campaign.practise(TEST_MISSION);
+      expect(campaign.place()).toMatchObject({ bonuses: undefined });
+      campaign.startNew();
+      campaign.startMission();
+      expect(campaign.place()).toMatchObject({ bonuses: [] });
+    });
+
+    it.each([
+      ['hotEdge', 'hot', 'darkEdge', 'dark, harder'],
+      ['darkEdge', 'dark', 'hotEdge', 'hot, harder'],
+    ] as const)(
+      'offers Collateral and the harder other one after %s (AC-HUB-009.2)',
+      async (mission, name, other, harderName) => {
+        const { campaign, open, where } = await afterThird();
+        campaign.startMission(mission);
+        expect(where()).toBe(name);
+        campaign.won(laterBill(mission));
+        const { campaign: again, where: whereNow } = await open();
+        expect(again.missions()).toEqual([
+          { mission: 'collateral', harder: false },
+          { mission: other, harder: true },
+        ]);
+        again.startMission(mission);
+        expect(whereNow()).toBe('hub');
+        again.startMission(other);
+        expect(whereNow()).toBe(harderName);
+        again.won(laterBill(other));
+        again.leaveMission();
+        // The story goes on in a later version (AC-HUB-005.6).
+        expect(again.missions()).toEqual([]);
+        expect(again.offers()).toEqual({ research: [], buildings: [], miniGames: [] });
+      },
+    );
+
+    it('lets the player take the other mission after losing one (AC-HUB-009.3)', async () => {
+      const { campaign, where } = await afterThird();
+      campaign.startMission('hotEdge');
+      campaign.leaveMission();
+      expect(campaign.missions().map(({ mission }) => mission)).toEqual(['hotEdge', 'darkEdge']);
+      expect(campaign.briefingsSeen()).toEqual(['hotEdge']);
+      campaign.startMission('darkEdge');
+      expect(where()).toBe('dark');
+      expect(campaign.briefingsSeen()).toEqual(['hotEdge', 'darkEdge']);
+    });
+
+    it('has no choice while only one of the missions is in the game', async () => {
+      const { campaign } = await afterThird([...TUTORIAL, scenarioOf('darkEdge', 'dark')]);
+      expect(campaign.missions()).toEqual([{ mission: 'darkEdge', harder: false }]);
+      expect(campaign.next()).toBe('darkEdge');
+    });
   });
 
   it("can't continue a save that can't be read (AC-SAV-001.6)", async () => {
@@ -337,7 +491,7 @@ describe('Campaign', () => {
   describe('while missions are missing', () => {
     async function endWithTheFirst(): Promise<{ stored: { data: unknown }; end: Visit }> {
       const stored = { data: undefined as unknown };
-      const end = await visit(stored, { arrivalFee: ARRIVAL_FEE });
+      const end = await visit(stored, [ARRIVAL_FEE]);
       end.campaign.startNew();
       end.campaign.startMission();
       end.campaign.won(FIRST_BILL);

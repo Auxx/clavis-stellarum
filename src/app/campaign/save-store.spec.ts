@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { type CampaignSave, writeSave } from './save';
+import { type CampaignSave, NEW_SAVE, writeSave } from './save';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './save-store';
 
 /** The browser's storage, shared by all tabs. It copies what it is given, as IndexedDB does. */
@@ -24,8 +24,8 @@ class FakeStorage implements SaveStorage {
   }
 }
 
-const save = (nextMission: CampaignSave['nextMission'], seconds = 60): CampaignSave => ({
-  nextMission,
+const save = (seconds: number): CampaignSave => ({
+  ...NEW_SAVE,
   statements: [
     {
       mission: 'arrivalFee',
@@ -37,11 +37,9 @@ const save = (nextMission: CampaignSave['nextMission'], seconds = 60): CampaignS
       enemiesDestroyed: 0,
     },
   ],
-  conversationsRead: [],
-  briefingSeen: false,
 });
-const FIRST = save('firstInstalment');
-const SECOND = save('foundation');
+const FIRST = save(60);
+const SECOND = save(90);
 
 describe('SaveStore', () => {
   let storage: FakeStorage;

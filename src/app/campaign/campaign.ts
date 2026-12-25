@@ -1,35 +1,39 @@
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import type { Bonus } from '../../game/bonuses';
+import {
+  type CampaignMission,
+  missionsAfter,
+  type OfferedMission,
+} from '../../game/campaign/missions';
+import {
+  bonusesOf,
+  type HubBuilding,
+  type MiniGame,
+  offersOf,
+  type Research,
+  withBuilding,
+  withMiniGameStarted,
+  withMiniGameWon,
+  withMissionWon,
+  withResearch,
+} from '../../game/campaign/visit';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
-import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
-import type { Statement } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
-import type { CampaignSave, LoadedSave } from './save';
+import { type CampaignSave, type LoadedSave, NEW_SAVE, type SavedStatement } from './save';
 import { SaveStore } from './save-store';
 
-/** The missions of the campaign, in the order in which they are played. */
-const MISSIONS = Object.keys(DIALOGUE) as TutorialMission[];
-const FIRST_MISSION: TutorialMission = 'arrivalFee';
-
 /**
- * How each mission of the campaign starts. One that isn't in the game yet has none, and the
- * campaign ends before it (AC-STO-001.5).
+ * The scenarios in which the campaign finds its missions, by their `story` and whether they are the
+ * `harder` version. A mission without one isn't in the game yet and isn't offered. If none is
+ * left, the campaign ends before it (AC-STO-001.5).
  */
-export const CAMPAIGN_SCENARIOS = new InjectionToken<Partial<Record<TutorialMission, Scenario>>>(
-  'CampaignScenarios',
-  {
-    providedIn: 'root',
-    factory: () =>
-      Object.fromEntries(
-        MISSIONS.flatMap((mission) => {
-          const scenario = Object.values(SCENARIOS).find(({ story }) => story === mission);
-          return scenario ? [[mission, scenario]] : [];
-        }),
-      ),
-  },
-);
+export const CAMPAIGN_SCENARIOS = new InjectionToken<readonly Scenario[]>('CampaignScenarios', {
+  providedIn: 'root',
+  factory: () => Object.values(SCENARIOS),
+});
 
 /**
  * What the practice battle plays: the scenario named by `?scenario=name`, or the test mission. The
@@ -47,6 +51,8 @@ export interface PlayedMission {
   scenario: Scenario;
   /** What the player owes before it. */
   balance: number;
+  /** The player's research and boost. Undefined for a practice battle (AC-HUB-006.5). */
+  bonuses: readonly Bonus[] | undefined;
   /** Outside the campaign, where nothing changes the save (AC-SAV-002.4). */
   practice: boolean;
 }
@@ -64,35 +70,40 @@ export class Campaign {
   private readonly scenarios = inject(CAMPAIGN_SCENARIOS);
   private readonly current = signal<Place>({ at: 'start' });
   private readonly found = signal<LoadedSave | undefined>(undefined);
-  /** The campaign that is played. Nothing before its first mission is won, as in a save. */
-  private readonly progress = signal<CampaignSave | undefined>(undefined);
-  /** Whether the briefing of mission 1 was seen to the end, for which there is no save yet. */
-  private readonly firstBriefingSeen = signal(false);
+  /** The campaign that is played. It is only stored once its first mission is won. */
+  private readonly progress = signal(NEW_SAVE);
 
   readonly place = this.current.asReadonly();
   /** The save that the start screen offers to continue. Undefined until it is loaded. */
   readonly saved = this.found.asReadonly();
-  /** The mission that the save goes on with, if there is one. */
-  readonly savedNext = computed(() => {
+  /** The missions that the save goes on with. */
+  readonly savedMissions = computed(() => {
     const saved = this.found();
-    return saved?.status === 'found' ? this.playable(saved.save.nextMission) : undefined;
+    return saved?.status === 'found' ? this.playable(saved.save) : [];
   });
-  /** The next mission, or nothing after the last one there is. */
-  readonly next = computed(() => {
-    const progress = this.progress();
-    return this.playable(progress ? progress.nextMission : FIRST_MISSION);
-  });
+  /** The missions to choose from (REQ-HUB-009). None after the last one there is. */
+  readonly missions = computed(() => this.playable(this.progress()));
+  /** The next mission. Where there is a choice, the first one until the hub offers it (0.4.0-14). */
+  readonly next = computed(() => this.missions()[0]?.mission);
   /** The mission that was won last, which people in the hub talk about. */
-  readonly lastWon = computed(() => this.progress()?.statements.at(-1)?.mission);
-  /** Whether the next mission can start without its briefing (AC-HUB-003.2). */
-  readonly briefingSeen = computed(() => this.progress()?.briefingSeen ?? this.firstBriefingSeen());
+  readonly lastWon = computed(() => this.progress().statements.at(-1)?.mission);
+  /** The missions that can start without their briefing (AC-HUB-003.2). */
+  readonly briefingsSeen = computed(() => this.progress().briefingsSeen);
 
   /** What the player owes, after the last statement. */
   readonly balance = computed(
-    () => this.progress()?.statements.at(-1)?.newBalance ?? VALUES.statements.openingBalance,
+    () => this.progress().statements.at(-1)?.newBalance ?? VALUES.statements.openingBalance,
   );
   /** Whose conversations were read to the end since the last mission (AC-HUB-002.2). */
-  readonly conversationsRead = computed(() => this.progress()?.conversationsRead ?? []);
+  readonly conversationsRead = computed(() => this.progress().conversationsRead);
+
+  /** What can be researched, constructed and played in this visit (REQ-HUB-005). */
+  readonly offers = computed(() => offersOf(this.progress()));
+  /** What was done in this visit. */
+  readonly visit = computed(() => this.progress().visit);
+  /** What was researched in the visits before, and the finished buildings. */
+  readonly research = computed(() => this.progress().research);
+  readonly buildings = computed(() => this.progress().buildings);
 
   constructor() {
     this.toStart();
@@ -107,8 +118,7 @@ export class Campaign {
 
   /** Leads to the briefing of mission 1. A save stays until that is won (AC-SAV-002.3). */
   startNew(): void {
-    this.progress.set(undefined);
-    this.firstBriefingSeen.set(false);
+    this.progress.set(NEW_SAVE);
     this.current.set({ at: 'briefing' });
   }
 
@@ -122,40 +132,72 @@ export class Campaign {
 
   practise(scenario: Scenario): void {
     const balance = VALUES.statements.openingBalance;
-    this.current.set({ at: 'mission', scenario, balance, practice: true });
+    this.current.set({ at: 'mission', scenario, balance, bonuses: undefined, practice: true });
   }
 
-  /** Starts the next mission, for a player who has seen its briefing to the end. */
-  startMission(): void {
-    const mission = this.next();
-    const scenario = mission && this.scenarios[mission];
+  /** Starts one of the missions on offer, for a player who has seen its briefing to the end. */
+  startMission(mission: CampaignMission | undefined = this.next()): void {
+    const offered = this.missions().find((other) => other.mission === mission);
+    const scenario = offered && this.scenarioOf(offered);
     if (!scenario) return;
-    this.firstBriefingSeen.set(true);
     const progress = this.progress();
-    if (progress && !progress.briefingSeen) this.save({ ...progress, briefingSeen: true });
-    this.current.set({ at: 'mission', scenario, balance: this.balance(), practice: false });
+    const { briefingsSeen } = progress;
+    if (!briefingsSeen.includes(offered.mission)) {
+      void this.save({ ...progress, briefingsSeen: [...briefingsSeen, offered.mission] });
+    }
+    this.current.set({
+      at: 'mission',
+      scenario,
+      balance: this.balance(),
+      bonuses: bonusesOf(progress),
+      practice: false,
+    });
+  }
+
+  /** Chooses the research of this visit, which can be changed until a mission is won. */
+  chooseResearch(research: Research): void {
+    void this.change(withResearch(this.progress(), research));
+  }
+
+  /** The same for the building. */
+  chooseBuilding(building: HubBuilding): void {
+    void this.change(withBuilding(this.progress(), building));
+  }
+
+  /**
+   * Uses the one attempt of this visit. Show the game only once this has ended, so that closing
+   * the page can't bring the attempt back (AC-HUB-008.4). Never rejects.
+   */
+  startMiniGame(game: MiniGame): Promise<void> {
+    return this.change(withMiniGameStarted(this.progress(), game));
+  }
+
+  /** The mini game that was started is won. A lost one is saved already, as one without a boost. */
+  winMiniGame(): void {
+    void this.change(withMiniGameWon(this.progress()));
   }
 
   /** A conversation in the hub was read to the end. */
   talked(person: PersonId): void {
     const progress = this.progress();
-    if (!progress || progress.conversationsRead.includes(person)) return;
-    this.save({ ...progress, conversationsRead: [...progress.conversationsRead, person] });
+    if (progress.conversationsRead.includes(person)) return;
+    void this.save({ ...progress, conversationsRead: [...progress.conversationsRead, person] });
   }
 
   /** The mission that is played was won. */
-  won(statement: Statement): void {
+  won(statement: SavedStatement): void {
     const place = this.current();
     if (place.at !== 'mission' || place.practice) return;
-    this.save({
-      nextMission: MISSIONS[MISSIONS.indexOf(statement.mission) + 1] ?? null,
-      statements: [...(this.progress()?.statements ?? []), statement],
+    const progress = this.progress();
+    void this.save({
+      ...withMissionWon(progress, statement.mission),
+      statements: [...progress.statements, statement],
       conversationsRead: [],
-      briefingSeen: false,
+      briefingsSeen: [],
     });
   }
 
-  /** Starts the mission that is played anew. */
+  /** Starts the mission that is played anew, with the same research and boost. */
   restart(): void {
     const place = this.current();
     if (place.at === 'mission') this.current.set({ ...place });
@@ -169,16 +211,32 @@ export class Campaign {
     const place = this.current();
     if (place.at !== 'mission') return;
     if (place.practice) this.toStart();
-    else this.current.set({ at: this.progress() ? 'hub' : 'briefing' });
+    else this.current.set({ at: this.lastWon() ? 'hub' : 'briefing' });
   }
 
-  private playable(mission: TutorialMission | null): TutorialMission | undefined {
-    return mission && this.scenarios[mission] ? mission : undefined;
+  private playable({ statements, turnedDown }: CampaignSave): readonly OfferedMission[] {
+    return missionsAfter(statements.length, turnedDown).filter((offered) =>
+      this.scenarioOf(offered),
+    );
   }
 
-  private save(progress: CampaignSave): void {
+  private scenarioOf({ mission, harder }: OfferedMission): Scenario | undefined {
+    return this.scenarios.find(
+      (scenario) => scenario.story === mission && (scenario.harder ?? false) === harder,
+    );
+  }
+
+  /** Saves what a rule made of the campaign, unless it left it as it was. */
+  private async change(progress: CampaignSave): Promise<void> {
+    if (progress !== this.progress()) await this.save(progress);
+  }
+
+  /**
+   * There is no save before mission 1 is won (AC-SAV-001.4). Never rejects, because the store
+   * tells the player itself if the browser refuses.
+   */
+  private async save(progress: CampaignSave): Promise<void> {
     this.progress.set(progress);
-    // Never rejects, and tells the player itself if the browser refuses.
-    void this.store.save(progress);
+    if (progress.statements.length > 0) await this.store.save(progress);
   }
 }

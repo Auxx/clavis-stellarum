@@ -2282,6 +2282,22 @@ describe('MissionScreen', () => {
     });
   });
 
+  it('starts with the research and boosts it is given (AC-HUB-006.3)', async () => {
+    const fixture = TestBed.createComponent(MissionScreen);
+    fixture.componentRef.setInput('scenario', scenario);
+    fixture.componentRef.setInput('balance', VALUES.statements.openingBalance);
+    fixture.componentRef.setInput('bonuses', ['strongerWalls', 'supplyHack']);
+    await fixture.whenStable();
+    resizeTo(400, 800);
+    expect(rendered.at(-1)?.state.bonuses).toEqual(['strongerWalls', 'supplyHack']);
+  });
+
+  it('starts the practice battle with none (AC-HUB-006.5)', async () => {
+    await open();
+    resizeTo(400, 800);
+    expect(rendered.at(-1)?.state.bonuses).toEqual([]);
+  });
+
   it('stops when it is destroyed', async () => {
     const fixture = await open();
     resizeTo(400, 800);

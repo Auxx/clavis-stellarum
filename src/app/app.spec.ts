@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
+import { Campaign } from './campaign/campaign';
+import { NEW_SAVE } from './campaign/save';
+import oldSave from './campaign/testing/save-0.3.0-after-mission-2.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
 import { Texts } from './i18n/texts';
-import { RENDERER_FACTORY } from './screens/mission-screen';
+import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
 
 describe('App', () => {
   let storage: SaveStorage;
@@ -56,6 +60,31 @@ describe('App', () => {
     await press('[data-testid="goal-start"]');
     return { el, press, choose, mission: () => el.querySelector('app-mission-screen') };
   }
+
+  it('gives a mission of the campaign the research, and a practice battle none (AC-HUB-006.5)', async () => {
+    // This player has seen the briefing of mission 3.
+    storage.read = () => Promise.resolve(oldSave);
+    const { fixture, el } = await open();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    const bonuses = () => {
+      const screen = fixture.debugElement.query(By.directive(MissionScreen));
+      return (screen.componentInstance as MissionScreen).bonuses();
+    };
+    await press('continue');
+    TestBed.inject(Campaign).chooseResearch('strongerWalls');
+    await press('hub-start');
+    expect(bonuses()).toEqual(['strongerWalls']);
+    TestBed.inject(Campaign).toStart();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(el.querySelector('[data-testid="practice-battle"]')).not.toBeNull();
+    });
+    await press('practice-battle');
+    expect(bonuses()).toBeUndefined();
+  });
 
   it('starts the mission anew when restart is confirmed (AC-MIS-004.4)', async () => {
     const disconnect = vi.fn();
@@ -126,12 +155,7 @@ describe('App', () => {
     storage.write = refuse;
     const { fixture, el } = await open();
     const save = async () => {
-      await TestBed.inject(SaveStore).save({
-        nextMission: null,
-        statements: [],
-        conversationsRead: [],
-        briefingSeen: false,
-      });
+      await TestBed.inject(SaveStore).save(NEW_SAVE);
       await fixture.whenStable();
     };
     const message = () => el.querySelector<HTMLButtonElement>('.refused button');

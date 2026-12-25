@@ -10,9 +10,10 @@ Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) and asking players t
 - **AC-SAV-001.1** The game saves by itself when a mission is won, before the statement is shown, and
   when a conversation in the hub has been read to the end. From 0.4.0 on, also when the player
   chooses research or a building, and when a mini game starts and ends.
-- **AC-SAV-001.2** The save holds the next mission, the statements so far with the debt, and which
-  conversations were read since the last mission. From 0.4.0 on, also the missions that were won and
-  turned down, all research and buildings, and this visit's choices, mini game and boost.
+- **AC-SAV-001.2** The save holds the missions that were won, from which the next one follows (D-36.7),
+  the statements so far with the debt, and which conversations were read since the last mission. From
+  0.4.0 on, also the mission that was turned down, all research and buildings, and this visit's
+  choices, mini game and boost.
 - **AC-SAV-001.3** There is one save. _(My call.)_
 - **AC-SAV-001.4** A mission in progress isn't saved. Closing the page during a mission leads back to
   the hub or briefing before it. Before mission 1 is won there is no save yet, so it leads to the
