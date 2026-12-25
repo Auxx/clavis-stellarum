@@ -147,6 +147,14 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
+    if (state.guardGroups.some((group) => group.name === name)) {
+      throw new Error(`Scenario "${scenario.name}": there are two guard groups "${name}"`);
+    }
+    if (chaseLimit < alertRange) {
+      throw new Error(
+        `Scenario "${scenario.name}": guards "${name}" give up before they are alert`,
+      );
+    }
     state.guardGroups.push({ name, x, y, alertRange, chaseLimit, targetIds: [] });
   }
   // Units stand in the middle of their tile.
@@ -158,8 +166,14 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     // Made like any other, so that its id is its own too.
     if (bystander) state.bystanders.push(...state.units.splice(-1));
     if (guard !== undefined) {
-      if (!state.guardGroups.some(({ name }) => name === guard)) {
+      const group = state.guardGroups.find(({ name }) => name === guard);
+      if (!group)
         throw new Error(`Scenario "${scenario.name}": there is no guard group "${guard}"`);
+      // It would always be on its way back, and never defend anything.
+      if (Math.hypot(x - group.x, y - group.y) > group.chaseLimit) {
+        throw new Error(
+          `Scenario "${scenario.name}": a post of "${guard}" is beyond its chase limit`,
+        );
       }
       unit.guardPost = { x, y, group: guard };
     }

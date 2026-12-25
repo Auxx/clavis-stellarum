@@ -178,7 +178,7 @@ describe('what a scenario says of its units and buildings', () => {
       map,
       guardGroups: [
         { name: 'camp', dx: 0, dy: 1, from: 'red', ...limits },
-        { name: 'outpost', dx: 1, dy: 2, alertRange: 1, chaseLimit: 2 },
+        { name: 'outpost', dx: 1, dy: 2, alertRange: 1, chaseLimit: 3 },
       ],
       units: [
         { ...guard, guard: 'outpost' },
@@ -188,10 +188,33 @@ describe('what a scenario says of its units and buildings', () => {
     const state = createMission({ scenario, seed: 1 });
     expect(state.guardGroups).toEqual([
       { name: 'camp', x: 4.5, y: 2.5, ...limits, targetIds: [] },
-      { name: 'outpost', x: 1.5, y: 2.5, alertRange: 1, chaseLimit: 2, targetIds: [] },
+      { name: 'outpost', x: 1.5, y: 2.5, alertRange: 1, chaseLimit: 3, targetIds: [] },
     ]);
     expect(state.units[0]?.guardPost).toEqual({ x: 3.5, y: 1.5, group: 'outpost' });
     expect(state.units[1]?.guardPost).toBeUndefined();
+  });
+
+  it.each([
+    ['two groups of one name', { alertRange: 3, chaseLimit: 5 }, 2, /"small".*two.*"outpost"/],
+    [
+      'a chase limit below the alert range',
+      { alertRange: 3, chaseLimit: 2 },
+      1,
+      /"small".*"outpost"/,
+    ],
+    [
+      'a post beyond the chase limit',
+      { alertRange: 0.5, chaseLimit: 0.5 },
+      1,
+      /"small".*post.*"outpost"/,
+    ],
+  ])('fails as it opens with %s', (_, limits, count, message) => {
+    const scenario: Scenario = {
+      ...smallScenario(),
+      guardGroups: Array(count).fill({ name: 'outpost', dx: 0, dy: 0, ...limits }),
+      units: [{ type: 'mainTank', faction: 'red', dx: 1, dy: 0, guard: 'outpost' }],
+    };
+    expect(() => createMission({ scenario, seed: 1 })).toThrow(message);
   });
 
   it('fails as it opens with a guard of a group that there is not', () => {
