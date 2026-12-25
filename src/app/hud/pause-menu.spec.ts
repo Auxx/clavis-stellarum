@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { GoalView } from './hud-state';
+import type { MessageView } from './message-history';
 import { PauseMenu } from './pause-menu';
 
 describe('PauseMenu', () => {
@@ -96,6 +97,111 @@ describe('PauseMenu', () => {
       const { root } = open(true);
       expect(root.querySelector('ul')).toBeNull();
       expect(root.querySelector('.panel')?.classList.contains('with-goals')).toBe(false);
+    });
+  });
+
+  describe('the messages (AC-STO-002.6)', () => {
+    const MESSAGES: MessageView[] = [
+      { who: 'brandt', text: 'Welcome', tick: 20 },
+      { who: 'dietz', text: 'Hold on', tick: 400 },
+    ];
+
+    function withMessages(messages: readonly MessageView[] | undefined) {
+      const opened = open();
+      opened.fixture.componentRef.setInput('messages', messages);
+      opened.set(true);
+      return opened;
+    }
+
+    it('has a button with their number, disabled while there are none', () => {
+      const { button } = withMessages(MESSAGES);
+      expect(button('messages')?.textContent.replace(/\s+/g, ' ').trim()).toBe('Messages (2)');
+      expect(button('messages')?.disabled).toBe(false);
+      const none = withMessages([]);
+      expect(none.button('messages')?.disabled).toBe(true);
+      expect(none.button('messages')?.textContent).toContain('0');
+    });
+
+    it('has the button after Continue, as in the mock-up (D-35.10)', () => {
+      const { root } = withMessages(MESSAGES);
+      const ids = [...root.querySelectorAll<HTMLElement>('.panel button')].map(
+        (button) => button.dataset['testid'],
+      );
+      expect(ids).toEqual(['pause-continue', 'pause-messages', 'pause-restart', 'pause-leave']);
+    });
+
+    it('is not in a mission without a story, such as the practice battle', () => {
+      const { button } = withMessages(undefined);
+      expect(button('messages')).toBeNull();
+    });
+
+    it('opens them, and Back returns with the focus on the button', () => {
+      const { root, button, press, text, fixture } = withMessages(MESSAGES);
+      press('messages');
+      expect(root.querySelectorAll('app-message-history li')).toHaveLength(2);
+      expect(text()).toContain('Welcome');
+      expect(button('continue')).toBeNull();
+      root.querySelector<HTMLButtonElement>('[data-testid="messages-back"]')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('app-message-history')).toBeNull();
+      expect(button('continue')).not.toBeNull();
+      expect(document.activeElement).toBe(button('messages'));
+    });
+
+    it('goes back with Escape too, and the mission stays paused', () => {
+      const { root, button, press, fixture, events } = withMessages(MESSAGES);
+      press('messages');
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+      fixture.detectChanges();
+      expect(event.defaultPrevented).toBe(true);
+      expect(root.querySelector('app-message-history')).toBeNull();
+      expect(document.activeElement).toBe(button('messages'));
+      expect(root.querySelector('.panel')).not.toBeNull();
+      expect(events).toEqual([]);
+      // Continue leads back to the mission.
+      press('continue');
+      expect(events).toEqual(['toggle']);
+    });
+
+    it('leaves Escape alone when it is not showing them', () => {
+      const { fixture } = withMessages(MESSAGES);
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      fixture.detectChanges();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('leaves Escape to the menu that hides the dialog on a narrow phone', () => {
+      const { root, press, fixture } = withMessages(MESSAGES);
+      press('messages');
+      root.querySelector<HTMLElement>('.panel')?.style.setProperty('display', 'none');
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      fixture.detectChanges();
+      expect(event.defaultPrevented).toBe(false);
+      expect(root.querySelector('app-message-history')).not.toBeNull();
+    });
+
+    it('shows the dialog again, not the messages, after the game was continued', () => {
+      const { root, press, set } = withMessages(MESSAGES);
+      press('messages');
+      set(false);
+      set(true);
+      expect(root.querySelector('app-message-history')).toBeNull();
     });
   });
 

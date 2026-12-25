@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { Point } from '../render/camera';
+import { Portrait } from './portrait';
 import { type Notification, spokenOf } from './notifications';
 
 /**
@@ -10,6 +11,7 @@ import { type Notification, spokenOf } from './notifications';
 @Component({
   selector: 'app-notification-area',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Portrait],
   // The right button gives orders on the map, so it opens no menu over it either.
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
@@ -60,7 +62,10 @@ import { type Notification, spokenOf } from './notifications';
             <li [class]="notice.urgency" [attr.data-testid]="'notice-' + notice.urgency">
               @if (notice.more || notice.place) {
                 <button type="button" data-testid="notice-open" (click)="press(notice)">
-                  <span>
+                  @if (notice.who; as who) {
+                    <app-portrait aria-hidden="true" [who]="who" />
+                  }
+                  <span class="words">
                     @if (notice.title) {
                       <strong>{{ notice.title }}</strong>
                     }
@@ -70,10 +75,15 @@ import { type Notification, spokenOf } from './notifications';
                 </button>
               } @else {
                 <p>
-                  @if (notice.title) {
-                    <strong>{{ notice.title }}</strong>
+                  @if (notice.who; as who) {
+                    <app-portrait aria-hidden="true" [who]="who" />
                   }
-                  {{ notice.text }}
+                  <span class="words">
+                    @if (notice.title) {
+                      <strong>{{ notice.title }}</strong>
+                    }
+                    {{ notice.text }}
+                  </span>
                 </p>
               }
               @if (notice.progress !== undefined) {
@@ -152,12 +162,28 @@ import { type Notification, spokenOf } from './notifications';
       display: block;
     }
 
+    /* A message from a person has their portrait on the left, and the name above the text
+       (D-35.10). */
+    p {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    app-portrait {
+      flex: none;
+      width: 44px;
+    }
+
+    .words {
+      flex: 1;
+      min-width: 0;
+    }
+
     /* At least 44 × 44 CSS pixels (AC-APP-003.4). */
     li > button {
       display: flex;
       /* What it does is beside the first line, however long the text is. */
       align-items: flex-start;
-      justify-content: space-between;
       gap: 0.75rem;
       width: 100%;
       min-height: 44px;
@@ -178,7 +204,15 @@ import { type Notification, spokenOf } from './notifications';
     }
 
     .action {
+      flex: none;
+      margin-left: auto;
       text-decoration: underline;
+    }
+
+    p:has(app-portrait),
+    li > button:has(app-portrait) {
+      gap: 0.625rem;
+      padding: 0.5rem 0.625rem 0.5rem 0.5rem;
     }
 
     progress {

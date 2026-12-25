@@ -205,6 +205,7 @@ export async function postNotices(
   page: Page,
   ...notices: {
     urgency: 'alert' | 'warning' | 'info';
+    who?: string;
     title?: string;
     text: string;
     more?: object;

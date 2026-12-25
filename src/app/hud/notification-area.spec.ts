@@ -81,6 +81,44 @@ describe('NotificationArea (D-35.8)', () => {
     expect(log?.querySelector('p')).toBe(line);
   });
 
+  describe('portraits (AC-STO-002.1, AC-STO-002.9, D-35.10)', () => {
+    const says = (who: 'dietz' | 'mandato'): Notice => ({
+      urgency: 'info',
+      who,
+      title: who === 'dietz' ? 'Anselm Dietz' : 'El Mandato patrol',
+      text: 'Hold the line',
+    });
+
+    it('shows 44 pixels wide on the left, with the name above the text', () => {
+      const { root } = open(says('dietz'));
+      const portrait = root.querySelector<HTMLElement>('li app-portrait');
+      const words = root.querySelector<HTMLElement>('li .words');
+      expect(portrait && getComputedStyle(portrait).width).toBe('44px');
+      // The portrait comes first, and the name before the text. The end-to-end test measures.
+      expect(portrait?.nextElementSibling).toBe(words);
+      expect(words?.firstElementChild?.tagName).toBe('STRONG');
+      expect(words?.textContent.replace(/\s+/g, ' ').trim()).toBe('Anselm Dietz Hold the line');
+    });
+
+    it('is red for El Mandato and grey for others', () => {
+      const fill = (who: 'dietz' | 'mandato') =>
+        open(says(who)).root.querySelector('li .background')?.getAttribute('fill');
+      expect(fill('mandato')).toBe('#6e2925');
+      expect(fill('dietz')).toBe('#4b515c');
+    });
+
+    it('is not read out, because the name is, once', () => {
+      const { root } = open(says('dietz'));
+      expect(root.querySelector('li app-portrait')?.getAttribute('aria-hidden')).toBe('true');
+      const log = root.querySelector('[aria-live="polite"]')?.textContent;
+      expect(log?.match(/Anselm Dietz/g)).toHaveLength(1);
+    });
+
+    it('has none for a notification that is not from a person', () => {
+      expect(open(attack).root.querySelector('app-portrait')).toBeNull();
+    });
+  });
+
   it('opens no menu on a right click', () => {
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     open(attack).find('notice-open')?.dispatchEvent(event);
