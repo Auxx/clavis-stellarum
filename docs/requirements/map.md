@@ -25,10 +25,11 @@ The player can move around the map and zoom.
   fingers or pointer.
 - **AC-MAP-002.3** The camera can't leave the map.
 - **AC-MAP-002.4** The mission starts centred on the player's units, as far as
-  the map's edges allow (AC-MAP-002.3) _(My call.)_. Phones start zoomed in
-  closer than desktops (NF-1.4).
+  the map's edges allow (AC-MAP-002.3) _(My call.)_. Phones start at 40
+  CSS pixels per tile (NF-1.4), and desktops at 44.
 - **AC-MAP-002.5** A button returns the camera to the camp centre, or to the
-  mobile camp if there is no camp centre.
+  mobile camp if there is no camp centre. It isn't shown while the player has
+  neither.
 
 ## REQ-MAP-003 Vision
 

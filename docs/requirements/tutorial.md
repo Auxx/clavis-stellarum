@@ -47,6 +47,8 @@ danger. It takes a new player 5 to 8 minutes.
   This is the only goal of the mission with a place (AC-STO-003.8), because the first two are a search.
 - **AC-TUT-002.4** The mission is lost when every unit is lost.
 - **AC-TUT-002.5** A player who ignores the first flare completely still has all units after it.
+- **AC-TUT-002.6** The beacon, the rover and the survey team are obstacles that units go round. The
+  pickup point is not.
 
 ## REQ-TUT-003 Mission 2: First instalment
 

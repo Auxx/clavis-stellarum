@@ -161,7 +161,7 @@ both survive.
 | ----------------------------------------------------------------------- | ----------------- |
 | Most time for the last radio messages after the last goal, seconds      | 30                |
 | Units from an edge that the player watches wait, seconds (AC-TUT-001.6) | 15                |
-| Time to read a radio message, seconds of real time (AC-STO-002.4)       | 4                 |
+| Time to read a radio message, seconds of real time (AC-STO-002.4)       | 3                 |
 | The same, added for each character                                      | 0.06              |
 | Most characters of a radio message (AC-STO-002.1)                       | 90                |
 | Most characters of a goal (AC-STO-003.1)                                | 40                |
@@ -169,8 +169,8 @@ both survive.
 | Mission 1: distance at which a place is reached, tiles                  | 3                 |
 | Mission 1: distance from the first overhang for the first flare         | 8                 |
 | Mission 1: Dietz speaks after, seconds                                  | 12                |
-| Mission 1: second flare after the rover was seen, at least              | 17                |
-| Mission 1: second flare after the beacon was reached, at least          | 33                |
+| Mission 1: second flare after the rover was seen, at least              | 15                |
+| Mission 1: second flare after the beacon was reached, at least          | 29                |
 | Mission 2: packs come after the rig is repaired, seconds                | 20, 90 and 170    |
 | Mission 2: the flare is announced after, seconds                        | 120               |
 | Mission 2: how long the reading takes, seconds                          | 240               |

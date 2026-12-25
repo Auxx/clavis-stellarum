@@ -73,7 +73,10 @@ The game follows the vector art style in D-9 and the
   tank's gun recoils.
 - **AC-APP-005.6** Vehicles leave tyre marks on the ground, and destroyed vehicles leave
   scorch marks. Both fade, and neither tells where an enemy is that the player hasn't
-  seen.
+  seen. A tyre mark stays unchanged for the first 75% of its life, and fades in the last 25%.
+- **AC-APP-005.7** A nipper that bites snaps forward, so that it can be told from one that only
+  stands there.
+- **AC-APP-005.8** The gun of a gun turret turns to what the turret fires at.
 
 ## REQ-APP-006 Debug tools
 
