@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
@@ -114,6 +114,20 @@ describe('MissionScreen', () => {
   }
 
   const lastCamera = () => rendered.at(-1)?.camera;
+
+  /** As the browser sends it: from what has the focus, on its way up to the window. */
+  function pressEscape(fixture: ComponentFixture<MissionScreen>, init: KeyboardEventInit = {}) {
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }),
+    );
+    fixture.detectChanges();
+  }
 
   it("starts centred on blue's start, closer on a phone (AC-MAP-002.4)", async () => {
     await open();
@@ -2093,8 +2107,22 @@ describe('MissionScreen', () => {
         root.querySelector('[data-testid="notice-info"]')?.textContent.replace(/\s+/g, ' ').trim();
       const pause = () =>
         root.querySelector<HTMLButtonElement>('[data-testid="pause-toggle"]')?.click();
-      return { next, wait, tap, message, pause };
+      return { fixture, next, wait, tap, message, pause };
     }
+
+    it('go back to the dialog with Escape, and the mission stays paused (D-29.7)', async () => {
+      const { next, pause, fixture } = await openMission();
+      const root = fixture.nativeElement as HTMLElement;
+      next(50);
+      pause();
+      fixture.detectChanges();
+      root.querySelector<HTMLButtonElement>('[data-testid="pause-messages"]')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('app-message-history')).not.toBeNull();
+      pressEscape(fixture);
+      expect(root.querySelector('app-message-history')).toBeNull();
+      expect(fixture.componentInstance['paused']()).toBe(true);
+    });
 
     it.each(DEBUG_SPEEDS)(
       'come one after another in real time, at speed %s (AC-STO-002.3, 002.4)',
@@ -2217,6 +2245,14 @@ describe('MissionScreen', () => {
       expect(text('statement-old')).toContain('96,400');
       expect(root.querySelector('.interface-layer')?.hasAttribute('inert')).toBe(true);
       expect(root.querySelector('[data-testid="pause-toggle"]')).toBeNull();
+    });
+
+    it('does not pause with Escape, and keeps the statement (AC-MIS-004.5)', async () => {
+      const { fixture, root, win } = await openStory();
+      win();
+      pressEscape(fixture);
+      expect(fixture.componentInstance['paused']()).toBe(false);
+      expect(root.querySelector('app-statement-screen')).not.toBeNull();
     });
 
     it('bills from the balance it is given', async () => {
@@ -2352,6 +2388,83 @@ describe('MissionScreen', () => {
       settle();
       expect(state.tick).toBe(2);
     });
+
+    it('pauses and continues with Escape when nothing is selected (AC-MIS-004.5)', async () => {
+      const { fixture, state, settle, button } = await openMission();
+      pressEscape(fixture);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      settle(1000);
+      expect(state.tick).toBe(0);
+      pressEscape(fixture);
+      expect(button('toggle')?.textContent.trim()).toBe('Pause');
+      settle();
+      settle();
+      expect(state.tick).toBe(2);
+    });
+
+    it('pauses once while Escape is held down (AC-MIS-004.5)', async () => {
+      const { fixture, button } = await openMission();
+      pressEscape(fixture);
+      pressEscape(fixture, { repeat: true });
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+    });
+
+    it('clears the selection with Escape before it continues (D-29.7)', async () => {
+      const { fixture, tank, press, settle, tap, button } = await openMission();
+      press('toggle');
+      tap(200, 480);
+      settle(400);
+      expect(rendered.at(-1)?.selected).toEqual(new Set([tank.id]));
+      pressEscape(fixture);
+      settle();
+      expect(rendered.at(-1)?.selected.size).toBe(0);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      pressEscape(fixture);
+      expect(button('toggle')?.textContent.trim()).toBe('Pause');
+    });
+
+    it('goes back from the question with Escape, and leaves the selection and the pause (D-29.7)', async () => {
+      const { fixture, tank, press, settle, tap, button } = await openMission();
+      press('toggle');
+      tap(200, 480);
+      settle(400);
+      press('leave');
+      settle();
+      expect(document.activeElement).toBe(button('cancel'));
+      pressEscape(fixture);
+      settle();
+      expect(button('confirm')).toBeNull();
+      expect(button('leave')).not.toBeNull();
+      expect(document.activeElement).toBe(button('toggle'));
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      expect(rendered.at(-1)?.selected).toEqual(new Set([tank.id]));
+    });
+
+    it.each([false, true])(
+      "does nothing with Escape while a notification's dialog shows, paused before: %s",
+      async (paused) => {
+        const { fixture, press, button } = await openMission();
+        const { notifications } = fixture.componentInstance as unknown as {
+          notifications: Notifications;
+        };
+        notifications.post({
+          urgency: 'info',
+          text: 'In short',
+          more: { title: 'Story', text: 'At length' },
+        });
+        if (paused) press('toggle');
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        root.querySelector<HTMLButtonElement>('[data-testid="notice-open"]')?.click();
+        fixture.detectChanges();
+        pressEscape(fixture);
+        expect(fixture.componentInstance['paused']()).toBe(paused);
+        expect(root.querySelector('[aria-modal="true"]')).not.toBeNull();
+        root.querySelector<HTMLButtonElement>('[data-testid="goal-start"]')?.click();
+        fixture.detectChanges();
+        expect(button('toggle')?.textContent.trim()).toBe(paused ? 'Continue' : 'Pause');
+      },
+    );
 
     it('lets the view be moved by dragging and with keys (AC-MIS-004.2)', async () => {
       const { press, settle, send } = await openMission();
@@ -2746,6 +2859,14 @@ describe('MissionScreen', () => {
       expect(rendered.at(-1)?.selected.size).toBe(0);
     });
 
+    it('takes no Escape to continue the mission behind it (AC-MIS-004.5)', async () => {
+      const { fixture, root, state, settle } = await openGoal();
+      pressEscape(fixture);
+      settle(1000);
+      expectOnlyGoal(root);
+      expect(state.tick).toBe(0);
+    });
+
     it('has the focus on its button, so that Enter starts the mission', async () => {
       const { find } = await openGoal();
       expect(find('goal-start')).not.toBeNull();
@@ -2817,6 +2938,16 @@ describe('MissionScreen', () => {
       // The screen behind the result stays as it was, with its list of goals.
       expect(root.querySelector('app-goal-list')?.classList.contains('paused')).toBe(false);
       expect(find('result-outcome')?.textContent.trim()).toBe('Mission won');
+    });
+
+    it('does not pause with Escape, and keeps the result (AC-MIS-004.5)', async () => {
+      const { fixture, state, settle, find } = await openMission();
+      settle();
+      for (const unit of state.units.filter((u) => u.type === 'mobileCamp')) unit.health = 0;
+      settle();
+      pressEscape(fixture);
+      expect(fixture.componentInstance['paused']()).toBe(false);
+      expect(find('result-outcome')?.textContent.trim()).toBe('Mission lost');
     });
 
     it('shows a loss', async () => {

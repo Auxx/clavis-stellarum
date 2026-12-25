@@ -424,11 +424,14 @@ export class PauseMenu {
     if (event.key === 'Enter' && event.repeat && this.host.contains(document.activeElement)) {
       event.preventDefault();
     }
-    if (event.key === 'Escape' && this.viewing() && this.panelShows()) {
-      // Back, and nothing else that listens for Escape.
+    // Held down, it counts once, also when the press before made the dialog show again.
+    const isBack = event.key === 'Escape' && !event.repeat && (this.viewing() || this.asking());
+    if (isBack && this.panelShows()) {
+      // Back from the messages or the question, and nothing else that listens for Escape.
       event.preventDefault();
       event.stopPropagation();
-      this.closeMessages();
+      if (this.viewing()) this.closeMessages();
+      else this.cancel();
       return;
     }
     if (event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey) return;

@@ -724,8 +724,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   pauses then too.
 - **D-29.7** Escape pauses and continues when nothing is selected (Aux). One press ends one thing:
   first the list of messages or the question in "Game paused", then what is being placed or set, then
-  the selection, and only then the pause. In full screen, browsers use Escape to leave full
-  screen, and the game leaves it at that. _(The order, and full screen: my call.)_
+  the selection, and only then the pause. Looking at where a mobile camp would deploy counts as
+  placing, so the camp stays selected. In full screen, browsers use Escape to leave full screen, and
+  the game leaves it at that. _(The order, the mobile camp and full screen: my call.)_
 
 ## D-30 The goal and the end of the mission
 

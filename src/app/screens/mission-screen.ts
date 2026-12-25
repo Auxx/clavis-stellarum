@@ -474,6 +474,12 @@ export class MissionScreen {
     const missionInput = new MissionInput(
       () => frame,
       (command) => loop.send(command),
+      this.player,
+      // Escape pauses and continues when it has nothing else to end (AC-MIS-004.5). Once the
+      // mission is over, nothing is left to pause.
+      () => {
+        if (!this.result()) this.actions?.setPaused(!this.paused());
+      },
     );
     const { placement } = missionInput;
 

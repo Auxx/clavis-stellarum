@@ -72,6 +72,8 @@ export class MissionInput {
     private readonly send: (command: Command) => void,
     /** The player is blue for now. */
     private readonly player: Faction = 'blue',
+    /** Called when Escape finds nothing left to end (AC-MIS-004.5). */
+    private readonly nothingToEnd?: () => void,
   ) {
     // Only a confirmed building is sent from there. Its camp centre can't construct another one
     // until it is done, so the menu closes and the map is free (AC-BLD-002.12, D-22.8).
@@ -278,9 +280,12 @@ export class MissionInput {
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     // Held down, it would go on to clear the selection after it cancelled placing.
     if (this.ignoreKeys || event.code !== 'Escape' || event.repeat) return;
+    // One press ends one thing, the innermost first (D-29.7).
     if (this.placement.active) this.placement.cancel();
     else if (this.rally.active) this.rally.cancel();
-    else this.clearSelection();
+    else if (this.deployStage() === 'previewing') this.cancelDeploy();
+    else if (this.selection.ids().size > 0) this.clearSelection();
+    else this.nothingToEnd?.();
   };
 
   private tap(screen: Point, pointerType: string): void {
