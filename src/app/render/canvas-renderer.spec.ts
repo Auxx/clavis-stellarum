@@ -1279,6 +1279,14 @@ describe('CanvasRenderer animal attacks (AC-APP-005.7)', () => {
     });
   });
 
+  it('draws a slab above the screen whose shadow reaches onto it as it attacks', () => {
+    // The top edge is y = 21, and it faces down. Its shadow reaches 1.4 tiles from its centre,
+    // which is 0.22 lower because it stands, and 0.21 forward as it attacks.
+    const { unit, sprites } = setUp('slab', 'wildlife', Math.PI / 2);
+    unit.y = unit.prevY = 21 - 1.8;
+    expect(sprites().length).toBeGreaterThan(0);
+  });
+
   it('leaves a squad that fires where it is', () => {
     const { sprites, attack, recoil } = setUp('rifleInfantry', 'blue');
     const rest = sprites();

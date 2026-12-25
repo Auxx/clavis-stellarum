@@ -33,6 +33,11 @@ const LUNGE: Partial<Record<UnitType, { far: number; peakMs: number; backMs: num
   slab: { far: 5, peakMs: 150, backMs: RECOIL_MS },
 };
 
+/** The farthest that a unit's body gets forward, in the art set's units. */
+export function lungeReach(type: UnitType): number {
+  return LUNGE[type]?.far ?? 0;
+}
+
 /**
  * How far an animal is forward this long after its attack, in the art set's units: 0 for
  * other units. It goes out fast and slows down, and starts back slowly.
