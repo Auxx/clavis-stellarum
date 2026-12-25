@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { DIALOGUE } from '../game/story/dialogue';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
-import { devCityFor } from './hub/dev-city';
 import { MissionGoal } from './hud/mission-goal';
 import { BriefingScreen } from './screens/briefing-screen';
 import { HubScreen } from './screens/hub-screen';
@@ -26,8 +25,7 @@ import { devPageFor } from './story/dev-conversations';
 })
 export class App {
   /** A page for development, in place of the app. Never in the production build. */
-  protected readonly devPage =
-    devPageFor(window.location.search) ?? devCityFor(window.location.search);
+  protected readonly devPage = devPageFor(window.location.search);
   protected readonly campaign = inject(Campaign);
   protected readonly store = inject(SaveStore);
   protected readonly pressDelayMs = PRESS_DELAY_MS;

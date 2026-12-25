@@ -1,13 +1,52 @@
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
+import type { PersonId } from '../../game/story/people';
+import { CityView } from '../hub/city-view';
 import { HubScreen } from './hub-screen';
 
+/** The city without its drawing, which needs a canvas. */
+@Component({ selector: 'app-city-view', template: '{{ debt() }}' })
+class PlainCity {
+  readonly debt = input.required<number>();
+  readonly hiddenLeft = input(0);
+  readonly hiddenRight = input(0);
+}
+
 describe('HubScreen', () => {
-  function open(last: TutorialMission, next?: TutorialMission, briefingSeen = false) {
+  let resize: () => void;
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    TestBed.overrideComponent(HubScreen, {
+      remove: { imports: [CityView] },
+      add: { imports: [PlainCity] },
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function open(
+    last: TutorialMission,
+    next?: TutorialMission,
+    briefingSeen = false,
+    read: readonly PersonId[] = [],
+  ) {
     const fixture = TestBed.createComponent(HubScreen);
     fixture.componentRef.setInput('last', last);
     fixture.componentRef.setInput('next', next);
     fixture.componentRef.setInput('briefingSeen', briefingSeen);
+    fixture.componentRef.setInput('debt', 411_440);
+    fixture.componentRef.setInput('read', read);
     const chosen: string[] = [];
     fixture.componentInstance.talked.subscribe((person) => chosen.push(person));
     fixture.componentInstance.started.subscribe(() => chosen.push('started'));
@@ -24,7 +63,34 @@ describe('HubScreen', () => {
     const goOn = (times: number) => {
       for (let i = 0; i < times; i++) press('conversation-next');
     };
-    return { root, find, press, text, goOn, chosen };
+    /** Whose markers, and which arrows, have the sign of news. */
+    const news = () =>
+      [...root.querySelectorAll('[data-testid="news"]')].map((sign) =>
+        sign.closest('button')?.dataset['testid']?.replace('hub-', ''),
+      );
+    /** Gives the city a size, and shows a part of its width. */
+    const show = (width: number, height: number, shown: number) => {
+      const sizes = [
+        ['.pan', shown],
+        ['.scene', width],
+      ] as const;
+      for (const [selector, value] of sizes) {
+        const properties = { clientWidth: { value }, clientHeight: { value: height } };
+        for (const property of Object.values(properties)) {
+          Object.assign(property, { configurable: true });
+        }
+        Object.defineProperties(root.querySelector(selector), properties);
+      }
+      resize();
+      fixture.detectChanges();
+    };
+    const scrollTo = (left: number) => {
+      const pan = root.querySelector('.pan') as HTMLElement;
+      pan.scrollLeft = left;
+      pan.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+    };
+    return { fixture, root, find, press, text, goOn, chosen, news, show, scrollTo };
   }
 
   it('has a button for each place, which opens what is said after the last mission', () => {
@@ -35,7 +101,7 @@ describe('HubScreen', () => {
       expect(root.querySelector('main')?.hasAttribute('inert')).toBe(true);
       press('conversation-leave');
     }
-    expect(find('hub-dietz')?.textContent.trim()).toBe('Anselm Dietz, Airlock 4');
+    expect(find('hub-dietz')?.textContent).toMatch(/Anselm Dietz.*Airlock 4/);
   });
 
   it('says that a conversation was read only at its end (AC-SAV-001.1)', () => {
@@ -88,5 +154,86 @@ describe('HubScreen', () => {
     const { press, chosen } = open('arrivalFee');
     press('hub-leave');
     expect(chosen).toEqual(['left']);
+  });
+
+  it('shows the debt in the bar and in the city (AC-HUB-001.2)', () => {
+    const { find, root } = open('arrivalFee');
+    expect(find('hub-debt')?.textContent).toBe('411,440');
+    expect(root.querySelector('app-city-view')?.textContent).toBe('411440');
+  });
+
+  it('marks who has something new to say (AC-HUB-002.2)', () => {
+    const { fixture, news } = open('arrivalFee', 'firstInstalment', false, ['penrose']);
+    expect(news()).toEqual(['dietz', 'brandt', 'roux']);
+    fixture.componentRef.setInput('read', ['penrose', 'dietz']);
+    fixture.componentRef.setInput('briefingSeen', true);
+    fixture.detectChanges();
+    expect(news()).toEqual(['roux']);
+  });
+
+  it('marks Brandt after the last mission until the conversation was read', () => {
+    const { fixture, news } = open('foundation');
+    expect(news()).toContain('brandt');
+    fixture.componentRef.setInput('read', ['brandt']);
+    fixture.detectChanges();
+    expect(news()).toEqual(['dietz', 'penrose', 'roux']);
+  });
+
+  it('has arrows only where the city is wider than the screen (AC-HUB-001.6)', () => {
+    const { find, show } = open('arrivalFee', 'firstInstalment');
+    show(1480, 900, 1480);
+    expect(find('hub-left')).toBeNull();
+    show(1480, 900, 400);
+    expect(find('hub-left')?.getAttribute('aria-disabled')).toBe('false');
+    expect(find('hub-right')?.getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('marks an arrow while a place out of sight on its side has news (AC-HUB-001.6)', () => {
+    const { fixture, find, news, show, scrollTo } = open('arrivalFee', 'firstInstalment');
+    const arrows = () => news().filter((id) => id === 'left' || id === 'right');
+    show(1480, 900, 400);
+    const atEnd = (id: string) => find(`hub-${id}`)?.getAttribute('aria-disabled') === 'true';
+    // It opens in the middle, with nobody but Penrose near.
+    expect(arrows()).toEqual(['left', 'right']);
+    scrollTo(0);
+    expect(atEnd('left')).toBe(true);
+    expect(arrows()).toEqual(['right']);
+    scrollTo(1080);
+    expect(atEnd('right')).toBe(true);
+    // Still there for the keyboard.
+    expect(find('hub-right')?.disabled).toBe(false);
+    expect(arrows()).toEqual(['left']);
+    fixture.componentRef.setInput('read', ['dietz', 'penrose']);
+    fixture.componentRef.setInput('briefingSeen', true);
+    fixture.detectChanges();
+    expect(arrows()).toEqual([]);
+  });
+
+  it('leaves the sign on an arrow until the whole marker is on the screen', () => {
+    const { news, show, scrollTo } = open('arrivalFee', 'firstInstalment', true, [
+      'dietz',
+      'penrose',
+    ]);
+    // Roux's point is at about 1326, and her sign ends less than 95 pixels after it.
+    show(1480, 900, 400);
+    scrollTo(1000);
+    expect(news()).toEqual(['roux', 'right']);
+    scrollTo(1030);
+    expect(news()).toEqual(['roux']);
+  });
+
+  it('keeps the middle of the view where it was when the screen turns', () => {
+    const { root, show, scrollTo } = open('arrivalFee');
+    show(1480, 900, 400);
+    const pan = root.querySelector('.pan') as HTMLElement;
+    expect(pan.scrollLeft).toBe(540);
+    scrollTo(940);
+    show(740, 450, 300);
+    expect(pan.scrollLeft).toBe(420);
+    // Also after a screen that shows all of it.
+    show(640, 308, 640);
+    scrollTo(0);
+    show(740, 450, 300);
+    expect(pan.scrollLeft).toBe(420);
   });
 });

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { CampaignSave } from '../src/app/campaign/save';
+import { type CampaignSave, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
 import type { MissionResult } from '../src/game/mission-result';
 import type { TutorialMission } from '../src/game/story/dialogue';
@@ -301,6 +301,13 @@ export async function openWithSave(page: Page, data: unknown) {
   await storedSave(page, { data });
   await page.reload();
   await expect(page.getByTestId('new-campaign')).toBeVisible();
+}
+
+/** Opens the hub of a player who has this save. */
+export async function openHub(page: Page, save: CampaignSave = AFTER_MISSION_1) {
+  await openWithSave(page, writeSave(save));
+  await page.getByTestId('continue').click();
+  await expect(page.getByTestId('hub-dietz')).toBeVisible();
 }
 
 /** Goes through a conversation to its end. */

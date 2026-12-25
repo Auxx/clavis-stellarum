@@ -207,6 +207,16 @@ describe('CityView', () => {
     expect(boards()).toBe(before + 1);
   });
 
+  it('moves what is in front by half as much again as it is scrolled', async () => {
+    const { fixture, host } = await open();
+    fixture.componentRef.setInput('hiddenLeft', 300);
+    fixture.componentRef.setInput('hiddenRight', 100);
+    await fixture.whenStable();
+    const slid = (side: string) =>
+      (host.querySelector(`svg.${side}`) as SVGElement).style.getPropertyValue('translate');
+    expect([slid('left'), slid('right')]).toEqual(['-150px', '50px']);
+  });
+
   it('is described for who can not see it', async () => {
     const { host } = await open();
     expect(host.getAttribute('role')).toBe('img');

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { PHONE_SIZES } from './helpers';
+import { openHub, PHONE_SIZES } from './helpers';
 
 const SIZES = [
   ...PHONE_SIZES,
@@ -9,9 +9,9 @@ const SIZES = [
   { width: 2560, height: 400 },
 ];
 
-/** Opens the city and waits until it is drawn. */
+/** Opens the hub and waits until it is drawn. */
 async function openCity(page: Page) {
-  await page.goto('/?city');
+  await openHub(page);
   await expect
     .poll(
       () =>
@@ -39,6 +39,7 @@ for (const { width, height } of SIZES) {
       const context = canvas.getContext('2d');
       if (!context) throw new Error('no context');
       const { left, top, right, bottom } = canvas.getBoundingClientRect();
+      const bar = document.querySelector('app-hub-screen .bar')?.getBoundingClientRect().bottom;
       const corners = [
         [0, 0],
         [canvas.width - 1, 0],
@@ -47,6 +48,7 @@ for (const { width, height } of SIZES) {
       ] as const;
       return {
         box: { left, top, right, bottom },
+        bar,
         // The same number of pixels to a CSS pixel both ways.
         stretch: canvas.width / (right - left) / (canvas.height / (bottom - top)),
         opaque: corners.every(([x, y]) => context.getImageData(x, y, 1, 1).data[3] === 255),
@@ -55,7 +57,7 @@ for (const { width, height } of SIZES) {
     expect(seen.stretch).toBeCloseTo(1, 2);
     expect(seen.opaque).toBe(true);
     expect(seen.box.left).toBeLessThanOrEqual(0);
-    expect(seen.box.top).toBeLessThanOrEqual(0);
+    expect(seen.box.top).toBeLessThanOrEqual(seen.bar ?? 0);
     expect(seen.box.right).toBeGreaterThanOrEqual(width);
     expect(seen.box.bottom).toBeGreaterThanOrEqual(height);
   });

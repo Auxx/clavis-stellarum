@@ -66,7 +66,12 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
       <canvas #layer [attr.data-layer]="layer.id" (contextrestored)="drawSoon()"></canvas>
     }
     <!-- Dark things close to the viewer, at both edges. -->
-    <svg class="left" viewBox="0 0 300 900" aria-hidden="true">
+    <svg
+      class="left"
+      viewBox="0 0 300 900"
+      aria-hidden="true"
+      [style.translate]="-0.5 * hiddenLeft() + 'px'"
+    >
       <path
         fill="#180b14"
         d="M0 0h74l-8 250 26 8v26l-28 6-8 330 30 10v24L56 664l-6 236H0zM0 812h232v14H0zM0 868h260v32H0zM40 820h9v50h-9zM104 820h9v50h-9zM168 820h9v50h-9zM224 820h9v50h-9z"
@@ -78,7 +83,12 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
       <path class="wire" stroke-width="13" d="M22 640q90 20 110 90t-10 170" />
       <path fill="#7a4038" d="M0 810h232v4H0z" />
     </svg>
-    <svg class="right" viewBox="0 0 300 900" aria-hidden="true">
+    <svg
+      class="right"
+      viewBox="0 0 300 900"
+      aria-hidden="true"
+      [style.translate]="0.5 * hiddenRight() + 'px'"
+    >
       <path
         fill="#180b14"
         d="M300 0h-62l10 210-40 12v22l42 8 8 300-52 14v26l56 8 6 300h32zM96 826h204v14H96zM70 874h230v26H70zM108 832h9v46h-9zM170 832h9v46h-9zM232 832h9v46h-9z"
@@ -121,6 +131,13 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
       right: 0;
     }
 
+    /* What is in front slides past only for who doesn't mind motion. */
+    @media (prefers-reduced-motion: reduce) {
+      svg {
+        translate: none !important;
+      }
+    }
+
     .wire {
       fill: none;
       stroke: #180b14;
@@ -130,6 +147,12 @@ export function cityRatio(width: number, height: number, deviceRatio: number): n
 export class CityView {
   /** What the player owes, for the board on the Dispatch tower. */
   readonly debt = input.required<number>();
+  /**
+   * How much of it is scrolled out of sight on each side, in CSS pixels. The dark things in front
+   * move by half as much again, because they are closer to the viewer.
+   */
+  readonly hiddenLeft = input(0);
+  readonly hiddenRight = input(0);
 
   protected readonly layers = CITY_LAYERS;
   protected readonly shape = `${CITY_MIN_WIDTH} / ${CITY_HEIGHT}`;

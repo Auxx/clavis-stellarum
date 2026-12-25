@@ -87,6 +87,13 @@ export class Campaign {
   /** Whether the next mission can start without its briefing (AC-HUB-003.2). */
   readonly briefingSeen = computed(() => this.progress()?.briefingSeen ?? this.firstBriefingSeen());
 
+  /** What the player owes, after the last statement. */
+  readonly balance = computed(
+    () => this.progress()?.statements.at(-1)?.newBalance ?? VALUES.statements.openingBalance,
+  );
+  /** Whose conversations were read to the end since the last mission (AC-HUB-002.2). */
+  readonly conversationsRead = computed(() => this.progress()?.conversationsRead ?? []);
+
   constructor() {
     this.toStart();
   }
@@ -126,8 +133,7 @@ export class Campaign {
     this.firstBriefingSeen.set(true);
     const progress = this.progress();
     if (progress && !progress.briefingSeen) this.save({ ...progress, briefingSeen: true });
-    const balance = progress?.statements.at(-1)?.newBalance ?? VALUES.statements.openingBalance;
-    this.current.set({ at: 'mission', scenario, balance, practice: false });
+    this.current.set({ at: 'mission', scenario, balance: this.balance(), practice: false });
   }
 
   /** A conversation in the hub was read to the end. */
