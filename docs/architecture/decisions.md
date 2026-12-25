@@ -146,6 +146,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     research. One under construction opens build mode.
   - The choice of a mission shows a small map on each card, with the way it takes around El Mandato
     and the land that blue holds.
+- **D-5.16** What research and boosts change in a mission, in detail _(My call.)_:
+  - Two for the same thing are multiplied: infantry with sharper infantry and implant tuning does
+    1.15 × 1.1 times the damage.
+  - Implant tuning is for units, so gun turrets don't get it.
+  - A larger harvester load is gathered at the same rate, so it takes 13 seconds and not 10. It is
+    unloaded in the same time as before.
+  - "25% faster" means that the time is divided by 1.25. Grid rerouting counts for the camp centre too,
+    but not for making units.
+  - The resource bar still shows the water rate with one decimal, so one faster pump shows as 1.3.
 
 ## D-6 Mini games
 

@@ -83,7 +83,8 @@ Based on D-7.8. In a mission near the hot side, a flare slowly damages light uni
 
 - **AC-ECO-006.1** During a flare, every unit with light armour that isn't in shelter (REQ-MAP-004)
   loses health at the rate in values.md. Units with heavy armour don't.
-- **AC-ECO-006.2** It applies to every faction alike. The enemy doesn't look for shelter in this
+- **AC-ECO-006.2** It applies to every faction alike, except that the player's research can lower what
+  their own units lose (REQ-HUB-006). The enemy doesn't look for shelter in this
   version. _(The last sentence: my call.)_
 - **AC-ECO-006.3** Each mission says whether its flares damage units. In the tutorial missions they do,
   and in the practice battle they don't (AC-TUT-005.3).

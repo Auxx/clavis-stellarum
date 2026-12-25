@@ -554,6 +554,10 @@ describe('CanvasRenderer units', () => {
     unit.health = 1;
     renderer.render(frame);
     expect(drawn).toEqual([4, 1]);
+    // Three quarters of what a squad has with tougher infantry, and more than that without.
+    unit.health = 108;
+    renderer.render({ ...frame, state: { ...mission, bonuses: ['tougherInfantry'] } });
+    expect(drawn).toEqual([4, 1, 3]);
   });
 });
 

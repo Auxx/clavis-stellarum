@@ -224,6 +224,8 @@ New in 0.4.0. Each research counts for the rest of the campaign, and each boost 
 | Implant tuning | All units do more damage         | 10%    |
 | Grid rerouting | Buildings are constructed faster | 25%    |
 
+How they work together and what exactly they change is in D-5.16.
+
 ## Missions 4 and 5
 
 New in 0.4.0, and first guesses until the missions can be played.

@@ -7,10 +7,11 @@ import type { Command } from './commands';
 import type { Faction, Side } from './faction';
 import { fuelBalance } from './economy/fuel';
 import { waterPerSecond } from './economy/water';
-import { objectTiles, TileKind } from './map/map-data';
+import { objectTiles, tileIndex, TileKind } from './map/map-data';
 import { createMission, type MissionState, tick } from './mission';
 import { COMBAT } from './scenarios/combat';
 import type { Scenario } from './scenarios/scenario';
+import { TEST_MISSION } from './scenarios/test-mission';
 import { runTicks } from './testing/run-ticks';
 import { isRepairable } from './units/repair';
 import { createUnit, soldiersShown, type Unit } from './units/unit';
@@ -56,7 +57,7 @@ function runUntil(state: MissionState, isSo: () => boolean, limit = 2000): numbe
 }
 
 describe('the bonuses of a mission', () => {
-  it('has none unless they are given, and then plays the same, tick by tick (AC-HUB-006.5)', () => {
+  it('has none unless they are given, and then plays the same, tick by tick', () => {
     const without = createMission({ scenario: COMBAT, seed: 5 });
     const empty = createMission({ scenario: COMBAT, seed: 5, bonuses: [] });
     expect(without.bonuses).toEqual([]);
@@ -71,6 +72,10 @@ describe('the bonuses of a mission', () => {
       expect(empty).toEqual(without);
     }
     expect(without.units.length).toBeLessThan(COMBAT.units.length);
+  });
+
+  it('leaves the practice battle without any (AC-HUB-006.5)', () => {
+    expect(createMission({ scenario: TEST_MISSION, seed: 1 }).bonuses).toEqual([]);
   });
 
   it('keeps its own list, as plain data', () => {
@@ -278,6 +283,21 @@ describe('economy', () => {
     [['largerLoads', 'supplyHack'], 130, 208],
   ])('with %j a harvester gathers %i in %i ticks (AC-HUB-008.6)', (bonuses, load, ticks) => {
     expect(gather(bonuses)).toEqual({ load, ticks });
+  });
+
+  it('goes on to the next tile until a larger load is full', () => {
+    const state = missionWith(['largerLoads']);
+    const harvester = createUnit(state, 'harvester', 'blue', 20.5, 6.5);
+    const { map } = state;
+    const [first, second] = [tileIndex(map, 20, 6), tileIndex(map, 21, 6)];
+    // More than a plain load, but less than a larger one.
+    map.substrate[first] = 110;
+    map.substrate[second] = 200;
+    map.tiles[second] = TileKind.Substrate;
+    runUntil(state, () => harvester.harvest?.phase === 'returning');
+    expect(harvester.harvest?.load).toBe(130);
+    expect(map.substrate[first]).toBe(0);
+    expect(map.substrate[second]).toBeCloseTo(180);
   });
 
   it('brings all of a larger load in, and takes no more than that from the field', () => {
