@@ -12,8 +12,8 @@ export const ALERT_MS = 5000;
 
 /**
  * Tells the player what happened to them in the last tick (AC-UNT-006.3, AC-BLD-004.4,
- * AC-ECO-002.4, AC-UNT-010.3). Call it after every tick, because the mission only holds the events of the last
- * one.
+ * AC-ECO-002.4, AC-UNT-010.3). Call it after every tick, because the mission only holds the events
+ * of the last one.
  */
 export function postEvents(
   notifications: Notifications,

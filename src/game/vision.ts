@@ -146,12 +146,12 @@ export function look(state: MissionState): void {
 }
 
 /**
- * Has a building watch for another faction from now on, because it changes sides. The one that
- * loses it still sees it happen, and so remembers whose it is now. Call it before the building
- * changes sides, after `look`.
+ * Gives a building to another faction, which sees from it from now on. The one that loses it still
+ * sees it happen, and so remembers whose it is now. Must run after `look`.
  */
-export function changeWatcher(state: MissionState, building: Building, faction: Faction): void {
+export function changeSides(state: MissionState, building: Building, faction: Faction): void {
   const loser = building.faction;
+  building.faction = faction;
   const watcher = state.watching[building.id];
   if (watcher) watch(state, watcher, -1);
   const { type, id } = building;

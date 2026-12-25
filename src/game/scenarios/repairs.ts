@@ -51,9 +51,10 @@ function damage(state: MissionState): [] {
 }
 
 /**
- * A development scenario to try out repairs and hijacking (REQ-UNT-008, REQ-UNT-010): a repair bot at work on a water
- * pump, a damaged barracks and tank that only an order has repaired, a barracks of red's to
- * hijack, and a vehicle factory that makes more bots. Start it with `?scenario=repairs`. It isn't part of a player's path.
+ * A development scenario to try out repairs and hijacking (REQ-UNT-008, REQ-UNT-010): a repair bot
+ * at work on a water pump, a damaged barracks and tank that only an order has repaired, a barracks
+ * of red's to hijack, and a vehicle factory that makes more bots. Start it with
+ * `?scenario=repairs`. It isn't part of a player's path.
  */
 export const REPAIRS: Scenario = {
   name: 'repairs',

@@ -1009,8 +1009,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   What it repairs has a wrench and its health bar, once however many bots work on it. The wrench is
   in the upper left corner of a building, because the spinner of a busy one has the upper right, and
   left of the health bar of a vehicle. _(My call.)_
-- **D-33.28** The development scenario `repairs` shows a bot at work, and a damaged barracks and tank that
-  only an order has repaired, and a barracks of red's to hijack.
+- **D-33.28** The development scenario `repairs` shows a bot at work. It also has a damaged barracks and
+  tank that are repaired only by an order, and a barracks of red's to hijack.
 - **D-33.29** By touch, a tap says where a line of walls starts, because a drag on the wall draws the
   line and can't move it. The line stays when the finger lifts, and a drag that starts on it changes
   the end nearer to the finger. It can be taken within 22 CSS pixels of the middle of any of its walls,
@@ -1275,7 +1275,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   so that a refusal never tells what the player doesn't know. If it turns out to be gone, the bot
   moves to where it stood, as in AC-CTL-002.7. _(My call.)_
 - **D-39.4** Repair bots alone that are sent to an enemy building they can't hijack go there. With other
-  units selected they come along to any enemy building, but not after enemy units. _(My call.)_
+  units selected, armed or not, they come along to any enemy building, but not after enemy units.
+  _(My call.)_
 - **D-39.5** What the building was making is lost, and nobody gets the cost back. Its gathering point is
   forgotten. _(My call.)_
 - **D-39.6** Several bots at one building work side by side, each for the full time. The first to finish

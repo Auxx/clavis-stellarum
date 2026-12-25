@@ -237,6 +237,26 @@ describe('taking over (AC-UNT-010.2, AC-UNT-010.3)', () => {
     expect(building.faction).toBe('blue');
   });
 
+  it('carries on where it was when the bot has been pushed away and is back', () => {
+    const { state, building, bot } = beside();
+    tick(state, [hijack(building.id, bot)]);
+    runTicks(state, TIME / 2 - 1);
+    Object.assign(bot, { x: 3.5, prevX: 3.5 });
+    tick(state);
+    expect(hijackedBy(state, bot)).toBeUndefined();
+    while (!hijackedBy(state, bot)) {
+      expect(state.tick).toBeLessThan(TIME + 200);
+      tick(state);
+    }
+    const left = Math.round(TIME * (1 - hijackProgress(bot)));
+    expect(left).toBeGreaterThanOrEqual(TIME / 2 - 1);
+    expect(left).toBeLessThanOrEqual(TIME / 2);
+    runTicks(state, left - 1);
+    expect(building.faction).toBe('red');
+    tick(state);
+    expect(building.faction).toBe('blue');
+  });
+
   it('is no faster with two bots, and uses up only the first', () => {
     const { state, building, bot } = beside();
     const second = add(state, 'repairBot', 5.4, 6.6);
@@ -367,7 +387,10 @@ describe('the new owner (AC-UNT-010.5)', () => {
     guard.guardPost = { x: 52.5, y: 8.5 };
     const bot = add(state, 'repairBot', factory.x - 0.6, factory.y + 0.5);
     bot.health = 1e6;
-    takeOver(state, factory, bot);
+    tick(state, [hijack(factory.id, bot)]);
+    expect(state.guardTargets).toEqual([bot.id]);
+    runTicks(state, TIME - 1);
+    expect(factory.faction).toBe('blue');
     runTicks(state, 2);
     expect(state.guardTargets).toEqual([]);
     expect(guard.order === null || guard.order.type === 'move').toBe(true);

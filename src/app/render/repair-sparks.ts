@@ -40,6 +40,10 @@ const MARK_REACH = 1.5;
 
 /** The most the ring over a hijacked building measures to its middle, and its line, in CSS pixels. */
 const RING_RADIUS = 20;
+/** The least, so that the ring over a gun turret can be read zoomed out. */
+const RING_LEAST_RADIUS = 8;
+/** Its radius as a share of the shorter side of the building, between the two. */
+const RING_SHARE = 0.35;
 const RING_WIDTH = 5;
 const RING_UNDER_WIDTH = 8;
 
@@ -216,8 +220,8 @@ function drawRing(
   const { width, height } = VALUES.buildings[building.type].size;
   const x = (building.x + width / 2 - centre.x) * zoom + viewport.width / 2;
   const y = (building.y + height / 2 - centre.y) * zoom + viewport.height / 2;
-  // Inside the building, but never so small that a gun turret's can't be read.
-  const radius = Math.max(Math.min(RING_RADIUS, Math.min(width, height) * zoom * 0.35), 8);
+  const wanted = Math.min(width, height) * zoom * RING_SHARE;
+  const radius = Math.max(Math.min(RING_RADIUS, wanted), RING_LEAST_RADIUS);
   const reach = radius + RING_UNDER_WIDTH;
   if (x + reach < 0 || x - reach > viewport.width || y + reach < 0 || y - reach > viewport.height) {
     return;

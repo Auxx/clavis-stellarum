@@ -5,7 +5,7 @@ import { dropTargets } from '../combat/destruction';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { type BuildingType, VALUES } from '../values';
-import { canSee, changeWatcher, isPlaceInSight } from '../vision';
+import { canSee, changeSides, isPlaceInSight } from '../vision';
 import { orderMove } from './order-move';
 import { endOwnWork, face } from './repair';
 import {
@@ -142,9 +142,7 @@ function goToRemembered(state: MissionState, bot: FactionUnit, order: HijackOrde
 function takeOver(state: MissionState, bot: FactionUnit, building: Building): void {
   const { faction } = bot;
   const { id, type } = building;
-  // Before it changes sides, so that its old owner still sees it happen.
-  changeWatcher(state, building, faction);
-  building.faction = faction;
+  changeSides(state, building, faction);
   // What it was making is lost, as with a building that is destroyed.
   delete building.production;
   // The new owner hasn't been told of any attack on it.
