@@ -99,7 +99,7 @@ describe('loading (AC-SAV-001.6)', () => {
     expect(readSave(undefined)).toEqual({ status: 'none' });
   });
 
-  it('reads a save of version 0.3.0, whose statements hold words', () => {
+  it('reads a save of version 0.3.0, whose statements hold words (AC-SAV-001.7)', () => {
     const { version, ...save } = oldSave;
     expect(version).toBe(1);
     expect(readSave(oldSave)).toEqual({ status: 'found', save });

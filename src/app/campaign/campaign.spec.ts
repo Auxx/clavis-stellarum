@@ -308,7 +308,7 @@ describe('Campaign', () => {
     expect(await next(AFTER_LAST)).toBeUndefined();
   });
 
-  it('continues a save of version 0.3.0, and saves it again (AC-SAV-001.6)', async () => {
+  it('continues a save of version 0.3.0, and saves it again (AC-SAV-001.7)', async () => {
     const stored: { data: unknown } = { data: oldSave };
     const { campaign } = await visit(stored, ALL);
     campaign.resume();

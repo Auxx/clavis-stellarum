@@ -8,7 +8,10 @@ import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import { PEOPLE, type PersonId } from '../../game/story/people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from '../../game/story/statement';
 
-/** Goes up when the shape of the save changes. */
+/**
+ * Goes up when the shape of the save changes. Plan 0.4.0-09 makes it 2, also for the lines of a
+ * statement, which have two shapes in version 1.
+ */
 export const SAVE_VERSION = 1;
 
 const mission = z.enum(Object.keys(DIALOGUE) as TutorialMission[]);
