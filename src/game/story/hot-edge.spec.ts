@@ -239,6 +239,14 @@ describe('the second camp (AC-ENC-002.2)', () => {
     expect(current(state)).toEqual(['siteReached']);
   });
 
+  it('is not spoken of as lost while a camp centre is rising at the site', () => {
+    const state = onTheWay();
+    placeBuilding(state, 'campCentre', 'blue', 92, 21, { finished: false });
+    destroy(mobileCamps(state));
+    run(state, 1);
+    expect(at(state, 'secondCampLost')).toBeNull();
+  });
+
   it('is not lost while another one is left', () => {
     const state = onTheWay();
     const spare = createUnit(state, 'mobileCamp', 'blue', 12.5, 30.5);
@@ -511,6 +519,37 @@ describe('losing (AC-ENC-001.5)', () => {
   });
 });
 
+describe('a mobile camp that is being made without a camp centre', () => {
+  function making(): MissionState {
+    const state = onTheWay();
+    state.resources.blue = { substrate: 5000, water: 1000 };
+    const factory = state.buildings.find(({ type }) => type === 'vehicleFactory') as Building;
+    tick(state, [
+      { type: 'enqueue', faction: 'blue', buildingId: factory.id, unitType: 'mobileCamp' },
+    ]);
+    destroy(state.buildings.filter(({ type }) => type === 'campCentre'));
+    destroy(mobileCamps(state));
+    tick(state);
+    return state;
+  }
+
+  it('keeps the mission going while there is a fuel plant to make it', () => {
+    const state = making();
+    expect(state.result).toBeUndefined();
+    run(state, 180);
+    expect(mobileCamps(state)).toHaveLength(1);
+  });
+
+  it('does not without one, because it would never be done (AC-TUT-001.5)', () => {
+    const state = making();
+    destroy(
+      state.buildings.filter(({ type, faction }) => type === 'fuelPlant' && faction === 'blue'),
+    );
+    tick(state);
+    expect(state.result?.outcome).toBe('lost');
+  });
+});
+
 describe('a player who has nothing left (AC-TUT-001.5)', () => {
   const wait = encirclement.advance + 1;
   const poor = (state: MissionState) => {
@@ -616,6 +655,24 @@ describe('a player who has nothing left (AC-TUT-001.5)', () => {
     poor(state);
     run(state, wait);
     expect(state.resources.blue.substrate).toBe(COSTS.vehicleFactory.substrate);
+  });
+
+  it('is given it when the only field left is one that they have not discovered', () => {
+    const state = poor(withCamp(['fuelPlant', 'refinery', 'barracks']));
+    createUnit(state, 'harvester', 'blue', 16.5, 28.5);
+    state.map.substrate.forEach((_, index) => {
+      if (index % state.map.width < 60) state.map.substrate[index] = 0;
+    });
+    expect(state.map.substrate.some((amount) => amount > 0)).toBe(true);
+    run(state, wait);
+    expect(state.resources.blue.substrate).toBe(COSTS.vehicleFactory.substrate);
+  });
+
+  it('is given it when the refinery will never be finished, as its camp centre is gone', () => {
+    const state = poor(withCamp(['fuelPlant']));
+    placeBuilding(state, 'substrateRefinery', 'blue', 13, 20, { finished: false, campId: 9999 });
+    run(state, wait);
+    expect(state.resources.blue.substrate).toBe(COSTS.substrateRefinery.substrate);
   });
 
   it('is given it again when it was spent on something else, but not sooner', () => {

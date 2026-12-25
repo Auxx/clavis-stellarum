@@ -1,7 +1,9 @@
-import { type ConstructibleType } from '../buildings/availability';
+import type { ConstructibleType } from '../buildings/availability';
+import type { Building } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import type { MissionState } from '../mission';
 import { type UnitType, VALUES } from '../values';
+import { isRevealed } from '../vision';
 import { all, after, type Condition, happened, not, type Trigger } from './triggers';
 
 /** What the player has to make to go on with the goals. */
@@ -20,9 +22,27 @@ interface Lacking {
 
 const NOTHING: Lacking = { substrate: 0, water: 0 };
 
+/** The player's buildings, without those that never get done because their camp centre is gone. */
+function usableBuildings(state: MissionState): Building[] {
+  const own = buildingsOf(state, 'blue');
+  return own.filter(
+    ({ finished, campId }) =>
+      finished || campId === undefined || own.some(({ id }) => id === campId),
+  );
+}
+
+/** Whether there is substrate that a harvester goes to, which is only what the player has discovered. */
+function knowsField(state: MissionState): boolean {
+  const { substrate, width } = state.map;
+  return substrate.some(
+    (amount, index) =>
+      amount > 0 && isRevealed(state, 'blue', { x: index % width, y: Math.floor(index / width) }),
+  );
+}
+
 /** Whether somebody brings in substrate, or soon will: a refinery that is still rising comes with a harvester. */
 function isHarvesting(state: MissionState): boolean {
-  const own = buildingsOf(state, 'blue');
+  const own = usableBuildings(state);
   const refineries = own.filter(({ type }) => type === 'substrateRefinery');
   const hasHarvester =
     refineries.some(({ finished }) => !finished) ||
@@ -32,14 +52,14 @@ function isHarvesting(state: MissionState): boolean {
     refineries.length > 0 &&
     hasHarvester &&
     own.some(({ type }) => type === 'fuelPlant') &&
-    state.map.substrate.some((amount) => amount > 0)
+    knowsField(state)
   );
 }
 
 /** What the player lacks for the next thing that they need, and can't get on their own. */
 function lackingFor(state: MissionState, needs: Needs | null): Lacking {
   if (!needs) return NOTHING;
-  const own = buildingsOf(state, 'blue');
+  const own = usableBuildings(state);
   const building = needs.buildings.find((type) => !own.some((other) => other.type === type));
   const cost = building
     ? { substrate: VALUES.buildings[building].substrate, water: 0 }

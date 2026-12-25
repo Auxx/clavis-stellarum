@@ -1363,7 +1363,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   mobile camp is needed, a refinery, a factory and the mobile camp. Missions 4 and 5 share it.
   Nobody on the radio says so. _(My call.)_
 - **D-41.7** The mission is lost when no camp centre and no mobile camp is left, not while the second one is still on
-  its way in from the edge. Nothing loses it after the last goal. _(My call.)_
+  its way in from the edge. A mobile camp in the making doesn't
+  keep it going without a fuel plant, because then it would never be done. Nothing loses it after the last goal. _(My call.)_
 - **D-41.8** Both versions follow the same script. The state of a mission says whether it is the harder one.
   _(My call.)_
 - **D-41.9** The hot edge is mission 4 of the campaign from now on, without a choice until the hub offers it

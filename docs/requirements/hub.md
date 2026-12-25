@@ -26,7 +26,7 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
 
 ## REQ-HUB-002 Places and people
 
-- **AC-HUB-002.1** After each of the three missions, the player can talk to Dietz, Penrose and Roux.
+- **AC-HUB-002.1** After each mission, the player can talk to Dietz, Penrose and Roux.
   Each has a new conversation every time.
 - **AC-HUB-002.2** A place whose person has something new to say since the last mission has a mark,
   which doesn't depend on colour alone.

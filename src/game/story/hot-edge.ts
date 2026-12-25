@@ -57,7 +57,19 @@ const siteReached: Condition = (state) =>
   centres(state, 'site').length > 0 ||
   mobileCamps(state).some((camp) => distance(camp, EAST_SITE) <= siteNear);
 
-const campsGone: Condition = (state) => !hasCamp(state, 'blue') && !campComing(state);
+/**
+ * Also with a mobile camp in the making that never gets done: without a camp centre nobody can construct
+ * the fuel plant that the factory needs.
+ */
+const campsGone: Condition = (state) => {
+  if (campComing(state)) return false;
+  if (!hasCamp(state, 'blue')) return true;
+  return (
+    buildingsOf(state, 'blue', 'campCentre').length === 0 &&
+    mobileCamps(state).length === 0 &&
+    !buildingFinished('fuelPlant')(state)
+  );
+};
 
 const kindsFinished = (state: MissionState) =>
   (['barracks', 'vehicleFactory'] as const).filter((type) => buildingFinished(type)(state)).length;
@@ -224,7 +236,8 @@ export const HOT_EDGE_SCRIPT: MissionScript = {
       when: all(
         happened('secondCampSent'),
         not(happened('secondCampDeployed')),
-        not(stands('site')),
+        // One that is still rising there isn't lost.
+        (state) => centres(state, 'site').length === 0,
         lastMobileCampLost,
       ),
     },
