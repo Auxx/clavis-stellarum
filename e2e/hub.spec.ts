@@ -247,7 +247,12 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     // With the longest cards, and the most buttons.
     await offerChoice(page, { mission: 'darkEdge', harder: true }, true);
     // One row, so that the buttons of the visit leave the marker of the market free.
-    const market = await boxOf(page.getByTestId('hub-market').locator('.point'));
+    // It is out of sight on a narrow screen until the city is scrolled there.
+    const point = page.getByTestId('hub-market').locator('.point');
+    await point.evaluate((el) => el.scrollIntoView({ inline: 'center', behavior: 'instant' }));
+    const market = await boxOf(point);
+    expect(market.x).toBeGreaterThan(0);
+    expect(market.x + market.width).toBeLessThan(size.width);
     for (const button of await page.locator('app-hub-screen .controls button').all()) {
       const { x, y, width, height } = await boxOf(button);
       const apart =

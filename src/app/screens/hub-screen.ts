@@ -63,8 +63,8 @@ type Cover =
 
 /**
  * The hub between two missions: a view of the city, with a marker for everybody who can be talked
- * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 007, 009). On a narrow screen the city scrolls sideways. It
- * only shows what it is given and says what the player did.
+ * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 007, 009). On a narrow
+ * screen the city scrolls sideways. It only shows what it is given and says what the player did.
  */
 @Component({
   selector: 'app-hub-screen',

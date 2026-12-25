@@ -465,6 +465,12 @@ describe('Campaign', () => {
         expect(where()).toBe(name);
         campaign.won(laterBill(mission));
         const { campaign: again, where: whereNow } = await open();
+        expect(again.wonMissions()).toEqual([
+          'arrivalFee',
+          'firstInstalment',
+          'foundation',
+          mission,
+        ]);
         expect(again.missions()).toEqual([
           { mission: 'collateral', harder: false },
           { mission: other, harder: true },

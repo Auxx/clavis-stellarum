@@ -273,6 +273,14 @@ describe('HubScreen', () => {
       expect(started).toEqual(['hotEdge']);
     });
 
+    it('shows the land from the missions that were won on the maps (D-5.15)', () => {
+      const { fixture, press, find } = choose();
+      fixture.componentRef.setInput('won', ['foundation', 'hotEdge']);
+      press('hub-next');
+      const held = find('mission-darkEdge')?.querySelectorAll<SVGElement>('[data-held]') ?? [];
+      expect([...held].map((place) => place.dataset['held'])).toEqual(['city', 'hotEdge']);
+    });
+
     it('marks Dispatch until both briefings were heard (AC-HUB-002.2)', () => {
       const seen = (mission: NextMission) => ({ ...mission, seen: true });
       expect(choose([seen(HOT), DARK]).news()).toContain('brandt');

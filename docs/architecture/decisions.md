@@ -182,7 +182,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - Leaving a briefing leads back to the choice, with the same mission still picked.
   - Dispatch has the sign of news until both briefings were heard to the end.
   - While only one of the missions is in the game, there is no choice. It is offered like those of the
-    tutorial.
+    tutorial. On a small phone its two buttons then take two rows once the briefing was heard, and cover
+    the point of the market's marker, but not its label. A choice doesn't have that.
   - The start screen says "Continue: choose a mission" and names neither.
 
 ## D-6 Mini games
