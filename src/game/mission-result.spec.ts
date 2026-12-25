@@ -210,7 +210,7 @@ describe('the order of events within a tick', () => {
     const state = missionWith();
     const red = state.buildings.find((b) => b.faction === 'red');
     if (!red) throw new Error('no red camp');
-    while (red.health > 0) damageBuilding('mainTank', 'blue', red);
+    while (red.health > 0) damageBuilding(state, 'mainTank', 'blue', red);
     tick(state);
     expect(state.result?.outcome).toBe('won');
   });

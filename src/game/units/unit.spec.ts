@@ -7,7 +7,7 @@ import { createUnit, soldiersShown, type UnitStore } from './unit';
 declare function structuredClone<T>(value: T): T;
 
 function emptyStore(): UnitStore {
-  return { units: [], nextId: 1 };
+  return { units: [], nextId: 1, bonuses: [] };
 }
 
 describe('createUnit', () => {
@@ -66,14 +66,14 @@ describe('soldiersShown', () => {
   }
 
   it('is 4 at full health, 1 below a quarter, and 3 and 2 in between (AC-UNT-002.2)', () => {
-    expect(soldiersShown(squad(full))).toBe(4);
-    expect(soldiersShown(squad(full * 0.76))).toBe(4);
-    expect(soldiersShown(squad(full * 0.75))).toBe(3);
-    expect(soldiersShown(squad(full * 0.51))).toBe(3);
-    expect(soldiersShown(squad(full * 0.5))).toBe(2);
-    expect(soldiersShown(squad(full * 0.26))).toBe(2);
-    expect(soldiersShown(squad(full * 0.25))).toBe(1);
-    expect(soldiersShown(squad(1))).toBe(1);
+    expect(soldiersShown({ bonuses: [] }, squad(full))).toBe(4);
+    expect(soldiersShown({ bonuses: [] }, squad(full * 0.76))).toBe(4);
+    expect(soldiersShown({ bonuses: [] }, squad(full * 0.75))).toBe(3);
+    expect(soldiersShown({ bonuses: [] }, squad(full * 0.51))).toBe(3);
+    expect(soldiersShown({ bonuses: [] }, squad(full * 0.5))).toBe(2);
+    expect(soldiersShown({ bonuses: [] }, squad(full * 0.26))).toBe(2);
+    expect(soldiersShown({ bonuses: [] }, squad(full * 0.25))).toBe(1);
+    expect(soldiersShown({ bonuses: [] }, squad(1))).toBe(1);
   });
 
   it('counts a squad as one unit with one health value (AC-UNT-002.1)', () => {

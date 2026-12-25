@@ -1,4 +1,5 @@
 import { ARRIVAL_FEE } from './arrival-fee';
+import { BONUSES_SCENARIO } from './bonuses';
 import { BUILDINGS } from './buildings';
 import { COMBAT } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
@@ -37,6 +38,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [SHELTER.name]: SHELTER,
   [WALLS.name]: WALLS,
   [WILDLIFE.name]: WILDLIFE,
+  [BONUSES_SCENARIO.name]: BONUSES_SCENARIO,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,
 };

@@ -5,6 +5,7 @@ import { constructionOf } from '../../game/buildings/construction';
 import { buildingsOf } from '../../game/buildings/queries';
 import { secondsToTicks } from '../../game/clock';
 import { flareFactor, type FlareStatus } from '../../game/economy/flares';
+import { constructionTicksOf, type WithBonuses } from '../../game/bonuses';
 import { fuelBalance } from '../../game/economy/fuel';
 import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
@@ -131,13 +132,13 @@ export function needsOf(
  * a flare (AC-ECO-005.3).
  */
 export function fuelOf(state: MissionState, faction: Faction): FuelLevel {
-  const { production, need } = fuelBalance(buildingsOf(state, faction), flareFactor(state));
+  const { production, need } = fuelBalance(state, buildingsOf(state, faction), flareFactor(state));
   return { production, need };
 }
 
 /** The first of the selected buildings that is the faction's and still rising, if any. */
 export function siteOf(
-  state: { buildings: readonly Building[] },
+  state: WithBonuses & { buildings: readonly Building[] },
   faction: Faction,
   selected: ReadonlySet<number>,
 ): Site | undefined {
@@ -148,7 +149,7 @@ export function siteOf(
   );
   if (!building) return undefined;
   const { id, type, builtTicks } = building;
-  const ticks = secondsToTicks(VALUES.buildings[type].buildTime);
+  const ticks = constructionTicksOf(state, type, faction);
   const percent = Math.floor((100 * builtTicks) / ticks);
   return { id, type, percent, cancellable: type !== 'campCentre' };
 }

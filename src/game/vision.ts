@@ -219,7 +219,7 @@ function remember(state: MissionState, viewer: Faction, vision: Vision, enemy: F
   let fuel: FuelBalance | undefined;
   for (const building of state.buildings) {
     if (building.faction !== enemy || !isPlaceInSight(state, viewer, building)) continue;
-    fuel ??= fuelBalance(buildingsOf(state, enemy), flareFactor(state));
+    fuel ??= fuelBalance(state, buildingsOf(state, enemy), flareFactor(state));
     const { id, type, faction, x, y, builtTicks, finished } = building;
     const known = vision.remembered.find((other) => other.id === id);
     if (known) {

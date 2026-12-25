@@ -384,7 +384,7 @@ describe('the damage of a flare (REQ-ECO-006)', () => {
     const squad = createUnit(state, 'rifleInfantry', 'blue', OPEN.x, OPEN.y);
     run(state, secondsToTicks(length));
     expect(squad.health).toBe(VALUES.units.rifleInfantry.health / 2);
-    expect(soldiersShown(squad)).toBe(2);
+    expect(soldiersShown(state, squad)).toBe(2);
     state.flare = { startTick: state.tick + 1, endTick: state.tick + 1 + secondsToTicks(length) };
     run(state, secondsToTicks(length));
     expect(state.units).not.toContain(squad);

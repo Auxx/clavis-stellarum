@@ -116,7 +116,11 @@ export function produceUnits(state: MissionState): void {
     if (!production || next === undefined || !building.finished || building.health <= 0) continue;
     let speed = efficiency.get(building.faction);
     if (speed === undefined) {
-      speed = fuelBalance(buildingsOf(state, building.faction), flareFactor(state)).efficiency;
+      speed = fuelBalance(
+        state,
+        buildingsOf(state, building.faction),
+        flareFactor(state),
+      ).efficiency;
       efficiency.set(building.faction, speed);
     }
     const needed = secondsToTicks(VALUES.units[next].buildTime);

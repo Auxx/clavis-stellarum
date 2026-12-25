@@ -1,3 +1,4 @@
+import { gatheredPerTick, harvesterLoadOf } from '../bonuses';
 import type { Building } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
@@ -265,7 +266,7 @@ function canReach(state: MissionState, unit: FactionUnit, tile: number): boolean
 function goToField(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state } = round;
   work.tile = null;
-  if (work.load >= VALUES.economy.harvesterLoad) {
+  if (work.load >= harvesterLoadOf(state, unit.faction)) {
     goToRefinery(round, unit, work);
     return;
   }
@@ -336,13 +337,9 @@ function gather(round: Round, unit: FactionUnit, work: Harvest): void {
     if (!unit.travel) goToField(round, unit, work);
     return;
   }
-  const { harvesterLoad, gatherTime } = VALUES.economy;
+  const harvesterLoad = harvesterLoadOf(state, unit.faction);
   const amount = map.substrate[tile] as number;
-  const taken = Math.min(
-    harvesterLoad / secondsToTicks(gatherTime),
-    harvesterLoad - work.load,
-    amount,
-  );
+  const taken = Math.min(gatheredPerTick(state, unit.faction), harvesterLoad - work.load, amount);
   const isEmpty = amount - taken < CRUMB;
   map.substrate[tile] = isEmpty ? 0 : amount - taken;
   if (isEmpty) map.tiles[tile] = TileKind.Ground;
@@ -421,7 +418,7 @@ function unload(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state, speeds } = round;
   let speed = speeds.get(unit.faction);
   if (speed === undefined) {
-    speed = fuelBalance(buildingsOf(state, unit.faction), flareFactor(state)).efficiency;
+    speed = fuelBalance(state, buildingsOf(state, unit.faction), flareFactor(state)).efficiency;
     speeds.set(unit.faction, speed);
   }
   work.progress += speed;

@@ -13,7 +13,7 @@ describe('destroying buildings (AC-BLD-004.1)', () => {
       const state = missionOn(...OPEN);
       const barracks = placeBuilding(state, 'barracks', 'red', 2, 1, { finished });
       const turret = placeBuilding(state, 'gunTurret', 'red', 4, 1, { finished });
-      while (barracks.health > 0) damageBuilding('mainTank', 'blue', barracks);
+      while (barracks.health > 0) damageBuilding(state, 'mainTank', 'blue', barracks);
       // Nothing goes before the end of the tick, so all of the tick's shots count.
       expect(state.buildings).toEqual([barracks, turret]);
       expect(isBlocked(state.blocked, 2, 1)).toBe(true);

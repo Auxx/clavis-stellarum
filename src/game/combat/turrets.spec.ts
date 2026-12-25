@@ -66,7 +66,7 @@ describe('gun turrets (REQ-BLD-001)', () => {
       toY: target.y,
     });
     expect(target.health).toBeCloseTo(
-      VALUES.units.rifleInfantry.health - damagePerShot('gunTurret', 'infantry'),
+      VALUES.units.rifleInfantry.health - damagePerShot(state, 'gunTurret', 'blue', 'infantry'),
     );
   });
 

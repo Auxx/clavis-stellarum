@@ -61,6 +61,22 @@ describe('value tables', () => {
     expect(VALUES.economy.waterPerPumpPerSecond).toBe(1);
   });
 
+  it('has what research and boosts multiply', () => {
+    expect(VALUES.bonuses).toEqual({
+      flareProtection: 0.5,
+      strongerWalls: 1.5,
+      tougherInfantry: 1.2,
+      sharperInfantry: 1.15,
+      strongerTurrets: 1.2,
+      productivePlants: 1.2,
+      largerLoads: 1.3,
+      fasterPumps: 1.25,
+      supplyHack: 1.25,
+      implantTuning: 1.1,
+      gridRerouting: 1.25,
+    });
+  });
+
   it('has unit values, with a main tank at 400 health', () => {
     expect(VALUES.units.mainTank).toEqual({
       substrate: 200,

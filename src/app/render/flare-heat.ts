@@ -73,7 +73,7 @@ export function drawFlareHeat(
       context.stroke();
     }
     context.globalAlpha = 1;
-    if (!selected.has(unit.id)) drawHealthBar(context, unit, camera, alpha, pixelRatio);
+    if (!selected.has(unit.id)) drawHealthBar(context, state, unit, camera, alpha, pixelRatio);
   }
   // As they were, for what is drawn after it.
   context.lineCap = 'butt';

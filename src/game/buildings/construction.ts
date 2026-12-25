@@ -1,4 +1,4 @@
-import { secondsToTicks } from '../clock';
+import { constructionTicksOf } from '../bonuses';
 import { missingFor, refund, type Cost, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
@@ -208,7 +208,8 @@ export function riseBuildings(state: MissionState): void {
       if (!state.buildings.some(({ id, health }) => id === campId && health > 0)) continue;
     }
     building.builtTicks++;
-    if (building.builtTicks < secondsToTicks(VALUES.buildings[building.type].buildTime)) continue;
+    const { type, faction } = building;
+    if (building.builtTicks < constructionTicksOf(state, type, faction)) continue;
     building.finished = true;
     if (building.type === 'substrateRefinery') addHarvester(state, building);
   }

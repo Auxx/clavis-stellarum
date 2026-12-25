@@ -1,3 +1,4 @@
+import type { Bonus } from '../bonuses';
 import type { ConstructibleType } from '../buildings/availability';
 import type { Command } from '../commands';
 import type { Faction, Side } from '../faction';
@@ -116,6 +117,10 @@ export interface Scenario {
    * refused, for red too (D-34.12). Leave out for everything there is.
    */
   canMake?: { buildings: readonly ConstructibleType[]; units: readonly UnitType[] };
+  /**
+   * Research and boosts for a development scenario, for a mission that is given none.
+   */
+  bonuses?: readonly Bonus[];
   /**
    * Keeps a development scenario going. Called before the first tick and after every
    * one. It may add units or hold something in a state to look at, and returns the

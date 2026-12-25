@@ -1,3 +1,4 @@
+import { buildingHealthOf, unitHealthOf, type WithBonuses } from '../../game/bonuses';
 import { type Building, footprintOf, middleOf } from '../../game/buildings/building';
 import type { Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
@@ -73,6 +74,7 @@ export function drawSelectionRings(
 /** Draws the health of each selected unit above it (AC-CTL-001.7). Leaves the transform changed. */
 export function drawHealthBars(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   units: readonly Unit[],
   selected: ReadonlySet<number>,
   camera: Camera,
@@ -86,7 +88,7 @@ export function drawHealthBars(
     const x = blend(unit.prevX, unit.x, alpha);
     const y = blend(unit.prevY, unit.y, alpha);
     if (!isNear(camera, x, y)) continue;
-    drawUnitBar(context, unit, camera, x, y);
+    drawUnitBar(context, state, unit, camera, x, y);
   }
 }
 
@@ -106,6 +108,7 @@ export function unitBarRise(type: UnitType, zoom: number): number {
  */
 function drawUnitBar(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   unit: Unit,
   { centre, zoom, viewport }: Camera,
   x: number,
@@ -114,7 +117,10 @@ function drawUnitBar(
   const width = unitBarWidth(unit.type, zoom);
   const left = (x - centre.x) * zoom + viewport.width / 2 - width / 2;
   const top = (y - centre.y) * zoom + viewport.height / 2 - unitBarRise(unit.type, zoom);
-  const share = Math.min(Math.max(unit.health / VALUES.units[unit.type].health, 0), 1);
+  const share = Math.min(
+    Math.max(unit.health / unitHealthOf(state, unit.type, unit.faction), 0),
+    1,
+  );
   context.fillStyle = INTERFACE_INK.under;
   context.fillRect(left, top, width, BAR_HEIGHT);
   context.fillStyle = healthInk(share);
@@ -124,6 +130,7 @@ function drawUnitBar(
 /** Draws the health of one unit above it, even if it isn't selected. Leaves the transform changed. */
 export function drawHealthBar(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   unit: Unit,
   camera: Camera,
   alpha: number,
@@ -132,6 +139,7 @@ export function drawHealthBar(
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   drawUnitBar(
     context,
+    state,
     unit,
     camera,
     blend(unit.prevX, unit.x, alpha),
@@ -193,6 +201,7 @@ export function drawBuildingRings(
 /** Draws the health of each selected building above it (AC-CTL-001.7). Leaves the transform changed. */
 export function drawBuildingHealthBars(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   buildings: readonly Building[],
   selected: ReadonlySet<number>,
   camera: Camera,
@@ -204,23 +213,25 @@ export function drawBuildingHealthBars(
     if (!selected.has(building.id)) continue;
     const middle = middleOf(building);
     if (!isNear(camera, middle.x, middle.y)) continue;
-    drawBuildingBar(context, building, camera);
+    drawBuildingBar(context, state, building, camera);
   }
 }
 
 /** Draws the health of one building above it, even if it isn't selected. Leaves the transform changed. */
 export function drawBuildingHealthBar(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   building: Building,
   camera: Camera,
   pixelRatio: number,
 ): void {
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  drawBuildingBar(context, building, camera);
+  drawBuildingBar(context, state, building, camera);
 }
 
 function drawBuildingBar(
   context: CanvasRenderingContext2D,
+  state: WithBonuses,
   building: Building,
   { centre, zoom, viewport }: Camera,
 ): void {
@@ -234,7 +245,8 @@ function drawBuildingBar(
     BUILDING_RING_GAP * zoom -
     BAR_GAP -
     BAR_HEIGHT;
-  const share = Math.min(Math.max(building.health / VALUES.buildings[building.type].health, 0), 1);
+  const full = buildingHealthOf(state, building.type, building.faction);
+  const share = Math.min(Math.max(building.health / full, 0), 1);
   context.fillStyle = INTERFACE_INK.under;
   context.fillRect(left, top, width, BAR_HEIGHT);
   context.fillStyle = healthInk(share);

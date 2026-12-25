@@ -12,7 +12,7 @@ function step(unit: Unit, dx: number, dy = 0): void {
 }
 
 function setUp() {
-  const store: UnitStore = { units: [], nextId: 1 };
+  const store: UnitStore = { units: [], nextId: 1, bonuses: [] };
   const unit = createUnit(store, 'mainTank', 'blue', 10, 10);
   return { store, unit, motion: new UnitMotion() };
 }

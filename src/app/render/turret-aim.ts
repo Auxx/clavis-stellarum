@@ -125,7 +125,7 @@ export class TurretAim {
     // Following a target would tell that a turret out of sight still stands.
     if (target && (fogHidden || canSee(state, player, turret))) {
       this.active[faction] ??= turretsActive(
-        fuelBalance(buildingsOf(state, faction), flareFactor(state)),
+        fuelBalance(state, buildingsOf(state, faction), flareFactor(state)),
       );
       const { x, y } = middleOf(turret);
       if (

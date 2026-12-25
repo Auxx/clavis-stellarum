@@ -1,3 +1,4 @@
+import { damagePerSecondOf, type WithBonuses } from '../bonuses';
 import { TICK_RATE } from '../clock';
 import type { Building } from '../buildings/building';
 import type { Side } from '../faction';
@@ -49,25 +50,42 @@ export function targetKindOf(type: UnitType): TargetKind {
  * between two shots, so the average matches values.md (AC-UNT-005.1). It doesn't
  * depend on the shooter's health (AC-UNT-002.3).
  */
-export function damagePerShot(weapon: WeaponType, targetKind: TargetKind): number {
-  const { damagePerSecond, damageMultiplier } = VALUES.weapons[weapon];
+export function damagePerShot(
+  state: WithBonuses,
+  weapon: WeaponType,
+  side: Side,
+  targetKind: TargetKind,
+): number {
+  const { damageMultiplier } = VALUES.weapons[weapon];
+  const damagePerSecond = damagePerSecondOf(state, weapon, side);
   const seconds = ticksBetweenShots(weapon) / TICK_RATE;
   return damagePerSecond * seconds * damageMultiplier[targetKind];
 }
 
 /** The damage of one shot at a unit: none to the shooter's own faction (AC-UNT-004.5). */
-export function damageToUnit(weapon: WeaponType, shooterFaction: Side, target: Unit): number {
+export function damageToUnit(
+  state: WithBonuses,
+  weapon: WeaponType,
+  shooterFaction: Side,
+  target: Unit,
+): number {
   if (target.faction === shooterFaction) return 0;
-  return damagePerShot(weapon, targetKindOf(target.type));
+  return damagePerShot(state, weapon, shooterFaction, targetKindOf(target.type));
 }
 
 /**
  * Takes the damage of one shot off a building's health: none from the building's own
  * faction (AC-UNT-004.5). At zero health it is removed at the end of the tick.
  */
-export function damageBuilding(weapon: WeaponType, shooterFaction: Side, target: Building): void {
+export function damageBuilding(
+  state: WithBonuses,
+  weapon: WeaponType,
+  shooterFaction: Side,
+  target: Building,
+): void {
   if (target.faction === shooterFaction) return;
-  target.health = Math.max(0, target.health - damagePerShot(weapon, 'building'));
+  const damage = damagePerShot(state, weapon, shooterFaction, 'building');
+  target.health = Math.max(0, target.health - damage);
 }
 
 /**
@@ -76,12 +94,17 @@ export function damageBuilding(weapon: WeaponType, shooterFaction: Side, target:
  * the target is in range, and whether both still have health, is for the caller
  * to check.
  */
-export function fireAt(tick: number, shooter: Unit, target: Unit): boolean {
+export function fireAt(
+  state: WithBonuses & { tick: number },
+  shooter: Unit,
+  target: Unit,
+): boolean {
+  const { tick } = state;
   const weapon = weaponOf(shooter.type);
   if (weapon === null || target.faction === shooter.faction || tick < shooter.nextShotTick) {
     return false;
   }
-  target.health = Math.max(0, target.health - damageToUnit(weapon, shooter.faction, target));
+  target.health = Math.max(0, target.health - damageToUnit(state, weapon, shooter.faction, target));
   shooter.nextShotTick = tick + ticksBetweenShots(weapon);
   return true;
 }

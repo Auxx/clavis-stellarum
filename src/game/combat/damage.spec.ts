@@ -15,14 +15,19 @@ import {
 } from './damage';
 import { ticksBetweenShots } from './weapons';
 
+const NONE = { bonuses: [] };
+
+/** What firing goes by, at a tick, without research. */
+const at = (tick: number) => ({ ...NONE, tick });
+
 function unit(type: UnitType, faction: Faction): Unit {
-  return createUnit({ units: [], nextId: 1 }, type, faction, 5, 5);
+  return createUnit({ units: [], nextId: 1, bonuses: [] }, type, faction, 5, 5);
 }
 
 /** The health the target loses while the shooter fires at it on every tick for some seconds. */
 function damageOver(seconds: number, shooter: Unit, target: Unit): number {
   target.health = 1_000_000;
-  for (let tick = 1; tick <= seconds * TICK_RATE; tick++) fireAt(tick, shooter, target);
+  for (let tick = 1; tick <= seconds * TICK_RATE; tick++) fireAt(at(tick), shooter, target);
   return 1_000_000 - target.health;
 }
 
@@ -75,28 +80,28 @@ describe('damagePerShot', () => {
     (weapon, row) => {
       const shotsPerSecond = TICK_RATE / ticksBetweenShots(weapon);
       (['infantry', 'lightVehicle', 'heavy', 'building'] as const).forEach((target, i) => {
-        const perSecond = damagePerShot(weapon, target) * shotsPerSecond;
+        const perSecond = damagePerShot(NONE, weapon, 'blue', target) * shotsPerSecond;
         expect(perSecond, target).toBeCloseTo(row[i] ?? NaN, 8);
       });
     },
   );
 
   it('differs by target: a rifle shot does 6 to infantry and 1.5 to heavy armour', () => {
-    expect(damagePerShot('rifleInfantry', 'infantry')).toBeCloseTo(6, 8);
-    expect(damagePerShot('rifleInfantry', 'heavy')).toBeCloseTo(1.5, 8);
-    expect(damagePerShot('rifleInfantry', 'building')).toBeCloseTo(1.5, 8);
+    expect(damagePerShot(NONE, 'rifleInfantry', 'blue', 'infantry')).toBeCloseTo(6, 8);
+    expect(damagePerShot(NONE, 'rifleInfantry', 'blue', 'heavy')).toBeCloseTo(1.5, 8);
+    expect(damagePerShot(NONE, 'rifleInfantry', 'blue', 'building')).toBeCloseTo(1.5, 8);
   });
 
   it('is nothing from a gun turret to a building', () => {
-    expect(damagePerShot('gunTurret', 'building')).toBe(0);
+    expect(damagePerShot(NONE, 'gunTurret', 'blue', 'building')).toBe(0);
   });
 });
 
 describe('damageToUnit', () => {
   it('depends on the kind of unit that is hit (AC-UNT-005.1)', () => {
     for (const type of UNIT_TYPES) {
-      const damage = damageToUnit('rocketInfantry', 'blue', unit(type, 'red'));
-      expect(damage).toBe(damagePerShot('rocketInfantry', targetKindOf(type)));
+      const damage = damageToUnit(NONE, 'rocketInfantry', 'blue', unit(type, 'red'));
+      expect(damage).toBe(damagePerShot(NONE, 'rocketInfantry', 'blue', targetKindOf(type)));
       expect(damage).toBeGreaterThan(0);
     }
   });
@@ -105,7 +110,7 @@ describe('damageToUnit', () => {
     for (const faction of ['blue', 'red'] as const) {
       for (const weapon of WEAPON_TYPES) {
         for (const type of UNIT_TYPES) {
-          expect(damageToUnit(weapon, faction, unit(type, faction))).toBe(0);
+          expect(damageToUnit(NONE, weapon, faction, unit(type, faction))).toBe(0);
         }
       }
     }
@@ -133,21 +138,21 @@ describe('damageBuilding', () => {
     };
     for (const weapon of WEAPON_TYPES) {
       const target = barracks('red');
-      damageBuilding(weapon, 'blue', target);
+      damageBuilding(NONE, weapon, 'blue', target);
       expect(full - target.health, weapon).toBeCloseTo(damage[weapon], 8);
     }
   });
 
   it("does nothing to the shooter's own faction (AC-UNT-004.5)", () => {
     const target = barracks('blue');
-    damageBuilding('mainTank', 'blue', target);
+    damageBuilding(NONE, 'mainTank', 'blue', target);
     expect(target.health).toBe(VALUES.buildings.barracks.health);
   });
 
   it('never takes health below 0', () => {
     const target = barracks('red');
     target.health = 1;
-    damageBuilding('mainTank', 'blue', target);
+    damageBuilding(NONE, 'mainTank', 'blue', target);
     expect(target.health).toBe(0);
   });
 });
@@ -158,27 +163,27 @@ describe('fireAt', () => {
     const target = unit('mobileCamp', 'red');
     const shots: number[] = [];
     for (let tick = 7; tick < 40; tick++) {
-      if (fireAt(tick, shooter, target)) shots.push(tick);
+      if (fireAt(at(tick), shooter, target)) shots.push(tick);
     }
     // 0.5 seconds is 10 ticks.
     expect(shots).toEqual([7, 17, 27, 37]);
-    const perShot = damagePerShot('rifleInfantry', 'heavy');
+    const perShot = damagePerShot(NONE, 'rifleInfantry', 'blue', 'heavy');
     expect(target.health).toBeCloseTo(VALUES.units.mobileCamp.health - 4 * perShot, 8);
   });
 
   it('does not save up shots while it has nothing to fire at', () => {
     const shooter = unit('mainTank', 'blue');
     const target = unit('mobileCamp', 'red');
-    expect(fireAt(1, shooter, target)).toBe(true);
-    expect(fireAt(500, shooter, target)).toBe(true);
-    expect(fireAt(501, shooter, target)).toBe(false);
+    expect(fireAt(at(1), shooter, target)).toBe(true);
+    expect(fireAt(at(500), shooter, target)).toBe(true);
+    expect(fireAt(at(501), shooter, target)).toBe(false);
   });
 
   it('does not make a new target wait less: the time between shots belongs to the shooter', () => {
     const shooter = unit('mainTank', 'blue');
     const second = unit('mainTank', 'red');
-    expect(fireAt(1, shooter, unit('mainTank', 'red'))).toBe(true);
-    expect(fireAt(2, shooter, second)).toBe(false);
+    expect(fireAt(at(1), shooter, unit('mainTank', 'red'))).toBe(true);
+    expect(fireAt(at(2), shooter, second)).toBe(false);
     expect(second.health).toBe(VALUES.units.mainTank.health);
   });
 
@@ -206,21 +211,21 @@ describe('fireAt', () => {
   it('never takes health below 0', () => {
     const target = unit('rifleInfantry', 'red');
     target.health = 1;
-    fireAt(1, unit('mainTank', 'blue'), target);
+    fireAt(at(1), unit('mainTank', 'blue'), target);
     expect(target.health).toBe(0);
   });
 
   it('does nothing to its own faction, and is not a shot (AC-UNT-004.5)', () => {
     const shooter = unit('mainTank', 'blue');
     const friend = unit('rifleInfantry', 'blue');
-    expect(fireAt(1, shooter, friend)).toBe(false);
+    expect(fireAt(at(1), shooter, friend)).toBe(false);
     expect(friend.health).toBe(VALUES.units.rifleInfantry.health);
-    expect(fireAt(1, shooter, unit('mainTank', 'red'))).toBe(true);
+    expect(fireAt(at(1), shooter, unit('mainTank', 'red'))).toBe(true);
   });
 
   it('does nothing for a unit without a weapon', () => {
     const target = unit('rifleInfantry', 'red');
-    expect(fireAt(1, unit('harvester', 'blue'), target)).toBe(false);
+    expect(fireAt(at(1), unit('harvester', 'blue'), target)).toBe(false);
     expect(target.health).toBe(VALUES.units.rifleInfantry.health);
   });
 });

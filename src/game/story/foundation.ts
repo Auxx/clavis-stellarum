@@ -45,7 +45,7 @@ const flareOver: Condition = (state) => state.flaresBegun > 0 && noFlareUnderWay
 /** Gun turrets that don't fire for want of fuel. */
 const turretsDead: Condition = (state) =>
   turretsFinished(state) > 0 &&
-  !turretsActive(fuelBalance(buildingsOf(state, 'blue'), flareFactor(state)));
+  !turretsActive(fuelBalance(state, buildingsOf(state, 'blue'), flareFactor(state)));
 
 /** A refinery that nobody brings anything to, because there is no vehicle factory yet. */
 const noHarvester: Condition = (state) =>

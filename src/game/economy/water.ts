@@ -1,8 +1,8 @@
+import { waterPerPumpOf } from '../bonuses';
 import { buildingsOf } from '../buildings/queries';
 import { TICK_RATE } from '../clock';
 import { type Faction, FACTIONS } from '../faction';
 import type { MissionState } from '../mission';
-import { VALUES } from '../values';
 import { flareFactor } from './flares';
 import { fuelBalance } from './fuel';
 
@@ -10,8 +10,8 @@ import { fuelBalance } from './fuel';
 const CRUMB = 1e-9;
 
 /**
- * The water a faction's finished pumps add per second at this moment, at the rate in
- * `VALUES` scaled by the fuel efficiency, a flare included (AC-ECO-003.3, AC-ECO-004.3).
+ * The water a faction's finished pumps add per second at this moment, at their
+ * rate scaled by the fuel efficiency, a flare included (AC-ECO-003.3, AC-ECO-004.3).
  * It is 0 if they stand still for lack of fuel, and undefined without a finished pump.
  */
 export function waterPerSecond(state: MissionState, faction: Faction): number | undefined {
@@ -21,8 +21,8 @@ export function waterPerSecond(state: MissionState, faction: Faction): number | 
     if (building.type === 'waterPump' && building.finished && building.health > 0) pumps++;
   }
   if (pumps === 0) return undefined;
-  const { efficiency } = fuelBalance(buildings, flareFactor(state));
-  return pumps * VALUES.economy.waterPerPumpPerSecond * efficiency;
+  const { efficiency } = fuelBalance(state, buildings, flareFactor(state));
+  return pumps * waterPerPumpOf(state, faction) * efficiency;
 }
 
 /**
