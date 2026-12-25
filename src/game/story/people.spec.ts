@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import story from '../../i18n/en/story.json';
 import { PEOPLE } from './people';
 
 describe('people', () => {
   it('puts the four of the story in their places in the hub (AC-HUB-002.4)', () => {
-    const places = Object.entries(PEOPLE).flatMap(([id, { place }]) =>
-      place === null ? [] : [[id, place]],
+    const inHub = Object.entries(PEOPLE).flatMap(([id, person]) => (person.inHub ? [id] : []));
+    const places = Object.entries(story.people).flatMap(([id, texts]) =>
+      'place' in texts ? [[id, texts.place]] : [],
     );
 
+    expect(inHub).toEqual(['brandt', 'penrose', 'dietz', 'roux']);
     expect(places).toEqual([
       ['brandt', 'Dispatch'],
       ['penrose', 'Stores'],
@@ -16,10 +19,7 @@ describe('people', () => {
   });
 
   it('names the protagonist only by their account number (D-32.2)', () => {
-    expect(PEOPLE.you).toEqual({
-      name: 'You',
-      role: 'Account 7741, recon squad leader',
-      place: null,
-    });
+    expect(PEOPLE.you).toEqual({ name: null, inHub: false });
+    expect(story.people.you).toEqual({ name: 'You', role: 'Account 7741, recon squad leader' });
   });
 });

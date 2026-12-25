@@ -27,7 +27,7 @@ describe('BriefingScreen', () => {
     expect(talking()).toBe(true);
     expect(page()?.hasAttribute('inert')).toBe(true);
     for (const line of DIALOGUE.arrivalFee.briefing) {
-      expect(chosen, line.text).toEqual([]);
+      expect(chosen, line.key).toEqual([]);
       press('conversation-next');
     }
     expect(chosen).toEqual(['started']);

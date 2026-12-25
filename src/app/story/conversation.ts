@@ -12,7 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Line } from '../../game/story/dialogue';
-import { PEOPLE } from '../../game/story/people';
+import type { PersonId } from '../../game/story/people';
+import { personName } from '../hud/names';
 import { Portrait } from '../hud/portrait';
 import { Texts } from '../i18n/texts';
 
@@ -48,18 +49,18 @@ import { Texts } from '../i18n/texts';
         <div class="stack speaker" data-testid="conversation-speaker">
           @for (other of lines(); track $index) {
             <p aria-hidden="true">
-              <b>{{ people[other.who].name }}</b> <span>{{ people[other.who].role }}</span>
+              <b>{{ name(other.who) }}</b> <span>{{ role(other.who) }}</span>
             </p>
           }
           <p class="current" id="conversation-speaker">
-            <b>{{ people[line().who].name }}</b> <span>{{ people[line().who].role }}</span>
+            <b>{{ name(line().who) }}</b> <span>{{ role(line().who) }}</span>
           </p>
         </div>
         <div class="stack text" data-testid="conversation-text">
           @for (other of lines(); track $index) {
-            <p aria-hidden="true">{{ other.text }}</p>
+            <p aria-hidden="true">{{ texts.text(other.key) }}</p>
           }
-          <p class="current" id="conversation-text">{{ line().text }}</p>
+          <p class="current" id="conversation-text">{{ texts.text(line().key) }}</p>
         </div>
       </div>
       <div class="bar">
@@ -222,7 +223,8 @@ export class Conversation {
   /** It was left before that. */
   readonly left = output();
 
-  protected readonly people = PEOPLE;
+  protected readonly name = (who: PersonId) => personName(who, this.texts);
+  protected readonly role = (who: PersonId) => this.texts.text(`people.${who}.role`);
   /** Which line is shown. The first again when the lines change (AC-STO-005.2). */
   protected readonly index = linkedSignal<readonly Line[], number>({
     source: () => this.lines(),

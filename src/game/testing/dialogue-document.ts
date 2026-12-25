@@ -3,8 +3,8 @@
  * game, for the test that keeps the two the same (D-32.4). Every line of the document has to
  * be understood, so that nothing in it is passed over.
  */
-import type { MissionDialogue } from '../story/dialogue';
-import type { Person, PersonId } from '../story/people';
+import type { Line, MissionDialogue } from '../story/dialogue';
+import { PEOPLE, type PersonId } from '../story/people';
 
 /** The parts of a dialogue, each with its name and its lines, in order. */
 type Script = [part: string, lines: string[]][];
@@ -65,34 +65,59 @@ const personRow = (name: string, role: string, place: string | null) =>
 const spoken = (name: string, text: string) => `${name}: ${text}`;
 const radioRow = (when: string, name: string, text: string) => `${when} | ${spoken(name, text)}`;
 
-/** The dialogue in the game, in the parts of the document. */
-export function gameScript(
-  people: Readonly<Record<PersonId, Readonly<Person>>>,
-  missions: readonly MissionDialogue[],
-): Script {
-  const line = ({ who, text }: MissionDialogue['briefing'][number]) =>
-    spoken(people[who].name, text);
+/** Every text of a language's file, by its key, such as `arrivalFee.briefing.0`. */
+export function textsByKey(file: object, before = ''): Map<string, string> {
+  return new Map(
+    Object.entries(file).flatMap(([name, value]: [string, unknown]) => {
+      const key = before + name;
+      if (typeof value === 'string') return [[key, value] as const];
+      return [...textsByKey(value as object, `${key}.`)];
+    }),
+  );
+}
+
+/**
+ * The dialogue in the game, in the parts of the document: who speaks and when from the code, and
+ * the words from the English file.
+ */
+export function gameScript(missions: readonly MissionDialogue[], english: object): Script {
+  const texts = textsByKey(english);
+  const text = (key: string): string => {
+    const found = texts.get(key);
+    if (found === undefined) throw new Error(`There is no text "${key}"`);
+    return found;
+  };
+  const nameOf = (who: PersonId) => PEOPLE[who].name ?? text(`people.${who}.name`);
+  const line = ({ who, key }: Line) => spoken(nameOf(who), text(key));
   const script: Script = [
-    ['People', Object.values(people).map((p) => personRow(p.name, p.role, p.place))],
+    [
+      'People',
+      (Object.keys(PEOPLE) as PersonId[]).map((who) =>
+        personRow(
+          nameOf(who),
+          text(`people.${who}.role`),
+          PEOPLE[who].inHub ? text(`people.${who}.place`) : null,
+        ),
+      ),
+    ],
   ];
   missions.forEach(({ name, briefing, goals, radio, hub }, index) => {
     const number = index + 1;
     script.push(
-      [`Mission ${number}, name`, [name]],
+      [`Mission ${number}, name`, [text(name)]],
       [`Mission ${number}, briefing`, briefing.map(line)],
-      [`Mission ${number}, goals`, goals.map(({ text }) => text)],
+      [`Mission ${number}, goals`, goals.map(({ key }) => text(key))],
       [
         `Mission ${number}, radio`,
         radio.flatMap(({ when, lines }) =>
-          lines.map(({ who, text }, at) =>
-            radioRow(at === 0 ? when : RIGHT_AFTER, people[who].name, text),
+          lines.map(({ who, key }, at) =>
+            radioRow(at === 0 ? when : RIGHT_AFTER, nameOf(who), text(key)),
           ),
         ),
       ],
     );
     for (const [who, lines] of Object.entries(hub)) {
-      const { name: person } = people[who as PersonId];
-      script.push([`After mission ${number}, ${person}`, lines.map(line)]);
+      script.push([`After mission ${number}, ${nameOf(who as PersonId)}`, lines.map(line)]);
     }
   });
   return script;

@@ -7,10 +7,11 @@ import {
   type RadioEntry,
   type TutorialMission,
 } from '../../game/story/dialogue';
-import { PEOPLE } from '../../game/story/people';
 import type { Condition } from '../../game/story/triggers';
 import { VALUES } from '../../game/values';
+import { personName } from '../hud/names';
 import type { Notifications } from '../hud/notifications';
+import type { Texts } from '../i18n/texts';
 
 /** A message the player was sent, for the list of past messages. */
 export interface SentMessage extends Line {
@@ -31,8 +32,8 @@ export function radioOf(state: MissionState): readonly RadioEntry[] {
   return mission ? DIALOGUE[mission].radio : [];
 }
 
-/** How long it takes to read a message, in real time (AC-STO-002.4). */
-export function readingMs({ text }: Line): number {
+/** How long it takes to read this text of a message, in real time (AC-STO-002.4). */
+export function readingMs(text: string): number {
   const { base, perCharacter } = VALUES.story.readingTime;
   return (base + perCharacter * text.length) * 1000;
 }
@@ -56,6 +57,7 @@ export class Radio {
     private readonly state: MissionState,
     private readonly entries: readonly RadioEntry[],
     private readonly notifications: Pick<Notifications, 'post'>,
+    private readonly texts: Pick<Texts, 'text'>,
     private readonly send: (command: Command) => void,
     /** Every message sent so far, the oldest first. The next can be sent between two ticks. */
     readonly sent = signal<readonly SentMessage[]>([]),
@@ -96,14 +98,15 @@ export class Radio {
     for (let first = this.waiting.shift(); first; first = this.waiting.shift()) {
       if (first.tooLate?.(state)) continue;
       const { line } = first;
+      const text = this.texts.text(line.key);
       this.sent.update((sent) => [...sent, { ...line, tick: state.tick }]);
       this.speaking = true;
       this.notifications.post({
         urgency: 'info',
         who: line.who,
-        title: PEOPLE[line.who].name,
-        text: line.text,
-        lifetimeMs: readingMs(line),
+        title: personName(line.who, this.texts),
+        text,
+        lifetimeMs: readingMs(text),
         ended: () => {
           this.speaking = false;
           this.next();

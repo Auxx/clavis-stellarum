@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, mergeApplicationConfig } fr
 import { TestBed } from '@angular/core/testing';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { TRANSLOCO_LOADER, TranslocoService } from '@jsverse/transloco';
-import english from '../../i18n/en/interface.json';
+import english from './english';
 import { appConfig } from '../app.config';
 import { type PluralKey, type PluralKeyOf, type TextKey, type TextKeyOf, Texts } from './texts';
 

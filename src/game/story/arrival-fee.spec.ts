@@ -1,3 +1,4 @@
+import story from '../../i18n/en/story.json';
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Command } from '../commands';
@@ -12,6 +13,7 @@ import { runTicks } from '../testing/run-ticks';
 import { isOnFreeTile } from '../testing/units';
 import type { Point, Unit } from '../units/unit';
 import { VALUES } from '../values';
+import { textsByKey } from '../testing/dialogue-document';
 import { DIALOGUE } from './dialogue';
 
 const start = () => createMission({ scenario: ARRIVAL_FEE, seed: 1 });
@@ -70,6 +72,10 @@ function runUntil(state: MissionState, name: string, seconds: number): void {
   }
   expect(at(state, name), name).not.toBeNull();
 }
+
+const TEXTS = textsByKey(story);
+/** How long an English text is. */
+const lengthOf = (key: string) => TEXTS.get(key)?.length ?? NaN;
 
 describe('the start of mission 1 (REQ-TUT-002)', () => {
   it('can be opened by its name', () => {
@@ -359,7 +365,7 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     const entry = DIALOGUE.arrivalFee.radio.find(({ when }) => when === 'roverSeen');
     const { base, perCharacter } = VALUES.story.readingTime;
     const reading = (entry?.lines ?? []).reduce(
-      (sum, { text }) => sum + base + perCharacter * text.length,
+      (sum, { key }) => sum + base + perCharacter * lengthOf(key),
       0,
     );
     const state = start();
@@ -381,7 +387,7 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     const reading = DIALOGUE.arrivalFee.radio
       .filter(({ when }) => when === 'beaconReached' || when === 'roverSeen')
       .flatMap(({ lines }) => lines)
-      .reduce((sum, { text }) => sum + base + perCharacter * text.length, 0);
+      .reduce((sum, { key }) => sum + base + perCharacter * lengthOf(key), 0);
     const state = start();
     const unit = alone(state);
     put([unit], FIRST_SHELTER);

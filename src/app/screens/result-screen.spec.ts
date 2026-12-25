@@ -60,10 +60,10 @@ describe('ResultScreen', () => {
   it('shows what was said about a lost mission, with who said it (AC-STO-004.6)', () => {
     const { root, text } = open(LOST, {
       mission: 'arrivalFee',
-      message: { who: 'brandt', text: 'Closing account 7741.' },
+      message: { who: 'brandt', key: 'arrivalFee.radio.missionLost.0' },
     });
     expect(text('result-speaker')).toBe('Ilse Brandt');
-    expect(text('result-message')).toBe('Closing account 7741.');
+    expect(text('result-message')).toBe('Recon? … Recon. Closing account 7741.');
     expect(root.querySelector('app-portrait')).not.toBeNull();
     expect(text('result-time')).toBe('12:34');
   });

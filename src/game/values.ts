@@ -335,7 +335,8 @@ export const VALUES = {
 
   /**
    * The statement of account at the end of a story mission (REQ-STO-004), in credits, which are
-   * only story (AC-STO-004.5). The words of the charges are in `story/statement.ts`.
+   * only story (AC-STO-004.5). The words of the charges are in
+   * `src/i18n/en/story.json`.
    */
   statements: {
     /** What the player owes when the campaign starts. */

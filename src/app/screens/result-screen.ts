@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { type MissionResult, resultTime } from '../../game/mission-result';
 import type { Line, TutorialMission } from '../../game/story/dialogue';
-import { PEOPLE } from '../../game/story/people';
+import { personName } from '../hud/names';
 import { Portrait } from '../hud/portrait';
 import { Texts } from '../i18n/texts';
 
@@ -50,8 +50,8 @@ export function formatTime(totalSeconds: number): string {
         <div class="message">
           <app-portrait aria-hidden="true" [who]="said.who" />
           <p>
-            <b data-testid="result-speaker">{{ people[said.who].name }}</b>
-            <span data-testid="result-message">{{ said.text }}</span>
+            <b data-testid="result-speaker">{{ personName(said.who, texts) }}</b>
+            <span data-testid="result-message">{{ texts.text(said.key) }}</span>
           </p>
         </div>
       }
@@ -180,7 +180,7 @@ export class ResultScreen {
   /** The player wants to leave the mission. */
   readonly leave = output();
 
-  protected readonly people = PEOPLE;
+  protected readonly personName = personName;
   /** Where leaving leads in the campaign (AC-STO-001.3), which has no hub before mission 2. */
   protected readonly leaveLabel = computed(() => {
     const mission = this.mission();

@@ -1,13 +1,14 @@
 import type { EnvironmentProviders } from '@angular/core';
 import type { Translation, TranslocoLoader } from '@jsverse/transloco';
 import { of } from 'rxjs';
-import english from '../../i18n/en/interface.json';
+import english from './english';
+import { withListsNumbered } from './text-loader';
 import { provideTexts } from './texts';
 
 /** Has the text at once, so that a test can create a component without waiting. */
 class LoadedText implements TranslocoLoader {
   getTranslation() {
-    return of<Translation>(english);
+    return of<Translation>(withListsNumbered(english));
   }
 }
 

@@ -1,0 +1,288 @@
+{
+  "people": {
+    "you": {
+      "name": "You",
+      "role": "Account 7741, recon squad leader"
+    },
+    "brandt": {
+      "role": "Dispatcher",
+      "place": "Dispatch"
+    },
+    "penrose": {
+      "role": "Quartermaster",
+      "place": "Stores"
+    },
+    "dietz": {
+      "role": "Leads the second rifle squad",
+      "place": "Airlock 4"
+    },
+    "roux": {
+      "role": "Survey scientist",
+      "place": "Survey"
+    },
+    "mandato": {
+      "name": "El Mandato patrol",
+      "role": "An officer whose name the player never learns"
+    }
+  },
+  "charges": {
+    "interest": "Interest",
+    "passage": "Passage to Proxima b, one way",
+    "arrivalFee": "Arrival fee",
+    "suitHire": "Suit hire",
+    "surveyRecorder": "Lease of survey recorder",
+    "rocketTransport": "Transport of two rocket squads",
+    "surveyRig": "Wear of survey rig",
+    "campCentre": "Lease of camp centre",
+    "air": {
+      "one": "Air, {{ count }} minute",
+      "other": "Air, {{ count }} minutes"
+    },
+    "shade": {
+      "one": "Company shade, {{ count }} flare",
+      "other": "Company shade, {{ count }} flares"
+    },
+    "termination": {
+      "one": "Early termination, {{ count }} unit",
+      "other": "Early termination, {{ count }} units"
+    },
+    "rounding": "Rounding",
+    "pay": "Your pay"
+  },
+  "arrivalFee": {
+    "name": "Arrival fee",
+    "briefing": [
+      "Account 7741. You're out of quarantine. Good. Quarantine is billed by the night.",
+      "You've been assigned to Recon. You're a squad leader, because the last one isn't.",
+      "What happened to the last one?",
+      "Their contract ended.",
+      "A survey team stopped answering nine days ago. Find them, and find their recorder. The recorder is leased.",
+      "Now, flares. Every so often, the star throws out a burst of heat and radiation that lasts half a minute. Anyone caught in the open is slowly cooked inside their suit.",
+      "I will warn you twenty seconds before each one. Get everyone into the shade of a rock or a wreck, and keep them there until it is over.",
+      "And if there's no shade?",
+      "Then be quick."
+    ],
+    "goals": {
+      "beaconReached": "Reach the survey beacon",
+      "teamFound": "Find the survey team",
+      "recorderDelivered": "Take the recorder to the pickup point"
+    },
+    "radio": {
+      "missionStarted": [
+        "Recon, this is Dispatch. The survey beacon is east of you. Start walking."
+      ],
+      "scoutAdvised": [
+        "Dietz here, second squad. The scout vehicle sees furthest. I'd send it ahead."
+      ],
+      "firstFlareAnnounced": [
+        "Flare in twenty seconds. Get into the shade. We have marked it for you."
+      ],
+      "firstFlareStartedAllInShade": ["Everyone's in. Listen to that. Like rain on a tin roof."],
+      "firstFlareStartedUnitInOpen": [
+        "We've got people in the open! It's cooking them in their suits!"
+      ],
+      "firstFlareEnded": ["Flare over. Your time in company shade has been added to your account."],
+      "beaconReached": [
+        "Beacon's here. The team isn't. They left tracks, though, going east.",
+        "Then follow them. Leave the beacon. It's paid for."
+      ],
+      "roverSeen": [
+        "That's their rover. Battery's fine, doors open. They just walked away.",
+        "Roux, from Survey. If a flare caught them, they went for shade. Try the wreck."
+      ],
+      "secondFlareAnnounced": ["Another flare in twenty seconds. The wreck will do for shade."],
+      "teamFound": [
+        "Found them. All four, sitting in the shade. No burns. No bites.",
+        "Their meters are at zero. They didn't run out of air. They ran out of credit.",
+        "Understood. Take the recorder to the pickup point.",
+        "The recorder's still running. Somebody kept paying for that."
+      ],
+      "halfwayToPickup": ["When you get back, bring it to me. Not to Accounts. To me."],
+      "recorderDelivered": ["Recon, you are back. Leave nothing behind in the vehicle."],
+      "missionLost": ["Recon? … Recon. Closing account 7741."]
+    },
+    "hub": {
+      "dietz": [
+        "Sit down, boss. Sitting's free until six.",
+        "Did you know them?",
+        "The survey team? Ilmari owed me a week of coffee. Careful people. Good people.",
+        "That's what I can't put down. They did it all right. Found shade, stayed put, called it in.",
+        "And somebody answered?",
+        "Something did. It offered them a payment plan.",
+        "Check your meter before you sleep. Everyone here does."
+      ],
+      "penrose": [
+        "Account 7741! Sign here, here and here. That's the suit, the boots and the pen.",
+        "I already paid for the suit.",
+        "You paid to hire it. Giving it back costs extra. So does keeping it. I don't write the rules, I only laminate them.",
+        "Four suits came back with you today. Cleaned, patched, and on the shelf again by next shift.",
+        "Someone is going to wear those?",
+        "Someone lands on Thursday.",
+        "Here. A new air filter, off the books. Don't thank me, there's a form for that."
+      ],
+      "roux": [
+        "You brought it to me and not to Accounts. Thank you.",
+        "It went on recording for days after they died. It was the only thing out there still in credit.",
+        "What did it record?",
+        "Fuel. A huge deposit, just under the crust. They had found exactly what they were sent to find.",
+        "And something else. Little tremors, every few hours, closer to the wreck each time. Then they stop, all at once. As if something was listening.",
+        "What was it?",
+        "I would like to say geology."
+      ]
+    }
+  },
+  "firstInstalment": {
+    "name": "First instalment",
+    "briefing": [
+      "The recorder shows a fuel deposit to the east. The board is delighted. I am told there was a noise.",
+      "Go there, repair the survey rig, and protect it until it has a reading. You get a repair bot for that, and rocket infantry in case of company.",
+      "What kind of company?",
+      "Dr Roux says wildlife. The board says there is no wildlife, because it would affect the valuation.",
+      "The small ones come in packs. Rifles deal with those. If you meet a big one, leave it alone and it will leave you alone.",
+      "And the survey team?",
+      "The case is closed. Their families have been invoiced."
+    ],
+    "goals": {
+      "depositFound": "Find the fuel deposit",
+      "rigRepaired": "Repair the survey rig",
+      "readingDone": "Protect the rig until it has a reading",
+      "patrolDefeated": "Defeat the El Mandato patrol",
+      "ridgeReached": "Look over the east ridge"
+    },
+    "radio": {
+      "missionStarted": [
+        "Recon, the deposit is east of you. The rig is on site, in a manner of speaking."
+      ],
+      "slabSeen": ["That boulder just blinked. Nobody shoot it. Nobody go near it."],
+      "slabProvoked": ["It's up! It's slow, so back off and keep shooting!"],
+      "firstPackSeen": ["Nippers! Small and fast! Rifles to the front, rockets behind!"],
+      "firstPackDead": ["They came up out of the ground? Interesting. Please try not to be eaten."],
+      "depositFound": ["Found the rig. It's got more holes than a loan agreement. Bot, you're up."],
+      "rigRepaired": ["The rig is drilling. It needs four minutes. Do not let anybody chew on it."],
+      "secondPackSeen": ["More of them, from the north! Stay close to the rig!"],
+      "readingHalfway": ["They run straight past you. I don't think you're what they're angry at."],
+      "readingDone": [
+        "We have a reading. The board is applauding. Wait. Vehicles, from the east.",
+        "Two rocket squads are on their way to you. The transport is on your account."
+      ],
+      "patrolSeen": [
+        "Squatters. This ground belongs to El Mandato. So does the next hill.",
+        "Rifles on their infantry, rockets on that tank. Don't mix it up!"
+      ],
+      "patrolDefeated": ["Patrol down. Now take a look over the east ridge, Recon. Quietly."],
+      "ridgeReached": [
+        "… Boss. That's no patrol down there. That's an army.",
+        "They've got roads. They've got street lights. How long have they been here?",
+        "Longer than us. Come home. Don't let them count you."
+      ],
+      "rigDestroyed": [
+        "The rig is gone. It was worth more than all of you. I did not write that rule."
+      ],
+      "everyUnitLost": ["Recon? … I will tell the board it was wildlife. They will not like that."]
+    },
+    "hub": {
+      "dietz": [
+        "I counted forty tanks. Then I stopped, because it was not helping.",
+        "Have you fought them before?",
+        "Back on Earth. I was on the side that won. You can tell by how well I'm doing.",
+        "They volunteer, you know. That lot out there. They don't owe anybody anything. They just believe it.",
+        "Is that worse?",
+        "Ask me when one of them's pointing a tank at you for free."
+      ],
+      "penrose": [
+        "Two rocket squads, transport, one way. Would you like that itemised, or as a single lump of sadness?",
+        "You're enjoying this.",
+        "I'm six years into a two-year contract. You find your fun in the stationery.",
+        "Now, listen. A big order came through. Walls, turrets, a whole camp. My signature, your name.",
+        "Why my name?",
+        "If it burns down, it was yours. If it doesn't, it was theirs. Congratulations on the camp."
+      ],
+      "roux": [
+        "I listened to the rig while you protected it. When the drill stopped, the animals stopped. Within a second.",
+        "They don't like the noise?",
+        "Perhaps. I wrote \"perhaps\" in my report. It came back with the word taken out.",
+        "And the big one you met. There is crust growing on its back. The same crust we are about to harvest.",
+        "Is that bad?",
+        "It is interesting. Out here, that is usually the same thing."
+      ]
+    }
+  },
+  "foundation": {
+    "name": "Foundation",
+    "briefing": [
+      "The board has read your report about El Mandato and has decided to be brave. You will be building a camp.",
+      "Deploy the mobile camp. Then a fuel plant, a refinery and a water pump. Then barracks and turrets. And walls, if you are fond of anything.",
+      "What are we up against?",
+      "A flare, says the forecast. El Mandato, says the dust on the road.",
+      "Build more fuel plants than you need. A flare halves what they make, and turrets without fuel are sculptures.",
+      "A camp centre can never move again once it stands. Nor, under your contract, can you."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "plantAndRefineryBuilt": "Build a fuel plant and a refinery",
+      "pumpAndBarracksBuilt": "Build a water pump and barracks",
+      "turretsBuilt": "Build two gun turrets",
+      "flareSurvived": "Get through the flare",
+      "raidDefeated": "Defeat El Mandato's raid"
+    },
+    "radio": {
+      "missionStarted": [
+        "Pick a spot and deploy. The camp centre never moves again, so choose wisely."
+      ],
+      "campDeployed": [
+        "One camp centre, signed for. Fuel plant next, or nothing else switches on."
+      ],
+      "refineryFinished": ["The harvester is out. Tell me if anything takes an interest in it."],
+      "firstPackSeen": ["Nippers! They're ignoring us! They're going for the harvester!"],
+      "thirdPackSeen": ["The more we dig, the more of them come. Walls, boss. I like walls."],
+      "firstFlareAnnounced": [
+        "Flare in twenty seconds. Infantry into the shade, and check your fuel."
+      ],
+      "turretsStopped": ["Turrets are dead! No fuel! We need another plant when this is over!"],
+      "flareEndedTurretsRunning": [
+        "Lights went dim, but the turrets kept turning. Somebody here can count."
+      ],
+      "firstWaveSetOut": [
+        "El Mandato are on the road with infantry. They know where you live now."
+      ],
+      "firstWaveSeen": ["You were told whose ground this is. We will not send a letter."],
+      "secondWaveSetOut": ["Second wave, and this one has a tank. Use your rockets."],
+      "onlyHarvesterLost": [
+        "New harvester on its way. The old one stays on your account, naturally."
+      ],
+      "raidDefeated": [
+        "That's the last of them, and we're still standing. I could get used to this.",
+        "The animals are back at the field. Not attacking. Just standing round it.",
+        "Well done, Recon. The camp is yours. So is its mortgage."
+      ],
+      "campLost": ["The camp is gone. The mortgage is not."]
+    },
+    "hub": {
+      "dietz": [
+        "Your own camp. Look at you. Do I salute, or do I ask for a day off?",
+        "Which would you prefer?",
+        "The day off isn't real. I'll salute.",
+        "We got four new ones on Thursday. One of them's wearing Ilmari's boots. I didn't say anything.",
+        "You'll be the one sending them out soon. Just tell them about the meter."
+      ],
+      "penrose": [
+        "Good news! Your camp passed its inspection, so now it can be insured.",
+        "And the bad news?",
+        "Now it can be insured. First payment is due yesterday.",
+        "There's talk of a promotion for you. Better pay, and a room with a window.",
+        "What does the window look out on?",
+        "My stores. We can wave."
+      ],
+      "roux": [
+        "Every field we open, they come. They stand round it like people round an accident.",
+        "What do you think it means?",
+        "I think we took something, and they noticed.",
+        "Officially, I think it is an excellent field."
+      ],
+      "brandt": [
+        "El Mandato hold everything between us and the east. The board would like a way round it.",
+        "There are two. You will like neither. Your next contract is being drawn up."
+      ]
+    }
+  }
+}

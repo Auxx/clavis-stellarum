@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
+import story from '../../i18n/en/story.json';
 import { CityView } from '../hub/city-view';
 import { HubScreen } from './hub-screen';
 
@@ -97,7 +98,7 @@ describe('HubScreen', () => {
     const { press, text, find, root } = open('firstInstalment', 'foundation');
     for (const person of ['dietz', 'penrose', 'roux'] as const) {
       press(`hub-${person}`);
-      expect(text()).toBe(DIALOGUE.firstInstalment.hub[person]?.[0]?.text);
+      expect(text()).toBe(story.firstInstalment.hub[person][0]);
       expect(root.querySelector('main')?.hasAttribute('inert')).toBe(true);
       press('conversation-leave');
     }
@@ -125,7 +126,7 @@ describe('HubScreen', () => {
       expect(find('hub-start')).toBeNull();
       expect(find('hub-end')).toBeNull();
       press(button);
-      expect(text()).toBe(DIALOGUE.firstInstalment.briefing[0]?.text);
+      expect(text()).toBe(story.firstInstalment.briefing[0]);
       goOn(DIALOGUE.firstInstalment.briefing.length);
       expect(chosen).toEqual(['started']);
     },
@@ -143,7 +144,7 @@ describe('HubScreen', () => {
     expect(find('hub-end')?.textContent).toContain('later version');
     // Brandt has something else to say then.
     press('hub-brandt');
-    expect(text()).toBe(DIALOGUE.foundation.hub.brandt?.[0]?.text);
+    expect(text()).toBe(story.foundation.hub.brandt[0]);
   });
 
   it('has nobody at Dispatch while there is neither a briefing nor anything to say', () => {

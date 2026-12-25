@@ -1,0 +1,92 @@
+{
+  "nextMission": "foundation",
+  "statements": [
+    {
+      "mission": "arrivalFee",
+      "oldBalance": 96400,
+      "lines": [
+        {
+          "text": "Passage to Proxima b, one way",
+          "amount": 310000
+        },
+        {
+          "text": "Arrival fee",
+          "amount": 950
+        },
+        {
+          "text": "Suit hire",
+          "amount": 4200
+        },
+        {
+          "text": "Lease of survey recorder",
+          "amount": 530
+        },
+        {
+          "text": "Air, 8 minutes",
+          "amount": 560
+        },
+        {
+          "text": "Company shade, 2 flares",
+          "amount": 300
+        },
+        {
+          "text": "Early termination, 1 unit",
+          "amount": 650
+        },
+        {
+          "text": "Your pay",
+          "amount": -1500
+        }
+      ],
+      "newBalance": 412090,
+      "seconds": 451.55,
+      "unitsLost": 1,
+      "enemiesDestroyed": 0
+    },
+    {
+      "mission": "firstInstalment",
+      "oldBalance": 412090,
+      "lines": [
+        {
+          "text": "Interest",
+          "amount": 4945
+        },
+        {
+          "text": "Transport of two rocket squads",
+          "amount": 1200
+        },
+        {
+          "text": "Wear of survey rig",
+          "amount": 428
+        },
+        {
+          "text": "Air, 12 minutes",
+          "amount": 840
+        },
+        {
+          "text": "Company shade, 1 flare",
+          "amount": 150
+        },
+        {
+          "text": "Early termination, 3 units",
+          "amount": 1950
+        },
+        {
+          "text": "Rounding",
+          "amount": 2
+        },
+        {
+          "text": "Your pay",
+          "amount": -5000
+        }
+      ],
+      "newBalance": 416605,
+      "seconds": 670.1,
+      "unitsLost": 3,
+      "enemiesDestroyed": 14
+    }
+  ],
+  "conversationsRead": ["roux"],
+  "briefingSeen": true,
+  "version": 1
+}

@@ -1,5 +1,6 @@
+import { PEOPLE, type PersonId } from '../../game/story/people';
 import type { BuildingType, UnitType } from '../../game/values';
-import type { TextKey } from '../i18n/texts';
+import type { TextKey, Texts } from '../i18n/texts';
 
 // The key is put together from the type, so a type without a name in the text fails the build.
 
@@ -14,4 +15,10 @@ export function nameKey(type: UnitType | BuildingType): TextKey {
  */
 export function nameInSentenceKey(type: UnitType | BuildingType): TextKey {
   return `namesInSentence.${type}`;
+}
+
+/** What a person is called: their name, or a text for one whose name isn't known (D-38.7). */
+export function personName(who: PersonId, texts: Pick<Texts, 'text'>): string {
+  if (who === 'you' || who === 'mandato') return texts.text(`people.${who}.name`);
+  return PEOPLE[who].name;
 }

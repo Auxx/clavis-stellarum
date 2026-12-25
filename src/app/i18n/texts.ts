@@ -17,7 +17,8 @@ import {
   type TranslocoMissingHandler,
   TranslocoService,
 } from '@jsverse/transloco';
-import type english from '../../i18n/en/interface.json';
+import type { StoryKey, TutorialMission } from '../../game/story/dialogue';
+import type english from './english';
 import { LANGUAGE_CODES, TextLoader } from './text-loader';
 
 /** The forms of a text with a number in it. English has these two, other languages may have more. */
@@ -44,8 +45,14 @@ export type PluralKeyOf<T> = {
       : `${K}.${PluralKeyOf<T[K]>}`;
 }[keyof T & string];
 
-export type TextKey = TextKeyOf<typeof english>;
-export type PluralKey = PluralKeyOf<typeof english>;
+/**
+ * What is said in the missions is left out, because its keys are made from the place of each line in
+ * the dialogue. A test of the dialogue sees to it that each has a text.
+ */
+type PlainText = Omit<typeof english, TutorialMission>;
+
+export type TextKey = TextKeyOf<PlainText> | StoryKey;
+export type PluralKey = PluralKeyOf<PlainText>;
 
 /** Values to put in a text. A number goes through `Texts.number` first. */
 export type TextParams = Readonly<Record<string, string>>;

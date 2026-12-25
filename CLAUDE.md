@@ -58,7 +58,8 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
 
 - Everything the player reads or a screen reader says goes in `src/i18n/en/`, in British English,
   never in the code (D-38). `interface.json` holds the interface, with keys nested by screen, such as
-  `start.practice`. Debug tools and development scenarios are left out.
+  `start.practice`. `story.json` holds the story, with keys such as `arrivalFee.radio.beaconReached.0`,
+  which `src/game/story/dialogue.ts` makes from the mission, the part and the line's place. Debug tools and development scenarios are left out.
 - Get it from the `Texts` service in `src/app/i18n/texts.ts`: `texts.text('start.practice')`,
   `texts.count(key, n)` for a text with `one` and `other` forms, where the text writes the number as
   `{{ count }}`, and `texts.number(n)`. Call them in the template or a `computed`, so that they follow

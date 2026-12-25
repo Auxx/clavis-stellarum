@@ -11,7 +11,7 @@ import type { Scenario } from '../../game/scenarios/scenario';
 import { STRESS } from '../../game/scenarios/stress';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
-import { DIALOGUE } from '../../game/story/dialogue';
+import story from '../../i18n/en/story.json';
 import { SCRIPTS } from '../../game/story/script';
 import { UNIT_TYPES, VALUES } from '../../game/values';
 import { createUnit, startTravel } from '../../game/units/unit';
@@ -2140,7 +2140,7 @@ describe('MissionScreen', () => {
 
   describe('radio messages (REQ-STO-002)', () => {
     /** What Brandt says when the mission starts, and how long it takes to read. */
-    const { text } = DIALOGUE.arrivalFee.radio[0]?.lines[0] ?? { text: '' };
+    const [text = ''] = story.arrivalFee.radio.missionStarted;
     const READ_MS = 3000 + 60 * text.length;
 
     const realScript = SCRIPTS['arrivalFee'];
@@ -2385,10 +2385,9 @@ describe('MissionScreen', () => {
       fixture.componentInstance.won.subscribe(() => won++);
       lose();
       expect(won).toBe(0);
-      const said = DIALOGUE.arrivalFee.radio.find(({ onLoss }) => onLoss)?.lines[0];
       expect(root.querySelector('app-statement-screen')).toBeNull();
       expect(text('result-outcome')).toBe('Mission lost');
-      expect(text('result-message')).toBe(said?.text);
+      expect(text('result-message')).toBe(story.arrivalFee.radio.missionLost[0]);
       expect(text('result-leave')).toBe('Back to the briefing');
     });
   });

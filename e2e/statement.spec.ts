@@ -1,9 +1,11 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { TICK_RATE } from '../src/game/clock';
 import type { MissionResult } from '../src/game/mission-result';
-import { DIALOGUE } from '../src/game/story/dialogue';
+import { DIALOGUE, type Line } from '../src/game/story/dialogue';
 import { type Statement, statementOf } from '../src/game/story/statement';
+import { textsByKey } from '../src/game/testing/dialogue-document';
 import { VALUES } from '../src/game/values';
+import story from '../src/i18n/en/story.json';
 import { boxOf, drag, PHONE_SIZES, startMission, viewportOf } from './helpers';
 
 /** The mission screen, through Angular's tools for debugging, which only a development build has. */
@@ -33,10 +35,12 @@ const LOST: MissionResult = {
   enemiesDestroyed: 300,
 };
 
+const TEXTS = textsByKey(story);
+const textOf = ({ key }: Line) => TEXTS.get(key) ?? '';
 /** The longest of what is said about losing any mission. */
 const MESSAGE = Object.values(DIALOGUE)
   .flatMap(({ radio }) => radio.filter(({ onLoss }) => onLoss).flatMap(({ lines }) => lines))
-  .reduce((longest, line) => (line.text.length > longest.text.length ? line : longest));
+  .reduce((longest, line) => (textOf(line).length > textOf(longest).length ? line : longest));
 
 /** Puts an end on the screen of mission 1, which takes too long to play to it. */
 async function end(page: Page, ending: { statement: Statement } | { message: object }) {
@@ -103,7 +107,7 @@ for (const { width, height } of PHONE_SIZES) {
       page,
     }) => {
       await end(page, { message: MESSAGE });
-      await expect(page.getByTestId('result-message')).toHaveText(MESSAGE.text);
+      await expect(page.getByTestId('result-message')).toHaveText(textOf(MESSAGE));
       await expectInside(page, page.getByRole('dialog'));
       // The last row of the counts, which comes just before the buttons.
       const last = page.getByTestId('result-destroyed');

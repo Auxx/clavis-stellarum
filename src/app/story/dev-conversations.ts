@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, signal, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, type Type } from '@angular/core';
 import { DIALOGUE, type Line, type MissionDialogue } from '../../game/story/dialogue';
-import { PEOPLE, type PersonId } from '../../game/story/people';
+import type { PersonId } from '../../game/story/people';
+import { personName } from '../hud/names';
+import { Texts } from '../i18n/texts';
 import { Conversation } from './conversation';
 
 /** The dialogue of the mission that the address asks for with `?conversation=name`. */
@@ -28,7 +30,7 @@ interface Talk {
   imports: [Conversation],
   template: `
     <main>
-      <h1>Conversations: {{ mission?.name }}</h1>
+      <h1>Conversations: {{ mission && texts.text(mission.name) }}</h1>
       @for (talk of talks; track talk.id) {
         <button
           type="button"
@@ -69,6 +71,7 @@ interface Talk {
   `,
 })
 class DevConversations {
+  protected readonly texts = inject(Texts);
   protected readonly mission = missionOf(window.location.search);
   protected readonly talks: readonly Talk[] = this.mission
     ? [
@@ -80,7 +83,7 @@ class DevConversations {
         },
         ...Object.entries(this.mission.hub).map(([who, lines]) => ({
           id: who,
-          title: PEOPLE[who as PersonId].name,
+          title: personName(who as PersonId, this.texts),
           lines,
           action: 'Done',
         })),

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { DIALOGUE } from '../../game/story/dialogue';
+import story from '../../i18n/en/story.json';
 import { devPageFor } from './dev-conversations';
 
 describe('the development page of conversations', () => {
@@ -45,7 +46,7 @@ describe('the development page of conversations', () => {
       1 + Object.keys(hub).length,
     );
     await press('open-dietz');
-    expect(shown()?.textContent).toContain(hub.dietz?.[0]?.text);
+    expect(shown()?.textContent).toContain(story.arrivalFee.hub.dietz[0]);
     await press('conversation-leave');
     expect(shown()).toBeNull();
     expect(outcome()).toBe('left');

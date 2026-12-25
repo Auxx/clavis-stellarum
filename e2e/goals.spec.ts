@@ -111,13 +111,14 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     await page.getByTestId('pause-toggle').click();
     await page.evaluate(() => {
       const { ng } = window as unknown as {
-        ng: { getComponent(el: Element | null): { messages: { set(all: object[]): void } } };
+        ng: { getComponent(el: Element | null): { sent: { set(all: object[]): void } } };
       };
       const screen = ng.getComponent(document.querySelector('app-mission-screen'));
-      screen.messages.set(
+      screen.sent.set(
         Array.from({ length: 30 }, (_, i) => ({
           who: i % 2 ? 'mandato' : 'dietz',
-          text: `Message number ${i} that is long enough to take more than one line on a phone`,
+          // Long enough to take more than one line on a phone.
+          key: 'arrivalFee.radio.teamFound.1',
           tick: i * 100,
         })),
       );

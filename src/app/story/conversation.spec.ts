@@ -3,9 +3,9 @@ import type { Line } from '../../game/story/dialogue';
 import { Conversation } from './conversation';
 
 const LINES: Line[] = [
-  { who: 'brandt', text: 'Their contract ended.' },
-  { who: 'you', text: 'What happened to the last one?' },
-  { who: 'brandt', text: 'Then be quick.' },
+  { who: 'brandt', key: 'arrivalFee.briefing.3' },
+  { who: 'you', key: 'arrivalFee.briefing.2' },
+  { who: 'brandt', key: 'arrivalFee.briefing.8' },
 ];
 
 describe('Conversation', () => {
@@ -101,7 +101,11 @@ describe('Conversation', () => {
       [...one(selector).querySelectorAll(':scope > [aria-hidden="true"]')].map((element) =>
         element.textContent.trim(),
       );
-    expect(held('[data-testid="conversation-text"]')).toEqual(LINES.map((line) => line.text));
+    expect(held('[data-testid="conversation-text"]')).toEqual([
+      'Their contract ended.',
+      'What happened to the last one?',
+      'Then be quick.',
+    ]);
     expect(held('[data-testid="conversation-speaker"]')).toHaveLength(LINES.length);
     expect(held('[data-testid="conversation-next"]')).toEqual(['Start mission']);
   });
@@ -138,10 +142,13 @@ describe('Conversation', () => {
   it('starts from the beginning when the lines change (AC-STO-005.2)', () => {
     const { fixture, next, press, count, text } = open();
     press(next());
-    fixture.componentRef.setInput('lines', [{ who: 'dietz', text: 'Sit down, boss.' }, ...LINES]);
+    fixture.componentRef.setInput('lines', [
+      { who: 'dietz', key: 'arrivalFee.hub.dietz.0' },
+      ...LINES,
+    ]);
     fixture.detectChanges();
     expect(count()).toBe('1 of 4');
-    expect(text()).toBe('Sit down, boss.');
+    expect(text()).toBe("Sit down, boss. Sitting's free until six.");
   });
 
   it('says on the last line what it was given, and only there', () => {

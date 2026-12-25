@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DIALOGUE, type Line, type TutorialMission } from '../../game/story/dialogue';
-import { PEOPLE, type PersonId } from '../../game/story/people';
+import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
 import { CITY_PLACES, type PlaceId } from '../hub/city-places';
 import { CityView } from '../hub/city-view';
 import { fitCity, project } from '../hub/perspective';
@@ -21,7 +21,7 @@ import { Conversation } from '../story/conversation';
 import { Texts } from '../i18n/texts';
 
 /** Who can be talked to at each place (AC-HUB-002.4). */
-const PERSON_AT: Readonly<Record<PlaceId, PersonId>> = {
+const PERSON_AT: Readonly<Record<PlaceId, HubPersonId>> = {
   airlock: 'dietz',
   stores: 'penrose',
   dispatch: 'brandt',
@@ -340,7 +340,10 @@ export class HubScreen {
     const next = this.next();
     if (!next) return undefined;
     const { name, briefing } = DIALOGUE[next];
-    return { name, talk: { person: undefined, lines: briefing } satisfies Talk };
+    return {
+      name: this.texts.text(name),
+      talk: { person: undefined, lines: briefing } satisfies Talk,
+    };
   });
 
   private readonly pan = viewChild.required<ElementRef<HTMLElement>>('pan');
@@ -370,15 +373,14 @@ export class HubScreen {
       const lines = DIALOGUE[this.last()].hub[person];
       const briefing = person === 'brandt' ? this.briefing()?.talk : undefined;
       const talk: Talk | undefined = briefing ?? (lines && { person, lines });
-      const { name, place: where } = PEOPLE[person];
-      if (!talk || where === null) return [];
+      if (!talk) return [];
       const point = project(...marker);
       return [
         {
           id,
           person,
-          name,
-          where,
+          name: PEOPLE[person].name,
+          where: this.texts.text(`people.${person}.place`),
           talk,
           news: briefing ? !this.briefingSeen() : !this.read().includes(person),
           x: fit.x + point.x * fit.scale,

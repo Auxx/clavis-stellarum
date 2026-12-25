@@ -3,11 +3,30 @@ import { type MissionResult, resultTime } from '../mission-result';
 import { VALUES } from '../values';
 import type { TutorialMission } from './dialogue';
 
+type MissionCharge = {
+  [M in TutorialMission]: keyof (typeof VALUES.statements.missions)[M]['charges'];
+}[TutorialMission];
+
+/** What a line can be for. The app looks up the words by these names (D-38.5). */
+export const PLAIN_CHARGES = [
+  'interest',
+  'passage',
+  'arrivalFee',
+  'suitHire',
+  'surveyRecorder',
+  'rocketTransport',
+  'surveyRig',
+  'campCentre',
+  'rounding',
+  'pay',
+] as const satisfies readonly (MissionCharge | 'interest' | 'rounding' | 'pay')[];
+/** The same for a line that also says how many: minutes of air, flares in the shade, units lost. */
+export const COUNTED_CHARGES = ['air', 'shade', 'termination'] as const;
+
 /** One charge, or the pay, which is taken off and so has an amount below 0. */
-export interface StatementLine {
-  text: string;
-  amount: number;
-}
+export type StatementLine =
+  | { charge: (typeof PLAIN_CHARGES)[number]; amount: number }
+  | { charge: (typeof COUNTED_CHARGES)[number]; count: number; amount: number };
 
 /**
  * The bill at the end of a story mission (REQ-STO-004). A save keeps it, so it is plain data
@@ -25,24 +44,6 @@ export interface Statement {
   enemiesDestroyed: number;
 }
 
-type ChargeName = {
-  [M in TutorialMission]: keyof (typeof VALUES.statements.missions)[M]['charges'];
-}[TutorialMission];
-
-/** The words of the charges that a mission always has. */
-const CHARGES: Record<ChargeName, string> = {
-  passage: 'Passage to Proxima b, one way',
-  arrivalFee: 'Arrival fee',
-  suitHire: 'Suit hire',
-  surveyRecorder: 'Lease of survey recorder',
-  rocketTransport: 'Transport of two rocket squads',
-  surveyRig: 'Wear of survey rig',
-  campCentre: 'Lease of camp centre',
-};
-
-/** Such as "1 flare" and "2 flares". */
-const counted = (count: number, what: string) => `${count} ${what}${count === 1 ? '' : 's'}`;
-
 /** The statement of a mission that was won, from the balance before it (AC-STO-004.1, 004.2). */
 export function statementOf(
   mission: TutorialMission,
@@ -53,27 +54,33 @@ export function statementOf(
     VALUES.statements;
   const { interest, charges, pay } = missions[mission];
   const lines: StatementLine[] = [];
-  const charge = (text: string, amount: number) => {
+  const charge = (line: StatementLine) => {
     // What there was none of has no line.
-    if (amount !== 0) lines.push({ text, amount });
+    if (line.amount !== 0) lines.push(line);
   };
 
   // In hundredths of a percent, so that half a credit is exactly half, and rounds up.
-  charge('Interest', Math.round((oldBalance * Math.round(interest * 10_000)) / 10_000));
-  for (const [name, amount] of Object.entries(charges)) charge(CHARGES[name as ChargeName], amount);
+  charge({
+    charge: 'interest',
+    amount: Math.round((oldBalance * Math.round(interest * 10_000)) / 10_000),
+  });
+  for (const [name, amount] of Object.entries(charges)) {
+    charge({ charge: name as MissionCharge, amount });
+  }
   // From the ticks, which are whole, so that a full minute doesn't begin the next one.
   const minutes = Math.ceil(result.ticks / (60 * TICK_RATE));
-  charge(`Air, ${counted(minutes, 'minute')}`, minutes * airPerMinute);
-  charge(`Company shade, ${counted(result.flares, 'flare')}`, result.flares * shadePerFlare);
-  charge(
-    `Early termination, ${counted(result.unitsLost, 'unit')}`,
-    result.unitsLost * terminationPerUnit,
-  );
+  charge({ charge: 'air', count: minutes, amount: minutes * airPerMinute });
+  charge({ charge: 'shade', count: result.flares, amount: result.flares * shadePerFlare });
+  charge({
+    charge: 'termination',
+    count: result.unitsLost,
+    amount: result.unitsLost * terminationPerUnit,
+  });
 
   const exact = lines.reduce((sum, { amount }) => sum + amount, oldBalance) - pay;
   const newBalance = Math.ceil(exact / roundUpTo) * roundUpTo;
-  charge('Rounding', newBalance - exact);
-  charge('Your pay', -pay);
+  charge({ charge: 'rounding', amount: newBalance - exact });
+  charge({ charge: 'pay', amount: -pay });
 
   return {
     mission,

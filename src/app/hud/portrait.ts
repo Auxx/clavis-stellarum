@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { PEOPLE, type PersonId } from '../../game/story/people';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import type { PersonId } from '../../game/story/people';
+import { Texts } from '../i18n/texts';
+import { personName } from './names';
 
 /** A closed helmet: the protagonist's is blue, and the patrol's red. */
 const HELMETS = {
@@ -274,10 +276,11 @@ const CURLS = [
   `,
 })
 export class Portrait {
+  private readonly texts = inject(Texts);
   readonly who = input.required<PersonId>();
 
   protected readonly curls = CURLS;
-  protected readonly name = computed(() => PEOPLE[this.who()].name);
+  protected readonly name = computed(() => personName(this.who(), this.texts));
   protected readonly coat = computed(() => COATS[this.who()]);
   protected readonly helmet = computed(() => {
     const who = this.who();

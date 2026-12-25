@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PEOPLE, type PersonId } from '../../game/story/people';
+import { Texts } from '../i18n/texts';
+import { personName } from './names';
 import { Portrait } from './portrait';
 
 const EVERYBODY = Object.keys(PEOPLE) as PersonId[];
@@ -28,11 +30,15 @@ describe('Portrait', () => {
   it.each(EVERYBODY)('draws %s, with their name for screen readers (AC-STO-005.4)', (who) => {
     const { svg } = draw(who);
     expect(svg.getAttribute('role')).toBe('img');
-    expect(svg.getAttribute('aria-label')).toBe(PEOPLE[who].name);
+    expect(svg.getAttribute('aria-label')).toBe(personName(who, TestBed.inject(Texts)));
     const shapes = svg.querySelectorAll('path, circle, ellipse, rect');
     expect(shapes.length).toBeGreaterThan(5);
     // Or the browser would draw nothing.
     for (const shape of shapes) expect(shape.namespaceURI).toBe('http://www.w3.org/2000/svg');
+  });
+
+  it('calls the protagonist "You" (D-32.2)', () => {
+    expect(draw('you').svg.getAttribute('aria-label')).toBe('You');
   });
 
   it('draws everybody differently', () => {
