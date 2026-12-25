@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { writeSave } from '../src/app/campaign/save';
+import { SAVE_VERSION, writeSave } from '../src/app/campaign/save';
 import {
   AFTER_MISSION_1,
   AFTER_MISSION_2,
@@ -40,7 +40,7 @@ test('a conversation that is left before its end is not saved (AC-SAV-001.1)', a
 
 for (const [name, data] of [
   ['broken data', { version: 1, nextMission: 'nowhere' }],
-  ['a newer version', { version: 2, somethingNew: true }],
+  ['a newer version', { version: SAVE_VERSION + 1, somethingNew: true }],
 ] as const) {
   test(`tells that it can't read ${name}, and replaces it only after asking (AC-SAV-001.6)`, async ({
     page,

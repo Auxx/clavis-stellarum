@@ -15,10 +15,10 @@
         />
       }
       @case ('briefing') {
-        @if (campaign.next(); as mission) {
+        @if (next(); as mission) {
           <app-briefing-screen
             [mission]="mission"
-            [seen]="campaign.briefingSeen()"
+            [seen]="briefingSeen()"
             (started)="campaign.startMission()"
             (left)="campaign.toStart()"
           />
@@ -30,6 +30,7 @@
           <app-mission-screen
             [scenario]="played.scenario"
             [balance]="played.balance"
+            [bonuses]="played.bonuses"
             (won)="campaign.won($event)"
             (restarted)="campaign.restart()"
             (left)="campaign.leaveMission()"
@@ -37,11 +38,11 @@
         }
       }
       @case ('hub') {
-        @if (campaign.lastWon(); as last) {
+        @if (lastWon(); as last) {
           <app-hub-screen
             [last]="last"
-            [next]="campaign.next()"
-            [briefingSeen]="campaign.briefingSeen()"
+            [next]="next()"
+            [briefingSeen]="briefingSeen()"
             [debt]="campaign.balance()"
             [read]="campaign.conversationsRead()"
             (talked)="campaign.talked($event)"

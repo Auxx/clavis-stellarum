@@ -1,16 +1,11 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { LoadedSave } from '../campaign/save';
+import { type LoadedSave, NEW_SAVE } from '../campaign/save';
 import { StartScreen } from './start-screen';
 
 const FOUND: LoadedSave = {
   status: 'found',
-  save: {
-    nextMission: 'firstInstalment',
-    statements: [],
-    conversationsRead: [],
-    briefingSeen: false,
-  },
+  save: NEW_SAVE,
 };
 
 /** jsdom has no full screen, so this adds one to the document. */

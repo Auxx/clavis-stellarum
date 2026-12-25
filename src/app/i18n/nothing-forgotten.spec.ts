@@ -15,6 +15,7 @@ import { PEOPLE, type PersonId } from '../../game/story/people';
 import { COUNTED_CHARGES, PLAIN_CHARGES, type Statement } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
 import { App } from '../app';
+import { NEW_SAVE } from '../campaign/save';
 import { SAVE_STORAGE, SaveStore } from '../campaign/save-store';
 import { ActionBar, TOUCH_DEVICE } from '../hud/action-bar';
 import { CancelSite } from '../hud/cancel-site';
@@ -457,12 +458,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
 
     it('the message that the browser refused to save', async () => {
       const app = show(App);
-      await TestBed.inject(SaveStore).save({
-        nextMission: null,
-        statements: [],
-        conversationsRead: [],
-        briefingSeen: false,
-      });
+      await TestBed.inject(SaveStore).save(NEW_SAVE);
       await app.fixture.whenStable();
       expect(app.root.querySelector('.refused button')).not.toBeNull();
       expect(app.found()).toEqual([]);

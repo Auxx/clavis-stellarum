@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { Bonus } from '../../game/bonuses';
 import { startingRanges } from '../../game/combat/weapons';
 import type { DebugCommand } from '../../game/debug/debug-commands';
 import { flareStatus, unitsInTheOpen } from '../../game/economy/flares';
@@ -355,6 +356,8 @@ export class MissionScreen {
   readonly scenario = input.required<Scenario>();
   /** What the player owes before this mission, which a story mission adds to. */
   readonly balance = input.required<number>();
+  /** The player's research and boost. Those of the scenario if it is given none. */
+  readonly bonuses = input<readonly Bonus[]>();
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
   readonly restarted = output();
   readonly left = output();
@@ -483,9 +486,11 @@ export class MissionScreen {
   /** Starts the mission and shows it on the canvas until the screen is destroyed. */
   private run(canvas: HTMLCanvasElement): void {
     const scenario = this.scenario();
+    const bonuses = this.bonuses();
     const state = createMission({
       scenario,
       seed: Math.floor(Math.random() * 2 ** 32),
+      ...(bonuses && { bonuses }),
     });
     const { map } = state;
     const storyMission = storyMissionOf(state);

@@ -29,7 +29,7 @@ for (const size of [
   }) => {
     await page.setViewportSize(size);
     // With both buttons of the next mission, which take the most room.
-    await openHub(page, { ...AFTER_MISSION_1, briefingSeen: true });
+    await openHub(page, { ...AFTER_MISSION_1, briefingsSeen: ['firstInstalment'] });
     const bar = await boxOf(page.locator('app-hub-screen .bar'));
     const next = await boxOf(page.getByTestId('hub-next'));
     const pan = page.getByTestId('hub-pan');
@@ -72,7 +72,7 @@ test('on a phone, Survey is reached by the arrow, and its sign goes once Roux wa
   await openHub(page, {
     ...AFTER_MISSION_1,
     conversationsRead: ['dietz', 'penrose'],
-    briefingSeen: true,
+    briefingsSeen: ['firstInstalment'],
   });
   await expect(newsOf(page, 'right')).toBeVisible();
   await expect(newsOf(page, 'left')).toHaveCount(0);

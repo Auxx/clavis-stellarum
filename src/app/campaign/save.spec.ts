@@ -1,12 +1,22 @@
 import { TICK_RATE } from '../../game/clock';
+import type { CampaignMission } from '../../game/campaign/missions';
 import { DIALOGUE, type TutorialMission } from '../../game/story/dialogue';
 import { statementOf } from '../../game/story/statement';
-import oldSave from './testing/save-0.3.0.json';
-import { type CampaignSave, readSave, SAVE_VERSION, writeSave } from './save';
+import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
+import afterMission2 from './testing/save-0.3.0-after-mission-2.json';
+import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
+import {
+  type CampaignSave,
+  NEW_SAVE,
+  readSave,
+  type SavedStatement,
+  SAVE_VERSION,
+  writeSave,
+} from './save';
 
 /** After mission 1, with one conversation read. */
 const SAVE: CampaignSave = {
-  nextMission: 'firstInstalment',
+  ...NEW_SAVE,
   statements: [
     {
       mission: 'arrivalFee',
@@ -23,7 +33,7 @@ const SAVE: CampaignSave = {
     },
   ],
   conversationsRead: ['dietz'],
-  briefingSeen: true,
+  briefingsSeen: ['firstInstalment'],
 };
 
 /** What is stored for `SAVE`, as if it came from the browser, with some of it replaced. */
@@ -31,7 +41,25 @@ const stored = (changes: Record<string, unknown> = {}): unknown => ({
   ...(structuredClone(writeSave(SAVE)) as Record<string, unknown>),
   ...changes,
 });
-const statement = SAVE.statements[0];
+const statement = SAVE.statements[0] as SavedStatement;
+/** A statement for each of these missions. What it says doesn't matter. */
+const won = (...missions: CampaignMission[]): SavedStatement[] =>
+  missions.map((mission) => ({ ...statement, mission }));
+
+/** After mission 4, with something of everything. */
+const RICH: CampaignSave = {
+  statements: won('arrivalFee', 'firstInstalment', 'foundation', 'darkEdge'),
+  turnedDown: 'hotEdge',
+  research: ['strongerWalls', 'flareProtection'],
+  buildings: ['clinic'],
+  visit: {
+    research: 'sharperInfantry',
+    building: 'market',
+    miniGame: { game: 'implantTuning', won: true },
+  },
+  conversationsRead: ['dietz'],
+  briefingsSeen: ['collateral', 'hotEdge'],
+};
 
 describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
   it('can be read again as it was written', () => {
@@ -40,17 +68,21 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
 
   it('can be read again when nothing was read yet, and after the last mission', () => {
     const save: CampaignSave = {
-      ...SAVE,
-      nextMission: null,
-      conversationsRead: [],
-      briefingSeen: false,
+      ...NEW_SAVE,
+      statements: [...RICH.statements, ...won('hotEdge')],
+      turnedDown: 'collateral',
     };
     expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
   });
 
+  it('can be read again with research, buildings and what was done in this visit', () => {
+    expect(readSave(structuredClone(writeSave(RICH)))).toEqual({ status: 'found', save: RICH });
+  });
+
   it('can be read again with every statement there can be', () => {
+    const missions = Object.keys(DIALOGUE) as TutorialMission[];
     // Every balance is a multiple of 5, and a mission can end in any tick.
-    for (const mission of Object.keys(DIALOGUE) as TutorialMission[]) {
+    for (const [index, mission] of missions.entries()) {
       const balance = mission === 'arrivalFee' ? 96_400 : 410_650;
       for (let i = 0; i < 200; i++) {
         const statement = statementOf(mission, balance + 5 * i, {
@@ -60,7 +92,8 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
           unitsLost: i % 7,
           enemiesDestroyed: i,
         });
-        const save: CampaignSave = { ...SAVE, statements: [statement] };
+        const statements = [...won(...missions.slice(0, index)), statement];
+        const save: CampaignSave = { ...SAVE, statements };
         expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
       }
     }
@@ -83,7 +116,7 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
         : typeof value === 'string'
           ? [value]
           : [];
-    const saved = strings(writeSave({ ...SAVE, statements }));
+    const saved = strings(writeSave({ ...RICH, statements }));
     expect(saved).toContain('termination');
     // Only names from the code, such as "surveyRig".
     expect(saved.filter((text) => !/^[a-z][a-zA-Z]*$/.test(text))).toEqual([]);
@@ -99,10 +132,32 @@ describe('loading (AC-SAV-001.6)', () => {
     expect(readSave(undefined)).toEqual({ status: 'none' });
   });
 
-  it('reads a save of version 0.3.0, whose statements hold words (AC-SAV-001.7)', () => {
-    const { version, ...save } = oldSave;
-    expect(version).toBe(1);
-    expect(readSave(oldSave)).toEqual({ status: 'found', save });
+  // Written by the code of 0.3.0. Their statements hold words (D-38.11).
+  it.each([
+    [1, afterMission1, ['dietz', 'penrose'], []],
+    [2, afterMission2, ['roux'], ['foundation']],
+    [3, afterMission3, ['brandt'], []],
+  ])(
+    'reads what 0.3.0 saved after mission %i, with nothing chosen yet (AC-SAV-001.7, AC-HUB-006.6)',
+    (count, old, conversationsRead, briefingsSeen) => {
+      expect(old.version).toBe(1);
+      expect(old.statements).toHaveLength(count);
+      expect(readSave(old)).toEqual({
+        status: 'found',
+        save: { ...NEW_SAVE, statements: old.statements, conversationsRead, briefingsSeen },
+      });
+    },
+  );
+
+  it("can't read an old save with a mission out of turn", () => {
+    const statements = afterMission2.statements.slice(1);
+    expect(readSave({ ...afterMission2, statements })).toEqual({ status: 'unreadable' });
+  });
+
+  it("can't read an old save that lacks something", () => {
+    expect(readSave({ ...afterMission2, briefingSeen: undefined })).toEqual({
+      status: 'unreadable',
+    });
   });
 
   it.each<[string, unknown]>([
@@ -113,9 +168,18 @@ describe('loading (AC-SAV-001.6)', () => {
     ['text', 'save'],
     ['a list', []],
     ['an empty object', {}],
-    ['an unknown mission', stored({ nextMission: 'nowhere' })],
-    ['a name every object has', stored({ nextMission: 'toString' })],
-    ['no next mission', stored({ nextMission: undefined })],
+    ['a version in words', stored({ version: '2' })],
+    ['an unknown mission turned down', stored({ turnedDown: 'nowhere' })],
+    ['a name every object has', stored({ research: ['toString'] })],
+    ['nothing about research', stored({ research: undefined })],
+    ['nothing about this visit', stored({ visit: undefined })],
+    ['a mission out of turn', stored({ statements: won('foundation') })],
+    ['more research than the visits allow', stored({ research: ['strongerWalls'] })],
+    ['a building before one could be chosen', stored({ buildings: ['clinic'] })],
+    [
+      'a boost before there are mini games',
+      stored({ visit: { ...NEW_SAVE.visit, miniGame: { game: 'supplyHack', won: true } } }),
+    ],
     ['no statements', stored({ statements: undefined })],
     ['an empty list of statements', stored({ statements: [] })],
     [
@@ -138,7 +202,7 @@ describe('loading (AC-SAV-001.6)', () => {
     ],
     ['fewer than no units lost', stored({ statements: [{ ...statement, unitsLost: -1 }] })],
     ['an unknown person', stored({ conversationsRead: ['nobody'] })],
-    ['a briefing seen "yes"', stored({ briefingSeen: 'yes' })],
+    ['an unknown briefing', stored({ briefingsSeen: ['nowhere'] })],
   ])("can't read %s", (_, data) => {
     expect(readSave(data)).toEqual({ status: 'unreadable' });
   });

@@ -1,0 +1,26 @@
+{
+  "nextMission": "firstInstalment",
+  "statements": [
+    {
+      "mission": "arrivalFee",
+      "oldBalance": 96400,
+      "lines": [
+        { "text": "Passage to Proxima b, one way", "amount": 310000 },
+        { "text": "Arrival fee", "amount": 950 },
+        { "text": "Suit hire", "amount": 4200 },
+        { "text": "Lease of survey recorder", "amount": 530 },
+        { "text": "Air, 8 minutes", "amount": 560 },
+        { "text": "Company shade, 2 flares", "amount": 300 },
+        { "text": "Early termination, 1 unit", "amount": 650 },
+        { "text": "Your pay", "amount": -1500 }
+      ],
+      "newBalance": 412090,
+      "seconds": 451.55,
+      "unitsLost": 1,
+      "enemiesDestroyed": 0
+    }
+  ],
+  "conversationsRead": ["dietz", "penrose"],
+  "briefingSeen": false,
+  "version": 1
+}

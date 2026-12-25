@@ -1,5 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import type { CampaignMission } from '../game/campaign/missions';
+import { DIALOGUE, type TutorialMission } from '../game/story/dialogue';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
@@ -10,6 +12,11 @@ import { MissionScreen } from './screens/mission-screen';
 import { PRESS_DELAY_MS } from './screens/result-screen';
 import { StartScreen } from './screens/start-screen';
 import { devPageFor } from './story/dev-conversations';
+
+/** The mission, if it has dialogue. Only those that aren't in the game yet have none. */
+function withDialogue(mission: CampaignMission | undefined): TutorialMission | undefined {
+  return mission && Object.hasOwn(DIALOGUE, mission) ? (mission as TutorialMission) : undefined;
+}
 
 @Component({
   selector: 'app-root',
@@ -31,8 +38,14 @@ export class App {
   protected readonly texts = inject(Texts);
   protected readonly pressDelayMs = PRESS_DELAY_MS;
   protected readonly savedNextName = computed(() => {
-    const mission = this.campaign.savedNext();
+    const mission = withDialogue(this.campaign.savedMissions()[0]?.mission);
     return mission && this.texts.text(`${mission}.name`);
+  });
+  protected readonly next = computed(() => withDialogue(this.campaign.next()));
+  protected readonly lastWon = computed(() => withDialogue(this.campaign.lastWon()));
+  protected readonly briefingSeen = computed(() => {
+    const next = this.next();
+    return next !== undefined && this.campaign.briefingsSeen().includes(next);
   });
 
   protected practise(): void {

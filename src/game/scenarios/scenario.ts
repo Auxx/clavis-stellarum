@@ -88,6 +88,11 @@ export interface Scenario {
    */
   story?: string;
   /**
+   * Makes it the harder version of the mission of its story, for when that was turned down and
+   * comes back (AC-HUB-009.2).
+   */
+  harder?: true;
+  /**
    * The text of each goal by its id, for a development scenario, whose story has no dialogue. The
    * goals of the game's missions have theirs in `DIALOGUE`.
    */
