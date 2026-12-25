@@ -60,7 +60,9 @@ import { Texts } from '../i18n/texts';
               data-testid="continue"
               (click)="resumed.emit()"
             >
-              @if (next(); as mission) {
+              @if (choice()) {
+                {{ texts.text('start.continueChoice') }}
+              } @else if (next(); as mission) {
                 {{ texts.text('start.continueWith', { mission }) }}
               } @else {
                 {{ texts.text('start.continue') }}
@@ -106,6 +108,8 @@ export class StartScreen {
   readonly saved = input.required<LoadedSave | undefined>();
   /** The name of the saved campaign's next mission. Nothing after the last one there is. */
   readonly next = input<string>();
+  /** Whether there is more than one to choose from, so that none is named (REQ-HUB-009). */
+  readonly choice = input(false);
   readonly resumed = output();
   /** The player wants a new campaign, and agreed that it may replace a save. */
   readonly startedNew = output();

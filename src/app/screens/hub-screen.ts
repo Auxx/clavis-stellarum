@@ -13,7 +13,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { briefingOf, DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
+import { DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
+import type { CampaignMission } from '../../game/campaign/missions';
 import type { HubBuilding, Offers, Research, Visit } from '../../game/campaign/visit';
 import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
 import { BuildDialog } from '../hub/build-dialog';
@@ -21,6 +22,8 @@ import { ChoiceDialog } from '../hub/choice-dialog';
 import { type BuildingStates, CITY_BUILDINGS } from '../hub/city-buildings';
 import { CITY_PLACES, type PlaceId } from '../hub/city-places';
 import { CityView } from '../hub/city-view';
+import { MissionDialog } from '../hub/mission-dialog';
+import type { NextMission } from '../hub/next-mission';
 import { fitCity, project } from '../hub/perspective';
 import { PlaceMarker } from '../hub/place-marker';
 import { ResearchDialog } from '../hub/research-dialog';
@@ -44,22 +47,23 @@ const STEP = 0.7;
 /** How many pixels from an edge of the city count as being there. */
 const NEARLY = 8;
 
-/** What is said, and by whom. The briefing if it isn't a conversation with somebody. */
-interface Talk {
-  kind: 'talk';
-  person: PersonId | undefined;
-  lines: readonly Line[];
+/** Where the way to a mission leads: to its briefing, or into it without that. */
+interface Way {
+  to: 'briefing' | 'mission';
+  next: NextMission;
 }
 
-/** Where the way to the next mission leads: to its briefing, or into it without that. */
-type Way = Talk | 'mission';
-
 /** What covers the hub. Only one thing at a time. */
-type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
+type Cover =
+  | { kind: 'talk'; person: PersonId; lines: readonly Line[] }
+  | { kind: 'briefing'; next: NextMission }
+  | { kind: 'missions'; picked: CampaignMission | null }
+  | { kind: VisitChoice }
+  | { kind: 'without'; way: Way };
 
 /**
  * The hub between two missions: a view of the city, with a marker for everybody who can be talked
- * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 007). On a narrow screen the city scrolls sideways. It
+ * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 007, 009). On a narrow screen the city scrolls sideways. It
  * only shows what it is given and says what the player did.
  */
 @Component({
@@ -70,6 +74,7 @@ type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
     ChoiceDialog,
     CityView,
     Conversation,
+    MissionDialog,
     PlaceMarker,
     ResearchDialog,
     VisitBar,
@@ -123,7 +128,7 @@ type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
                 [person]="marker.above"
                 [place]="marker.name"
                 [news]="marker.news"
-                (chosen)="choose(marker.opens)"
+                (chosen)="marker.opens ? cover.set(marker.opens) : goToMission()"
               />
             }
           </div>
@@ -160,22 +165,31 @@ type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
               </div>
             }
             <div class="next">
-              @if (briefing(); as next) {
+              @if (next().length > 1) {
+                <button
+                  type="button"
+                  class="button primary"
+                  data-testid="hub-next"
+                  (click)="goToMission()"
+                >
+                  {{ texts.text('hub.chooseMission') }}
+                </button>
+              } @else if (next()[0]; as only) {
                 <button
                   type="button"
                   class="button"
-                  [class.primary]="!briefingSeen()"
+                  [class.primary]="!only.seen"
                   data-testid="hub-next"
-                  (click)="choose(next.talk)"
+                  (click)="goToMission()"
                 >
-                  {{ texts.text('hub.nextMission', { mission: next.name }) }}
+                  {{ texts.text('hub.nextMission', { mission: texts.text(only.name) }) }}
                 </button>
-                @if (briefingSeen()) {
+                @if (only.seen) {
                   <button
                     type="button"
                     class="button primary"
                     data-testid="hub-start"
-                    (click)="setOut('mission')"
+                    (click)="setOut({ to: 'mission', next: only })"
                   >
                     {{ texts.text('hub.startMission') }}
                   </button>
@@ -188,16 +202,33 @@ type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
         </div>
       </div>
     </main>
-    @switch (cover()?.kind) {
+    @let open = cover();
+    @switch (open?.kind) {
       @case ('talk') {
-        @if (talk(); as open) {
-          <app-conversation
-            [lines]="open.lines"
-            [action]="texts.text(open.person ? 'hub.done' : 'hub.startMission')"
-            (finished)="finish(open)"
-            (left)="close()"
-          />
-        }
+        <app-conversation
+          [lines]="open.lines"
+          [action]="texts.text('hub.done')"
+          (finished)="heard(open.person)"
+          (left)="close()"
+        />
+      }
+      @case ('missions') {
+        <app-mission-dialog
+          [offered]="next()"
+          [current]="open.picked"
+          [won]="won()"
+          (briefed)="setOut({ to: 'briefing', next: $event })"
+          (started)="setOut({ to: 'mission', next: $event })"
+          (left)="close()"
+        />
+      }
+      @case ('briefing') {
+        <app-conversation
+          [lines]="open.next.briefing"
+          [action]="texts.text('hub.startMission')"
+          (finished)="start(open.next)"
+          (left)="leaveBriefing(open.next)"
+        />
       }
       @case ('research') {
         <app-research-dialog
@@ -222,7 +253,7 @@ type Cover = Talk | { kind: VisitChoice } | { kind: 'without'; way: Way };
           [lead]="texts.text(question())"
           [cancel]="texts.text('hub.without.back')"
           [confirm]="texts.text('hub.without.goOn')"
-          (confirmed)="goOn()"
+          (confirmed)="follow(open.way)"
           (left)="close()"
         />
       }
@@ -441,12 +472,10 @@ export class HubScreen {
   protected readonly texts = inject(Texts);
   /** The mission that was won last, which people talk about. */
   readonly last = input.required<StoryMission>();
-  /** The next mission, or nothing after the last one there is (AC-STO-001.5). */
-  readonly next = input.required<StoryMission | undefined>();
-  /** Whether that one was turned down before, and has another briefing (AC-HUB-009.2). */
-  readonly harder = input(false);
-  /** Whether the player has seen the next mission's briefing to the end before. */
-  readonly briefingSeen = input.required<boolean>();
+  /** All that were won, whose land the player holds. */
+  readonly won = input.required<readonly CampaignMission[]>();
+  /** The next mission, or those to choose from. None after the last one there is (AC-STO-001.5). */
+  readonly next = input.required<readonly NextMission[]>();
   /** What the player owes. */
   readonly debt = input.required<number>();
   /** What stands at the places of the buildings that the player adds (AC-HUB-007.2). */
@@ -467,8 +496,8 @@ export class HubScreen {
   readonly warning = output();
   /** A conversation with somebody was read to the end. */
   readonly talked = output<PersonId>();
-  /** The player starts the next mission, after the briefing or without it. */
-  readonly started = output();
+  /** The player starts this mission, after its briefing or without it. */
+  readonly started = output<CampaignMission>();
   /** The player goes back to the start screen. */
   readonly left = output();
 
@@ -480,10 +509,6 @@ export class HubScreen {
       : '';
   });
   protected readonly cover = signal<Cover | undefined>(undefined);
-  protected readonly talk = computed(() => {
-    const cover = this.cover();
-    return cover?.kind === 'talk' ? cover : undefined;
-  });
   /** Whether anything is open in this visit (AC-HUB-005.2). */
   protected readonly choices = computed(() => {
     const { research, buildings } = this.offers();
@@ -499,18 +524,6 @@ export class HubScreen {
     return noBuilding ? 'building' : undefined;
   });
   protected readonly question = computed(() => `hub.without.${this.missing() ?? 'both'}` as const);
-  protected readonly briefing = computed(() => {
-    const next = this.next();
-    if (!next) return undefined;
-    return {
-      name: this.texts.text(DIALOGUE[next].name),
-      talk: {
-        kind: 'talk',
-        person: undefined,
-        lines: briefingOf(next, this.harder()),
-      } satisfies Talk,
-    };
-  });
 
   private readonly pan = viewChild.required<ElementRef<HTMLElement>>('pan');
   private readonly scene = viewChild.required<ElementRef<HTMLElement>>('scene');
@@ -548,9 +561,9 @@ export class HubScreen {
     CITY_PLACES.flatMap(({ id, marker }) => {
       const person = PERSON_AT[id];
       const lines = DIALOGUE[this.last()].hub[person];
-      const briefing = person === 'brandt' ? this.briefing()?.talk : undefined;
-      const talk: Talk | undefined = briefing ?? (lines && { kind: 'talk', person, lines });
-      if (!talk) return [];
+      const next = this.next();
+      const briefs = person === 'brandt' && next.length > 0;
+      if (!briefs && !lines) return [];
       return [
         {
           id: person as HubPersonId | HubBuilding,
@@ -559,8 +572,9 @@ export class HubScreen {
           at: marker,
           above: PEOPLE[person].name,
           name: this.texts.text(`people.${person}.place`),
-          news: briefing ? !this.briefingSeen() : !this.read().includes(person),
-          opens: talk as Cover,
+          news: briefs ? next.some(({ seen }) => !seen) : !this.read().includes(person),
+          // Nothing for the way to the next mission.
+          opens: briefs || !lines ? undefined : ({ kind: 'talk', person, lines } as Cover),
         },
       ];
     }),
@@ -582,7 +596,7 @@ export class HubScreen {
           above: this.texts.text(finished ? 'hub.visit.research' : 'hub.underConstruction'),
           name: this.texts.text(`hub.build.${id}.name`),
           news: false,
-          opens: { kind: finished ? 'research' : 'build' } as Cover,
+          opens: { kind: finished ? 'research' : 'build' } as Cover | undefined,
         },
       ];
     }),
@@ -717,28 +731,35 @@ export class HubScreen {
     this.grabbed.set(undefined);
   }
 
-  /** Opens what a marker or a button leads to. The briefing is the way to the next mission. */
-  protected choose(cover: Cover): void {
-    if (cover.kind === 'talk' && !cover.person) this.setOut(cover);
-    else this.cover.set(cover);
+  /** Opens the choice of the next mission, or its briefing if there is only one. */
+  protected goToMission(): void {
+    const [next, ...others] = this.next();
+    if (others.length > 0) this.cover.set({ kind: 'missions', picked: null });
+    else if (next) this.setOut({ to: 'briefing', next });
   }
 
-  /** Goes on to the next mission, but asks once about what is still to choose (AC-HUB-005.3). */
+  /** Goes on to a mission, but asks once about what is still to choose (AC-HUB-005.3). */
   protected setOut(way: Way): void {
     if (this.missing() && !this.warned()) {
       this.cover.set({ kind: 'without', way });
       this.warning.emit();
-    } else if (way === 'mission') this.started.emit();
-    else this.cover.set(way);
+    } else this.follow(way);
   }
 
-  /** The player goes on without the rest. */
-  protected goOn(): void {
-    const cover = this.cover();
-    if (cover?.kind !== 'without') return;
+  /** The same without asking. */
+  protected follow({ to, next }: Way): void {
+    if (to === 'mission') this.start(next);
+    else this.cover.set({ kind: 'briefing', next });
+  }
+
+  protected start({ mission }: NextMission): void {
     this.close();
-    if (cover.way === 'mission') this.started.emit();
-    else this.cover.set(cover.way);
+    this.started.emit(mission);
+  }
+
+  /** Back to the choice, where there is one, with the same mission picked. */
+  protected leaveBriefing({ mission }: NextMission): void {
+    this.cover.set(this.next().length > 1 ? { kind: 'missions', picked: mission } : undefined);
   }
 
   protected research(id: Research): void {
@@ -764,10 +785,9 @@ export class HubScreen {
     this.cover.set(undefined);
   }
 
-  protected finish({ person }: Talk): void {
+  protected heard(person: PersonId): void {
     this.close();
-    if (person) this.talked.emit(person);
-    else this.started.emit();
+    this.talked.emit(person);
   }
 }
 

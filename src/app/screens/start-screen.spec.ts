@@ -63,6 +63,13 @@ describe('StartScreen', () => {
     expect(chosen).toEqual(['resumed']);
   });
 
+  it('says that there is a choice, in place of a name (REQ-HUB-009)', () => {
+    const { fixture, labels } = open(false, FOUND, 'The hot edge');
+    fixture.componentRef.setInput('choice', true);
+    fixture.detectChanges();
+    expect(labels()[0]).toBe('Continue: choose a mission');
+  });
+
   it('names no mission after the last one', () => {
     expect(open(false, FOUND).labels()[0]).toBe('Continue');
   });

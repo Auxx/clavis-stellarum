@@ -7,6 +7,7 @@
     "newCampaign": "New campaign",
     "continue": "Continue",
     "continueWith": "Continue: {{ mission }}",
+    "continueChoice": "Continue: choose a mission",
     "practice": "Practice battle",
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen"
@@ -250,6 +251,7 @@
     "lookRight": "Look right",
     "lookRightNews": "Look right, new conversation",
     "nextMission": "Next mission: {{ mission }}",
+    "chooseMission": "Choose a mission",
     "startMission": "Start mission",
     "done": "Done",
     "later": "The story goes on in a later version.",
@@ -326,6 +328,30 @@
         "name": "Market",
         "research": "Research for harvesters and pumps",
         "more": "More goods on the square"
+      }
+    },
+    "missions": {
+      "title": "Choose the next mission",
+      "lead": "Two ways around El Mandato. The one you turn down comes back once, harder.",
+      "leadAgain": "One of these is the mission you turned down.",
+      "back": "Back",
+      "briefing": "Hear the briefing",
+      "hotEdge": {
+        "goal": "Take a second camp past El Mandato along the hot side, and hold both camps.",
+        "flares": "Many flares",
+        "enemy": "An outpost on the way",
+        "harder": "Harder now: El Mandato have fortified two of the shelters, and their raid is larger."
+      },
+      "darkEdge": {
+        "goal": "Put water pumps on a large ice deposit, then destroy the outpost beyond it.",
+        "wildlife": "Much wildlife",
+        "enemy": "An outpost in the east",
+        "harder": "Harder now: El Mandato have taken the ice, and their outpost sends raids."
+      },
+      "collateral": {
+        "goal": "Hijack a broadcast tower with a repair bot, and hold it.",
+        "enemy": "Strong guards",
+        "flares": "Some flares"
       }
     },
     "without": {

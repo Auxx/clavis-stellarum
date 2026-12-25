@@ -175,6 +175,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - Until the mini games are in the hub, a finished clinic or workshop leads to research, like the
     market.
 
+- **D-5.19** How a mission is chosen, where the prototype left it open _(My call.)_:
+  - The hub has one button, "Choose a mission", also when a briefing was heard, so that it stays in one
+    row on a small phone. Starting without the briefing is in the dialog, once that mission is picked.
+  - The question about research and the building comes after a mission is picked.
+  - Leaving a briefing leads back to the choice, with the same mission still picked.
+  - Dispatch has the sign of news until both briefings were heard to the end.
+  - While only one of the missions is in the game, there is no choice. It is offered like those of the
+    tutorial.
+  - The start screen says "Continue: choose a mission" and names neither.
+
 ## D-6 Mini games
 
 - **D-6.1** There are three mini games: supply hack (resource gathering),
@@ -1385,7 +1395,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-41.8** Both versions follow the same script. The state of a mission says whether it is the harder one.
   _(My call.)_
 - **D-41.9** The hot edge is mission 4 of the campaign from now on, without a choice until the hub offers it
-  (0.4.0-14). Brandt has nothing to say after mission 3 any more, only the briefing.
+  (D-5.19) once The dark edge is in the game. Brandt has nothing to say after mission 3 any more, only the briefing.
 - **D-41.10** The normal version stays as hard and as long as it is. Playing it took 14 minutes and 21 seconds on
   2026-12-25, a little under the 15 to 20 of AC-ENC-001.3, and it was a decent challenge without being too
   hard.

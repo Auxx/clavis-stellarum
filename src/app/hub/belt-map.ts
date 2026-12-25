@@ -1,0 +1,111 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import type { ChoiceMission } from '../../game/campaign/missions';
+
+/** Where each mission leads in the map: the way it takes, and the place that it is about. */
+const WAYS: Readonly<Record<ChoiceMission, { path: string; end: { x: number; y: number } }>> = {
+  hotEdge: { path: 'M52 82C84 34 140 34 214 48', end: { x: 214, y: 48 } },
+  darkEdge: { path: 'M52 100C84 150 140 146 214 132', end: { x: 214, y: 132 } },
+  collateral: { path: 'M62 90H112', end: { x: 118, y: 90 } },
+};
+/** The player's city, in the west of the belt. */
+const CITY = { x: 40, y: 91, size: 13 };
+/** The size of the mark of a camp that a mission left there. */
+const CAMP = 9;
+
+/** The outline of a house around the middle of a place. */
+function houseAt({ x, y, size }: typeof CITY): string {
+  const [half, wall, roof] = [size * 0.7, size * 0.8, size * 0.6];
+  return `M${x - half} ${y + size / 2}v${-wall}l${half} ${-roof} ${half} ${roof}v${wall}z`;
+}
+
+/**
+ * A small map of the belt for the card of a mission (D-5.15): the hot side at the top, the dark side
+ * at the bottom and El Mandato in the middle, with the way that the mission takes and the land that
+ * the player holds from those won before. It is only a picture, and the card says the rest.
+ */
+@Component({
+  selector: 'app-belt-map',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'aria-hidden': 'true' },
+  template: `
+    <!-- As high as the widest card needs. A flatter one cuts off some of the sky and the ground. -->
+    <svg viewBox="0 10 320 160" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient [attr.id]="'belt-' + mission()" x2="0" y2="1">
+          <stop stop-color="#e07b3c" />
+          <stop offset="0.3" stop-color="#b8735a" />
+          <stop offset="0.68" stop-color="#6f4a5c" />
+          <stop offset="1" stop-color="#26304f" />
+        </linearGradient>
+      </defs>
+      <path d="M0 0h320v180H0z" [attr.fill]="'url(#belt-' + mission() + ')'" />
+      <path
+        fill="#14181f"
+        opacity="0.14"
+        d="M0 40q80-20 160 0t160-6v14q-80 14-160 0T0 52zM0 134q80 18 160 0t160 6v12q-80-16-160 0T0 146z"
+      />
+      <path
+        class="outlined"
+        fill="#a33a34"
+        opacity="0.85"
+        d="M118 62l44-18 50 12 14 34-16 34-48 12-42-16-10-30z"
+      />
+      <path fill="#33191c" d="M158 76h26v24h-26zM150 86h8v14h-8zM184 82h9v18h-9z" />
+      <!-- The broadcast tower, on the edge of their land. -->
+      <circle class="outlined" cx="118" cy="90" r="5" fill="#e9e9e9" />
+      @for (place of held(); track place.id) {
+        <g [attr.data-held]="place.id" fill="#3a86d6">
+          <circle [attr.cx]="place.x" [attr.cy]="place.y" [attr.r]="place.size + 7" opacity="0.3" />
+          <path class="outlined" [attr.d]="place.house" />
+        </g>
+      }
+      <path class="way" stroke-dasharray="1 9" [attr.d]="way().path" />
+      <circle class="way" r="10" [attr.cx]="way().end.x" [attr.cy]="way().end.y" />
+    </svg>
+  `,
+  styles: `
+    :host {
+      display: block;
+      aspect-ratio: 2;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .outlined {
+      stroke: #14181f;
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+
+    .way {
+      fill: none;
+      stroke: #ffd24d;
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    @media (max-width: 35rem), (max-height: 30rem) {
+      :host {
+        aspect-ratio: 2.75;
+      }
+    }
+  `,
+})
+export class BeltMap {
+  /** The mission whose way is shown. */
+  readonly mission = input.required<ChoiceMission>();
+  /** The missions of a choice that were won before, whose land the player holds. */
+  readonly won = input.required<readonly ChoiceMission[]>();
+
+  protected readonly way = computed(() => WAYS[this.mission()]);
+  protected readonly held = computed(() =>
+    [
+      { id: 'city', ...CITY },
+      ...this.won().map((mission) => ({ id: mission, ...WAYS[mission].end, size: CAMP })),
+    ].map((place) => ({ ...place, house: houseAt(place) })),
+  );
+}

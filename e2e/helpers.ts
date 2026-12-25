@@ -3,7 +3,8 @@ import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save
 import { TICK_RATE } from '../src/game/clock';
 import type { HubBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
-import type { StoryMission } from '../src/game/story/dialogue';
+import type { NextMission } from '../src/app/hub/next-mission';
+import { DIALOGUE, type StoryMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
 
@@ -352,6 +353,45 @@ export async function setBuildings(
     },
     { buildings, building },
   );
+}
+
+/**
+ * Has the open hub offer The hot edge and another mission, which is not in the game yet and has the
+ * name and the briefing of Foundation. Goes through Angular's tools for debugging, which only a
+ * development build has. Once two missions of a choice are in the game, a save does the same.
+ */
+export async function offerChoice(
+  page: Page,
+  other: Pick<NextMission, 'mission' | 'harder'>,
+  hotEdgeSeen = false,
+) {
+  const missions: NextMission[] = [
+    {
+      mission: 'hotEdge',
+      harder: false,
+      name: DIALOGUE.hotEdge.name,
+      briefing: DIALOGUE.hotEdge.briefing,
+      seen: hotEdgeSeen,
+    },
+    {
+      ...other,
+      name: DIALOGUE.foundation.name,
+      briefing: DIALOGUE.foundation.briefing,
+      seen: false,
+    },
+  ];
+  await page.evaluate((missions) => {
+    const { ng } = window as unknown as {
+      ng: {
+        getComponent(el: Element | null): { nextMissions: () => unknown };
+        applyChanges(component: object): void;
+      };
+    };
+    const app = ng.getComponent(document.querySelector('app-root'));
+    app.nextMissions = () => missions;
+    ng.applyChanges(app);
+  }, missions);
+  await expect(page.getByTestId('hub-next')).toHaveText('Choose a mission');
 }
 
 /** Goes through a conversation to its end. */

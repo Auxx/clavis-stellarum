@@ -5,6 +5,7 @@ import {
   AFTER_MISSION_3,
   boxOf,
   drag,
+  offerChoice,
   openHub,
   PHONE_SIZES,
   readToTheEnd,
@@ -235,6 +236,99 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     }
   });
 }
+
+for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
+  test(`both missions of a choice can be reached at ${size.width} × ${size.height} (AC-HUB-009.1, AC-HUB-001.3)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const visit = { ...AFTER_MISSION_3.visit, building: 'market' } as const;
+    await openHub(page, { ...AFTER_MISSION_3, visit });
+    // With the longest cards, and the most buttons.
+    await offerChoice(page, { mission: 'darkEdge', harder: true }, true);
+    // One row, so that the buttons of the visit leave the marker of the market free.
+    const market = await boxOf(page.getByTestId('hub-market').locator('.point'));
+    for (const button of await page.locator('app-hub-screen .controls button').all()) {
+      const { x, y, width, height } = await boxOf(button);
+      const apart =
+        x >= market.x + market.width ||
+        x + width <= market.x ||
+        y >= market.y + market.height ||
+        y + height <= market.y;
+      expect(apart, `${await button.innerText()} is on the market's point`).toBe(true);
+    }
+
+    await page.getByTestId('hub-next').click();
+    const body = page.getByTestId('choice-body');
+    const card = page.getByTestId('mission-darkEdge');
+    await page.getByTestId('mission-hotEdge').click();
+    const buttons = [];
+    for (const id of ['choice-cancel', 'choice-other', 'choice-confirm']) {
+      const button = page.getByTestId(id);
+      const box = await boxOf(button);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      // No word is cut off.
+      expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      buttons.push(box.y);
+    }
+    // Nothing of the map is cut off: neither the player's city, nor where the way ends.
+    for (const mission of ['hotEdge', 'darkEdge']) {
+      const map = page.getByTestId(`mission-${mission}`).locator('app-belt-map');
+      const frame = await boxOf(map);
+      for (const part of ['[data-held="city"]', 'circle.way']) {
+        const { x, y, width, height } = await boxOf(map.locator(part));
+        expect(x).toBeGreaterThanOrEqual(frame.x);
+        expect(y).toBeGreaterThanOrEqual(frame.y);
+        expect(x + width).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(y + height).toBeLessThanOrEqual(frame.y + frame.height);
+      }
+    }
+    await body.evaluate((el) => (el.scrollTop = 10_000));
+    const box = await boxOf(card);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(Math.min(...buttons));
+    expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+}
+
+test('a mission is picked and started with the keyboard alone (REQ-HUB-009, AC-HUB-005.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  const visit = {
+    ...AFTER_MISSION_3.visit,
+    building: 'market',
+    research: 'strongerWalls',
+  } as const;
+  await openHub(page, { ...AFTER_MISSION_3, visit });
+  await offerChoice(page, { mission: 'darkEdge', harder: false });
+  const open = page.getByTestId('hub-next');
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  // Past the other card and Back.
+  for (let press = 0; press < 3; press++) await page.keyboard.press('Tab');
+  await expect(page.getByTestId('choice-confirm')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('conversation-text')).toBeVisible();
+  // Back to the choice, with the mission still picked, and from there to the city.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('mission-hotEdge')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.getByTestId('mission-hotEdge').click();
+  await page.getByTestId('choice-confirm').click();
+  await readToTheEnd(page);
+  await expect(page.locator('app-mission-goal')).toContainText('The hot edge');
+});
 
 test('the keyboard is enough to research and to start without it (AC-HUB-005.3, 005.5)', async ({
   page,

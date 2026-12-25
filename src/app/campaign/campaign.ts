@@ -83,10 +83,12 @@ export class Campaign {
   });
   /** The missions to choose from (REQ-HUB-009). None after the last one there is. */
   readonly missions = computed(() => this.playable(this.progress()));
-  /** The next mission. Where there is a choice, the first one until the hub offers it (0.4.0-14). */
+  /** The next mission. Where there is a choice, the first of them. */
   readonly next = computed(() => this.missions()[0]?.mission);
   /** The mission that was won last, which people in the hub talk about. */
   readonly lastWon = computed(() => this.progress().statements.at(-1)?.mission);
+  /** All that were won, in that order. */
+  readonly wonMissions = computed(() => this.progress().statements.map(({ mission }) => mission));
   /** The missions that can start without their briefing (AC-HUB-003.2). */
   readonly briefingsSeen = computed(() => this.progress().briefingsSeen);
 
