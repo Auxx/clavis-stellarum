@@ -11,8 +11,8 @@ import { VALUES } from '../../game/values';
 import { Notifications } from '../hud/notifications';
 import { Radio, radioOf, readingMs } from './radio';
 
-/** Four seconds, and 0.06 more for each of the five characters. */
-const READ_MS = 4300;
+/** Three seconds, and 0.06 more for each of the five characters. */
+const READ_MS = 3300;
 
 const says = (when: string, ...texts: string[]): RadioEntry => ({
   when,
@@ -87,8 +87,8 @@ describe('Radio (REQ-STO-002)', () => {
     expect(radio.sent()).toHaveLength(1);
   });
 
-  it('takes 4 seconds and 0.06 for each character to read (AC-STO-002.4)', () => {
-    expect(readingMs({ who: 'dietz', text: 'x'.repeat(50) })).toBeCloseTo(7000);
+  it('takes 3 seconds and 0.06 for each character to read (AC-STO-002.4)', () => {
+    expect(readingMs({ who: 'dietz', text: 'x'.repeat(50) })).toBeCloseTo(6000);
   });
 
   it('sends the next one after the time to read the one before (AC-STO-002.3)', () => {

@@ -2040,7 +2040,7 @@ describe('MissionScreen', () => {
   describe('radio messages (REQ-STO-002)', () => {
     /** What Brandt says when the mission starts, and how long it takes to read. */
     const { text } = DIALOGUE.arrivalFee.radio[0]?.lines[0] ?? { text: '' };
-    const READ_MS = 4000 + 60 * text.length;
+    const READ_MS = 3000 + 60 * text.length;
 
     const realScript = SCRIPTS['arrivalFee'];
 
