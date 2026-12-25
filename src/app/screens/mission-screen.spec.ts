@@ -3,6 +3,7 @@ import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
+import { FIRST_INSTALMENT } from '../../game/scenarios/first-instalment';
 import { GOALS } from '../../game/scenarios/goals';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { STRESS } from '../../game/scenarios/stress';
@@ -252,6 +253,69 @@ describe('MissionScreen', () => {
       lessMotion = true;
       wait(10);
       expect(pulse()).toBeUndefined();
+    });
+  });
+
+  describe('the camp button (AC-MAP-002.5)', () => {
+    async function openMission(played: Scenario) {
+      scenario = played;
+      const fixture = await open();
+      const shown = () =>
+        !!(fixture.nativeElement as HTMLElement).querySelector('[data-testid="action-home"]');
+      const beforeFirstFrame = shown();
+      resizeTo(400, 800);
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      let time = 0;
+      nextFrame(time);
+      const wait = () => {
+        for (let step = 0; step < 4; step++) nextFrame((time += 100));
+        fixture.detectChanges();
+      };
+      return { state, shown, beforeFirstFrame, wait };
+    }
+
+    it('is there from the start with a mobile camp, so that it moves no other button', async () => {
+      const { shown, beforeFirstFrame, wait } = await openMission(TEST_MISSION);
+      expect(beforeFirstFrame).toBe(true);
+      wait();
+      expect(shown()).toBe(true);
+    });
+
+    it.each([true, false])('is there with only a camp centre (finished: %s)', async (finished) => {
+      const { state, shown, wait } = await openMission(ARRIVAL_FEE);
+      const { x, y } = state.map.blueStart;
+      placeBuilding(state, 'campCentre', 'blue', x, y, { finished });
+      wait();
+      expect(shown()).toBe(true);
+    });
+
+    it.each([
+      ['Arrival fee', ARRIVAL_FEE],
+      ['First instalment', FIRST_INSTALMENT],
+    ])('is not there in "%s", where blue has no camp', async (_name, played) => {
+      const { shown, beforeFirstFrame, wait } = await openMission(played);
+      expect(beforeFirstFrame).toBe(false);
+      wait();
+      expect(shown()).toBe(false);
+    });
+
+    it('goes when the last camp is destroyed', async () => {
+      const { state, shown, wait } = await openMission(TEST_MISSION);
+      const camp = state.units.find(
+        ({ type, faction }) => type === 'mobileCamp' && faction === 'blue',
+      );
+      if (!camp) throw new Error('no camp');
+      const { x, y } = state.map.blueStart;
+      const centre = placeBuilding(state, 'campCentre', 'blue', x + 4, y, { finished: true });
+      camp.health = 0;
+      wait();
+      expect(state.units).not.toContain(camp);
+      expect(shown()).toBe(true);
+      centre.health = 0;
+      wait();
+      expect(state.buildings).not.toContain(centre);
+      expect(shown()).toBe(false);
     });
   });
 
