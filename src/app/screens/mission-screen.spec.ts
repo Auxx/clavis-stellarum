@@ -1069,6 +1069,29 @@ describe('MissionScreen', () => {
       },
     );
 
+    it('stays paused after a dialog that was open when the window lost the focus is closed (AC-MIS-004.3)', async () => {
+      const { root, state, press, settle, find, fixture } = await openMission();
+      const { notifications } = fixture.componentInstance as unknown as {
+        notifications: Notifications;
+      };
+      notifications.post({
+        urgency: 'info',
+        text: 'In short',
+        more: { title: 'Story', text: 'At length' },
+      });
+      fixture.detectChanges();
+      press('notice-open');
+      window.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      press('goal-start');
+      expect(root.querySelector('[aria-modal="true"]')).toBeNull();
+      expect(find('pause-toggle')?.textContent.trim()).toBe('Continue');
+      const { tick } = state;
+      settle(300);
+      settle(300);
+      expect(state.tick).toBe(tick);
+    });
+
     it("shows the player's resources and fuel in the bar (AC-APP-003.3, AC-ECO-004.1)", async () => {
       const { state, settle, find } = await openMission();
       const text = (name: string) =>
@@ -2292,10 +2315,14 @@ describe('MissionScreen', () => {
         document.dispatchEvent(new Event('visibilitychange'));
         fixture.detectChanges();
       };
+      const onWindow = (type: 'blur' | 'focus') => {
+        window.dispatchEvent(new Event(type));
+        fixture.detectChanges();
+      };
       const state = rendered.at(-1)?.state;
       const tank = state?.units.find(({ type }) => type === 'mainTank');
       if (!state || !tank) throw new Error('no tank');
-      return { fixture, state, tank, settle, send, tap, button, press, space, show };
+      return { fixture, state, tank, settle, send, tap, button, press, space, show, onWindow };
     }
 
     it('stops the ticks with the button and continues them with it (AC-MIS-004.1)', async () => {
@@ -2512,6 +2539,45 @@ describe('MissionScreen', () => {
       expect(alerts()).toBe(before);
     });
 
+    it('pauses when the window loses the focus, and stays paused when it gets it back (AC-MIS-004.3)', async () => {
+      const { state, button, settle, onWindow } = await openMission();
+      onWindow('blur');
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      settle(60_000);
+      onWindow('focus');
+      settle(1000);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      expect(state.tick).toBe(0);
+    });
+
+    it('does not continue a paused mission when the window gets the focus (AC-MIS-004.3)', async () => {
+      const { state, button, press, settle, onWindow } = await openMission();
+      press('toggle');
+      onWindow('blur');
+      onWindow('focus');
+      settle(1000);
+      expect(button('toggle')?.textContent.trim()).toBe('Continue');
+      expect(state.tick).toBe(0);
+    });
+
+    it('does not pause when an element of the page loses the focus (AC-MIS-004.3)', async () => {
+      const { state, button, settle } = await openMission();
+      const toggle = button('toggle');
+      if (!toggle) throw new Error('no button');
+      // A blur doesn't bubble, so it reaches the window only if it is caught on the way.
+      toggle.dispatchEvent(new Event('blur'));
+      settle();
+      expect(button('toggle')?.textContent.trim()).toBe('Pause');
+      expect(state.tick).toBeGreaterThan(0);
+    });
+
+    it('stops listening to the window when it is destroyed', async () => {
+      const { fixture } = await openMission();
+      fixture.destroy();
+      window.dispatchEvent(new Event('blur'));
+      expect(fixture.componentInstance['paused']()).toBe(false);
+    });
+
     for (const [choice, event] of [
       ['restart', 'restarted'],
       ['leave', 'left'],
@@ -2634,6 +2700,17 @@ describe('MissionScreen', () => {
       expect(state.tick).toBe(0);
     });
 
+    it('stays, with the mission paused, when the window loses the focus', async () => {
+      const { fixture, root, state, settle } = await openGoal();
+      for (const type of ['blur', 'focus'] as const) {
+        window.dispatchEvent(new Event(type));
+        fixture.detectChanges();
+      }
+      settle(1000);
+      expectOnlyGoal(root);
+      expect(state.tick).toBe(0);
+    });
+
     it('takes no Escape and no keys that move the map, until it is closed', async () => {
       const { root, fixture, find, settle } = await openGoal();
       const press = (code: string) => {
@@ -2724,6 +2801,22 @@ describe('MissionScreen', () => {
       for (let i = 0; i < 10; i++) settle(1000);
       expect(state.tick).toBe(at);
       expect(find('pause-toggle')).toBeNull();
+    });
+
+    it('does not pause, and keeps the result, when the window loses the focus', async () => {
+      const { fixture, root, state, settle, find } = await openMission();
+      settle();
+      const enemy = state.units.find(({ faction }) => faction === 'red');
+      if (!enemy) throw new Error('no enemy');
+      enemy.health = 0;
+      redCamp(state).health = 0;
+      settle();
+      expect(find('result-outcome')?.textContent.trim()).toBe('Mission won');
+      window.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      // The screen behind the result stays as it was, with its list of goals.
+      expect(root.querySelector('app-goal-list')?.classList.contains('paused')).toBe(false);
+      expect(find('result-outcome')?.textContent.trim()).toBe('Mission won');
     });
 
     it('shows a loss', async () => {
