@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import type { PersonId } from '../../game/story/people';
 import type { Point } from '../render/camera';
 
 /** How urgent a notification is, the most urgent first. It sets the order and the colour. */
@@ -11,6 +12,8 @@ export interface Notice {
   /** Who or what it is about, such as a building or the one who speaks. */
   title?: string;
   text: string;
+  /** The person who speaks, whose portrait is shown. */
+  who?: PersonId;
   /** What a screen reader says instead, for a text that changes all the time, such as a countdown. */
   spoken?: string;
   /** How far something has come, in percent. */

@@ -35,6 +35,7 @@ import { MissionGoal } from '../hud/mission-goal';
 import { flareNotice, placingNotice, postEvents, siteNotice } from '../hud/notices';
 import { NotificationArea } from '../hud/notification-area';
 import { type Notification, Notifications } from '../hud/notifications';
+import type { MessageView } from '../hud/message-history';
 import { PauseMenu } from '../hud/pause-menu';
 import type { RaidReading } from '../hud/raid-timers';
 import { ProductionPanel, type Unmake } from '../hud/production-panel';
@@ -200,6 +201,7 @@ const EMPTY_HUD: HudSnapshot = {
             [class.beside-panel]="besidePanel()"
             [paused]="paused()"
             [goals]="hud.goals()"
+            [messages]="storyMission() ? messages() : undefined"
             (toggled)="actions?.setPaused(!paused())"
             (restart)="restarted.emit()"
             (leave)="left.emit()"
@@ -346,6 +348,8 @@ export class MissionScreen {
   /** A story mission was won, with its bill. Sent before the bill is shown (AC-SAV-001.1). */
   readonly won = output<Statement>();
   protected readonly paused = signal(false);
+  /** The radio messages sent so far in this run of the mission, for the pause menu. */
+  protected readonly messages = signal<readonly MessageView[]>([]);
   /** What the player is told until they start the mission. Nothing for a scenario without a goal. */
   protected readonly goalText = signal<string | undefined>(undefined);
   /** What stands above it: the name of a story mission (AC-STO-003.6). */
@@ -715,8 +719,14 @@ export class MissionScreen {
         this.end(state.result);
       }
     });
-    const radio = new Radio(state, radioOf(state), this.notifications, (command) =>
-      loop.send(command),
+    // Nothing was said yet. A restarted mission starts the history again.
+    this.messages.set([]);
+    const radio = new Radio(
+      state,
+      radioOf(state),
+      this.notifications,
+      (command) => loop.send(command),
+      this.messages,
     );
     /** Lets a development scenario act between two ticks. */
     const runScript = () => {

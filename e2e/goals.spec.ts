@@ -102,6 +102,66 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     else expect((await boxOf(goals(page).first())).x).toBeGreaterThanOrEqual(menu.x + menu.width);
   });
 
+  test(`past messages scroll inside the dialog at ${width} × ${height} (AC-STO-002.6)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await startMission(page, '/?scenario=arrival-fee');
+    // Paused first, or the mission would go on to send its own.
+    await page.getByTestId('pause-toggle').click();
+    await page.evaluate(() => {
+      const { ng } = window as unknown as {
+        ng: { getComponent(el: Element | null): { messages: { set(all: object[]): void } } };
+      };
+      const screen = ng.getComponent(document.querySelector('app-mission-screen'));
+      screen.messages.set(
+        Array.from({ length: 30 }, (_, i) => ({
+          who: i % 2 ? 'mandato' : 'dietz',
+          text: `Message number ${i} that is long enough to take more than one line on a phone`,
+          tick: i * 100,
+        })),
+      );
+    });
+    await expect(page.getByTestId('pause-messages')).toContainText('30');
+    await page.getByTestId('pause-messages').click();
+    const dialog = page.locator('app-pause-menu .panel');
+    const list = page.locator('app-message-history ul');
+    await expect(list.locator('li')).toHaveCount(30);
+    const back = page.getByTestId('messages-back');
+    const check = async () => {
+      const panel = await boxOf(dialog);
+      const toggle = await boxOf(page.getByTestId('pause-toggle'));
+      const button = await boxOf(back);
+      expect(panel.y).toBeGreaterThanOrEqual(0);
+      expect(panel.y + panel.height).toBeLessThanOrEqual(toggle.y);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.y).toBeGreaterThanOrEqual(panel.y);
+      expect(button.y + button.height).toBeLessThanOrEqual(panel.y + panel.height);
+    };
+    await check();
+    // Scrolled to the newest, and the list is what scrolls.
+    const scroll = () =>
+      list.evaluate((el) => ({
+        scrolls: el.scrollHeight > el.clientHeight,
+        atEnd: el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
+        atStart: el.scrollTop === 0,
+      }));
+    expect(await scroll()).toMatchObject({ scrolls: true, atEnd: true });
+    await list.evaluate((el) => (el.scrollTop = 0));
+    expect(await scroll()).toMatchObject({ atStart: true });
+    await check();
+    // Back is visible, and returns with the mission still paused.
+    await back.click();
+    await expect(page.getByTestId('pause-messages')).toBeFocused();
+    await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
+    // Cancel takes the place of the button that asked, so that a double press does no harm.
+    const restart = await boxOf(page.getByTestId('pause-restart'));
+    await page.getByTestId('pause-restart').click();
+    const cancel = await boxOf(page.getByTestId('pause-cancel'));
+    expect(Math.abs(cancel.y - restart.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cancel.x - restart.x)).toBeLessThanOrEqual(1);
+  });
+
   test(`a paused game lists the goals at ${width} × ${height} (AC-STO-003.5)`, async ({
     page,
     isMobile,
@@ -155,6 +215,36 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     }
   });
 }
+
+test('the paused game has the messages that were sent (AC-STO-002.6)', async ({ page }) => {
+  await startMission(page, '/?scenario=arrival-fee');
+  const message = page.locator('app-notification-area li', { has: page.locator('app-portrait') });
+  await expect(message).toHaveCount(1);
+  const name = await message.locator('strong').innerText();
+  await page.getByTestId('pause-toggle').click();
+  await expect(page.getByTestId('pause-messages')).toHaveText(/Messages \([1-9]\d*\)/);
+  await page.getByTestId('pause-messages').click();
+  await expect(page.locator('app-message-history li').last()).toContainText(name);
+});
+
+test('the practice battle has no past messages (AC-STO-002.6)', async ({ page }) => {
+  await startMission(page);
+  await page.getByTestId('pause-toggle').click();
+  await expect(page.getByTestId('pause-continue')).toBeVisible();
+  await expect(page.getByTestId('pause-messages')).toHaveCount(0);
+});
+
+test('a radio message has a portrait of 44 pixels, with the name above the text (D-35.10)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await startMission(page, '/?scenario=long-goals');
+  await postNotices(page, { urgency: 'info', who: 'dietz', title: 'Anselm Dietz', text: 'Hold' });
+  const portrait = await boxOf(page.locator('app-notification-area app-portrait'));
+  const name = await boxOf(page.locator('app-notification-area strong'));
+  expect(portrait.width).toBe(44);
+  expect(name.x).toBeGreaterThanOrEqual(portrait.x + portrait.width);
+});
 
 test('the goals keep clear of the notch (AC-APP-003.4)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
