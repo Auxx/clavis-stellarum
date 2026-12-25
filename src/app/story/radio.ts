@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import type { Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
 import {
@@ -43,8 +44,6 @@ export function readingMs({ text }: Line): number {
  * message is sent when the one before is gone.
  */
 export class Radio {
-  /** Every message sent so far, the oldest first. */
-  readonly sent: SentMessage[] = [];
   /** Those that wait for their turn, the first to be sent first. */
   private readonly waiting: { line: Line; tooLate: Condition | undefined }[] = [];
   /** The names of what was already spoken about, because each is only once (AC-STO-002.5). */
@@ -58,6 +57,8 @@ export class Radio {
     private readonly entries: readonly RadioEntry[],
     private readonly notifications: Pick<Notifications, 'post'>,
     private readonly send: (command: Command) => void,
+    /** Every message sent so far, the oldest first. The next can be sent between two ticks. */
+    readonly sent = signal<readonly SentMessage[]>([]),
   ) {}
 
   /** Call it after every tick, because the mission only holds the events of the last one. */
@@ -95,10 +96,11 @@ export class Radio {
     for (let first = this.waiting.shift(); first; first = this.waiting.shift()) {
       if (first.tooLate?.(state)) continue;
       const { line } = first;
-      this.sent.push({ ...line, tick: state.tick });
+      this.sent.update((sent) => [...sent, { ...line, tick: state.tick }]);
       this.speaking = true;
       this.notifications.post({
         urgency: 'info',
+        who: line.who,
         title: PEOPLE[line.who].name,
         text: line.text,
         lifetimeMs: readingMs(line),

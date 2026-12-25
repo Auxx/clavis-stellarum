@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { GoalSign } from './goal-sign';
 import type { GoalView } from './hud-state';
+import { MessageHistory, type MessageView } from './message-history';
 
 type Choice = 'restart' | 'leave';
 
@@ -27,9 +28,10 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
 @Component({
   selector: 'app-pause-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GoalSign],
+  imports: [GoalSign, MessageHistory],
   host: {
     '(contextmenu)': '$event.preventDefault()',
+    '[class.viewing]': 'viewing()',
   },
   template: `
     <!-- The same button in both states, so that it keeps the focus. -->
@@ -46,81 +48,101 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
     <div class="announcement" aria-live="polite">{{ paused() ? 'Game paused' : '' }}</div>
     @if (paused()) {
       <section
+        #panel
         class="panel"
         role="dialog"
         aria-labelledby="pause-title"
-        [class.with-goals]="goals().length > 0"
+        [class.with-goals]="goals().length > 0 && !viewing()"
+        [class.with-messages]="viewing()"
       >
-        <h2 id="pause-title">Game paused</h2>
-        @if (goals().length > 0) {
-          <ul aria-label="Goals">
-            @for (goal of goals(); track goal.id) {
-              <li [class.done]="goal.done">
-                <app-goal-sign [done]="goal.done" />
-                <span>{{ goal.text }}</span>
-                &ngsp;
-                @if (!goal.done && goal.amount) {
-                  <span class="amount">{{ goal.amount }}</span>
-                }
-              </li>
-            }
-          </ul>
-        }
-        <div class="controls">
-          <!-- Cancel takes the place of the button that was pressed, so that a second press of
-               a double one does no harm. -->
-          @if (asking(); as choice) {
-            <p id="pause-question">{{ labels[choice] }} the mission? Your progress will be lost.</p>
-            <div class="choices" [class.swapped]="choice === 'leave'">
-              <button
-                #cancelButton
-                type="button"
-                class="button"
-                data-testid="pause-cancel"
-                aria-describedby="pause-question"
-                (click)="cancel()"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                class="button primary confirm"
-                data-testid="pause-confirm"
-                aria-describedby="pause-question"
-                (click)="confirm(choice)"
-              >
-                {{ labels[choice] }}
-              </button>
-            </div>
-          } @else {
-            <button
-              type="button"
-              class="button primary"
-              data-testid="pause-continue"
-              (click)="toggled.emit()"
-            >
-              Continue
-            </button>
-            <div class="choices">
-              <button
-                type="button"
-                class="button"
-                data-testid="pause-restart"
-                (click)="asking.set('restart')"
-              >
-                Restart
-              </button>
-              <button
-                type="button"
-                class="button"
-                data-testid="pause-leave"
-                (click)="asking.set('leave')"
-              >
-                Leave
-              </button>
-            </div>
+        <h2 id="pause-title">{{ viewing() ? 'Messages' : 'Game paused' }}</h2>
+        @if (viewing()) {
+          <app-message-history [messages]="messages() ?? []" (back)="closeMessages()" />
+        } @else {
+          @if (goals().length > 0) {
+            <ul aria-label="Goals">
+              @for (goal of goals(); track goal.id) {
+                <li [class.done]="goal.done">
+                  <app-goal-sign [done]="goal.done" />
+                  <span>{{ goal.text }}</span>
+                  &ngsp;
+                  @if (!goal.done && goal.amount) {
+                    <span class="amount">{{ goal.amount }}</span>
+                  }
+                </li>
+              }
+            </ul>
           }
-        </div>
+          <div class="controls">
+            <!-- Cancel takes the place of the button that was pressed, so that a second press of
+               a double one does no harm. -->
+            @if (asking(); as choice) {
+              <p id="pause-question" [class.tall]="messages()">
+                {{ labels[choice] }} the mission? Your progress will be lost.
+              </p>
+              <div class="choices" [class.swapped]="choice === 'leave'">
+                <button
+                  #cancelButton
+                  type="button"
+                  class="button"
+                  data-testid="pause-cancel"
+                  aria-describedby="pause-question"
+                  (click)="cancel()"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  class="button primary confirm"
+                  data-testid="pause-confirm"
+                  aria-describedby="pause-question"
+                  (click)="confirm(choice)"
+                >
+                  {{ labels[choice] }}
+                </button>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="button primary"
+                data-testid="pause-continue"
+                (click)="toggled.emit()"
+              >
+                Continue
+              </button>
+              @if (messages(); as all) {
+                <button
+                  #messagesButton
+                  type="button"
+                  class="button"
+                  data-testid="pause-messages"
+                  [disabled]="all.length === 0"
+                  (click)="viewing.set(true)"
+                >
+                  Messages ({{ all.length }})
+                </button>
+              }
+              <div class="choices">
+                <button
+                  type="button"
+                  class="button"
+                  data-testid="pause-restart"
+                  (click)="asking.set('restart')"
+                >
+                  Restart
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  data-testid="pause-leave"
+                  (click)="asking.set('leave')"
+                >
+                  Leave
+                </button>
+              </div>
+            }
+          </div>
+        }
       </section>
     }
   `,
@@ -178,6 +200,20 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
 
     .with-goals .controls {
       flex: none;
+    }
+
+    /* As high as Continue and "Messages", so that Cancel stays where the button was. */
+    .tall {
+      display: grid;
+      align-content: center;
+      min-height: calc(88px + 0.75rem);
+    }
+
+    .with-messages {
+      display: flex;
+      flex-direction: column;
+      width: min(27rem, calc(100% - 1rem));
+      max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom) - 0.5rem);
     }
 
     ul {
@@ -241,6 +277,15 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
         grid-column: 1 / -1;
       }
 
+      .with-goals .tall {
+        min-height: calc(88px + 0.5rem);
+      }
+
+      .with-messages {
+        gap: 0.5rem;
+        padding: 0.75rem;
+      }
+
       ul,
       .with-goals .controls {
         align-content: start;
@@ -256,6 +301,15 @@ const LABELS: Record<Choice, string> = { restart: 'Restart', leave: 'Leave' };
     @media (max-width: 56rem) {
       :host(.beside-panel) .panel {
         left: calc(var(--safe-left) + 18rem);
+        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 19rem);
+      }
+    }
+
+    /* The messages are wider than the rest, and meet the menu sooner. */
+    @media (max-width: 63rem) {
+      :host(.beside-panel) .with-messages {
+        left: calc(var(--safe-left) + 18rem);
+        max-width: calc(100% - var(--safe-left) - var(--safe-right) - 19rem);
       }
     }
 
@@ -295,6 +349,11 @@ export class PauseMenu {
   readonly paused = input.required<boolean>();
   /** Every goal so far, the oldest first. None in a mission without a story. */
   readonly goals = input<readonly GoalView[]>([]);
+  /**
+   * Every radio message so far, the oldest first. Undefined in a mission that has no radio, which
+   * has no button for them.
+   */
+  readonly messages = input<readonly MessageView[]>();
   /** The button or the space bar asks to pause or to continue. */
   readonly toggled = output();
   readonly restart = output();
@@ -306,15 +365,30 @@ export class PauseMenu {
     source: () => this.paused(),
     computation: () => undefined,
   });
+  /** Whether the past messages are shown in place of the buttons. Dropped like `asking`. */
+  protected readonly viewing = linkedSignal<boolean, boolean>({
+    source: () => this.paused(),
+    computation: () => false,
+  });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>('toggleButton');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
+  private readonly messagesButton = viewChild<ElementRef<HTMLButtonElement>>('messagesButton');
+  /** Whether the focus belongs on the "Messages" button as soon as it is back. */
+  private returning = false;
   /** Whether the space bar that is down was taken here. */
   private tookSpace = false;
 
   constructor() {
     // The button that asked is gone, and Cancel is the safe one.
     afterRenderEffect(() => this.cancelButton()?.nativeElement.focus());
+    afterRenderEffect(() => {
+      const button = this.messagesButton();
+      if (!this.returning || !button) return;
+      this.returning = false;
+      button.nativeElement.focus();
+    });
     // On their way down to the button that has the focus, because one that handles its own keys,
     // such as the heading of an accordion, stops them on their way up.
     const listeners = new AbortController();
@@ -322,6 +396,17 @@ export class PauseMenu {
     window.addEventListener('keydown', (event) => this.onKeyDown(event), options);
     window.addEventListener('keyup', (event) => this.onKeyUp(event), options);
     inject(DestroyRef).onDestroy(() => listeners.abort());
+  }
+
+  protected closeMessages(): void {
+    this.returning = true;
+    this.viewing.set(false);
+  }
+
+  /** Not on a narrow phone while a menu is open, because the dialog makes way for it. */
+  private panelShows(): boolean {
+    const panel = this.panel()?.nativeElement;
+    return panel !== undefined && getComputedStyle(panel).display !== 'none';
   }
 
   protected cancel(): void {
@@ -338,6 +423,13 @@ export class PauseMenu {
     // Held down, Enter would go on to press the button that gets the focus next.
     if (event.key === 'Enter' && event.repeat && this.host.contains(document.activeElement)) {
       event.preventDefault();
+    }
+    if (event.key === 'Escape' && this.viewing() && this.panelShows()) {
+      // Back, and nothing else that listens for Escape.
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeMessages();
+      return;
     }
     if (event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey) return;
     // Forgotten if the window lost the focus before the key went up.

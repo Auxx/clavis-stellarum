@@ -1125,6 +1125,9 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   - A goal without a place takes a tap, so that it doesn't become an order on the map, but isn't a
     button. _(My call.)_
   - "Game paused" goes on listing the goals while it asks about restarting or leaving. _(My call.)_
+  - The past messages take the place of the notifications too, unless a menu is open on the left.
+    Escape goes back, like "Back". _(The exception for a menu, and Escape's wait for a menu that hides
+    the dialog on a narrow phone: my call.)_
 - **D-35.11** The training queue stands a little apart from the units that can be made, with one
   unit to a row over the full width of the menu. The background of the first one fills up as it is
   trained. The rows are 36 pixels high instead of 44, an exception to AC-APP-003.4, to keep a full

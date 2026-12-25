@@ -70,7 +70,7 @@ describe('Radio (REQ-STO-002)', () => {
     expect(shown()).toEqual([]);
     run(1);
     expect(notifications.current()).toMatchObject([
-      { urgency: 'info', title: 'Anselm Dietz', text: 'right' },
+      { urgency: 'info', who: 'dietz', title: 'Anselm Dietz', text: 'right' },
     ]);
   });
 
@@ -84,7 +84,7 @@ describe('Radio (REQ-STO-002)', () => {
     expect(shown()).toEqual([]);
     radio.afterTick();
     expect(shown()).toEqual([]);
-    expect(radio.sent).toHaveLength(1);
+    expect(radio.sent()).toHaveLength(1);
   });
 
   it('takes 4 seconds and 0.06 for each character to read (AC-STO-002.4)', () => {
@@ -136,7 +136,7 @@ describe('Radio (REQ-STO-002)', () => {
     run(4);
     wait(READ_MS);
     expect(shown()).toEqual(['after']);
-    expect(radio.sent.map(({ text }) => text)).toEqual(['first', 'after']);
+    expect(radio.sent().map(({ text }) => text)).toEqual(['first', 'after']);
   });
 
   it('sends one that is in time', () => {
@@ -153,10 +153,18 @@ describe('Radio (REQ-STO-002)', () => {
     const { radio, run, wait } = setUp([says('it', 'one', 'two', 'three')], [at('it', 2)]);
     run(5);
     wait(READ_MS);
-    expect(radio.sent).toEqual([
+    expect(radio.sent()).toEqual([
       { who: 'dietz', text: 'one', tick: 2 },
       { who: 'dietz', text: 'two', tick: 5 },
     ]);
+  });
+
+  it('keeps a message that was dismissed, and sends the next', () => {
+    const { radio, run, notifications } = setUp([says('it', 'one', 'two')], [at('it', 1)]);
+    run(1);
+    const [first] = notifications.current();
+    if (first) notifications.withdraw(first.id);
+    expect(radio.sent().map(({ text }) => text)).toEqual(['one', 'two']);
   });
 
   it('has people go on talking when every unit is lost (AC-STO-002.8)', () => {
@@ -250,7 +258,7 @@ describe('Radio (REQ-STO-002)', () => {
       // Nor does anything else come any more.
       wait(READ_MS);
       expect(shown()).toEqual([]);
-      expect(radio.sent.map(({ text }) => text)).toEqual(['first']);
+      expect(radio.sent().map(({ text }) => text)).toEqual(['first']);
     });
 
     it.each([
