@@ -202,8 +202,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-9.13** A building slowed by a fuel shortage is dimmed and its lamps are low. A
   stopped one is much darker with its lamps out. A gun turret never slows, so it is
   either normal or dark (AC-ECO-004.4). _(My call.)_
-- **D-9.14** Until gun turrets can aim, each one's gun points in a fixed direction that
-  differs from turret to turret. _(My call.)_
+- **D-9.14** Until a gun turret first fires, its gun points in a fixed direction that
+  differs from turret to turret. Then it aims (D-9.20). _(My call.)_
 - **D-9.15** Legs, tracks and wheels move with the distance a unit covers, and not with
   time, so they fit its speed and stand still when it does. A squad that stops puts its
   feet together. The mobile camp's wheels have treads, unlike in 0.1.0, because plain
@@ -220,9 +220,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   doesn't see don't count, and marks never get stronger again when vehicles stop. Scorch
   marks last two minutes, and there are at most 14, as in the art set. Pairs of tyre marks
   are 0.18 tiles apart, a little more than the scout vehicle goes in a tick, so that they are
-  even for every vehicle. _(My call, except for the 30 and 5 seconds.)_
+  even for every vehicle. _(My call, except for the 30 and 5 seconds.)_ A tyre mark doesn't change
+  for the first 75% of its life and fades in the last 25%, because marks that fade from the start
+  look strange behind a single vehicle (Aux).
 - **D-9.17** A muzzle flash stays where the muzzle is at rest, and doesn't go back with a
-  tank's gun. A gun turret's flash is at the edge of its tile and as large as a tank's. The
+  tank's gun. A gun turret's flash is at the end of its barrels and as large as a tank's. The
   flash of a shooter that was destroyed as it fired is drawn from where the shot was fired.
   _(My call.)_
 - **D-9.18** A scout vehicle's gun goes back a third as far as a tank's when it fires, because
@@ -232,6 +234,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   larger than in the prototype and its fins are shorter, so that it fills the tiles it blocks and
   no others.
   _(My call.)_
+- **D-9.20** A gun turret's gun turns to what it fires at (Aux), as fast as a scout vehicle's, and then
+  stays where it points. It is only shown: the turret fires without waiting for it (D-16.5). The gun of
+  a turret that the player only remembers turns to where its shots go, which show anyway, and
+  follows nothing in between, so that it never tells whether the turret still stands. _(All but the
+  first part: my call.)_
+- **D-9.21** An animal that attacks snaps forward and back (Aux): a nipper by 0.15 tiles within a
+  quarter of a second, and the heavier slab by 0.21 tiles within half a second. The whole body moves
+  over legs that stand still, because a nipper's head alone could move only about 2 art units, instead
+  of 3, before it came off the body. _(All but the first part: my call.)_
+- **D-9.22** Missions start three steps of the mouse wheel closer on a desktop than they did before
+  (Aux), which is 44 CSS pixels per tile and not 24. A step is one notch of the wheel. _(The last
+  sentence: my call.)_
 
 ## D-10 Technology
 
@@ -705,6 +719,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the mission continues, and shows only then. An order that can't be carried out by then,
   because earlier ones used up the substrate or the place, is dropped. _(My call.)_
 - **D-29.5** Restarting starts the same scenario with a new random seed. _(My call.)_
+- **D-29.6** The mission pauses when the window loses the focus (Aux). Browsers also report that when
+  the player clicks the address bar or the developer tools, and the game can't tell these apart, so it
+  pauses then too.
+- **D-29.7** Escape pauses and continues when nothing is selected (Aux). One press ends one thing:
+  first the list of messages or the question in "Game paused", then what is being placed or set, then
+  the selection, and only then the pause. In full screen, browsers use Escape to leave full
+  screen, and the game leaves it at that. _(The order, and full screen: my call.)_
 
 ## D-30 The goal and the end of the mission
 
@@ -964,7 +985,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.8** After the last goal, the mission goes on for at most 30 seconds of mission time, so that the
   last radio messages can be heard. Nothing can lose it then. That time counts in the time the
   mission took, and units lost in it count as lost. It is 30 seconds
-  and not 20, because the closing messages of missions 2 and 3 take 23 and 24 seconds to read.
+  and not 20, because the closing messages of missions 2 and 3 took 23 and 24 seconds to read.
+  They have been one second shorter each since AC-STO-002.4 changed, and the 30 seconds stayed.
   _(The 30 seconds, and what the time counts for: my call.)_
 - **D-34.9** A radio message is shown for exactly the time it takes to read, and the next one comes
   when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
@@ -981,8 +1003,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-34.12** A scenario that lists nothing to make offers everything there is, so that a new unit or
   building is in the practice battle at once. What a mission doesn't offer is refused for both
   factions, but red's raids don't go through its queues and come all the same. _(My call.)_
-- **D-34.13** In mission 1, the second flare is announced at the earliest 17 seconds after the rover was
-  seen and 33 seconds after the beacon was reached. That is the time to read the messages about
+- **D-34.13** In mission 1, the second flare is announced at the earliest 15 seconds after the rover was
+  seen and 29 seconds after the beacon was reached. That is the time to read the messages about
   them, so that the warning on the radio isn't heard when half of it is over. Whoever finds the team
   before that hears about the team first, and has only the countdown and the marks on the map to go
   by. Whoever finds the team without passing the rover is told nothing about the rover later, and gets no
@@ -993,7 +1015,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   survey team and the pickup point. Aux, on playing it: finding the team by a southern way, before the
   beacon, left the player confused about what was going on and what to do next.
 - **D-34.15** What lies about on a map, such as the rover and its tyre marks, belongs to the map and is
-  drawn with the ground. It blocks nothing, can't be selected, and is covered by fog like the ground. _(My call.)_
+  drawn with the ground. It can't be selected, and is covered by fog like the ground. _(My call.)_ The
+  beacon, the rover and the survey team are in the way of units (Aux), and block whole tiles: one, two
+  and two. The team sits at the western end of the wreck's shade, so that the shade that is left is
+  in one piece. The pickup point and tyre marks block nothing. _(The tiles: my call.)_
 - **D-34.16** An arrow at the edge of the screen points to a goal whose place is known but not on the
   screen, because there is no minimap (Aux). In mission 1 that is only the pickup point. The beacon
   and the team are a search, so nothing shows where they are. On the screen, the place has the
@@ -1056,7 +1081,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-35.4** The global actions (Pause, Show camp, Select units) are at the bottom
   left. The unit actions are at the bottom right, and only show while a unit or a building is selected. They include Deploy,
   Stop, Clear, and confirming and cancelling. Both groups are stacked vertically on a phone held
-  upright, and side by side elsewhere. Stop shows only for units. Clear or Cancel is always
+  upright, and side by side elsewhere. "Show camp" shows only while the
+  player has a camp centre or a mobile camp (Aux). Stop shows only for units. Clear or Cancel is always
   nearest to the corner, and Clear ignores the second tap of a double one on Cancel. _(The last
   two sentences: my call.)_
 - **D-35.5** Pausing opens a dialog, "Game paused", like the goal's, but nothing covers the map

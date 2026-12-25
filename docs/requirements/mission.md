@@ -59,9 +59,12 @@ Both outcomes are _(My call.)_.
   and give orders. Orders are carried out when the mission continues. The
   goal at the start is different (AC-MIS-001.5). _(My call.)_
 - **AC-MIS-004.3** The mission pauses by itself when the page is hidden, for
-  example when the phone locks or the player switches tabs.
+  example when the phone locks or the player switches tabs, and when its window
+  loses the focus. It stays paused when the player comes back.
 - **AC-MIS-004.4** The pause menu offers to restart or leave the mission, and
   asks for confirmation.
+- **AC-MIS-004.5** The Escape key pauses and continues the mission too, when
+  nothing is selected and it has nothing else to end (D-29.7).
 
 ## REQ-MIS-005 Length
 
