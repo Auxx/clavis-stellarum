@@ -1,0 +1,41 @@
+name: Runner test
+
+# Temporary: shows what the self-hosted runner can do. It changes nothing on the
+# machine. It runs only for this branch, never for pull requests, because the
+# repository is public and a fork's pull request must not reach the runner.
+
+on:
+  push:
+    branches: [claude/project-thread-vog8qg]
+    paths: [.github/workflows/runner-test.yml]
+
+permissions: {}
+
+jobs:
+  look:
+    name: Look at the runner
+    runs-on: self-hosted
+    timeout-minutes: 5
+    steps:
+      - name: Machine
+        run: |
+          grep PRETTY_NAME /etc/os-release
+          echo "labels: OS=$RUNNER_OS arch=$RUNNER_ARCH"
+          grep -m 1 'model name' /proc/cpuinfo; echo "cores: $(nproc)"
+          free -h; df -h "$RUNNER_WORKSPACE" /tmp
+          echo "SELinux: $(getenforce 2>&1)"
+      - name: Runner user
+        run: |
+          id
+          if sudo -n true 2> /dev/null; then echo 'sudo: works WITHOUT a password'; else echo 'sudo: no'; fi
+          grep -c "^$(id -un):" /etc/subuid /etc/subgid || true
+          echo "lingering: $(loginctl show-user "$(id -un)" -p Linger 2>&1)"
+          echo "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset} DOCKER_HOST=${DOCKER_HOST:-unset}"
+      - name: Tools
+        run: |
+          for tool in git node npm docker podman tar unzip; do
+            echo "$tool: $(command -v "$tool" || echo missing) $("$tool" --version 2>&1 | head -n 1 || true)"
+          done
+          docker info --format '{{.OperatingSystem}} {{.ServerVersion}} {{.SecurityOptions}}' 2>&1 || true
+          podman info --format '{{.Host.Security.Rootless}}' 2>&1 || true
+          ls -l /var/run/docker.sock 2>&1 || true
