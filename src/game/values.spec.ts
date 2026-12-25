@@ -296,6 +296,17 @@ describe('the values of mission 2', () => {
   });
 });
 
+describe('the times to read the radio and the talk of mission 1', () => {
+  it('takes 3 seconds and 0.06 for each character to read a message (values.md)', () => {
+    expect(VALUES.story.readingTime).toEqual({ base: 3, perCharacter: 0.06 });
+  });
+
+  it('waits 15 seconds after the rover, and 29 after the beacon, before the second flare (values.md)', () => {
+    expect(VALUES.arrivalFee.roverTalk).toBe(15);
+    expect(VALUES.arrivalFee.beaconTalk).toBe(29);
+  });
+});
+
 describe('value consistency', () => {
   it('makes the scout vehicle the fastest unit, which sees the furthest (AC-UNT-007.1)', () => {
     const { speed, vision } = VALUES.units.scoutVehicle;
