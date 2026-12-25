@@ -196,6 +196,15 @@ describe('PauseMenu', () => {
       expect(root.querySelector('app-message-history')).not.toBeNull();
     });
 
+    it('goes back once while Escape is held down', () => {
+      const { root, press, key } = withMessages(MESSAGES);
+      press('messages');
+      expect(key('keydown', { key: 'Escape', code: 'Escape', repeat: true }).defaultPrevented).toBe(
+        false,
+      );
+      expect(root.querySelector('app-message-history')).not.toBeNull();
+    });
+
     it('shows the dialog again, not the messages, after the game was continued', () => {
       const { root, press, set } = withMessages(MESSAGES);
       press('messages');
@@ -356,6 +365,51 @@ describe('PauseMenu', () => {
       expect(text()).not.toContain('progress');
       expect(button('restart')).not.toBeNull();
       expect(document.activeElement).toBe(button('toggle'));
+    });
+
+    describe('and Escape (D-29.7)', () => {
+      const ESCAPE = { key: 'Escape', code: 'Escape' };
+
+      it.each(['restart', 'leave'])(
+        'goes back from the question about %s, as Cancel does',
+        (choice) => {
+          const { button, press, key, events } = open(true);
+          press(choice);
+          expect(key('keydown', ESCAPE).defaultPrevented).toBe(true);
+          expect(button('confirm')).toBeNull();
+          expect(button(choice)).not.toBeNull();
+          expect(document.activeElement).toBe(button('toggle'));
+          expect(events).toEqual([]);
+        },
+      );
+
+      it('keeps it from whatever else listens for it', () => {
+        const { press, key } = open(true);
+        const seen: string[] = [];
+        const listener = () => seen.push('seen');
+        window.addEventListener('keydown', listener);
+        press('leave');
+        key('keydown', ESCAPE);
+        expect(seen).toEqual([]);
+        key('keydown', ESCAPE);
+        expect(seen).toEqual(['seen']);
+        window.removeEventListener('keydown', listener);
+      });
+
+      it('goes on asking while the key is held down', () => {
+        const { button, press, key } = open(true);
+        press('leave');
+        expect(key('keydown', { ...ESCAPE, repeat: true }).defaultPrevented).toBe(false);
+        expect(button('confirm')).not.toBeNull();
+      });
+
+      it('leaves it to the menu that hides the dialog on a narrow phone', () => {
+        const { root, button, press, key } = open(true);
+        press('leave');
+        root.querySelector<HTMLElement>('.panel')?.style.setProperty('display', 'none');
+        expect(key('keydown', ESCAPE).defaultPrevented).toBe(false);
+        expect(button('confirm')).not.toBeNull();
+      });
     });
 
     it('drops the question when the mission continues', () => {

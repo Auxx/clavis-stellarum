@@ -65,6 +65,30 @@ test('the space bar pauses and continues (AC-MIS-004.1)', async ({ page }) => {
   await expect(toggle).toHaveText('Pause');
 });
 
+test('Escape clears the selection, and only then pauses and continues (AC-MIS-004.5)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones have no keyboard');
+  await startMission(page);
+  const toggle = page.getByTestId('pause-toggle');
+  const dialog = page.getByRole('dialog', { name: 'Game paused' });
+  const stop = page.getByTestId('action-stop');
+  await press(page, false, tankOnScreen(page, false));
+  await expect(stop).toBeEnabled();
+
+  await page.keyboard.press('Escape');
+  await expect(stop).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(toggle).toHaveText('Pause');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(toggle).toHaveText('Continue');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(toggle).toHaveText('Pause');
+});
+
 test('the space bar only pauses while a button of the interface has the focus (AC-MIS-004.1)', async ({
   page,
   isMobile,

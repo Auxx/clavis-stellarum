@@ -23,6 +23,8 @@ describe('MissionInput', () => {
   let otherTank: Unit;
   let squad: Unit;
   let enemy: Unit;
+  /** How often Escape found nothing left to end. */
+  let asked: number;
 
   beforeEach(() => {
     // Open ground, 64 by 64 tiles.
@@ -37,9 +39,12 @@ describe('MissionInput', () => {
     // Shows x from 22 to 42 and y from 24.5 to 39.5.
     const camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
     sent = [];
+    asked = 0;
     input = new MissionInput(
       () => frame,
       (command) => sent.push(command),
+      'blue',
+      () => asked++,
     );
     frame = {
       camera,
@@ -776,6 +781,108 @@ describe('MissionInput', () => {
     input.ignoreKeys = false;
     escape();
     expect(selected()).toEqual([]);
+  });
+
+  describe('Escape with nothing left to end (AC-MIS-004.5, D-29.7)', () => {
+    const escape = (init: KeyboardEventInit = {}) =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', ...init }));
+
+    /** Presses until there is nothing left, and counts what each press ended. */
+    function endsOnePerPress(...ended: (() => void)[]) {
+      for (const expectEnded of ended) {
+        escape();
+        expectEnded();
+        expect(asked).toBe(0);
+      }
+      escape();
+      expect(asked).toBe(1);
+    }
+
+    function addBuilding(type: 'barracks' | 'campCentre', x: number, y: number) {
+      if (!frame) throw new Error('no frame');
+      return placeBuilding(frame.state, type, 'blue', x, y, { finished: true });
+    }
+
+    function addCamp() {
+      if (!frame) throw new Error('no frame');
+      return createUnit(frame.state, 'mobileCamp', 'blue', 26.5, 29.5);
+    }
+
+    it('asks to pause at once when nothing is selected', () => {
+      escape();
+      expect(asked).toBe(1);
+    });
+
+    it('clears selected units first', () => {
+      tap(tank);
+      endsOnePerPress(() => expect(selected()).toEqual([]));
+    });
+
+    it('clears a selected building first', () => {
+      addBuilding('barracks', 25, 27);
+      tap({ x: 26, y: 28 });
+      expect(selected()).toHaveLength(1);
+      endsOnePerPress(() => expect(selected()).toEqual([]));
+    });
+
+    it('ends placing, then the selection', () => {
+      addBuilding('campCentre', 40, 40);
+      tap(tank);
+      expect(input.startPlacing('fuelPlant', false)).toBe(true);
+      endsOnePerPress(
+        () => {
+          expect(input.placement.active).toBe(false);
+          expect(selected()).toEqual([tank.id]);
+        },
+        () => expect(selected()).toEqual([]),
+      );
+    });
+
+    it('ends setting a gathering point, then the selection', () => {
+      const barracks = addBuilding('barracks', 25, 27);
+      tap({ x: 26, y: 28 });
+      expect(input.startRally()).toBe(true);
+      endsOnePerPress(
+        () => {
+          expect(input.rally.active).toBe(false);
+          expect(selected()).toEqual([barracks.id]);
+        },
+        () => expect(selected()).toEqual([]),
+      );
+    });
+
+    it('ends the preview of a camp about to deploy, then the selection (D-29.7)', () => {
+      const camp = addCamp();
+      tap(camp);
+      input.startDeploy();
+      endsOnePerPress(
+        () => {
+          expect(input.deployStage()).toBe('available');
+          expect(input.footprint()).toBeUndefined();
+          expect(selected()).toEqual([camp.id]);
+        },
+        () => expect(selected()).toEqual([]),
+      );
+    });
+
+    it('takes no press for a preview that is over', () => {
+      tap(addCamp());
+      input.startDeploy();
+      // Before the next frame, which would forget the preview.
+      input.selection.clear();
+      endsOnePerPress();
+    });
+
+    it('asks for nothing while the key is held down', () => {
+      escape({ repeat: true });
+      expect(asked).toBe(0);
+    });
+
+    it('asks for nothing while the keys are ignored', () => {
+      input.ignoreKeys = true;
+      escape();
+      expect(asked).toBe(0);
+    });
   });
 
   it('forgets units that are gone, and gives them no orders', () => {
