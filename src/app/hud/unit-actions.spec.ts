@@ -46,12 +46,15 @@ describe('UnitActions', () => {
     const cleared = vi.fn();
     fixture.componentInstance.clear.subscribe(cleared);
     const tap = () =>
-      button('clear')?.dispatchEvent(new PointerEvent('click', { pointerType: 'touch' }));
+      button('clear')?.dispatchEvent(
+        new PointerEvent('click', { pointerType: 'touch', cancelable: true }),
+      );
     now.mockReturnValue(1300);
-    tap();
+    // Prevented, so that it isn't heard.
+    expect(tap()).toBe(false);
     expect(cleared).not.toHaveBeenCalled();
     now.mockReturnValue(1500);
-    tap();
+    expect(tap()).toBe(true);
     expect(cleared).toHaveBeenCalledOnce();
     now.mockRestore();
   });

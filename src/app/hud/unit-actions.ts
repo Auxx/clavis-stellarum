@@ -57,7 +57,11 @@ export class UnitActions {
   /** The second press of a double one on Cancel, which was in the same place, does nothing. */
   protected pressClear(event: Event): void {
     const { pointerType } = event as PointerEvent;
-    if (pointerType && performance.now() - this.shownMs < SETTLE_MS) return;
+    if (pointerType && performance.now() - this.shownMs < SETTLE_MS) {
+      // So that it isn't heard either.
+      event.preventDefault();
+      return;
+    }
     this.clear.emit();
   }
 }

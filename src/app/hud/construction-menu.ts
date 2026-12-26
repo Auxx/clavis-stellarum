@@ -323,7 +323,11 @@ export class ConstructionMenu {
   protected pick(type: ConstructibleType, event: Event): void {
     // A click from the keyboard has no pointer, and the device decides.
     const { pointerType, clientX, clientY } = event as PointerEvent;
-    if (pointerType && performance.now() - this.placedMs < SETTLE_MS) return;
+    if (pointerType && performance.now() - this.placedMs < SETTLE_MS) {
+      // So that it isn't heard either.
+      event.preventDefault();
+      return;
+    }
     this.chosen = type;
     this.choose.emit({
       type,

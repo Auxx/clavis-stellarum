@@ -23,6 +23,7 @@ import { DEBUG_SPEEDS, DebugSettings, type DebugSpeed } from '../hud/debug-setti
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
 import { Notifications } from '../hud/notifications';
+import { isHeardButton } from '../sound/button-sounds';
 import type { SoundName } from '../sound/sound-list';
 import { type PlayOptions, Sounds } from '../sound/sounds';
 import { LESS_MOTION, MissionScreen, RENDERER_FACTORY } from './mission-screen';
@@ -558,6 +559,19 @@ describe('MissionScreen', () => {
         ?.click();
       tap(320, 560);
       expect(names()).toEqual(['selectedVehicle', 'move', 'move']);
+    });
+
+    it('plays "Stop" as an order, and not as a button too (AC-SND-001.4)', async () => {
+      const { fixture, tap } = await openMission();
+      tap(200, 480);
+      nextFrame(300);
+      fixture.detectChanges();
+      const stop = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+        '[data-testid="action-stop"]',
+      );
+      stop?.click();
+      expect(names()).toEqual(['selectedVehicle', 'move']);
+      expect(isHeardButton(stop)).toBe(false);
     });
 
     it('plays the sound of what it is told (REQ-SND-002)', async () => {

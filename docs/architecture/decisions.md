@@ -1585,7 +1585,8 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
   play `move`, or `refused` where it doesn't fit. Training a unit, cancelling and "Deploy", which only shows the place,
   give no order and play `button`. _(My call.)_
 - **D-48.17** A button that only looks disabled, as the implants do while the signal is shown, is silent like a
-  disabled one. _(My call.)_
+  disabled one, and so is a press that a button ignores, such as the second one of a double press. The space bar
+  presses "Pause", so it is heard. Escape is no button, and is silent. _(My call.)_
 - **D-48.18** A warning that is kept up to date is silent when its words change, also when the flare begins, which has a
   sound of its own. _(My call.)_
 - **D-48.19** "Mute all" is heard when it is turned off, and is silent when it is turned on. _(My call.)_

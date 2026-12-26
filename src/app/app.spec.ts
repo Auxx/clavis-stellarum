@@ -133,7 +133,10 @@ describe('App', () => {
       const press = async (id: string, by: 'keyboard' | 'mouse' = 'keyboard') => {
         const button = find(id);
         if (by === 'keyboard') button.click();
-        else button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        else
+          button.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+          );
         await fixture.whenStable();
       };
       return { fixture, el, find, press, played };
@@ -160,6 +163,23 @@ describe('App', () => {
         expect(played).toEqual(Array<string>(5).fill('button'));
       },
     );
+
+    it('plays for the space bar, which pauses', async () => {
+      storage.read = () => Promise.resolve(oldSave);
+      const { press, played } = await openListening();
+      for (const id of ['continue', 'hub-start', 'choice-confirm', 'goal-start']) await press(id);
+      played.length = 0;
+      const space = { code: 'Space', key: ' ', bubbles: true, cancelable: true };
+      document.body.dispatchEvent(new KeyboardEvent('keydown', space));
+      expect(played).toEqual(['button']);
+    });
+
+    it('plays nothing for a press that the button ignores', async () => {
+      const { find, press, played } = await openListening();
+      find('settings').addEventListener('click', (event) => event.preventDefault());
+      await press('settings', 'mouse');
+      expect(played).toEqual([]);
+    });
 
     it('plays nothing for a disabled button', async () => {
       const { find, press, played } = await openListening();

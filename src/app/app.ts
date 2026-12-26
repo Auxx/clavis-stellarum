@@ -108,8 +108,9 @@ export class App {
    * Every button is heard here, so that none is forgotten (AC-SND-001.4). After the button has
    * acted, so that "Mute all" is heard when it is turned off, and not when it is turned on.
    */
-  protected soundButton({ target }: Event): void {
-    if (isHeardButton(target)) this.sounds.play('button');
+  protected soundButton({ target, defaultPrevented }: Event): void {
+    // A button prevents a press that it ignores, such as the second one of a double press.
+    if (!defaultPrevented && isHeardButton(target)) this.sounds.play('button');
   }
 
   protected openSettings(): void {
