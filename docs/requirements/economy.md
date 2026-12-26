@@ -61,6 +61,8 @@ Fuel plants produce fuel, and fuelled buildings need it. Based on D-7.1.
 - **AC-ECO-004.5** Buildings that are slowed or stopped look different on the
   map.
 - **AC-ECO-004.6** The rules apply to red in the same way.
+- **AC-ECO-004.7** A building that is slowed or stopped by a lack of fuel has a lightning sign on it. One that is still
+  rising has none.
 
 ## REQ-ECO-005 Flares
 

@@ -1498,3 +1498,29 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-46.3** The real site has it too, as it has the list of missions (D-45.4). _(My call.)_
 - **D-46.4** Both factions' colours are shown for everything, also for what only one of them has in the game, such as
   the arc bot. Marks of enemies and missing fuel are left out. _(My call.)_
+
+## D-47 After playing 0.4.0
+
+From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
+
+- **D-47.1** The construction menu shows progress as the training queue does, in place of the line "Constructing"
+  (Aux). Its row cancels the construction when it is pressed, as a queued unit does (D-24.3), and stays in view when the menu
+  scrolls. A line of walls shows how many are left and fills up once for each. _(All but the first
+  sentence: my call.)_
+- **D-47.2** A harvester's bed has room for six crystals, which show its load, and pulses while it gathers or
+  unloads (Aux). A crystal shows once its whole sixth is there, so that six always mean full. _(The last sentence: my
+  call.)_
+- **D-47.3** A light moves along the stripe of a fuel plant, and waves in the dome of a water pump (Aux's proposal,
+  to be judged when it moves). They go at the speed at which the building works, so a flare halves that of a
+  plant. _(The last sentence: my call.)_
+- **D-47.4** A building without enough fuel has a lightning sign (Aux). Buildings that are only slowed have it too,
+  because they turn grey as well, and only gun turrets and broadcast towers stop before all fuel is gone. An enemy's
+  building has it as the player last saw it. _(All but the first sentence: my call.)_
+- **D-47.5** In the harder version of The dark edge, nippers from the north nest go round the ice that El Mandato hold, and
+  the south nest stays blocked (Aux). The mission's script gives them the way. Path finding doesn't avoid enemies
+  (D-14.5). _(The last two sentences: my call.)_
+- **D-47.6** The glossary also covers terrain, screens and parts of the interface, and the ways to run the game
+  (Aux). Aux agreed to its terms on 2026-12-26.
+- **D-47.7** The place where new units go is the "rally point", as in the code, and no longer the "gathering point" (Aux).
+  The button in the game changes its name too. _(The last sentence: my call.)_
+- **D-47.8** Views of the game are called screens and not pages (Aux), so the artwork page becomes the artwork screen.
