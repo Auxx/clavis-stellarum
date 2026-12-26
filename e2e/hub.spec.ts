@@ -321,9 +321,12 @@ test('a mission is picked and started with the keyboard alone (REQ-HUB-009, AC-H
   await expect(page.getByRole('dialog')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
+  // Tab passes over it until then.
+  const confirm = page.getByTestId('choice-confirm');
+  await expect(confirm).toBeEnabled();
   // Past the other card and Back.
   for (let press = 0; press < 3; press++) await page.keyboard.press('Tab');
-  await expect(page.getByTestId('choice-confirm')).toBeFocused();
+  await expect(confirm).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('conversation-text')).toBeVisible();
   // Back to the choice, with the mission still picked, and from there to the city.
