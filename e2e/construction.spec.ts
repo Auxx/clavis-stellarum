@@ -175,6 +175,34 @@ test('the whole list can be reached on the smallest phone, in both orientations 
   }
 });
 
+test('a small space separates the groups of buildings (AC-BLD-002.15)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page, 'buildings');
+  const at = await goHome(page);
+  await press(page, isMobile, at(2.5, 2.5));
+  const list = page.locator('app-construction-menu section');
+  await expect(list).toBeVisible();
+  /** The space above each building but the first. */
+  const gaps = await list.locator('.option').evaluateAll((buttons) => {
+    let above: number | undefined;
+    return buttons.flatMap((button) => {
+      const { top, bottom } = button.getBoundingClientRect();
+      const gap = above === undefined ? undefined : Math.round(top - above);
+      above = bottom;
+      const type = button.getAttribute('data-testid')?.replace('build-', '');
+      return gap === undefined ? [] : [{ type, gap }];
+    });
+  });
+  const usual = Math.min(...gaps.map(({ gap }) => gap));
+  const larger = gaps.filter(({ gap }) => gap > usual);
+  expect(larger).toEqual([
+    { type: 'barracks', gap: usual + 12 },
+    { type: 'radar', gap: usual + 12 },
+  ]);
+});
+
 test('a double tap on cancel does not choose from the menu that comes back (D-22.6)', async ({
   page,
   isMobile,

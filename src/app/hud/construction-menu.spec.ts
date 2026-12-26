@@ -93,6 +93,36 @@ describe('ConstructionMenu', () => {
     expect(root.querySelectorAll('.option')).toHaveLength(2);
   });
 
+  describe('the space between the groups (AC-BLD-002.15)', () => {
+    /** The buildings that have a space above them, with only the given ones on offer. */
+    function spaced(...offered: (keyof Needs)[]) {
+      const { set, listed, button } = open();
+      set('needs', Object.fromEntries(offered.map((type) => [type, null])) satisfies Needs);
+      return listed().filter((type) => button(type)?.closest('li')?.matches('.set-apart'));
+    }
+
+    it('is above the first building for units and the first for defence', () => {
+      expect(spaced(...CONSTRUCTIBLE_TYPES)).toEqual(['barracks', 'radar']);
+    });
+
+    it('moves to the next building of the group when a mission leaves the radar out', () => {
+      const offered = CONSTRUCTIBLE_TYPES.filter((type) => type !== 'radar');
+      expect(spaced(...offered)).toEqual(['barracks', 'gunTurret']);
+    });
+
+    it('is above the wall when it is all that a mission has for defence', () => {
+      expect(spaced('fuelPlant', 'barracks', 'wall')).toEqual(['barracks', 'wall']);
+    });
+
+    it('is not there for a whole group that a mission leaves out', () => {
+      expect(spaced('fuelPlant', 'waterPump', 'gunTurret', 'wall')).toEqual(['gunTurret']);
+    });
+
+    it('is never above the first building', () => {
+      expect(spaced('vehicleFactory', 'wall')).toEqual(['wall']);
+    });
+  });
+
   it('lists walls with the cost of one', () => {
     const { button, text, click, events } = open();
     expect(text(button('wall'))).toBe(`Wall ${VALUES.buildings.wall.substrate} substrate`);

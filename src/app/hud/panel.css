@@ -56,6 +56,11 @@ ol {
   list-style: none;
 }
 
+/* Sets apart what is of another kind: a group of buildings (D-52.5), and the training queue. */
+.set-apart {
+  margin-top: 0.75rem;
+}
+
 /* In a list, the names start at the same place. */
 button {
   padding: 0.25rem 0.75rem;

@@ -63,7 +63,7 @@ export interface Unmake {
               }
             </ul>
             @if (now.queue.length > 0) {
-              <ol class="queue" [attr.aria-label]="texts.text('hud.production.queue')">
+              <ol class="queue set-apart" [attr.aria-label]="texts.text('hud.production.queue')">
                 @for (type of now.queue; track $index) {
                   <li class="filling">
                     <!-- Behind the first one, which fills up. -->
@@ -107,10 +107,6 @@ export interface Unmake {
        that is filling it. */
     .full {
       margin: 0;
-    }
-
-    .queue {
-      margin-top: 0.75rem;
     }
 
     /* Lower than other buttons, to keep a full queue short (D-35.11). */
