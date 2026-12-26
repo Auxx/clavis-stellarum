@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { SCENARIOS } from '../../game/scenarios/scenario';
-import { type PlayTest, PlayTestList, TEST_MODE } from './play-test-list';
+import { type PlayTest, PlayTestList } from './play-test-list';
+import { TEST_MODE } from './test-mode';
 
 describe('TEST_MODE', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));

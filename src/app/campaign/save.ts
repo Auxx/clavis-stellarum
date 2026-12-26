@@ -4,7 +4,7 @@
  * own (D-36.5, D-36.7): the debt is the `newBalance` of the last one, and which missions come next
  * depends on which were won.
  */
-import { z } from 'zod';
+import * as z from 'zod';
 import { CAMPAIGN_MISSIONS } from '../../game/campaign/missions';
 import {
   HUB_BUILDINGS,

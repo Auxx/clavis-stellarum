@@ -76,24 +76,6 @@ test('the buttons stay clear of the notch (AC-APP-003.4)', async ({ page, browse
     .toBe(true);
 });
 
-test('Full screen switches the browser to full screen and back, also into a mission (AC-APP-002.3)', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'Others have no full screen without a window');
-  await page.goto('/?test');
-  const isFull = () => page.evaluate(() => document.fullscreenElement !== null);
-  await page.getByRole('button', { name: 'Full screen', exact: true }).click();
-  await expect.poll(isFull).toBe(true);
-  await page.getByRole('button', { name: 'Exit full screen' }).click();
-  await expect.poll(isFull).toBe(false);
-  await page.getByRole('button', { name: 'Full screen', exact: true }).click();
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await page.getByTestId('play-test-mission').click();
-  await expect(page.locator('canvas')).toBeVisible();
-  expect(await isFull()).toBe(true);
-});
-
 for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
   test(`every play test and the way back can be pressed at ${size.width} × ${size.height} (AC-APP-008.4)`, async ({
     page,

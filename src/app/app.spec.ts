@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
@@ -10,7 +10,7 @@ import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store
 import { GameScreen } from './hub/mini-games/game-screen';
 import { Texts } from './i18n/texts';
 import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
-import { TEST_MODE } from './screens/play-test-list';
+import { TEST_MODE } from './screens/test-mode';
 
 describe('App', () => {
   let storage: SaveStorage;
@@ -48,6 +48,10 @@ describe('App', () => {
     return { fixture, el };
   }
 
+  /** Waits for the list of play tests, which is loaded as a part of its own. */
+  const listed = (el: HTMLElement) =>
+    vi.waitFor(() => expect(el.querySelector('app-play-test-list')).not.toBeNull());
+
   async function startMission() {
     const { fixture, el } = await open();
     const press = async (selector: string) => {
@@ -60,6 +64,7 @@ describe('App', () => {
       await press('[data-testid="pause-confirm"]');
     };
     await press('[data-testid="practice-battle"]');
+    await listed(el);
     await press('[data-testid="play-test-mission"]');
     return { el, choose, mission: () => el.querySelector('app-mission-screen') };
   }
@@ -87,6 +92,7 @@ describe('App', () => {
       expect(el.querySelector('[data-testid="practice-battle"]')).not.toBeNull();
     });
     await press('practice-battle');
+    await listed(el);
     await press('play-test-mission');
     expect(bonuses()).toBeUndefined();
   });
@@ -100,7 +106,9 @@ describe('App', () => {
     const screen = () =>
       fixture.debugElement.query(By.directive(MissionScreen)).componentInstance as MissionScreen;
     const chosen = ['strongerWalls', 'largerLoads', 'supplyHack'];
-    for (const id of ['practice-battle', 'play-collateral', 'play-test-market']) await press(id);
+    await press('practice-battle');
+    await listed(el);
+    for (const id of ['play-collateral', 'play-test-market']) await press(id);
     for (const id of ['flareProtection', 'largerLoads', 'supplyHack']) {
       await press(`play-test-${id}`);
     }
@@ -244,6 +252,102 @@ describe('App', () => {
     expect(screens()).toEqual(['app-briefing-screen']);
     await press('briefing-start');
     expect(screens()).toEqual(['app-mission-screen']);
+  });
+
+  describe('the settings (AC-SET-001.1)', () => {
+    /** Opens the settings with this button, as a player with the keyboard does. */
+    async function openSettings(from: 'start' | 'hub' | 'mission') {
+      if (from === 'hub') storage.read = () => Promise.resolve(oldSave);
+      const { fixture, el } = await open();
+      // In the document, so that focus works.
+      document.body.append(el);
+      onTestFinished(() => el.remove());
+      const find = (id: string) => el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+      const press = async (id: string) => {
+        find(id)?.click();
+        await fixture.whenStable();
+      };
+      if (from === 'hub') await press('continue');
+      if (from === 'mission') {
+        await press('practice-battle');
+        await listed(el);
+        await press('play-test-mission');
+        await press('pause-toggle');
+      }
+      const id = { start: 'settings', hub: 'hub-settings', mission: 'pause-settings' }[from];
+      find(id)?.focus();
+      await press(id);
+      const dialog = () => el.querySelector('app-settings-dialog');
+      await vi.waitFor(() => expect(dialog()).not.toBeNull());
+      const inert = () => el.querySelector('.screen')?.hasAttribute('inert');
+      return { fixture, el, find, press, dialog, inert, opener: () => find(id) };
+    }
+
+    for (const from of ['start', 'hub', 'mission'] as const) {
+      for (const way of ['its button', 'Escape']) {
+        it(`open from here and close to it with ${way}: ${from}`, async () => {
+          const { fixture, find, press, dialog, inert, opener } = await openSettings(from);
+          expect(inert()).toBe(true);
+          if (way === 'Escape') {
+            const keys = { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true };
+            document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', keys));
+            await fixture.whenStable();
+          } else await press('choice-confirm');
+          expect(dialog()).toBeNull();
+          expect(inert()).toBe(false);
+          expect(opener()).not.toBeNull();
+          expect(document.activeElement).toBe(opener());
+          // Escape has not continued the mission too.
+          if (from === 'mission') expect(find('pause-toggle')?.textContent.trim()).toBe('Continue');
+        });
+      }
+    }
+
+    it('give the focus back also if it was lost while they were loading', async () => {
+      const { press, opener } = await openSettings('start');
+      opener()?.blur();
+      await press('choice-confirm');
+      expect(document.activeElement).toBe(opener());
+    });
+
+    it('come before the message that the browser refused to save', async () => {
+      storage.write = () => Promise.reject(new Error('refused'));
+      const { fixture, el, press, dialog, inert, opener } = await openSettings('start');
+      await TestBed.inject(SaveStore).save(NEW_SAVE);
+      await fixture.whenStable();
+      expect(dialog()).not.toBeNull();
+      expect(el.querySelector('.refused')).toBeNull();
+      await press('choice-confirm');
+      const message = () => el.querySelector<HTMLButtonElement>('.refused button');
+      expect(message()).not.toBeNull();
+      expect(inert()).toBe(true);
+      // jsdom gives the focus to what is inert too, which a browser doesn't.
+      opener()?.blur();
+      await vi.waitFor(() => expect(message()?.disabled).toBe(false));
+      message()?.click();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(opener());
+    });
+
+    it.each([
+      ['are still loading', DeferBlockState.Loading, 'Loading'],
+      ['could not be loaded', DeferBlockState.Error, "couldn't be loaded"],
+    ])('say that they %s, and let the player go on', async (_, state, text) => {
+      // Or they would be loaded already, and can't go back to loading.
+      TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+      const { fixture, el } = await open();
+      const press = async (selector: string) => {
+        el.querySelector<HTMLButtonElement>(selector)?.click();
+        await fixture.whenStable();
+      };
+      await press('[data-testid="settings"]');
+      const blocks = await fixture.getDeferBlocks();
+      await blocks.at(-1)?.render(state);
+      expect(el.querySelector('.message')?.textContent).toContain(text);
+      await press('.message button');
+      expect(el.querySelector('.message')).toBeNull();
+      expect(el.querySelector('.screen')?.hasAttribute('inert')).toBe(false);
+    });
   });
 
   it('says once that the browser refused to save, over everything else (AC-SAV-001.5)', async () => {

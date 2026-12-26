@@ -14,8 +14,20 @@
     "playTests": "Play tests",
     "harder": "{{ mission }}, harder",
     "back": "Back",
-    "fullScreen": "Full screen",
-    "exitFullScreen": "Exit full screen"
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "screen": {
+      "title": "Screen",
+      "full": "Full screen"
+    },
+    "game": {
+      "title": "Game",
+      "version": "Version {{ version }} ({{ commit }})",
+      "development": "development"
+    }
   },
   "playTest": {
     "lead": "Choose what the player has in this mission.",
@@ -183,7 +195,8 @@
       "leaveQuestion": "Leave the mission? Your progress will be lost.",
       "cancel": "Cancel",
       "restart": "Restart",
-      "leave": "Leave"
+      "leave": "Leave",
+      "settings": "Settings"
     },
     "production": {
       "rallyPoint": "Rally point",
@@ -237,6 +250,15 @@
     }
   },
   "app": {
+    "notLoaded": {
+      "title": "Not loaded",
+      "text": "This part of the game couldn't be loaded. Check your connection and open the game again.",
+      "ok": "OK"
+    },
+    "loading": {
+      "text": "Loading…",
+      "cancel": "Cancel"
+    },
     "notSaved": {
       "title": "Not saved",
       "text": "Your browser refused to save. You can go on playing, but what you have reached is lost when you close the page.",
@@ -285,6 +307,7 @@
     "title": "Central city",
     "debt": "Your debt",
     "startScreen": "Start screen",
+    "settings": "Settings",
     "lookLeft": "Look left",
     "lookLeftNews": "Look left, new conversation",
     "lookRight": "Look right",

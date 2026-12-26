@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  Injector,
   input,
   output,
   signal,
@@ -210,7 +211,9 @@ const EMPTY_HUD: HudSnapshot = {
             [messages]="storyMission() ? messages() : undefined"
             (toggled)="actions?.setPaused(!paused())"
             (restart)="restarted.emit()"
+            [covered]="covered()"
             (leave)="left.emit()"
+            (settingsOpened)="settingsOpened.emit()"
           />
         }
         <app-action-bar
@@ -365,6 +368,10 @@ export class MissionScreen {
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
   readonly restarted = output();
   readonly left = output();
+  /** The player wants the settings, from the pause menu. */
+  readonly settingsOpened = output();
+  /** Whether the settings cover the screen. The mission takes no key then (AC-SET-001.2). */
+  readonly covered = input(false);
   /** A story mission was won, with its bill. Sent before the bill is shown (AC-SAV-001.1). */
   readonly won = output<Statement>();
   protected readonly paused = signal(false);
@@ -403,6 +410,7 @@ export class MissionScreen {
   private readonly lessMotion = inject(LESS_MOTION);
   private readonly debugSettings = inject(DebugSettings);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   /** Measured only for the debug overlay. */
   protected readonly stats = inject(DEBUG_MODE) ? new FrameStats() : undefined;
   /** What the buttons show, a few times a second. Empty until the mission has started. */
@@ -604,15 +612,17 @@ export class MissionScreen {
     const goTo = (place: Point) => {
       if (frame) frame.camera = clampCamera({ ...frame.camera, centre: place }, map);
     };
-    /** Shows the goal or closes it. While it shows, the keys of the window do nothing. */
-    const setGoal = (goal: (() => string) | undefined) => {
-      this.goal.set(goal);
-      input.ignoreKeys = missionInput.ignoreKeys = goal !== undefined;
-    };
+    // While anything covers the mission, the keys of the window do nothing.
+    effect(
+      () => {
+        const covered = this.covered() || !!this.goal() || !!this.reading();
+        input.ignoreKeys = missionInput.ignoreKeys = covered;
+      },
+      { injector: this.injector },
+    );
     /** Opens the text of a notification, or closes it and goes on as before (D-35.9). */
     const read = (notification: Notification | undefined) => {
       this.reading.set(notification?.more);
-      input.ignoreKeys = missionInput.ignoreKeys = notification !== undefined;
       if (notification) {
         loop.pause();
         this.notifications.withdraw(notification.id);
@@ -620,7 +630,7 @@ export class MissionScreen {
     };
     this.actions = {
       start: () => {
-        setGoal(undefined);
+        this.goal.set(undefined);
         this.actions?.setPaused(false);
       },
       setPaused: (paused: boolean) => {
@@ -822,7 +832,7 @@ export class MissionScreen {
     // The mission opens paused behind its goal, which is all that can be used (AC-MIS-001.5).
     const goal = this.atOnce() ? undefined : this.goalOf(scenario, storyMission);
     if (goal) {
-      setGoal(goal);
+      this.goal.set(goal);
       this.actions.setPaused(true);
     }
     // A restarted mission runs at the speed set in the panel from its first frame (D-31.4).

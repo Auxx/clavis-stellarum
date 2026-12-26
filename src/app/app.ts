@@ -1,5 +1,13 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom, skipWhile } from 'rxjs';
 import type { MiniGame } from '../game/campaign/visit';
@@ -15,6 +23,8 @@ import { HubScreen } from './screens/hub-screen';
 import { MissionScreen } from './screens/mission-screen';
 import { PRESS_DELAY_MS } from './screens/result-screen';
 import { StartScreen } from './screens/start-screen';
+import { TEST_MODE } from './screens/test-mode';
+import { SettingsDialog } from './settings/settings-dialog';
 import { devPageFor } from './story/dev-conversations';
 
 @Component({
@@ -27,6 +37,7 @@ import { devPageFor } from './story/dev-conversations';
     MissionGoal,
     MissionScreen,
     NgComponentOutlet,
+    SettingsDialog,
     StartScreen,
   ],
   styleUrl: './app.css',
@@ -44,6 +55,11 @@ export class App {
   protected readonly store = inject(SaveStore);
   protected readonly texts = inject(Texts);
   protected readonly pressDelayMs = PRESS_DELAY_MS;
+  protected readonly testMode = inject(TEST_MODE);
+  private readonly injector = inject(Injector);
+  /** Whether the settings are over the screen that they were opened from (AC-SET-001.1). */
+  protected readonly settingsOpen = signal(false);
+  private settingsOpener: Element | null = null;
   protected readonly savedNext = computed(() => {
     const missions = nextMissionsOf(this.campaign.savedMissions());
     return {
@@ -83,6 +99,34 @@ export class App {
     }
     return started;
   };
+
+  protected openSettings(): void {
+    this.settingsOpener = document.activeElement;
+    this.settingsOpen.set(true);
+  }
+
+  protected closeSettings(): void {
+    this.settingsOpen.set(false);
+    this.returnFocus();
+  }
+
+  /** The player has read that the browser refused to save. */
+  protected closeRefused(): void {
+    this.store.told();
+    this.returnFocus();
+  }
+
+  /**
+   * Gives the focus back to what opened the settings, once nothing covers it. The dialog can't do it
+   * if it had to be loaded first, because the button had lost the focus by then, or if the message
+   * about a save comes after it.
+   */
+  private returnFocus(): void {
+    const opener = this.settingsOpener;
+    if (!(opener instanceof HTMLElement) || this.store.refused()) return;
+    this.settingsOpener = null;
+    afterNextRender(() => opener.focus({ preventScroll: true }), { injector: this.injector });
+  }
 
   /**
    * Stops a touchpad pinch from zooming the page (AC-APP-003.5). Browsers report
