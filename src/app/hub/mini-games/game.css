@@ -1,0 +1,103 @@
+/* What the three mini games have in common. Each is a line of information, a board and maybe a
+   button, which are parts of the layout of the game screen. */
+:host {
+  display: contents;
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 28px;
+  margin-bottom: 0.625rem;
+  font-weight: 700;
+}
+
+.board {
+  position: relative;
+  /* The width there is, and the height beside the title, the information and the buttons. */
+  --full: 100%;
+  --room: calc(100svh - 21rem - var(--safe-top) - var(--safe-bottom));
+}
+
+.tiles {
+  position: relative;
+  display: grid;
+  margin: auto;
+}
+
+.tiles button {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tiles button:is(:disabled, [aria-disabled='true']) {
+  cursor: default;
+}
+
+.tiles button:focus-visible {
+  outline: 3px solid var(--ui-text);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.pips {
+  display: flex;
+  gap: 4px;
+}
+
+.pips i {
+  box-sizing: border-box;
+  width: 14px;
+  height: 18px;
+  border: 2px solid #6f7c90;
+  border-radius: 3px;
+}
+
+.pips .on {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+
+/* For screen readers only. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* On a phone held sideways, the board takes the full height, with the rest beside it. */
+@media (max-height: 30rem) and (min-width: 35rem) {
+  .board {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    margin: 0.5rem;
+    /* The column is as wide as the board, so the board can't be a share of it. */
+    --full: 100vw;
+    --room: calc(100svh - 2rem - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .info {
+    grid-area: 2 / 2;
+    flex-wrap: wrap;
+    margin: 0 1rem;
+  }
+
+  .tools {
+    grid-area: 3 / 2;
+    margin: 0.5rem 1rem;
+  }
+}

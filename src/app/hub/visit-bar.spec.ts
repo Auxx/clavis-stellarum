@@ -37,4 +37,29 @@ describe('VisitBar', () => {
     expect(build?.querySelector('.state')?.textContent).toBe('Clinic');
     expect(build?.querySelector('.spoken')?.textContent).toBe('Build, chosen: Clinic');
   });
+
+  it.each([
+    [null, 'One attempt', 'Mini game, one attempt', true],
+    [
+      { game: 'implantTuning', won: true },
+      'Boost won',
+      'Mini game, boost won: All units do 10% more damage in the next mission.',
+      false,
+    ],
+    [{ game: 'supplyHack', won: false }, 'No boost', 'Mini game, no boost this time', false],
+  ] as const)(
+    'shows the one attempt at a mini game, and what came of it: %o (AC-HUB-005.2, 008.2)',
+    (miniGame, state, spoken, toDo) => {
+      // None is offered once one was started.
+      const offers: Offers = { ...NOTHING, miniGames: miniGame ? [] : ['supplyHack'] };
+      const { buttons, opened } = open(offers, { miniGame });
+      expect(ids(buttons())).toEqual(['visit-game']);
+      const [game] = buttons();
+      expect(game?.querySelector('.state')?.textContent).toBe(state);
+      expect(game?.querySelector('.spoken')?.textContent).toBe(spoken);
+      expect(game?.querySelector('.sign') !== null).toBe(toDo);
+      game?.click();
+      expect(opened).toEqual(['game']);
+    },
+  );
 });

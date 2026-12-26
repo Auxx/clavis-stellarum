@@ -15,13 +15,21 @@ import {
 } from '@angular/core';
 import { DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
 import type { CampaignMission } from '../../game/campaign/missions';
-import type { HubBuilding, Offers, Research, Visit } from '../../game/campaign/visit';
+import {
+  type HubBuilding,
+  MINI_GAMES,
+  type MiniGame,
+  type Offers,
+  type Research,
+  type Visit,
+} from '../../game/campaign/visit';
 import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
 import { BuildDialog } from '../hub/build-dialog';
 import { ChoiceDialog } from '../hub/choice-dialog';
 import { type BuildingStates, CITY_BUILDINGS } from '../hub/city-buildings';
 import { CITY_PLACES, type PlaceId } from '../hub/city-places';
 import { CityView } from '../hub/city-view';
+import { GameDialog } from '../hub/mini-games/game-dialog';
 import { MissionDialog } from '../hub/mission-dialog';
 import type { NextMission } from '../hub/next-mission';
 import { fitCity, project } from '../hub/perspective';
@@ -58,12 +66,13 @@ type Cover =
   | { kind: 'talk'; person: PersonId; lines: readonly Line[] }
   | { kind: 'briefing'; next: NextMission }
   | { kind: 'missions'; picked: CampaignMission | null }
-  | { kind: VisitChoice }
+  | { kind: 'research' | 'build' }
+  | { kind: 'game'; wanted: MiniGame | null }
   | { kind: 'without'; way: Way };
 
 /**
  * The hub between two missions: a view of the city, with a marker for everybody who can be talked
- * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 007, 009). On a narrow
+ * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 009). On a narrow
  * screen the city scrolls sideways. It only shows what it is given and says what the player did.
  */
 @Component({
@@ -74,6 +83,7 @@ type Cover =
     ChoiceDialog,
     CityView,
     Conversation,
+    GameDialog,
     MissionDialog,
     PlaceMarker,
     ResearchDialog,
@@ -135,11 +145,7 @@ type Cover =
         </div>
         <div class="controls">
           @if (choices()) {
-            <app-visit-bar
-              [offers]="offers()"
-              [visit]="visit()"
-              (opened)="cover.set({ kind: $event })"
-            />
+            <app-visit-bar [offers]="offers()" [visit]="visit()" (opened)="choose($event)" />
           }
           <div class="go">
             @if (!fits()) {
@@ -243,6 +249,16 @@ type Cover =
           [offered]="offers().buildings"
           [current]="visit().building"
           (confirmed)="build($event)"
+          (left)="close()"
+        />
+      }
+      @case ('game') {
+        <app-game-dialog
+          [offered]="offers().miniGames"
+          [wanted]="open.wanted"
+          [played]="visit().miniGame"
+          [start]="startGame()"
+          (won)="gameWon.emit()"
           (left)="close()"
         />
       }
@@ -492,6 +508,9 @@ export class HubScreen {
   /** The player chose the research of this visit, or its building. */
   readonly researchChosen = output<Research>();
   readonly buildingChosen = output<HubBuilding>();
+  /** Uses the one attempt at a mini game, and says once it is saved whether it can begin. */
+  readonly startGame = input.required<(game: MiniGame) => Promise<boolean>>();
+  readonly gameWon = output();
   /** The player is asked now whether to go on without what is still to choose. */
   readonly warning = output();
   /** A conversation with somebody was read to the end. */
@@ -509,10 +528,14 @@ export class HubScreen {
       : '';
   });
   protected readonly cover = signal<Cover | undefined>(undefined);
+  /** Whether there is a mini game to play, or one that was played. */
+  private readonly hasGame = computed(
+    () => this.offers().miniGames.length > 0 || this.visit().miniGame !== null,
+  );
   /** Whether anything is open in this visit (AC-HUB-005.2). */
   protected readonly choices = computed(() => {
     const { research, buildings } = this.offers();
-    return research.length > 0 || buildings.length > 0;
+    return research.length > 0 || buildings.length > 0 || this.hasGame();
   });
   /** What is missing for a player who goes on now, or nothing (AC-HUB-005.3). */
   private readonly missing = computed(() => {
@@ -586,17 +609,25 @@ export class HubScreen {
       const state = this.buildings()[id];
       const finished = state === 'finished';
       const { research, buildings } = this.offers();
-      if (state === 'empty' || (finished ? research : buildings).length === 0) return [];
+      const game = finished ? gameOf(id) : undefined;
+      const leads = game ? this.hasGame() : (finished ? research : buildings).length > 0;
+      if (state === 'empty' || !leads) return [];
+      let above = this.texts.text(finished ? 'hub.visit.research' : 'hub.underConstruction');
+      let opens: Cover = { kind: finished ? 'research' : 'build' };
+      if (game) {
+        above = this.texts.text(`hub.game.${game}.name`);
+        opens = { kind: 'game', wanted: game };
+      }
       return [
         {
           id: id as HubPersonId | HubBuilding,
           isBuilding: true,
           makesWay,
           at: marker,
-          above: this.texts.text(finished ? 'hub.visit.research' : 'hub.underConstruction'),
+          above,
           name: this.texts.text(`hub.build.${id}.name`),
           news: false,
-          opens: { kind: finished ? 'research' : 'build' } as Cover | undefined,
+          opens: opens as Cover | undefined,
         },
       ];
     }),
@@ -762,6 +793,10 @@ export class HubScreen {
     this.cover.set(this.next().length > 1 ? { kind: 'missions', picked: mission } : undefined);
   }
 
+  protected choose(choice: VisitChoice): void {
+    this.cover.set(choice === 'game' ? { kind: 'game', wanted: null } : { kind: choice });
+  }
+
   protected research(id: Research): void {
     this.close();
     this.researchChosen.emit(id);
@@ -789,6 +824,11 @@ export class HubScreen {
     this.close();
     this.talked.emit(person);
   }
+}
+
+/** The mini game that a building is there for (D-6.3). */
+function gameOf(building: HubBuilding): MiniGame | undefined {
+  return (Object.keys(MINI_GAMES) as MiniGame[]).find((game) => MINI_GAMES[game] === building);
 }
 
 /** How to move the city: at once for players who ask for less motion. */

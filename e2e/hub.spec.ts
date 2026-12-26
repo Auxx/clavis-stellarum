@@ -242,8 +242,13 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     page,
   }) => {
     await page.setViewportSize(size);
-    // With one briefing heard, which adds a button.
-    const visit = { ...AFTER_MISSION_4.visit, building: 'market' } as const;
+    // With one briefing heard, which adds a button, and the research whose name is too long for a
+    // narrow screen.
+    const visit = {
+      ...AFTER_MISSION_4.visit,
+      research: 'strongerWalls',
+      building: 'market',
+    } as const;
     await openHub(page, { ...AFTER_MISSION_4, visit, briefingsSeen: ['collateral'] });
     await expect(page.getByTestId('hub-next')).toHaveText('Choose a mission');
     // One row, so that the buttons of the visit leave the marker of the market free.
@@ -316,9 +321,12 @@ test('a mission is picked and started with the keyboard alone (REQ-HUB-009, AC-H
   await expect(page.getByRole('dialog')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
+  // Tab passes over it until then.
+  const confirm = page.getByTestId('choice-confirm');
+  await expect(confirm).toBeEnabled();
   // Past the other card and Back.
   for (let press = 0; press < 3; press++) await page.keyboard.press('Tab');
-  await expect(page.getByTestId('choice-confirm')).toBeFocused();
+  await expect(confirm).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('conversation-text')).toBeVisible();
   // Back to the choice, with the mission still picked, and from there to the city.

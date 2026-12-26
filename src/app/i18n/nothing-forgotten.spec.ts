@@ -8,8 +8,17 @@ import { Component, input, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
-import { HUB_BUILDINGS, NEW_VISIT, RESEARCH } from '../../game/campaign/visit';
+import {
+  HUB_BUILDINGS,
+  MINI_GAMES,
+  type MiniGame,
+  NEW_VISIT,
+  RESEARCH,
+} from '../../game/campaign/visit';
 import type { MissionResult } from '../../game/mission-result';
+import { neighbours } from '../../game/puzzles/board';
+import { createImplantTuning } from '../../game/puzzles/implant-tuning';
+import { createSupplyHack, trapsAround } from '../../game/puzzles/supply-hack';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DIALOGUE } from '../../game/story/dialogue';
@@ -41,6 +50,8 @@ import { CITY_LAYERS } from '../hub/city-drawing';
 import { cityTextOf } from '../hub/city-text';
 import { CityView } from '../hub/city-view';
 import { nextMissionsOf } from '../hub/next-mission';
+import { GameDialog } from '../hub/mini-games/game-dialog';
+import { GameScreen } from '../hub/mini-games/game-screen';
 import { MissionDialog } from '../hub/mission-dialog';
 import { CITY_HEIGHT, CITY_MAX_WIDTH } from '../hub/perspective';
 import { recordingContext } from '../hub/testing/recording-context';
@@ -448,6 +459,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         visit: NEW_VISIT,
         known: [],
         warned: false,
+        startGame: () => Promise.resolve(true),
       };
       expect(show(HubScreen, { ...inputs, next: [] }).found()).toEqual([]);
       const hub = show(HubScreen, { ...inputs, next: [FIRST_INSTALMENT] });
@@ -499,6 +511,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         visit: NEW_VISIT,
         known: [],
         warned: false,
+        startGame: () => Promise.resolve(true),
       });
       expect(hub.found()).toEqual([]);
     });
@@ -516,6 +529,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         visit: NEW_VISIT,
         known: Object.keys(RESEARCH),
         warned: false,
+        startGame: () => Promise.resolve(true),
       });
       expect(hub.found()).toEqual([]);
       for (const choice of ['research', 'build']) {
@@ -539,6 +553,115 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         expect(hub.found()).toEqual([]);
         hub.press('choice-cancel');
       }
+    });
+
+    it('the mini games before and after they are played', () => {
+      const offers = { ...NO_OFFERS, miniGames: Object.keys(MINI_GAMES) };
+      const hub = show(HubScreen, {
+        last: 'foundation',
+        won: ['foundation'],
+        next: [FIRST_INSTALMENT],
+        debt: 411_440,
+        buildings: buildingStatesOf(['clinic', 'workshop'], null),
+        read: [],
+        offers,
+        visit: NEW_VISIT,
+        known: [],
+        warned: false,
+        startGame: () => Promise.resolve(true),
+      });
+      expect(hub.found()).toEqual([]);
+      hub.press('visit-game');
+      expect(hub.found()).toEqual([]);
+      hub.press('choice-cancel');
+      for (const game of Object.keys(MINI_GAMES)) {
+        const inputs = { offered: [game], wanted: null, played: null, start: () => undefined };
+        expect(show(GameDialog, inputs).found()).toEqual([]);
+        for (const won of [true, false]) {
+          const played = { game, won };
+          const later = show(GameDialog, { ...inputs, offered: [], played });
+          expect(later.found()).toEqual([]);
+          hub.set('visit', { ...NEW_VISIT, miniGame: played });
+          expect(hub.found()).toEqual([]);
+        }
+      }
+    });
+
+    describe('the mini games while they are played', () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      const play = (game: MiniGame, seed = 1) => {
+        const screen = show(GameScreen, { game, seed });
+        const wait = (ms: number) => {
+          vi.advanceTimersByTime(ms);
+          screen.fixture.detectChanges();
+        };
+        const tiles = () => [...screen.root.querySelectorAll<HTMLElement>('.tiles button')];
+        const tap = (tile: number) => {
+          tiles()[tile]?.click();
+          screen.fixture.detectChanges();
+          expect(screen.found()).toEqual([]);
+        };
+        expect(screen.found()).toEqual([]);
+        return { ...screen, wait, tiles, tap };
+      };
+
+      it('supply hack', () => {
+        // One in which the store is in reach before it opens, as no node without a number touches it.
+        const seed = Array.from({ length: 50 }, (_, at) => at).find((at) => {
+          const hack = createSupplyHack(at);
+          const around = neighbours(hack.width, hack.height, hack.goal, true);
+          return around.every((node) => hack.traps[node] || trapsAround(hack, node) > 0);
+        });
+        const { traps, goal } = createSupplyHack(seed ?? 0);
+        for (const wins of [true, false]) {
+          const { press, tap, tiles, found, root } = play('supplyHack', seed);
+          press('game-give-up');
+          expect(found()).toEqual([]);
+          press('game-stay');
+          press('hack-mark');
+          for (const look of ['hidden', 'next']) {
+            const node = tiles().findIndex((tile) => tile.classList.contains(look));
+            tap(node);
+            tap(node);
+          }
+          press('hack-mark');
+          for (let round = 0; round < 10 && !root.querySelector('.end'); round++) {
+            tiles().forEach((_, tile) => {
+              if (wins ? !traps[tile] : tile !== goal) tap(tile);
+            });
+          }
+          expect(root.querySelector('.end')?.classList.contains('won')).toBe(wins);
+          expect(found()).toEqual([]);
+        }
+      });
+
+      it('implant tuning', () => {
+        const { signal } = createImplantTuning(1);
+        const { tap, wait, root, found } = play('implantTuning');
+        wait(10_000);
+        expect(found()).toEqual([]);
+        for (let mistake = 0; mistake < 3; mistake++) {
+          tap(((signal[0] ?? 0) + 1) % 4);
+          wait(10_000);
+        }
+        expect(root.querySelector('.end')).not.toBeNull();
+        expect(found()).toEqual([]);
+      });
+
+      it('grid rerouting', () => {
+        const { press, wait, tiles, tap, root, found } = play('gridRerouting');
+        window.dispatchEvent(new Event('blur'));
+        wait(0);
+        expect(found()).toEqual([]);
+        press('grid-continue');
+        // Every way that a tile can be turned.
+        for (let turn = 0; turn < 4; turn++) tiles().forEach((_, tile) => tap(tile));
+        wait(61_000);
+        expect(root.querySelector('.end')).not.toBeNull();
+        expect(found()).toEqual([]);
+      });
     });
 
     it('the mission, with the goal of the practice battle and a text to read', async () => {

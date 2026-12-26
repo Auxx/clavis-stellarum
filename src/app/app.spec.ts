@@ -7,6 +7,7 @@ import { NEW_SAVE } from './campaign/save';
 import oldSave from './campaign/testing/save-0.3.0-after-mission-2.json';
 import afterMission3 from './campaign/testing/save-0.3.0-after-mission-3.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
+import { GameScreen } from './hub/mini-games/game-screen';
 import { Texts } from './i18n/texts';
 import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
 import { TEST_MODE } from './screens/play-test-list';
@@ -127,6 +128,40 @@ describe('App', () => {
     await press('choice-cancel');
     await press('hub-start');
     expect(el.querySelector('app-mission-screen')).not.toBeNull();
+  });
+
+  it('saves that a mini game was started and won (AC-HUB-008.3, 008.4)', async () => {
+    const written: unknown[] = [];
+    storage.read = () => Promise.resolve(afterMission3);
+    storage.write = (data) => Promise.resolve(void written.push(data));
+    const { fixture, el } = await open();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    for (const id of ['continue', 'visit-game', 'choice-confirm']) await press(id);
+    await vi.waitFor(() => expect(el.querySelector('app-supply-hack')).not.toBeNull());
+    const attempt = (won: boolean) => ({ visit: { miniGame: { game: 'supplyHack', won } } });
+    expect(written.at(-1)).toMatchObject(attempt(false));
+    const screen = fixture.debugElement.query(By.directive(GameScreen));
+    (screen.componentInstance as GameScreen).won.emit();
+    await vi.waitFor(() => expect(written.at(-1)).toMatchObject(attempt(true)));
+  });
+
+  it('starts a mini game only after the message that it could not be saved (AC-SAV-001.5)', async () => {
+    storage.read = () => Promise.resolve(afterMission3);
+    storage.write = () => Promise.reject(new Error('refused'));
+    const { fixture, el } = await open();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    for (const id of ['continue', 'visit-game', 'choice-confirm']) await press(id);
+    await vi.waitFor(() => expect(el.querySelector('.refused')).not.toBeNull());
+    await fixture.whenStable();
+    expect(el.querySelector('app-game-screen')).toBeNull();
+    TestBed.inject(SaveStore).told();
+    await vi.waitFor(() => expect(el.querySelector('app-game-screen')).not.toBeNull());
   });
 
   it('starts the mission anew when restart is confirmed (AC-MIS-004.4)', async () => {

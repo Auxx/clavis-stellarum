@@ -102,6 +102,11 @@ describe('HubScreen', () => {
     fixture.componentRef.setInput('known', known);
     fixture.componentRef.setInput('warned', false);
     const chosen: string[] = [];
+    fixture.componentRef.setInput('startGame', (game: string) => {
+      chosen.push(`start ${game}`);
+      return Promise.resolve(true);
+    });
+    fixture.componentInstance.gameWon.subscribe(() => chosen.push('gameWon'));
     fixture.componentInstance.talked.subscribe((person) => chosen.push(person));
     const started: string[] = [];
     fixture.componentInstance.started.subscribe((mission) => {
@@ -484,19 +489,62 @@ describe('HubScreen', () => {
       expect(start({ offers: ALL_OFFERS }).root.querySelector('app-visit-bar')).not.toBeNull();
     });
 
-    // The clinic and the workshop only until their mini games are there (D-5.18).
-    it.each(HUB_BUILDINGS)(
-      'has a marker for the finished %s, which opens research while there is any (D-5.15)',
-      (building) => {
-        const { press, root, fixture, find } = start({ offers: ALL_OFFERS, finished: [building] });
+    it('has a marker for the finished market, which opens research while there is any (D-5.15)', () => {
+      const { press, root, fixture, find } = start({ offers: ALL_OFFERS, finished: ['market'] });
+      expect(find('hub-market')?.textContent).toMatch(/Research.*Market/);
+      press('hub-market');
+      expect(dialog(root)).toBe('Research');
+      press('choice-cancel');
+      fixture.componentRef.setInput('offers', NO_OFFERS);
+      fixture.detectChanges();
+      expect(find('hub-market')).toBeNull();
+    });
+
+    it.each([
+      ['clinic', 'implantTuning', 'Implant tuning'],
+      ['workshop', 'gridRerouting', 'Grid rerouting'],
+    ] as const)(
+      'has a marker for the finished %s, which opens its mini game (D-5.15)',
+      (building, game, name) => {
+        const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack', game] };
+        const { press, root, fixture, find } = start({ offers, finished: [building] });
+        expect(find(`hub-${building}`)?.querySelector('.person')?.textContent).toBe(name);
         press(`hub-${building}`);
-        expect(dialog(root)).toBe('Research');
+        expect(dialog(root)).toBe(name);
         press('choice-cancel');
+        // After the attempt it leads to what came of it, also of another game.
         fixture.componentRef.setInput('offers', NO_OFFERS);
+        fixture.componentRef.setInput('visit', {
+          ...NEW_VISIT,
+          miniGame: { game: 'supplyHack', won: false },
+        });
+        fixture.detectChanges();
+        press(`hub-${building}`);
+        expect(dialog(root)).toBe('Supply hack');
+        press('choice-confirm');
+        fixture.componentRef.setInput('visit', NEW_VISIT);
         fixture.detectChanges();
         expect(find(`hub-${building}`)).toBeNull();
       },
     );
+
+    it('starts the mini game of this visit, and asks nothing about it (REQ-HUB-008, AC-HUB-005.3)', async () => {
+      const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack'] };
+      const { press, root, chosen, fixture } = start({ offers });
+      press('visit-game');
+      expect(dialog(root)).toBe('Supply hack');
+      press('choice-confirm');
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(chosen).toEqual(['start supplyHack']);
+      expect(root.querySelector('app-supply-hack')).not.toBeNull();
+      expect(root.querySelector('main')?.hasAttribute('inert')).toBe(true);
+      press('game-give-up');
+      press('game-leave');
+      expect(root.querySelector('app-game-dialog')).toBeNull();
+      press('hub-start');
+      expect(chosen).toEqual(['start supplyHack', 'started']);
+    });
 
     it.each([
       [{}, /chosen research or a building/],
