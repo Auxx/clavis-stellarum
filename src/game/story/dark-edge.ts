@@ -132,7 +132,7 @@ function sendPumpPack(state: MissionState): void {
   const [target] = buildingsOf(state, 'blue', 'waterPump').sort((a, b) => away(a) - away(b));
   if (!target) return;
   const size = packSizes[Math.min(turn, packSizes.length - 1)] as number;
-  sendPack(state, nest, size, target.id).name = PUMP_PACK;
+  sendPack(state, nest, size, target.id, null, { hunts: 'blue', name: PUMP_PACK });
 }
 
 /** Sends a raid out of the outpost, for the building nearest to the camp centre. */
@@ -226,7 +226,8 @@ export const DARK_EDGE_SCRIPT: MissionScript = {
       name: 'icePackSent',
       when: all(({ harder }) => !harder, any(unitNear(ICE, icePack.near), slabProvoked)),
       then: (state) => {
-        sendPack(state, SOUTH_NEST, icePack.size).name = ICE_PACK;
+        // Without `hunts` they would go for the outpost, whose guards are nearer to the nest.
+        sendPack(state, SOUTH_NEST, icePack.size, null, null, { hunts: 'blue', name: ICE_PACK });
       },
     },
     {

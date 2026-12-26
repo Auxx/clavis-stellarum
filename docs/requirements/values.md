@@ -253,9 +253,9 @@ New in 0.4.0, and first guesses until the missions can be played.
 | The dark edge: from the first camp centre to the first flare's announcement, seconds | 180          |
 | The dark edge: from one flare to the next, seconds                                   | 240          |
 | The dark edge: guards of the outpost notice and chase within, tiles                  | 10 and 14    |
-| _Harder:_ guards at the ice, the same, tiles                                         | 8 and 11     |
-| _Harder:_ from the first camp centre to the first raid, seconds                      | 240          |
-| _Harder:_ from one raid to the next, seconds                                         | 180          |
+| The dark edge, _harder:_ guards at the ice, the same, tiles                          | 8 and 11     |
+| The dark edge, _harder:_ from the first camp centre to the first raid, seconds       | 240          |
+| The dark edge, _harder:_ from one raid to the next, seconds                          | 180          |
 | Collateral: from the camp centre to the first raid, seconds                          | 240          |
 | Collateral: from one raid to the next, seconds                                       | 180          |
 | Collateral: how long the tower has to be held, seconds                               | 240          |

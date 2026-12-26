@@ -81,15 +81,11 @@ function withCamp(places: Place[], scenario = DARK_EDGE, centre: Place = 'centre
 }
 
 /** The slabs are gone and the pack at the ice has come and gone: goal 3. */
-function iceCleared(places: Place[] = [], scenario = DARK_EDGE): MissionState {
-  const state = withCamp(places, scenario);
-  if (scenario === DARK_EDGE) {
-    const scout = createUnit(state, 'scoutVehicle', 'blue', ICE.x - 5, ICE.y);
-    run(state, 0.1);
-    destroy([...nippers(state), scout]);
-  } else {
-    destroy([...guards(state, ICE_GUARDS), ...buildingsOfOutpost(state, ICE_GUARDS)]);
-  }
+function iceCleared(places: Place[] = []): MissionState {
+  const state = withCamp(places);
+  const scout = createUnit(state, 'scoutVehicle', 'blue', ICE.x - 5, ICE.y);
+  run(state, 0.1);
+  destroy([...slabs(state), ...nippers(state), scout]);
   run(state, 0.1);
   expect(at(state, 'iceCleared')).not.toBeNull();
   return state;
@@ -191,6 +187,22 @@ describe('the ice (AC-ENC-003.3)', () => {
     run(state, 1);
     expect(nippers(state).length).toBeLessThanOrEqual(darkEdge.icePack.size);
   });
+
+  it.each(CAMP_MARKS.map((mark, i) => [['west', 'north', 'south'][i], mark] as const))(
+    'has the pack go for the player who comes from the %s, not for the outpost',
+    (_, mark) => {
+      const state = start();
+      const away = distance(mark, ICE);
+      const near = darkEdge.icePack.near - 0.5;
+      const x = ICE.x + ((mark.x - ICE.x) / away) * near;
+      const y = ICE.y + ((mark.y - ICE.y) / away) * near;
+      const tank = createUnit(state, 'mainTank', 'blue', x, y);
+      tick(state);
+      expect(state.packs.map(({ targetId }) => targetId)).toEqual([tank.id]);
+      run(state, 25);
+      expect(tank.health).toBeLessThan(UNITS.mainTank.health);
+    },
+  );
 
   it('has the pack come too when a slab is shot from afar', () => {
     const state = start();
@@ -461,6 +473,22 @@ describe('the harder version (AC-ENC-003.7)', () => {
     createUnit(state, 'mainTank', 'blue', ICE.x - 8, ICE.y);
     run(state, 2);
     expect(nippers(state)).toEqual([]);
+  });
+
+  it.each([
+    ['a guard', (state: MissionState) => guards(state, ICE_GUARDS)[0]],
+    ['a turret', (state: MissionState) => held(state).find(({ type }) => type === 'gunTurret')],
+    ['the pump', (state: MissionState) => held(state).find(({ type }) => type === 'waterPump')],
+  ])('has the ice clear only once %s is gone too', (_, leftOf) => {
+    const state = withCamp([], DARK_EDGE_HARDER);
+    tick(state);
+    const left = leftOf(state) as Unit | Building;
+    destroy([...guards(state, ICE_GUARDS), ...held(state)].filter((one) => one !== left));
+    run(state, 0.1);
+    expect(current(state)).toEqual(['iceCleared']);
+    destroy([left]);
+    run(state, 0.1);
+    expect(current(state)).toEqual(['pumpsBuilt']);
   });
 
   it('counts a pump that was hijacked for both goals, and speaks of it', () => {

@@ -1430,11 +1430,12 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   on (AC-STO-003.3, 003.8). A camp anywhere else counts too if a pump fits on the ice within
   its reach. On this map three then do. _(My call.)_
 - **D-43.4** The pack at the ice comes from the nest when a unit gets near the ice, or when a slab is shot from afar.
+  Packs of this mission go only for the player's units, because El Mandato's guards stand nearer to the nest.
   Goal 2 waits for that pack and the slabs, not for the packs that go for the pumps. _(My call.)_
 - **D-43.5** Pumps can be built before the ice is clear. They count, and the packs start with the first of them. The 120
   seconds after the third start again when one is lost before goal 3 is done. _(My call.)_
 - **D-43.6** The dark is a blue tint over the terrain only, so that units, buildings and marks keep their colours. It
-  was checked in screenshots of a phone, and in the same made half as bright. _(My call.)_
+  was checked in screenshots at the size of a phone, and in the same made half as bright, but not on a real one. _(My call.)_
 - **D-43.7** A flare is announced 180 seconds after a camp centre stands, and then every 240. It hurts nobody, so the
   map needs no shelters (AC-MAP-004.5). _(My call.)_
 - **D-43.8** A player who can't pay for the next step is given the means as in D-41.6: for a second mobile camp when
