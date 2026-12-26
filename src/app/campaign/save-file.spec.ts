@@ -38,7 +38,13 @@ const NOT_A_SAVE = { status: 'notASave' };
 
 describe('the file with a save (REQ-SAV-003)', () => {
   it('is named after the game and the day of the player (AC-SAV-003.2)', () => {
-    // Local time, at both ends of a day, so that one of them is another day in most time zones.
+    // Already the next day in UTC. Made by hand, because the tests may run in UTC themselves.
+    const evening = Object.assign(new Date(Date.UTC(2026, 11, 27, 0, 30)), {
+      getFullYear: () => 2026,
+      getMonth: () => 11,
+      getDate: () => 26,
+    });
+    expect(saveFileName(evening)).toBe('clavis-stellarum-2026-12-26.json');
     expect(saveFileName(new Date(2026, 11, 26, 0, 1))).toBe('clavis-stellarum-2026-12-26.json');
     expect(saveFileName(new Date(2026, 11, 26, 23, 59))).toBe('clavis-stellarum-2026-12-26.json');
     expect(saveFileName(new Date(2027, 0, 5, 12))).toBe('clavis-stellarum-2027-01-05.json');

@@ -337,6 +337,16 @@ describe('Campaign', () => {
       },
     );
 
+    it('asks anew about going on without a choice, after as many missions (AC-HUB-005.3)', async () => {
+      const { campaign } = await visit({ data: writeSave(AFTER_SECOND) }, ALL);
+      campaign.resume();
+      campaign.warn();
+      expect(campaign.warned()).toBe(true);
+      await campaign.importSave({ ...AFTER_SECOND, conversationsRead: ['roux'] });
+      campaign.resume();
+      expect(campaign.warned()).toBe(false);
+    });
+
     it('leaves the player where they went while it was stored', async () => {
       const { campaign, where } = await visit({ data: writeSave(AFTER_FIRST) }, ALL);
       const importing = campaign.importSave(AFTER_SECOND);

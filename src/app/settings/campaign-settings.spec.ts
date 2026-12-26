@@ -76,7 +76,6 @@ describe('CampaignSettings (REQ-SAV-003)', () => {
   function watchDownloads() {
     const files: { name: string; blob: Blob }[] = [];
     const blobs = new Map<string, Blob>();
-    const revoked: string[] = [];
     vi.stubGlobal(
       'URL',
       Object.assign(class extends URL {}, {
@@ -85,7 +84,7 @@ describe('CampaignSettings (REQ-SAV-003)', () => {
           blobs.set(url, blob);
           return url;
         },
-        revokeObjectURL: (url: string) => void revoked.push(url),
+        revokeObjectURL: (url: string) => void blobs.delete(url),
       }),
     );
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (

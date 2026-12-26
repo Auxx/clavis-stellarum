@@ -125,6 +125,7 @@ export class Campaign {
    */
   async importSave(save: CampaignSave): Promise<void> {
     if (this.current().at === 'mission') return;
+    this.warnedAfter.set(undefined);
     // Before it is stored, so that nothing the player does in the meantime is undone. Not loaded
     // anew, or the buttons of the start screen would go away and come back.
     this.current.set({ at: 'start' });
