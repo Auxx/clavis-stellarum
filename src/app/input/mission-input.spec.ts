@@ -23,6 +23,8 @@ describe('MissionInput', () => {
   let otherTank: Unit;
   let squad: Unit;
   let enemy: Unit;
+  /** The types of what the player selected, each time they did. */
+  let answered: string[][];
   /** How often Escape found nothing left to end. */
   let asked: number;
 
@@ -40,11 +42,13 @@ describe('MissionInput', () => {
     const camera = { centre: { x: 32, y: 32 }, zoom: 20, viewport: { width: 400, height: 300 } };
     sent = [];
     asked = 0;
+    answered = [];
     input = new MissionInput(
       () => frame,
       (command) => sent.push(command),
       'blue',
       () => asked++,
+      (selected) => answered.push(selected.map(({ type }) => type)),
     );
     frame = {
       camera,
@@ -118,6 +122,40 @@ describe('MissionInput', () => {
     rightClick(squad);
     expect(sent).toEqual([moveTo(26, 36, tank.id), moveTo(30, 33, tank.id)]);
     expect(selected()).toEqual([tank.id]);
+  });
+
+  describe('tells what the player selects, for its sound (AC-SND-001.2)', () => {
+    const box = (from: Point, to: Point) =>
+      input.handle({ type: 'boxEnd', from: at(from), to: at(to) });
+
+    it('once for each tap or box, however many units are in it', () => {
+      tap(tank);
+      box({ x: 29, y: 29 }, { x: 35, y: 34 });
+      expect(answered).toEqual([['mainTank'], ['mainTank', 'mainTank', 'rifleInfantry']]);
+    });
+
+    it('again for the same units, but not for a second tap that adds none', () => {
+      tap(squad);
+      tap(squad);
+      expect(answered).toHaveLength(2);
+      doubleTap(squad);
+      expect(answered).toHaveLength(2);
+      tap(tank);
+      doubleTap(tank);
+      expect(answered.slice(2)).toEqual([['mainTank'], ['mainTank', 'mainTank']]);
+    });
+
+    it('not for an order, an empty box, clearing, or units that are lost', () => {
+      tap(tank);
+      answered = [];
+      tap(ground);
+      box({ x: 23, y: 25 }, { x: 24, y: 26 });
+      if (frame) frame.state.units = frame.state.units.filter((unit) => unit !== tank);
+      input.update(16);
+      input.clearSelection();
+      expect(selected()).toEqual([]);
+      expect(answered).toEqual([]);
+    });
   });
 
   it('does nothing on the ground with nothing selected', () => {

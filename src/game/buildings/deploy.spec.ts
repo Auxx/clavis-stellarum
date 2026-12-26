@@ -294,3 +294,22 @@ describe('rising', () => {
     expect(done.builtTicks).toBe(secondsToTicks(VALUES.buildings.fuelPlant.buildTime));
   });
 });
+
+describe('telling that a camp deployed (AC-SND-001.1)', () => {
+  const told = (state: MissionState) =>
+    state.events.filter(({ type }) => type === 'deployed' || type === 'constructionBegan');
+
+  it('says so once, in the tick in which it deploys, with the middle of the camp centre', () => {
+    const { state, camp } = setUp(OPEN, 5.9, 3.1);
+    tick(state, [deployCommand(camp.id)]);
+    expect(told(state)).toEqual([{ type: 'deployed', faction: 'blue', x: 5.5, y: 3.5 }]);
+    tick(state, [deployCommand(camp.id)]);
+    expect(told(state)).toEqual([]);
+  });
+
+  it('says nothing where it does not fit', () => {
+    const { state, camp } = setUp(OPEN, 0.5, 3.5);
+    tick(state, [deployCommand(camp.id)]);
+    expect(told(state)).toEqual([]);
+  });
+});

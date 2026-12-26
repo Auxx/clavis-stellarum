@@ -144,16 +144,19 @@ export function clampCamera(camera: Camera, map: MapSize): Camera {
   };
 }
 
+/** The zoom a mission starts with: that of a phone or of a desktop (AC-MAP-002.4, NF-1.4). */
+export function startZoom({ width, height }: Viewport): number {
+  return Math.min(width, height) < PHONE_SHORT_SIDE ? PHONE_START_ZOOM : DESKTOP_START_ZOOM;
+}
+
 /**
- * The camera a mission starts with, at the zoom of a phone or of a desktop
- * (AC-MAP-002.4, NF-1.4). It doesn't know the map, so follow with `clampCamera`.
+ * The camera a mission starts with. It doesn't know the map, so follow with `clampCamera`.
  */
 export function initialCamera(viewport: Viewport, centre: Point): Camera {
-  const isPhone = Math.min(viewport.width, viewport.height) < PHONE_SHORT_SIDE;
   return {
     centre: { ...centre },
     viewport: { ...viewport },
-    zoom: isPhone ? PHONE_START_ZOOM : DESKTOP_START_ZOOM,
+    zoom: startZoom(viewport),
   };
 }
 

@@ -1573,6 +1573,14 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
   of a slab varies too, like a bite. _(My call.)_
 - **D-48.11** When an explosion takes the place of a shot, it is that of the oldest shot. What was playing when the page
   is hidden doesn't go on when it is back. _(My call.)_
+- **D-48.12** A building is heard if any part of it is in sight and on the screen, and a unit or a new line of walls by its middle. A shot is
+  heard where it is fired, and its hit where it lands, so a shot out of the fog is silent but its hit isn't. The
+  player always hears what is their own, as they always see it. _(My call.)_
+- **D-48.13** Zoomed out, a sound is multiplied by the square root of the zoom over that of the start. A phone that shows
+  a whole map is then at about a third, where the zoom itself would leave a tenth. _(My call.)_
+- **D-48.14** Units that are selected again answer again, but the second tap of a double tap only does if it adds others.
+  With as many units of two kinds, infantry goes before vehicles, and vehicles before robots. _(My call.)_
+- **D-48.15** What was playing when the player pauses rings out, which takes a little over 3 seconds at most. _(My call.)_
 
 ## D-49 Settings
 

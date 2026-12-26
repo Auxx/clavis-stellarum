@@ -23,6 +23,8 @@ import { DEBUG_SPEEDS, DebugSettings, type DebugSpeed } from '../hud/debug-setti
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
 import type { Notifications } from '../hud/notifications';
+import type { SoundName } from '../sound/sound-list';
+import { type PlayOptions, Sounds } from '../sound/sounds';
 import { LESS_MOTION, MissionScreen, RENDERER_FACTORY } from './mission-screen';
 import { PRESS_DELAY_MS } from './result-screen';
 
@@ -517,6 +519,81 @@ describe('MissionScreen', () => {
       send('pointerup', 150, 160);
       nextFrame(30);
       expect(rendered.at(-1)?.box).toBeUndefined();
+    });
+  });
+
+  describe('sounds (REQ-SND-001, 003)', () => {
+    let played: { name: SoundName; options: PlayOptions | undefined }[];
+    const names = () => played.map(({ name }) => name);
+
+    async function openMission() {
+      played = [];
+      vi.spyOn(TestBed.inject(Sounds), 'play').mockImplementation(
+        (name, options) => void played.push({ name, options }),
+      );
+      const fixture = await open();
+      resizeTo(400, 800);
+      nextFrame(0);
+      const state = rendered.at(-1)?.state;
+      const canvas = (fixture.nativeElement as HTMLElement).querySelector('canvas');
+      if (!state || !canvas) throw new Error('no mission');
+      canvas.setPointerCapture = () => undefined;
+      const tap = (clientX: number, clientY: number) => {
+        for (const type of ['pointerdown', 'pointerup']) {
+          const init = { pointerId: 1, pointerType: 'touch', clientX, clientY };
+          canvas.dispatchEvent(new PointerEvent(type, init));
+        }
+      };
+      return { fixture, state, tap };
+    }
+
+    it('plays what happens on the screen in every tick, from its side', async () => {
+      const { state } = await openMission();
+      // The middle of the screen is (8.5, 32.5), and it shows 5 tiles to each side.
+      const lost = createUnit(state, 'harvester', 'blue', 11, 28.5);
+      createUnit(state, 'harvester', 'blue', 20, 32.5).health = 0;
+      nextFrame(60);
+      expect(names()).toEqual([]);
+      lost.health = 0;
+      nextFrame(260);
+      expect(played).toEqual([
+        { name: 'unitLost', options: { pan: expect.closeTo(0.3), volume: 1 } },
+      ]);
+    });
+
+    it("plays an enemy's end in the fog only while the debug tools hide the fog", async () => {
+      TestBed.overrideProvider(DEBUG_MODE, { useValue: true });
+      const { state } = await openMission();
+      // A mobile camp far away is left, so that the mission goes on.
+      state.units = [];
+      state.buildings = state.buildings.filter(({ faction }) => faction !== 'blue');
+      createUnit(state, 'mobileCamp', 'blue', 40.5, 5.5);
+      createUnit(state, 'harvester', 'red', 8.5, 30.5).health = 0;
+      nextFrame(100);
+      expect(names()).toEqual([]);
+      TestBed.inject(DebugSettings).hideFog.set(true);
+      createUnit(state, 'harvester', 'red', 8.5, 30.5).health = 0;
+      nextFrame(200);
+      expect(names()).toEqual(['unitLost']);
+    });
+
+    it('plays nothing but the selecting of units while paused (AC-SND-003.5)', async () => {
+      const { fixture, state, tap } = await openMission();
+      const pause = () =>
+        (fixture.nativeElement as HTMLElement)
+          .querySelector<HTMLElement>('[data-testid="pause-toggle"]')
+          ?.click();
+      pause();
+      createUnit(state, 'harvester', 'blue', 11, 28.5).health = 0;
+      nextFrame(100);
+      nextFrame(300);
+      // The tank is two tiles below the middle of the screen.
+      tap(200, 480);
+      expect(names()).toEqual(['selectedVehicle']);
+      pause();
+      nextFrame(400);
+      nextFrame(500);
+      expect(names()).toEqual(['selectedVehicle', 'unitLost']);
     });
   });
 
