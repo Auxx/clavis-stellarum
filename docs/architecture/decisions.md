@@ -1673,3 +1673,6 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 
   older versions are deleted when the game starts and is open in no other tab. _(My call.)_
 - **D-51.11** While it stores a new version, the service worker checks that the page asks for the files of that version, because the
   site can change in between. Then it stores nothing, and the browser tries again the next time the game opens. _(My call.)_
+- **D-51.12** A save that can't be read can't be exported, and the player is asked before an import replaces it. Whether there is a
+  save is looked up again once the file is chosen, because another tab may have saved. _(My call.)_
+- **D-51.13** A file of more than 1 MB isn't read, and counts as not a save of this game. A save has a few kB. _(My call.)_

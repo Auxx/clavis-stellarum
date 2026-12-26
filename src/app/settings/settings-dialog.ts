@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 import { ChoiceDialog } from '../hub/choice-dialog';
 import { Texts } from '../i18n/texts';
+import { CampaignSettings } from './campaign-settings';
 import { FullScreen } from './full-screen';
 import { SoundSettings } from './sound-settings';
 import { versionText } from './version';
@@ -12,7 +13,7 @@ import { versionText } from './version';
 @Component({
   selector: 'app-settings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceDialog, SoundSettings],
+  imports: [CampaignSettings, ChoiceDialog, SoundSettings],
   template: `
     <app-choice-dialog
       class="dialog"
@@ -39,6 +40,7 @@ import { versionText } from './version';
           </label>
         </section>
       }
+      <app-campaign-settings (imported)="left.emit()" />
       <section aria-labelledby="settings-game">
         <h3 id="settings-game">{{ texts.text('settings.game.title') }}</h3>
         <!-- The dialog takes the menu of a long press and a right click away, which copy it. -->
@@ -53,7 +55,9 @@ import { versionText } from './version';
       --width: 28rem;
     }
 
-    section + section {
+    /* The section "Campaign" is a component's, which spaces itself. */
+    section + section,
+    app-campaign-settings + section {
       margin-top: 1rem;
     }
 

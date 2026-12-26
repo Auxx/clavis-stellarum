@@ -30,7 +30,9 @@ export function modalKeys(leave: () => void): void {
 /** Done here, because Safari passes over buttons with Tab by itself. */
 function moveFocus(host: HTMLElement, event: KeyboardEvent): void {
   event.preventDefault();
-  const controls = [...host.querySelectorAll<HTMLElement>(':is(button, input):enabled')];
+  // Not what is hidden, such as the input for a file, which can't take the focus.
+  const all = ':is(button, input):enabled:not([hidden])';
+  const controls = [...host.querySelectorAll<HTMLElement>(all)];
   const from = controls.indexOf(document.activeElement as HTMLElement);
   // From the dialog itself, it goes to the first control or the last.
   const to = event.shiftKey ? (from < 0 ? -1 : from - 1) : (from + 1) % controls.length;

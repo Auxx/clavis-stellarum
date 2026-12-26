@@ -118,6 +118,22 @@ export class Campaign {
     void this.store.load().then((loaded) => this.found.set(loaded));
   }
 
+  /**
+   * Puts an imported save in the place of the one there is, and leads to the start screen, which
+   * offers it (AC-SAV-003.5). Not in a mission, which would go on in a campaign that is gone
+   * (AC-SAV-003.6). Never rejects.
+   */
+  async importSave(save: CampaignSave): Promise<void> {
+    if (this.current().at === 'mission') return;
+    // Before it is stored, so that nothing the player does in the meantime is undone. Not loaded
+    // anew, or the buttons of the start screen would go away and come back.
+    this.current.set({ at: 'start' });
+    this.found.set({ status: 'found', save });
+    await this.store.save(save);
+    // Again, because a load that `toStart` was still waiting for has given the save before.
+    this.found.set({ status: 'found', save });
+  }
+
   /** Leads to the briefing of mission 1. A save stays until that is won (AC-SAV-002.3). */
   startNew(): void {
     this.progress.set(NEW_SAVE);
