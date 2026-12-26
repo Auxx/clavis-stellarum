@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, type Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DIALOGUE, type Line, type MissionDialogue } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
 import { personName } from '../hud/names';
@@ -6,7 +6,7 @@ import { Texts } from '../i18n/texts';
 import { Conversation } from './conversation';
 
 /** The dialogue of the mission that the address asks for with `?conversation=name`. */
-function missionOf(search: string): MissionDialogue | undefined {
+export function conversationsOf(search: string): MissionDialogue | undefined {
   const name = new URLSearchParams(search).get('conversation') ?? '';
   const missions: Record<string, MissionDialogue> = DIALOGUE;
   return Object.hasOwn(missions, name) ? missions[name] : undefined;
@@ -70,9 +70,9 @@ interface Talk {
     }
   `,
 })
-class DevConversations {
+export class DevConversations {
   protected readonly texts = inject(Texts);
-  protected readonly mission = missionOf(window.location.search);
+  protected readonly mission = conversationsOf(window.location.search);
   protected readonly talks: readonly Talk[] = this.mission
     ? [
         {
@@ -111,9 +111,4 @@ class DevConversations {
     this.open.set(undefined);
     this.outcome.set(outcome);
   }
-}
-
-/** The page that takes the place of the app, if the address asks for one. */
-export function devPageFor(search: string): Type<unknown> | undefined {
-  return missionOf(search) ? DevConversations : undefined;
 }

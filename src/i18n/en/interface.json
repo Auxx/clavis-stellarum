@@ -145,6 +145,13 @@
       "showCamp": "Show camp",
       "selectUnits": "Select units"
     },
+    "minimap": {
+      "label": "Minimap",
+      "noSignal": {
+        "flare": "No signal: flare",
+        "fuel": "No signal: not enough fuel"
+      }
+    },
     "unitActions": {
       "stop": "Stop",
       "clear": "Clear",

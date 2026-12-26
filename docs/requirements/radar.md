@@ -15,7 +15,7 @@ New in 0.5.0 (D-11.7), based on D-50. The minimap looks and works as in the [pro
 
 - **AC-RAD-002.1** It shows the whole map, in its own proportions: ground, rock, substrate that is left, ice, the player's units and buildings, enemies, wildlife, the places of the goals to do, and a frame round what is on the screen.
 - **AC-RAD-002.2** It shows only what the player knows (REQ-MAP-003): discovered ground, enemy units and animals that they see now, and enemy buildings as they were last seen. The radar gives no vision of its own beyond that of a building.
-- **AC-RAD-002.3** Nothing depends on colour alone: the player's units are round, enemy units triangles, buildings square, animals small crosses, and goals diamonds. Each is at least 4 CSS pixels wide, also where a tile is smaller.
+- **AC-RAD-002.3** Nothing depends on colour alone: the player's units are round, enemy units triangles, buildings square, those of enemies with a dark middle, animals small crosses, and goals diamonds. Each is at least 4 CSS pixels wide, also where a tile is smaller.
 - **AC-RAD-002.4** An "under attack" alert rings on the minimap at its place for 6 seconds, also when that is off the screen.
 - **AC-RAD-002.5** While no radar works, the minimap shows noise and says why: a flare, or a lack of fuel. The noise stands still for a device that asks for less motion.
 - **AC-RAD-002.6** Drawing it keeps to the performance targets of REQ-APP-004.

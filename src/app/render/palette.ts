@@ -264,3 +264,31 @@ export const EXPLOSION_INK = {
   fire: '#f2702e',
   core: '#fff1b8',
 } as const;
+
+/**
+ * The minimap (REQ-RAD-002), after its prototype. The ground is in `GROUND_INK`. Rock, substrate, ice
+ * and ground differ in how light they are too, so that they can be told apart without colours.
+ */
+export const MINIMAP_INK = {
+  /** What the player hasn't discovered. */
+  undiscovered: '#1c1614',
+  rock: '#62584f',
+  substrate: '#c8652f',
+  ice: '#b5dcee',
+  shelter: '#a9804c',
+  /** On moss, which is darker than sand and as light as the two above. */
+  substrateOnMoss: '#f79a4a',
+  shelterOnMoss: '#4a3b26',
+  /** Round every mark, and the middle of an enemy's building. */
+  edge: '#14181f',
+  units: { blue: '#2f86e6', red: '#ff5a45', wildlife: '#e3b6d4' },
+  buildings: { blue: '#2f86e6', red: '#ff5a45' },
+  /** The frame round what is on the screen, and the dark line under it. */
+  view: '#e9e9e9',
+  viewUnder: 'rgba(20,24,31,.7)',
+  /** The ring round what is under attack. */
+  ring: '#ff503c',
+  /** Without a signal: the ground of the noise and its lightest specks. */
+  noise: '#17191d',
+  speck: '#4c4f55',
+} as const;

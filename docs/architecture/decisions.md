@@ -1625,6 +1625,11 @@ For 0.5.0 (D-11.7). The requirements are in [radar.md](../requirements/radar.md)
   does. So with a radar, a flare can come that would otherwise have been called off. _(My call.)_
 - **D-50.7** Brandt's first message about a flare in The hot edge and The dark edge names no time, because a radar changes it, and
   the notification counts down anyway. Dr Roux's best instrument gives forty seconds, as the radar does (Aux, 2026-12-26).
+- **D-50.8** On the minimap, an enemy's building has a dark middle and the player's doesn't, because both are squares
+  (AC-RAD-002.3). Rock is darker than in the prototype, and substrate and shelter have their own colours on moss, so that the
+  kinds of ground differ in how light they are and not only in colour. _(My call.)_
+- **D-50.9** A calm slab isn't on the minimap, because it passes for a boulder (AC-WLD-003.2). The rings of alerts go by the time
+  of the mission, so they stand still while it is paused. _(My call.)_
 
 ## D-51 Offline use, installing and saves in files
 
