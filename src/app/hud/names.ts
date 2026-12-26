@@ -17,8 +17,12 @@ export function nameInSentenceKey(type: UnitType | BuildingType): TextKey {
   return `namesInSentence.${type}`;
 }
 
+/** Those whose name isn't known. */
+type NamelessId = {
+  [Who in PersonId]: (typeof PEOPLE)[Who]['name'] extends null ? Who : never;
+}[PersonId];
+
 /** What a person is called: their name, or a text for one whose name isn't known (D-38.7). */
 export function personName(who: PersonId, texts: Pick<Texts, 'text'>): string {
-  if (who === 'you' || who === 'mandato') return texts.text(`people.${who}.name`);
-  return PEOPLE[who].name;
+  return PEOPLE[who].name ?? texts.text(`people.${who as NamelessId}.name`);
 }

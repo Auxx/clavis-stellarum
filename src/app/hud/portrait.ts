@@ -19,7 +19,7 @@ interface Face {
   mouth: string;
 }
 
-const FACES: Record<Exclude<PersonId, keyof typeof HELMETS>, Face> = {
+const FACES: Record<Exclude<PersonId, keyof typeof HELMETS | 'broadcast'>, Face> = {
   brandt: {
     skin: '#f1cfb4',
     shade: '#d9a98a',
@@ -45,7 +45,7 @@ const FACES: Record<Exclude<PersonId, keyof typeof HELMETS>, Face> = {
 };
 
 /** The main colour of a person's coat, and the one of its shaded side. */
-const COATS: Record<PersonId, readonly [string, string]> = {
+const COATS: Record<Exclude<PersonId, 'broadcast'>, readonly [string, string]> = {
   you: ['#3a86d6', '#245c9c'],
   mandato: ['#e2513f', '#a02f27'],
   brandt: ['#2f4a6e', '#22364f'],
@@ -69,8 +69,8 @@ const CURLS = [
 
 /**
  * A person of the story, drawn as in `prototypes/tutorial/faces.js`, with no image files
- * (AC-STO-005.4). The protagonist and the patrol have closed helmets. As wide as the place it is
- * given, and square.
+ * (AC-STO-005.4). The protagonist and the patrol have closed helmets, and the voice of a broadcast
+ * tower is a loudspeaker. As wide as the place it is given, and square.
  */
 @Component({
   selector: 'app-portrait',
@@ -85,12 +85,14 @@ const CURLS = [
         width="84"
         height="84"
         rx="7"
-        [attr.fill]="who() === 'mandato' ? '#6e2925' : '#4b515c'"
+        [attr.fill]="who() === 'mandato' || who() === 'broadcast' ? '#6e2925' : '#4b515c'"
       />
 
       <!-- The upper body, below a head at (0, 0). -->
-      <path [attr.fill]="coat()[0]" d="M-39 66c0-26 7-36 28-41h22c21 5 28 15 28 41z" />
-      <path [attr.fill]="coat()[1]" d="M39 66c0-26-7-36-28-41H6c14 8 17 20 17 41z" />
+      @if (coat(); as coat) {
+        <path [attr.fill]="coat[0]" d="M-39 66c0-26 7-36 28-41h22c21 5 28 15 28 41z" />
+        <path [attr.fill]="coat[1]" d="M39 66c0-26-7-36-28-41H6c14 8 17 20 17 41z" />
+      }
       @switch (who()) {
         @case ('you') {
           <path fill="#e9e4d8" d="M-13 27h26v7h-26z" />
@@ -113,6 +115,24 @@ const CURLS = [
           <ellipse cy="27" rx="17" ry="6" fill="#e9e4d8" />
           <ellipse cy="25.6" rx="12" ry="4" fill="#403a32" />
           <path fill="#7d7568" d="M-33 38h10v7h-10zM23 38h10v7H23z" />
+        }
+        @case ('broadcast') {
+          <!-- A loudspeaker on its mast, turned to the left, and what it sends out. -->
+          <path fill="#403a32" d="M3 8h9v44H3z" />
+          <path fill="#2a2622" d="M8 8h4v44H8z" />
+          <path fill="#a02f27" d="M10-9h13c4 0 6 3 6 9s-2 9-6 9H10z" />
+          <path fill="#e2513f" d="M12-6L-14-21v42L12 6z" />
+          <path fill="#a02f27" d="M12 1l-26 12v8L12 6z" />
+          <ellipse cx="-14" cy="0" rx="7" ry="21" fill="#ff9c86" />
+          <ellipse cx="-14.5" cy="0" rx="4.6" ry="16.5" fill="#1f1a22" />
+          <ellipse cx="-13" cy="0" rx="2" ry="6" fill="#e2513f" />
+          <path
+            d="M-26-10c-3 6-3 14 0 20M-33-16c-5 10-5 22 0 32"
+            fill="none"
+            stroke="#f0b93a"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
         }
         @case ('roux') {
           <path fill="#c9561f" d="M-15 21c10 7 20 7 30 0l3 8c-12 9-24 9-36 0z" />
@@ -281,13 +301,16 @@ export class Portrait {
 
   protected readonly curls = CURLS;
   protected readonly name = computed(() => personName(this.who(), this.texts));
-  protected readonly coat = computed(() => COATS[this.who()]);
+  protected readonly coat = computed(() => {
+    const who = this.who();
+    return who === 'broadcast' ? undefined : COATS[who];
+  });
   protected readonly helmet = computed(() => {
     const who = this.who();
     return who === 'you' || who === 'mandato' ? HELMETS[who] : undefined;
   });
   protected readonly face = computed(() => {
     const who = this.who();
-    return who === 'you' || who === 'mandato' ? undefined : FACES[who];
+    return who === 'you' || who === 'mandato' || who === 'broadcast' ? undefined : FACES[who];
   });
 }

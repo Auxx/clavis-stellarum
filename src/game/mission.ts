@@ -40,7 +40,7 @@ import { moveUnits } from './units/movement';
 import { hijack } from './units/hijack';
 import { repair } from './units/repair';
 import { createUnit, type Unit, type UnitStore } from './units/unit';
-import { type UnitType, VALUES } from './values';
+import { type BuildingType, type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 import { createHarvestPacks, drawPacks, type HarvestPacks } from './wildlife/harvest-packs';
 import { hunt, type Pack } from './wildlife/packs';
@@ -89,6 +89,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   bystanders: Unit[];
   /** The buildings and units that can be made in this mission (AC-TUT-001.2). */
   canMake: { buildings: ConstructibleType[]; units: UnitType[] };
+  /** The types of enemy buildings that the player can't attack (AC-ENC-004.4). */
+  spared: BuildingType[];
   /** How far each weapon reaches, for both sides. From `VALUES`, unless the debug tools change it. */
   ranges: WeaponRanges;
   /** Whether this is the harder version of its mission (AC-HUB-009.2). */
@@ -136,6 +138,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
       buildings: [...(scenario.canMake?.buildings ?? CONSTRUCTIBLE_TYPES)],
       units: [...(scenario.canMake?.units ?? Object.values(PRODUCES).flat())],
     },
+    spared: [...(scenario.spares ?? [])],
     ranges: startingRanges(),
     harder: scenario.harder ?? false,
     story: null,

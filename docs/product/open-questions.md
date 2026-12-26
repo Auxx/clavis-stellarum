@@ -60,6 +60,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - How long do both versions of The dark edge take a player, and are they hard enough? A script that knows what
   to do needed 9½ minutes for the normal one and 10½ for the harder one on 2026-12-25, which is less than
   for The hot edge.
+- How long does Collateral take a player, and is it hard enough? A script that knows what to do needed 11 minutes with
+  five tanks on 2026-12-26, lost with two, and let the tower drop to a quarter of its health with four.
 
 ## Enemy AI
 

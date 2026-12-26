@@ -300,6 +300,17 @@ describe('missions 4 and 5', () => {
       outpost: { alertRange: 10, chaseLimit: 14 },
       heldIce: { alertRange: 8, chaseLimit: 11 },
     });
+    expect(VALUES.collateral).toEqual({
+      firstRaid: 240,
+      raidInterval: 180,
+      raid: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 0, scoutVehicle: 1 },
+      firstFlare: 300,
+      flareInterval: 240,
+      hold: 240,
+      waveTimes: [30, 100, 170],
+      wave: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 },
+      guards: { alertRange: 10, chaseLimit: 14 },
+    });
   });
 });
 
@@ -331,6 +342,17 @@ describe('statements of account', () => {
         darkEdge: {
           interest: 0.012,
           charges: { campCentre: 18_000, managerRoom: 3_900, roomWindow: 900, waterLicence: 9_600 },
+          pay: 14_000,
+        },
+        collateral: {
+          interest: 0.012,
+          charges: {
+            campCentre: 18_000,
+            managerRoom: 3_900,
+            roomWindow: 900,
+            towerStorage: 7_500,
+            broadcastLicence: 240,
+          },
           pay: 14_000,
         },
       },

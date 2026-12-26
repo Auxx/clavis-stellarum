@@ -24,6 +24,10 @@
     "mandato": {
       "name": "El Mandato patrol",
       "role": "An officer whose name the player never learns"
+    },
+    "broadcast": {
+      "name": "El Mandato broadcast",
+      "role": "The voice of a broadcast tower. Never answers what is said"
     }
   },
   "charges": {
@@ -39,6 +43,8 @@
     "managerRoom": "Manager's room",
     "roomWindow": "Window of the same",
     "waterLicence": "Licence to pump water",
+    "towerStorage": "Storage of seized tower",
+    "broadcastLicence": "Broadcast licence",
     "air": {
       "one": "Air, {{ count }} minute",
       "other": "Air, {{ count }} minutes"
@@ -497,6 +503,96 @@
         "When you turned on the pumps, something moved in them. Away from us. Like a hand from a hot stove.",
         "Did you put that in your report?",
         "I wrote that there is more ice than we thought. It is true, and they stopped reading there."
+      ]
+    }
+  },
+  "collateral": {
+    "name": "Collateral",
+    "briefing": [
+      "Manager. El Mandato can see our convoys. They have a broadcast tower on the ridge, and the tower sees everything that moves.",
+      "So we blow it up.",
+      "You do not. The board wants it whole. It has been valued.",
+      "Deploy a camp nearby and build a vehicle factory. Send a repair bot to the tower and hijack it. Then hold it until it is ours on paper.",
+      "How long does the paper take?",
+      "Four minutes. El Mandato will use all of them.",
+      "One more thing. The tower also talks. It never stops. Do not let your people listen to it for too long.",
+      "Why, what does it say?",
+      "That nobody there is in debt."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the camp, and spare the tower",
+      "factoryBuilt": "Build a vehicle factory",
+      "towerHijacked": "Hijack the broadcast tower",
+      "towerHeld": "Hold the tower"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. If the tower is destroyed, by anybody, this is over.",
+        "Good shift, friends. Everyone here has a bed. Everyone here has a purpose."
+      ],
+      "campDeployed": ["That tower can see us from here. They know what we had for breakfast."],
+      "firstRaidSetOut": [
+        "A raid is on its way to your camp. There will be more, for as long as the tower sees."
+      ],
+      "factoryBuilt": [
+        "That factory makes repair bots. Take two. One's for the tower, one's for my nerves."
+      ],
+      "towerSeen": [
+        "There it is. Turrets, tanks, walls, and two ways in. They're proud of that thing.",
+        "To the visitors on the ridge: you were sent here. We came. Think about that."
+      ],
+      "guardLostAtTower": [
+        "They fight harder near the tower. It's the voice. Lure them away from it if you can."
+      ],
+      "lastBotLost": [
+        "That was the last bot. The factory will make you another. I'll look the other way."
+      ],
+      "hijackStarted": [
+        "The repair bot's at the tower! Keep their guards off it for a few seconds!"
+      ],
+      "towerHijacked": [
+        "Good shift, friends. Everyone here has … This message is brought to you by …",
+        "The tower is ours. Hold it for four minutes. They would rather break it than lose it."
+      ],
+      "firstWaveSeen": ["They're coming for the tower! They're not even looking at us!"],
+      "secondWaveSeen": ["You have taken its voice. We remember every word."],
+      "holdHalfway": [
+        "Manager, the animals have gone still. All of them, since the voice stopped."
+      ],
+      "towerWeak": ["The tower won't take much more! Get a repair bot over to fix it!"],
+      "thirdWaveSeen": ["This is the last of them. Do not lose interest now."],
+      "towerHeld": [
+        "The tower is ours on paper too. El Mandato are blind on this side. Well done.",
+        "You hear that? Nothing. I didn't think I'd miss it.",
+        "The tower will be back on air by next shift, with our prices."
+      ],
+      "towerDestroyed": ["The tower is gone. It was worth more in one piece. So were you."],
+      "campLost": ["The camp is lost. The tower saw it all. I expect they will broadcast it."]
+    },
+    "hub": {
+      "dietz": [
+        "Two of ours asked me last shift if it's true—what the tower said.",
+        "Which part?",
+        "The bed. Not the purpose. Just the bed.",
+        "Is it true?",
+        "I fought those people for four years. They had beds. They also had a list of who slept badly.",
+        "I told ours that. One of them said, \"At least somebody asked.\""
+      ],
+      "penrose": [
+        "One broadcast tower, second-hand, one careful owner. Where would you like it?",
+        "It's on a ridge.",
+        "Then I'll put you down for the ridge as well.",
+        "They asked me to write the first broadcast. Me! Six years, and somebody finally wants an opinion.",
+        "What did you write?",
+        "\"Good shift. Check your meter.\" They took out \"good\"."
+      ],
+      "roux": [
+        "I have the tower's logs. It didn't only broadcast. It listened to the ground, all along the belt.",
+        "El Mandato were watching the animals?",
+        "For years. They have the same tremors that I have. They called it interference.",
+        "When the voice stopped, everything out there stood still for four minutes. And then it started again, all together, a little louder.",
+        "What does that mean?",
+        "If you talk in a room for years and then stop, people look up. I think something looked up."
       ]
     }
   }

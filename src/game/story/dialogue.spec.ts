@@ -11,7 +11,7 @@ import {
 } from '../testing/dialogue-document';
 import { VALUES } from '../values';
 import { briefingOf, DIALOGUE, type Line, roleKeyOf } from './dialogue';
-import { PEOPLE } from './people';
+import { PEOPLE, type PersonId } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
 import { noFlareComing, noFlareUnderWay } from './triggers';
 
@@ -36,6 +36,7 @@ describe('dialogue', () => {
       'foundation',
       'hotEdge',
       'darkEdge',
+      'collateral',
     ]);
   });
 
@@ -59,7 +60,7 @@ describe('dialogue', () => {
   });
 
   it('has the player promoted from the briefing of mission 4 on, and nobody else', () => {
-    const { foundation, hotEdge, darkEdge } = DIALOGUE;
+    const { foundation, hotEdge, darkEdge, collateral } = DIALOGUE;
     const roles = (lines: readonly Line[] = []) => [...new Set(lines.map(roleKeyOf))].sort();
     expect(roles(foundation.hub.roux)).toEqual(['people.roux.role', 'people.you.role']);
     for (const { briefing, harderBriefing, hub } of [hotEdge, darkEdge]) {
@@ -68,6 +69,7 @@ describe('dialogue', () => {
       }
       expect(roles(hub.roux)).toEqual(['people.roux.role', 'people.you.promotedRole']);
     }
+    expect(roles(collateral.briefing)).toEqual(['people.brandt.role', 'people.you.promotedRole']);
   });
 
   it('names each goal once in a mission', () => {
@@ -87,6 +89,7 @@ describe('dialogue', () => {
       ['campLost'],
       ['missionLost'],
       ['missionLost'],
+      ['towerDestroyed', 'campLost'],
     ]);
   });
 
@@ -100,6 +103,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      [],
     ]);
   });
 
@@ -112,6 +116,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
     ]);
   });
@@ -135,6 +140,7 @@ describe('dialogue', () => {
         'raidDefeated',
       ],
       ['campDeployed', 'iceCleared', 'pumpsBuilt', 'outpostDestroyed'],
+      ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
     ]);
   });
 });
@@ -167,9 +173,15 @@ describe('the keys of the text (AC-APP-007.1)', () => {
   });
 });
 
+/** Everybody in its table of people. The broadcast comes with missions 4 and 5. */
+const IN_THE_TUTORIAL = (Object.keys(PEOPLE) as PersonId[]).filter((who) => who !== 'broadcast');
+
 /** What differs between a text of the document and the dialogue in the game. */
 function compare(text: string, english: object = story): string[] {
-  return differences(readDocument(text), gameScript(numbered(tutorial), english));
+  return differences(
+    readDocument(text),
+    gameScript(numbered(tutorial), english, { people: IN_THE_TUTORIAL }),
+  );
 }
 
 /** The same for the document of missions 4 and 5, with what is in the game of them. */
@@ -178,19 +190,25 @@ function compareEncirclement(text: string): string[] {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    notYet: ['Collateral', 'mission 5'],
+    notYet: ['mission 5'],
   });
-  expect(document[0]?.[1]).toContain(`You | ${story.people.you.promotedRole} | not in the hub`);
-  // The other person that it adds comes with Collateral.
+  const { you, broadcast } = story.people;
+  expect(document[0]).toEqual([
+    'People',
+    [
+      `You | ${you.promotedRole} | not in the hub`,
+      `${broadcast.name} | ${broadcast.role} | not in the hub`,
+    ],
+  ]);
   return differences(
     document.filter(([part]) => part !== 'People'),
     gameScript(
       [
         ['The hot edge', DIALOGUE.hotEdge],
         ['The dark edge', DIALOGUE.darkEdge],
+        ['Collateral', DIALOGUE.collateral],
       ],
       story,
-      { people: false },
     ),
   );
 }

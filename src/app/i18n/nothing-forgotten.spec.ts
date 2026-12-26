@@ -255,6 +255,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           { type: 'underAttack', kind: 'unit', id: 1, unitType: 'harvester', ...at },
           { type: 'noFieldLeft', id: 2, ...at },
           { type: 'hijacked', id: 3, buildingType: 'barracks', ...at },
+          { type: 'attackRefused', id: 4, buildingType: 'broadcastTower', ...at },
         ],
         'blue',
         texts,
