@@ -103,6 +103,34 @@ test('the checkbox switches full screen, which lasts into a mission (AC-SET-003.
   expect(await isFull()).toBe(true);
 });
 
+test('the volumes and "Mute all" are kept in the browser (AC-SET-002.4)', async ({ page }) => {
+  const slider = page.getByRole('slider', { name: 'Game sounds' });
+  const mute = page.getByRole('button', { name: 'Mute all' });
+  await page.goto('/');
+  await page.getByTestId('settings').click();
+  await slider.fill('35');
+  // By keyboard too, one step of 5.
+  await page.getByRole('slider', { name: 'Interface sounds' }).press('ArrowLeft');
+  await mute.click();
+  await page.reload();
+  await page.getByTestId('settings').click();
+  await expect(slider).toHaveValue('35');
+  await expect(slider).toHaveAttribute('aria-valuetext', '35%');
+  await expect(page.getByRole('slider', { name: 'Interface sounds' })).toHaveValue('65');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the arrow keys move a slider in the settings of a mission (AC-SET-001.4)', async ({
+  page,
+}) => {
+  await startMission(page);
+  await page.getByTestId('pause-toggle').click();
+  await page.getByTestId('pause-settings').click();
+  const slider = page.getByRole('slider', { name: 'Notifications' });
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('85');
+});
+
 test('the version can be selected (AC-SET-004.4)', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('settings').click();
@@ -136,7 +164,13 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
     const ids = ['continue', 'messages', 'settings', 'restart', 'leave'];
     for (const id of ids) await isOnScreen(`pause-${id}`);
     await page.getByTestId('pause-settings').click();
-    for (const id of ['version', 'choice-confirm']) await isOnScreen(id);
+    await isOnScreen('choice-confirm');
+    const groups = ['game', 'interface', 'notifications'];
+    for (const id of [...groups.map((group) => `volume-${group}`), 'mute-all', 'version']) {
+      // The sections scroll where the screen is too low for all of them.
+      await page.getByTestId(id).scrollIntoViewIfNeeded();
+      await isOnScreen(id);
+    }
   });
 }
 

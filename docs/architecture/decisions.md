@@ -1604,6 +1604,9 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26. The requirements are in
   loaded, a message says so in its place, and one with "Cancel" shows while the settings load slowly. _(My call.)_
 - **D-49.7** In the hub, the button is a sign without a word on a narrow phone, where the bar would otherwise take another
   line. In the pause menu it is beside "Messages", or beside "Continue" on a low screen without goals. _(My call.)_
+- **D-49.8** The sliders are called "Game sounds", "Interface sounds" and "Notifications", go in steps of 5%, and are drawn
+  by the game, because browsers make the empty part of a slider white. "Mute all" has a box that is ticked while it is on.
+  While it is on, letting go of a slider plays no sample. By keyboard, each step plays one. _(My call.)_
 
 ## D-50 Radar
 

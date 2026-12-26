@@ -39,12 +39,26 @@ describe('SettingsDialog', () => {
   it('leads with Tab to every control and round again (AC-SET-001.4)', () => {
     fakeFullScreen();
     const { find, box, press } = open();
-    press('Tab');
-    expect(document.activeElement).toBe(box());
-    press('Tab');
-    expect(document.activeElement).toBe(find('choice-confirm'));
-    press('Tab');
-    expect(document.activeElement).toBe(box());
+    const controls = [
+      find('volume-game'),
+      find('volume-interface'),
+      find('volume-notifications'),
+      find('mute-all'),
+      box(),
+      find('choice-confirm'),
+    ];
+    for (const control of [...controls, controls[0]]) {
+      press('Tab');
+      expect(document.activeElement).toBe(control);
+    }
+  });
+
+  it('has the section "Sound" first (REQ-SET-002)', () => {
+    fakeFullScreen();
+    const { root } = open();
+    const titles = [...root.querySelectorAll('section h3')].map((h) => h.textContent.trim());
+    expect(titles).toEqual(['Sound', 'Screen', 'Game']);
+    expect(root.querySelector('section app-sound-settings')).not.toBeNull();
   });
 
   describe('full screen (REQ-SET-003)', () => {

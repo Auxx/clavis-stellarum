@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, output } from '@angular/cor
 import { ChoiceDialog } from '../hub/choice-dialog';
 import { Texts } from '../i18n/texts';
 import { FullScreen } from './full-screen';
+import { SoundSettings } from './sound-settings';
 import { versionText } from './version';
 
 /**
@@ -11,7 +12,7 @@ import { versionText } from './version';
 @Component({
   selector: 'app-settings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceDialog],
+  imports: [ChoiceDialog, SoundSettings],
   template: `
     <app-choice-dialog
       class="dialog"
@@ -20,6 +21,10 @@ import { versionText } from './version';
       (confirmed)="left.emit()"
       (left)="left.emit()"
     >
+      <section aria-labelledby="settings-sound">
+        <h3 id="settings-sound">{{ texts.text('settings.sound.title') }}</h3>
+        <app-sound-settings />
+      </section>
       @if (fullScreen.available) {
         <section aria-labelledby="settings-screen">
           <h3 id="settings-screen">{{ texts.text('settings.screen.title') }}</h3>

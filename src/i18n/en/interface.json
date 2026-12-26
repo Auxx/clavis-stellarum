@@ -19,6 +19,14 @@
   "settings": {
     "title": "Settings",
     "close": "Close",
+    "sound": {
+      "title": "Sound",
+      "game": "Game sounds",
+      "interface": "Interface sounds",
+      "notifications": "Notifications",
+      "percent": "{{ percent }}%",
+      "muteAll": "Mute all"
+    },
     "screen": {
       "title": "Screen",
       "full": "Full screen"
