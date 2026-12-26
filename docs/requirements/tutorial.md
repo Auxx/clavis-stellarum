@@ -111,7 +111,8 @@ Teaches camps, the three resources and turrets. It takes a new player 12 to 18 m
 ## REQ-TUT-005 The practice battle
 
 - **AC-TUT-005.1** The test mission of the first playable version stays as a separate battle, and
-  plays without any story, goals list or radio messages.
+  plays without any story, goals list or radio messages. It is in the list of play tests
+  (REQ-APP-008).
 - **AC-TUT-005.2** The scout vehicle, the repair bot and walls can be made in it, so that they can
   be tried before mission 4 brings the vehicle factory.
 - **AC-TUT-005.3** Flares don't damage units there and there is no wildlife, because its map has no

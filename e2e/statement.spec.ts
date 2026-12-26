@@ -44,7 +44,7 @@ const MESSAGE = Object.values(DIALOGUE)
 
 /** Puts an end on the screen of mission 1, which takes too long to play to it. */
 async function end(page: Page, ending: { statement: Statement } | { message: object }) {
-  await startMission(page, '/?scenario=arrival-fee');
+  await startMission(page, 'arrival-fee');
   await page.evaluate(
     ({ ending, result }) => {
       const { ng } = window as unknown as { ng: { getComponent(el: Element | null): Screen } };

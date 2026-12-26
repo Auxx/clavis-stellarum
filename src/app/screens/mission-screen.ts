@@ -358,6 +358,8 @@ export class MissionScreen {
   readonly balance = input.required<number>();
   /** The player's research and boost. Those of the scenario if it is given none. */
   readonly bonuses = input<readonly Bonus[]>();
+  /** Leaves out the goal that a mission opens behind, for a play test (AC-APP-008.3). */
+  readonly atOnce = input(false);
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
   readonly restarted = output();
   readonly left = output();
@@ -812,7 +814,7 @@ export class MissionScreen {
     observer.observe(canvas);
     observer.observe(this.goalList().nativeElement);
     // The mission opens paused behind its goal, which is all that can be used (AC-MIS-001.5).
-    const goal = this.goalOf(scenario, storyMission);
+    const goal = this.atOnce() ? undefined : this.goalOf(scenario, storyMission);
     if (goal) {
       setGoal(goal);
       this.actions.setPaused(true);

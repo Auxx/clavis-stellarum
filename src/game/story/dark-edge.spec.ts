@@ -8,7 +8,6 @@ import { CAMP_MARKS, ICE, OUTPOST } from '../map/dark-edge-map';
 import { distance } from '../map/map-checks';
 import { createMission, type MissionState, tick } from '../mission';
 import { DARK_EDGE, DARK_EDGE_HARDER } from '../scenarios/dark-edge';
-import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { type Scenario, SCENARIOS } from '../scenarios/scenario';
 import { playDarkEdge } from '../testing/dark-edge-player';
 import { countOf } from '../testing/raid-setup';
@@ -93,10 +92,8 @@ function iceCleared(places: Place[] = []): MissionState {
 
 describe('the start of The dark edge (REQ-ENC-003)', () => {
   it('can be opened by its name, and so can the harder version', () => {
-    for (const scenarios of [SCENARIOS, DEV_SCENARIOS]) {
-      expect(scenarios['darkEdge']).toBe(DARK_EDGE);
-      expect(scenarios['darkEdgeHarder']).toBe(DARK_EDGE_HARDER);
-    }
+    expect(SCENARIOS['darkEdge']).toBe(DARK_EDGE);
+    expect(SCENARIOS['darkEdgeHarder']).toBe(DARK_EDGE_HARDER);
   });
 
   it.each(VERSIONS)('has the units and what can be made in the %s version', (_, scenario) => {

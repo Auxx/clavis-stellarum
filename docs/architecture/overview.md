@@ -115,7 +115,8 @@ tested by the first playable slice (D-11.1).
   started with Podman without root. Pull requests from forks use only GitHub's
   machines, because the repository is public.
 - **A-1.29** The app is hosted on Netlify, which also gives each pull request a
-  preview link to open on a phone.
+  preview link to open on a phone. It does so only for pull requests into `master`, so one that
+  builds on another pull request has `master` as its base too.
 - **A-1.30** Performance is measured on a real Android phone through Chrome
   remote debugging. Nobody on the team has an Apple device, so iOS is not tested
   yet (NF-1.5).

@@ -1,12 +1,13 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
-import { boxOf, goHome, press, setSafeAreaInsets, slidIn, viewportOf } from './helpers';
-
-async function startMission(page: Page) {
-  // It has a finished camp centre, whose menu the bar must stay clear of.
-  await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
-}
+import { expect, type Locator, test } from '@playwright/test';
+import {
+  boxOf,
+  goHome,
+  press,
+  setSafeAreaInsets,
+  slidIn,
+  startMission,
+  viewportOf,
+} from './helpers';
 
 type Box = Awaited<ReturnType<typeof boxOf>>;
 
@@ -33,7 +34,8 @@ for (const [orientation, size] of [
     if (orientation === 'landscape') Object.assign(insets, { top: 0, right: 30, left: 30 });
     await page.setViewportSize(size);
     await setSafeAreaInsets(page, insets);
-    await startMission(page);
+    // It has a finished camp centre, whose menu the bar must stay clear of.
+    await startMission(page, 'buildings');
     const at = await goHome(page);
     await press(page, isMobile, at(2.5, 2.5));
     const menu = page.locator('app-construction-menu section');

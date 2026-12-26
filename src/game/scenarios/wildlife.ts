@@ -56,7 +56,7 @@ const INTERVAL = 15;
 /**
  * A development scenario with units of both factions, a slab and two nests, from which packs
  * of every size come in turn, to check how the animals look, move and fight (REQ-WLD-002,
- * 003). Start it with `?scenario=wildlife`. It isn't part of a player's path.
+ * 003). Start it from the list of `?test`. It isn't part of a player's path.
  */
 export const WILDLIFE: Scenario = {
   name: 'wildlife',

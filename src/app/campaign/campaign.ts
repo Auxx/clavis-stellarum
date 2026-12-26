@@ -17,9 +17,7 @@ import {
   withMissionWon,
   withResearch,
 } from '../../game/campaign/visit';
-import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
-import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { PersonId } from '../../game/story/people';
 import { VALUES } from '../../game/values';
 import { type CampaignSave, type LoadedSave, NEW_SAVE, type SavedStatement } from './save';
@@ -34,16 +32,6 @@ export const CAMPAIGN_SCENARIOS = new InjectionToken<readonly Scenario[]>('Campa
   providedIn: 'root',
   factory: () => Object.values(SCENARIOS),
 });
-
-/**
- * What the practice battle plays: the scenario named by `?scenario=name`, or the test mission. The
- * production build replaces the development scenarios with none (see `angular.json`).
- */
-export function practiceScenario(search: string): Scenario {
-  const name = new URLSearchParams(search).get('scenario') ?? '';
-  const development = Object.hasOwn(DEV_SCENARIOS, name) ? DEV_SCENARIOS[name] : undefined;
-  return development ?? TEST_MISSION;
-}
 
 /** A mission that is played. Each time it starts anew it is another object. */
 export interface PlayedMission {
@@ -141,6 +129,7 @@ export class Campaign {
     this.current.set({ at: 'hub' });
   }
 
+  /** Plays a scenario outside the campaign, at once and with nothing researched (REQ-APP-008). */
   practise(scenario: Scenario): void {
     const balance = VALUES.statements.openingBalance;
     this.current.set({ at: 'mission', scenario, balance, bonuses: undefined, practice: true });

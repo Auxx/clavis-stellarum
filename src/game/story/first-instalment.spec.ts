@@ -8,7 +8,6 @@ import { AMBUSH, NEST, RIDGE, RIG, RIG_SIDE, VALLEY } from '../map/first-instalm
 import { distance, distanceToRect } from '../map/map-checks';
 import { objectTiles, TileKind } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
-import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { FIRST_INSTALMENT } from '../scenarios/first-instalment';
 import { SCENARIOS } from '../scenarios/scenario';
 import { runTicks } from '../testing/run-ticks';
@@ -87,7 +86,6 @@ function read(): { state: MissionState; guard: Unit } {
 
 describe('the start of mission 2 (REQ-TUT-003)', () => {
   it('can be opened by its name, and is a mission of the campaign', () => {
-    expect(DEV_SCENARIOS['first-instalment']).toBe(FIRST_INSTALMENT);
     expect(SCENARIOS['first-instalment']).toBe(FIRST_INSTALMENT);
   });
 

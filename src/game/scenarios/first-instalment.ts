@@ -42,7 +42,7 @@ const parade: ScenarioUnit[] = PARADE.flatMap(([type, count, dx, dy]) =>
 
 /**
  * Mission 2 of the Hartmann-Valois campaign, "First instalment" (REQ-TUT-003). To play it
- * outside the campaign, start it with `?scenario=first-instalment`.
+ * outside the campaign, start it from the list of `?test`.
  */
 export const FIRST_INSTALMENT: Scenario = {
   name: 'first-instalment',

@@ -9,6 +9,7 @@ import afterMission3 from './campaign/testing/save-0.3.0-after-mission-3.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
 import { Texts } from './i18n/texts';
 import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
+import { TEST_MODE } from './screens/play-test-list';
 
 describe('App', () => {
   let storage: SaveStorage;
@@ -28,6 +29,7 @@ describe('App', () => {
       providers: [
         { provide: RENDERER_FACTORY, useValue: () => ({}) },
         { provide: SAVE_STORAGE, useValue: storage },
+        { provide: TEST_MODE, useValue: true },
       ],
     }).compileComponents();
   });
@@ -57,9 +59,8 @@ describe('App', () => {
       await press('[data-testid="pause-confirm"]');
     };
     await press('[data-testid="practice-battle"]');
-    // The mission opens paused behind its goal.
-    await press('[data-testid="goal-start"]');
-    return { el, press, choose, mission: () => el.querySelector('app-mission-screen') };
+    await press('[data-testid="play-test-mission"]');
+    return { el, choose, mission: () => el.querySelector('app-mission-screen') };
   }
 
   it('gives a mission of the campaign the research, and a practice battle none (AC-HUB-006.5)', async () => {
@@ -85,6 +86,7 @@ describe('App', () => {
       expect(el.querySelector('[data-testid="practice-battle"]')).not.toBeNull();
     });
     await press('practice-battle');
+    await press('play-foundation');
     expect(bonuses()).toBeUndefined();
   });
 
@@ -140,7 +142,7 @@ describe('App', () => {
         disconnect = disconnect;
       },
     );
-    const { el, press, choose, mission } = await startMission();
+    const { el, choose, mission } = await startMission();
     const first = mission();
     await choose('restart');
     expect(el.querySelectorAll('app-mission-screen')).toHaveLength(1);
@@ -148,13 +150,10 @@ describe('App', () => {
     expect(created).toHaveBeenCalledTimes(2);
     // The old one was torn down.
     expect(disconnect).toHaveBeenCalledTimes(1);
-    // The new one opens with its goal and no pause menu, and runs once that is closed.
+    // The new one runs at once too, with no goal in front of it and no pause menu (AC-APP-008.3).
     const toggle = () => el.querySelector('[data-testid="pause-toggle"]')?.textContent.trim();
-    expect(el.querySelector('[data-testid="goal-start"]')).not.toBeNull();
-    expect(toggle()).toBeUndefined();
     const inert = () => el.querySelector('.interface-layer')?.hasAttribute('inert');
-    expect(inert()).toBe(true);
-    await press('[data-testid="goal-start"]');
+    expect(el.querySelector('[data-testid="goal-start"]')).toBeNull();
     expect(toggle()).toBe('Pause');
     expect(inert()).toBe(false);
   });

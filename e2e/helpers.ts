@@ -130,22 +130,17 @@ export async function watchPicture(page: Page, place: { x: number; y: number }) 
   return () => expect.poll(() => watch.evaluate(({ changed }) => changed)).toBe(true);
 }
 
-/**
- * Opens the address, starts the practice battle or the scenario of the address in its place, and
- * closes the goal that a mission opens behind, so that it runs. Development scenarios have no goal,
- * except the missions of the campaign.
- */
-export async function startMission(page: Page, address = '/') {
-  await page.goto(address);
-  await page.getByRole('button', { name: 'Practice battle' }).click();
+/** Opens the list of missions and play tests, which only `?test` offers (REQ-APP-008). */
+export async function openPlayTests(page: Page, { debug = false } = {}) {
+  await page.goto(debug ? '/?test&debug' : '/?test');
+  await page.getByTestId('practice-battle').click();
+}
+
+/** Starts a mission or a development scenario from the list, by its name. It runs at once. */
+export async function startMission(page: Page, scenario = 'test-mission', { debug = false } = {}) {
+  await openPlayTests(page, { debug });
+  await page.getByTestId(`play-${scenario}`).click();
   await expect(page.locator('canvas')).toBeVisible();
-  if (
-    !address.includes('scenario=') ||
-    /scenario=(arrival-fee|first-instalment|foundation|hotEdge|darkEdge|collateral)/.test(address)
-  ) {
-    await page.getByTestId('goal-start').click();
-    await expect(page.getByTestId('goal-start')).toHaveCount(0);
-  }
 }
 
 /** The smallest and the largest phone, in both orientations (AC-APP-003.2). */

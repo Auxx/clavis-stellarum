@@ -91,4 +91,4 @@ pull request can change the workflow. Read its changes before approving its run.
 ## Deployment
 
 Netlify builds and hosts the app using `netlify.toml`, with a preview link for
-every pull request.
+every pull request into `master`. One into another branch gets none.

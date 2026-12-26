@@ -1293,8 +1293,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-37.5** That the browser refused to save is said in a dialog over whatever is on the screen. Its
   button takes no press at first, as on the result, because it can come in the middle of play. _(My
   call.)_
-- **D-37.6** `?scenario=` opens its scenario in place of the practice battle, and like that it never
-  changes the save, not even with a mission of the campaign. _(My call.)_
+- **D-37.6** A mission or development scenario that is played on its own never changes the save, not
+  even a mission of the campaign. _(My call.)_ How it is started changed in D-45.
 - **D-37.7** Nobody is at Dispatch in the hub while there is neither a briefing nor a conversation for
   it. _(My call.)_
 - **D-37.8** Of the two missions on offer, the one that isn't played counts as turned down, also if it isn't in
@@ -1466,3 +1466,13 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   another repair bot, and for a barracks and a squad when nobody is left who can fight. _(My call.)_
 - **D-44.8** The voice of the tower is a person of the story without a name or a place in the hub. Its portrait is a
   loudspeaker.
+
+## D-45 Play tests
+
+- **D-45.1** "Practice battle" is on the start screen only with `?test` in the address. It leads to a list of all
+  missions and play tests, where a click starts one at once, and a "Back" button returns to the start screen (Aux,
+  2026-12-26, REQ-APP-008).
+- **D-45.2** "At once" also leaves out the text with the goal that a mission otherwise waits behind. The goals of a
+  mission are in its goal list. _(My call.)_
+- **D-45.3** The list replaces `?scenario=`, which is gone. _(My call.)_
+- **D-45.4** The real site has the list too, but without the development scenarios (D-10.5). _(My call.)_

@@ -5,47 +5,45 @@ import {
   PHONE_SIZES,
   pictureOf,
   press,
+  screenPlaces,
+  startCampaign,
   startMission,
   viewportOf,
-  startZoom,
 } from './helpers';
 
 test('the mission opens paused behind its goal, and closing it starts the mission (AC-MIS-001.4)', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
+  await openGoal(page);
   await expect(page.locator('canvas')).toBeVisible();
-  const goal = page.locator('app-mission-goal');
-  await expect(goal).toContainText(
-    "Set up a camp, survive red's raids and destroy its camp centre.",
-  );
+  await expect(page.locator('app-mission-goal')).toContainText('Arrival fee');
   await expect(page.getByTestId('pause-toggle')).toHaveCount(0);
   await page.getByTestId('goal-start').click();
   await expect(page.getByTestId('goal-start')).toHaveCount(0);
   await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
 });
 
-/** Opens the test mission, which shows its goal. */
+/** Opens mission 1 in the campaign, which shows its goal. A play test wouldn't (AC-APP-008.3). */
 async function openGoal(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await expect(page.getByTestId('goal-start')).toBeVisible();
+  await startCampaign(page);
 }
 
-/** Where blue's tank is on the screen, two tiles below the middle of `B`, beside the goal. */
-async function tankBesideGoal(page: Page, isMobile: boolean) {
-  const { width, height } = viewportOf(page);
-  const zoom = startZoom(page);
-  const tank = { x: isMobile ? width / 2 : 8.5 * zoom, y: height / 2 + 2 * zoom };
+/** The size of the map of mission 1, in tiles. */
+const ARRIVAL_FEE_MAP = { width: 88, height: 40 };
+
+/** Where a squad is on the screen, up and to the left of `B`, beside the goal. */
+async function squadBesideGoal(page: Page) {
+  const at = await screenPlaces(page, ARRIVAL_FEE_MAP, { x: 8.5, y: 25.5 });
+  const squad = at(7.5, 24.5);
   const goal = await boxOf(page.locator('app-mission-goal section'));
   const inside =
-    tank.x >= goal.x &&
-    tank.x <= goal.x + goal.width &&
-    tank.y >= goal.y &&
-    tank.y <= goal.y + goal.height;
-  expect(inside, JSON.stringify({ tank, goal })).toBe(false);
-  return tank;
+    squad.x >= goal.x &&
+    squad.x <= goal.x + goal.width &&
+    squad.y >= goal.y &&
+    squad.y <= goal.y + goal.height;
+  expect(inside, JSON.stringify({ squad, goal })).toBe(false);
+  return squad;
 }
 
 /** The goal and its button are inside the screen, and the button is big enough to press. */
@@ -78,8 +76,10 @@ for (const { width, height } of PHONE_SIZES) {
 }
 
 test('nothing but Start works while the goal shows (AC-MIS-001.5)', async ({ page, isMobile }) => {
+  // On a phone held upright, the goal covers every unit.
+  if (isMobile) await page.setViewportSize({ width: 915, height: 412 });
   await openGoal(page);
-  const tank = await tankBesideGoal(page, isMobile);
+  const squad = await squadBesideGoal(page);
   const before = await pictureOf(page);
   const expectUntouched = async () => {
     expect(await pictureOf(page)).toBe(before);
@@ -87,12 +87,12 @@ test('nothing but Start works while the goal shows (AC-MIS-001.5)', async ({ pag
     await expect(page.getByTestId('action-clear')).toHaveCount(0);
   };
 
-  await press(page, isMobile, tank);
+  await press(page, isMobile, squad);
   await expectUntouched();
-  const to = { x: tank.x + 100, y: tank.y + 100 };
-  if (isMobile) await drag(page, tank, to, 0, 100);
+  const to = { x: squad.x + 100, y: squad.y + 100 };
+  if (isMobile) await drag(page, squad, to, 0, 100);
   else {
-    await page.mouse.move(tank.x, tank.y);
+    await page.mouse.move(squad.x, squad.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 4 });
     await page.mouse.up();
@@ -109,7 +109,7 @@ test('nothing but Start works while the goal shows (AC-MIS-001.5)', async ({ pag
 
   await page.getByTestId('goal-start').click();
   await expect(page.getByTestId('goal-start')).toHaveCount(0);
-  await press(page, isMobile, tank);
+  await press(page, isMobile, squad);
   await expect(page.getByTestId('action-stop')).toBeEnabled();
 });
 
@@ -119,7 +119,7 @@ test('turning the wheel with Ctrl over the goal does not zoom the page (AC-APP-0
 }) => {
   test.skip(isMobile, 'Phones have no touchpad');
   await openGoal(page);
-  const tank = await tankBesideGoal(page, isMobile);
+  const squad = await squadBesideGoal(page);
   const prevented = page.evaluate(
     () =>
       new Promise<boolean>((resolve) =>
@@ -128,7 +128,7 @@ test('turning the wheel with Ctrl over the goal does not zoom the page (AC-APP-0
         }),
       ),
   );
-  await page.mouse.move(tank.x, tank.y);
+  await page.mouse.move(squad.x, squad.y);
   await page.keyboard.down('Control');
   await page.mouse.wheel(0, -100);
   await page.keyboard.up('Control');
@@ -161,7 +161,7 @@ for (const key of ['Enter', 'Space']) {
     test.skip(isMobile, 'Phones have no keyboard');
     await openGoal(page);
     await expect(page.getByTestId('goal-start')).toBeFocused();
-    await press(page, isMobile, await tankBesideGoal(page, isMobile));
+    await press(page, isMobile, await squadBesideGoal(page));
     await expect(page.getByTestId('goal-start')).toBeFocused();
     await page.keyboard.press(key);
     await expect(page.getByTestId('goal-start')).toHaveCount(0);
@@ -171,7 +171,7 @@ for (const key of ['Enter', 'Space']) {
 
 /** Starts a development scenario that ends within seconds. */
 async function playToTheEnd(page: Page, scenario: string) {
-  await startMission(page, `/?scenario=${scenario}`);
+  await startMission(page, scenario);
   await expect(page.getByTestId('result-outcome')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -235,5 +235,5 @@ test('the start screen button returns to the start screen (AC-MIS-003.4)', async
   await playToTheEnd(page, 'ending-won');
   await page.getByTestId('result-leave').click();
   await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Practice battle' })).toBeVisible();
+  await expect(page.getByTestId('practice-battle')).toBeVisible();
 });

@@ -9,6 +9,10 @@
     "continueWith": "Continue: {{ mission }}",
     "continueChoice": "Continue: choose a mission",
     "practice": "Practice battle",
+    "missions": "Missions",
+    "playTests": "Play tests",
+    "harder": "{{ mission }}, harder",
+    "back": "Back",
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen"
   },
