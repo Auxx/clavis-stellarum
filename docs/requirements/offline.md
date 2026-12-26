@@ -23,4 +23,3 @@ New in 0.5.0 (D-11.7), based on NF-2.1, NF-3.3, A-1.8 and D-51. _(The details: m
 - **AC-OFF-003.2** The settings have a section "Game", with an "Install" button where the browser lets a page ask for it (Chrome, Edge and Samsung Internet). In Safari it says how to add the game to the Home Screen or the Dock instead. Elsewhere, and once the game is installed, it has neither.
 - **AC-OFF-003.3** After mission 1 is won, the hub says once that installing the game keeps the campaign safer and lets it be played offline, with a way to the settings. It comes only where AC-OFF-003.2 offers a way to install. Once closed, it doesn't come back.
 - **AC-OFF-003.4** The game asks the browser to keep its data for good when mission 1 is won. The player isn't told if it refuses, and saving works the same.
-- **AC-OFF-003.5** The section "Game" also shows the version.

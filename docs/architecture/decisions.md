@@ -1578,6 +1578,10 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26. The requirements are in
   button on the start screen (D-35.14), and is not there where the browser has no full screen.
 - **D-49.4** Volumes and muting are kept in the browser, apart from the campaign. Full screen can't be, because browsers
   allow it only after a press.
+- **D-49.5** The settings show the version from `package.json` and the commit, for bug reports (Aux, 2026-12-26). Netlify
+  gives every build its commit in
+  [`COMMIT_REF`](https://docs.netlify.com/build/configure-builds/environment-variables/), and `ng build --define` puts it
+  into the code, so the number of the last plan isn't needed.
 
 ## D-50 Radar
 

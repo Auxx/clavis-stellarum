@@ -2,7 +2,7 @@
 
 > Status: **Draft**
 
-New in 0.5.0 (D-11.7), based on D-49. The sections are Sound, Screen, Campaign (REQ-SAV-003) and Game (REQ-OFF-003).
+New in 0.5.0 (D-11.7), based on D-49. The sections are Sound, Screen, Campaign (REQ-SAV-003) and Game (REQ-SET-004 and REQ-OFF-003).
 
 ## REQ-SET-001 The settings screen
 
@@ -32,3 +32,10 @@ Replaces AC-APP-002.3.
   Escape.
 - **AC-SET-003.3** The checkbox isn't there in a browser that has no full screen for web pages.
 - **AC-SET-003.4** The start screen has no "Full screen" button.
+
+## REQ-SET-004 The version
+
+- **AC-SET-004.1** The section "Game" shows the version that is running, so that a player can name it when they report a bug: the version from `package.json` and the first seven characters of the commit it was built from, such as "Version 0.5.0 (40ca679)".
+- **AC-SET-004.2** The real site and the previews both show their own commit. A build made on a developer's computer says "development" in its place.
+- **AC-SET-004.3** Offline, and while a new version waits (AC-OFF-002.2), it is still the version that is running.
+- **AC-SET-004.4** The text can be selected and copied. _(My call.)_
