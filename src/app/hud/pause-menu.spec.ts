@@ -19,6 +19,7 @@ describe('PauseMenu', () => {
     menu.toggled.subscribe(() => events.push('toggle'));
     menu.restart.subscribe(() => events.push('restart'));
     menu.leave.subscribe(() => events.push('leave'));
+    menu.settingsOpened.subscribe(() => events.push('settings'));
     const button = (name: string) =>
       root.querySelector<HTMLButtonElement>(`[data-testid="pause-${name}"]`);
     const press = (name: string) => {
@@ -127,7 +128,13 @@ describe('PauseMenu', () => {
       const ids = [...root.querySelectorAll<HTMLElement>('.panel button')].map(
         (button) => button.dataset['testid'],
       );
-      expect(ids).toEqual(['pause-continue', 'pause-messages', 'pause-restart', 'pause-leave']);
+      expect(ids).toEqual([
+        'pause-continue',
+        'pause-messages',
+        'pause-settings',
+        'pause-restart',
+        'pause-leave',
+      ]);
     });
 
     it('is not in a mission without a story, such as the practice battle', () => {
@@ -349,6 +356,26 @@ describe('PauseMenu', () => {
         expect(events).toEqual([choice]);
       });
     }
+
+    it('opens the settings (AC-SET-001.1)', () => {
+      const { button, press, events } = open(true);
+      expect(button('settings')?.textContent.trim()).toBe('Settings');
+      press('settings');
+      expect(events).toEqual(['settings']);
+    });
+
+    it('leaves the space bar alone while the settings cover it (AC-SET-001.2)', () => {
+      const { fixture, key, events } = open(true);
+      fixture.componentRef.setInput('covered', true);
+      fixture.detectChanges();
+      expect(key('keydown').defaultPrevented).toBe(false);
+      key('keyup');
+      expect(events).toEqual([]);
+      fixture.componentRef.setInput('covered', false);
+      fixture.detectChanges();
+      key('keydown');
+      expect(events).toEqual(['toggle']);
+    });
 
     it('continues from the dialog too, which is not modal (AC-MIS-004.2)', () => {
       const { root, press, events } = open(true);

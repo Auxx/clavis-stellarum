@@ -2,8 +2,16 @@
   <ng-container *ngComponentOutlet="devPage" />
 } @else {
   @let place = campaign.place();
-  <!-- Out of reach of the keyboard too, while the message below covers it. -->
-  <div class="screen" [attr.inert]="store.refused() ? '' : null">
+  <!-- Out of reach of the keyboard too, while the settings or the message below cover it. -->
+  <div class="screen" [attr.inert]="settingsOpen() || store.refused() ? '' : null">
+    @if (testMode) {
+      <!-- What isn't in the first download is fetched soon after it (AC-APP-001.2). -->
+      @defer (when place.at === 'artwork'; prefetch on idle) {
+        @if (place.at === 'artwork') {
+          <app-artwork-screen (left)="campaign.toStart()" />
+        }
+      }
+    }
     @switch (place.at) {
       @case ('start') {
         <app-start-screen
@@ -14,10 +22,8 @@
           (startedNew)="campaign.startNew()"
           (practised)="campaign.practise($event)"
           (artworkOpened)="campaign.showArtwork()"
+          (settingsOpened)="openSettings()"
         />
-      }
-      @case ('artwork') {
-        <app-artwork-screen (left)="campaign.toStart()" />
       }
       @case ('briefing') {
         @if (next(); as mission) {
@@ -37,9 +43,11 @@
             [balance]="played.balance"
             [bonuses]="played.bonuses"
             [atOnce]="played.practice"
+            [covered]="settingsOpen()"
             (won)="campaign.won($event)"
             (restarted)="campaign.restart()"
             (left)="campaign.leaveMission()"
+            (settingsOpened)="openSettings()"
           />
         }
       }
@@ -64,15 +72,32 @@
             (talked)="campaign.talked($event)"
             (started)="campaign.startMission($event)"
             (left)="campaign.toStart()"
+            (settingsOpened)="openSettings()"
           />
         }
       }
     }
   </div>
-  @if (store.refused()) {
+  @defer (when settingsOpen(); prefetch on idle) {
+    @if (settingsOpen()) {
+      <app-settings-dialog (left)="closeSettings()" />
+    }
+  } @error {
+    @if (settingsOpen()) {
+      <app-mission-goal
+        class="message"
+        [title]="texts.text('settings.failed.title')"
+        [text]="texts.text('settings.failed.text')"
+        [action]="texts.text('settings.failed.ok')"
+        (start)="closeSettings()"
+      />
+    }
+  }
+  <!-- After the settings, if they are open. -->
+  @if (store.refused() && !settingsOpen()) {
     <!-- It can come in the middle of play, when a mission is won. -->
     <app-mission-goal
-      class="refused"
+      class="message refused"
       [title]="texts.text('app.notSaved.title')"
       [text]="texts.text('app.notSaved.text')"
       [action]="texts.text('app.notSaved.ok')"

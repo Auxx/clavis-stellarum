@@ -2,7 +2,7 @@ import { DestroyRef, ElementRef, inject } from '@angular/core';
 
 /**
  * The keyboard of a dialog that covers the whole screen. Call it in the constructor of its
- * component, before the dialog takes the focus: Tab goes round the buttons and never leaves the
+ * component, before the dialog takes the focus: Tab goes round its controls and never leaves the
  * dialog, Escape leaves it, and the focus goes back to where it came from.
  */
 export function modalKeys(leave: () => void): void {
@@ -30,11 +30,11 @@ export function modalKeys(leave: () => void): void {
 /** Done here, because Safari passes over buttons with Tab by itself. */
 function moveFocus(host: HTMLElement, event: KeyboardEvent): void {
   event.preventDefault();
-  const buttons = [...host.querySelectorAll<HTMLButtonElement>('button:enabled')];
-  const from = buttons.indexOf(document.activeElement as HTMLButtonElement);
-  // From the dialog itself, it goes to the first button or the last.
-  const to = event.shiftKey ? (from < 0 ? -1 : from - 1) : (from + 1) % buttons.length;
-  buttons.at(to)?.focus();
+  const controls = [...host.querySelectorAll<HTMLElement>(':is(button, input):enabled')];
+  const from = controls.indexOf(document.activeElement as HTMLElement);
+  // From the dialog itself, it goes to the first control or the last.
+  const to = event.shiftKey ? (from < 0 ? -1 : from - 1) : (from + 1) % controls.length;
+  controls.at(to)?.focus();
 }
 
 /**

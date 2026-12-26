@@ -14,8 +14,25 @@
     "playTests": "Play tests",
     "harder": "{{ mission }}, harder",
     "back": "Back",
-    "fullScreen": "Full screen",
-    "exitFullScreen": "Exit full screen"
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "screen": {
+      "title": "Screen",
+      "full": "Full screen"
+    },
+    "game": {
+      "title": "Game",
+      "version": "Version {{ version }} ({{ commit }})",
+      "development": "development"
+    },
+    "failed": {
+      "title": "Settings not loaded",
+      "text": "The settings couldn't be loaded. Check your connection and open the game again.",
+      "ok": "OK"
+    }
   },
   "artwork": {
     "back": "Back",
@@ -169,7 +186,8 @@
       "leaveQuestion": "Leave the mission? Your progress will be lost.",
       "cancel": "Cancel",
       "restart": "Restart",
-      "leave": "Leave"
+      "leave": "Leave",
+      "settings": "Settings"
     },
     "production": {
       "rallyPoint": "Rally point",
@@ -271,6 +289,7 @@
     "title": "Central city",
     "debt": "Your debt",
     "startScreen": "Start screen",
+    "settings": "Settings",
     "lookLeft": "Look left",
     "lookLeftNews": "Look left, new conversation",
     "lookRight": "Look right",

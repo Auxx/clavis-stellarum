@@ -3026,6 +3026,39 @@ describe('MissionScreen', () => {
       expect(rendered.at(-1)?.selected.size).toBe(0);
     });
 
+    it('takes no key while the settings cover it, and stays paused (AC-SET-001.2)', async () => {
+      const { fixture, state, settle, find } = await openGoal();
+      find('goal-start')?.click();
+      fixture.detectChanges();
+      let opened = 0;
+      fixture.componentInstance.settingsOpened.subscribe(() => opened++);
+      find('pause-toggle')?.click();
+      fixture.detectChanges();
+      find('pause-settings')?.click();
+      expect(opened).toBe(1);
+      const cover = (covered: boolean) => {
+        fixture.componentRef.setInput('covered', covered);
+        fixture.detectChanges();
+      };
+      cover(true);
+      const before = lastCamera()?.centre;
+      const tick = state.tick;
+      const press = (code: string) => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+        settle(50);
+        window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true }));
+      };
+      for (const code of ['KeyD', 'ArrowDown', 'Space', 'Escape']) press(code);
+      settle(1000);
+      settle(1000);
+      expect(lastCamera()?.centre).toEqual(before);
+      expect(fixture.componentInstance['paused']()).toBe(true);
+      expect(state.tick).toBe(tick);
+      cover(false);
+      press('Escape');
+      expect(fixture.componentInstance['paused']()).toBe(false);
+    });
+
     it('takes no Escape to continue the mission behind it (AC-MIS-004.5)', async () => {
       const { fixture, root, state, settle } = await openGoal();
       pressEscape(fixture);

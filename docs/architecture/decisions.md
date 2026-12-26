@@ -346,6 +346,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-10.7** The build for the real site fails when what is loaded at the start is larger than 1.25 MB
   before compression, instead of 1 MB. The city of the hub took it 4 kB over that. Compressed it is
   about 230 kB. _(My call.)_
+- **D-10.8** Zod is imported with `import * as z from 'zod'`, never `import { z }`, which puts all its languages into
+  the first download. Together with the parts of D-49.6 this took it from 1.21 MB to 0.87 MB in 0.5.0. _(My call.)_
 
 ## D-11 Process
 
@@ -1582,6 +1584,11 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26. The requirements are in
   gives every build its commit in
   [`COMMIT_REF`](https://docs.netlify.com/build/configure-builds/environment-variables/), and `ng build --define` puts it
   into the code, so the number of the last plan isn't needed.
+- **D-49.6** The settings, the artwork screen and the list of play tests are not in the first download. The browser
+  fetches them as soon as it is idle, so that playing makes no requests (AC-APP-001.2). If the settings could not be
+  loaded, a message says so in their place. _(My call.)_
+- **D-49.7** In the hub, the button is a sign without a word on a narrow phone, where the bar would otherwise take another
+  line. In the pause menu it is beside "Messages", or beside "Continue" on a low screen without goals. _(My call.)_
 
 ## D-50 Radar
 

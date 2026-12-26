@@ -1,0 +1,140 @@
+import { expect, type Page, test } from '@playwright/test';
+import {
+  AFTER_MISSION_3,
+  boxOf,
+  openHub,
+  openPlayTests,
+  PHONE_SIZES,
+  pictureOf,
+  readToTheEnd,
+  startMission,
+} from './helpers';
+
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
+const close = (page: Page) => page.getByTestId('choice-confirm');
+
+/** Opens the screen that the settings are opened from, and says which button does it. */
+const PLACES = {
+  'the start screen': async (page: Page) => {
+    await page.goto('/');
+    return 'settings';
+  },
+  'the hub': async (page: Page) => {
+    await openHub(page);
+    return 'hub-settings';
+  },
+  'the pause menu': async (page: Page) => {
+    await startMission(page);
+    await page.getByTestId('pause-toggle').click();
+    return 'pause-settings';
+  },
+};
+
+for (const [place, open] of Object.entries(PLACES)) {
+  test(`the settings open from ${place} and close to it (AC-SET-001.1)`, async ({ page }) => {
+    const button = page.getByTestId(await open(page));
+    await button.click();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await button.click();
+    await close(page).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(button).toBeVisible();
+    await expect(button).toBeFocused();
+  });
+}
+
+test('a mission stays paused behind the settings, whatever is pressed (AC-SET-001.2)', async ({
+  page,
+}) => {
+  await startMission(page);
+  await page.getByTestId('pause-toggle').click();
+  await page.getByTestId('pause-settings').click();
+  await expect(dialog(page)).toBeVisible();
+  const before = await pictureOf(page);
+  for (const key of ['Space', 'KeyD', 'ArrowDown']) await page.keyboard.press(key, { delay: 100 });
+  await page.mouse.move(5, 300);
+  await page.mouse.wheel(0, 300);
+  await page.mouse.click(5, 300);
+  await page.waitForTimeout(300);
+  expect(await pictureOf(page)).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
+});
+
+test('opening the settings makes no network requests once the page is loaded (AC-APP-001.2)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.getByTestId('settings').click();
+  await expect(dialog(page)).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test('the checkbox switches full screen, which lasts into a mission (AC-SET-003.1, 003.2)', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Others have no full screen without a window');
+  await openPlayTests(page);
+  await page.getByTestId('play-back').click();
+  const isFull = () => page.evaluate(() => document.fullscreenElement !== null);
+  const box = page.getByRole('checkbox', { name: 'Full screen' });
+  await page.getByTestId('settings').click();
+  await expect(box).not.toBeChecked();
+  // Not check(), which wants it checked at once, before the browser has done it.
+  await box.click();
+  await expect(box).toBeChecked();
+  expect(await isFull()).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(box).not.toBeChecked();
+  await box.press('Space');
+  await expect(box).toBeChecked();
+  await close(page).click();
+  await page.getByTestId('practice-battle').click();
+  await page.getByTestId('play-test-mission').click();
+  await expect(page.locator('canvas')).toBeVisible();
+  expect(await isFull()).toBe(true);
+});
+
+test('the version can be selected (AC-SET-004.4)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('settings').click();
+  const version = page.getByTestId('version');
+  await expect(version).toHaveText(/^\s*Version \d+\.\d+\.\d+ \(development\)\s*$/);
+  await version.click({ clickCount: 3 });
+  expect(await page.evaluate(() => getSelection()?.toString().trim())).toMatch(/^Version /);
+});
+
+for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
+  test(`everything in the settings, and the way to them, is on the screen at ${size.width} × ${size.height} (AC-SET-001.4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const isOnScreen = async (testId: string) => {
+      const box = await boxOf(page.getByTestId(testId));
+      expect(box.height).toBeGreaterThanOrEqual(testId === 'version' ? 20 : 44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    };
+    await openHub(page, { ...AFTER_MISSION_3, research: ['strongerWalls'] });
+    for (const id of ['hub-settings', 'hub-leave']) await isOnScreen(id);
+    await page.getByTestId('hub-leave').click();
+    await page.getByTestId('new-campaign').click();
+    await page.getByTestId('new-confirm').click();
+    await readToTheEnd(page);
+    await page.getByTestId('goal-start').click();
+    await page.getByTestId('pause-toggle').click();
+    const ids = ['continue', 'messages', 'settings', 'restart', 'leave'];
+    for (const id of ids) await isOnScreen(`pause-${id}`);
+    await page.getByTestId('pause-settings').click();
+    for (const id of ['version', 'choice-confirm']) await isOnScreen(id);
+  });
+}

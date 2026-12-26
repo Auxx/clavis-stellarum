@@ -2,7 +2,6 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
   type ElementRef,
   inject,
   input,
@@ -13,7 +12,8 @@ import {
 import type { Scenario } from '../../game/scenarios/scenario';
 import type { LoadedSave } from '../campaign/save';
 import { Texts } from '../i18n/texts';
-import { PlayTestList, TEST_MODE } from './play-test-list';
+import { PlayTestList } from './play-test-list';
+import { TEST_MODE } from './test-mode';
 
 /** Opening the game, with the choices of REQ-SAV-002. It says what was chosen. */
 @Component({
@@ -21,9 +21,15 @@ import { PlayTestList, TEST_MODE } from './play-test-list';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PlayTestList],
   template: `
-    @if (picking()) {
-      <app-play-test-list (picked)="practised.emit($event)" (left)="picking.set(false)" />
-    } @else {
+    @if (testMode) {
+      <!-- Not in the first download, but fetched soon after it (AC-APP-001.2). -->
+      @defer (when picking(); prefetch on idle) {
+        @if (picking()) {
+          <app-play-test-list (picked)="practised.emit($event)" (left)="picking.set(false)" />
+        }
+      }
+    }
+    @if (!picking()) {
       <main class="page">
         <h1>{{ texts.text('start.title') }}</h1>
         <!-- All at once when the save is loaded, so that no button moves under a finger. -->
@@ -102,17 +108,19 @@ import { PlayTestList, TEST_MODE } from './play-test-list';
                 {{ texts.text('start.artwork') }}
               </button>
             }
-            @if (canFill) {
-              <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
-                {{ texts.text(full() ? 'start.exitFullScreen' : 'start.fullScreen') }}
-              </button>
-            }
+            <button
+              type="button"
+              class="button"
+              data-testid="settings"
+              (click)="settingsOpened.emit()"
+            >
+              {{ texts.text('start.settings') }}
+            </button>
           }
         }
       </main>
     }
   `,
-  host: { '(document:fullscreenchange)': 'full.set(isFull())' },
   styles: `
     :host {
       display: block;
@@ -134,6 +142,7 @@ export class StartScreen {
   readonly practised = output<Scenario>();
   /** The page with all artwork is wanted, which only `?test` offers (AC-APP-009.1). */
   readonly artworkOpened = output();
+  readonly settingsOpened = output();
 
   /** Whether the player is asked about replacing the save (AC-SAV-002.3). */
   protected readonly asking = signal(false);
@@ -144,11 +153,6 @@ export class StartScreen {
   protected readonly picking = signal(false);
 
   protected readonly texts = inject(Texts);
-  private readonly document = inject(DOCUMENT);
-  /** Not every browser can, such as those on some phones. */
-  protected readonly canFill = this.document.fullscreenEnabled;
-  /** Also changes without the button: with Escape, F11 or the phone's back gesture. */
-  protected readonly full = signal(this.isFull());
 
   constructor() {
     // The button that asked is gone, and Cancel is the safe one.
@@ -159,18 +163,5 @@ export class StartScreen {
   protected startNew({ status }: LoadedSave): void {
     if (status === 'none') this.startedNew.emit();
     else this.asking.set(true);
-  }
-
-  protected isFull(): boolean {
-    return Boolean(this.document.fullscreenElement);
-  }
-
-  /** The whole page, so that it stays full screen in a mission. */
-  protected toggleFull(): void {
-    const done = this.isFull()
-      ? this.document.exitFullscreen()
-      : this.document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    // The browser may refuse. The game works the same without it.
-    done.catch(() => undefined);
   }
 }

@@ -86,7 +86,7 @@ const QUESTIONS: Record<Choice, TextKey> = {
             <!-- Cancel takes the place of the button that was pressed, so that a second press of
                a double one does no harm. -->
             @if (asking(); as choice) {
-              <p id="pause-question" [class.tall]="messages()">
+              <p id="pause-question">
                 {{ texts.text(questions[choice]) }}
               </p>
               <div class="choices" [class.swapped]="choice === 'leave'">
@@ -119,18 +119,30 @@ const QUESTIONS: Record<Choice, TextKey> = {
               >
                 {{ texts.text('hud.pause.continue') }}
               </button>
-              @if (messages(); as all) {
+              <div class="choices more">
+                @if (messages(); as all) {
+                  <button
+                    #messagesButton
+                    type="button"
+                    class="button"
+                    data-testid="pause-messages"
+                    [disabled]="all.length === 0"
+                    (click)="viewing.set(true)"
+                  >
+                    {{
+                      texts.text('hud.pause.messagesButton', { count: texts.number(all.length) })
+                    }}
+                  </button>
+                }
                 <button
-                  #messagesButton
                   type="button"
                   class="button"
-                  data-testid="pause-messages"
-                  [disabled]="all.length === 0"
-                  (click)="viewing.set(true)"
+                  data-testid="pause-settings"
+                  (click)="settingsOpened.emit()"
                 >
-                  {{ texts.text('hud.pause.messagesButton', { count: texts.number(all.length) }) }}
+                  {{ texts.text('hud.pause.settings') }}
                 </button>
-              }
+              </div>
               <div class="choices">
                 <button
                   type="button"
@@ -211,8 +223,8 @@ const QUESTIONS: Record<Choice, TextKey> = {
       flex: none;
     }
 
-    /* As high as Continue and "Messages", so that Cancel stays where the button was. */
-    .tall {
+    /* As high as Continue and the row below it, so that Cancel stays where the button was. */
+    #pause-question {
       display: grid;
       align-content: center;
       min-height: calc(88px + 0.75rem);
@@ -267,6 +279,11 @@ const QUESTIONS: Record<Choice, TextKey> = {
       gap: 0.5rem;
     }
 
+    /* "Settings" has the row to itself where there are no messages. */
+    .more > :only-child {
+      grid-column: 1 / -1;
+    }
+
     .swapped .confirm {
       order: -1;
     }
@@ -275,7 +292,7 @@ const QUESTIONS: Record<Choice, TextKey> = {
     @media (max-height: 30rem) {
       .with-goals {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 13rem;
+        grid-template-columns: minmax(0, 1fr) 16rem;
         grid-template-rows: auto minmax(0, 1fr);
         gap: 0.5rem 1rem;
         width: min(36rem, calc(100% - 1rem));
@@ -286,8 +303,19 @@ const QUESTIONS: Record<Choice, TextKey> = {
         grid-column: 1 / -1;
       }
 
-      .with-goals .tall {
+      .with-goals #pause-question {
         min-height: calc(88px + 0.5rem);
+      }
+
+      /* Without goals there is no room for a third row, so "Settings" goes beside Continue. */
+      .panel:not(.with-goals, .with-messages) .controls {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem 0.5rem;
+      }
+
+      .panel:not(.with-goals, .with-messages) :is(.choices:not(.more), #pause-question) {
+        grid-column: 1 / -1;
+        min-height: 44px;
       }
 
       .with-messages {
@@ -368,6 +396,9 @@ export class PauseMenu {
   readonly toggled = output();
   readonly restart = output();
   readonly leave = output();
+  readonly settingsOpened = output();
+  /** Whether the settings cover the mission. No key does anything here then (AC-SET-001.2). */
+  readonly covered = input(false);
 
   protected readonly labels = LABELS;
   protected readonly questions = QUESTIONS;
@@ -431,6 +462,7 @@ export class PauseMenu {
   }
 
   private onKeyDown(event: KeyboardEvent): void {
+    if (this.covered()) return;
     // Held down, Enter would go on to press the button that gets the focus next.
     if (event.key === 'Enter' && event.repeat && this.host.contains(document.activeElement)) {
       event.preventDefault();
