@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { createImplantTuning } from '../../../game/puzzles/implant-tuning';
+import { isHeardButton } from '../../sound/button-sounds';
+import type { SoundName } from '../../sound/sound-list';
+import { Sounds } from '../../sound/sounds';
 import { ImplantTuningGame } from './implant-tuning';
 
 const SEED = 3;
@@ -97,6 +100,61 @@ describe('ImplantTuningGame', () => {
     expect(spoken()).toBe(`Signal: ${names.join(', ')}`);
     tap(signal[0] ?? 0);
     expect(spoken()).toBe('');
+  });
+
+  it('plays no button sound for an implant, which has a tone of its own (AC-SND-001.4)', () => {
+    const { pads, watch } = open();
+    watch();
+    expect(pads().map(isHeardButton)).toEqual([false, false, false, false]);
+  });
+
+  describe('its tones (AC-SND-001.5)', () => {
+    const tone = (implant: number) => `implant${implant + 1}`;
+
+    function listen() {
+      const played: SoundName[] = [];
+      vi.spyOn(TestBed.inject(Sounds), 'play').mockImplementation((name) => void played.push(name));
+      return played;
+    }
+
+    it('plays that of each implant when it lights up in the signal', () => {
+      const played = listen();
+      const { watch } = open();
+      watch();
+      expect(played).toEqual(signal.slice(0, 3).map(tone));
+    });
+
+    it('plays that of the implant that is pressed rightly, also with the last press', () => {
+      const played = listen();
+      const { tap, watch, ended } = open();
+      for (const length of [3, 4, 5]) {
+        watch();
+        played.length = 0;
+        for (const implant of signal.slice(0, length)) {
+          tap(implant);
+          expect(played.at(-1)).toBe(tone(implant));
+        }
+        expect(played).toEqual(signal.slice(0, length).map(tone));
+      }
+      expect(ended).toEqual([true]);
+    });
+
+    it('plays only refused for a wrong one', () => {
+      const played = listen();
+      const { tap, watch } = open();
+      const wrong = [0, 1, 2, 3].find((implant) => implant !== signal[0]) ?? 0;
+      watch();
+      played.length = 0;
+      tap(wrong);
+      expect(played).toEqual(['refused']);
+    });
+
+    it('plays nothing for a press while the signal is shown', () => {
+      const played = listen();
+      const { tap } = open();
+      tap(signal[0] ?? 0);
+      expect(played).toEqual([]);
+    });
   });
 
   it('stops when it is taken away', () => {

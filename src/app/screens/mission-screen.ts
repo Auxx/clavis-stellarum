@@ -75,6 +75,7 @@ import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
 import { BattleSounds } from '../sound/battle-sounds';
 import { selectionSound } from '../sound/selection-sound';
+import { NotificationSounds } from '../sound/notification-sounds';
 import { Sounds } from '../sound/sounds';
 import { Radio, radioOf, type SentMessage, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
@@ -146,7 +147,15 @@ const EMPTY_HUD: HudSnapshot = {
     StatementScreen,
     UnitActions,
   ],
-  providers: [Notifications],
+  providers: [
+    {
+      provide: Notifications,
+      useFactory: () => {
+        const sounds = new NotificationSounds(inject(Sounds));
+        return new Notifications((notice) => sounds.hear(notice));
+      },
+    },
+  ],
   template: `
     <canvas #canvas></canvas>
     <!-- Out of reach of the keyboard too, while the goal or the result covers it. -->
@@ -536,6 +545,7 @@ export class MissionScreen {
         const answer = selectionSound(selected);
         if (answer) this.sounds.play(answer);
       },
+      (kind) => this.sounds.play(kind),
     );
     const { placement } = missionInput;
 

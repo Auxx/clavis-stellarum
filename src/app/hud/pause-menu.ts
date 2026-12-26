@@ -489,7 +489,8 @@ export class PauseMenu {
     event.preventDefault();
     event.stopPropagation();
     this.tookSpace = true;
-    if (!event.repeat) this.toggled.emit();
+    // A press of the button, so that it is heard like one.
+    if (!event.repeat) this.toggleButton().nativeElement.click();
   }
 
   /** Firefox presses the focused button when the key goes up, unless this is prevented too. */

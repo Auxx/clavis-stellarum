@@ -80,4 +80,7 @@ export const SOUNDS = {
 
 export type SoundName = keyof typeof SOUNDS;
 
+/** The sounds of orders (AC-SND-001.1). `move` is that of every order but an attack. */
+export type OrderSound = Extract<SoundName, 'move' | 'attack' | 'refused'>;
+
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];

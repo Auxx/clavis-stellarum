@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { isHeardButton } from '../sound/button-sounds';
 import { DeployBar } from './deploy-preview';
 
 describe('DeployBar', () => {
@@ -46,6 +47,13 @@ describe('DeployBar', () => {
     button('confirm')?.click();
     button('cancel')?.click();
     expect(pressed).toEqual(['cancel']);
+  });
+
+  it('plays no button sound for Confirm, which gives an order (AC-SND-001.4)', () => {
+    expect(isHeardButton(open('available').button('start'))).toBe(true);
+    const { button } = open('previewing');
+    expect(isHeardButton(button('confirm'))).toBe(false);
+    expect(isHeardButton(button('cancel'))).toBe(true);
   });
 
   it('changes with the stage', () => {

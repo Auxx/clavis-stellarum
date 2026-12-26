@@ -1581,6 +1581,15 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.14** Units that are selected again answer again, but the second tap of a double tap only does if it adds others.
   With as many units of two kinds, infantry goes before vehicles, and vehicles before robots. _(My call.)_
 - **D-48.15** What was playing when the player pauses rings out, which takes a little over 3 seconds at most. _(My call.)_
+- **D-48.16** An order is also setting a rally point, confirming a deploy and confirming the place of a building, which
+  play `move`, or `refused` where it doesn't fit. Training a unit, cancelling and "Deploy", which only shows the place,
+  give no order and play `button`. _(My call.)_
+- **D-48.17** A button that only looks disabled, as the implants do while the signal is shown, is silent like a
+  disabled one, and so is a press that a button ignores, such as the second one of a double press. The space bar
+  presses "Pause", so it is heard. Escape is no button, and is silent. _(My call.)_
+- **D-48.18** A warning that is kept up to date is silent when its words change, also when the flare begins, which has a
+  sound of its own. _(My call.)_
+- **D-48.19** "Mute all" is heard when it is turned off, and is silent when it is turned on. _(My call.)_
 
 ## D-49 Settings
 

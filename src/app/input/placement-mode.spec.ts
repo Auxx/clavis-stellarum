@@ -8,6 +8,7 @@ import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
 import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
+import type { OrderSound } from '../sound/sound-list';
 import { CameraInput } from './camera-input';
 import { PlacementMode } from './placement-mode';
 
@@ -24,6 +25,8 @@ describe('PlacementMode', () => {
   let frame: FrameInput;
   let sent: Command[];
   let mode: PlacementMode;
+  /** The kinds of the orders that were given, for their sounds. */
+  let heard: OrderSound[];
 
   beforeEach(() => {
     const state = missionOn(...ROWS);
@@ -46,10 +49,12 @@ describe('PlacementMode', () => {
       aim: new TurretAim(),
     };
     sent = [];
+    heard = [];
     mode = new PlacementMode(
       () => frame,
       (command) => sent.push(command),
       'blue',
+      (kind) => heard.push(kind),
     );
   });
 
@@ -130,6 +135,55 @@ describe('PlacementMode', () => {
     // It covers 13..14 x 9..10, and the plant 14..15 x 8..9.
     expect(refused()).toEqual([{ x: 14, y: 9, allowed: false }]);
     expect(mode.status()?.refusal).toBe('occupied');
+  });
+
+  describe('the sound of confirming (AC-SND-001.1)', () => {
+    const secondClick = (point: Point) =>
+      mode.handle({ type: 'doubleTap', ...at(point), pointerType: 'mouse' });
+    const free = { x: 14, y: 14 };
+    const onPlant = { x: 14, y: 10 };
+
+    it('is that of a move order for a place where it may stand', () => {
+      mode.start('barracks', false);
+      click(free);
+      secondClick(free);
+      expect(heard).toEqual(['move']);
+    });
+
+    it('is refused for a place where it may not, once for a double click', () => {
+      mode.start('barracks', false);
+      click(onPlant);
+      secondClick(onPlant);
+      expect(heard).toEqual(['refused']);
+      // The next press is heard again.
+      click(onPlant);
+      expect(heard).toEqual(['refused', 'refused']);
+    });
+
+    it('is nothing for a click before the mouse has moved', () => {
+      mode.start('barracks', false, { x: 0, y: 0 });
+      mode.handle({ type: 'tap', x: 0, y: 0, pointerType: 'mouse' });
+      expect(heard).toEqual([]);
+    });
+
+    it('is nothing when nothing is placed, or placing is cancelled', () => {
+      mode.confirm();
+      mode.start('barracks', false);
+      mode.cancel();
+      mode.confirm();
+      expect(heard).toEqual([]);
+    });
+
+    it('is one for a whole line of walls', () => {
+      const from = { x: 5.5, y: 14.5 };
+      const to = { x: 8.5, y: 14.5 };
+      mode.start('wall', false);
+      move(to);
+      mode.handle({ type: 'box', from: at(from), to: at(to) });
+      mode.handle({ type: 'boxEnd', from: at(from), to: at(to) });
+      expect(sent).toHaveLength(1);
+      expect(heard).toEqual(['move']);
+    });
   });
 
   describe('buildings that were confirmed (D-22.7, D-29.4)', () => {
