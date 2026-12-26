@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { footprintOf } from '../buildings/building';
+import { harvesterLoadOf } from '../bonuses';
 import { FACTIONS } from '../faction';
 import { tilesOfRect } from '../map/map-checks';
 import {
@@ -32,6 +33,17 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
 
   it('has a calm slab, and one that stands', () => {
     expect(units.filter(({ type }) => type === 'slab').map(isCalm)).toEqual([true, false]);
+  });
+
+  it('has harvesters that are full, and do nothing (AC-APP-009.4)', () => {
+    const harvesters = units.filter(({ type }) => type === 'harvester');
+    expect(harvesters).toHaveLength(FACTIONS.length);
+    for (const { harvest, faction } of harvesters) {
+      expect(harvest).toMatchObject({
+        phase: 'stopped',
+        load: harvesterLoadOf(state, faction),
+      });
+    }
   });
 
   it('has a nest, and every kind of object and prop', () => {

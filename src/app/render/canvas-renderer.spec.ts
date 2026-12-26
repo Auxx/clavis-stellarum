@@ -1,12 +1,13 @@
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import { startingRanges, type WeaponRanges } from '../../game/combat/weapons';
 import { type Building, placeBuilding } from '../../game/buildings/building';
-import { secondsToTicks } from '../../game/clock';
+import { secondsToTicks, TICK_RATE } from '../../game/clock';
+import { type Harvest, orderGather } from '../../game/economy/harvesting';
 import { objectTiles, tileIndex, TileKind } from '../../game/map/map-data';
 import { createMission, type MissionState, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
-import { createUnit, type Unit } from '../../game/units/unit';
+import { createUnit, startTravel, type Unit } from '../../game/units/unit';
 import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game/values';
 import {
   BUILDING_STEPS,
@@ -2481,5 +2482,96 @@ describe('CanvasRenderer repairs (AC-UNT-008.6)', () => {
     expect(frame('red')).not.toContain('spark');
     expect(frame('red')).not.toContain('sign');
     expect(frame('red', true)).toContain('sign');
+  });
+});
+
+describe('CanvasRenderer harvesters (AC-APP-005.9, 005.10)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  function setUp(faction: Faction = 'blue') {
+    const mission = noUnits();
+    mission.buildings = [];
+    const harvester = createUnit(mission, 'harvester', faction, 24.5, 24.5);
+    orderGather(mission, harvester, 24.5, 24.5);
+    const work = harvester.harvest as Harvest;
+    const sprites = new WeakMap<object, { layer: string; frame: number }>();
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: (context, { part, layer, frame }) => {
+        if (part === 'hull') sprites.set(context.canvas, { layer, frame });
+      },
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    /** The layers of its hull in the order they are drawn, with their frame and opacity. */
+    const hull = (lessMotion = false, alpha = 0) => {
+      screen.images.length = 0;
+      renderer.render({
+        camera,
+        state: mission,
+        alpha,
+        marks: [],
+        shots: [],
+        explosions: [],
+        motion: new UnitMotion(),
+        recoil: new Recoil(),
+        aim: new TurretAim(),
+        box: undefined,
+        selected: new Set<number>(),
+        lessMotion,
+      });
+      return screen.images.flatMap(({ source, alpha: opacity }) => {
+        const sprite = sprites.get(source as object);
+        return sprite ? [{ ...sprite, opacity }] : [];
+      });
+    };
+    const glow = (lessMotion?: boolean, alpha?: number) =>
+      hull(lessMotion, alpha).find(({ layer }) => layer === 'glow')?.opacity;
+    return { mission, harvester, work, hull, glow };
+  }
+
+  it.each(['blue', 'red'] as const)('shows the load of a %s one in its top only', (faction) => {
+    const { work, hull } = setUp(faction);
+    const frames = () => hull().map(({ layer, frame }) => `${layer} ${frame}`);
+    expect(frames()).toEqual(['shadow 0', 'shade 0', 'body 0', 'top 0']);
+    work.load = VALUES.economy.harvesterLoad / 2;
+    expect(frames()).toEqual(['shadow 0', 'shade 0', 'body 0', 'top 3']);
+  });
+
+  it('counts the crystals by what research lets it carry', () => {
+    const { mission, work, hull } = setUp();
+    work.load = VALUES.economy.harvesterLoad;
+    expect(hull().at(-1)?.frame).toBe(6);
+    mission.bonuses = ['largerLoads'];
+    expect(hull().at(-1)?.frame).toBeLessThan(6);
+  });
+
+  it('pulses between the bed and the crystals while it works, by the ticks of the mission', () => {
+    const { mission, harvester, work, hull, glow } = setUp();
+    mission.tick = TICK_RATE / 2;
+    expect(glow()).toBeUndefined();
+    work.phase = 'gathering';
+    expect(hull().map(({ layer }) => layer)).toEqual(['shadow', 'shade', 'body', 'glow', 'top']);
+    expect(hull().at(-1)?.opacity).toBe(1);
+    expect(glow()).toBeCloseTo(1);
+    // Paused, neither the tick nor alpha changes.
+    expect(glow()).toBeCloseTo(1);
+    mission.tick += TICK_RATE / 4;
+    expect(glow()).toBeCloseTo(0.5);
+    expect(glow(false, 0.9)).toBeLessThan(0.5);
+    work.phase = 'waiting';
+    expect(glow()).toBeUndefined();
+    work.phase = 'unloading';
+    expect(glow()).toBeCloseTo(0.5);
+    startTravel(harvester, 26.5, 24.5);
+    expect(glow()).toBeUndefined();
+  });
+
+  it('stands still for a device that asks for less motion (AC-APP-005.12)', () => {
+    const { mission, work, glow } = setUp();
+    mission.tick = TICK_RATE / 2;
+    work.phase = 'gathering';
+    expect(glow(false)).toBeCloseTo(1);
+    expect(glow(true)).toBeUndefined();
   });
 });

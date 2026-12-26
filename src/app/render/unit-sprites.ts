@@ -1,3 +1,4 @@
+import { harvesterLoadOf, type WithBonuses } from '../../game/bonuses';
 import { TICK_RATE } from '../../game/clock';
 import { hasTurret, isCharged } from '../../game/combat/weapons';
 import type { Side } from '../../game/faction';
@@ -24,6 +25,8 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * - `body` holds the middle shade and most neutral parts, and stays where the unit is.
  * - `top` holds the lightest shade, the parts that catch the light. It is rotated
  *   with the unit, but moved a little towards the upper left, as if raised.
+ * - `glow` is the bed of a harvester at the lightest of its pulse. It lies on the body, and the
+ *   renderer changes its opacity.
  *
  * Nothing in the darkest or the lightest shade may lie on one side of a unit only,
  * because that side would turn away from the light, or towards it.
@@ -307,6 +310,8 @@ class Brush {
   /** Sets the colour, and says whether a shape of this layer is drawn. */
   private paint(layer: ShapeLayer, colour: string): boolean {
     if (this.layer === 'shadow') {
+      // It lies on the body, which has a shadow already.
+      if (layer === 'glow') return false;
       this.context.fillStyle = SHADOW_INK;
       return true;
     }
@@ -445,16 +450,60 @@ export function riseStep(unit: Pick<Unit, 'grazing'>, tick: number): number {
   return isCalm(unit) ? RISE_STEPS - step : step;
 }
 
+/** Where the crystals in a harvester's bed are, in the order in which they fill it. */
+const CRYSTAL_PLACES: readonly [number, number][] = [
+  [-9, -2],
+  [-8.6, 2.4],
+  [-5.2, 1.8],
+  [-5, -2.4],
+  [-1.4, -2.2],
+  [-1.2, 2.2],
+];
+/** How many crystals show in the bed of a full harvester. */
+export const LOAD_CRYSTALS = CRYSTAL_PLACES.length;
+
+/** How many crystals show a load: one for each full share, so that all of them mean full (D-47.2). */
+export function crystalsShown(load: number, fullLoad: number): number {
+  return Math.min(Math.floor((load / fullLoad) * LOAD_CRYSTALS), LOAD_CRYSTALS);
+}
+
 /**
- * The frame of a unit's hull: how far a slab has stood up, and whether an arc bot is charged.
- * Other hulls have only one.
+ * Whether the bed of a harvester pulses: while it gathers or unloads (AC-APP-005.10). One that was
+ * pushed away keeps its phase while it drives back, and one with an order rests from its work.
+ */
+export function isBedPulsing({
+  order,
+  travel,
+  harvest,
+}: Pick<Unit, 'order' | 'travel' | 'harvest'>): boolean {
+  if (order !== null || travel !== null) return false;
+  return harvest?.phase === 'gathering' || harvest?.phase === 'unloading';
+}
+
+/**
+ * How light the bed is in its pulse, from 0 to 1 and back once a second of the mission's own time,
+ * so that it stands still while the mission is paused.
+ */
+export function bedPulse(tick: number, alpha: number): number {
+  return (1 - Math.cos(((tick + alpha) / TICK_RATE) * Math.PI * 2)) / 2;
+}
+
+/**
+ * The frame of a layer of a unit's hull: how far a slab has stood up, whether an arc bot is
+ * charged, and how many crystals a harvester shows. Those are only in its top, so its other layers
+ * have one frame, as other hulls do.
  */
 export function hullFrame(
-  unit: Pick<Unit, 'type' | 'grazing' | 'nextShotTick' | 'burstShotsLeft'>,
-  tick: number,
+  state: WithBonuses & { tick: number },
+  unit: Pick<Unit, 'type' | 'faction' | 'grazing' | 'nextShotTick' | 'burstShotsLeft' | 'harvest'>,
+  layer: SpriteLayer,
 ): number {
-  if (unit.type === 'arcBot') return isCharged(unit, tick) ? CHARGED : EMPTY;
-  return riseStep(unit, tick);
+  if (unit.type === 'arcBot') return isCharged(unit, state.tick) ? CHARGED : EMPTY;
+  if (unit.type === 'harvester') {
+    if (layer !== 'top' || !unit.harvest) return 0;
+    return crystalsShown(unit.harvest.load, harvesterLoadOf(state, unit.faction));
+  }
+  return riseStep(unit, state.tick);
 }
 
 /**
@@ -669,19 +718,15 @@ function drawArcBot(g: Brush, layer: SpriteLayer, shades: Shades, frame: number)
   }
 }
 
-function drawHarvester(g: Brush, shades: Shades): void {
+/** The harvester, with as many crystals in its bed as the frame says. */
+function drawHarvester(g: Brush, shades: Shades, crystals: number): void {
   const [light, mid, dark] = shades;
   g.rect('shade', -14, -7.2, 25.4, 14.4, 2.5, dark);
   g.rect('body', -14, -7.2, 24, 14.4, 2.5, INK.pale);
   g.rect('body', -12.4, -5.6, 14.4, 11.2, 1.8, INK.mid);
   g.rect('body', -11.4, -4.6, 12.4, 9.2, 1.4, INK.load);
-  for (const [x, y] of [
-    [-9, -2],
-    [-5, 1.8],
-    [-1.4, -2.2],
-    [-8.6, 2.4],
-    [-4.6, -2.4],
-  ] as const) {
+  g.rect('glow', -11.4, -4.6, 12.4, 9.2, 1.4, INK.loadGlow);
+  for (const [x, y] of CRYSTAL_PLACES.slice(0, crystals)) {
     g.poly('top', INK.loadLight, [x - 1.6, y], [x, y + 1.4], [x + 1.6, y], [x, y - 1.8]);
   }
   g.rect('body', 3.4, -7.2, 8, 14.4, 2, mid);
@@ -921,7 +966,7 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       drawSlab(brush, shades, key.frame);
       break;
     case 'harvester':
-      drawHarvester(brush, shades);
+      drawHarvester(brush, shades, key.frame);
       break;
     case 'mobileCamp':
       drawMobileCamp(brush, shades);

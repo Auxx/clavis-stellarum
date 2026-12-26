@@ -129,6 +129,8 @@ export const UNIT_INK = {
   olive: '#5f6b4a',
   amber: '#f0b93a',
   load: '#c9561f',
+  /** The bed under the load at the lightest of its pulse. */
+  loadGlow: '#dd6f30',
   loadLight: '#f79a4a',
   /** Under the mark of an enemy. */
   markUnder: '#33241a',

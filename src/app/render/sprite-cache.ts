@@ -12,8 +12,9 @@ export type SpritePart = 'gear' | 'hull' | 'gun' | 'turret' | 'mark';
  * Sprites are drawn in layers, so that light and shadow keep their direction when
  * a unit turns: the shadow is a silhouette, the shade holds the darkest shade, the
  * body the middle one and the top the lightest. The renderer places the layers itself.
+ * The glow is what it lays over the body with an opacity that changes, for a part that pulses.
  */
-export type SpriteLayer = 'shadow' | 'shade' | 'body' | 'top';
+export type SpriteLayer = 'shadow' | 'shade' | 'body' | 'glow' | 'top';
 
 /** Everything that makes one sprite differ from another. */
 export interface SpriteKey {
@@ -47,7 +48,7 @@ export function levelFor(scale: number): number {
 }
 
 const PARTS: readonly SpritePart[] = ['gear', 'hull', 'gun', 'turret', 'mark'];
-const LAYERS: readonly SpriteLayer[] = ['shadow', 'shade', 'body', 'top'];
+const LAYERS: readonly SpriteLayer[] = ['shadow', 'shade', 'body', 'glow', 'top'];
 const MAX_SOLDIERS = 4;
 
 /**
