@@ -645,6 +645,12 @@ export const VALUES = {
     size: { min: 4, max: 6 },
     /** A nipper more than this many tiles ahead of another waits for it, until the pack attacks. */
     spread: 2.5,
+    /**
+     * A pack that has a nipper within this many tiles of a place on its way goes on to the next.
+     * More would let packs cut corners, which in the trial of the way round the ice (AC-ENC-003.8)
+     * brought them near a turret.
+     */
+    reached: 1.5,
     /** The longest the first wait, in seconds, because one that is stuck never comes. */
     patience: 10,
     /** How many seconds a pack is after somebody who attacked it, since they last hit it. */
