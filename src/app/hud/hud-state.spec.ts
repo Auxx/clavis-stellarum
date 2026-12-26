@@ -647,7 +647,7 @@ describe('constructingOf (AC-BLD-002.11, AC-BLD-002.14, D-22.7)', () => {
   it('goes by the shorter time with a boost (REQ-HUB-008)', () => {
     const { state, centre, start } = setUp();
     state.bonuses = ['gridRerouting'];
-    start('fuelPlant', 8).builtTicks = 80;
+    start('fuelPlant', 8).builtTicks = half('fuelPlant') / VALUES.bonuses.gridRerouting;
     expect(of(state, [centre.id])).toMatchObject({ percent: 50 });
   });
 
