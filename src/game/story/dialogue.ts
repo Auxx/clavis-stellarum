@@ -3,9 +3,11 @@
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
+import { campInSight, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import {
+  any,
   type Condition,
   happened,
   noFlareComing,
@@ -16,7 +18,8 @@ import {
 } from './triggers';
 
 /** The missions with dialogue, which are those of the campaign that are in the game. */
-export type StoryMission = 'arrivalFee' | 'firstInstalment' | 'foundation' | 'hotEdge' | 'darkEdge';
+export type StoryMission =
+  'arrivalFee' | 'firstInstalment' | 'foundation' | 'hotEdge' | 'darkEdge' | 'collateral';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -279,6 +282,34 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
     hub: {
       dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
+    },
+  }),
+  collateral: dialogueOf('collateral', {
+    briefing: ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    goals: ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'broadcast'] },
+      { when: 'campDeployed', who: ['dietz'], tooLate: not(campInSight) },
+      { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('towerHijacked') },
+      { when: 'factoryBuilt', who: ['penrose'], tooLate: happened('towerHijacked') },
+      { when: 'towerSeen', who: ['dietz', 'broadcast'], tooLate: happened('towerHijacked') },
+      { when: 'guardLostAtTower', who: ['dietz'], tooLate: happened('towerHijacked') },
+      { when: 'lastBotLost', who: ['penrose'], tooLate: happened('towerHijacked') },
+      { when: 'hijackStarted', who: ['dietz'], tooLate: happened('towerHijacked') },
+      { when: 'towerHijacked', who: ['broadcast', 'brandt'], tooLate: happened('towerHeld') },
+      { when: 'firstWaveSeen', who: ['dietz'], tooLate: happened('towerHeld') },
+      { when: 'secondWaveSeen', who: ['mandato'], tooLate: happened('towerHeld') },
+      { when: 'holdHalfway', who: ['roux'], tooLate: happened('towerHeld') },
+      { when: 'towerWeak', who: ['dietz'], tooLate: any(not(towerWeak), happened('towerHeld')) },
+      { when: 'thirdWaveSeen', who: ['brandt'], tooLate: happened('towerHeld') },
+      { when: 'towerHeld', who: ['brandt', 'dietz', 'brandt'] },
+      { when: 'towerDestroyed', who: ['brandt'], onLoss: true },
+      { when: 'campLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
       roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
     },
   }),

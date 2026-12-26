@@ -83,6 +83,8 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
     const missions = Object.keys(DIALOGUE) as StoryMission[];
     // Every balance is a multiple of 5, and a mission can end in any tick.
     for (const [index, mission] of missions.entries()) {
+      // Only one of the two edges comes before Collateral.
+      const before = missions.slice(0, index).slice(0, 4);
       const balance = mission === 'arrivalFee' ? 96_400 : 410_650;
       for (let i = 0; i < 200; i++) {
         const statement = statementOf(mission, balance + 5 * i, {
@@ -92,8 +94,8 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
           unitsLost: i % 7,
           enemiesDestroyed: i,
         });
-        const statements = [...won(...missions.slice(0, index)), statement];
-        const turnedDown = turnedDownBy(mission, index);
+        const statements = [...won(...before), statement];
+        const turnedDown = turnedDownBy(mission, before.length);
         const save: CampaignSave = { ...SAVE, statements, turnedDown };
         expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
       }

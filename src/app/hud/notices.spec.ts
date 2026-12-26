@@ -68,6 +68,26 @@ describe('postEvents', () => {
     ]);
   });
 
+  it('says once why an attack was refused, and what to do instead (AC-ENC-004.4)', () => {
+    const notifications = new Notifications();
+    const refused = (faction: Faction): MissionEvent => ({
+      type: 'attackRefused',
+      id: 3,
+      buildingType: 'broadcastTower',
+      faction,
+      x: 6,
+      y: 7,
+    });
+    const text = 'Spare the broadcast tower. Send only repair bots, to hijack it.';
+    postEvents(notifications, [refused('red')], 'blue', texts);
+    expect(notifications.current()).toEqual([]);
+    postEvents(notifications, [refused('blue')], 'blue', texts);
+    postEvents(notifications, [refused('blue')], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      { urgency: 'warning', text, place: { x: 6, y: 7 } },
+    ]);
+  });
+
   it('warns once that there is no field left, while that is shown (AC-ECO-002.4)', () => {
     const notifications = new Notifications();
     postEvents(notifications, [noField(1, 'red'), noField(3), noField(4)], 'blue', texts);

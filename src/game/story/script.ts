@@ -1,6 +1,7 @@
 import type { MissionState } from '../mission';
 import type { Outcome } from '../mission-result';
 import { ARRIVAL_FEE_SCRIPT } from './arrival-fee';
+import { COLLATERAL_SCRIPT } from './collateral';
 import { DARK_EDGE_SCRIPT } from './dark-edge';
 import { FIRST_INSTALMENT_SCRIPT } from './first-instalment';
 import { FOUNDATION_SCRIPT } from './foundation';
@@ -33,6 +34,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   foundation: FOUNDATION_SCRIPT,
   hotEdge: HOT_EDGE_SCRIPT,
   darkEdge: DARK_EDGE_SCRIPT,
+  collateral: COLLATERAL_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {

@@ -3,9 +3,9 @@ import {
   AFTER_MISSION_1,
   AFTER_MISSION_2,
   AFTER_MISSION_3,
+  AFTER_MISSION_4,
   boxOf,
   drag,
-  offerLongestChoice,
   openHub,
   PHONE_SIZES,
   readToTheEnd,
@@ -242,9 +242,10 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     page,
   }) => {
     await page.setViewportSize(size);
-    const visit = { ...AFTER_MISSION_3.visit, building: 'market' } as const;
-    await openHub(page, { ...AFTER_MISSION_3, visit });
-    await offerLongestChoice(page);
+    // With one briefing heard, which adds a button.
+    const visit = { ...AFTER_MISSION_4.visit, building: 'market' } as const;
+    await openHub(page, { ...AFTER_MISSION_4, visit, briefingsSeen: ['collateral'] });
+    await expect(page.getByTestId('hub-next')).toHaveText('Choose a mission');
     // One row, so that the buttons of the visit leave the marker of the market free.
     // It is out of sight on a narrow screen until the city is scrolled there.
     const point = page.getByTestId('hub-market').locator('.point');
@@ -265,7 +266,7 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     await page.getByTestId('hub-next').click();
     const body = page.getByTestId('choice-body');
     const card = page.getByTestId('mission-darkEdge');
-    await page.getByTestId('mission-hotEdge').click();
+    await page.getByTestId('mission-collateral').click();
     const buttons = [];
     for (const id of ['choice-cancel', 'choice-other', 'choice-confirm']) {
       const button = page.getByTestId(id);
@@ -279,7 +280,7 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
       buttons.push(box.y);
     }
     // Nothing of the map is cut off: neither the player's city, nor where the way ends.
-    for (const mission of ['hotEdge', 'darkEdge']) {
+    for (const mission of ['collateral', 'darkEdge']) {
       const map = page.getByTestId(`mission-${mission}`).locator('app-belt-map');
       const frame = await boxOf(map);
       for (const part of ['[data-held="city"]', 'circle.way']) {

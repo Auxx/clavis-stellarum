@@ -2,6 +2,7 @@ import { ARRIVAL_FEE } from './arrival-fee';
 import { BONUSES_SCENARIO } from './bonuses';
 import { BUILDINGS } from './buildings';
 import { COMBAT } from './combat';
+import { COLLATERAL } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { FIRST_INSTALMENT } from './first-instalment';
@@ -32,6 +33,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [HOT_EDGE_HARDER.name]: HOT_EDGE_HARDER,
   [DARK_EDGE.name]: DARK_EDGE,
   [DARK_EDGE_HARDER.name]: DARK_EDGE_HARDER,
+  [COLLATERAL.name]: COLLATERAL,
   [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,
   [COMBAT.name]: COMBAT,

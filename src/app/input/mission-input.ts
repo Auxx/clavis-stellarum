@@ -1,6 +1,7 @@
 import type { ConstructibleType } from '../../game/buildings/availability';
 import { type Building, middleOf } from '../../game/buildings/building';
 import { buildingAt, buildingsOf } from '../../game/buildings/queries';
+import { isSpared } from '../../game/combat/choose-target';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
 import { refineryOf } from '../../game/economy/refinery-dock';
@@ -363,7 +364,7 @@ export class MissionInput {
     const target = this.enemyAt(view, screen) ?? this.placeAt(view, screen, x, y);
     const { mark, commands } = orderForTarget(target, this.player, units);
     commands.forEach(this.send);
-    this.marks.add(mark, target.x, target.y);
+    if (mark) this.marks.add(mark, target.x, target.y);
   }
 
   /** The enemy unit or building that an order at a place on the screen is meant for, if any. */
@@ -375,7 +376,8 @@ export class MissionInput {
     // By what the player knows, which may be out of date.
     const known = view.state.vision[this.player].remembered.find((building) => building.id === id);
     const canBeTaken = known !== undefined && isHijackable(known);
-    return { kind: 'enemyBuilding', id, x, y, isHijackable: canBeTaken };
+    const spared = known !== undefined && isSpared(view.state, this.player, known.type);
+    return { kind: 'enemyBuilding', id, x, y, isHijackable: canBeTaken, isSpared: spared };
   }
 
   /** What is at a place inside the map, in tiles, when no enemy is meant. */

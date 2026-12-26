@@ -361,6 +361,12 @@ test('The dark edge opens with its first goal (AC-ENC-003.1)', async ({ page }) 
   await expect(goals(page)).toContainText('Deploy the mobile camp near the ice');
 });
 
+test('Collateral opens with its first goal (AC-ENC-004.1)', async ({ page }) => {
+  await startMission(page, '/?scenario=collateral');
+  await expect(goals(page)).toHaveCount(1);
+  await expect(goals(page)).toContainText('Deploy the camp, and spare the tower');
+});
+
 /** The middle of the first goal on the screen. */
 async function middleOf(page: Page) {
   const box = await boxOf(goals(page).first());

@@ -4,7 +4,7 @@ import type { Faction } from '../../game/faction';
 import type { Texts } from '../i18n/texts';
 import type { PlacingStatus } from '../input/placement-mode';
 import type { Site } from './hud-state';
-import { nameKey } from './names';
+import { nameInSentenceKey, nameKey } from './names';
 import type { Notice, Notifications } from './notifications';
 
 /** How long an alert stays. */
@@ -12,7 +12,7 @@ export const ALERT_MS = 5000;
 
 /**
  * Tells the player what happened to them in the last tick (AC-UNT-006.3, AC-BLD-004.4,
- * AC-ECO-002.4, AC-UNT-010.3). Call it after every tick, because the mission only holds the events
+ * AC-ECO-002.4, AC-UNT-010.3, AC-ENC-004.4). Call it after every tick, because the mission only holds the events
  * of the last one.
  */
 export function postEvents(
@@ -34,6 +34,16 @@ export function postEvents(
       notifications.post({
         urgency: 'info',
         text: texts.text('notices.hijacked', { name: texts.text(nameKey(event.buildingType)) }),
+        place: { x: event.x, y: event.y },
+        lifetimeMs: ALERT_MS,
+      });
+    } else if (event.type === 'attackRefused' && event.faction === player) {
+      // The latest order counts, however often it is given.
+      notifications.keep('attackRefused', {
+        urgency: 'warning',
+        text: texts.text('notices.attackRefused', {
+          name: texts.text(nameInSentenceKey(event.buildingType)),
+        }),
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
       });

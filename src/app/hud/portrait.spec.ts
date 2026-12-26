@@ -6,6 +6,7 @@ import { Portrait } from './portrait';
 
 const EVERYBODY = Object.keys(PEOPLE) as PersonId[];
 const CLOSED: PersonId[] = ['you', 'mandato'];
+const OF_MANDATO: PersonId[] = ['mandato', 'broadcast'];
 
 describe('Portrait', () => {
   function draw(who: PersonId) {
@@ -51,18 +52,20 @@ describe('Portrait', () => {
     (who) => {
       const { svg } = draw(who);
       const closed = CLOSED.includes(who);
-      expect(svg.querySelectorAll('.eye')).toHaveLength(closed ? 0 : 2);
+      // A loudspeaker has neither.
+      const isPerson = who !== 'broadcast';
+      expect(svg.querySelectorAll('.eye')).toHaveLength(isPerson && !closed ? 2 : 0);
       expect(svg.querySelectorAll('.visor')).toHaveLength(closed ? 1 : 0);
     },
   );
 
-  it('puts red behind somebody from El Mandato (AC-STO-002.9)', () => {
-    const { red, green, blue } = background(draw('mandato').svg);
+  it.each(OF_MANDATO)('puts red behind %s, which is from El Mandato (AC-STO-002.9)', (who) => {
+    const { red, green, blue } = background(draw(who).svg);
     expect(red).toBeGreaterThan(2 * green);
     expect(red).toBeGreaterThan(2 * blue);
   });
 
-  it.each(EVERYBODY.filter((who) => who !== 'mandato'))(
+  it.each(EVERYBODY.filter((who) => !OF_MANDATO.includes(who)))(
     'puts grey behind %s (AC-STO-002.9)',
     (who) => {
       const { red, green, blue } = background(draw(who).svg);

@@ -88,6 +88,22 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     expect(statement.newBalance).toBe(464_230);
   });
 
+  it('bills Collateral, with what the tower costs', () => {
+    const statement = statementOf('collateral', 442_380, won(17 * 60, { flares: 2 }));
+    expect(linesOf(statement)).toEqual([
+      ['interest', 5_309],
+      ['campCentre', 18_000],
+      ['managerRoom', 3_900],
+      ['roomWindow', 900],
+      ['towerStorage', 7_500],
+      ['broadcastLicence', 240],
+      ['air', 17, 1_190],
+      ['shade', 2, 300],
+      ['rounding', 1],
+      ['pay', -14_000],
+    ]);
+  });
+
   it('bills The dark edge, with one camp and the licence for its pumps', () => {
     const statement = statementOf('darkEdge', 431_165, won(17 * 60, { flares: 3, unitsLost: 2 }));
     expect(linesOf(statement)).toEqual([

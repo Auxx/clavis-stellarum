@@ -88,6 +88,20 @@ export interface BuildingHijacked {
   y: number;
 }
 
+/**
+ * An order to attack a building was refused in this tick, because the mission has the player spare
+ * it (AC-ENC-004.4). The faction is that of the units, and the position that of the building's middle,
+ * in tiles.
+ */
+export interface AttackRefused {
+  type: 'attackRefused';
+  id: number;
+  buildingType: BuildingType;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /** A goal was done or a trigger went off, by its name in the mission's script. */
 export interface StoryHappened {
   type: 'happened';
@@ -106,4 +120,5 @@ export type MissionEvent =
   | ShotFired
   | NoFieldLeft
   | BuildingHijacked
+  | AttackRefused
   | StoryHappened;

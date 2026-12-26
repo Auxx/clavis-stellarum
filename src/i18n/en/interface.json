@@ -59,6 +59,7 @@
   "notices": {
     "underAttack": "{{ name }} under attack",
     "hijacked": "{{ name }} hijacked",
+    "attackRefused": "Spare the {{ name }}. Send only repair bots, to hijack it.",
     "noField": "No known substrate left to gather",
     "site": "{{ name }} {{ percent }}%",
     "siteSpoken": "{{ name }} under construction",
