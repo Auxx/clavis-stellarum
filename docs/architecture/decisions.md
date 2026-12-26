@@ -1505,8 +1505,8 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
 
 - **D-47.1** The construction menu shows progress as the training queue does, in place of the line "Constructing"
   (Aux). Its row cancels the construction when it is pressed, as a queued unit does (D-24.3), and stays in view when the menu
-  scrolls. A line of walls shows how many are left and fills up once for each. _(All but the first
-  sentence: my call.)_
+  scrolls. A line of walls shows how many are left and fills up once for each. The row is 44 pixels high, because only the
+  training queue is an exception to AC-APP-003.4 (D-35.11). _(All but the first sentence: my call.)_
 - **D-47.2** A harvester's bed has room for six crystals, which show its load, and pulses while it gathers or
   unloads (Aux). A crystal shows once its whole sixth is there, so that six always mean full. All beds pulse in
   step, and one at a refinery that has stopped for lack of fuel goes on pulsing, as the refinery's spinner goes on

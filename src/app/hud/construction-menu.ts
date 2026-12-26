@@ -18,7 +18,7 @@ import { TOUCH_DEVICE } from './action-bar';
 import { Texts } from '../i18n/texts';
 import { nameInSentenceKey, nameKey } from './names';
 import { CostLabel } from './cost-label';
-import type { Needs } from './hud-state';
+import type { Construction, Needs } from './hud-state';
 import { SETTLE_MS } from './settle';
 
 /** The building the player chose to place. */
@@ -44,9 +44,9 @@ export interface BuildChoice {
     <div class="corner">
       <!-- Always there, because a screen reader only announces what is added to it. -->
       <div class="status" role="status">
-        @if (shown() && !placing() && constructing()) {
-          <!-- The menu comes back with its line already in it, which would not be announced. -->
-          <span class="announcement">{{ constructingText(constructing()!) }}</span>
+        @if (shown() && !placing() && constructing(); as now) {
+          <!-- The menu comes back with its row already in it, which would not be announced. -->
+          <span class="announcement">{{ constructingText(now.type) }}</span>
         }
       </div>
       @if (shown() && !placing()) {
@@ -57,9 +57,6 @@ export interface BuildChoice {
           [attr.aria-label]="texts.text(nameKey('campCentre'))"
         >
           <h2>{{ texts.text(nameKey('campCentre')) }}</h2>
-          @if (constructing(); as type) {
-            <p class="busy" aria-hidden="true">{{ constructingText(type) }}</p>
-          }
           <ul [attr.aria-label]="texts.text('hud.construction.buildings')">
             @for (item of items(); track item.type) {
               <li>
@@ -85,6 +82,32 @@ export interface BuildChoice {
               </li>
             }
           </ul>
+          @if (row(); as now) {
+            <!-- Below the list, so that no button moves when it comes or goes. -->
+            <div class="constructing">
+              <div class="filling">
+                <progress
+                  max="100"
+                  [value]="now.percent"
+                  [attr.aria-label]="
+                    texts.text('hud.construction.progress', { name: texts.text(nameKey(now.type)) })
+                  "
+                ></progress>
+                <button
+                  type="button"
+                  class="button"
+                  data-testid="constructing-cancel"
+                  [attr.aria-label]="
+                    texts.text('hud.construction.cancelConstructing', { name: now.inSentence })
+                  "
+                  [disabled]="now.id === undefined"
+                  (click)="cancelConstruction.emit(now.id!)"
+                >
+                  {{ now.name }} <span aria-hidden="true">×</span>
+                </button>
+              </div>
+            </div>
+          }
         </section>
       }
     </div>
@@ -151,8 +174,13 @@ export interface BuildChoice {
       font-weight: 700;
     }
 
-    .busy {
-      margin: 0;
+    /* Stays in view at the bottom when the list scrolls, over the padding of the panel too. */
+    .constructing {
+      position: sticky;
+      bottom: -0.5rem;
+      margin-bottom: -0.5rem;
+      padding: 0.5rem 0;
+      background: var(--ui-bar);
     }
 
     /* For screen readers only. */
@@ -183,7 +211,9 @@ export class ConstructionMenu {
   /** What is being placed, if anything. */
   readonly placing = input.required<PlacingStatus | undefined>();
   /** What the camp centre is constructing, which disables every building (AC-BLD-002.11). */
-  readonly constructing = input.required<ConstructibleType | undefined>();
+  readonly constructing = input.required<Construction | undefined>();
+  /** The id of the building to cancel, or of a wall of the line. */
+  readonly cancelConstruction = output<number>();
   readonly choose = output<BuildChoice>();
   readonly confirm = output();
   readonly dismiss = output();
@@ -203,7 +233,12 @@ export class ConstructionMenu {
   constructor() {
     // What can take the focus: the buttons that show, and which of them are disabled.
     const buttons = computed(() =>
-      [this.placing() !== undefined, this.shown(), ...this.items().map((i) => i.disabled)].join(),
+      [
+        this.placing() !== undefined,
+        this.shown(),
+        this.constructing() !== undefined,
+        ...this.items().map((i) => i.disabled),
+      ].join(),
     );
     // Runs before the buttons change, and the other one after. Without them, the focus would
     // be lost with the button that had it.
@@ -256,6 +291,20 @@ export class ConstructionMenu {
       const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
       return [{ type, cost, needs: missing, disabled }];
     });
+  });
+
+  /** What the row says of the construction: a building's name, or how many walls are left. */
+  protected readonly row = computed(() => {
+    const now = this.constructing();
+    if (!now) return undefined;
+    const { count, type } = now;
+    const walls =
+      count === undefined ? undefined : this.texts.count('hud.construction.walls', count);
+    return {
+      ...now,
+      name: walls ?? this.texts.text(nameKey(type)),
+      inSentence: walls ?? this.texts.text(nameInSentenceKey(type)),
+    };
   });
 
   /** The line of walls that would be constructed, if there is one (AC-BLD-006.2). */

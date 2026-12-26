@@ -5,7 +5,7 @@ import { VALUES } from '../../game/values';
 import type { PlacingStatus } from '../input/placement-mode';
 import { TOUCH_DEVICE } from './action-bar';
 import { ConstructionMenu } from './construction-menu';
-import type { Needs } from './hud-state';
+import type { Construction, Needs } from './hud-state';
 
 const NEEDS: Needs = {
   fuelPlant: null,
@@ -107,21 +107,65 @@ describe('ConstructionMenu', () => {
   });
 
   describe('while a building is constructed (AC-BLD-002.11)', () => {
-    it('disables every building and says what is being constructed', () => {
-      const { button, set, root, text } = open();
-      const line = () => root.querySelector('.busy');
-      expect(line()).toBeNull();
-      set('constructing', 'fuelPlant');
+    const PLANT: Construction = { type: 'fuelPlant', percent: 25, count: undefined, id: 7 };
+
+    /** Opens the menu, with what gets the row below the buildings. */
+    function busy(constructing: Construction = PLANT) {
+      const menu = open();
+      menu.set('constructing', constructing);
+      const row = () => menu.root.querySelector<HTMLElement>('.constructing');
+      const cancel = () =>
+        menu.root.querySelector<HTMLButtonElement>('[data-testid="constructing-cancel"]');
+      const bar = () => menu.root.querySelector<HTMLProgressElement>('progress');
+      const cancelled: number[] = [];
+      menu.fixture.componentInstance.cancelConstruction.subscribe((id) => cancelled.push(id));
+      return { ...menu, row, cancel, bar, cancelled };
+    }
+
+    it('disables every building', () => {
+      const { button } = busy();
       for (const type of CONSTRUCTIBLE_TYPES) expect(button(type)?.disabled).toBe(true);
-      expect(text(line())).toBe('Constructing: fuel plant');
-      expect(root.querySelector('h2')?.nextElementSibling).toBe(line());
+    });
+
+    it('has a row below the buildings only while the camp centre is busy (AC-BLD-002.14)', () => {
+      const { set, row, bar, root, text } = busy();
+      expect(row()?.previousElementSibling).toBe(root.querySelector('ul'));
+      expect(text(row())).toBe('Fuel plant ×');
+      expect(bar()?.getAttribute('aria-label')).toBe('Fuel plant progress');
+      set('constructing', undefined);
+      expect(row()).toBeNull();
+      expect(bar()).toBeNull();
+    });
+
+    it('fills up as the building rises', () => {
+      const { set, bar } = busy();
+      expect(bar()?.value).toBe(25);
+      expect(bar()?.max).toBe(100);
+      set('constructing', { ...PLANT, percent: 80 });
+      expect(bar()?.value).toBe(80);
+    });
+
+    it('says how many walls are left (D-47.1)', () => {
+      const { set, row, cancel, bar, text } = busy({ type: 'wall', percent: 0, count: 3, id: 9 });
+      expect(text(row())).toBe('3 walls ×');
+      expect(cancel()?.getAttribute('aria-label')).toBe('Cancel 3 walls');
+      expect(bar()?.getAttribute('aria-label')).toBe('Wall progress');
+      set('constructing', { type: 'wall', percent: 50, count: 1, id: 9 });
+      expect(text(row())).toBe('1 wall ×');
+    });
+
+    it('has no line of text to see, but still says it to a screen reader', () => {
+      const { root, text } = busy();
+      expect(root.querySelector('.busy')).toBeNull();
+      expect(text(root.querySelector('section'))).not.toContain('Constructing');
+      expect(text(root.querySelector('[role="status"]'))).toBe('Constructing: fuel plant');
     });
 
     it('announces it after placing, in the element that was there before', () => {
       const { set, root, text } = open();
       const status = root.querySelector('[role="status"]');
       set('placing', { type: 'fuelPlant', byTouch: false, refusal: null });
-      set('constructing', 'fuelPlant');
+      set('constructing', PLANT);
       set('placing', undefined);
       expect(root.querySelector('[role="status"]')).toBe(status);
       expect(text(status)).toBe('Constructing: fuel plant');
@@ -130,8 +174,7 @@ describe('ConstructionMenu', () => {
     });
 
     it('still shows costs and what is needed first', () => {
-      const { button, set, text } = open();
-      set('constructing', 'fuelPlant');
+      const { button, text } = busy();
       expect(text(button('fuelPlant'))).toContain(
         `${VALUES.buildings.fuelPlant.substrate} substrate`,
       );
@@ -139,19 +182,32 @@ describe('ConstructionMenu', () => {
     });
 
     it('chooses nothing', () => {
-      const { set, press, events } = open();
-      set('constructing', 'fuelPlant');
+      const { press, events } = busy();
       press('fuelPlant');
       expect(events).toEqual([]);
     });
 
     it('works again when it is finished, cancelled or destroyed, without selecting anew', () => {
-      const { button, set, root } = open();
-      set('constructing', 'barracks');
+      const { button, set, row } = busy({ ...PLANT, type: 'barracks' });
       set('constructing', undefined);
       expect(button('fuelPlant')?.disabled).toBe(false);
       expect(button('barracks')?.disabled).toBe(true);
-      expect(root.querySelector('.busy')).toBeNull();
+      expect(row()).toBeNull();
+    });
+
+    it('cancels when the row is pressed (AC-BLD-002.14)', () => {
+      const { cancel, cancelled } = busy();
+      expect(cancel()?.getAttribute('aria-label')).toBe('Cancel fuel plant');
+      cancel()?.click();
+      expect(cancelled).toEqual([7]);
+    });
+
+    it('cannot cancel what waits for the next tick (D-22.7)', () => {
+      const { cancel, cancelled, bar } = busy({ ...PLANT, percent: 0, id: undefined });
+      expect(cancel()?.disabled).toBe(true);
+      cancel()?.click();
+      expect(cancelled).toEqual([]);
+      expect(bar()?.value).toBe(0);
     });
 
     describe('the keyboard focus', () => {
@@ -161,7 +217,7 @@ describe('ConstructionMenu', () => {
         const { set, button, root } = open();
         document.body.append(root);
         button('fuelPlant')?.focus();
-        set('constructing', 'fuelPlant');
+        set('constructing', PLANT);
         expect(document.activeElement).toBe(root.querySelector('section'));
       });
 
@@ -172,8 +228,25 @@ describe('ConstructionMenu', () => {
         press('fuelPlant');
         set('placing', { type: 'fuelPlant', byTouch: false, refusal: null });
         expect(document.activeElement).toBe(button('cancel'));
-        set('constructing', 'fuelPlant');
+        set('constructing', PLANT);
         set('placing', undefined);
+        expect(document.activeElement).toBe(root.querySelector('section'));
+      });
+
+      it('moves to a building that can be chosen after cancelling', () => {
+        const { set, button, root, cancel } = busy();
+        document.body.append(root);
+        cancel()?.focus();
+        set('constructing', undefined);
+        expect(document.activeElement).toBe(button('fuelPlant'));
+      });
+
+      it('stays in the menu when the row goes and nothing can be chosen', () => {
+        const { set, root, cancel } = busy();
+        set('resources', { substrate: 0, water: 0 });
+        document.body.append(root);
+        cancel()?.focus();
+        set('constructing', undefined);
         expect(document.activeElement).toBe(root.querySelector('section'));
       });
 
@@ -182,7 +255,7 @@ describe('ConstructionMenu', () => {
         const other = document.createElement('button');
         document.body.append(root, other);
         other.focus();
-        set('constructing', 'fuelPlant');
+        set('constructing', PLANT);
         expect(document.activeElement).toBe(other);
       });
     });

@@ -65,7 +65,7 @@ export interface Unmake {
             @if (now.queue.length > 0) {
               <ol class="queue" [attr.aria-label]="texts.text('hud.production.queue')">
                 @for (type of now.queue; track $index) {
-                  <li>
+                  <li class="filling">
                     <!-- Behind the first one, which fills up. -->
                     @if ($first) {
                       <progress
@@ -113,43 +113,9 @@ export interface Unmake {
       margin-top: 0.75rem;
     }
 
-    .queue li {
-      position: relative;
-      border-radius: 6px;
-      background: var(--ui-button);
-    }
-
-    progress {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border-radius: inherit;
-      background: none;
-    }
-
-    progress::-webkit-progress-bar {
-      background: none;
-    }
-
-    progress::-webkit-progress-value {
-      background: var(--ui-accent);
-    }
-
-    progress::-moz-progress-bar {
-      background: var(--ui-accent);
-    }
-
     /* Lower than other buttons, to keep a full queue short (D-35.11). */
     .queue button {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      width: 100%;
       min-height: 36px;
-      background: none;
     }
 
     /* Takes the presses in the gap between two, half of it each. */

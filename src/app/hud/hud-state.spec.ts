@@ -15,6 +15,7 @@ import {
   siteOf,
 } from './hud-state';
 import { secondsToTicks } from '../../game/clock';
+import type { PendingConstruction } from '../input/placement-mode';
 import { SCRIPTS } from '../../game/story/script';
 import { missionWithScript } from '../../game/testing/story';
 import { VALUES } from '../../game/values';
@@ -128,9 +129,18 @@ describe('HudState', () => {
   });
 
   it('follows what the selected camp centre is constructing', () => {
-    snapshot = { ...snapshot, constructing: 'fuelPlant' };
+    const constructing = { type: 'fuelPlant', percent: 0, count: undefined, id: 7 } as const;
+    snapshot = { ...snapshot, constructing };
     hud.update(16);
-    expect(hud.constructing()).toBe('fuelPlant');
+    const before = hud.constructing();
+    expect(before).toEqual(constructing);
+    // Not changed for the same values, so that nothing is drawn again.
+    snapshot = { ...snapshot, constructing: { ...constructing } };
+    hud.refresh();
+    expect(hud.constructing()).toBe(before);
+    snapshot = { ...snapshot, constructing: { ...constructing, percent: 1 } };
+    hud.refresh();
+    expect(hud.constructing()?.percent).toBe(1);
   });
 
   it('keeps showing the last reading between reads', () => {
@@ -605,32 +615,45 @@ describe('buildMenuOf', () => {
   });
 });
 
-describe('constructingOf (AC-BLD-002.11, D-22.7)', () => {
+describe('constructingOf (AC-BLD-002.11, AC-BLD-002.14, D-22.7)', () => {
   function setUp() {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });
     state.buildings = [];
     const centre = placeBuilding(state, 'campCentre', 'blue', 3, 37, { finished: true });
-    return { state, centre };
+    const start = (type: 'fuelPlant' | 'wall', x: number) =>
+      placeBuilding(state, type, 'blue', x, 37, { finished: false, campId: centre.id });
+    return { state, centre, start };
   }
   const of = (
     state: ReturnType<typeof setUp>['state'],
     ids: number[],
-    pending: { campId: number; type: 'fuelPlant' }[] = [],
+    pending: PendingConstruction[] = [],
   ) => constructingOf(state, 'blue', new Set(ids), pending);
+  const half = (type: 'fuelPlant' | 'wall') => secondsToTicks(VALUES.buildings[type].buildTime) / 2;
 
-  it('says what the selected camp centre is constructing', () => {
-    const { state, centre } = setUp();
+  it('says what the selected camp centre is constructing, and how far it is', () => {
+    const { state, centre, start } = setUp();
     expect(of(state, [centre.id])).toBeUndefined();
-    placeBuilding(state, 'fuelPlant', 'blue', 8, 37, { finished: false, campId: centre.id });
-    expect(of(state, [centre.id])).toBe('fuelPlant');
+    const plant = start('fuelPlant', 8);
+    plant.builtTicks = half('fuelPlant');
+    expect(of(state, [centre.id])).toEqual({
+      type: 'fuelPlant',
+      percent: 50,
+      count: undefined,
+      id: plant.id,
+    });
+  });
+
+  it('goes by the shorter time with a boost (REQ-HUB-008)', () => {
+    const { state, centre, start } = setUp();
+    state.bonuses = ['gridRerouting'];
+    start('fuelPlant', 8).builtTicks = half('fuelPlant') / VALUES.bonuses.gridRerouting;
+    expect(of(state, [centre.id])).toMatchObject({ percent: 50 });
   });
 
   it('is nothing once it is finished or destroyed', () => {
-    const { state, centre } = setUp();
-    const plant = placeBuilding(state, 'fuelPlant', 'blue', 8, 37, {
-      finished: false,
-      campId: centre.id,
-    });
+    const { state, centre, start } = setUp();
+    const plant = start('fuelPlant', 8);
     plant.health = 0;
     expect(of(state, [centre.id])).toBeUndefined();
     plant.health = 1;
@@ -638,26 +661,48 @@ describe('constructingOf (AC-BLD-002.11, D-22.7)', () => {
     expect(of(state, [centre.id])).toBeUndefined();
   });
 
+  it('counts the walls of a line that are left, and fills up for each (D-47.1)', () => {
+    const { state, centre, start } = setUp();
+    const [first, second, third] = [start('wall', 8), start('wall', 9), start('wall', 10)];
+    first.builtTicks = half('wall');
+    // The last one, which is there as long as the line is, so that cancelling never misses.
+    expect(of(state, [centre.id])).toEqual({ type: 'wall', percent: 50, count: 3, id: third.id });
+    first.finished = true;
+    expect(of(state, [centre.id])).toEqual({ type: 'wall', percent: 0, count: 2, id: third.id });
+    second.health = 0;
+    expect(of(state, [centre.id])).toMatchObject({ count: 1 });
+  });
+
   it('is nothing unless a camp centre is the only thing selected', () => {
-    const { state, centre } = setUp();
-    placeBuilding(state, 'fuelPlant', 'blue', 8, 37, { finished: false, campId: centre.id });
+    const { state, centre, start } = setUp();
+    start('fuelPlant', 8);
     expect(of(state, [])).toBeUndefined();
     expect(of(state, [centre.id, state.units[0]?.id ?? -1])).toBeUndefined();
   });
 
   it('only counts the selected camp centre when there are several', () => {
-    const { state, centre } = setUp();
+    const { state, centre, start } = setUp();
     const second = placeBuilding(state, 'campCentre', 'blue', 30, 37, { finished: true });
-    placeBuilding(state, 'fuelPlant', 'blue', 8, 37, { finished: false, campId: centre.id });
-    expect(of(state, [centre.id])).toBe('fuelPlant');
-    expect(of(state, [second.id])).toBeUndefined();
+    start('fuelPlant', 8);
+    placeBuilding(state, 'wall', 'blue', 30, 49, { finished: false, campId: second.id });
+    expect(of(state, [centre.id])).toMatchObject({ type: 'fuelPlant', count: undefined });
+    expect(of(state, [second.id])).toMatchObject({ type: 'wall', count: 1 });
   });
 
-  it('counts a building that was confirmed and not yet started (D-22.7)', () => {
+  it('has one that is waiting for the next tick at 0%, without an id (D-22.7)', () => {
     const { state, centre } = setUp();
     const second = placeBuilding(state, 'campCentre', 'blue', 30, 37, { finished: true });
-    const pending = [{ campId: centre.id, type: 'fuelPlant' as const }];
-    expect(of(state, [centre.id], pending)).toBe('fuelPlant');
+    const pending: PendingConstruction[] = [{ campId: centre.id, type: 'fuelPlant' }];
+    expect(of(state, [centre.id], pending)).toEqual({
+      type: 'fuelPlant',
+      percent: 0,
+      count: undefined,
+      id: undefined,
+    });
     expect(of(state, [second.id], pending)).toBeUndefined();
+    expect(of(state, [centre.id], [{ campId: centre.id, type: 'wall', walls: 4 }])).toMatchObject({
+      type: 'wall',
+      count: 4,
+    });
   });
 });

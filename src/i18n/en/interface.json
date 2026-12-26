@@ -192,6 +192,8 @@
     },
     "construction": {
       "constructing": "Constructing: {{ name }}",
+      "progress": "{{ name }} progress",
+      "cancelConstructing": "Cancel {{ name }}",
       "buildings": "Buildings",
       "needs": "Needs {{ name }} first",
       "confirm": "Confirm",

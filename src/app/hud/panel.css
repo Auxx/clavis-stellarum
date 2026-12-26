@@ -81,3 +81,42 @@ li > button.option {
 .option:disabled .name {
   color: #a8a8a8;
 }
+
+/* A row whose background fills up: the first unit of the training queue, and what a camp centre
+   is constructing (D-47.1). The progress is behind the button, which is all of the row. */
+.filling {
+  position: relative;
+  border-radius: 6px;
+  background: var(--ui-button);
+}
+
+progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: none;
+}
+
+progress::-webkit-progress-bar {
+  background: none;
+}
+
+progress::-webkit-progress-value {
+  background: var(--ui-accent);
+}
+
+progress::-moz-progress-bar {
+  background: var(--ui-accent);
+}
+
+.filling button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  background: none;
+}
