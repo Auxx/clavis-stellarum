@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DIALOGUE } from '../../game/story/dialogue';
 import story from '../../i18n/en/story.json';
-import { devPageFor } from './dev-conversations';
+import { devPageFor } from '../dev-pages';
 
 describe('the development page of conversations', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));

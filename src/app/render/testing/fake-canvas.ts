@@ -38,6 +38,10 @@ export interface FakeCanvas {
   dashes: number[][];
   /** What was last put on it with `putImageData`, 4 numbers for each pixel. */
   pixels: () => number[];
+  /** How often something was put on it with `putImageData`. */
+  puts: () => number;
+  /** How often it was cleared with `clearRect`. What was recorded before stays. */
+  clears: () => number;
   /** The kind of every call that painted, in order. */
   order: ('image' | 'shape' | 'rect')[];
 }
@@ -56,6 +60,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
   let dash: number[] = [];
   let steps: string[] = [];
   let pixels: number[] = [];
+  let puts = 0;
+  let clears = 0;
   const step =
     (name: string) =>
     (...args: number[]) => {
@@ -115,6 +121,10 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     }),
     putImageData: ({ data }: ImageData) => {
       pixels = [...data];
+      puts++;
+    },
+    clearRect: () => {
+      clears++;
     },
     drawImage: (source: unknown, x: number, y: number, w: number, h: number) => {
       order.push('image');
@@ -142,6 +152,8 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     shapeWidths,
     shapeDashes,
     pixels: () => pixels,
+    puts: () => puts,
+    clears: () => clears,
   };
 }
 

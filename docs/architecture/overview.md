@@ -173,6 +173,7 @@ tested by the first playable slice (D-11.1).
   | `src/app/story/`    | Portraits, conversations and radio messages                                                                           | `src/game/`, `src/app/hud/`                      |
   | `src/app/campaign/` | The way through the campaign, and saving it                                                                           | `src/game/`                                      |
   | `src/app/hub/`      | The view of the central city                                                                                          | `src/game/`, `src/app/render/`, `src/app/sound/` |
+  | `src/app/minimap/`  | The minimap                                                                                                           | `src/game/`, `src/app/render/`, `src/app/input/` |
   | `src/app/sound/`    | The list of sounds, their volumes, playing them, and what a battle, a selection, buttons and notifications sound like | `src/sounds/`, `src/game/`, `src/app/render/`    |
   | `src/app/screens/`  | The start, briefing, hub, mission and result screens                                                                  | All of the above                                 |
 
