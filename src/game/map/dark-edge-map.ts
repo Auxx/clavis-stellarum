@@ -24,6 +24,16 @@ export const HELD_ICE = { x: 57, y: 26 };
 /** The nests, north and south of the way from the ice to the outpost. The south one is at the ice. */
 export const NORTH_NEST = { x: 65, y: 13 };
 export const SOUTH_NEST = { x: 65, y: 35 };
+/**
+ * The way of a pack from the north nest round the ice that El Mandato hold, in order: at the rock
+ * wall on the west side of the northern shelf, where the shelf opens onto the ice, and at the west
+ * edge of the ice. All three are needed to stay out of range of the turrets (AC-ENC-003.8).
+ */
+export const ROUND_ICE = [
+  { x: 49.5, y: 17.5 },
+  { x: 46.5, y: 20.5 },
+  { x: 43.5, y: 29.5 },
+] as const;
 
 /**
  * The hand-made map of The dark edge (REQ-ENC-003), 104 x 52 tiles. The characters are explained by

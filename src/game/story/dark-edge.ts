@@ -5,7 +5,7 @@ import { weaponOf } from '../combat/weapons';
 import { announceFlare } from '../economy/flares';
 import { buildingsOfOutpost } from '../enemy/guards';
 import { sendRaidFromOutpost } from '../enemy/raids';
-import { CAMP_MARKS, ICE, NORTH_NEST, OUTPOST, SOUTH_NEST } from '../map/dark-edge-map';
+import { CAMP_MARKS, ICE, NORTH_NEST, OUTPOST, ROUND_ICE, SOUTH_NEST } from '../map/dark-edge-map';
 import { distance } from '../map/map-checks';
 import { type MapData, tileAt, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
@@ -118,7 +118,10 @@ const buildingLost =
         event.buildingType === type,
     );
 
-/** Sends a pack for the pump nearest to its nest. The nests take turns. */
+/**
+ * Sends a pack for the pump nearest to its nest. The nests take turns. In the harder version those
+ * from the north nest go round the ice while El Mandato hold it (AC-ENC-003.8).
+ */
 function sendPumpPack(state: MissionState): void {
   const turn = turnOf(state, 'firstPumpFinished', packInterval, packInterval);
   const nest = turn % 2 === 0 ? SOUTH_NEST : NORTH_NEST;
@@ -126,7 +129,12 @@ function sendPumpPack(state: MissionState): void {
   const [target] = buildingsOf(state, 'blue', 'waterPump').sort((a, b) => away(a) - away(b));
   if (!target) return;
   const size = packSizes[Math.min(turn, packSizes.length - 1)] as number;
-  sendPack(state, nest, size, target.id, null, { hunts: 'blue', name: PUMP_PACK });
+  const goesRound = nest === NORTH_NEST && state.harder && !iceClear(state);
+  sendPack(state, nest, size, target.id, null, {
+    hunts: 'blue',
+    name: PUMP_PACK,
+    ...(goesRound && { via: ROUND_ICE }),
+  });
 }
 
 /** Sends a raid out of the outpost, for the building nearest to the camp centre. */

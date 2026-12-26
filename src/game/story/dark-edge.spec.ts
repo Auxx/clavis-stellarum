@@ -4,7 +4,7 @@ import { secondsToTicks } from '../clock';
 import type { Command } from '../commands';
 import { flareStatus } from '../economy/flares';
 import { buildingsOfOutpost } from '../enemy/guards';
-import { CAMP_MARKS, ICE, OUTPOST } from '../map/dark-edge-map';
+import { CAMP_MARKS, ICE, NORTH_NEST, OUTPOST, ROUND_ICE } from '../map/dark-edge-map';
 import { distance } from '../map/map-checks';
 import { createMission, type MissionState, tick } from '../mission';
 import { DARK_EDGE, DARK_EDGE_HARDER } from '../scenarios/dark-edge';
@@ -14,6 +14,7 @@ import { countOf } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
 import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
+import { type Pack, sendPack } from '../wildlife/packs';
 import { ICE_GUARDS, OUTPOST_GUARDS } from './dark-edge';
 import { DIALOGUE } from './dialogue';
 
@@ -546,6 +547,82 @@ describe('the harder version (AC-ENC-003.7)', () => {
     run(state, darkEdge.firstRaid + 5);
     expect(state.raids.active).toEqual([]);
     expect(at(state, 'firstRaidSetOut')).toBeNull();
+  });
+});
+
+describe('the way round the ice in the harder version (AC-ENC-003.8)', () => {
+  const onIce = (state: MissionState) => [
+    ...guards(state, ICE_GUARDS),
+    ...buildingsOfOutpost(state, ICE_GUARDS),
+  ];
+  const WEST = [38, 25] as const;
+  const SOUTH = [49, 37] as const;
+
+  it.each(
+    [4, 6].flatMap((size) =>
+      (
+        [
+          ['west', WEST, 45, 23],
+          ['west', WEST, 45, 26],
+          ['west', WEST, 45, 29],
+          ['south', SOUTH, 46, 30],
+          ['south', SOUTH, 48, 30],
+        ] as const
+      ).map(([side, centre, x, y]) => [size, side, x, y, centre] as const),
+    ),
+  )('brings a pack of %i to the pump of a %s camp at (%i, %i)', (size, _, x, y, centre) => {
+    const state = start(DARK_EDGE_HARDER);
+    state.units = state.units.filter(({ faction }) => faction === 'red');
+    placeBuilding(state, 'campCentre', 'blue', centre[0], centre[1], { finished: true });
+    const pump = placeBuilding(state, 'waterPump', 'blue', x, y, { finished: true });
+    const theirs = onIce(state).length;
+    const pack = sendPack(state, NORTH_NEST, size, pump.id, null, {
+      hunts: 'blue',
+      via: ROUND_ICE,
+    });
+    for (
+      let left = secondsToTicks(30);
+      left > 0 && pump.health === COSTS.waterPump.health;
+      left--
+    ) {
+      tick(state);
+    }
+    expect(pump.health).toBeLessThan(COSTS.waterPump.health);
+    expect(pack.unitIds).toHaveLength(size);
+    expect(onIce(state)).toHaveLength(theirs);
+  });
+
+  /** The packs for the pumps as they set out: the first from the south nest, the second from the north. */
+  function firstTwo(state: MissionState): [Pack, Pack] {
+    tick(state);
+    const sent = [1, 2].map(() => {
+      const before = state.packs.length;
+      for (let left = secondsToTicks(darkEdge.packInterval + 1); left > 0; left--) {
+        tick(state);
+        if (state.packs.length > before) break;
+      }
+      const pack = JSON.parse(JSON.stringify(state.packs.at(-1))) as Pack;
+      destroy(nippers(state));
+      tick(state);
+      return pack;
+    });
+    return sent as [Pack, Pack];
+  }
+
+  it('is given to packs from the north nest while El Mandato hold the ice', () => {
+    const [south, north] = firstTwo(withCamp(['pump1'], DARK_EDGE_HARDER));
+    expect(south.via ?? []).toEqual([]);
+    expect(north.via).toEqual(ROUND_ICE);
+  });
+
+  it('is not given once the ice is clear', () => {
+    const state = withCamp(['pump1'], DARK_EDGE_HARDER);
+    destroy(onIce(state));
+    for (const pack of firstTwo(state)) expect(pack.via ?? []).toEqual([]);
+  });
+
+  it('is never given in the normal version', () => {
+    for (const pack of firstTwo(withCamp(['pump1']))) expect(pack.via ?? []).toEqual([]);
   });
 });
 
