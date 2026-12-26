@@ -100,6 +100,8 @@ test('a button is heard, pressed by the mouse or by Enter (AC-SND-001.4)', async
   const settings = page.getByTestId('settings');
   await settings.click();
   await expect.poll(started).toBe(1);
+  // The dialog is a part of its own that may still load, and Escape closes only what is there.
+  await expect(page.getByTestId('mute-all')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('mute-all')).toBeHidden();
   await settings.press('Enter');
