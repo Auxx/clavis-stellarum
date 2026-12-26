@@ -1560,8 +1560,8 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.6** Music, voices, and constant sounds such as engines and wind are left for later. _(My call.)_
 - **D-48.7** Recordings are CC0, because the repository is public and has the files in it. Electric and interface
   sounds may be generated instead. _(My call.)_
-- **D-48.8** Browsers allow sound only after the first press, so it starts with that. A phone that is set to silent
-  stays silent. _(My call.)_
+- **D-48.8** Browsers allow sound only after the first press, so it starts with that. An iPhone that is set to silent
+  stays silent. On Android the media volume counts, because a page can't know about silent mode there. _(My call.)_
 - **D-48.9** The sounds are in [prototypes/sounds](../../prototypes/sounds/). Aux chose each from two or three versions
   by ear. The game uses copies of these files.
 
