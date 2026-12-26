@@ -126,6 +126,17 @@ import { TEST_MODE } from './test-mode';
             >
               {{ texts.text('start.settings') }}
             </button>
+            @if (updateReady()) {
+              <!-- In a corner, so that no button moves when it comes. -->
+              <button
+                type="button"
+                class="button update"
+                data-testid="update"
+                (click)="updated.emit()"
+              >
+                {{ texts.text('start.update') }}
+              </button>
+            }
           }
         }
       </main>
@@ -136,6 +147,12 @@ import { TEST_MODE } from './test-mode';
       display: block;
       height: 100%;
     }
+
+    .update {
+      position: fixed;
+      top: max(1rem, var(--safe-top));
+      right: max(1rem, var(--safe-right));
+    }
   `,
 })
 export class StartScreen {
@@ -145,6 +162,8 @@ export class StartScreen {
   readonly next = input<string>();
   /** Whether there is more than one to choose from, so that none is named (REQ-HUB-009). */
   readonly choice = input(false);
+  /** Whether a new version of the game waits to be started (AC-OFF-002.2). */
+  readonly updateReady = input(false);
   readonly resumed = output();
   /** The player wants a new campaign, and agreed that it may replace a save. */
   readonly startedNew = output();
@@ -153,6 +172,7 @@ export class StartScreen {
   /** The page with all artwork is wanted, which only `?test` offers (AC-APP-009.1). */
   readonly artworkOpened = output();
   readonly settingsOpened = output();
+  readonly updated = output();
 
   /** Whether the player is asked about replacing the save (AC-SAV-002.3). */
   protected readonly asking = signal(false);

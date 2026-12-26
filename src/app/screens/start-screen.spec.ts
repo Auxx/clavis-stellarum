@@ -19,6 +19,7 @@ function open(saved: LoadedSave = { status: 'none' }, next?: string) {
   fixture.componentInstance.practised.subscribe(({ scenario }) => chosen.push(scenario.name));
   fixture.componentInstance.artworkOpened.subscribe(() => chosen.push('artwork'));
   fixture.componentInstance.settingsOpened.subscribe(() => chosen.push('settings'));
+  fixture.componentInstance.updated.subscribe(() => chosen.push('update'));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
   const labels = () => [...root.querySelectorAll('button')].map((one) => one.textContent.trim());
@@ -44,6 +45,19 @@ describe('StartScreen', () => {
     expect(labels()).toEqual(['Continue: First instalment', 'New campaign', 'Settings']);
     press('continue');
     expect(chosen).toEqual(['resumed']);
+  });
+
+  it('offers a new version only when there is one (AC-OFF-002.2)', () => {
+    const { fixture, labels, press, chosen } = open(FOUND);
+    expect(labels()).not.toContain('Update');
+    fixture.componentRef.setInput('updateReady', true);
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Continue', 'New campaign', 'Settings', 'Update']);
+    press('update');
+    expect(chosen).toEqual(['update']);
+    // Nothing else is asked while the question about the save is.
+    press('new-campaign');
+    expect(labels()).not.toContain('Update');
   });
 
   it('says that there is a choice, in place of a name (REQ-HUB-009)', () => {

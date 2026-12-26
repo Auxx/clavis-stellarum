@@ -15,6 +15,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Except the service worker, which keeps its name (D-51.5). After the rule above, so that it wins.
+[[headers]]
+  for = "/service-worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
 [[headers]]
   for = "/*.css"
   [headers.values]

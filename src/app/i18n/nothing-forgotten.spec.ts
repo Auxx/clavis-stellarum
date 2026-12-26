@@ -429,6 +429,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       expect(screen.found()).toEqual([]);
       screen.set('choice', true);
       expect(screen.found()).toEqual([]);
+      screen.set('updateReady', true);
+      expect(screen.found()).toEqual([]);
       screen.press('new-campaign');
       expect(screen.found()).toEqual([]);
     });

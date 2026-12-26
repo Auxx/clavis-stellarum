@@ -15,6 +15,7 @@ import { Campaign } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
+import { RELOAD, Updates } from './offline/updates';
 import { ArtworkScreen } from './screens/artwork-screen';
 import { BriefingScreen } from './screens/briefing-screen';
 import { buildingStatesOf } from './hub/city-buildings';
@@ -56,6 +57,8 @@ export class App {
   protected readonly texts = inject(Texts);
   protected readonly pressDelayMs = PRESS_DELAY_MS;
   protected readonly testMode = inject(TEST_MODE);
+  protected readonly updates = inject(Updates);
+  private readonly reload = inject(RELOAD);
   private readonly injector = inject(Injector);
   /** Whether the settings are over the screen that they were opened from (AC-SET-001.1). */
   protected readonly settingsOpen = signal(false);
@@ -99,6 +102,15 @@ export class App {
     }
     return started;
   };
+
+  /**
+   * Starts the new version, which needs the page to load again. Not if the player has gone on to the
+   * hub or a mission in the meantime (AC-OFF-002.2). The button is still there when they come back.
+   */
+  protected async update(): Promise<void> {
+    await this.updates.takeOver();
+    if (this.campaign.place().at === 'start') this.reload();
+  }
 
   protected openSettings(): void {
     this.settingsOpener = document.activeElement;

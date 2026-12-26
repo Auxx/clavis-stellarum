@@ -81,7 +81,9 @@ tested by the first playable slice (D-11.1).
 - **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3), and are checked with Zod when they
   are loaded (D-36). _(My call.)_
 - **A-1.8** Offline use relies on a small service worker of our own, written with the browser's own APIs. It doesn't use
-  `@angular/service-worker` or `@angular/pwa` (D-51.6).
+  `@angular/service-worker` or `@angular/pwa` (D-51.6). It is in `src/service-worker/`, type-checked with the types of a
+  worker. After each `npm run build`, `tools/build/service-worker.mjs` bundles it with esbuild, which Angular uses too, and
+  writes the list of the build's files into it. `npm start` has no service worker.
   _(My call.)_
 
 ### Tooling
@@ -103,7 +105,8 @@ tested by the first playable slice (D-11.1).
   browser takes memory. Unit tests run six files at a time there. CI also runs them on Firefox and
   WebKit, with a job for each Playwright project. WebKit, the slowest, runs on
   the self-hosted runner (A-1.28), four tests at a time. The others run on
-  GitHub's machines, two at a time. They don't play missions
+  GitHub's machines, two at a time. A project of its own, `offline`, tests
+  the built game with its service worker, in Chromium only, after the project `build` has built it. They don't play missions
   to their end (D-11.5). A new Playwright project must
   be added to them in `ci.yml`. The jobs run inside Playwright's own
   container image, which has the browsers and their system packages. Upgrading
