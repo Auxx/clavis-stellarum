@@ -1,0 +1,12 @@
+/*
+ * The service worker is type-checked on its own, with the types of a worker in place of the DOM.
+ * Its tests import from 'vitest'.
+ */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/service-worker/**/*.ts"]
+}

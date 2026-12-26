@@ -1665,3 +1665,11 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 
   the files of one build. The build writes the list of those files and a version into it. It stores them all under that
   version, answers from there, and waits until the page tells it to take over (D-51.1). The files of the version before
   stay until the next start, so that the game in another tab goes on working. _(My call.)_
+- **D-51.8** The version of the service worker comes from the content of all files, and the built files hold their commit. So every
+  push to `master` is a new version that offers "Update", even one that changes only documentation. _(My call.)_
+- **D-51.9** "Update" is in the upper right corner of the start screen, so that the other buttons don't move when it comes. If the player
+  goes on before the new version has taken over, the page doesn't load again, and the button is there when they come back. _(My call.)_
+- **D-51.10** When "Update" is pressed in one tab, the others go on with the version they run, and offer "Update" too. The files of
+  older versions are deleted when the game starts and is open in no other tab. _(My call.)_
+- **D-51.11** While it stores a new version, the service worker checks that the page asks for the files of that version, because the
+  site can change in between. Then it stores nothing, and the browser tries again the next time the game opens. _(My call.)_

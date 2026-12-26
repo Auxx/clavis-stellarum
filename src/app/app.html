@@ -31,7 +31,9 @@
           (startedNew)="campaign.startNew()"
           (practised)="campaign.practise($event.scenario, $event.bonuses)"
           (artworkOpened)="campaign.showArtwork()"
+          [updateReady]="updates.ready()"
           (settingsOpened)="openSettings()"
+          (updated)="update()"
         />
       }
       @case ('briefing') {
