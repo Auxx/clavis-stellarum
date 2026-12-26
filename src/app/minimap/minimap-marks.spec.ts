@@ -175,6 +175,12 @@ describe('the marks of the minimap', () => {
     expect(draw(state).marks).toHaveLength(1);
   });
 
+  it('show nippers that are calm, which are plain to see on the map (AC-RAD-002.2)', () => {
+    const state = missionOn(...ROWS);
+    createUnit(state, 'nipper', 'wildlife', 15, 7).calm = true;
+    expect(draw(state).marks.map(({ shape }) => shape)).toEqual(['cross']);
+  });
+
   it('show every place of the goals to do, on undiscovered ground too (AC-RAD-002.1)', () => {
     const state = coveredMissionOn(...ROWS);
     withGoal(state, { x: 30, y: 5 }, [{ x: 20, y: 8 }]);

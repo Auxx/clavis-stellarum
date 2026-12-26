@@ -1630,6 +1630,8 @@ For 0.5.0 (D-11.7). The requirements are in [radar.md](../requirements/radar.md)
   kinds of ground differ in how light they are and not only in colour. _(My call.)_
 - **D-50.9** A calm slab isn't on the minimap, because it passes for a boulder (AC-WLD-003.2). The rings of alerts go by the time
   of the mission, so they stand still while it is paused. _(My call.)_
+- **D-50.10** `?minimap=collateral`, with the name of any mission or development scenario, opens a development page with the
+  minimap over it. Like `?conversation=` (D-32.7), it isn't on the real site. _(My call.)_
 
 ## D-51 Offline use, installing and saves in files
 

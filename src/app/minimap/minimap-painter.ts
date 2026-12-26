@@ -115,8 +115,11 @@ export class MinimapPainter {
     next[3] = viewport.width;
     next[4] = viewport.height;
     next[5] = viewport.top ?? 0;
-    // Without a ring, the time changes nothing.
-    next[6] = rings.current.length > 0 ? time : -1;
+    // The time moves the rings, unless there are none or they stand still.
+    const latest = rings.current.at(-1);
+    next[6] = latest && !frame.lessMotion ? time : -1;
+    next[7] = rings.current.length;
+    next[8] = latest?.tick ?? -1;
     if (!fresh && next.every((value, i) => value === drawn[i])) return;
     this.drawnView = next;
     this.nextView = drawn;

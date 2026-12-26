@@ -1,7 +1,7 @@
 import type { Building } from '../../game/buildings/building';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
-import { isCalm, type Unit } from '../../game/units/unit';
+import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import { canSee } from '../../game/vision';
 import { INTERFACE_INK, MINIMAP_INK } from '../render/palette';
@@ -85,8 +85,8 @@ export class MinimapMarks {
   ): void {
     const { faction } = unit;
     if (faction === this.player || (!fogHidden && !canSee(state, this.player, unit))) return;
-    // A calm slab passes for a boulder (AC-WLD-003.2).
-    if (isCalm(unit)) return;
+    // A calm slab passes for a boulder (AC-WLD-003.2). Calm nippers are plain to see on the map.
+    if (unit.grazing?.mood === 'calm') return;
     const x = unit.x * scale;
     const y = unit.y * scale;
     context.beginPath();

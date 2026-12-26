@@ -4,6 +4,7 @@ import { createUnit } from '../../game/units/unit';
 import { look } from '../../game/vision';
 import type { Camera } from '../render/camera';
 import { DUSK_TINT } from '../render/lighting';
+import { MINIMAP_INK } from '../render/palette';
 import { type FakeCanvas, fakeCanvas } from '../render/testing/fake-canvas';
 import { type MinimapFrame, MinimapPainter } from './minimap-painter';
 import { MinimapRings } from './minimap-view';
@@ -126,6 +127,42 @@ describe('MinimapPainter', () => {
     expect(view.shapes).toEqual([]);
     state.tick++;
     expect(draw(16).view).toBe(0);
+  });
+
+  it('moves neither the noise nor a ring with less motion (AC-RAD-002.4, AC-RAD-002.5)', () => {
+    const { state, view, frame, rings, draw } = setUp();
+    frame.lessMotion = true;
+    expect(draw(0, false).map).toBeGreaterThan(0);
+    expect(draw(1000, false).map).toBe(0);
+    draw(0);
+    rings.record({ events: [ATTACK], tick: state.tick });
+    expect(draw(16).view).toBe(1);
+    state.tick++;
+    expect(draw(16).view).toBe(0);
+    // Another attack shows, and the end of both.
+    rings.record({ events: [ATTACK], tick: state.tick });
+    expect(draw(16).view).toBe(1);
+    state.tick += 120;
+    rings.record({ events: [], tick: state.tick });
+    view.shapes.length = 0;
+    expect(draw(16).view).toBe(1);
+    expect(view.shapes).toEqual([]);
+  });
+
+  it('shows all there is once debug hides the fog (AC-RAD-002.2)', () => {
+    const { state, map, made, frame, draw } = setUp(coveredMissionOn(...ROWS));
+    createUnit(state, 'harvester', 'blue', 2.5, 5.5);
+    createUnit(state, 'mainTank', 'red', 35.5, 5.5);
+    look(state);
+    /** The colour in the last tile, which nobody of the player's has seen. */
+    const lastTile = () => made[0]?.pixels().slice(-4);
+    draw(0);
+    expect(map.shapeInks).not.toContain(MINIMAP_INK.units.red);
+    const covered = lastTile();
+    frame.fogHidden = true;
+    draw(0);
+    expect(map.shapeInks).toContain(MINIMAP_INK.units.red);
+    expect(lastTile()).not.toEqual(covered);
   });
 
   it('shows nothing but noise without a signal, and all at once when it is back', () => {
