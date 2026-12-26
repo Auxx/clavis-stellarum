@@ -10,11 +10,12 @@ import {
 } from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
-import { FACTION_SHADES, PALETTE } from './palette';
+import { FACTION_SHADES, GROUND_INK, PALETTE } from './palette';
 import { drawProp, drawTracks, PROP_REACH } from './prop-art';
 import { traceOutlines } from './terrain-outline';
 
 type Context = CanvasRenderingContext2D;
+type GroundInk = (typeof GROUND_INK)[keyof typeof GROUND_INK];
 
 /** How far the parts of one tile can reach, in tiles. Dunes have their own reach. */
 export const REACH = 2;
@@ -44,15 +45,16 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
     maxX: maxX + REACH,
     maxY: maxY + REACH,
   };
+  const ink = map.dark ? GROUND_INK.moss : GROUND_INK.sand;
   context.lineCap = 'round';
-  context.fillStyle = PALETTE.ground;
+  context.fillStyle = ink.ground;
   context.fillRect(minX, minY, maxX - minX + 1, maxY - minY + 1);
-  drawDunes(context, range);
-  drawRipples(context, around);
-  drawGrains(context, around);
+  drawDunes(context, range, ink);
+  drawRipples(context, around, ink);
+  drawGrains(context, around, ink);
   drawSubstrate(context, map, around);
   drawIce(context, map, around);
-  drawStones(context, map, around);
+  drawStones(context, map, around, ink);
   drawTracks(context, map.tracks, range);
   for (const { x, y } of map.nests) {
     if (x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1) drawNest(context, x, y);
@@ -180,7 +182,7 @@ function stroke(context: Context, path: Path2D, colour: string, width: number): 
   context.stroke(path);
 }
 
-function drawDunes(context: Context, range: TileRange): void {
+function drawDunes(context: Context, range: TileRange, ink: GroundInk): void {
   const squares: TileRange = {
     minX: Math.floor(range.minX / DUNE_TILES) - DUNE_REACH,
     minY: Math.floor(range.minY / DUNE_TILES) - DUNE_REACH,
@@ -203,11 +205,11 @@ function drawDunes(context: Context, range: TileRange): void {
     });
     const path = new Path2D();
     addSmoothLoop(path, corners);
-    fill(context, path, chance(sx, sy, 15) < 0.5 ? PALETTE.duneLight : PALETTE.duneDark);
+    fill(context, path, chance(sx, sy, 15) < 0.5 ? ink.duneLight : ink.duneDark);
   });
 }
 
-function drawRipples(context: Context, tiles: TileRange): void {
+function drawRipples(context: Context, tiles: TileRange, ink: GroundInk): void {
   const light = new Path2D();
   const dark = new Path2D();
   forEachTile(tiles, (tx, ty) => {
@@ -219,11 +221,11 @@ function drawRipples(context: Context, tiles: TileRange): void {
     path.moveTo(x, y);
     path.quadraticCurveTo(x + length / 2, y - length * 0.28, x + length, y);
   });
-  stroke(context, light, PALETTE.rippleLight, 0.04);
-  stroke(context, dark, PALETTE.rippleDark, 0.04);
+  stroke(context, light, ink.rippleLight, 0.04);
+  stroke(context, dark, ink.rippleDark, 0.04);
 }
 
-function drawGrains(context: Context, tiles: TileRange): void {
+function drawGrains(context: Context, tiles: TileRange, ink: GroundInk): void {
   const light = new Path2D();
   const dark = new Path2D();
   forEachTile(tiles, (tx, ty) => {
@@ -237,11 +239,11 @@ function drawGrains(context: Context, tiles: TileRange): void {
       path.arc(x, y, radius, 0, 2 * Math.PI);
     }
   });
-  fill(context, light, PALETTE.grainLight);
-  fill(context, dark, PALETTE.grainDark);
+  fill(context, light, ink.grainLight);
+  fill(context, dark, ink.grainDark);
 }
 
-function drawStones(context: Context, map: MapData, tiles: TileRange): void {
+function drawStones(context: Context, map: MapData, tiles: TileRange, ink: GroundInk): void {
   const shadows = new Path2D();
   const stones = new Path2D();
   const tops = new Path2D();
@@ -278,8 +280,8 @@ function drawStones(context: Context, map: MapData, tiles: TileRange): void {
     ]);
   });
   fill(context, shadows, PALETTE.shadow);
-  fill(context, stones, PALETTE.stone);
-  fill(context, tops, PALETTE.stoneLight);
+  fill(context, stones, ink.stone);
+  fill(context, tops, ink.stoneLight);
 }
 
 /** In how many steps a substrate tile gets smaller, which is also how many crystals it has. */

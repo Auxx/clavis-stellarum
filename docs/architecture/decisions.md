@@ -1442,3 +1442,5 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   no camp centre reaches the ice, for each of the three pumps, and for a barracks and a squad when nobody is left who
   can fight. _(My call.)_
 - **D-43.9** With this mission in the game, the hub offers its first real choice after mission 3 (D-5.19).
+- **D-43.10** Near the dark side the ground is moss green instead of yellow, so that it feels more lively (Aux,
+  2026-12-26). Rock, ice and substrate look the same as elsewhere.

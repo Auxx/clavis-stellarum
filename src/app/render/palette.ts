@@ -9,16 +9,6 @@ export const PALETTE = {
   /** Laid over whatever is under a shadow. */
   shadow: 'rgba(60,32,10,.28)',
 
-  ground: '#dbae6c',
-  duneLight: '#e2b878',
-  duneDark: '#d3a463',
-  rippleLight: 'rgba(255,228,176,.5)',
-  rippleDark: 'rgba(166,112,52,.34)',
-  grainLight: 'rgba(255,236,196,.55)',
-  grainDark: 'rgba(130,82,34,.35)',
-  stone: '#a57d4e',
-  stoneLight: '#efcf9c',
-
   rockSide: '#6d6056',
   rock: '#94877a',
   rockTop: '#a09386',
@@ -63,6 +53,35 @@ export const PALETTE = {
   scorchPatch: 'rgba(66,42,24,.13)',
   scorch: 'rgba(56,36,22,.24)',
   scorchCore: 'rgba(34,24,17,.32)',
+} as const;
+
+/**
+ * The open ground, by whether the map is near the dark side (D-43.10). There it is moss, in lighter
+ * colours than are seen, because `DUSK_TINT` lies over it.
+ */
+export const GROUND_INK = {
+  sand: {
+    ground: '#dbae6c',
+    duneLight: '#e2b878',
+    duneDark: '#d3a463',
+    rippleLight: 'rgba(255,228,176,.5)',
+    rippleDark: 'rgba(166,112,52,.34)',
+    grainLight: 'rgba(255,236,196,.55)',
+    grainDark: 'rgba(130,82,34,.35)',
+    stone: '#a57d4e',
+    stoneLight: '#efcf9c',
+  },
+  moss: {
+    ground: '#7e923b',
+    duneLight: '#91a849',
+    duneDark: '#6b7d2e',
+    rippleLight: 'rgba(168,196,110,.5)',
+    rippleDark: 'rgba(38,56,22,.4)',
+    grainLight: 'rgba(168,196,110,.7)',
+    grainDark: 'rgba(38,56,22,.45)',
+    stone: '#74753b',
+    stoneLight: '#d8de8b',
+  },
 } as const;
 
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */
