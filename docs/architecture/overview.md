@@ -96,7 +96,8 @@ tested by the first playable slice (D-11.1).
   tick under the load in AC-APP-004.1, as an early warning before testing on a
   phone.
 - **A-1.27** End-to-end tests run on Playwright. Locally they run on Chromium
-  only, as a desktop and as an emulated phone. CI also runs them on Firefox and
+  only, as a desktop and as an emulated phone, four tests at a time, because every
+  browser takes memory. Unit tests run six files at a time there. CI also runs them on Firefox and
   WebKit, with a job for each Playwright project. WebKit, the slowest, runs on
   the self-hosted runner (A-1.28), four tests at a time. The others run on
   GitHub's machines, two at a time. They don't play missions

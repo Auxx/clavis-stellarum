@@ -131,6 +131,8 @@ test('a touchpad pinch does not zoom the page, on either screen (AC-APP-003.5)',
   };
 
   await page.goto('/');
+  // Nothing listens before the game has started.
+  await expect(page.getByTestId('new-campaign')).toBeVisible();
   await pinchIsPrevented();
   await startMission(page);
   await pinchIsPrevented();
