@@ -5,7 +5,6 @@ import type { Faction } from '../../game/faction';
 import { createMission, type MissionState } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { type BuildingType, VALUES } from '../../game/values';
-import { look, rememberBuildings } from '../../game/vision';
 import { MAX_ZOOM } from './camera';
 import { drawFuelSigns, FUEL_SIGN_SIZE, fuelSignSize } from './fuel-signs';
 import { INTERFACE_INK } from './palette';
@@ -135,8 +134,6 @@ describe('fuel signs (AC-ECO-004.7)', () => {
       fuel: { production: 0, need: 20, efficiency: 0 },
     };
     state.buildings.length = 0;
-    look(state);
-    rememberBuildings(state);
     expect(signed(state, [remembered])).toEqual(['barracks']);
     expect(signed(state, [{ ...remembered, fuel: { ...remembered.fuel, efficiency: 1 } }])).toEqual(
       [],
