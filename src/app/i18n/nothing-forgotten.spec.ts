@@ -421,7 +421,13 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       const own = new Set(
         Object.values(DEV_SCENARIOS).map((one) => `button: ${playTestTitle(one)}`),
       );
-      expect(list.found().filter((text) => !own.has(text))).toEqual([]);
+      const found = () => list.found().filter((text) => !own.has(text));
+      expect(found()).toEqual([]);
+      list.press('play-collateral');
+      for (const building of HUB_BUILDINGS) {
+        list.press(`play-test-${building}`);
+        expect(found()).toEqual([]);
+      }
     });
 
     it('the artwork', () => {

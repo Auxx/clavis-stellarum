@@ -34,7 +34,7 @@ function open(fullscreenEnabled: boolean, saved: LoadedSave = { status: 'none' }
   const chosen: string[] = [];
   fixture.componentInstance.resumed.subscribe(() => chosen.push('resumed'));
   fixture.componentInstance.startedNew.subscribe(() => chosen.push('new'));
-  fixture.componentInstance.practised.subscribe(({ name }) => chosen.push(name));
+  fixture.componentInstance.practised.subscribe(({ scenario }) => chosen.push(scenario.name));
   fixture.componentInstance.artworkOpened.subscribe(() => chosen.push('artwork'));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
@@ -141,8 +141,8 @@ describe('StartScreen', () => {
     expect(labels()).toEqual(choices);
     expect(chosen).toEqual([]);
     press('practice-battle');
-    press('play-hotEdge');
-    expect(chosen).toEqual(['hotEdge']);
+    press('play-arrival-fee');
+    expect(chosen).toEqual(['arrival-fee']);
   });
 
   it('opens the artwork, when the address asks for it (AC-APP-009.1)', () => {

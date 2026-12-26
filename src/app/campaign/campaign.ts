@@ -39,7 +39,10 @@ export interface PlayedMission {
   scenario: Scenario;
   /** What the player owes before it. */
   balance: number;
-  /** The player's research and boost. Undefined for a practice battle (AC-HUB-006.5). */
+  /**
+   * The player's research and boost. Undefined for a practice battle (AC-HUB-006.5) and a
+   * development scenario, which may have its own.
+   */
   bonuses: readonly Bonus[] | undefined;
   /** Outside the campaign, where nothing changes the save (AC-SAV-002.4). */
   practice: boolean;
@@ -130,10 +133,13 @@ export class Campaign {
     this.current.set({ at: 'hub' });
   }
 
-  /** Plays a scenario outside the campaign, at once and with nothing researched (REQ-APP-008). */
-  practise(scenario: Scenario): void {
+  /**
+   * Plays a scenario outside the campaign, at once (REQ-APP-008), with the research and boost that
+   * were chosen for it (AC-APP-010.5).
+   */
+  practise(scenario: Scenario, bonuses?: readonly Bonus[]): void {
     const balance = VALUES.statements.openingBalance;
-    this.current.set({ at: 'mission', scenario, balance, bonuses: undefined, practice: true });
+    this.current.set({ at: 'mission', scenario, balance, bonuses, practice: true });
   }
 
   /** Leads to the page that shows all artwork (REQ-APP-009). `toStart` leads back. */

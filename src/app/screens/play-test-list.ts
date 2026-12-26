@@ -4,14 +4,24 @@ import {
   Component,
   type ElementRef,
   inject,
+  Injectable,
   InjectionToken,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
+import type { Bonus } from '../../game/bonuses';
+import {
+  firstStateOf,
+  type PlayTestState,
+  progressWith,
+} from '../../game/campaign/play-test-state';
+import { bonusesOf } from '../../game/campaign/visit';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import { Texts } from '../i18n/texts';
 import { storyMissionNamed } from '../story/radio';
+import { PlayTestDialog } from './play-test-dialog';
 
 /** Whether the start screen leads to the play tests, which `?test` asks for (AC-APP-008.1). */
 export const TEST_MODE = new InjectionToken<boolean>('TEST_MODE', {
@@ -24,13 +34,40 @@ export function playTestTitle({ name }: Scenario): string {
   return name.charAt(0).toUpperCase() + name.slice(1).replaceAll('-', ' ');
 }
 
+/** A scenario to play outside the campaign. */
+export interface PlayTest {
+  scenario: Scenario;
+  /** The research and boost that were chosen. Undefined where there is nothing to choose. */
+  bonuses: readonly Bonus[] | undefined;
+}
+
 /**
- * Every mission and development scenario, to start one at once and outside the campaign
- * (REQ-APP-008). The real site has only the missions (D-10.5).
+ * What was chosen last for each mission, by the name of its scenario. It outlives the list, but not
+ * the page (AC-APP-010.4).
+ */
+@Injectable({ providedIn: 'root' })
+export class LastPlayTests {
+  private readonly states = new Map<string, PlayTestState>();
+
+  /** What the choice for this scenario starts with. Undefined if there is nothing to choose. */
+  stateOf(scenario: Scenario): PlayTestState | undefined {
+    return this.states.get(scenario.name) ?? firstStateOf(scenario);
+  }
+
+  keep(scenario: Scenario, state: PlayTestState): void {
+    this.states.set(scenario.name, state);
+  }
+}
+
+/**
+ * Every mission and development scenario, to start one outside the campaign (REQ-APP-008). From
+ * mission 3 on, a dialog first asks what the player has in it (REQ-APP-010). The real site has only
+ * the missions (D-10.5).
  */
 @Component({
   selector: 'app-play-test-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PlayTestDialog],
   template: `
     <main class="page">
       <h1>{{ texts.text('start.practice') }}</h1>
@@ -43,7 +80,7 @@ export function playTestTitle({ name }: Scenario): string {
               type="button"
               class="button"
               [attr.data-testid]="'play-' + scenario.name"
-              (click)="picked.emit(scenario)"
+              (click)="pick(scenario)"
             >
               {{ missionTitle(scenario) }}
             </button>
@@ -57,7 +94,7 @@ export function playTestTitle({ name }: Scenario): string {
                 type="button"
                 class="button"
                 [attr.data-testid]="'play-' + scenario.name"
-                (click)="picked.emit(scenario)"
+                (click)="pick(scenario)"
               >
                 {{ titleOf(scenario) }}
               </button>
@@ -69,6 +106,15 @@ export function playTestTitle({ name }: Scenario): string {
         {{ texts.text('start.back') }}
       </button>
     </main>
+    @if (choosing(); as choice) {
+      <app-play-test-dialog
+        [scenario]="choice.scenario"
+        [heading]="missionTitle(choice.scenario)"
+        [first]="choice.first"
+        (confirmed)="start(choice.scenario, $event)"
+        (left)="choosing.set(undefined)"
+      />
+    }
   `,
   styles: `
     :host {
@@ -113,18 +159,37 @@ export function playTestTitle({ name }: Scenario): string {
   `,
 })
 export class PlayTestList {
-  readonly picked = output<Scenario>();
+  readonly picked = output<PlayTest>();
   readonly left = output();
 
   protected readonly texts = inject(Texts);
   protected readonly missions = Object.values(SCENARIOS);
   protected readonly playTests = Object.values(DEV_SCENARIOS);
   protected readonly titleOf = playTestTitle;
+  private readonly last = inject(LastPlayTests);
+  /** The mission that the dialog is open for. */
+  protected readonly choosing = signal<{ scenario: Scenario; first: PlayTestState } | undefined>(
+    undefined,
+  );
   private readonly back = viewChild.required<ElementRef<HTMLButtonElement>>('back');
 
   constructor() {
     // The button that opened the list is gone, and this one starts nothing.
     afterNextRender(() => this.back().nativeElement.focus());
+  }
+
+  protected pick(scenario: Scenario): void {
+    const first = this.last.stateOf(scenario);
+    if (first) this.choosing.set({ scenario, first });
+    else this.picked.emit({ scenario, bonuses: undefined });
+  }
+
+  protected start(scenario: Scenario, state: PlayTestState): void {
+    const progress = progressWith(scenario, state);
+    if (!progress) return;
+    this.last.keep(scenario, state);
+    this.choosing.set(undefined);
+    this.picked.emit({ scenario, bonuses: bonusesOf(progress) });
   }
 
   protected missionTitle(scenario: Scenario): string {
