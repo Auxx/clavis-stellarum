@@ -102,6 +102,26 @@ export interface AttackRefused {
   y: number;
 }
 
+/**
+ * Construction of a building began in this tick, or of a line of walls, which says so once. The
+ * position is that of its middle, in tiles. A camp centre is `deployed` instead.
+ */
+export interface ConstructionBegan {
+  type: 'constructionBegan';
+  buildingType: BuildingType;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
+/** A mobile camp deployed in this tick. The position is the middle of its camp centre, in tiles. */
+export interface CampDeployed {
+  type: 'deployed';
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /** A goal was done or a trigger went off, by its name in the mission's script. */
 export interface StoryHappened {
   type: 'happened';
@@ -121,4 +141,6 @@ export type MissionEvent =
   | NoFieldLeft
   | BuildingHijacked
   | AttackRefused
+  | ConstructionBegan
+  | CampDeployed
   | StoryHappened;

@@ -24,7 +24,7 @@ New in 0.5.0 (D-11.7), based on D-48. The sounds are in [src/sounds](../../src/s
   | The player orders units to attack                                       | `attack`                                                 | Interface |
   | An order, or the place for a building, is refused                       | `refused`                                                | Interface |
 
-- **AC-SND-001.2** A selection plays one sound, however many units are in it: that of the type there is most of. The repair bot and the arc bot are robots. Selecting a building is silent. _(My call.)_
+- **AC-SND-001.2** A selection plays one sound, however many units are in it: that of the kind there is most of: infantry, vehicles or robots. The repair bot and the arc bot are robots. Selecting a building is silent. _(My call.)_
 - **AC-SND-001.3** Infantry and animals that are lost, and shots that hit them, make no sound of their own yet. _(My call.)_
 - **AC-SND-001.4** Every button of the game, in and outside a mission, plays `button`, unless it gives an order. _(My call.)_
 - **AC-SND-001.5** In implant tuning, each implant has its own tone, `implant1` to `implant4`, which plays when it lights up and when the player presses it. They belong to the interface.
@@ -45,7 +45,7 @@ They belong to the notifications group.
 - **AC-SND-003.2** It comes from the left or the right as it is on the screen, and is quieter when the map is zoomed out farther than a mission starts with. _(Left and right: my call.)_
 - **AC-SND-003.3** Shots, hits, bites and explosions vary a little in pitch and volume each time.
 - **AC-SND-003.4** The same sound doesn't start twice within 60 milliseconds, and at most 24 sounds of the game group play at once. Beyond that, new ones are left out, except that an explosion takes the place of a shot. _(The numbers: my call.)_
-- **AC-SND-003.5** While the mission is paused, nothing in the game group plays but the sounds of selecting. Orders and buttons are still heard.
+- **AC-SND-003.5** While the mission is paused, nothing in the game group starts but the sounds of selecting. What was playing rings out. Orders and buttons are still heard.
 - **AC-SND-003.6** Sound changes nothing in the mission, which repeats exactly with or without it.
 - **AC-SND-003.7** The performance targets of REQ-APP-004 still hold.
 

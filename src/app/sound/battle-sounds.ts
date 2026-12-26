@@ -1,0 +1,128 @@
+import { isFiringWeapon } from '../../game/combat/weapons';
+import type { MissionEvent, ShotFired } from '../../game/events';
+import type { Faction, Side } from '../../game/faction';
+import type { MissionState } from '../../game/mission';
+import { type BuildingType, type Size, VALUES } from '../../game/values';
+import { isPlaceInSight, isTileInSight } from '../../game/vision';
+import { type Camera, startZoom } from '../render/camera';
+import type { SoundName } from './sound-list';
+import type { Sounds } from './sounds';
+import { UNIT_KIND } from './unit-kind';
+
+/** How far to a side a sound comes from at the edge of the screen (AC-SND-003.2). */
+const MOST_PAN = 0.6;
+
+/** Where something is heard. The position is that of its middle, in tiles. */
+interface Place {
+  x: number;
+  y: number;
+  /** Whose it is. The player always sees their own. */
+  faction: Side;
+  /** For a building, which is heard if any part of it is seen. */
+  buildingType?: BuildingType;
+}
+
+const POINT: Size = { width: 0, height: 0 };
+
+/**
+ * Turns what happens in a mission into sounds (REQ-SND-003). Only what the player sees at that
+ * moment is heard, so that sound never tells of an enemy that is hidden.
+ */
+export class BattleSounds {
+  private lastTick = 0;
+
+  constructor(
+    private readonly sounds: Pick<Sounds, 'play'>,
+    private readonly player: Faction,
+  ) {}
+
+  /**
+   * Call after every tick, because the mission only holds the events of the last one. The camera is
+   * that of the frame that was drawn last, and nothing is heard before there is one.
+   */
+  record(state: MissionState, camera: Camera | undefined, fogHidden = false): void {
+    // Once the mission is over, its ticks change nothing, and nothing begins again.
+    if (!camera || state.tick === this.lastTick) return;
+    this.lastTick = state.tick;
+    // Everywhere, because it is no place on the map.
+    if (state.flare?.startTick === state.tick) this.sounds.play('flare');
+    for (const event of state.events) this.hear(event, state, camera, fogHidden);
+  }
+
+  private hear(event: MissionEvent, state: MissionState, camera: Camera, fogHidden: boolean): void {
+    const playAt = (name: SoundName, place: Place) => {
+      if (!fogHidden && !this.sees(state, place)) return;
+      this.playOnScreen(name, place, camera);
+    };
+    switch (event.type) {
+      case 'fired': {
+        const { weapon, faction, fromX, fromY } = event;
+        playAt(weapon, { x: fromX, y: fromY, faction });
+        // A bite is a sound of its own.
+        const target = isFiringWeapon(weapon) && targetOf(state, event);
+        if (target) playAt('hit', target);
+        break;
+      }
+      case 'destroyed':
+        if (event.kind === 'building') playAt('buildingLost', event);
+        else if (isMachine(event.unitType)) playAt('unitLost', event);
+        break;
+      case 'constructionBegan':
+        if (event.faction === this.player) playAt('construction', event);
+        break;
+      case 'deployed':
+        if (event.faction === this.player) {
+          playAt('deploy', { ...event, buildingType: 'campCentre' });
+        }
+        break;
+    }
+  }
+
+  private sees(state: MissionState, { x, y, faction, buildingType }: Place): boolean {
+    if (faction === this.player) return true;
+    if (!buildingType) return isTileInSight(state, this.player, Math.floor(x), Math.floor(y));
+    const { width, height } = VALUES.buildings[buildingType].size;
+    const corner = { type: buildingType, x: x - width / 2, y: y - height / 2 };
+    return isPlaceInSight(state, this.player, corner);
+  }
+
+  /** Plays it from where it is on the screen, or not at all if it is beyond its edges. */
+  private playOnScreen(name: SoundName, { x, y, buildingType }: Place, camera: Camera): void {
+    const { centre, zoom, viewport } = camera;
+    const size = buildingType ? VALUES.buildings[buildingType].size : POINT;
+    const halfWidth = viewport.width / 2;
+    const halfHeight = viewport.height / 2;
+    // In CSS pixels from the middle of the screen.
+    const right = (x - centre.x) * zoom;
+    const down = (y - centre.y) * zoom;
+    const reachX = (size.width / 2) * zoom;
+    const reachY = (size.height / 2) * zoom;
+    if (Math.abs(right) > halfWidth + reachX || down > halfHeight + reachY) return;
+    // The bar at the top covers the map.
+    if (down < (viewport.top ?? 0) - halfHeight - reachY) return;
+    const side = Math.min(Math.max(right / halfWidth, -1), 1);
+    // The root, because a whole map on a phone would otherwise be all but silent.
+    const volume = Math.sqrt(Math.min(zoom / startZoom(viewport), 1));
+    this.sounds.play(name, { pan: side * MOST_PAN, volume });
+  }
+}
+
+/** Vehicles and robots, whose hits and end are heard. Infantry and animals are silent (AC-SND-001.3). */
+function isMachine(type: keyof typeof UNIT_KIND): boolean {
+  return UNIT_KIND[type] === 'vehicle' || UNIT_KIND[type] === 'robot';
+}
+
+/**
+ * Where a shot hit something that sounds. Nothing if that is gone in the same tick, because its
+ * end is heard instead.
+ */
+function targetOf(state: MissionState, { targetId, toX, toY }: ShotFired): Place | undefined {
+  const place = { x: toX, y: toY };
+  for (const { id, type, faction } of state.units) {
+    if (id === targetId) return isMachine(type) ? { ...place, faction } : undefined;
+  }
+  for (const { id, type, faction } of state.buildings) {
+    if (id === targetId) return { ...place, faction, buildingType: type };
+  }
+  return undefined;
+}

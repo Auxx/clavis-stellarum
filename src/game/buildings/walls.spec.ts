@@ -349,3 +349,27 @@ describe('one construction (AC-BLD-006.3)', () => {
     expect(substrate(state)).toBe(VALUES.start.substrate);
   });
 });
+
+describe('telling that a line began (AC-SND-001.1)', () => {
+  const began = (state: MissionState) =>
+    state.events.filter(({ type }) => type === 'constructionBegan');
+
+  it('says so once for the whole line, in its middle, and not for each wall', () => {
+    const { state } = setUp();
+    tick(state, [line(at(5, 13), at(8, 13))]);
+    expect(began(state)).toEqual([
+      { type: 'constructionBegan', buildingType: 'wall', faction: 'blue', x: 7, y: 13.5 },
+    ]);
+    for (let i = 0; i < 5 * RISE; i++) {
+      tick(state);
+      expect(began(state)).toEqual([]);
+    }
+    expect(wallsOf(state).every(({ finished }) => finished)).toBe(true);
+  });
+
+  it('says nothing for a line that is refused', () => {
+    const { state } = setUp();
+    tick(state, [line(at(5, 13), at(8, 14))]);
+    expect(began(state)).toEqual([]);
+  });
+});

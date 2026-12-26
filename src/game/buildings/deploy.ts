@@ -4,7 +4,7 @@ import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { type FactionUnit, settle } from '../units/unit';
 import { VALUES } from '../values';
-import { placeBuilding } from './building';
+import { middleOf, placeBuilding } from './building';
 import { cutsOffTooMuch, pushAside } from './push-aside';
 
 /** Where a mobile camp would deploy and what is in the way. */
@@ -58,7 +58,9 @@ export function deployCamp(state: MissionState, camp: FactionUnit): boolean {
     if (unit.targetId === camp.id) unit.targetId = null;
   }
   const { x, y } = check.footprint;
-  placeBuilding(state, 'campCentre', camp.faction, x, y, { finished: false });
+  const { faction } = camp;
+  const centre = placeBuilding(state, 'campCentre', faction, x, y, { finished: false });
   pushAside(state, [check.footprint]);
+  state.events.push({ type: 'deployed', faction, ...middleOf(centre) });
   return true;
 }

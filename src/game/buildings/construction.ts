@@ -8,7 +8,7 @@ import { createUnit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 import { type BuildingType, VALUES } from '../values';
 import { availability, type ConstructibleType, NEEDS } from './availability';
-import { type Building, footprintOf, placeBuilding } from './building';
+import { type Building, footprintOf, middleOf, placeBuilding } from './building';
 import { ringAround } from './exit';
 import {
   canPlace,
@@ -151,6 +151,12 @@ export function constructBuilding(
     campId: place.campId,
   });
   pushAside(state, [footprintOf(building)]);
+  state.events.push({
+    type: 'constructionBegan',
+    buildingType: type,
+    faction,
+    ...middleOf(building),
+  });
   return building;
 }
 

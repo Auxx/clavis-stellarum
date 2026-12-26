@@ -2,7 +2,7 @@ import { type Cost, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
-import { footprintOf, placeBuilding, type Building } from './building';
+import { footprintOf, middleOf, placeBuilding, type Building } from './building';
 import { costOf, type ConstructionRefusal, mayConstruct, refusalOf } from './construction';
 import { canPlaceLine, type LineCheck } from './placement';
 import { pushAside } from './push-aside';
@@ -59,5 +59,15 @@ export function constructWalls(
     placeBuilding(state, 'wall', faction, x, y, { finished: false, campId }),
   );
   pushAside(state, walls.map(footprintOf));
+  const first = walls[0];
+  const last = walls.at(-1);
+  if (first && last) {
+    // Once for the line, in its middle.
+    const start = middleOf(first);
+    const end = middleOf(last);
+    const x = (start.x + end.x) / 2;
+    const y = (start.y + end.y) / 2;
+    state.events.push({ type: 'constructionBegan', buildingType: 'wall', faction, x, y });
+  }
   return walls;
 }

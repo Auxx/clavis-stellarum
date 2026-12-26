@@ -77,6 +77,8 @@ export class MissionInput {
     private readonly player: Faction = 'blue',
     /** Called when Escape finds nothing left to end (AC-MIS-004.5). */
     private readonly nothingToEnd?: () => void,
+    /** Called with what the player selects, also if it was selected already. */
+    private readonly onSelect?: (selected: readonly Selectable[]) => void,
   ) {
     // Only a confirmed building is sent from there. Its camp centre can't construct another one
     // until it is done, so the menu closes and the map is free (AC-BLD-002.12, D-22.8).
@@ -306,7 +308,7 @@ export class MissionInput {
     this.tappedId = picked?.id;
     this.orderedId = isForUnits ? tapped?.id : undefined;
     if (picked) {
-      this.selection.replace([picked]);
+      this.select([picked]);
       return;
     }
     // The mouse gives orders with its right button only (AC-CTL-002.1). A click meant for an
@@ -346,7 +348,11 @@ export class MissionInput {
     // A moving unit may have left the place since the first tap, which was meant for it.
     const tapped = targets.find(({ id }) => id === this.tappedId) ?? this.pick(screen);
     if (view && tapped?.kind === 'unit') {
-      this.selection.replace(selectSameType(targets, this.player, view.camera, tapped));
+      const before = this.selection.ids();
+      const units = selectSameType(targets, this.player, view.camera, tapped);
+      // The first tap has answered already, unless this one adds others to it.
+      if (units.some(({ id }) => !before.has(id))) this.select(units);
+      else this.selection.replace(units);
     } else {
       // Two quick taps in one place are then two orders.
       this.tap(screen, pointerType);
@@ -443,7 +449,13 @@ export class MissionInput {
     const view = this.view();
     if (!view) return;
     const units = boxSelect(selectablesOf(view, this.player), this.player, view.camera, from, to);
-    if (units.length > 0) this.selection.replace(units);
+    if (units.length > 0) this.select(units);
+  }
+
+  /** Selects what the player asked for, and tells of it. */
+  private select(selected: readonly Selectable[]): void {
+    this.selection.replace(selected);
+    this.onSelect?.(selected);
   }
 
   private pick(screen: Point): Selectable | undefined {
