@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, middleOf, placeBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
+import { canTarget } from '../combat/choose-target';
 import type { Command } from '../commands';
 import { flareStatus } from '../economy/flares';
 import type { MissionEvent } from '../events';
 import { CAMP_MARK, EAST_WAY, RIDGE, SOUTH_WAY, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
+import { isInShelter } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
 import { COLLATERAL } from '../scenarios/collateral';
 import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
@@ -207,6 +209,16 @@ describe('the tower that has to be spared (AC-ENC-004.4)', () => {
     },
   );
 
+  it('is no target for a turret, but a building beside it is', () => {
+    const state = withoutGuards('fuelPlant');
+    const shooter = { x: 62.5, y: 27.5, faction: 'blue' } as const;
+    createUnit(state, 'scoutVehicle', 'blue', 66.5, 27.5);
+    tick(state);
+    const [plant] = buildings(state, 'red', 'fuelPlant') as [Building];
+    expect(canTarget(state, shooter, plant)).toBe(true);
+    expect(canTarget(state, shooter, towerOf(state))).toBe(false);
+  });
+
   it('is not fired at by a turret, or by units that attack what is near it', () => {
     const state = withoutGuards('fuelPlant');
     placeBuilding(state, 'gunTurret', 'blue', TOWER.x - 2, TOWER.y, { finished: true });
@@ -402,6 +414,29 @@ describe('hijacking the tower (AC-ENC-004.1)', () => {
     destroy([near]);
     run(state, 0.1);
     expect(at(state, 'guardLostAtTower')).not.toBeNull();
+    const said = DIALOGUE.collateral.radio.find(({ when }) => when === 'guardLostAtTower');
+    expect(said?.tooLate?.(state)).toBe(false);
+    destroy(buildings(state, 'red', 'fuelPlant'));
+    tick(state);
+    expect(said?.tooLate?.(state)).toBe(true);
+  });
+
+  it('is not spoken of as a help to the guards once the tower is without fuel (D-44.5)', () => {
+    const state = withCamp();
+    destroy(buildings(state, 'red', 'fuelPlant'));
+    run(state, 0.1);
+    destroy(guards(state));
+    run(state, 0.1);
+    expect(at(state, 'guardLostAtTower')).toBeNull();
+  });
+
+  it('ends what is said about repair bots', () => {
+    const state = held();
+    const bot = createUnit(state, 'repairBot', 'blue', 20.5, 28.5);
+    tick(state);
+    destroy([bot]);
+    run(state, 0.1);
+    expect(at(state, 'lastBotLost')).toBeNull();
   });
 });
 
@@ -467,6 +502,21 @@ describe('holding the tower (AC-ENC-004.5)', () => {
     }
   });
 
+  it('does not take a raid at the camp that is still there for a wave', () => {
+    const state = withoutGuards('factory');
+    run(state, collateral.firstRaid - 1);
+    hijackTower(state);
+    strengthen(state);
+    const [raid] = state.raids.active;
+    expect(raid?.number).toBe(1);
+    // In sight, wherever they are.
+    const [raider] = raiders(state) as [Unit];
+    createUnit(state, 'scoutVehicle', 'blue', raider.x + 1, raider.y).health = 1e9;
+    run(state, 0.2);
+    expect(canSee(state, 'blue', raider)).toBe(true);
+    expect(at(state, 'firstWaveSeen')).toBeNull();
+  });
+
   it('is lost by somebody who leaves the tower alone', () => {
     const state = held();
     run(state, collateral.hold);
@@ -504,6 +554,26 @@ describe('the flares of Collateral (AC-ENC-001.2)', () => {
       }
     }
     expect(called).toEqual([300, 540].map(secondsToTicks));
+  });
+
+  it('do not reach the posts of the infantry on the ridge (D-44.4)', () => {
+    const state = start();
+    const infantry = guards(state).filter(({ type }) => type !== 'mainTank');
+    expect(infantry).toHaveLength(5);
+    expect(infantry.every((unit) => isInShelter(state.map, unit))).toBe(true);
+  });
+
+  it('are not announced any more after the last goal', () => {
+    const state = held();
+    strengthen(state);
+    buildings(state, 'blue').forEach((one) => (one.health = 1e9));
+    runUntil(state, 'towerHeld', collateral.hold + 1);
+    const story = state.story as NonNullable<MissionState['story']>;
+    // One would be due in the next second.
+    story.happened['campDeployed'] = state.tick - secondsToTicks(collateral.firstFlare) + 10;
+    state.flare = null;
+    run(state, 1);
+    expect(flareStatus(state).phase).toBe('none');
   });
 
   it('hurt light units in the open', () => {
@@ -565,6 +635,12 @@ describe('a player who has nothing left (AC-TUT-001.5, AC-ENC-004.6)', () => {
     createUnit(state, 'repairBot', 'blue', 46.5, 28.5);
     createUnit(state, 'rifleInfantry', 'blue', 46.5, 30.5);
     expect(given(state).substrate).toBe(0);
+  });
+
+  it('is given the means for the factory, also with the tower hijacked before', () => {
+    const state = withoutGuards('fuelPlant', 'refinery');
+    hijackTower(state);
+    expect(given(state).substrate).toBe(COSTS.vehicleFactory.substrate);
   });
 
   it('is given nothing while the tower is theirs', () => {

@@ -1,3 +1,4 @@
+import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { weaponOf } from '../combat/weapons';
@@ -57,6 +58,10 @@ export const campInSight: Condition = (state) =>
 const repairBots = ({ units }: MissionState) =>
   units.filter(({ faction, type }) => faction === 'blue' && type === 'repairBot');
 
+/** The tower helps nobody: it is hijacked, gone or without fuel. Also for the dialogue. */
+export const towerSilent: Condition = (state) =>
+  towerOf(state)?.faction !== 'red' || !towersWork(state, 'red');
+
 /** The last repair bot was destroyed in this tick, which one that takes over a building isn't. */
 const lastBotLost: Condition = (state) =>
   repairBots(state).length === 0 &&
@@ -71,7 +76,7 @@ const lastBotLost: Condition = (state) =>
 /** A unit of El Mandato was destroyed in this tick where their tower helped it (AC-BLD-007.2). */
 const guardLostAtTower: Condition = (state) => {
   const tower = towerOf(state);
-  if (tower?.faction !== 'red') return false;
+  if (!tower || towerSilent(state)) return false;
   return state.events.some(
     (event) =>
       event.type === 'destroyed' &&
@@ -135,15 +140,18 @@ const waveSeen =
 /** What the goals ask for that the player has to make themselves. */
 function needsOf(state: MissionState): Needs | null {
   // Nobody can construct anything without a camp centre, but a mobile camp is still there.
-  if (!buildingFinished('campCentre')(state) || towerTaken(state)) return null;
+  if (!buildingFinished('campCentre')(state)) return null;
+  const hasFactory = happened('factoryBuilt')(state);
+  const needsBot = !towerTaken(state) && repairBots(state).length === 0;
+  if (hasFactory && towerTaken(state)) return null;
   const isPaid = (...units: string[]) =>
     buildingsOf(state, 'blue').some(({ production }) =>
       production?.queue.some((unit) => units.includes(unit)),
     );
-  if (repairBots(state).length === 0 || !happened('factoryBuilt')(state)) {
+  if (needsBot || !hasFactory) {
     return {
       buildings: ['fuelPlant', 'substrateRefinery', 'vehicleFactory'],
-      unit: repairBots(state).length > 0 || isPaid('repairBot') ? null : 'repairBot',
+      unit: needsBot && !isPaid('repairBot') ? 'repairBot' : null,
     };
   }
   // The bot doesn't get past the guards alone. Water never runs out, so with a pump and barracks

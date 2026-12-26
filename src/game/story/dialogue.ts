@@ -3,7 +3,7 @@
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
-import { campInSight, towerWeak } from './collateral';
+import { campInSight, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import {
@@ -294,7 +294,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('towerHijacked') },
       { when: 'factoryBuilt', who: ['penrose'], tooLate: happened('towerHijacked') },
       { when: 'towerSeen', who: ['dietz', 'broadcast'], tooLate: happened('towerHijacked') },
-      { when: 'guardLostAtTower', who: ['dietz'], tooLate: happened('towerHijacked') },
+      { when: 'guardLostAtTower', who: ['dietz'], tooLate: towerSilent },
       { when: 'lastBotLost', who: ['penrose'], tooLate: happened('towerHijacked') },
       { when: 'hijackStarted', who: ['dietz'], tooLate: happened('towerHijacked') },
       { when: 'towerHijacked', who: ['broadcast', 'brandt'], tooLate: happened('towerHeld') },
