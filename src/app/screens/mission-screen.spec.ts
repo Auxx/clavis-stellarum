@@ -1476,7 +1476,7 @@ describe('MissionScreen', () => {
         expect(find('queued-1')).toBeNull();
       });
 
-      it('sets the gathering point by the button and then a tap on the map (AC-BLD-003.5)', async () => {
+      it('sets the rally point by the button and then a tap on the map (AC-BLD-003.5)', async () => {
         const { barracks, select, find, press, tap, at, settle } = await openBarracks();
         select();
         expect(rendered.at(-1)?.rally).toBeDefined();
@@ -1516,7 +1516,7 @@ describe('MissionScreen', () => {
         expect(state.buildings).toContain(barracks);
       });
 
-      it('leaves the gathering point when the button is pressed again', async () => {
+      it('leaves the rally point when the button is pressed again', async () => {
         const { barracks, select, find, press, tap, at, settle } = await openBarracks();
         select();
         press('rally-start');
@@ -1531,7 +1531,7 @@ describe('MissionScreen', () => {
         expect(barracks.production?.rally ?? null).toBeNull();
       });
 
-      it('leaves the gathering point with Escape, and keeps the selection', async () => {
+      it('leaves the rally point with Escape, and keeps the selection', async () => {
         const { select, find, press, settle } = await openBarracks();
         select();
         press('rally-start');

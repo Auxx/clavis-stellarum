@@ -192,7 +192,7 @@ export function harvest(state: MissionState): void {
 
 const PHASES: Record<HarvestPhase, (round: Round, unit: FactionUnit, work: Harvest) => void> = {
   looking: (round, unit, work) => {
-    // A new one first goes to the gathering point of its factory.
+    // A new one first goes to the rally point of its factory.
     if (!isUnderway(unit) && round.state.tick >= work.retryTick) goToField(round, unit, work);
   },
   goingToField: arriveAtField,

@@ -89,7 +89,7 @@ These have an answer to try out. Playing it should tell us whether to keep it.
 | How long is a mission?                   | 10 to 20 minutes                               | REQ-MIS-005 |
 | How does the player win or lose?         | By destroying or losing the camp centre        | REQ-MIS-003 |
 | Are maps made by hand or generated?      | By hand                                        | REQ-MAP-001 |
-| Is there fog of war?                     | Yes. Terrain stays revealed, enemy units don't | REQ-MAP-003 |
-| Is there one build queue or several?     | One per production building                    | REQ-BLD-003 |
+| Is there fog?                            | Yes. Terrain stays revealed, enemy units don't | REQ-MAP-003 |
+| Is there one training queue or several?  | One per production building                    | REQ-BLD-003 |
 | Are infantry controlled one by one?      | No, as squads of four on every device          | REQ-UNT-002 |
 | Can the player give orders while paused? | Yes                                            | REQ-MIS-004 |

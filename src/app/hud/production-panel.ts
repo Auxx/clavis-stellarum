@@ -14,7 +14,7 @@ export interface Unmake {
 
 /**
  * What the selected barracks or vehicle factory can make (AC-BLD-003.1), its queue with the
- * progress of the first unit (AC-BLD-003.4), and a button to set its gathering point
+ * progress of the first unit (AC-BLD-003.4), and a button to set its rally point
  * (AC-BLD-003.5). It only shows what it is given and says what was pressed.
  */
 @Component({
@@ -40,7 +40,7 @@ export interface Unmake {
           >
             {{
               texts.text(
-                now.settingPoint ? 'hud.production.pickPlace' : 'hud.production.gatheringPoint'
+                now.settingPoint ? 'hud.production.pickPlace' : 'hud.production.rallyPoint'
               )
             }}
           </button>
@@ -132,7 +132,7 @@ export class ProductionPanel {
   readonly resources = input.required<Resources>();
   readonly make = output<UnitType>();
   readonly unmake = output<Unmake>();
-  /** The gathering point button was pressed. */
+  /** The rally point button was pressed. */
   readonly setPoint = output();
 
   protected readonly texts = inject(Texts);

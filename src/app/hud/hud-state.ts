@@ -55,7 +55,7 @@ export interface Production {
   queue: readonly UnitType[];
   /** How far the first unit has come, in whole percent. */
   percent: number;
-  /** Whether the next tap on the map sets its gathering point. */
+  /** Whether the next tap on the map sets its rally point. */
   settingPoint: boolean;
 }
 

@@ -343,7 +343,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   or holds something in a state to look at, between two ticks, which A-1.31 otherwise
   forbids. It uses only the mission state, so the mission still repeats exactly when the
   script runs again. _(My call.)_
-- **D-10.7** The production build fails when what is loaded at the start is larger than 1.25 MB
+- **D-10.7** The build for the real site fails when what is loaded at the start is larger than 1.25 MB
   before compression, instead of 1 MB. The city of the hub took it 4 kB over that. Compressed it is
   about 230 kB. _(My call.)_
 
@@ -609,7 +609,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-20.1** A finished unit appears on a free tile touching its building, the nearest one
   to the middle of the side below it. It never appears in a pocket that the building cuts
   off, and waits instead if nothing else is free. _(My call.)_
-- **D-20.2** Until the player sets a gathering point, units gather just below the middle of
+- **D-20.2** Until the player sets a rally point, units gather just below the middle of
   the building. A point on a tile units can't enter is accepted, and they go as near as they
   can. _(My call.)_
 - **D-20.3** A unit that is finished but waiting at a blocked exit can still be cancelled
@@ -626,7 +626,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
 - **D-21.1** After a move order is done, a harvester goes back to harvesting by itself. After
   the stop button it stays where it is until the next order, or the button would do nothing.
-  A new harvester goes to the gathering point of its factory first. _(My call.)_
+  A new harvester goes to the rally point of its factory first. _(My call.)_
 - **D-21.2** "Nearest" means the shortest walk, not a straight line. A field that can't be
   reached doesn't count. _(My call.)_
 - **D-21.3** Each harvester takes a field tile of its own if there is one within 8 tiles more
@@ -715,7 +715,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-23.6** Guards don't notice a unit near them that nobody of red's sees, as long as it does no
   damage. What any unit or building of red sees counts, so a building can see for them. _(My call.)_
 
-## D-24 Production panel and gathering points
+## D-24 Production panel and rally points
 
 - **D-24.1** The production panel shows when a single finished barracks or vehicle factory is
   selected, and hides while a building is being placed. It hangs from the upper left corner
@@ -724,13 +724,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   queue is full none can be, and the panel says so. _(My call.)_
 - **D-24.3** Pressing a queued unit takes it out of the queue, also the one in progress.
   _(My call.)_
-- **D-24.4** After the gathering point button, the next tap or click on the map sets the point,
+- **D-24.4** After the rally point button, the next tap or click on the map sets the point,
   also on a unit or building, which it doesn't select. Off the map it does nothing. Meanwhile
   the panel shows only that button, to leave the map free. Pressing it again or Escape
   cancels, and keeps the selection. _(My call.)_
 - **D-24.5** With only a production building selected, a right click anywhere on the map sets
-  its gathering point, also on an enemy. By touch only the button does. _(My call.)_
-- **D-24.6** A flag of the same size at every zoom shows the gathering point of the selected
+  its rally point, also on an enemy. By touch only the button does. _(My call.)_
+- **D-24.6** A flag of the same size at every zoom shows the rally point of the selected
   building, also before the player sets one. _(My call.)_
 
 ## D-25 Water and the resource bar
@@ -887,7 +887,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   within seconds, to try the result screen.
 - **D-30.8** The goal covers the screen like the result does, so that new players don't select
   units or give orders by accident before they have read it (AC-MIS-001.5). It replaces the first
-  version, which was a pause like any other. Moving the map, the pause menu and the debug panel
+  version, which was a pause like any other. Moving the map, the pause menu and the debug overlay
   wait for Start too. _(The last sentence: my call.)_
 
 ## D-31 Debug tools
@@ -923,10 +923,10 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-31.9** Shots, explosions and other effects of the mission run at its speed. The camera,
   the alerts and the marks of orders don't, because they belong to the player (D-29.3).
   _(My call.)_
-- **D-31.10** The debug panel gets the height that is left between the notifications and
+- **D-31.10** The debug overlay gets the height that is left between the notifications and
   the actions at the bottom, and scrolls. The notifications take their place only while
-  they show. The panel can't be used until the goal is closed (D-30.8). The arrow keys
-  move the map also when a heading of the panel has the focus, and up and down then go
+  they show. The overlay can't be used until the goal is closed (D-30.8). The arrow keys
+  move the map also when a heading of the overlay has the focus, and up and down then go
   to the next heading too. _(My call.)_
 - **D-31.11** The list of raids shows the units a raid has when it starts, also after red's
   barracks or vehicle factory is destroyed, although those units then never come (D-28.1).
@@ -1207,7 +1207,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 The redesign in D-11.4, from four rounds of Aux's feedback.
 
 - **D-35.1** Nothing in the interface is pure white or pure black. The brightest colour is
-  `#e9e9e9`, so that flashes and explosions stand out, and the darkest is `#0c0f14`, of the top
+  `#e9e9e9`, so that flashes and explosions stand out, and the darkest is `#0c0f14`, of the resource
   bar. _(The dark colour: my call.)_ Shadows and see-through layers may start from black. The marks
   the interface draws on the map keep to the same limit. _(The last sentence: my call.)_
 - **D-35.2** The HUD is minimalist and unobtrusive, as in modern games.
@@ -1226,7 +1226,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-35.5** Pausing opens a dialog, "Game paused", like the goal's, but nothing covers the map
   around it, so the player goes on giving orders (AC-MIS-004.2). On a screen up to 640 pixels wide
   it makes way for the construction menu or the production panel, and Continue at the bottom left
-  stays. The debug panel goes over it. _(The last two sentences: my call.)_
+  stays. The debug overlay goes over it. _(The last two sentences: my call.)_
 - **D-35.6** The resources are in a bar over the full width, dark and not see-through, with a small
   shadow on the map. The map can be moved down until its edge meets the bar, so that the bar never
   hides a part of it for good. _(The last sentence: my call.)_
@@ -1304,7 +1304,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-37.1** A campaign can be continued also while its next mission isn't in the game yet. The hub then
   says that the story goes on in a later version, and the same save goes on once the mission is there.
   _(My call.)_
-- **D-37.2** Until the hub is open, the briefing of mission 1 has a plain page behind it. Whoever leaves
+- **D-37.2** Until the hub is open, the briefing of mission 1 has a plain screen behind it. Whoever leaves
   the briefing or the mission gets there, and can hear the briefing again, go back to the start
   screen, or start at once after having seen the briefing to the end. _(My call.)_
 - **D-37.3** Before mission 1 is won there is nothing to save, so closing the page during it leads to the
@@ -1369,7 +1369,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-39.4** Repair bots alone that are sent to an enemy building they can't hijack go there. With other
   units selected, armed or not, they come along to any enemy building, but not after enemy units.
   _(My call.)_
-- **D-39.5** What the building was making is lost, and nobody gets the cost back. Its gathering point is
+- **D-39.5** What the building was making is lost, and nobody gets the cost back. Its rally point is
   forgotten. _(My call.)_
 - **D-39.6** Several bots at one building work side by side, each for the full time. The first to finish
   is used up, and the others keep standing there without an order. _(My call.)_
@@ -1504,9 +1504,9 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   campaign can have by then, by the same rules as the hub. So missions 1 and 2, the practice battle and the
   development scenarios have nothing to choose, and still start at once. _(The last two sentences: my call.)_
 
-## D-46 Artwork page
+## D-46 Artwork screen
 
-- **D-46.1** With `?test` in the address, "Artwork" on the start screen opens a page that shows all units, buildings,
+- **D-46.1** With `?test` in the address, "Artwork" on the start screen opens a screen that shows all units, buildings,
   wildlife and things on the ground in a grid, each with its name below it. Everything stands still, only finished
   buildings are shown, and a button switches the ground between sand and moss (Aux, 2026-12-26, REQ-APP-009).
 - **D-46.2** It is a screen of its own that draws a mission which never advances, with the game's own renderer. So it

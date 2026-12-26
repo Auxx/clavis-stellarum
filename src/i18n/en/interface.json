@@ -172,7 +172,7 @@
       "leave": "Leave"
     },
     "production": {
-      "gatheringPoint": "Gathering point",
+      "rallyPoint": "Rally point",
       "pickPlace": "Pick a place on the map",
       "units": "Units",
       "queue": "Queue",

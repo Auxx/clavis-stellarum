@@ -25,7 +25,7 @@ Radio messages are notifications, shown in the notification area of the mission 
 - **AC-STO-002.1** A radio message shows the speaker's portrait, name and at most 90 characters of text. It can have more text, which opens in a dialog when the player asks for it.
 - **AC-STO-002.2** Its arrival never stops the mission, moves the map, changes the selection or takes a tap meant for the map.
 - **AC-STO-002.3** Messages that belong together are sent one after another. Each is sent once there was time to read the one before, so that a story is read in the right order although the newest is on top.
-- **AC-STO-002.4** The time to read a message is 3 seconds plus 0.06 seconds for each character, in real time at any game speed. It doesn't run while the mission is paused, or while the notification area is collapsed because a build menu is open. A message is shown for at least that long, unless the player dismisses it. _(My call.)_
+- **AC-STO-002.4** The time to read a message is 3 seconds plus 0.06 seconds for each character, in real time at any game speed. It doesn't run while the mission is paused, or while the notification area is collapsed because a construction menu is open. A message is shown for at least that long, unless the player dismisses it. _(My call.)_
 - **AC-STO-002.5** Each message is sent at most once per mission. One that no longer applies when its turn comes, such as an announcement of a flare that is over, is dropped. _(My call.)_
 - **AC-STO-002.6** While the mission is paused, the "Game paused" dialog has a "Messages" button with their number. It opens all radio messages so far, the oldest first and scrolled to the newest, each with its portrait, name, text and the time in the mission. "Back" returns to the dialog.
 - **AC-STO-002.7** Missing a message never keeps a player from winning, because the goals and the
@@ -46,7 +46,7 @@ Radio messages are notifications, shown in the notification area of the mission 
   first goal.
 - **AC-STO-003.7** The goals are at the top left, as text with a dark outline and no background. They move aside for an open menu, so that nothing covers them. On a phone held upright they are rows under the resource bar, and menus and notifications start below them.
 - **AC-STO-003.8** While the place of a current goal isn't on the screen, a yellow arrow at the edge
-  of the screen points to it, and moves along the edges as the view moves. It keeps clear of the top
+  of the screen points to it, and moves along the edges as the view moves. It keeps clear of the resource
   bar and of the actions at the bottom. Of several places it points to the nearest, and to none while one
   of them is on the screen. A goal that is a search has no place, so it has neither a mark
   nor an arrow.
