@@ -38,7 +38,7 @@ confirmed; they can be revisited cheaply.
   call.)_
 - **NF-3.3** Safari can delete saves after seven days without a visit unless the
   game is on the Home Screen, so the game prompts players to install it. _(My
-  call.)_
+  call.)_ The requirements are in [offline.md](../requirements/offline.md).
 - **NF-3.4** The game saves automatically after each mission. A mission in progress isn't saved.
   _(The last sentence: my call.)_
 

@@ -34,6 +34,7 @@ The player constructs buildings near a camp centre.
   | Barracks           | Fuel plant         |
   | Vehicle factory    | Substrate refinery |
   | Gun turret         | Barracks           |
+  | Radar (0.5.0)      | Barracks           |
   | Wall               | Camp centre        |
 
 - **AC-BLD-002.3** A building can only be placed within the area around a camp

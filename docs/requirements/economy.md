@@ -73,7 +73,7 @@ less. _(My call.)_
 - **AC-ECO-005.1** Flares come at the times in values.md, varied at random
   within the range given there.
 - **AC-ECO-005.2** The player is warned before each flare, with a countdown. The
-  design gives this job to the radar, which is not in this version.
+  radar makes the warning come earlier (REQ-RAD-004).
 - **AC-ECO-005.3** During a flare, the light on the map changes and fuel
   production drops for both factions.
 - **AC-ECO-005.4** Afterwards, production returns to normal by itself.

@@ -2,8 +2,8 @@
 
 > Status: **Draft**
 
-Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) and asking players to install the game
-(NF-3.3) are not part of this version.
+Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) comes in 0.5.0 with REQ-SAV-003, and installing the game (NF-3.3) with
+[offline.md](offline.md).
 
 ## REQ-SAV-001 Saving the campaign
 
@@ -35,3 +35,14 @@ Replaces AC-APP-002.1.
   replaced only when mission 1 of the new campaign is won. _(The last sentence: my call.)_
 - **AC-SAV-002.4** Nothing started from the list of play tests changes the save, not even a mission of the
   campaign.
+
+## REQ-SAV-003 A save in a file
+
+New in 0.5.0, based on NF-3.2 and D-51. _(The details: my call.)_
+
+- **AC-SAV-003.1** The settings have a section "Campaign" with "Export" and "Import". "Export" is there only when there is a save.
+- **AC-SAV-003.2** "Export" gives the player a file with the save, named after the game and the day, such as `clavis-stellarum-2026-12-26.json`. The volumes aren't in it.
+- **AC-SAV-003.3** "Import" lets the player choose a file. It is checked as a save is when it is loaded (AC-SAV-001.6), and one from an older version of the game works (AC-SAV-001.7).
+- **AC-SAV-003.4** If the file can't be used, the player is told why: it isn't a save of this game, or it comes from a newer version. Nothing changes then.
+- **AC-SAV-003.5** If there is a save already, the player is asked first, and sees how many missions each of the two has won. After importing, the start screen offers to continue the imported campaign.
+- **AC-SAV-003.6** "Import" isn't there in the settings of a mission, which would otherwise go on in a campaign that is gone.

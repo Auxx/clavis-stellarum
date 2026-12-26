@@ -2,8 +2,7 @@
 
 > Status: **Draft**
 
-New in 0.5.0 (D-11.7), based on D-49. Exporting and importing a save becomes a section of its own here, and
-isn't written yet.
+New in 0.5.0 (D-11.7), based on D-49. The sections are Sound, Screen, Campaign (REQ-SAV-003) and Game (REQ-OFF-003).
 
 ## REQ-SET-001 The settings screen
 

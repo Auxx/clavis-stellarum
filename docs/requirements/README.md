@@ -10,8 +10,8 @@ These requirements describe three versions, and what 0.4.0 adds (D-11.6):
 - **0.3.0, the Hartmann-Valois tutorial** (D-11.4): missions 1 to 3 of the
   [campaign](../product/campaigns/hartmann-valois.md) as a story, with a first hub, wildlife and
   saving.
-- **0.5.0**, which polishes what is there (D-11.7). REQ-SND, REQ-SET and REQ-APP-010 are written. The
-  radar, offline use, installing, and exporting saves are still to come.
+- **0.5.0**, which polishes what is there (D-11.7). It adds sound (REQ-SND), the settings (REQ-SET), the radar
+  (REQ-RAD), offline use and installing (REQ-OFF), saves in files (REQ-SAV-003), and the state of play tests (REQ-APP-010).
 
 Requirements are numbered **REQ-AREA-NNN** and their acceptance criteria
 **AC-AREA-NNN.N**. Numbers are never reused. Rules marked _(My call.)_ were
@@ -35,6 +35,8 @@ cheaply.
 | [hub.md](hub.md)                   | HUB  | The first version of the hub                        |
 | [wildlife.md](wildlife.md)         | WLD  | Nippers, slabs and nests                            |
 | [saving.md](saving.md)             | SAV  | Saving and the start screen                         |
+| [radar.md](radar.md)               | RAD  | The radar, its minimap and earlier flare warnings   |
+| [offline.md](offline.md)           | OFF  | Offline use, new versions and installing            |
 | [settings.md](settings.md)         | SET  | Volumes and full screen                             |
 | [sound.md](sound.md)               | SND  | Which sounds play, and when                         |
 | [values.md](values.md)             |      | Costs, strengths and timings to start balancing     |

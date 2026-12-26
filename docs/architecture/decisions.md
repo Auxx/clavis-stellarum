@@ -1578,3 +1578,31 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26. The requirements are in
   button on the start screen (D-35.14), and is not there where the browser has no full screen.
 - **D-49.4** Volumes and muting are kept in the browser, apart from the campaign. Full screen can't be, because browsers
   allow it only after a press.
+
+## D-50 Radar
+
+For 0.5.0 (D-11.7). The requirements are in [radar.md](../requirements/radar.md).
+
+- **D-50.1** The radar gives a minimap. On a phone, a "Map" action opens it over the full width, because a small one that
+  is always there has less than 2 pixels for a tile. On a desktop it is in the lower right corner (Aux, 2026-12-26, after
+  trying the [prototype](../../prototypes/minimap/)).
+- **D-50.2** A working radar warns of flares 40 seconds ahead instead of 20, so that it is worth its fuel also to those
+  who don't use the minimap (Aux, 2026-12-26). Everybody keeps the warning of 20 seconds, which the design gave to the
+  radar alone.
+- **D-50.3** The minimap moves the view and gives no orders, because a thumb isn't exact enough for them. _(My call.)_
+- **D-50.4** The radar stops in every flare and with any lack of fuel. It doesn't slow down, as other buildings do, because
+  half a minimap makes no sense. _(My call.)_
+
+## D-51 Offline use, installing and saves in files
+
+For 0.5.0 (D-11.7). That they belong to it is agreed with Aux, and everything here is _(My call.)_. The requirements are in
+[offline.md](../requirements/offline.md) and REQ-SAV-003.
+
+- **D-51.1** A new version waits until the player starts it or opens the game again, so that a mission is never cut off.
+- **D-51.2** Only Chrome, Edge, Samsung Internet and other browsers built on Chromium let a page offer to install it (looked up on
+  2026-12-26). Safari needs the player to do it by hand, so the game says how.
+- **D-51.3** The game suggests installing once, after mission 1, when there is a save to lose.
+- **D-51.4** The file with a save is the save itself as text, which can be read but isn't protected against changes. It is a
+  single-player game, so cheating hurts nobody.
+- **D-51.5** `netlify.toml` lets browsers keep every `.js` file for a year, because their names change with their content. The
+  service worker's own script keeps its name, so it needs a rule of its own, or updates may not arrive.
