@@ -7,6 +7,7 @@ import { Campaign } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
+import { ArtworkScreen } from './screens/artwork-screen';
 import { BriefingScreen } from './screens/briefing-screen';
 import { buildingStatesOf } from './hub/city-buildings';
 import { nextMissionsOf, withDialogue } from './hub/next-mission';
@@ -19,7 +20,15 @@ import { devPageFor } from './story/dev-conversations';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BriefingScreen, HubScreen, MissionGoal, MissionScreen, NgComponentOutlet, StartScreen],
+  imports: [
+    ArtworkScreen,
+    BriefingScreen,
+    HubScreen,
+    MissionGoal,
+    MissionScreen,
+    NgComponentOutlet,
+    StartScreen,
+  ],
   styleUrl: './app.css',
   templateUrl: './app.html',
   host: {

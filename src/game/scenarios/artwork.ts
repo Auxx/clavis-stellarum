@@ -1,0 +1,253 @@
+import { FACTIONS } from '../faction';
+import {
+  MAP_OBJECT_KINDS,
+  MAP_PROP_KINDS,
+  type MapObject,
+  type MapObjectKind,
+  type MapProp,
+  type MapPropKind,
+  objectTiles,
+  TileKind,
+} from '../map/map-data';
+import { createMission, type MissionState } from '../mission';
+import {
+  ANIMAL_TYPES,
+  BUILDING_TYPES,
+  type BuildingType,
+  UNIT_TYPES,
+  type UnitType,
+  VALUES,
+} from '../values';
+import type { ScenarioBuilding, ScenarioUnit } from './scenario';
+
+/** What the artwork page calls what it shows. A slab is there twice, and looks different. */
+export type ArtworkName =
+  UnitType | BuildingType | MapObjectKind | MapPropKind | 'calmSlab' | 'nest';
+
+/** The name of something on the artwork page. Positions are in tiles. */
+export interface ArtworkLabel {
+  name: ArtworkName;
+  /** The middle of what it names. */
+  x: number;
+  /** Just below what it names. */
+  y: number;
+  /** How wide it can get before it runs into the next one. */
+  width: number;
+}
+
+export interface Artwork {
+  /** A mission that is only there to be drawn, and never advances. */
+  state: MissionState;
+  labels: readonly ArtworkLabel[];
+}
+
+/** How many tiles are free for the grid from left to right, for a wide and for an upright screen. */
+const GRID_WIDTH = { wide: 40, tall: 20 } as const;
+export type ArtworkLayout = keyof typeof GRID_WIDTH;
+
+/** Free ground round the grid, in tiles. More at the bottom, where the buttons lie over the map. */
+const MARGIN = 1;
+const BOTTOM_MARGIN = 3;
+/** Room for a name of two lines below each row, in tiles. */
+const LABEL_ROOM = 2;
+
+/** What is put on the map. Positions are tiles of the map. */
+interface Scene {
+  units: ScenarioUnit[];
+  buildings: ScenarioBuilding[];
+  objects: MapObject[];
+  props: MapProp[];
+  nests: { x: number; y: number }[];
+}
+
+/** One place in the grid. */
+interface Cell {
+  name: ArtworkName;
+  width: number;
+  height: number;
+  /** Where the middle of what it shows is, from its left edge. */
+  middle: number;
+  /** Puts what it shows on the map, with the top-left tile of the cell at a position. */
+  place(scene: Scene, left: number, top: number): void;
+}
+
+/** Units and small things have a cell of this size, with the middle of its height in a tile. */
+const SMALL = { width: 5, height: 3 } as const;
+const BUILDING_CELL_WIDTH = 8;
+/** Between the buildings of the two factions, in tiles. */
+const BUILDING_GAP = 1;
+/** Between a large object and the next cell, in tiles. */
+const OBJECT_GAP = 2;
+
+function unitCell(type: UnitType): Cell {
+  return {
+    name: type,
+    ...SMALL,
+    middle: SMALL.width / 2,
+    place: ({ units }, left, top) => {
+      FACTIONS.forEach((faction, i) => {
+        units.push({ type, faction, dx: left + 1 + i * 2, dy: top + 1 });
+      });
+    },
+  };
+}
+
+/** One animal, which has the same colours on every map. */
+function animalCell(type: UnitType, name: ArtworkName = type): Cell {
+  return {
+    name,
+    ...SMALL,
+    middle: SMALL.width / 2,
+    place: ({ units }, left, top) => {
+      units.push({ type, faction: 'wildlife', dx: left + 2, dy: top + 1 });
+    },
+  };
+}
+
+const NEST_CELL: Cell = {
+  name: 'nest',
+  ...SMALL,
+  middle: SMALL.width / 2,
+  place: ({ nests }, left, top) => nests.push({ x: left + 2, y: top + 1 }),
+};
+
+function buildingCell(type: BuildingType, rowHeight: number): Cell {
+  const { width, height } = VALUES.buildings[type].size;
+  const both = width * 2 + BUILDING_GAP;
+  const start = Math.floor((BUILDING_CELL_WIDTH - both) / 2);
+  return {
+    name: type,
+    width: BUILDING_CELL_WIDTH,
+    height: rowHeight,
+    middle: start + both / 2,
+    place: ({ buildings }, left, top) => {
+      FACTIONS.forEach((faction, i) => {
+        const dx = left + start + i * (width + BUILDING_GAP);
+        // On the bottom of the row, right above its name.
+        buildings.push({ type, faction, dx, dy: top + rowHeight - height });
+      });
+    },
+  };
+}
+
+function objectCell(kind: MapObjectKind): Cell {
+  const tiles = objectTiles({ kind, x: 0, y: 0 });
+  const width = Math.max(...tiles.map(({ x }) => x)) + 1;
+  const height = Math.max(...tiles.map(({ y }) => y)) + 1;
+  return {
+    name: kind,
+    width: width + OBJECT_GAP,
+    height,
+    middle: OBJECT_GAP / 2 + width / 2,
+    place: ({ objects }, left, top) => objects.push({ kind, x: left + OBJECT_GAP / 2, y: top }),
+  };
+}
+
+function propCell(kind: MapPropKind): Cell {
+  return {
+    name: kind,
+    ...SMALL,
+    middle: SMALL.width / 2,
+    place: ({ props }, left, top) =>
+      props.push({ kind, x: left + SMALL.width / 2, y: top + SMALL.height / 2, angle: 0 }),
+  };
+}
+
+const HIGHEST_BUILDING = Math.max(
+  ...BUILDING_TYPES.map((type) => VALUES.buildings[type].size.height),
+);
+
+/** From top to bottom. Each group starts a new row. Made from all types, so that none is forgotten. */
+const GROUPS: readonly (readonly Cell[])[] = [
+  UNIT_TYPES.map(unitCell),
+  [
+    ...ANIMAL_TYPES.flatMap((type) =>
+      type === 'slab' ? [animalCell(type, 'calmSlab'), animalCell(type)] : [animalCell(type)],
+    ),
+    NEST_CELL,
+  ],
+  BUILDING_TYPES.map((type) => buildingCell(type, HIGHEST_BUILDING)),
+  [...MAP_OBJECT_KINDS.map(objectCell), ...MAP_PROP_KINDS.map(propCell)],
+];
+
+/** Breaks a group into rows that are no wider than the grid. */
+function rowsOf(cells: readonly Cell[], gridWidth: number): Cell[][] {
+  const rows: Cell[][] = [];
+  let used = Infinity;
+  for (const cell of cells) {
+    if (used + cell.width > gridWidth) {
+      rows.push([]);
+      used = 0;
+    }
+    rows.at(-1)?.push(cell);
+    used += cell.width;
+  }
+  return rows;
+}
+
+/**
+ * Everything that the artwork page shows, in a grid on open ground (REQ-APP-009): every unit and
+ * building in the colours of both factions, the animals, and what lies about on the maps.
+ */
+export function createArtwork(layout: ArtworkLayout): Artwork {
+  const gridWidth = GRID_WIDTH[layout];
+  const scene: Scene = { units: [], buildings: [], objects: [], props: [], nests: [] };
+  const labels: ArtworkLabel[] = [];
+  let top = MARGIN;
+  for (const row of GROUPS.flatMap((cells) => rowsOf(cells, gridWidth))) {
+    const height = Math.max(...row.map((cell) => cell.height));
+    let left = MARGIN;
+    for (const cell of row) {
+      cell.place(scene, left, top + height - cell.height);
+      const { name, width, middle } = cell;
+      labels.push({ name, x: left + middle, y: top + height, width });
+      left += width;
+    }
+    top += height + LABEL_ROOM;
+  }
+
+  const width = gridWidth + 2 * MARGIN;
+  const rows = Array.from({ length: top - LABEL_ROOM + BOTTOM_MARGIN }, () =>
+    Array.from({ length: width }, () => '.'),
+  );
+  const mark = (x: number, y: number, char: string) => {
+    const row = rows[y];
+    if (row) row[x] = char;
+  };
+  for (const object of scene.objects) {
+    for (const { x, y, kind } of objectTiles(object)) {
+      mark(x, y, kind === TileKind.Rock ? '#' : 'h');
+    }
+  }
+  for (const { x, y } of scene.nests) mark(x, y, 'n');
+  // Units and buildings are measured from here, so that their places are tiles of the map.
+  mark(0, 0, 'B');
+
+  const { units, buildings, objects, props } = scene;
+  const state = createMission({
+    scenario: {
+      name: 'artwork',
+      map: {
+        name: 'Artwork',
+        rows: rows.map((row) => row.join('')),
+        objects,
+        props,
+        openEdge: true,
+      },
+      uncovered: true,
+      units,
+      buildings,
+    },
+    seed: 1,
+  });
+  standUp(state);
+  return { state, labels };
+}
+
+/** Has the second slab stand, as one does that was provoked long ago. */
+function standUp(state: MissionState): void {
+  const grazing = state.units.filter(({ type }) => type === 'slab')[1]?.grazing;
+  if (!grazing) return;
+  grazing.mood = 'provoked';
+  grazing.changedTick = null;
+}

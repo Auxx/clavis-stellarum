@@ -93,6 +93,14 @@ import { PlayTestList, TEST_MODE } from './play-test-list';
               >
                 {{ texts.text('start.practice') }}
               </button>
+              <button
+                type="button"
+                class="button"
+                data-testid="artwork"
+                (click)="artworkOpened.emit()"
+              >
+                {{ texts.text('start.artwork') }}
+              </button>
             }
             @if (canFill) {
               <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
@@ -124,6 +132,8 @@ export class StartScreen {
   readonly startedNew = output();
   /** A mission or development scenario was picked, to play outside the campaign. */
   readonly practised = output<Scenario>();
+  /** The page with all artwork is wanted, which only `?test` offers (AC-APP-009.1). */
+  readonly artworkOpened = output();
 
   /** Whether the player is asked about replacing the save (AC-SAV-002.3). */
   protected readonly asking = signal(false);

@@ -13,7 +13,11 @@
           (resumed)="campaign.resume()"
           (startedNew)="campaign.startNew()"
           (practised)="campaign.practise($event)"
+          (artworkOpened)="campaign.showArtwork()"
         />
+      }
+      @case ('artwork') {
+        <app-artwork-screen (left)="campaign.toStart()" />
       }
       @case ('briefing') {
         @if (next(); as mission) {

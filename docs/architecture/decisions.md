@@ -1487,3 +1487,14 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   mission are in its goal list. _(My call.)_
 - **D-45.3** The list replaces `?scenario=`, which is gone. _(My call.)_
 - **D-45.4** The real site has the list too, but without the development scenarios (D-10.5). _(My call.)_
+
+## D-46 Artwork page
+
+- **D-46.1** With `?test` in the address, "Artwork" on the start screen opens a page that shows all units, buildings,
+  wildlife and things on the ground in a grid, each with its name below it. Everything stands still, only finished
+  buildings are shown, and a button switches the ground between sand and moss (Aux, 2026-12-26, REQ-APP-009).
+- **D-46.2** It is a screen of its own that draws a mission which never advances, with the game's own renderer. So it
+  shows what a mission shows, and nothing on it can fight. _(My call.)_
+- **D-46.3** The real site has it too, as it has the list of missions (D-45.4). _(My call.)_
+- **D-46.4** Both factions' colours are shown for everything, also for what only one of them has in the game, such as
+  the arc bot. Marks of enemies and missing fuel are left out. _(My call.)_

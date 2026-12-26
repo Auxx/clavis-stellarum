@@ -55,10 +55,11 @@ import { GameScreen } from '../hub/mini-games/game-screen';
 import { MissionDialog } from '../hub/mission-dialog';
 import { CITY_HEIGHT, CITY_MAX_WIDTH } from '../hub/perspective';
 import { recordingContext } from '../hub/testing/recording-context';
+import { ArtworkScreen } from '../screens/artwork-screen';
 import { BriefingScreen } from '../screens/briefing-screen';
 import { HubScreen } from '../screens/hub-screen';
 import { MissionScreen, RENDERER_FACTORY } from '../screens/mission-screen';
-import { PlayTestList, playTestTitle } from '../screens/play-test-list';
+import { PlayTestList, playTestTitle, TEST_MODE } from '../screens/play-test-list';
 import { ResultScreen } from '../screens/result-screen';
 import { StartScreen } from '../screens/start-screen';
 import { StatementScreen } from '../screens/statement-screen';
@@ -160,6 +161,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: TOUCH_DEVICE, useValue: true },
+        // For the buttons that only `?test` adds to the start screen.
+        { provide: TEST_MODE, useValue: true },
         {
           provide: RENDERER_FACTORY,
           useValue: () => ({ resize: () => undefined, render: () => undefined }),
@@ -360,7 +363,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
   });
 
   describe('the screens', () => {
-    let resized: () => void;
+    let resized: (entries?: unknown[]) => void;
 
     beforeEach(() => {
       // jsdom has neither layout nor a canvas.
@@ -368,7 +371,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         'ResizeObserver',
         class {
           constructor(callback: (entries: unknown[]) => void) {
-            resized = () => callback([]);
+            resized = (entries = []) => callback(entries);
           }
           observe = () => undefined;
           disconnect = () => undefined;
@@ -412,6 +415,17 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         Object.values(DEV_SCENARIOS).map((one) => `button: ${playTestTitle(one)}`),
       );
       expect(list.found().filter((text) => !own.has(text))).toEqual([]);
+    });
+
+    it('the artwork', () => {
+      const contentRect = { width: 1280, height: 720 };
+      const screen = show(ArtworkScreen);
+      resized([{ contentRect }]);
+      screen.fixture.detectChanges();
+      expect(screen.root.querySelectorAll('span').length).toBeGreaterThan(0);
+      expect(screen.found()).toEqual([]);
+      screen.press('artwork-ground');
+      expect(screen.found()).toEqual([]);
     });
 
     it('the briefing and a conversation', () => {

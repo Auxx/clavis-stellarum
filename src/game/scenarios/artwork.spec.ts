@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { footprintOf } from '../buildings/building';
+import { FACTIONS } from '../faction';
+import { tilesOfRect } from '../map/map-checks';
+import {
+  MAP_OBJECT_KINDS,
+  MAP_PROP_KINDS,
+  objectTiles,
+  propTiles,
+  TileKind,
+} from '../map/map-data';
+import { isCalm } from '../units/unit';
+import { ALL_UNIT_TYPES, ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES } from '../values';
+import { createArtwork } from './artwork';
+
+describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)', (layout) => {
+  const { state, labels } = createArtwork(layout);
+  const { map, units, buildings } = state;
+
+  it('has every unit and finished building in both colours, and every animal', () => {
+    const expected = FACTIONS.flatMap((faction) => UNIT_TYPES.map((type) => `${faction} ${type}`));
+    const animals = ['wildlife nipper', 'wildlife slab', 'wildlife slab'];
+    expect(units.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
+      [...expected, ...animals].sort(),
+    );
+    expect(new Set(units.map(({ type }) => type))).toEqual(new Set(ALL_UNIT_TYPES));
+    expect(buildings.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
+      FACTIONS.flatMap((faction) => BUILDING_TYPES.map((type) => `${faction} ${type}`)).sort(),
+    );
+    expect(buildings.every(({ finished }) => finished)).toBe(true);
+  });
+
+  it('has a calm slab, and one that stands', () => {
+    expect(units.filter(({ type }) => type === 'slab').map(isCalm)).toEqual([true, false]);
+  });
+
+  it('has a nest, and every kind of object and prop', () => {
+    expect(map.nests).toHaveLength(1);
+    expect(map.objects.map(({ kind }) => kind)).toEqual([...MAP_OBJECT_KINDS]);
+    expect(map.props.map(({ kind }) => kind)).toEqual([...MAP_PROP_KINDS]);
+  });
+
+  it('has only ground besides, up to its edge', () => {
+    expect(map.openEdge).toBe(true);
+    const others = map.tiles.filter((kind) => kind !== TileKind.Ground);
+    expect(others).toHaveLength(map.nests.length + map.objects.flatMap(objectTiles).length);
+  });
+
+  it('puts no two things on the same tile', () => {
+    const tiles = [
+      ...units.map(({ x, y }) => ({ x: Math.floor(x), y: Math.floor(y) })),
+      ...buildings.flatMap((building) => tilesOfRect(footprintOf(building))),
+      ...map.nests,
+      ...map.objects.flatMap(objectTiles),
+      ...map.props.flatMap(propTiles),
+    ].map(({ x, y }) => `${x} ${y}`);
+    expect(new Set(tiles).size).toBe(tiles.length);
+  });
+
+  it('names each thing once, below it (AC-APP-009.3)', () => {
+    const names = labels.map(({ name }) => name);
+    expect(new Set(names)).toEqual(
+      new Set([
+        ...UNIT_TYPES,
+        ...ANIMAL_TYPES,
+        'calmSlab',
+        'nest',
+        ...BUILDING_TYPES,
+        ...MAP_OBJECT_KINDS,
+        ...MAP_PROP_KINDS,
+      ]),
+    );
+    expect(new Set(names).size).toBe(names.length);
+    for (const { name, x, y } of labels) {
+      const pair = buildings.filter(({ type }) => type === name).map(footprintOf);
+      for (const { y: top, height } of pair) expect(top + height).toBe(y);
+      if (pair.length === 0) continue;
+      const left = Math.min(...pair.map((rect) => rect.x));
+      const right = Math.max(...pair.map((rect) => rect.x + rect.width));
+      expect((left + right) / 2).toBe(x);
+    }
+  });
+
+  it('leaves room between the names of a row, and keeps them on the map', () => {
+    for (const a of labels) {
+      expect(a.x - a.width / 2).toBeGreaterThanOrEqual(0);
+      expect(a.x + a.width / 2).toBeLessThanOrEqual(map.width);
+      for (const b of labels) {
+        if (a === b || a.y !== b.y) continue;
+        expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual((a.width + b.width) / 2 - 1e-9);
+      }
+    }
+  });
+});
