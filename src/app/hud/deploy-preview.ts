@@ -29,6 +29,7 @@ import { Texts } from '../i18n/texts';
           type="button"
           class="button text"
           data-testid="deploy-confirm"
+          data-sound="none"
           [attr.aria-label]="texts.text('hud.deploy.confirmLabel')"
           [disabled]="!fits()"
           (click)="confirm.emit()"

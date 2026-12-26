@@ -25,6 +25,8 @@ import { PRESS_DELAY_MS } from './screens/result-screen';
 import { StartScreen } from './screens/start-screen';
 import { TEST_MODE } from './screens/test-mode';
 import { SettingsDialog } from './settings/settings-dialog';
+import { isHeardButton } from './sound/button-sounds';
+import { Sounds } from './sound/sounds';
 import { devPageFor } from './story/dev-conversations';
 
 @Component({
@@ -43,6 +45,7 @@ import { devPageFor } from './story/dev-conversations';
   styleUrl: './app.css',
   templateUrl: './app.html',
   host: {
+    '(click)': 'soundButton($event)',
     '(wheel)': 'preventPinch($event)',
     '(gesturestart)': '$event.preventDefault()',
     '(gesturechange)': '$event.preventDefault()',
@@ -57,6 +60,7 @@ export class App {
   protected readonly pressDelayMs = PRESS_DELAY_MS;
   protected readonly testMode = inject(TEST_MODE);
   private readonly injector = inject(Injector);
+  private readonly sounds = inject(Sounds);
   /** Whether the settings are over the screen that they were opened from (AC-SET-001.1). */
   protected readonly settingsOpen = signal(false);
   private settingsOpener: Element | null = null;
@@ -99,6 +103,14 @@ export class App {
     }
     return started;
   };
+
+  /**
+   * Every button is heard here, so that none is forgotten (AC-SND-001.4). After the button has
+   * acted, so that "Mute all" is heard when it is turned off, and not when it is turned on.
+   */
+  protected soundButton({ target }: Event): void {
+    if (isHeardButton(target)) this.sounds.play('button');
+  }
 
   protected openSettings(): void {
     this.settingsOpener = document.activeElement;

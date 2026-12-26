@@ -13,7 +13,14 @@ import { Texts } from '../i18n/texts';
   host: { '(contextmenu)': '$event.preventDefault()' },
   template: `
     @if (hasUnits()) {
-      <button type="button" class="button text" data-testid="action-stop" (click)="stop.emit()">
+      <!-- An order, which has a sound of its own. -->
+      <button
+        type="button"
+        class="button text"
+        data-testid="action-stop"
+        data-sound="none"
+        (click)="stop.emit()"
+      >
         {{ texts.text('hud.unitActions.stop') }}
       </button>
     }

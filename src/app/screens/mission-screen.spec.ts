@@ -22,7 +22,7 @@ import { DEBUG_MODE } from '../hud/debug-overlay';
 import { DEBUG_SPEEDS, DebugSettings, type DebugSpeed } from '../hud/debug-settings';
 import { FrameLoop } from '../render/frame-loop';
 import type { FrameInput, Renderer } from '../render/renderer';
-import type { Notifications } from '../hud/notifications';
+import { Notifications } from '../hud/notifications';
 import type { SoundName } from '../sound/sound-list';
 import { type PlayOptions, Sounds } from '../sound/sounds';
 import { LESS_MOTION, MissionScreen, RENDERER_FACTORY } from './mission-screen';
@@ -546,6 +546,39 @@ describe('MissionScreen', () => {
       };
       return { fixture, state, tap };
     }
+
+    it('plays an order, also while paused (AC-SND-001.1, 003.5)', async () => {
+      const { fixture, tap } = await openMission();
+      // The tank is two tiles below the middle of the screen.
+      tap(200, 480);
+      tap(320, 600);
+      expect(names()).toEqual(['selectedVehicle', 'move']);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLElement>('[data-testid="pause-toggle"]')
+        ?.click();
+      tap(320, 560);
+      expect(names()).toEqual(['selectedVehicle', 'move', 'move']);
+    });
+
+    it('plays the sound of what it is told (REQ-SND-002)', async () => {
+      const { fixture } = await openMission();
+      const notifications = fixture.debugElement.injector.get(Notifications);
+      notifications.post({ urgency: 'alert', text: 'under attack' });
+      expect(names()).toEqual(['alert']);
+    });
+
+    it('plays only refused for an order that the mission refuses (AC-SND-002.4)', async () => {
+      const { fixture, state, tap } = await openMission();
+      state.spared = ['barracks'];
+      placeBuilding(state, 'barracks', 'red', 10, 32, { finished: true });
+      nextFrame(100);
+      tap(200, 480);
+      tap(300, 420);
+      nextFrame(200);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Spare the barracks');
+      expect(names()).toEqual(['selectedVehicle', 'refused']);
+    });
 
     it('plays what happens on the screen in every tick, from its side', async () => {
       const { state } = await openMission();

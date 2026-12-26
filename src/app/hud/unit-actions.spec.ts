@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { isHeardButton } from '../sound/button-sounds';
 import { UnitActions } from './unit-actions';
 
 describe('UnitActions', () => {
@@ -31,6 +32,12 @@ describe('UnitActions', () => {
     button('stop')?.click();
     button('clear')?.click();
     expect(pressed).toEqual(['stop', 'clear']);
+  });
+
+  it('plays no button sound for Stop, which is an order (AC-SND-001.4)', () => {
+    const { button } = open(true, true);
+    expect(isHeardButton(button('stop'))).toBe(false);
+    expect(isHeardButton(button('clear'))).toBe(true);
   });
 
   it('takes no press of a double one on Cancel, which was in its place (D-35.4)', () => {

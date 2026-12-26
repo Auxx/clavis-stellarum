@@ -118,6 +118,7 @@ export interface BuildChoice {
             type="button"
             class="button text"
             data-testid="build-confirm"
+            data-sound="none"
             [attr.aria-label]="line() ? null : texts.text('hud.construction.confirmBuilding')"
             [disabled]="now.refusal !== null"
             (click)="confirm.emit()"

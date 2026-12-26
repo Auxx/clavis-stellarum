@@ -46,6 +46,8 @@ export function postEvents(
         }),
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
+        // The order has been heard as refused (AC-SND-002.4).
+        silent: true,
       });
     } else if (event.type === 'noFieldLeft' && event.faction === player) {
       // Harvesters that work together run out together, and one warning says it for all.

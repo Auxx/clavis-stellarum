@@ -13,6 +13,7 @@ import type { FrameInput } from '../render/renderer';
 import { Recoil } from '../render/recoil';
 import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
+import type { OrderSound } from '../sound/sound-list';
 import { MissionInput } from './mission-input';
 
 describe('MissionInput', () => {
@@ -27,6 +28,8 @@ describe('MissionInput', () => {
   let answered: string[][];
   /** How often Escape found nothing left to end. */
   let asked: number;
+  /** The kinds of the orders that were given, for their sounds. */
+  let heard: OrderSound[];
 
   beforeEach(() => {
     // Open ground, 64 by 64 tiles.
@@ -43,12 +46,14 @@ describe('MissionInput', () => {
     sent = [];
     asked = 0;
     answered = [];
+    heard = [];
     input = new MissionInput(
       () => frame,
       (command) => sent.push(command),
       'blue',
       () => asked++,
       (selected) => answered.push(selected.map(({ type }) => type)),
+      (kind) => heard.push(kind),
     );
     frame = {
       camera,
@@ -96,6 +101,49 @@ describe('MissionInput', () => {
       expect(sent).toEqual([]);
     },
   );
+
+  describe('tells what kind of order was given, for its sound (AC-SND-001.1)', () => {
+    it('is one move for an order to 20 units', () => {
+      if (!frame) throw new Error('no frame');
+      const { state } = frame;
+      const units = Array.from({ length: 20 }, (_, i) =>
+        createUnit(state, 'rifleInfantry', 'blue', 24.5 + i / 2, 27.5),
+      );
+      input.selection.replace(units);
+      rightClick(ground);
+      expect(sent).toHaveLength(1);
+      expect(heard).toEqual(['move']);
+    });
+
+    it('is one for an order that sends more than one command', () => {
+      if (!frame) throw new Error('no frame');
+      const { state } = frame;
+      const index = tileIndex(state.map, 26, 36);
+      state.map.tiles[index] = TileKind.Substrate;
+      state.map.substrate[index] = 10;
+      input.selection.replace([createUnit(state, 'harvester', 'blue', 28.5, 36.5), tank]);
+      rightClick({ x: 26.5, y: 36.5 });
+      expect(sent).toHaveLength(2);
+      expect(heard).toEqual(['move']);
+    });
+
+    it('is attack for an order to attack, and move for Stop', () => {
+      tap(tank);
+      tap(enemy);
+      input.stop();
+      expect(heard).toEqual(['attack', 'move']);
+    });
+
+    it('is nothing where no order is given', () => {
+      input.stop();
+      rightClick(ground);
+      tap(tank);
+      rightClick({ x: -5, y: 30 });
+      input.enqueue(1, 'mainTank');
+      input.cancelConstruction(1);
+      expect(heard).toEqual([]);
+    });
+  });
 
   it('selects instead of ordering when another of the units is tapped (AC-CTL-002.2)', () => {
     tap(tank);
@@ -415,6 +463,8 @@ describe('MissionInput', () => {
         { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: building.id },
       ]);
       expect(input.marks.current).toEqual([]);
+      // The warning that the mission then shows plays nothing of its own.
+      expect(heard).toEqual(['refused']);
     });
 
     it.each([
@@ -1037,6 +1087,19 @@ describe('MissionInput', () => {
         expect(sent).toHaveLength(1);
       });
 
+      it('sounds like a move order, once, and only where the map is (AC-SND-001.1)', () => {
+        add('blue', 25, 27);
+        tap({ x: 26, y: 28 });
+        input.startRally();
+        tap({ x: -5, y: 30 });
+        expect(heard).toEqual([]);
+        tap(tank);
+        doubleTap(tank, 'mouse');
+        expect(heard).toEqual(['move']);
+        rightClick(ground);
+        expect(heard).toEqual(['move', 'move']);
+      });
+
       it('sets it by a right click on the map when only the building is selected', () => {
         const barracks = add('blue', 25, 27);
         rightClick(ground);
@@ -1283,6 +1346,25 @@ describe('MissionInput', () => {
       expect(sent).toEqual([deploy(camp.id)]);
       expect(input.deployStage()).toBe('none');
       expect(input.footprint()).toBeUndefined();
+    });
+
+    it('sounds like a move order when it is confirmed, once (AC-SND-001.1)', () => {
+      tap(camp);
+      input.confirmDeploy();
+      input.startDeploy();
+      expect(heard).toEqual([]);
+      input.confirmDeploy();
+      input.confirmDeploy();
+      expect(heard).toEqual(['move']);
+    });
+
+    it('sounds refused when the camp centre no longer fits (AC-SND-001.1)', () => {
+      if (!frame) throw new Error('no frame');
+      tap(camp);
+      input.startDeploy();
+      placeBuilding(frame.state, 'gunTurret', 'red', 27, 30, { finished: true });
+      input.confirmDeploy();
+      expect(heard).toEqual(['refused']);
     });
 
     it('offers a camp again once the mission has refused to deploy it', () => {
