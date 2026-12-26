@@ -1545,8 +1545,8 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
 
 ## D-48 Sound
 
-For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requirements follow once Aux has
-listened to the main sounds.
+For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requirements are in
+[sound.md](../requirements/sound.md).
 
 - **D-48.1** Sounds are recorded and physical, not retro. Blue's electric technology has a synthetic edge.
 - **D-48.2** Units answer with a short radio blip when they are selected. There are no spoken lines, which would
@@ -1562,6 +1562,8 @@ listened to the main sounds.
   sounds may be generated instead. _(My call.)_
 - **D-48.8** Browsers allow sound only after the first press, so it starts with that. A phone that is set to silent
   stays silent. _(My call.)_
+- **D-48.9** The sounds are in [prototypes/sounds](../../prototypes/sounds/). Aux chose each from two or three versions
+  by ear. The game uses copies of these files.
 
 ## D-49 Settings
 
