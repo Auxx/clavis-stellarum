@@ -1,10 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { version } from '../../../package.json';
+import { SAVE_STORAGE } from '../campaign/save-store';
+import afterMission2 from '../campaign/testing/save-0.3.0-after-mission-2.json';
 import { SettingsDialog } from './settings-dialog';
 import { fakeFullScreen } from './testing/fake-full-screen';
 import { BUILT_FROM } from './version';
 
 describe('SettingsDialog', () => {
+  beforeEach(() => {
+    const storage = { read: () => Promise.resolve(afterMission2), write: () => Promise.resolve() };
+    TestBed.configureTestingModule({ providers: [{ provide: SAVE_STORAGE, useValue: storage }] });
+  });
+
   function open() {
     const fixture = TestBed.createComponent(SettingsDialog);
     const root = fixture.nativeElement as HTMLElement;
@@ -36,15 +43,18 @@ describe('SettingsDialog', () => {
     expect(left()).toBe(2);
   });
 
-  it('leads with Tab to every control and round again (AC-SET-001.4)', () => {
+  it('leads with Tab to every control and round again (AC-SET-001.4)', async () => {
     fakeFullScreen();
     const { find, box, press } = open();
+    await vi.waitFor(() => expect(find('save-export')).not.toBeNull());
     const controls = [
       find('volume-game'),
       find('volume-interface'),
       find('volume-notifications'),
       find('mute-all'),
       box(),
+      find('save-export'),
+      find('save-import'),
       find('choice-confirm'),
     ];
     for (const control of [...controls, controls[0]]) {
@@ -53,11 +63,12 @@ describe('SettingsDialog', () => {
     }
   });
 
-  it('has the section "Sound" first (REQ-SET-002)', () => {
+  it('has the section "Sound" first (REQ-SET-002)', async () => {
     fakeFullScreen();
-    const { root } = open();
+    const { root, find } = open();
+    await vi.waitFor(() => expect(find('save-import')).not.toBeNull());
     const titles = [...root.querySelectorAll('section h3')].map((h) => h.textContent.trim());
-    expect(titles).toEqual(['Sound', 'Screen', 'Game']);
+    expect(titles).toEqual(['Sound', 'Screen', 'Campaign', 'Game']);
     expect(root.querySelector('section app-sound-settings')).not.toBeNull();
   });
 

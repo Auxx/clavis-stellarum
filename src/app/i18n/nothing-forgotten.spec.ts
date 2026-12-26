@@ -28,8 +28,10 @@ import { PEOPLE, type PersonId } from '../../game/story/people';
 import { COUNTED_CHARGES, PLAIN_CHARGES, type Statement } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
 import { App } from '../app';
-import { NEW_SAVE } from '../campaign/save';
+import { type LoadedSave, NEW_SAVE, readSave, SAVE_VERSION } from '../campaign/save';
 import { SAVE_STORAGE, SaveStore } from '../campaign/save-store';
+import afterMission1 from '../campaign/testing/save-0.3.0-after-mission-1.json';
+import afterMission2 from '../campaign/testing/save-0.3.0-after-mission-2.json';
 import { ActionBar, TOUCH_DEVICE } from '../hud/action-bar';
 import { CancelSite } from '../hud/cancel-site';
 import { ConstructionMenu } from '../hud/construction-menu';
@@ -68,6 +70,7 @@ import { ResultScreen } from '../screens/result-screen';
 import { StartScreen } from '../screens/start-screen';
 import { StatementScreen } from '../screens/statement-screen';
 import { TEST_MODE } from '../screens/test-mode';
+import { CampaignSettings } from '../settings/campaign-settings';
 import { SettingsDialog } from '../settings/settings-dialog';
 import { fakeFullScreen } from '../settings/testing/fake-full-screen';
 import { Conversation } from '../story/conversation';
@@ -454,6 +457,42 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         await blocks.at(-1)?.render(state);
         expect(app.root.querySelector('.message')).not.toBeNull();
         expect(app.found()).toEqual([]);
+      }
+    });
+
+    it('the campaign in the settings', async () => {
+      const store = TestBed.inject(SaveStore);
+      const choose = async (section: ReturnType<typeof show>, text: string, id: string) => {
+        const input = section.root.querySelector('[data-testid="import-file"]');
+        if (!input) throw new Error('no input');
+        const files = [new File([text], 'save.json')];
+        Object.defineProperty(input, 'files', { configurable: true, value: files });
+        input.dispatchEvent(new Event('change'));
+        await vi.waitFor(() => {
+          section.fixture.detectChanges();
+          expect(section.root.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
+        });
+        expect(section.found()).toEqual([]);
+      };
+      const open = async (loaded: LoadedSave) => {
+        vi.spyOn(store, 'load').mockResolvedValue(loaded);
+        const section = show(CampaignSettings);
+        await vi.waitFor(() => {
+          section.fixture.detectChanges();
+          expect(section.root.querySelector('[data-testid="save-import"]')).not.toBeNull();
+        });
+        expect(section.found()).toEqual([]);
+        return section;
+      };
+      const save = readSave(afterMission2);
+      for (const loaded of [save, { status: 'unreadable' } as const]) {
+        const section = await open(loaded);
+        await choose(section, 'no save', 'import-refused');
+        await choose(section, JSON.stringify({ version: SAVE_VERSION + 1 }), 'import-refused');
+        for (const file of [afterMission1, afterMission2]) {
+          await choose(section, JSON.stringify(file), 'import-confirm');
+          section.press('import-cancel');
+        }
       }
     });
 

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { SAVE_VERSION, writeSave } from '../src/app/campaign/save';
 import {
@@ -5,6 +6,7 @@ import {
   AFTER_MISSION_2,
   openWithSave,
   readToTheEnd,
+  saveFile,
   startCampaign,
   storedSave,
   winMission,
@@ -104,4 +106,58 @@ test('lets the tab that saves last win, and neither breaks', async ({ context, p
   await page.getByTestId('continue').click();
   await page.getByTestId('hub-penrose').click();
   await expect(page.locator('#conversation-text')).toContainText('Two rocket squads');
+});
+
+test('moves a campaign to an empty browser in a file (REQ-SAV-003)', async ({ browser, page }) => {
+  await openWithSave(page, writeSave(AFTER_MISSION_2));
+  await page.getByTestId('continue').click();
+  await page.getByTestId('hub-settings').click();
+  const downloading = page.waitForEvent('download');
+  await page.getByTestId('save-export').click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^clavis-stellarum-\d{4}-\d\d-\d\d\.json$/);
+  const text = await readFile(await download.path(), 'utf8');
+  expect(JSON.parse(text)).toEqual(writeSave(AFTER_MISSION_2));
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.getByTestId('settings').click();
+  await expect(other.getByTestId('save-import')).toBeVisible();
+  await expect(other.getByTestId('save-export')).toHaveCount(0);
+  const choosing = other.waitForEvent('filechooser');
+  await other.getByTestId('save-import').click();
+  await (await choosing).setFiles(saveFile(text));
+  await expect(other.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
+  await expect.poll(() => storedSave(other)).toEqual(writeSave(AFTER_MISSION_2));
+  await other.getByTestId('continue').click();
+  await other.getByTestId('hub-penrose').click();
+  await expect(other.locator('#conversation-text')).toContainText('Two rocket squads');
+  await context.close();
+});
+
+test('asks before an import replaces a save, and refuses a wrong file (AC-SAV-003.4, 003.5)', async ({
+  page,
+}) => {
+  await openWithSave(page, writeSave(AFTER_MISSION_1));
+  await page.getByTestId('continue').click();
+  await page.getByTestId('hub-settings').click();
+  const choose = async (text: string) => {
+    const choosing = page.waitForEvent('filechooser');
+    await page.getByTestId('save-import').click();
+    await (await choosing).setFiles(saveFile(text));
+  };
+  // The same file twice in a row.
+  for (let i = 0; i < 2; i++) {
+    await choose(JSON.stringify(writeSave(AFTER_MISSION_2)));
+    await page.getByTestId('import-cancel').click();
+  }
+  await choose('Dear diary');
+  await expect(page.getByTestId('import-refused')).toBeVisible();
+  expect(await storedSave(page)).toEqual(writeSave(AFTER_MISSION_1));
+
+  await choose(JSON.stringify(writeSave(AFTER_MISSION_2)));
+  await page.getByTestId('import-confirm').click();
+  await expect(page.getByTestId('continue')).toBeVisible();
+  await expect.poll(() => storedSave(page)).toEqual(writeSave(AFTER_MISSION_2));
 });

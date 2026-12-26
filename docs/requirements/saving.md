@@ -45,4 +45,4 @@ New in 0.5.0, based on NF-3.2 and D-51. _(The details: my call.)_
 - **AC-SAV-003.3** "Import" lets the player choose a file. It is checked as a save is when it is loaded (AC-SAV-001.6), and one from an older version of the game works (AC-SAV-001.7).
 - **AC-SAV-003.4** If the file can't be used, the player is told why: it isn't a save of this game, or it comes from a newer version. Nothing changes then.
 - **AC-SAV-003.5** If there is a save already, the player is asked first, and sees how many missions each of the two has won. After importing, the start screen offers to continue the imported campaign.
-- **AC-SAV-003.6** "Import" isn't there in the settings of a mission, which would otherwise go on in a campaign that is gone.
+- **AC-SAV-003.6** "Import" isn't there in the settings of a mission, which would otherwise go on in a campaign that is gone. Without a save the section "Campaign" isn't there either, as it would be empty.

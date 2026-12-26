@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { writeSave } from '../src/app/campaign/save';
 import {
   AFTER_MISSION_3,
   boxOf,
@@ -7,6 +8,7 @@ import {
   PHONE_SIZES,
   pictureOf,
   readToTheEnd,
+  saveFile,
   startCampaign,
   startMission,
 } from './helpers';
@@ -190,8 +192,21 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
       expect(box.x + box.width).toBeLessThanOrEqual(size.width);
       expect(box.y + box.height).toBeLessThanOrEqual(size.height);
     };
+    /** The sections scroll where the screen is too low for all of them. */
+    const isOnScreenAfterScrolling = async (testId: string) => {
+      await page.getByTestId(testId).scrollIntoViewIfNeeded();
+      await isOnScreen(testId);
+    };
     await openHub(page, { ...AFTER_MISSION_3, research: ['strongerWalls'] });
     for (const id of ['hub-settings', 'hub-leave']) await isOnScreen(id);
+    await page.getByTestId('hub-settings').click();
+    for (const id of ['save-export', 'save-import']) await isOnScreenAfterScrolling(id);
+    await page
+      .getByTestId('import-file')
+      .setInputFiles(saveFile(JSON.stringify(writeSave(AFTER_MISSION_3))));
+    for (const id of ['import-cancel', 'import-confirm']) await isOnScreenAfterScrolling(id);
+    await page.getByTestId('import-cancel').click();
+    await close(page).click();
     await page.getByTestId('hub-leave').click();
     await page.getByTestId('new-campaign').click();
     await page.getByTestId('new-confirm').click();
@@ -202,11 +217,10 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
     for (const id of ids) await isOnScreen(`pause-${id}`);
     await page.getByTestId('pause-settings').click();
     await isOnScreen('choice-confirm');
+    await isOnScreenAfterScrolling('save-export');
     const groups = ['game', 'interface', 'notifications'];
     for (const id of [...groups.map((group) => `volume-${group}`), 'mute-all', 'version']) {
-      // The sections scroll where the screen is too low for all of them.
-      await page.getByTestId(id).scrollIntoViewIfNeeded();
-      await isOnScreen(id);
+      await isOnScreenAfterScrolling(id);
     }
   });
 }

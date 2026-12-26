@@ -326,6 +326,13 @@ export async function openWithSave(page: Page, data: unknown) {
   await expect(page.getByTestId('new-campaign')).toBeVisible();
 }
 
+/** A file to import, with this in it. */
+export const saveFile = (text: string) => ({
+  name: 'save.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(text),
+});
+
 /** Opens the hub of a player who has this save. */
 export async function openHub(page: Page, save: CampaignSave = AFTER_MISSION_1) {
   await openWithSave(page, writeSave(save));
