@@ -9,10 +9,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Scenario } from '../../game/scenarios/scenario';
 import type { LoadedSave } from '../campaign/save';
 import { MissionGoal } from '../hud/mission-goal';
 import { Texts } from '../i18n/texts';
+import type { PlayTest } from './play-test-list';
 import { PlayTestList } from './play-test-list';
 import { TEST_MODE } from './test-mode';
 
@@ -149,7 +149,7 @@ export class StartScreen {
   /** The player wants a new campaign, and agreed that it may replace a save. */
   readonly startedNew = output();
   /** A mission or development scenario was picked, to play outside the campaign. */
-  readonly practised = output<Scenario>();
+  readonly practised = output<PlayTest>();
   /** The page with all artwork is wanted, which only `?test` offers (AC-APP-009.1). */
   readonly artworkOpened = output();
   readonly settingsOpened = output();

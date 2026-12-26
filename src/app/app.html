@@ -29,7 +29,7 @@
           [choice]="savedNext().choice"
           (resumed)="campaign.resume()"
           (startedNew)="campaign.startNew()"
-          (practised)="campaign.practise($event)"
+          (practised)="campaign.practise($event.scenario, $event.bonuses)"
           (artworkOpened)="campaign.showArtwork()"
           (settingsOpened)="openSettings()"
         />

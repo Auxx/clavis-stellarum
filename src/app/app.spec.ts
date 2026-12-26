@@ -93,8 +93,31 @@ describe('App', () => {
     });
     await press('practice-battle');
     await listed(el);
-    await press('play-foundation');
+    await press('play-test-mission');
     expect(bonuses()).toBeUndefined();
+  });
+
+  it('gives a play test what was chosen for it, also after a restart (AC-APP-010.5)', async () => {
+    const { fixture, el } = await open();
+    const press = async (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    };
+    const screen = () =>
+      fixture.debugElement.query(By.directive(MissionScreen)).componentInstance as MissionScreen;
+    const chosen = ['strongerWalls', 'largerLoads', 'supplyHack'];
+    await press('practice-battle');
+    await listed(el);
+    for (const id of ['play-collateral', 'play-test-market']) await press(id);
+    for (const id of ['flareProtection', 'largerLoads', 'supplyHack']) {
+      await press(`play-test-${id}`);
+    }
+    await press('choice-confirm');
+    const first = screen();
+    expect(first.bonuses()).toEqual(chosen);
+    for (const id of ['pause-toggle', 'pause-restart', 'pause-confirm']) await press(id);
+    expect(screen()).not.toBe(first);
+    expect(screen().bonuses()).toEqual(chosen);
   });
 
   it('leads from Continue through the choice to the mission that was picked (REQ-HUB-009)', async () => {

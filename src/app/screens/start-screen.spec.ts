@@ -16,7 +16,7 @@ function open(saved: LoadedSave = { status: 'none' }, next?: string) {
   const chosen: string[] = [];
   fixture.componentInstance.resumed.subscribe(() => chosen.push('resumed'));
   fixture.componentInstance.startedNew.subscribe(() => chosen.push('new'));
-  fixture.componentInstance.practised.subscribe(({ name }) => chosen.push(name));
+  fixture.componentInstance.practised.subscribe(({ scenario }) => chosen.push(scenario.name));
   fixture.componentInstance.artworkOpened.subscribe(() => chosen.push('artwork'));
   fixture.componentInstance.settingsOpened.subscribe(() => chosen.push('settings'));
   fixture.detectChanges();
@@ -119,8 +119,8 @@ describe('StartScreen', () => {
     expect(labels()).toEqual(choices);
     expect(chosen).toEqual([]);
     await openList();
-    press('play-hotEdge');
-    expect(chosen).toEqual(['hotEdge']);
+    press('play-arrival-fee');
+    expect(chosen).toEqual(['arrival-fee']);
   });
 
   it('says that the play tests could not be loaded, and goes back to the choices', async () => {
