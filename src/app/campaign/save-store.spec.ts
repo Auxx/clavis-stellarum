@@ -188,6 +188,26 @@ describe('SaveStore', () => {
     });
   });
 
+  it('saves the same whether the browser keeps the data for good or not (AC-OFF-003.4)', async () => {
+    const answers = [
+      { persist: () => Promise.resolve(true) },
+      { persist: () => Promise.resolve(false) },
+      { persist: () => Promise.reject(new TypeError('no')) },
+      // Not a secure page, or an old browser.
+      undefined,
+    ];
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'storage'));
+    for (const value of answers) {
+      Object.defineProperty(navigator, 'storage', { configurable: true, value });
+      storage.data = undefined;
+      const store = openTab();
+      await store.keepForGood();
+      await store.save(FIRST);
+      expect(storage.data).toEqual(writeSave(FIRST));
+      expect(store.refused()).toBe(false);
+    }
+  });
+
   it('lets the tab that saves last win, and neither breaks', async () => {
     const one = openTab();
     await one.load();

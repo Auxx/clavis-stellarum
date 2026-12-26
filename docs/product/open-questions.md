@@ -73,7 +73,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 - How is the game tested on iOS, with nobody on the team owning an Apple
   device? Options are a device cloud such as BrowserStack, or players who test
-  preview builds (NF-1.5).
+  preview builds (NF-1.5). The instructions for installing in Safari (AC-OFF-003.2) need it too.
 
 - Does the game pause when its window loses the focus (D-29.6) on Windows, and in Firefox and Safari?
   It was only checked by hand in Chromium on Linux.

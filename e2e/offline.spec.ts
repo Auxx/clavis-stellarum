@@ -175,3 +175,34 @@ test('plays on in a browser that refuses to keep it (AC-OFF-001.4)', async ({ pa
   await page.getByTestId('play-test-mission').click();
   await expect(page.locator('canvas')).toBeVisible();
 });
+
+test('Chromium finds nothing wrong with the manifest (AC-OFF-003.1)', async ({ page, site }) => {
+  await page.goto(site.url);
+  await kept(page);
+  const browser = await page.context().newCDPSession(page);
+  const { url, errors, data } = await browser.send('Page.getAppManifest');
+  expect(url).toBe(`${site.url}/manifest.webmanifest`);
+  expect(errors).toEqual([]);
+  const manifest = JSON.parse(data ?? '') as Record<string, unknown>;
+  expect(manifest).toMatchObject({ name: 'Clavis Stellarum', display: 'standalone' });
+  // In any orientation.
+  expect(manifest).not.toHaveProperty('orientation');
+  // It fetches the icons as well. Each test has a private window, where nothing can be installed.
+  const { installabilityErrors } = await browser.send('Page.getInstallabilityErrors');
+  expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([]);
+
+  const icons = manifest['icons'] as { src: string; sizes: string }[];
+  const sizes = await page.evaluate(
+    (sources) =>
+      Promise.all(
+        sources.map(async (src) => {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          return `${image.naturalWidth}x${image.naturalHeight}`;
+        }),
+      ),
+    icons.map(({ src }) => src),
+  );
+  expect(sizes).toEqual(icons.map((icon) => icon.sizes));
+});

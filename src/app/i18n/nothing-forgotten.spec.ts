@@ -61,6 +61,7 @@ import { GameScreen } from '../hub/mini-games/game-screen';
 import { MissionDialog } from '../hub/mission-dialog';
 import { CITY_HEIGHT, CITY_MAX_WIDTH } from '../hub/perspective';
 import { recordingContext } from '../hub/testing/recording-context';
+import { Install } from '../offline/install';
 import { ArtworkScreen } from '../screens/artwork-screen';
 import { BriefingScreen } from '../screens/briefing-screen';
 import { HubScreen } from '../screens/hub-screen';
@@ -441,6 +442,11 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     it('the settings', async () => {
       fakeFullScreen();
       expect(show(SettingsDialog).found()).toEqual([]);
+      const install = TestBed.inject(Install);
+      for (const way of ['button', 'homeScreen', 'dock'] as const) {
+        Object.assign(install, { way: () => way });
+        expect(show(SettingsDialog).found()).toEqual([]);
+      }
       // And the messages in their place while they load, and when they can't be loaded.
       const app = show(App);
       await vi.waitFor(async () => {
@@ -565,7 +571,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         startGame: () => Promise.resolve(true),
       };
       expect(show(HubScreen, { ...inputs, next: [] }).found()).toEqual([]);
-      const hub = show(HubScreen, { ...inputs, next: [FIRST_INSTALMENT] });
+      const hub = show(HubScreen, { ...inputs, next: [FIRST_INSTALMENT], installHint: true });
       expect(hub.found()).toEqual([]);
       // Narrower than the city, so that the arrows show, in the middle of it and at its end.
       for (const [selector, width] of [

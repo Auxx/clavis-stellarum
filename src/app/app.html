@@ -75,6 +75,8 @@
             [visit]="campaign.visit()"
             [known]="campaign.research()"
             [warned]="campaign.warned()"
+            [installHint]="install.hint()"
+            (installHintClosed)="install.closeHint()"
             (researchChosen)="campaign.chooseResearch($event)"
             (buildingChosen)="campaign.chooseBuilding($event)"
             [startGame]="startGame"

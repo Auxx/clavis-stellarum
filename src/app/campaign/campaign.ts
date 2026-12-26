@@ -228,6 +228,8 @@ export class Campaign {
     const place = this.current();
     if (place.at !== 'mission' || place.practice) return;
     const progress = this.progress();
+    // Now there is a campaign to lose (AC-OFF-003.4).
+    if (progress.statements.length === 0) void this.store.keepForGood();
     void this.save({
       ...withMissionWon(progress, statement.mission),
       statements: [...progress.statements, statement],

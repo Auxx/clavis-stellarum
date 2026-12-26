@@ -1676,3 +1676,14 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 
 - **D-51.12** A save that can't be read can't be exported, and the player is asked before an import replaces it. Whether there is a
   save is looked up again once the file is chosen, because another tab may have saved. _(My call.)_
 - **D-51.13** A file of more than 1 MB isn't read, and counts as not a save of this game. A save has a few kB. _(My call.)_
+- **D-51.14** The icon is a keyhole in Hartmann-Valois's blue, with the star and the Outpost behind it (Aux, 2026-12-26, from three
+  drafts). `public/icons/icon.svg` is the source. The PNG files and `favicon.ico` were made from it once. The maskable icon and the one
+  for an iPhone show more of the blue, up to the edges, because the device cuts them to its own shape.
+- **D-51.15** In Safari the installed game shares no data with the browser: Apple
+  [says so](https://support.apple.com/en-gb/104996) for the Mac, and WebKit's developers
+  [say so](https://bugs.webkit.org/show_bug.cgi?id=181849) for the iPhone (looked up on 2026-12-26). So it starts without the
+  campaign, and the settings say to take it along with "Export" and "Import". _(My call.)_
+- **D-51.16** Safari is told by its name, because nothing else tells whether it can install the game. "Add to Dock" needs Safari 17 and
+  macOS 14. The version of macOS can't be told, so Safari 17 on an older one gets instructions that it can't follow. _(My call.)_
+- **D-51.17** The hint is a strip between the bar of the hub and the city, not a dialog, so that it neither interrupts nor covers
+  anything. Its "See how" opens the settings and counts as closing it, as "Not now" does. _(My call.)_
