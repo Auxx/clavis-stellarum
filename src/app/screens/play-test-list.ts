@@ -61,7 +61,8 @@ export class LastPlayTests {
 
 /**
  * Every mission and development scenario, to start one outside the campaign (REQ-APP-008). From
- * mission 3 on, a dialog first asks what the player has in it (REQ-APP-010). The real site has only the missions (D-10.5).
+ * mission 3 on, a dialog first asks what the player has in it (REQ-APP-010). The real site has only
+ * the missions (D-10.5).
  */
 @Component({
   selector: 'app-play-test-list',

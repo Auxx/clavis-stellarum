@@ -17,7 +17,8 @@ import {
 import type { Scenario } from '../../game/scenarios/scenario';
 import { ChoiceCard } from '../hub/choice-card';
 import { ChoiceDialog } from '../hub/choice-dialog';
-import { boostOf } from '../hub/mini-games/boost';
+import { boostAmountOf } from '../hub/mini-games/boost';
+import { gainOf } from '../hub/research-dialog';
 import { Texts } from '../i18n/texts';
 
 /** One thing to choose, or none of its section, which has no text. */
@@ -25,6 +26,8 @@ interface Card {
   testId: string;
   name: string;
   what?: string;
+  /** The value that it changes, before and after. */
+  gain?: string;
   picked: boolean;
   /** What is chosen once this card is pressed. */
   next: PlayTestState;
@@ -61,6 +64,9 @@ interface Card {
                 @if (card.what) {
                   <span class="what">{{ card.what }}</span>
                 }
+                @if (card.gain) {
+                  <span class="gain">{{ card.gain }}</span>
+                }
               </app-choice-card>
             }
           </div>
@@ -89,6 +95,10 @@ interface Card {
 
     .what {
       color: rgb(var(--ui-light) / 80%);
+    }
+
+    .gain {
+      margin-top: auto;
     }
   `,
 })
@@ -130,6 +140,7 @@ export class PlayTestDialog {
           testId: `play-test-${id}`,
           name: texts.text(`hub.research.${id}.name`),
           what: texts.text(`hub.research.${id}.what`),
+          gain: texts.text('hub.research.gain', gainOf(id, texts)),
           picked: state.research.includes(id),
           next: withPlayTestResearch(scenario, state, id),
         })),
@@ -141,7 +152,7 @@ export class PlayTestDialog {
         cards: options.boosts.map((id) => ({
           testId: `play-test-${id}`,
           name: texts.text(`hub.game.${id}.name`),
-          what: boostOf(id, texts),
+          what: texts.text(`playTest.boosts.${id}`, { amount: boostAmountOf(id, texts) }),
           picked: state.boost === id,
           next: withPlayTestBoost(state, id),
         })),

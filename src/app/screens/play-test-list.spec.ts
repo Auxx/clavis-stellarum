@@ -114,11 +114,14 @@ describe('the state of a play test (REQ-APP-010)', () => {
   });
 
   it('offers more with a building, which goes with it', () => {
-    const { press, cards, pressed, headings } = open();
+    const { root, press, cards, pressed, headings } = open();
     press('play-collateral');
     expect(headings()).toEqual(['Finished building', 'Research', 'Boost']);
     expect(pressed()).toEqual(['no-building', 'flareProtection', 'strongerWalls', 'no-boost']);
     expect(cards()).not.toContain('tougherInfantry');
+    const card = (id: string) => root.querySelector(`[data-testid="play-test-${id}"]`)?.textContent;
+    expect(card('strongerWalls')).toContain('From 300 to 450');
+    expect(card('supplyHack')).toContain('Harvesters gather 25% faster.');
     for (const id of ['clinic', 'tougherInfantry', 'implantTuning']) press(`play-test-${id}`);
     expect(pressed()).toEqual([
       'clinic',

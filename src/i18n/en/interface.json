@@ -22,6 +22,11 @@
     "building": "Finished building",
     "research": "Research",
     "boost": "Boost",
+    "boosts": {
+      "supplyHack": "Harvesters gather {{ amount }} faster.",
+      "implantTuning": "All units do {{ amount }} more damage.",
+      "gridRerouting": "Buildings are constructed {{ amount }} faster."
+    },
     "none": "None",
     "cancel": "Cancel",
     "start": "Start"
