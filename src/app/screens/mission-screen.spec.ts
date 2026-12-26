@@ -976,8 +976,12 @@ describe('MissionScreen', () => {
       return mission;
     }
 
-    const busyText = (root: HTMLElement) =>
-      root.querySelector('app-construction-menu .busy')?.textContent?.trim();
+    /** The row of what is being constructed, as it reads. */
+    const rowText = (root: HTMLElement) =>
+      root
+        .querySelector('app-construction-menu .constructing')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim();
 
     it.each([
       { pointerType: 'mouse', paused: false },
@@ -1040,10 +1044,10 @@ describe('MissionScreen', () => {
       expect(state.buildings).toHaveLength(2);
       expect(find('build-barracks')?.disabled).toBe(true);
       expect(find('build-fuelPlant')?.disabled).toBe(true);
-      expect(busyText(root)).toBe('Constructing: fuel plant');
+      expect(rowText(root)).toBe('Fuel plant ×');
       for (const building of state.buildings) building.finished = true;
       settle();
-      expect(busyText(root)).toBeUndefined();
+      expect(rowText(root)).toBeUndefined();
       expect(find('build-barracks')?.disabled).toBe(false);
     });
 
@@ -1055,12 +1059,29 @@ describe('MissionScreen', () => {
       settle(1000);
       expect(state.buildings).toHaveLength(1);
       expect(find('build-fuelPlant')?.disabled).toBe(true);
-      expect(busyText(root)).toBe('Constructing: fuel plant');
+      expect(rowText(root)).toBe('Fuel plant ×');
+      // Nothing to cancel yet.
+      expect(find('constructing-cancel')?.disabled).toBe(true);
       press('pause-toggle');
       settle();
       settle();
       expect(state.buildings).toHaveLength(2);
       expect(find('build-fuelPlant')?.disabled).toBe(true);
+      expect(find('constructing-cancel')?.disabled).toBe(false);
+    });
+
+    it('cancels from the row in the menu, which returns the cost (AC-BLD-002.14)', async () => {
+      const { state, selectCentre, press, settle, find, root } = await placeFuelPlant();
+      settle();
+      selectCentre();
+      const substrate = state.resources.blue.substrate;
+      press('constructing-cancel');
+      settle(60);
+      settle();
+      expect(state.buildings).toHaveLength(1);
+      expect(state.resources.blue.substrate).toBe(substrate + VALUES.buildings.fuelPlant.substrate);
+      expect(rowText(root)).toBeUndefined();
+      expect(find('build-fuelPlant')?.disabled).toBe(false);
     });
 
     it('lists the buildings from what the mission has now (AC-BLD-002.1, AC-ECO-001.3)', async () => {

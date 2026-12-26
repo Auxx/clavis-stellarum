@@ -259,16 +259,16 @@ test('the menu is disabled with the reason while a building rises, and works aga
   await expectMapFree(page);
   await press(page, false, onScreen(page, false, 8.5, 32.5));
 
-  const reason = page.locator('app-construction-menu .busy');
-  await expect(reason).toHaveText('Constructing: fuel plant');
-  for (const button of await page.locator('app-construction-menu button').all()) {
+  const row = page.locator('app-construction-menu .constructing');
+  await expect(row).toHaveText('Fuel plant ×');
+  for (const button of await page.locator('app-construction-menu .option').all()) {
     await expect(button).toBeDisabled();
   }
   await expect(page.getByTestId('build-barracks')).toContainText('Needs fuel plant first');
   await expect(fuelPlant).toContainText('substrate');
 
   await expect(fuelPlant).toBeEnabled({ timeout: 90_000 });
-  await expect(reason).toHaveCount(0);
+  await expect(row).toHaveCount(0);
   await expect(page.getByTestId('build-barracks')).toBeEnabled();
 });
 
@@ -290,7 +290,7 @@ test('the whole list can still be reached on the smallest phone while a building
 
   const list = page.locator('app-construction-menu section');
   await expect(list).toBeVisible();
-  await expect(list.locator('.busy')).toHaveText('Constructing: fuel plant');
+  await expect(list.locator('.constructing')).toHaveText('Fuel plant ×');
   const last = page.getByTestId('build-wall');
   await expect(last).toBeDisabled();
   await slidIn(page);
@@ -304,6 +304,53 @@ test('the whole list can still be reached on the smallest phone while a building
     const button = await boxOf(last);
     expect(button.y + button.height).toBeLessThanOrEqual(box.y + box.height);
   }).toPass();
+});
+
+test('the row of what is constructed stays in view on a phone held sideways (AC-BLD-002.14)', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
+  await page.setViewportSize({ width: 640, height: 360 });
+  await deploy(page, true);
+  await page.getByTestId('build-fuelPlant').tap();
+  const confirm = page.getByTestId('build-confirm');
+  await drag(page, onScreen(page, true, 9, 33), onScreen(page, true, 12, 33), 0, 200);
+  await expect(confirm).toBeEnabled();
+  await confirm.tap();
+  await expectMapFree(page);
+  await press(page, true, onScreen(page, true, 8.5, 32.5));
+
+  const list = page.locator('app-construction-menu section');
+  await expect(list).toBeVisible();
+  await slidIn(page);
+  const cancel = page.getByTestId('constructing-cancel');
+  /** Whether the whole row is inside the menu, with nothing over it. */
+  const inView = async () => {
+    const [menu, row] = [await boxOf(list), await boxOf(cancel)];
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(row.y).toBeGreaterThanOrEqual(menu.y);
+    expect(row.y + row.height).toBeLessThanOrEqual(menu.y + menu.height);
+    const onTop = await cancel.evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    });
+    expect(onTop).toBe(true);
+  };
+  // The list is longer than the menu, so it has to scroll.
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await inView();
+  const box = await boxOf(list);
+  const finger = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await drag(page, finger, { x: finger.x, y: box.y + 10 }, 0, 100);
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await inView();
+
+  // Pressing it cancels, and the buildings can be chosen again.
+  await cancel.tap();
+  await expect(cancel).toHaveCount(0);
+  await expect(page.getByTestId('build-fuelPlant')).toBeEnabled();
 });
 
 /** Opens the walls scenario, and the menu once its first line has risen. Says where places are. */

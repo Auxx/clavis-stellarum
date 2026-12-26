@@ -194,6 +194,7 @@ const EMPTY_HUD: HudSnapshot = {
         [needs]="hud.needs()"
         [resources]="hud.resources()"
         [placing]="hud.placing()"
+        (cancelConstruction)="actions?.cancelConstruction($event)"
         (choose)="actions?.place($event)"
         (confirm)="actions?.confirmBuilding()"
         (dismiss)="actions?.cancelPlacing()"
