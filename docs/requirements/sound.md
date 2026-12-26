@@ -53,6 +53,6 @@ They belong to the notifications group.
 
 - **AC-SND-004.1** Sound begins with the player's first press, because browsers don't allow it before. Nothing asks for it.
 - **AC-SND-004.2** The sounds are loaded with the page and played without network requests after that (AC-APP-001.2). The game can be played before they are there, and also if they can't be loaded.
-- **AC-SND-004.3** Nothing plays while the page is hidden. On a phone set to silent, the game stays silent.
+- **AC-SND-004.3** Nothing plays while the page is hidden. On an iPhone set to silent, the game stays silent. Android doesn't tell a web page, so there its media volume counts.
 - **AC-SND-004.4** The volumes start at 80% for the game, 70% for the interface and 80% for notifications, as on the page on which the sounds were chosen. There, a slider at `v` percent multiplies a sound by `1.6 × (v / 100)²`, and a limiter keeps loud moments from distorting. _(My call.)_
 - **AC-SND-004.5** Everything a sound tells is also on the screen.

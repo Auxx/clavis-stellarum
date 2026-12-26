@@ -174,7 +174,7 @@ then. Based on D-45.5. _(The details: my call.)_
 
 - **AC-APP-010.3** Everything can also be left out, as a player may skip it. What isn't possible together can't be
   chosen together.
-- **AC-APP-010.4** The dialog opens with as much research as a campaign can have, and no boost. After that it opens with
+- **AC-APP-010.4** The dialog opens with the research that needs no building, as much of it as fits, and with no building and no boost. After that it opens with
   what was chosen last for that mission, until the page is loaded again.
 - **AC-APP-010.5** The mission starts with exactly what was chosen, also when it is restarted.
 - **AC-APP-010.6** None of it changes the save (AC-SAV-002.4).
