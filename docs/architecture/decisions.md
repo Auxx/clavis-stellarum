@@ -1508,8 +1508,9 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
   scrolls. A line of walls shows how many are left and fills up once for each. _(All but the first
   sentence: my call.)_
 - **D-47.2** A harvester's bed has room for six crystals, which show its load, and pulses while it gathers or
-  unloads (Aux). A crystal shows once its whole sixth is there, so that six always mean full. _(The last sentence: my
-  call.)_
+  unloads (Aux). A crystal shows once its whole sixth is there, so that six always mean full. All beds pulse in
+  step, and one at a refinery that has stopped for lack of fuel goes on pulsing, as the refinery's spinner goes on
+  turning. _(All but the first sentence: my call.)_
 - **D-47.3** A light moves along the stripe of a fuel plant, and waves in the dome of a water pump (Aux's proposal,
   to be judged when it moves). They go at the speed at which the building works, so a flare halves that of a
   plant. _(The last sentence: my call.)_

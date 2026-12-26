@@ -1,3 +1,5 @@
+import { harvesterLoadOf } from '../bonuses';
+import { stopHarvesting } from '../economy/harvesting';
 import { FACTIONS } from '../faction';
 import {
   MAP_OBJECT_KINDS,
@@ -245,6 +247,7 @@ export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => 
     seed: 1,
   });
   standUp(state);
+  fillHarvesters(state);
   return { state, labels };
 }
 
@@ -254,4 +257,12 @@ function standUp(state: MissionState): void {
   if (!grazing) return;
   grazing.mood = 'provoked';
   grazing.changedTick = null;
+}
+
+/** Gives the harvesters a full load, so that their beds aren't empty. */
+function fillHarvesters(state: MissionState): void {
+  for (const unit of state.units) {
+    stopHarvesting(unit);
+    if (unit.harvest) unit.harvest.load = harvesterLoadOf(state, unit.faction);
+  }
 }
