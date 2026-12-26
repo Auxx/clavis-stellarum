@@ -142,6 +142,21 @@ describe('CanvasRenderer', () => {
   });
 });
 
+/** Adds a finished building on the first free ground from the far end of the map, off screen. */
+function addFarOff(mission: MissionState, type: BuildingType, faction: Faction = 'blue'): void {
+  for (let y = mission.map.height - 5; y > 30; y -= 4) {
+    for (let x = mission.map.width - 5; x > 30; x -= 4) {
+      try {
+        placeBuilding(mission, type, faction, x, y, { finished: true });
+        return;
+      } catch {
+        // Not free here. Try the next place.
+      }
+    }
+  }
+  throw new Error('no room');
+}
+
 /** Everything is in sight, so that there is no fog unless a test wants it. */
 function noUnits({ covered = false } = {}): MissionState {
   const mission = createMission({ scenario: { ...TEST_MISSION, uncovered: !covered }, seed: 1 });
@@ -1147,6 +1162,8 @@ describe('CanvasRenderer buildings', () => {
     const screen = fakeCanvas();
     const mission = noUnits();
     const building = placeBuilding(mission, 'barracks', 'blue', 26, 24, { finished: true });
+    // So that it has fuel, and no sign for the lack of it.
+    addFarOff(mission, 'fuelPlant');
     const art = { draw: () => undefined, reach: () => 0.5 };
     const renderer = new CanvasRenderer(
       screen.canvas,
@@ -2182,6 +2199,8 @@ describe('CanvasRenderer busy signs (AC-BLD-005.1)', () => {
     mission.buildings = [];
     const barracks = placeBuilding(mission, 'barracks', faction, 24, 24, { finished: true });
     barracks.production = { queue: ['rifleInfantry'], progress: 0, rally: null };
+    // So that no lack of fuel gives it a sign of its own.
+    addFarOff(mission, 'fuelPlant', faction);
     mutate?.(mission);
     look(mission);
     const screen = fakeCanvas();
@@ -2246,6 +2265,114 @@ describe('CanvasRenderer busy signs (AC-BLD-005.1)', () => {
 
   it('draws it over the fog and under the health bars', () => {
     const painted = frame();
+    expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
+    expect(painted.indexOf('sign')).toBeGreaterThan(painted.lastIndexOf('fog'));
+    expect(painted.indexOf('sign')).toBeLessThan(painted.indexOf('bar'));
+  });
+});
+
+describe('CanvasRenderer fuel signs (AC-ECO-004.7)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  function setUp(faction: Faction = 'blue', type: BuildingType = 'barracks') {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const building = placeBuilding(mission, type, faction, 24, 24, { finished: true });
+    const screen = fakeCanvas();
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    /** Draws a frame, and counts the signs in it. */
+    const signs = (frame: Partial<FrameInput> = {}) => {
+      screen.shapeInks.length = 0;
+      renderer.render({
+        camera,
+        state: mission,
+        alpha: 0,
+        marks: [],
+        box: undefined,
+        selected: new Set<number>(),
+        shots: [],
+        explosions: [],
+        motion: new UnitMotion(),
+        recoil: new Recoil(),
+        aim: new TurretAim(),
+        ...frame,
+      });
+      return screen.shapeInks.filter((ink) => ink === INTERFACE_INK.noFuelBolt).length;
+    };
+    return { mission, building, screen, signs };
+  }
+
+  it('draws one on a building of the player that has no fuel', () => {
+    expect(setUp().signs()).toBe(1);
+  });
+
+  it('draws one during a flare that causes a shortage, and none before it', () => {
+    const { mission, signs } = setUp();
+    addFarOff(mission, 'fuelPlant');
+    addFarOff(mission, 'vehicleFactory');
+    addFarOff(mission, 'vehicleFactory');
+    // 100 of 100.
+    expect(signs()).toBe(0);
+    mission.tick = secondsToTicks(VALUES.flares.first + 10);
+    // On the barracks, which is the only one of them on the screen.
+    expect(signs()).toBe(1);
+  });
+
+  it('draws one on an enemy building as it was last seen', () => {
+    const { mission, signs } = setUp('red');
+    const scout = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    look(mission);
+    rememberBuildings(mission);
+    expect(signs()).toBe(1);
+    // Fuelled out of sight, which the player doesn't know.
+    scout.x = 40.5;
+    look(mission);
+    addFarOff(mission, 'fuelPlant', 'red');
+    rememberBuildings(mission);
+    expect(signs()).toBe(1);
+  });
+
+  it('draws none on the artwork screen, which shows enough fuel (AC-APP-009.4)', () => {
+    const { signs } = setUp();
+    expect(signs({ fogHidden: true, artOnly: true })).toBe(0);
+    expect(signs({ fogHidden: true })).toBe(1);
+  });
+
+  it('draws it over the fog and under the health bars', () => {
+    const { mission, building, screen, signs } = setUp();
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    const painted: string[] = [];
+    const drawImage = context.drawImage.bind(context) as (
+      source: CanvasImageSource,
+      ...at: [number, number, number, number]
+    ) => void;
+    context.drawImage = ((source: HTMLCanvasElement, ...at: [number, number, number, number]) => {
+      painted.push('image');
+      if (source.width === mission.map.width && source.height === mission.map.height) {
+        painted.push('fog');
+      }
+      drawImage(source, ...at);
+    }) as typeof context.drawImage;
+    const fillRect = context.fillRect.bind(context);
+    context.fillRect = (...rect) => {
+      painted.push(rect[3] === 4 ? 'bar' : 'rect');
+      fillRect(...rect);
+    };
+    const fill = context.fill.bind(context) as () => void;
+    context.fill = () => {
+      if (context.fillStyle === INTERFACE_INK.noFuelBolt) painted.push('sign');
+      fill();
+    };
+    signs({ selected: new Set([building.id]) });
     expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
     expect(painted.indexOf('sign')).toBeGreaterThan(painted.lastIndexOf('fog'));
     expect(painted.indexOf('sign')).toBeLessThan(painted.indexOf('bar'));

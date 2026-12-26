@@ -193,6 +193,8 @@ export const INTERFACE_INK = {
   /** The disc under a busy building's spinner, and the arc that turns on it. */
   busyDisc: 'rgba(33,24,17,.8)',
   busyArc: '#e9dcae',
+  /** The bolt on a building that is short of fuel, which stands on `busyDisc` (AC-ECO-004.7). */
+  noFuelBolt: '#ffd24d',
   healthGood: '#7bd96b',
   healthHurt: '#f0b93a',
   healthBad: '#ff6a4d',
