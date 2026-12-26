@@ -77,7 +77,8 @@ tested by the first playable slice (D-11.1).
   Tweakpane. _(The last sentence: my call.)_
 - **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3), and are checked with Zod when they
   are loaded (D-36). _(My call.)_
-- **A-1.8** Offline use relies on the Angular service worker, `@angular/pwa`.
+- **A-1.8** Offline use relies on a small service worker of our own, written with the browser's own APIs. It doesn't use
+  `@angular/service-worker` or `@angular/pwa` (D-51.6).
   _(My call.)_
 
 ### Tooling

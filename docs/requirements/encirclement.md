@@ -22,7 +22,7 @@ the [dialogue](../product/dialogue/hartmann-valois-encirclement.md).
 - **AC-ENC-001.6** Red follows a script, as in REQ-MIS-002. It doesn't harvest, expand or rebuild.
 - **AC-ENC-001.7** The hot edge and The dark edge each have a harder version, for when they come back as
   mission 5 (AC-HUB-009.2). It has the same map and goals, and different enemies. That of Collateral
-  belongs to 0.5.0, because it can only come back in mission 6.
+  belongs to 0.6.0, because it can only come back in mission 6.
 - **AC-ENC-001.8** Each can be won without research, boosts or hub buildings, the harder versions included.
 
 ## REQ-ENC-002 The hot edge

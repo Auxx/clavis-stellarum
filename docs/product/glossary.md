@@ -78,6 +78,8 @@ rather than alphabetically.
 | Mission building | A building constructed in a camp during a mission, as opposed to a hub building                                                |                   |
 | Fuel plant       | The mission building that raises fuel production                                                                               | Power plant       |
 | Fuelled          | Said of a building that slows down or goes dark when fuel production falls short                                               | Powered           |
+| Radar            | The mission building that gives the minimap and earlier warnings of flares, new in 0.5.0                                       |                   |
+| Minimap          | The small picture of the whole map that a radar gives, to see and move around by                                               | Overview map      |
 | Slowed, stopped  | What a lack of fuel does to a building. Never "without power" in the interface                                                 | Unpowered         |
 | Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                             |                   |
 

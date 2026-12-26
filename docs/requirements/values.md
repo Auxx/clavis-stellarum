@@ -45,7 +45,9 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Wall               | 20        | 2          | 300    | None         | 1 × 1 | None   |
 | Broadcast tower    | None      | None       | 900    | Needs 20     | 2 × 2 | 12     |
 | Survey rig         | None      | None       | 800    | None         | 2 × 2 | 6      |
+| Radar              | 250       | 20         | 600    | Needs 40     | 2 × 2 | 5      |
 
+- The radar is new in 0.5.0.
 - The camp centre's build time is the time a mobile camp takes to deploy.
 - Buildings can be constructed within 8 tiles of the edge of a camp centre.
 - A pocket that a building may cut off is at most 16 tiles (AC-BLD-002.10).
@@ -103,6 +105,7 @@ time between shots, which must be a multiple of 0.05 seconds (one tick, A-1.10).
 | First flare                                                | 300        |
 | End of a flare to the next one                             | 180 to 240 |
 | Warning before a flare                                     | 20         |
+| Warning with a working radar (REQ-RAD-004)                 | 40         |
 | Length of a flare                                          | 30         |
 | Fuel production during a flare                             | 50%        |
 | Fade of the light at each end                              | 2          |
