@@ -17,6 +17,15 @@
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen"
   },
+  "playTest": {
+    "lead": "Choose what the player has in this mission.",
+    "building": "Finished building",
+    "research": "Research",
+    "boost": "Boost",
+    "none": "None",
+    "cancel": "Cancel",
+    "start": "Start"
+  },
   "artwork": {
     "back": "Back",
     "showMoss": "Show moss",

@@ -10,10 +10,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Scenario } from '../../game/scenarios/scenario';
 import type { LoadedSave } from '../campaign/save';
 import { Texts } from '../i18n/texts';
-import { PlayTestList, TEST_MODE } from './play-test-list';
+import { type PlayTest, PlayTestList, TEST_MODE } from './play-test-list';
 
 /** Opening the game, with the choices of REQ-SAV-002. It says what was chosen. */
 @Component({
@@ -131,7 +130,7 @@ export class StartScreen {
   /** The player wants a new campaign, and agreed that it may replace a save. */
   readonly startedNew = output();
   /** A mission or development scenario was picked, to play outside the campaign. */
-  readonly practised = output<Scenario>();
+  readonly practised = output<PlayTest>();
   /** The page with all artwork is wanted, which only `?test` offers (AC-APP-009.1). */
   readonly artworkOpened = output();
 

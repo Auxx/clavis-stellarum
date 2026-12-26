@@ -123,3 +123,43 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
     await expect(page.locator('app-play-test-list')).toHaveCount(0);
   });
 }
+
+for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
+  test(`Collateral starts with the research of a building at ${size.width} × ${size.height} (REQ-APP-010)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openPlayTests(page);
+    await page.getByTestId('play-collateral').click();
+    const dialog = page.getByRole('dialog', { name: 'Collateral' });
+    await expect(dialog).toBeVisible();
+    // The buttons stay in sight while the choice scrolls.
+    for (const id of ['choice-cancel', 'choice-confirm']) {
+      const box = await boxOf(page.getByTestId(id));
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    }
+    const body = await boxOf(page.getByTestId('choice-body'));
+    for (const card of await dialog.locator('app-choice-card button').all()) {
+      await card.scrollIntoViewIfNeeded();
+      const box = await boxOf(card);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(body.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(body.x + body.width);
+    }
+    await dialog.getByRole('button', { name: 'Market' }).click();
+    await dialog.getByRole('button', { name: 'Larger loads' }).click();
+    await dialog.getByRole('button', { name: 'Supply hack' }).click();
+    await page.getByTestId('choice-confirm').click();
+    await expect(page.locator('canvas')).toBeVisible();
+    const bonuses = await page.evaluate(() => {
+      const { ng } = window as unknown as {
+        ng: { getComponent(el: Element | null): { bonuses(): readonly string[] } };
+      };
+      return ng.getComponent(document.querySelector('app-mission-screen')).bonuses();
+    });
+    expect(bonuses).toEqual(['flareProtection', 'strongerWalls', 'largerLoads', 'supplyHack']);
+  });
+}

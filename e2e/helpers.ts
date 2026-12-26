@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
+import { firstStateOf } from '../src/game/campaign/play-test-state';
 import type { HubBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
+import { SCENARIOS } from '../src/game/scenarios/scenario';
 import type { StoryMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
@@ -136,10 +138,15 @@ export async function openPlayTests(page: Page, { debug = false } = {}) {
   await page.getByTestId('practice-battle').click();
 }
 
-/** Starts a mission or a development scenario from the list, by its name. It runs at once. */
+/**
+ * Starts a mission or a development scenario from the list, by its name. It runs at once, with what
+ * its dialog opens with if it has one (REQ-APP-010).
+ */
 export async function startMission(page: Page, scenario = 'test-mission', { debug = false } = {}) {
   await openPlayTests(page, { debug });
   await page.getByTestId(`play-${scenario}`).click();
+  const mission = SCENARIOS[scenario];
+  if (mission && firstStateOf(mission)) await page.getByTestId('choice-confirm').click();
   await expect(page.locator('canvas')).toBeVisible();
 }
 

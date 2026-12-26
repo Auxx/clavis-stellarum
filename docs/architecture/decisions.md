@@ -1503,6 +1503,9 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   with, because without research it doesn't play as it does for a player (Aux, REQ-APP-010). The dialog offers only what a
   campaign can have by then, by the same rules as the hub. So missions 1 and 2, the practice battle and the
   development scenarios have nothing to choose, and still start at once. _(The last two sentences: my call.)_
+- **D-45.6** In that dialog the building comes first, because it changes the research and boosts below it. What isn't
+  possible beside a new choice makes way for it, rather than being greyed out: the other research of mission 3, or
+  the research and boost of the building before. _(My call.)_
 
 ## D-46 Artwork screen
 

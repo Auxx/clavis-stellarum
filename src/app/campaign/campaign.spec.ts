@@ -307,7 +307,8 @@ describe('Campaign', () => {
       const stored = { data: old };
       const { campaign } = await visit(stored, ALL);
       // A story mission that is played for development too.
-      campaign.practise(ARRIVAL_FEE);
+      campaign.practise(ARRIVAL_FEE, ['strongerWalls']);
+      expect(campaign.place()).toMatchObject({ bonuses: ['strongerWalls'], practice: true });
       campaign.won(FIRST_BILL);
       campaign.leaveMission();
       await settle();
