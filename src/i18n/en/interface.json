@@ -52,7 +52,11 @@
     "game": {
       "title": "Game",
       "version": "Version {{ version }} ({{ commit }})",
-      "development": "development"
+      "development": "development",
+      "install": "Install",
+      "homeScreen": "To install the game, choose Share in Safari, then \"Add to Home Screen\", and leave \"Open as Web App\" on if it is there.",
+      "dock": "To install the game, choose File in Safari's menu bar, then \"Add to Dock\".",
+      "ownCampaign": "The installed game has a campaign of its own. If you have one here, export it here and import it there."
     }
   },
   "playTest": {
@@ -345,6 +349,11 @@
     "debt": "Your debt",
     "startScreen": "Start screen",
     "settings": "Settings",
+    "install": {
+      "text": "Install the game to keep your campaign safer and play offline.",
+      "settings": "See how",
+      "close": "Not now"
+    },
     "lookLeft": "Look left",
     "lookLeftNews": "Look left, new conversation",
     "lookRight": "Look right",

@@ -352,6 +352,36 @@ describe('HubScreen', () => {
     expect(chosen).toEqual(['left']);
   });
 
+  it('suggests installing the game until that is closed, or followed (AC-OFF-003.3)', () => {
+    for (const [button, ways] of [
+      ['install-close', ['closed']],
+      ['install-settings', ['closed', 'settings']],
+    ] as const) {
+      const { fixture, root, find, press } = open('arrivalFee', 'firstInstalment');
+      document.body.append(root);
+      expect(find('install-hint')).toBeNull();
+      fixture.componentRef.setInput('installHint', true);
+      const heard: string[] = [];
+      fixture.componentInstance.settingsOpened.subscribe(() => {
+        // The settings give the focus back to it, because the hint is gone by then.
+        expect(document.activeElement).toBe(find('hub-settings'));
+        heard.push('settings');
+      });
+      fixture.componentInstance.installHintClosed.subscribe(() => {
+        heard.push('closed');
+        fixture.componentRef.setInput('installHint', false);
+      });
+      fixture.detectChanges();
+      expect(find('install-hint')?.textContent).toContain('offline');
+      find(button)?.focus();
+      press(button);
+      expect(heard).toEqual(ways);
+      expect(find('install-hint')).toBeNull();
+      expect(document.activeElement).toBe(find('hub-settings'));
+      root.remove();
+    }
+  });
+
   it('shows the debt in the bar and in the city (AC-HUB-001.2)', () => {
     const { find, root } = open('arrivalFee');
     expect(find('hub-debt')?.textContent).toBe('411,440');

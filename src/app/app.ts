@@ -15,6 +15,7 @@ import { Campaign } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
+import { Install } from './offline/install';
 import { RELOAD, Updates } from './offline/updates';
 import { ArtworkScreen } from './screens/artwork-screen';
 import { BriefingScreen } from './screens/briefing-screen';
@@ -61,6 +62,7 @@ export class App {
   protected readonly pressDelayMs = PRESS_DELAY_MS;
   protected readonly testMode = inject(TEST_MODE);
   protected readonly updates = inject(Updates);
+  protected readonly install = inject(Install);
   private readonly reload = inject(RELOAD);
   private readonly injector = inject(Injector);
   private readonly sounds = inject(Sounds);

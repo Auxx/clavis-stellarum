@@ -95,6 +95,18 @@ export class SaveStore {
     });
   }
 
+  /**
+   * Asks the browser not to delete what the game stores when it needs room or after a while
+   * (AC-OFF-003.4). It may refuse, or not know how, and saving works the same. Never rejects.
+   */
+  async keepForGood(): Promise<void> {
+    try {
+      await navigator.storage.persist();
+    } catch {
+      // There is nothing to tell the player.
+    }
+  }
+
   /** The player has been told, and isn't told again. */
   told(): void {
     this.wasTold = true;

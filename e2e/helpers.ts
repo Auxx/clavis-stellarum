@@ -333,8 +333,18 @@ export const saveFile = (text: string) => ({
   buffer: Buffer.from(text),
 });
 
-/** Opens the hub of a player who has this save. */
-export async function openHub(page: Page, save: CampaignSave = AFTER_MISSION_1) {
+/**
+ * Opens the hub of a player who has this save, and who has closed the hint about installing the game.
+ * Playwright's WebKit is Safari to the game, so it would show there and make the city smaller.
+ */
+export async function openHub(
+  page: Page,
+  save: CampaignSave = AFTER_MISSION_1,
+  { installHint = false } = {},
+) {
+  if (!installHint) {
+    await page.addInitScript(() => localStorage.setItem('clavis-stellarum.install-hint', 'closed'));
+  }
   await openWithSave(page, writeSave(save));
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('hub-dietz')).toBeVisible();

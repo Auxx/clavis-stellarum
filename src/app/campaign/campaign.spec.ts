@@ -8,7 +8,7 @@ import { type Statement, statementOf } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
 import { Campaign, CAMPAIGN_SCENARIOS } from './campaign';
 import { type CampaignSave, NEW_SAVE, type SavedStatement, writeSave } from './save';
-import { SAVE_STORAGE } from './save-store';
+import { SAVE_STORAGE, SaveStore } from './save-store';
 import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
 import afterMission2 from './testing/save-0.3.0-after-mission-2.json';
 import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
@@ -271,6 +271,22 @@ describe('Campaign', () => {
       campaign.won(SECOND_BILL);
       await settle();
       expect(stored.data).toEqual(writeSave(AFTER_SECOND));
+    });
+
+    it('asks to keep the data for good when mission 1 is won, and only then (AC-OFF-003.4)', async () => {
+      const { campaign } = await visit({ data: undefined }, ALL);
+      const keep = vi.spyOn(TestBed.inject(SaveStore), 'keepForGood').mockResolvedValue();
+      campaign.practise(TEST_MISSION);
+      campaign.won(FIRST_BILL);
+      campaign.startNew();
+      campaign.startMission();
+      expect(keep).not.toHaveBeenCalled();
+      campaign.won(FIRST_BILL);
+      expect(keep).toHaveBeenCalledTimes(1);
+      campaign.leaveMission();
+      campaign.startMission();
+      campaign.won(SECOND_BILL);
+      expect(keep).toHaveBeenCalledTimes(1);
     });
 
     it('saves each conversation once (AC-SAV-001.1)', async () => {

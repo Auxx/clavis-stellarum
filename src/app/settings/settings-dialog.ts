@@ -3,8 +3,8 @@ import { ChoiceDialog } from '../hub/choice-dialog';
 import { Texts } from '../i18n/texts';
 import { CampaignSettings } from './campaign-settings';
 import { FullScreen } from './full-screen';
+import { GameSettings } from './game-settings';
 import { SoundSettings } from './sound-settings';
-import { versionText } from './version';
 
 /**
  * The settings, over whatever screen they were opened from (REQ-SET-001). Each change counts at
@@ -13,7 +13,7 @@ import { versionText } from './version';
 @Component({
   selector: 'app-settings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CampaignSettings, ChoiceDialog, SoundSettings],
+  imports: [CampaignSettings, ChoiceDialog, GameSettings, SoundSettings],
   template: `
     <app-choice-dialog
       class="dialog"
@@ -41,13 +41,7 @@ import { versionText } from './version';
         </section>
       }
       <app-campaign-settings (imported)="left.emit()" />
-      <section aria-labelledby="settings-game">
-        <h3 id="settings-game">{{ texts.text('settings.game.title') }}</h3>
-        <!-- The dialog takes the menu of a long press and a right click away, which copy it. -->
-        <p class="version" data-testid="version" (contextmenu)="$event.stopPropagation()">
-          {{ version() }}
-        </p>
-      </section>
+      <app-game-settings />
     </app-choice-dialog>
   `,
   styles: `
@@ -55,18 +49,13 @@ import { versionText } from './version';
       --width: 28rem;
     }
 
-    /* The section "Campaign" is a component's, which spaces itself. */
-    section + section,
-    app-campaign-settings + section {
+    /* "Campaign" and "Game" are components, which space themselves. */
+    section + section {
       margin-top: 1rem;
     }
 
-    h3,
-    p {
-      margin: 0;
-    }
-
     h3 {
+      margin: 0;
       color: rgb(var(--ui-light) / 80%);
       font-size: 0.875rem;
     }
@@ -95,19 +84,11 @@ import { versionText } from './version';
       outline: 2px solid var(--ui-text);
       outline-offset: 2px;
     }
-
-    .version {
-      width: fit-content;
-      padding: 0.5rem 0;
-      user-select: text;
-      -webkit-touch-callout: default;
-    }
   `,
 })
 export class SettingsDialog {
   protected readonly texts = inject(Texts);
   protected readonly fullScreen = inject(FullScreen);
-  protected readonly version = versionText();
   /** The player closed it, with its button or Escape. */
   readonly left = output();
 

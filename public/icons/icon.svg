@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 44 420 420">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2a48"/><stop offset=".5" stop-color="#c0532f"/><stop offset=".78" stop-color="#ffb24d"/>
+    </linearGradient>
+    <clipPath id="hole"><path d="M256 76a108 108 0 0 1 56 200l34 156H166l34-156a108 108 0 0 1 56-200z"/></clipPath>
+  </defs>
+  <rect x="46" y="44" width="420" height="420" rx="84" fill="#1f4f83"/>
+  <path fill="#2b69ab" d="M130 44h252a84 84 0 0 1 59.4 24.6L70.6 439.4A84 84 0 0 1 46 380V128a84 84 0 0 1 84-84z"/>
+  <!-- A keyhole, and behind it the star that never sets over the Outpost. -->
+  <g clip-path="url(#hole)">
+    <path fill="url(#sky)" d="M130 60h252v390H130z"/>
+    <circle cx="256" cy="250" r="54" fill="#ffd24d"/>
+    <path fill="#7a3a2a" d="M130 330l60-34 50 30 46-22 100 44v110H130z"/>
+    <path fill="#14181f" d="M130 380h62v-34h26v34h20a26 26 0 0 1 52 0h16v-60h10v60h70v80H130z"/>
+  </g>
+  <path fill="none" stroke="#14181f" stroke-width="16" stroke-linejoin="round" d="M256 76a108 108 0 0 1 56 200l34 156H166l34-156a108 108 0 0 1 56-200z"/>
+</svg>

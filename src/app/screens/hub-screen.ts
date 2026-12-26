@@ -101,6 +101,7 @@ type Cover =
         }
         <div class="away">
           <button
+            #settingsButton
             type="button"
             class="button"
             data-testid="hub-settings"
@@ -117,6 +118,29 @@ type Cover =
           </button>
         </div>
       </div>
+      @if (installHint()) {
+        <div class="hint" data-testid="install-hint">
+          <p>{{ texts.text('hub.install.text') }}</p>
+          <div class="buttons">
+            <button
+              type="button"
+              class="button"
+              data-testid="install-close"
+              (click)="closeHint(settingsButton)"
+            >
+              {{ texts.text('hub.install.close') }}
+            </button>
+            <button
+              type="button"
+              class="button primary"
+              data-testid="install-settings"
+              (click)="closeHint(settingsButton); settingsOpened.emit()"
+            >
+              {{ texts.text('hub.install.settings') }}
+            </button>
+          </div>
+        </div>
+      }
       <div class="view">
         <!-- Touch scrolls it by itself, a mouse drags it. Firefox would stop at it with Tab. -->
         <div
@@ -378,6 +402,29 @@ type Cover =
       }
     }
 
+    /* Between the bar and the city, so that it covers nothing. */
+    .hint {
+      display: flex;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 1rem;
+      padding: 0.375rem max(0.5rem, var(--safe-right)) 0.375rem max(1rem, var(--safe-left));
+      background: var(--ui-dark);
+      font-size: 0.875rem;
+      line-height: 1.25;
+    }
+
+    .hint p {
+      flex: 1 1 14rem;
+    }
+
+    .hint .buttons {
+      display: flex;
+      gap: 0.5rem;
+      margin-left: auto;
+    }
+
     .view {
       position: relative;
       flex: 1;
@@ -542,6 +589,9 @@ export class HubScreen {
   readonly known = input.required<readonly Research[]>();
   /** Whether the player was asked in this visit about going on without a choice. */
   readonly warned = input.required<boolean>();
+  /** Whether to suggest installing the game (AC-OFF-003.3). */
+  readonly installHint = input(false);
+  readonly installHintClosed = output();
   /** The player chose the research of this visit, or its building. */
   readonly researchChosen = output<Research>();
   readonly buildingChosen = output<HubBuilding>();
@@ -852,6 +902,12 @@ export class HubScreen {
       left: fit.x + project(...building.marker).x * fit.scale - shown / 2,
       behavior: scrolling(),
     });
+  }
+
+  /** The hint and its buttons go, so the keyboard goes on from the settings, which it is about. */
+  protected closeHint(settings: HTMLElement): void {
+    settings.focus({ preventScroll: true });
+    this.installHintClosed.emit();
   }
 
   protected close(): void {

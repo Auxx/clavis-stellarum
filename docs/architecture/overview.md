@@ -180,7 +180,7 @@ tested by the first playable slice (D-11.1).
   | `src/app/hub/`        | The view of the central city                                                                                          | `src/game/`, `src/app/render/`, `src/app/sound/` |
   | `src/app/minimap/`    | The minimap                                                                                                           | `src/game/`, `src/app/render/`, `src/app/input/` |
   | `src/app/sound/`      | The list of sounds, their volumes, playing them, and what a battle, a selection, buttons and notifications sound like | `src/sounds/`, `src/game/`, `src/app/render/`    |
-  | `src/app/offline/`    | Registering the service worker, and new versions                                                                      | The messages in `src/service-worker/`            |
+  | `src/app/offline/`    | Registering the service worker, new versions, and installing the game                                                 | The messages in `src/service-worker/`            |
   | `src/app/screens/`    | The start, briefing, hub, mission and result screens                                                                  | All of the above                                 |
 
   Every folder in `src/app/` may also use `src/app/i18n/`.
