@@ -60,6 +60,9 @@ tested by the first playable slice (D-11.1).
 - **A-1.35** Text comes from Transloco, `@jsverse/transloco`, with a loader of our own that imports the
   files of a language from the build (D-38). Everything uses it through the `Texts` service, not
   through Transloco's pipe or directive.
+- **A-1.36** Sound uses the Web Audio API, through the `Sounds` service, without a library (D-48). The build gives
+  the files names that change with their content. They are fetched and decoded once, after the first screen shows. _(My
+  call.)_
 - **A-1.6** Input uses Pointer Events, for both mouse and touch, with our own
   gesture recognition for REQ-CTL-003.
 - **A-1.20** Map data, and later imported saves, are checked with Zod when they
@@ -161,6 +164,7 @@ tested by the first playable slice (D-11.1).
   | ------------------- | ----------------------------------------------------------------------- | ------------------------------ |
   | `src/game/`         | Mission state, rules, those of the campaign too, pathfinding, scenarios | Nothing else                   |
   | `src/i18n/`         | The text of each language, as JSON                                      | Nothing else                   |
+  | `src/sounds/`       | The sound files, with their sources                                     | Nothing else                   |
   | `src/app/i18n/`     | The `Texts` service and loading a language                              | `src/i18n/`, `src/game/`       |
   | `src/app/render/`   | The `Renderer`, sprites, terrain and the camera                         | `src/game/`                    |
   | `src/app/input/`    | Pointer, keyboard and gesture recognition                               | `src/game/`, `src/app/render/` |
@@ -168,6 +172,7 @@ tested by the first playable slice (D-11.1).
   | `src/app/story/`    | Portraits, conversations and radio messages                             | `src/game/`, `src/app/hud/`    |
   | `src/app/campaign/` | The way through the campaign, and saving it                             | `src/game/`                    |
   | `src/app/hub/`      | The view of the central city                                            | `src/game/`, `src/app/render/` |
+  | `src/app/sound/`    | The list of sounds, their volumes and playing them                      | `src/sounds/`, `src/game/`     |
   | `src/app/screens/`  | The start, briefing, hub, mission and result screens                    | All of the above               |
 
   Every folder in `src/app/` may also use `src/app/i18n/`.

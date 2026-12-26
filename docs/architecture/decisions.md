@@ -1566,7 +1566,11 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.8** Browsers allow sound only after the first press, so it starts with that. An iPhone that is set to silent
   stays silent. On Android the media volume counts, because a page can't know about silent mode there. _(My call.)_
 - **D-48.9** The sounds are in [prototypes/sounds](../../prototypes/sounds/). Aux chose each from two or three versions
-  by ear. The game uses copies of these files.
+  by ear. The game uses copies of these files, in [src/sounds](../../src/sounds/), where their sources are listed.
+- **D-48.10** Pitch varies by up to 5% and volume by up to 15%, as on the page on which the sounds were chosen. The strike
+  of a slab varies too, like a bite. _(My call.)_
+- **D-48.11** When an explosion takes the place of a shot, it is that of the oldest shot. What was playing when the page
+  is hidden doesn't go on when it is back. _(My call.)_
 
 ## D-49 Settings
 
