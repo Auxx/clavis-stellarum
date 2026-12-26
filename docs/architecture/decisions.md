@@ -913,8 +913,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   _(My call.)_
 - **D-31.10** The debug overlay gets the height that is left between the notifications and
   the actions at the bottom, and scrolls. The notifications take their place only while
-  they show. The panel can't be used until the goal is closed (D-30.8). The arrow keys
-  move the map also when a heading of the panel has the focus, and up and down then go
+  they show. The overlay can't be used until the goal is closed (D-30.8). The arrow keys
+  move the map also when a heading of the overlay has the focus, and up and down then go
   to the next heading too. _(My call.)_
 - **D-31.11** The list of raids shows the units a raid has when it starts, also after red's
   barracks or vehicle factory is destroyed, although those units then never come (D-28.1).
@@ -1292,7 +1292,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-37.1** A campaign can be continued also while its next mission isn't in the game yet. The hub then
   says that the story goes on in a later version, and the same save goes on once the mission is there.
   _(My call.)_
-- **D-37.2** Until the hub is open, the briefing of mission 1 has a plain page behind it. Whoever leaves
+- **D-37.2** Until the hub is open, the briefing of mission 1 has a plain screen behind it. Whoever leaves
   the briefing or the mission gets there, and can hear the briefing again, go back to the start
   screen, or start at once after having seen the briefing to the end. _(My call.)_
 - **D-37.3** Before mission 1 is won there is nothing to save, so closing the page during it leads to the
