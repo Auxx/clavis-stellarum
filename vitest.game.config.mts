@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/game/**/*.spec.ts'],
+    // Some specs play whole missions, which takes several seconds on a slow computer such as CI.
+    testTimeout: 30_000,
     benchmark: {
       include: ['src/game/**/*.bench.ts'],
     },

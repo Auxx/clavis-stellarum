@@ -69,8 +69,10 @@ describe('the bonuses of a mission', () => {
       const commands = i === 0 ? [goOver] : [];
       tick(without, commands);
       tick(empty, commands);
-      expect(empty).toEqual(without);
+      // Comparing 400 whole missions with toEqual takes seconds, so it only shows what differs.
+      if (JSON.stringify(empty) !== JSON.stringify(without)) expect(empty).toEqual(without);
     }
+    expect(empty).toEqual(without);
     expect(without.units.length).toBeLessThan(COMBAT.units.length);
   });
 
