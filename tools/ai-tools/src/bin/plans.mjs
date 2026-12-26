@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
 import { main, print, table, UsageError } from '../lib/cli.mjs';
-import { claimPlan, readPlans, readyPlans, releasePlan } from '../lib/plans.mjs';
+import { claimPlan, readPlans, readyPlans, releasePlan, updateIndexes } from '../lib/plans.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
 const JSON_OPTION = { json: { type: 'boolean' } };
@@ -24,6 +24,15 @@ function noArguments(positionals) {
 }
 
 const section = (title, rows) => (rows.length > 1 ? [title, table(rows), ''] : []);
+
+/** The lines that only one of the two texts has, as in a diff. */
+function changedLines(before, after) {
+  const [old, now] = [before.split('\n'), after.split('\n')];
+  return [
+    ...old.filter((line) => !now.includes(line)).map((line) => `- ${line}`),
+    ...now.filter((line) => !old.includes(line)).map((line) => `+ ${line}`),
+  ];
+}
 
 function describe({ plans, unknown }) {
   const claimed = plans.filter((plan) => plan.state === 'in progress');
@@ -48,7 +57,7 @@ function describe({ plans, unknown }) {
     ]),
     `${finished.length} of ${plans.length} plans are finished.`,
     ...leftovers.map(({ name }) => `Leftover branch of a finished plan: ${name}`),
-    ...unknown.map(({ name }) => `Branch of a plan that isn't in the index: ${name}`),
+    ...unknown.map(({ name }) => `Branch of a plan that isn't on master: ${name}`),
   ].join('\n');
 }
 
@@ -96,6 +105,23 @@ Ask the user first unless the claim is your own.`,
         console.log(
           `Deleted ${name} on GitHub (it was at ${sha}). A local ${name} branch, if any, is kept.`,
         );
+      },
+    },
+    index: {
+      usage: '[--write]',
+      summary: 'Shows what is out of date in the indexes, and with --write makes them again.',
+      help: `Makes the table and the graph of every index from the plan files in the working tree.
+On master a GitHub Action does this after every change. Don't commit the result on
+another branch, because that is what makes pull requests conflict.`,
+      options: { write: { type: 'boolean' } },
+      run({ write }, positionals) {
+        noArguments(positionals);
+        const changed = updateIndexes(ROOT, { write });
+        const lines = changed.flatMap(({ file, before, after }) => [
+          `${file} ${write ? 'was updated' : 'is out of date'}:`,
+          ...changedLines(before, after),
+        ]);
+        console.log(lines.join('\n') || 'Every index is up to date.');
       },
     },
   },

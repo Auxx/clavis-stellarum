@@ -20,10 +20,16 @@ while its branch, such as `plan-0.2.0-01`, exists on GitHub.
 | `list [--json]`            | Lists the plans in progress, ready (best first) and waiting      |
 | `claim [<plan>] [--json]`  | Claims a plan, or the best ready one, and switches to its branch |
 | `release <plan> [--force]` | Drops a claim by deleting its branch on GitHub                   |
+| `index [--write]`          | Shows what is out of date in the indexes, or makes them again    |
 
-- **Everything comes from GitHub.** Each command fetches first, and reads every
-  `docs/plans/<date>-<milestone>-index.md` from `origin/master`, not from your
-  files. Offline, it fails.
+- **Everything but `index` comes from GitHub.** The other commands fetch first, and read the
+  table at the top of every plan in `docs/plans/` from `origin/master`, not from your
+  files. Offline, they fail.
+- **`index` is for the GitHub Action** "Plan index", which runs it on `master` after every
+  change of a plan (D-11.8). It reads your files. Use it without `--write` to check a new plan. Don't
+  commit what `--write` changes, because that is what makes pull requests conflict.
+- **One wrong plan stops every command,** with a message that names the file. The tool's
+  tests read all plans too, so the checks of a pull request find it before the merge.
 - **`<plan>`** is the milestone and ID, such as `0.2.0-01`. The ID alone, such as
   `1`, means the plan that isn't finished. If several milestones have one, the
   command fails and names them.

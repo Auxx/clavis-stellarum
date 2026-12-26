@@ -4,6 +4,13 @@
   command = "npm run build -- --define \"COMMIT='$COMMIT_REF'\""
   publish = "dist/clavis-stellarum/browser"
 
+# A commit that changes only the plan indexes, as the GitHub Action does after a merge (D-11.8),
+# isn't built, or players would be offered an update that changes nothing (D-51.8). It compares with
+# the last commit that was built, so a merge just before it is never lost. Exit code 0 stops the
+# build. Without an earlier build both commits are the same, and it builds.
+[context.production]
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude,glob)docs/plans/*-index.md'"
+
 # The preview of a pull request is optimised like the real site, but also has the
 # development scenarios, to try and measure them on a phone (A-1.29, A-1.30).
 [context.deploy-preview]

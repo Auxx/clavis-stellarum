@@ -41,6 +41,9 @@ The map fills the screen, with the mission's controls on top of it.
   36 pixels high (D-35.11), and goals 32 to 36 (D-35.10).
 - **AC-APP-003.5** Playing never scrolls, zooms or refreshes the web page
   itself.
+- **AC-APP-003.6** Where the buttons of a dialog are side by side, the negative action is on the left, the
+  positive one on the right, and a neutral one between them. D-52.1 to D-52.3 say which is which.
+- **AC-APP-003.7** A double press on a button that asks a question never answers it with yes. _(My call.)_
 
 ## REQ-APP-004 Performance
 

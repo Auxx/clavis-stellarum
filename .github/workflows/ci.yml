@@ -90,8 +90,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
-      # Here as well as in `npm test`, because one of these tests reads the plan
-      # index, which is documentation and so doesn't count as a code change.
+      # Here as well as in `npm test`, because one of these tests reads the
+      # plans, which are documentation and so don't count as a code change.
       - run: npm run test:tools
 
   check:
