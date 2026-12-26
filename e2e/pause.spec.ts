@@ -233,6 +233,13 @@ const ALERTS = Array.from({ length: 6 }, () => ({
   place: { x: 5, y: 5 },
 }));
 
+/** What the pause menu and the debug panel must leave free, whatever is selected. */
+const PARTS = [
+  'app-resource-bar dl',
+  ...['box', 'home'].map((name) => `[data-testid="action-${name}"]`),
+  '[data-testid="pause-toggle"]',
+];
+
 for (const { width, height } of PHONE_SIZES) {
   test(`the pause menu is clear of the rest of the interface at ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
     page,
@@ -242,50 +249,51 @@ for (const { width, height } of PHONE_SIZES) {
     await page.setViewportSize({ width, height });
     // Without the debug panel, which goes over the dialog.
     await startMission(page, 'buildings');
-    const parts = [
-      'app-resource-bar dl',
-      ...['box', 'home'].map((name) => `[data-testid="action-${name}"]`),
-      '[data-testid="pause-toggle"]',
-    ];
-    const dialog = page.locator('app-pause-menu .panel');
     // With nothing selected.
     await page.getByTestId('pause-toggle').tap();
-    await expectClear(page, parts);
+    await expectClear(page, PARTS);
     await page.getByTestId('pause-leave').tap();
-    await expectClear(page, parts);
+    await expectClear(page, PARTS);
     await expect(page.getByTestId('pause-confirm')).toHaveText('Leave');
     await page.getByTestId('pause-cancel').tap();
     await page.getByTestId('pause-restart').tap();
-    await expectClear(page, parts);
+    await expectClear(page, PARTS);
     await page.getByTestId('pause-toggle').tap();
-    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('app-pause-menu .panel')).toHaveCount(0);
+  });
 
-    await startMission(page, 'buildings', { debug: true });
-    const at = await goHome(page);
-    // The finished camp centre, and then the finished barracks, with what each shows.
-    for (const [building, panel] of [
-      [at(2.5, 2.5), 'app-construction-menu section'],
-      [at(6, 9), 'app-production-panel section'],
-    ] as const) {
-      // The barracks is below the edge of the lowest screen.
-      if (building.y > height) continue;
-      const clear = page.getByTestId('action-clear');
-      if ((await clear.count()) > 0) await clear.tap();
+  // The finished camp centre and the finished barracks, with what each shows. A test for each,
+  // because together they take too long for one on a busy computer.
+  for (const { name, tile, panel } of [
+    { name: 'construction menu', tile: [2.5, 2.5], panel: 'app-construction-menu section' },
+    { name: 'production panel', tile: [6, 9], panel: 'app-production-panel section' },
+  ] as const) {
+    test(`the pause menu and the debug panel are clear of the ${name} at ${width} × ${height} (AC-APP-003.2, AC-APP-003.4)`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, 'The narrow and low screens are phones');
+      await page.setViewportSize({ width, height });
+      await startMission(page, 'buildings', { debug: true });
+      const at = await goHome(page);
+      const building = at(tile[0], tile[1]);
+      test.skip(building.y > height, 'The barracks is below the edge of the lowest screen');
       await setDebugSections(page, false);
       await press(page, true, building);
       await expect(page.locator(panel)).toBeVisible();
       await slidIn(page);
       // With every section open, the debug panel is as high as it gets.
       await setDebugSections(page, true);
-      const others = [...parts, panel, '[data-testid="action-clear"]'];
+      const others = [...PARTS, panel, '[data-testid="action-clear"]'];
       await expectClear(page, others, 'app-debug-overlay');
       await page.getByTestId('pause-toggle').tap();
       // On a narrow phone it makes way for the panel, and the button still continues.
-      if (width <= 640) await expect(dialog).toBeHidden();
+      if (width <= 640) await expect(page.locator('app-pause-menu .panel')).toBeHidden();
       else await expectClear(page, others);
       await page.getByTestId('pause-toggle').tap();
-    }
-  });
+      await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
+    });
+  }
 
   test(`the pause menu is clear of the flare warning at ${width} × ${height}`, async ({
     page,

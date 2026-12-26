@@ -31,6 +31,9 @@ export default defineConfig({
   // finish sooner, but each takes longer, and the slowest on WebKit get close to the
   // default limit of 30 seconds.
   ...(ci && !measuring ? { workers: 2, timeout: 60_000 } : {}),
+  // Playwright would start a browser for every two cores, which takes most of the memory of a
+  // computer that is used for other things too, and makes slow tests run out of time.
+  ...(!ci && !measuring ? { workers: 4 } : {}),
   forbidOnly: ci,
   retries: ci ? 2 : 0,
   reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
