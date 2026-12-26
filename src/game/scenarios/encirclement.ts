@@ -10,6 +10,7 @@ export const ENCIRCLEMENT_CAN_MAKE = {
     'waterPump',
     'barracks',
     'vehicleFactory',
+    'radar',
     'gunTurret',
     'wall',
   ],

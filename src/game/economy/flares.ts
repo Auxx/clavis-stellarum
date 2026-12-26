@@ -15,18 +15,26 @@ import { VALUES } from '../values';
 export interface FlareSchedule {
   startTick: number;
   endTick: number;
+  /**
+   * Whether the player was told of it, so that a warning goes on when the radar that made it early
+   * stops (AC-RAD-004.3). When that is due is in `flare-warnings.ts`.
+   */
+  told: boolean;
+}
+
+/** A flare of the usual length. */
+function flareFrom(startTick: number, told: boolean): FlareSchedule {
+  return { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length), told };
 }
 
 /** The first flare, at the time in VALUES (AC-ECO-005.1). */
 export function firstFlare(): FlareSchedule {
-  const startTick = secondsToTicks(VALUES.flares.first);
-  return { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
+  return flareFrom(secondsToTicks(VALUES.flares.first), false);
 }
 
 /** A flare that the script announced, with its whole warning before it (AC-TUT-001.7). */
 function announcedFrom(tick: number): FlareSchedule {
-  const startTick = tick + secondsToTicks(VALUES.flares.warning);
-  return { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
+  return flareFrom(tick + secondsToTicks(VALUES.flares.warning), true);
 }
 
 /**
@@ -40,6 +48,23 @@ export function announceFlare(state: MissionState): void {
   }
   if (state.flare) state.waitingFlares++;
   else state.flare = announcedFrom(state.tick);
+}
+
+/**
+ * Plans a flare in a mission without random ones, as long ahead as a radar warns of it, without
+ * telling the player yet (REQ-RAD-004). Only one can be planned at a time.
+ */
+export function planFlare(state: MissionState): void {
+  if (state.randomFlares || state.flare) {
+    throw new Error("A flare can't be planned while there is another");
+  }
+  state.flare = flareFrom(state.tick + secondsToTicks(VALUES.flares.radarWarning), false);
+}
+
+/** Has a flare that was planned not come after all. The player must not have been told of it. */
+export function dropFlare(state: MissionState): void {
+  if (state.flare?.told) throw new Error("A flare can't be dropped once the player knows of it");
+  state.flare = null;
 }
 
 /**
@@ -60,10 +85,9 @@ export function advanceFlares(state: MissionState): void {
     }
     return;
   }
-  const { intervalMin, intervalMax, length } = VALUES.flares;
+  const { intervalMin, intervalMax } = VALUES.flares;
   const gap = secondsToTicks(intervalMin + nextFloat(state.random) * (intervalMax - intervalMin));
-  flare.startTick = flare.endTick + gap;
-  flare.endTick = flare.startTick + secondsToTicks(length);
+  state.flare = flareFrom(flare.endTick + gap, false);
 }
 
 /** Whether a flare is under way in this tick. */
@@ -83,18 +107,18 @@ export function flareFactor(state: MissionState): number {
 /** What the player is told about flares (AC-ECO-005.2). */
 export type FlareStatus =
   | { phase: 'none' }
-  /** Within the warning time, with the whole seconds until the flare starts. */
+  /** The player was told, with the whole seconds until the flare starts. */
   | { phase: 'coming'; seconds: number }
   /** With the whole seconds until it ends. */
   | { phase: 'under way'; seconds: number };
 
 export function flareStatus(state: MissionState): FlareStatus {
   if (!state.flare) return { phase: 'none' };
-  const { startTick, endTick } = state.flare;
+  const { startTick, endTick, told } = state.flare;
   if (isFlareOn(state))
     return { phase: 'under way', seconds: Math.ceil((endTick - state.tick) / TICK_RATE) };
   const left = startTick - state.tick;
-  if (left > 0 && left <= secondsToTicks(VALUES.flares.warning)) {
+  if (told && left > 0) {
     return { phase: 'coming', seconds: Math.ceil(left / TICK_RATE) };
   }
   return { phase: 'none' };
@@ -117,8 +141,7 @@ export function flareLight(state: MissionState): number {
  * as in a mission.
  */
 export function bringFlareForward(state: MissionState, seconds: number): void {
-  const startTick = secondsToTicks(seconds);
-  state.flare = { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length) };
+  state.flare = flareFrom(secondsToTicks(seconds), false);
 }
 
 /**

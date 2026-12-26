@@ -6,17 +6,17 @@ import { isFactionUnit } from '../units/unit';
 import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
-/** The map is 23 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
-const WIDTH = 23;
+/** The map is 25 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
+const WIDTH = 25;
 const HEIGHT = 21;
-/** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 8 x 9 tiles. */
+/** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 9 x 9 tiles. */
 const BLUE_COLUMN = 1;
-const RED_COLUMN = 11;
+const RED_COLUMN = 12;
 /** The finished buildings of a faction are above its rising ones, with a row between. */
 const FINISHED_ROW = 1;
 const RISING_ROW = 11;
 /** Blue starts in the middle of its column, in the row between its groups. */
-const START = { x: 4, y: 10 };
+const START = { x: 5, y: 10 };
 
 const MAP: MapDefinition = {
   name: 'Buildings',
@@ -40,7 +40,7 @@ export const CAMP_BUILDINGS = BUILDING_TYPES.filter(
 );
 
 /** Where the broadcast towers stand, right of red's groups. */
-const TOWERS = { blue: { x: 20, y: 1 }, red: { x: 20, y: 5 } };
+const TOWERS = { blue: { x: 22, y: 1 }, red: { x: 22, y: 5 } };
 
 /** Where each type stands in a group, from its top-left tile. The 2 x 2 and 3 x 3 ones leave a gap of one tile. */
 const PLACES: Record<CampBuilding, { x: number; y: number }> = {
@@ -50,8 +50,9 @@ const PLACES: Record<CampBuilding, { x: number; y: number }> = {
   fuelPlant: { x: 4, y: 4 },
   gunTurret: { x: 7, y: 4 },
   waterPump: { x: 0, y: 7 },
-  barracks: { x: 4, y: 7 },
-  wall: { x: 7, y: 7 },
+  barracks: { x: 3, y: 7 },
+  radar: { x: 6, y: 7 },
+  wall: { x: 8, y: 0 },
 };
 
 /** Where blue's harvester stands: at the upper right of its finished refinery. */

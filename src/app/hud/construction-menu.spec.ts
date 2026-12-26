@@ -13,6 +13,7 @@ const NEEDS: Needs = {
   waterPump: 'fuelPlant',
   barracks: 'fuelPlant',
   vehicleFactory: 'substrateRefinery',
+  radar: 'barracks',
   gunTurret: 'barracks',
   wall: null,
 };

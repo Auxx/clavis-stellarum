@@ -23,6 +23,7 @@ describe('availability (AC-BLD-002.2)', () => {
         'waterPump',
         'barracks',
         'vehicleFactory',
+        'radar',
         'gunTurret',
         'wall',
       ].sort(),
@@ -35,6 +36,7 @@ describe('availability (AC-BLD-002.2)', () => {
     ['waterPump', 'fuelPlant'],
     ['barracks', 'fuelPlant'],
     ['vehicleFactory', 'substrateRefinery'],
+    ['radar', 'barracks'],
     ['gunTurret', 'barracks'],
     ['wall', 'campCentre'],
   ] as const)('needs a %s to have a finished %s', (type, needs) => {

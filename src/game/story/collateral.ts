@@ -2,7 +2,6 @@ import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { weaponOf } from '../combat/weapons';
-import { announceFlare } from '../economy/flares';
 import { type Raid, sendRaidFromEdge } from '../enemy/raids';
 import { CAMP_MARK, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
@@ -14,6 +13,7 @@ import { advances, type Needs } from './advance';
 import { noCampLeft } from './camps';
 import type { MapEdge } from './reinforcements';
 import type { MissionScript } from './script';
+import { timedFlares } from './timed-flares';
 import {
   after,
   all,
@@ -187,12 +187,12 @@ export const COLLATERAL_SCRIPT: MissionScript = {
     },
     { name: 'firstRaidSetOut', when: happened('raidSent') },
 
-    {
-      name: 'flareCalled',
-      when: all(not(happened('towerHeld')), every(flareInterval, firstFlare, 'campDeployed')),
-      until: () => true,
-      then: announceFlare,
-    },
+    ...timedFlares({
+      since: 'campDeployed',
+      first: firstFlare,
+      interval: flareInterval,
+      until: 'towerHeld',
+    }),
 
     {
       name: 'towerSeen',

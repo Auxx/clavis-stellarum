@@ -35,6 +35,7 @@ export const BUILDING_TYPES = [
   'waterPump',
   'barracks',
   'vehicleFactory',
+  'radar',
   'gunTurret',
   'wall',
   'surveyRig',
@@ -253,6 +254,15 @@ export const VALUES = {
       size: { width: 3, height: 3 },
       vision: 5,
     },
+    radar: {
+      substrate: 250,
+      buildTime: 20,
+      health: 600,
+      fuelProduced: 0,
+      fuelNeeded: 40,
+      size: { width: 2, height: 2 },
+      vision: 5,
+    },
     gunTurret: {
       substrate: 120,
       buildTime: 12,
@@ -398,7 +408,9 @@ export const VALUES = {
     /** The gap between flares is a random time in this range. */
     intervalMin: 180,
     intervalMax: 240,
+    /** How long before a flare the player is told, and how long with a working radar (REQ-RAD-004). */
     warning: 20,
+    radarWarning: 40,
     length: 30,
     /** The share of fuel production that is kept during a flare. */
     fuelFraction: 0.5,

@@ -1,4 +1,5 @@
 import { buildingsOf } from '../../game/buildings/queries';
+import { radarWorks } from '../../game/buildings/radar';
 import { TICK_RATE } from '../../game/clock';
 import { flareFactor } from '../../game/economy/flares';
 import { fuelBalance } from '../../game/economy/fuel';
@@ -7,14 +8,18 @@ import type { MissionState } from '../../game/mission';
 import type { BuildingType } from '../../game/values';
 
 /** The buildings that move while they work (AC-APP-005.11). */
-export type WorkingType = 'fuelPlant' | 'waterPump';
+export type WorkingType = 'fuelPlant' | 'waterPump' | 'radar';
 
 export function isWorkingType(type: BuildingType): type is WorkingType {
-  return type === 'fuelPlant' || type === 'waterPump';
+  return type === 'fuelPlant' || type === 'waterPump' || type === 'radar';
 }
 
 /** How long one round of each animation takes at full speed, in seconds of the mission. */
-export const ROUND_SECONDS: Record<WorkingType, number> = { fuelPlant: 3, waterPump: 2.5 };
+export const ROUND_SECONDS: Record<WorkingType, number> = {
+  fuelPlant: 3,
+  waterPump: 2.5,
+  radar: 4,
+};
 
 interface Work {
   /** How long the buildings have worked, in seconds at full speed. */
@@ -28,6 +33,14 @@ function add(work: Work, share: number): void {
   work.seconds += work.step;
 }
 
+function idle(): Record<WorkingType, Work> {
+  return {
+    fuelPlant: { seconds: 0, step: 0 },
+    waterPump: { seconds: 0, step: 0 },
+    radar: { seconds: 0, step: 0 },
+  };
+}
+
 /** How far into its round a building starts, so that those of a kind are not in step. */
 function startOf(id: number): number {
   const goldenRatio = 0.618034;
@@ -35,24 +48,26 @@ function startOf(id: number): number {
 }
 
 /**
- * How far the animations of fuel plants and water pumps are (D-47.3). All of a faction's
+ * How far the animations of fuel plants, water pumps and radars are (D-47.3). All of a faction's
  * buildings of one kind work at the same share of their full speed, so it is added up once for
  * each kind. It is only shown and no part of the mission, so it is kept here, like how far
  * units have gone (D-9.15). Nothing changes between ticks, so a pause stops the animations.
  */
 export class BuildingMotion {
   private readonly work: Record<Faction, Record<WorkingType, Work>> = {
-    blue: { fuelPlant: { seconds: 0, step: 0 }, waterPump: { seconds: 0, step: 0 } },
-    red: { fuelPlant: { seconds: 0, step: 0 }, waterPump: { seconds: 0, step: 0 } },
+    blue: idle(),
+    red: idle(),
   };
 
   /** Call after every tick. */
   record(state: MissionState): void {
     const factor = flareFactor(state);
     for (const faction of FACTIONS) {
-      const { fuelPlant, waterPump } = this.work[faction];
+      const { fuelPlant, waterPump, radar } = this.work[faction];
       add(fuelPlant, factor);
       add(waterPump, fuelBalance(state, buildingsOf(state, faction), factor).efficiency);
+      // It works or it doesn't, and never slowly (D-50.4).
+      add(radar, radarWorks(state, faction) ? 1 : 0);
     }
   }
 

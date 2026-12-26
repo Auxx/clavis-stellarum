@@ -39,6 +39,7 @@ function mission(mood: Mood, { discovered = true } = {}): MissionState {
     coming: start - secondsToTicks(VALUES.flares.warning),
     'under way': start,
   }[mood];
+  if (state.flare && mood !== 'none') state.flare.told = true;
   if (discovered) state.vision.blue.revealed[tileIndex(state.map, 10, 5)] = true;
   return state;
 }

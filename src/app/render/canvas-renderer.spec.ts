@@ -2751,6 +2751,10 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
         bodies: screen.images
           .filter(({ source }) => parts.get(source as object) === 'body')
           .map(({ alpha }) => alpha),
+        /** The way each dish points, as the transform of its sprite. */
+        dishes: screen.images
+          .filter(({ source }) => parts.get(source as object) === 'gun')
+          .map(({ transform }) => transform.map((n) => Math.round(n * 1e6) / 1e6)),
       };
     };
     /** Lets time pass for the animations, as at the end of every tick. */
@@ -2800,7 +2804,27 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
     expect(drawn({ alpha: 0.7 }).waves).toEqual(stopped);
   });
 
-  it.each(['fuelPlant', 'waterPump'] as const)(
+  it('turns the dish of a radar while it works, and stops it without fuel (AC-RAD-001.3)', () => {
+    const { mission, drawn, work } = setUp();
+    placeBuilding(mission, 'radar', 'blue', 24, 22, FINISHED);
+    const plant = placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, FINISHED);
+    work();
+    const before = drawn().dishes;
+    expect(before).toHaveLength(1);
+    // It turns round one point.
+    expect(before[0]?.[4]).toBe(100);
+    work();
+    const after = drawn().dishes;
+    expect(after).not.toEqual(before);
+    expect(after[0]?.slice(4)).toEqual(before[0]?.slice(4));
+    mission.buildings = mission.buildings.filter((building) => building !== plant);
+    work();
+    const stopped = drawn().dishes;
+    work();
+    expect(drawn({ alpha: 0.7 }).dishes).toEqual(stopped);
+  });
+
+  it.each(['fuelPlant', 'waterPump', 'radar'] as const)(
     'draws what comes after a %s at full opacity',
     (type) => {
       const { mission, drawn, work } = setUp();
@@ -2816,8 +2840,9 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
     const { mission, drawn, work } = setUp();
     placeBuilding(mission, 'waterPump', 'blue', 24, 22, { finished: false });
     placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, { finished: false });
+    placeBuilding(mission, 'radar', 'blue', 22, 22, { finished: false });
     work();
-    expect(drawn()).toMatchObject({ lights: [], waves: [] });
+    expect(drawn()).toMatchObject({ lights: [], waves: [], dishes: [] });
   });
 
   it.each([
@@ -2827,8 +2852,10 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
     const { mission, drawn, work } = setUp();
     placeBuilding(mission, 'waterPump', 'blue', 24, 22, FINISHED);
     placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, FINISHED);
+    placeBuilding(mission, 'radar', 'blue', 22, 22, FINISHED);
     work();
     const before = drawn(input);
+    expect(before.dishes).toHaveLength(1);
     expect(before.lights).toEqual([]);
     expect(before.waves).toHaveLength(1);
     work();

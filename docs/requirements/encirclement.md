@@ -13,7 +13,7 @@ the [dialogue](../product/dialogue/hartmann-valois-encirclement.md).
 - **AC-ENC-001.1** AC-TUT-001.1 to 001.6 count here too: a hand-made map, a list of what can be made,
   goals one after another, and no way to get stuck.
 - **AC-ENC-001.2** The player can make everything of mission 3, and also the vehicle factory, main tank,
-  arc bot, harvester, mobile camp, scout vehicle and repair bot.
+  arc bot, harvester, mobile camp, scout vehicle, repair bot and radar (AC-RAD-001.1).
 - **AC-ENC-001.3** A player who knows the game wins in 15 to 20 minutes.
 - **AC-ENC-001.4** Every mission has something for each research to improve: a camp with harvesting, a
   pump, places where walls and turrets help, and fights with infantry. Flares that hurt units come
