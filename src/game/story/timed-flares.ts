@@ -23,9 +23,13 @@ const flareUntold: Condition = ({ flare }) => flare !== null && !flare.told;
  * yet when the last goal for them is done never comes.
  */
 export function timedFlares({ since, first, interval, until }: TimedFlares): Trigger[] {
-  const { warning, radarWarning } = VALUES.flares;
+  const { warning, radarWarning, length } = VALUES.flares;
   const planned = first - (radarWarning - warning);
   if (planned < 0) throw new Error(`The first flare after "${since}" is too early to plan`);
+  // Only one can be planned or under way at a time.
+  if (interval < radarWarning + length) {
+    throw new Error(`The flares after "${since}" are too close together`);
+  }
   return [
     {
       name: 'flarePlanned',

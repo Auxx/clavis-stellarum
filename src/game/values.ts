@@ -560,7 +560,7 @@ export const VALUES = {
 
   /** The hot edge, a mission 4 or 5 (REQ-ENC-002). Distances are in tiles, times in seconds. */
   hotEdge: {
-    /** The first flare on the way is announced this long after the second mobile camp was sent. */
+    /** Without a radar, the first flare on the way is announced this long after the second mobile camp was sent. */
     firstFlare: 40,
     /** From one flare to the next while that camp is on its way. */
     flareInterval: 90,
@@ -595,7 +595,7 @@ export const VALUES = {
     packSizes: [4, 5, 6],
     /** For how long after the third pump they still come. */
     packsAfterThird: 120,
-    /** The first flare is announced this long after a camp centre stands, and then one at every interval. */
+    /** Without a radar, the first flare is announced this long after a camp centre stands, and then one at every interval. */
     firstFlare: 180,
     flareInterval: 240,
     /** In the harder version, from when a camp centre stands to the first raid, and from one to the next. */
@@ -626,7 +626,7 @@ export const VALUES = {
       mainTank: 0,
       scoutVehicle: 1,
     } satisfies RaidForce as RaidForce,
-    /** The first flare is announced this long after the camp centre stands, and then one at every interval. */
+    /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
     firstFlare: 300,
     flareInterval: 240,
     /** How long the tower has to be held. */

@@ -129,6 +129,9 @@ describe.each(MISSIONS)('the flares that come by time in $name', (mission) => {
       }
     });
     expect(called).toEqual(seen.told);
+    // What people say about the first one comes with it (AC-RAD-004.4). Nobody does in Collateral.
+    const announced = state.story?.happened['firstFlareAnnounced'];
+    if (mission.name !== 'collateral') expect(announced).toBe(from + (seen.told[0] as number));
   });
 
   it('are told at once by a radar that starts to work 30 seconds before (AC-RAD-004.3)', () => {
@@ -186,5 +189,13 @@ describe('timedFlares', () => {
     expect(() => timedFlares({ since: 'start', first: 19, interval: 100, until: 'goal' })).toThrow(
       /too early/,
     );
+  });
+
+  it('refuses flares that would be planned before the last one is over', () => {
+    const every = (interval: number) => () =>
+      timedFlares({ since: 'start', first: 30, interval, until: 'goal' });
+    // 40 seconds ahead, and 30 long.
+    expect(every(69)).toThrow(/too close/);
+    expect(every(70)).not.toThrow();
   });
 });

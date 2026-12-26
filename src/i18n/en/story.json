@@ -332,7 +332,7 @@
         "That camp is slow. Send the scout vehicle ahead, boss, and keep the camp in the middle."
       ],
       "firstFlareAnnounced": [
-        "Flare in twenty seconds. Infantry into the shade. The mobile camp can stay where it is."
+        "Flare on its way. Infantry into the shade. The mobile camp can stay where it is."
       ],
       "firstFlareStartedUnitInOpen": ["People in the open! Get them under that rock, now!"],
       "firstFlareEnded": [
@@ -389,12 +389,12 @@
         "Between us, I put a crate of water in with the east lot. It's listed as gravel. If anyone asks, you're very fond of gravel."
       ],
       "roux": [
-        "I compared the times. The animals go down about a minute before a flare. Our best instrument gives us twenty seconds.",
+        "I compared the times. The animals go down about a minute before a flare. Our best instrument gives us forty seconds.",
         "They can feel it coming?",
         "One of them can, perhaps. But they all go in the same second. The ones by your camp, and the ones a hundred kilometres away.",
         "Somebody tells them.",
         "That is a very unscientific way to put it. I have been trying to think of a better one all shift.",
-        "I asked for forty seconds more warning for your people. Dispatch asked what it would cost. I said, \"Nothing.\" That made them suspicious."
+        "I asked for twenty seconds more warning for your people. Dispatch asked what it would cost. I said, \"Nothing.\" That made them suspicious."
       ]
     }
   },
@@ -460,7 +460,7 @@
         "Three pumps are running. Now clear the outpost. All of it, except the walls."
       ],
       "firstFlareAnnounced": [
-        "Flare in twenty seconds. It can't burn you this far out. Your fuel will still drop."
+        "Flare on its way. It can't burn you this far out. Your fuel will still drop."
       ],
       "firstRaidSetOut": ["A raid has left the outpost. It is coming to complain about the water."],
       "outpostSeen": [

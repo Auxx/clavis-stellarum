@@ -71,7 +71,7 @@ The player has the new role from the briefing of mission 4 on. The broadcast nee
 | The first camp centre is finished                            | Tobiah Penrose    | Camp centre, signed for. No vehicle factory without a refinery, so build that first.    |
 | Goal 2 is done                                               | Ilse Brandt       | The second mobile camp is coming in from the west. Take it to the east site.            |
 | Right after                                                  | Anselm Dietz      | That camp is slow. Send the scout vehicle ahead, boss, and keep the camp in the middle. |
-| The first flare on the way is announced                      | Ilse Brandt       | Flare in twenty seconds. Infantry into the shade. The mobile camp can stay where it is. |
+| The first flare on the way is announced                      | Ilse Brandt       | Flare on its way. Infantry into the shade. The mobile camp can stay where it is.        |
 | The first flare on the way starts, and a unit is in the open | Anselm Dietz      | People in the open! Get them under that rock, now!                                      |
 | The first flare on the way ends                              | Dr Amélie Roux    | The next flare is close behind. This side of the belt hardly gets a rest.               |
 | The outpost is seen                                          | Anselm Dietz      | That's their outpost. They haven't seen us. We could keep it that way.                  |
@@ -113,12 +113,12 @@ The player has the new role from the briefing of mission 4 on. The broadcast nee
 
 ### Dr Amélie Roux, after The hot edge
 
-- **Dr Amélie Roux:** I compared the times. The animals go down about a minute before a flare. Our best instrument gives us twenty seconds.
+- **Dr Amélie Roux:** I compared the times. The animals go down about a minute before a flare. Our best instrument gives us forty seconds.
 - **You:** They can feel it coming?
 - **Dr Amélie Roux:** One of them can, perhaps. But they all go in the same second. The ones by your camp, and the ones a hundred kilometres away.
 - **You:** Somebody tells them.
 - **Dr Amélie Roux:** That is a very unscientific way to put it. I have been trying to think of a better one all shift.
-- **Dr Amélie Roux:** I asked for forty seconds more warning for your people. Dispatch asked what it would cost. I said, "Nothing." That made them suspicious.
+- **Dr Amélie Roux:** I asked for twenty seconds more warning for your people. Dispatch asked what it would cost. I said, "Nothing." That made them suspicious.
 
 ## The dark edge
 
@@ -167,7 +167,7 @@ The player has the new role from the briefing of mission 4 on. The broadcast nee
 | The first pack that goes for the pumps is seen      | Anselm Dietz      | Nippers! Straight for the pumps! Get between them!                                    |
 | A pump is lost before three stand                   | Tobiah Penrose    | We're a water pump short. Build another. I'll file the old one under wildlife.        |
 | Goal 3 is done                                      | Ilse Brandt       | Three pumps are running. Now clear the outpost. All of it, except the walls.          |
-| The first flare is announced                        | Ilse Brandt       | Flare in twenty seconds. It can't burn you this far out. Your fuel will still drop.   |
+| The first flare is announced                        | Ilse Brandt       | Flare on its way. It can't burn you this far out. Your fuel will still drop.          |
 | A raid from the outpost sets out _(harder)_         | Ilse Brandt       | A raid has left the outpost. It is coming to complain about the water.                |
 | The outpost is seen                                 | Anselm Dietz      | There's the outpost. Camp centre, barracks, two turrets. They've put up curtains.     |
 | The outpost is attacked                             | El Mandato patrol | This ground was empty when we came. We gave it a name. You will not need it.          |

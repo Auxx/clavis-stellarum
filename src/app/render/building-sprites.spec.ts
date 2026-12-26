@@ -586,6 +586,13 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     }
   });
 
+  it('has a radar go dark with any lack of fuel, because it has stopped (D-50.4, D-50.5)', () => {
+    const balance = fuelBalance({ bonuses: [] }, [...plants(1), ...consumers], 1);
+    expect(balance.efficiency).toBeGreaterThan(0.5);
+    expect(fuelLookOf('radar', balance)).toBe('dark');
+    expect(fuelLookOf('radar', need)).toBe('dark');
+  });
+
   it('looks dark when stopped', () => {
     expect(need.efficiency).toBe(0);
     for (const type of ['substrateRefinery', 'waterPump', 'barracks', 'vehicleFactory'] as const) {
@@ -652,8 +659,11 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     expect(drawn.map((key) => key.look)).toEqual(['full', 'slowed', 'dark']);
   });
 
-  it('dims the gun of a turret as well as its base', () => {
-    expect(record({ ...fuelled('gunTurret', 'dark'), part: 'gun' }).overlays).toHaveLength(1);
-    expect(record(fuelled('gunTurret', 'dark')).overlays).toHaveLength(1);
-  });
+  it.each(['gunTurret', 'radar'] as const)(
+    'dims what turns on a %s as well as its base',
+    (type) => {
+      expect(record({ ...fuelled(type, 'dark'), part: 'gun' }).overlays).toHaveLength(1);
+      expect(record(fuelled(type, 'dark')).overlays).toHaveLength(1);
+    },
+  );
 });
