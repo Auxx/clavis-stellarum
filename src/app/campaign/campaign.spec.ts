@@ -146,6 +146,7 @@ describe('Campaign', () => {
       },
     },
     'the hub after mission 3': { save: AFTER_THIRD, go: (campaign) => campaign.resume() },
+    'the artwork': { go: (campaign) => campaign.showArtwork() },
     'the practice battle': { go: (campaign) => campaign.practise(TEST_MISSION) },
     'the practice battle with a save': {
       save: AFTER_FIRST,
@@ -153,12 +154,15 @@ describe('Campaign', () => {
     },
   };
 
-  type Step = 'startNew' | 'resume' | 'startMission' | 'restart' | 'leaveMission' | 'toStart';
+  type Step =
+    'showArtwork' | 'startNew' | 'resume' | 'startMission' | 'restart' | 'leaveMission' | 'toStart';
 
   // Leaving is one step, from the pause menu, from the result of a loss and from a statement.
   it.each<[from: string, step: Step, to: string]>([
     ['the start screen', 'startNew', 'briefing'],
     ['the start screen', 'resume', 'start'],
+    ['the start screen', 'showArtwork', 'artwork'],
+    ['the artwork', 'toStart', 'start'],
     ['the start screen with a save', 'resume', 'hub'],
     ['the start screen with a save', 'startNew', 'briefing'],
     ['the briefing of mission 1', 'startMission', 'arrival-fee'],

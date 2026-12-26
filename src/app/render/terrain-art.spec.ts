@@ -115,3 +115,35 @@ describe('drawing an object', () => {
     expect(inksOf(rows, 'overhang', 16, 31)).not.toContain(PALETTE.nestHole);
   });
 });
+
+describe('the edge of a map', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** How many lines and curves the rock of a map with only ground is made of. */
+  function rockOf(openEdge: boolean): number {
+    let count = 0;
+    vi.stubGlobal('Path2D', function () {
+      const path = { size: 0 };
+      return new Proxy(path, {
+        get: (_, name) => (name === 'size' ? path.size : () => void path.size++),
+      });
+    });
+    const context = new Proxy({} as Record<string, unknown>, {
+      get: (target, name) => {
+        if (name !== 'fill') return () => undefined;
+        return (path?: { size: number }) => {
+          if (target['fillStyle'] === PALETTE.rock) count += path?.size ?? 0;
+        };
+      },
+    });
+    const map = loadMap({ name: 'x', rows: ['B...', '....'], openEdge }, 0);
+    const range = { minX: 0, minY: 0, maxX: 3, maxY: 1 };
+    drawTerrain(context as unknown as CanvasRenderingContext2D, map, range);
+    return count;
+  }
+
+  it('is rock, unless the map says that it is open (AC-APP-009.2)', () => {
+    expect(rockOf(false)).toBeGreaterThan(0);
+    expect(rockOf(true)).toBe(0);
+  });
+});

@@ -124,6 +124,11 @@ export interface MapData {
   tracks: { x: number; y: number }[][];
   /** Whether the light is weaker than on other maps, because it is near the dark side (AC-ENC-003.2). */
   dark: boolean;
+  /**
+   * Draws the ground up to the edge of the map, without the rock that is otherwise around it. Only
+   * for looks: nothing can leave the map.
+   */
+  openEdge: boolean;
 }
 
 /** Red's camp, for what is measured from it. Throws on a map without one. */

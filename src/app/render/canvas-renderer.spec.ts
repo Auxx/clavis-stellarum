@@ -1965,7 +1965,7 @@ describe('CanvasRenderer with the fog hidden (AC-APP-006.4)', () => {
     );
     renderer.resize(160, 120, 1);
     /** What a frame draws, in order. */
-    const drawn = (fogHidden?: boolean) => {
+    const drawn = (fogHidden?: boolean, artOnly?: boolean) => {
       screen.images.length = 0;
       renderer.render({
         camera,
@@ -1980,6 +1980,7 @@ describe('CanvasRenderer with the fog hidden (AC-APP-006.4)', () => {
         box: undefined,
         selected: new Set<number>(),
         fogHidden,
+        artOnly,
       });
       return screen.images.map(({ source }) => {
         const { width, height } = source as HTMLCanvasElement;
@@ -1998,6 +1999,19 @@ describe('CanvasRenderer with the fog hidden (AC-APP-006.4)', () => {
     expect(images).not.toContain('fog');
     expect(images).toContain('red hull body');
     expect(images).toContain('red mark body');
+  });
+
+  it('draws only the artwork if asked to: no mark of an enemy, and enough fuel (AC-APP-009.4)', () => {
+    const { mission, drawn } = setUp();
+    createUnit(mission, 'mainTank', 'red', 24.5, 24.5);
+    placeBuilding(mission, 'barracks', 'red', 24, 25, { finished: true });
+    expect(drawn(true)).toEqual(
+      expect.arrayContaining(['red mark body', `red barracks body ${BUILDING_STEPS} dark`]),
+    );
+    const images = drawn(true, true);
+    expect(images).toContain('red hull body');
+    expect(images).toContain(`red barracks body ${BUILDING_STEPS} full`);
+    expect(images).not.toContainEqual(expect.stringContaining('mark'));
   });
 
   it('changes nothing unless the fog is hidden', () => {

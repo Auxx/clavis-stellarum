@@ -66,8 +66,8 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
     context,
     (x, y) =>
       tileAt(map, x, y) === TileKind.Rock &&
-      // Off the map there is rock too, but no index.
-      !(inBounds(map, x, y) && ofObjects.has(tileIndex(map, x, y))),
+      // Off the map there is rock too, unless its edge is open, but no index.
+      (inBounds(map, x, y) ? !ofObjects.has(tileIndex(map, x, y)) : !map.openEdge),
     around,
   );
   // All the shades first, so that none falls on another object.

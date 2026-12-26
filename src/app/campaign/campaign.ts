@@ -46,7 +46,8 @@ export interface PlayedMission {
 }
 
 /** What is on the screen. A statement is a part of the mission that it ends. */
-export type Place = { at: 'start' } | { at: 'briefing' } | { at: 'hub' } | PlayedMission;
+export type Place =
+  { at: 'start' } | { at: 'briefing' } | { at: 'hub' } | { at: 'artwork' } | PlayedMission;
 
 /**
  * The way through the campaign (REQ-STO-001): where the player is, and where each button leads.
@@ -133,6 +134,11 @@ export class Campaign {
   practise(scenario: Scenario): void {
     const balance = VALUES.statements.openingBalance;
     this.current.set({ at: 'mission', scenario, balance, bonuses: undefined, practice: true });
+  }
+
+  /** Leads to the page that shows all artwork (REQ-APP-009). `toStart` leads back. */
+  showArtwork(): void {
+    this.current.set({ at: 'artwork' });
   }
 
   /** Starts one of the missions on offer, for a player who has seen its briefing to the end. */

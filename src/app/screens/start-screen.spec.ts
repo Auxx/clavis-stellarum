@@ -35,6 +35,7 @@ function open(fullscreenEnabled: boolean, saved: LoadedSave = { status: 'none' }
   fixture.componentInstance.resumed.subscribe(() => chosen.push('resumed'));
   fixture.componentInstance.startedNew.subscribe(() => chosen.push('new'));
   fixture.componentInstance.practised.subscribe(({ name }) => chosen.push(name));
+  fixture.componentInstance.artworkOpened.subscribe(() => chosen.push('artwork'));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
   const full = () => root.querySelector<HTMLButtonElement>('[data-testid="full-screen"]');
@@ -132,7 +133,7 @@ describe('StartScreen', () => {
   it('replaces the choices with the play tests and back, when the address asks for them (REQ-APP-008)', () => {
     TestBed.configureTestingModule({ providers: [{ provide: TEST_MODE, useValue: true }] });
     const { root, labels, press, chosen } = open(false, FOUND);
-    const choices = ['Continue', 'New campaign', 'Practice battle'];
+    const choices = ['Continue', 'New campaign', 'Practice battle', 'Artwork'];
     expect(labels()).toEqual(choices);
     press('practice-battle');
     expect(root.querySelector('[data-testid="new-campaign"]')).toBeNull();
@@ -142,5 +143,12 @@ describe('StartScreen', () => {
     press('practice-battle');
     press('play-hotEdge');
     expect(chosen).toEqual(['hotEdge']);
+  });
+
+  it('opens the artwork, when the address asks for it (AC-APP-009.1)', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: TEST_MODE, useValue: true }] });
+    const { press, chosen } = open(false);
+    press('artwork');
+    expect(chosen).toEqual(['artwork']);
   });
 });

@@ -37,6 +37,7 @@ function gridOf(...rows: string[]): BlockedGrid {
     props: [],
     tracks: [],
     dark: false,
+    openEdge: false,
   });
 }
 

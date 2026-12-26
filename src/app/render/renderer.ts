@@ -56,6 +56,11 @@ export interface FrameInput {
    * (AC-APP-006.4). Changes only what is drawn.
    */
   fogHidden?: boolean | undefined;
+  /**
+   * Whether to show units and buildings for their looks alone: without the marks of enemies, and
+   * with enough fuel (AC-APP-009.4).
+   */
+  artOnly?: boolean | undefined;
 }
 
 /**

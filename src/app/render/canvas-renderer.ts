@@ -154,7 +154,7 @@ export class CanvasRenderer implements Renderer {
     drawBuildingRings(context, this.known, selected, camera, this.pixelRatio);
     drawSelectionRings(context, state.units, selected, camera, frame.alpha, this.pixelRatio);
     this.drawUnits(frame, camera.zoom * this.pixelRatio);
-    this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
+    if (!frame.artOnly) this.drawBuildingMarks(frame, camera.zoom * this.pixelRatio);
     // Over all that stands on the map, and under what tells the player something. Shots need no
     // hiding: in every one the player has a part, or sees it. Nor do the flashes at the muzzles,
     // which show with the shots, nor explosions, which are recorded only if the player saw them.
@@ -234,7 +234,7 @@ export class CanvasRenderer implements Renderer {
    * with its gun if it is a turret. They are under the units.
    */
   private drawBuildings(frame: FrameInput, scale: number): void {
-    const { camera, state, fogHidden, alpha, aim } = frame;
+    const { camera, state, fogHidden, alpha, aim, artOnly } = frame;
     const { context, visibleBuildings: visible, known, byFaction, fuel, joins } = this;
     visible.length = 0;
     collectShownBuildings(state, this.playerFaction, known, byFaction, fogHidden);
@@ -292,7 +292,8 @@ export class CanvasRenderer implements Renderer {
       const isRig = type === 'surveyRig' && 'health' in building;
       let look: FuelLook = 'full';
       if (isRig) look = rigLookOf(building);
-      else if (step === BUILDING_STEPS) look = fuelLookOf(type, shownFuel(building, fuel[faction]));
+      else if (step === BUILDING_STEPS && !artOnly)
+        look = fuelLookOf(type, shownFuel(building, fuel[faction]));
       const { width, height } = VALUES.buildings[type].size;
       const x = (building.x + width / 2 - centre.x) * scale + originX;
       const y = (building.y + height / 2 - centre.y) * scale + originY;
@@ -514,6 +515,7 @@ export class CanvasRenderer implements Renderer {
     }
 
     for (const unit of visible) {
+      if (frame.artOnly) break;
       // A calm slab passes for a boulder (AC-WLD-003.2).
       if (unit.faction === this.playerFaction || isCalm(unit)) continue;
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;

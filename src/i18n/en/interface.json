@@ -9,12 +9,28 @@
     "continueWith": "Continue: {{ mission }}",
     "continueChoice": "Continue: choose a mission",
     "practice": "Practice battle",
+    "artwork": "Artwork",
     "missions": "Missions",
     "playTests": "Play tests",
     "harder": "{{ mission }}, harder",
     "back": "Back",
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen"
+  },
+  "artwork": {
+    "back": "Back",
+    "showMoss": "Show moss",
+    "showSand": "Show sand",
+    "names": {
+      "calmSlab": "Slab, calm",
+      "nest": "Nest",
+      "overhang": "Rock overhang",
+      "wreck": "Wreck",
+      "beacon": "Beacon",
+      "rover": "Rover",
+      "surveyTeam": "Survey team",
+      "pickupPoint": "Pickup point"
+    }
   },
   "names": {
     "rifleInfantry": "Rifle infantry",
