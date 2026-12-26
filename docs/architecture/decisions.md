@@ -1595,7 +1595,7 @@ For 0.5.0 (D-11.7). The requirements are in [radar.md](../requirements/radar.md)
 
 ## D-51 Offline use, installing and saves in files
 
-For 0.5.0 (D-11.7). That they belong to it is agreed with Aux, and everything here is _(My call.)_. The requirements are in
+For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 are _(My call.)_. The requirements are in
 [offline.md](../requirements/offline.md) and REQ-SAV-003.
 
 - **D-51.1** A new version waits until the player starts it or opens the game again, so that a mission is never cut off.
@@ -1605,4 +1605,11 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux, and everything he
 - **D-51.4** The file with a save is the save itself as text, which can be read but isn't protected against changes. It is a
   single-player game, so cheating hurts nobody.
 - **D-51.5** `netlify.toml` lets browsers keep every `.js` file for a year, because their names change with their content. The
-  service worker's own script keeps its name, so it needs a rule of its own, or updates may not arrive.
+  service worker's own script keeps its name, so it gets a rule of its own that has it checked every time.
+- **D-51.6** The service worker isn't Angular's (Aux, 2026-12-26). Angular's
+  [documentation](https://angular.dev/ecosystem/service-workers) calls it a basic caching utility that gets nothing but
+  security fixes, and points to the browser's own APIs for more.
+- **D-51.7** It is written by hand, without a library such as Workbox, because the game needs little: no server data, only
+  the files of one build. The build writes the list of those files and a version into it. It stores them all under that
+  version, answers from there, and waits until the page tells it to take over (D-51.1). The files of the version before
+  stay until the next start, so that the game in another tab goes on working. _(My call.)_
