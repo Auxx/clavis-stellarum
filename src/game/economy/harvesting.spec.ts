@@ -88,7 +88,7 @@ describe('a harvester without an order (AC-ECO-002.1)', () => {
     expect(left(state, 30, 5)).toBe(substratePerFieldTile);
   });
 
-  it('goes to its gathering point first when a factory made it', () => {
+  it('goes to its rally point first when a factory made it', () => {
     const state = openMap([20, 5]);
     placeBuilding(state, 'fuelPlant', 'blue', 2, 0, FINISHED);
     const factory = placeBuilding(state, 'vehicleFactory', 'blue', 10, 1, FINISHED);

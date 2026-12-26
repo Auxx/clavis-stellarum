@@ -52,7 +52,7 @@ export class MissionInput {
   readonly placement: PlacementMode;
   /** Where the units of the selected production building gather, and the button that sets it. */
   readonly rally: RallyMode;
-  /** Whether the latest tap was about a building being placed or a gathering point. */
+  /** Whether the latest tap was about a building being placed or a rally point. */
   private tapPlaced = false;
   /** Whether the box that is being drawn began as a line of walls, which may have ended since. */
   private boxPlaces = false;
@@ -169,7 +169,7 @@ export class MissionInput {
     return true;
   }
 
-  /** Waits for a place on the map for the gathering point, and says whether it does (AC-BLD-003.5). */
+  /** Waits for a place on the map for the rally point, and says whether it does (AC-BLD-003.5). */
   startRally(): boolean {
     if (this.placement.active) return false;
     return this.rally.start();

@@ -131,9 +131,10 @@ describe('ProductionPanel', () => {
     ]);
   });
 
-  it('has a gathering point button that says it waits for a place on the map (AC-BLD-003.5)', () => {
+  it('has a rally point button that says it waits for a place on the map (AC-BLD-003.5)', () => {
     const { point, events, set } = open(BARRACKS);
     expect(point()?.getAttribute('aria-pressed')).toBe('false');
+    expect(point()?.textContent?.trim()).toBe('Rally point');
     point()?.click();
     expect(events).toEqual(['point']);
     set('production', { ...BARRACKS, settingPoint: true });

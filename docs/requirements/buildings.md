@@ -77,7 +77,7 @@ Barracks hire infantry, and vehicle factories build vehicles.
 - **AC-BLD-003.3** The cost is taken when a unit is added to the queue, and
   returned in full if it is cancelled.
 - **AC-BLD-003.4** The building shows progress on the unit it is making.
-- **AC-BLD-003.5** A finished unit leaves the building and goes to a gathering
+- **AC-BLD-003.5** A finished unit leaves the building and goes to a rally
   point that the player can set.
 - **AC-BLD-003.6** If the way out is blocked, the unit waits and leaves as soon
   as there is room.

@@ -294,7 +294,7 @@ describe('progress (AC-ECO-004.3)', () => {
 });
 
 describe('leaving (AC-BLD-003.5)', () => {
-  it('appears next to the building and moves to the gathering point just outside the exit', () => {
+  it('appears next to the building and moves to the rally point just outside the exit', () => {
     const { state, barracks } = setUp();
     tick(state, [enqueue(barracks, 'rifleInfantry')]);
     run(state, ticksFor('rifleInfantry'));
@@ -310,7 +310,7 @@ describe('leaving (AC-BLD-003.5)', () => {
     expect(unit.y).toBeLessThan(13);
   });
 
-  it('goes to a gathering point set by the player', () => {
+  it('goes to a rally point set by the player', () => {
     const { state, barracks } = setUp();
     tick(state, [setRally(barracks, 30.5, 15.5), enqueue(barracks, 'rifleInfantry')]);
     run(state, ticksFor('rifleInfantry') + 400);
@@ -318,7 +318,7 @@ describe('leaving (AC-BLD-003.5)', () => {
     expect(Math.hypot(unit.x - 30.5, unit.y - 15.5)).toBeLessThan(1);
   });
 
-  it('ignores a gathering point from another faction or off the map', () => {
+  it('ignores a rally point from another faction or off the map', () => {
     const { state, barracks } = setUp();
     tick(state, [
       { ...setRally(barracks, 30.5, 15.5), faction: 'red' } as Command,
@@ -329,7 +329,7 @@ describe('leaving (AC-BLD-003.5)', () => {
     expect(barracks.production?.rally ?? null).toBeNull();
   });
 
-  it('goes as near as it can to a gathering point under a building', () => {
+  it('goes as near as it can to a rally point under a building', () => {
     const { state, barracks, factory } = setUp();
     tick(state, [setRally(barracks, 21.5, 9.5), enqueue(barracks, 'rifleInfantry')]);
     run(state, ticksFor('rifleInfantry') + 400);

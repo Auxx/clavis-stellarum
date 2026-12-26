@@ -741,7 +741,7 @@ export class MissionScreen {
         wasPlacing = placement.active;
         this.hud.refresh();
       }
-      // The same for the gathering point, which a tap on the map sets.
+      // The same for the rally point, which a tap on the map sets.
       if (wasSettingPoint !== missionInput.rally.active) {
         wasSettingPoint = missionInput.rally.active;
         this.hud.refresh();

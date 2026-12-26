@@ -136,13 +136,13 @@ A way to start any mission at once, for whoever tests the game. Based on D-45.
 - **AC-APP-008.4** A "Back" button returns to the choices of the start screen. It stays in view while
   the list scrolls.
 
-## REQ-APP-009 Artwork page
+## REQ-APP-009 Artwork screen
 
-A page to judge the artwork by eye, for whoever tests the game. Based on D-46.
+A screen to judge the artwork by eye, for whoever tests the game. Based on D-46.
 
 - **AC-APP-009.1** The start screen has an "Artwork" button only when the address has the `test`
-  parameter (AC-APP-008.1). It opens the page, and "Back" there returns to the start screen.
-- **AC-APP-009.2** The page shows a map of open ground with every unit and finished building in the
+  parameter (AC-APP-008.1). It opens the screen, and "Back" there returns to the start screen.
+- **AC-APP-009.2** The screen shows a map of open ground with every unit and finished building in the
   colours of both factions, every animal, a nest, and every large object and prop. The slab is there
   calm and standing.
 - **AC-APP-009.3** The name of each is below it, at the same size at every zoom.

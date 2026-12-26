@@ -42,7 +42,7 @@ const squareAt = (page: Page, place: { x: number; y: number }) =>
     return data ? data.data.join(',') : '';
   }, place);
 
-test('a barracks built by hand makes a squad that walks to a gathering point set by hand (AC-BLD-003.1 to 003.5)', async ({
+test('a barracks built by hand makes a squad that walks to a rally point set by hand (AC-BLD-003.1 to 003.5)', async ({
   page,
   isMobile,
   browserName,
@@ -103,7 +103,7 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
   await page.getByTestId('queued-1').tap();
   await expect(page.getByTestId('queued-1')).toHaveCount(0);
 
-  // The gathering point is away from where units leave by themselves.
+  // The rally point is away from where units leave by themselves.
   const point = onScreen(page, 9.5, 10.5);
   const start = page.getByTestId('rally-start');
   await start.tap();

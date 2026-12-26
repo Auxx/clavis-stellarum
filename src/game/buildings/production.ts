@@ -121,7 +121,7 @@ export function setRally(
 /**
  * Lets the first unit in each queue progress by one tick, scaled by the fuel efficiency
  * of its faction (AC-ECO-004.3). A finished unit leaves the building and goes to the
- * gathering point. If the way out is blocked it waits, and the queue stands still
+ * rally point. If the way out is blocked it waits, and the queue stands still
  * (AC-BLD-003.6). An unfinished or destroyed building makes nothing.
  */
 export function produceUnits(state: MissionState): void {
