@@ -723,7 +723,7 @@ describe("a harvester's load (AC-APP-005.9)", () => {
     );
   });
 
-  /** The crystals drawn in a frame, as the left end and the middle of each. */
+  /** The crystals drawn in a frame. */
   const crystals = (frame: number, layer: SpriteLayer = 'top') =>
     record(keyOf('harvester', layer, 'hull', 0, 'blue', frame)).shapes.filter(
       ({ colour }) => colour === UNIT_INK.loadLight,

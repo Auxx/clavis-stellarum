@@ -2554,8 +2554,6 @@ describe('CanvasRenderer harvesters (AC-APP-005.9, 005.10)', () => {
     expect(hull().map(({ layer }) => layer)).toEqual(['shadow', 'shade', 'body', 'glow', 'top']);
     expect(hull().at(-1)?.opacity).toBe(1);
     expect(glow()).toBeCloseTo(1);
-    // Paused, neither the tick nor alpha changes.
-    expect(glow()).toBeCloseTo(1);
     mission.tick += TICK_RATE / 4;
     expect(glow()).toBeCloseTo(0.5);
     expect(glow(false, 0.9)).toBeLessThan(0.5);
