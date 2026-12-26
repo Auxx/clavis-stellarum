@@ -5,6 +5,6 @@
 }
 
 /* Over any dialog of the screens. */
-.refused {
+.message {
   z-index: calc(var(--layer-dialog) + 1);
 }

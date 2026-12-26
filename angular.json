@@ -22,6 +22,9 @@
             "loader": {
               ".mp3": "file"
             },
+            "define": {
+              "COMMIT": "'development'"
+            },
             "assets": [
               {
                 "glob": "**/*",

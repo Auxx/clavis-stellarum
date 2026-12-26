@@ -5,7 +5,7 @@
  * that none of them asked for, which is one that nothing uses or a state that is missing here.
  */
 import { Component, input, type Type } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
 import {
@@ -59,10 +59,13 @@ import { ArtworkScreen } from '../screens/artwork-screen';
 import { BriefingScreen } from '../screens/briefing-screen';
 import { HubScreen } from '../screens/hub-screen';
 import { MissionScreen, RENDERER_FACTORY } from '../screens/mission-screen';
-import { PlayTestList, playTestTitle, TEST_MODE } from '../screens/play-test-list';
+import { PlayTestList, playTestTitle } from '../screens/play-test-list';
 import { ResultScreen } from '../screens/result-screen';
 import { StartScreen } from '../screens/start-screen';
 import { StatementScreen } from '../screens/statement-screen';
+import { TEST_MODE } from '../screens/test-mode';
+import { SettingsDialog } from '../settings/settings-dialog';
+import { fakeFullScreen } from '../settings/testing/fake-full-screen';
 import { Conversation } from '../story/conversation';
 import english from './english';
 import { Texts } from './texts';
@@ -159,6 +162,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       return translate.apply(this, args);
     });
     TestBed.configureTestingModule({
+      // To show what is there while a part loads, and when it can't be loaded.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         { provide: TOUCH_DEVICE, useValue: true },
         // For the buttons that only `?test` adds to the start screen.
@@ -388,12 +393,9 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
 
     afterEach(() => {
       vi.unstubAllGlobals();
-      Reflect.deleteProperty(document, 'fullscreenEnabled');
-      Reflect.deleteProperty(document, 'fullscreenElement');
     });
 
     it('the start screen', () => {
-      Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
       const found = { status: 'found', save: {} };
       for (const saved of [{ status: 'none' }, { status: 'unreadable' }]) {
         expect(show(StartScreen, { saved }).found()).toEqual([]);
@@ -408,11 +410,23 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       expect(screen.found()).toEqual([]);
       screen.press('new-campaign');
       expect(screen.found()).toEqual([]);
-      Object.defineProperty(document, 'fullscreenElement', {
-        configurable: true,
-        value: document.body,
+    });
+
+    it('the settings', async () => {
+      fakeFullScreen();
+      expect(show(SettingsDialog).found()).toEqual([]);
+      // And the messages in their place while they load, and when they can't be loaded.
+      const app = show(App);
+      await vi.waitFor(async () => {
+        await app.fixture.whenStable();
+        app.press('settings');
       });
-      expect(show(StartScreen, { saved: found }).found()).toEqual([]);
+      const blocks = await app.fixture.getDeferBlocks();
+      for (const state of [DeferBlockState.Loading, DeferBlockState.Error]) {
+        await blocks.at(-1)?.render(state);
+        expect(app.root.querySelector('.message')).not.toBeNull();
+        expect(app.found()).toEqual([]);
+      }
     });
 
     it('the list of play tests', () => {

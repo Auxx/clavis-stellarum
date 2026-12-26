@@ -1,12 +1,13 @@
-# Netlify reads the Node version from .nvmrc.
+# Netlify reads the Node version from .nvmrc. It gives each build its commit, which the settings
+# show (AC-SET-004.2).
 [build]
-  command = "npm run build"
+  command = "npm run build -- --define \"COMMIT='$COMMIT_REF'\""
   publish = "dist/clavis-stellarum/browser"
 
 # The preview of a pull request is optimised like the real site, but also has the
 # development scenarios, to try and measure them on a phone (A-1.29, A-1.30).
 [context.deploy-preview]
-  command = "npm run build -- --configuration measure"
+  command = "npm run build -- --configuration measure --define \"COMMIT='$COMMIT_REF'\""
 
 # Hashed bundles never change, so browsers can keep them.
 [[headers]]

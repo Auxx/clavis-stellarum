@@ -5,7 +5,6 @@ import {
   type ElementRef,
   inject,
   Injectable,
-  InjectionToken,
   output,
   signal,
   viewChild,
@@ -22,12 +21,6 @@ import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import { Texts } from '../i18n/texts';
 import { storyMissionNamed } from '../story/radio';
 import { PlayTestDialog } from './play-test-dialog';
-
-/** Whether the start screen leads to the play tests, which `?test` asks for (AC-APP-008.1). */
-export const TEST_MODE = new InjectionToken<boolean>('TEST_MODE', {
-  providedIn: 'root',
-  factory: () => new URLSearchParams(window.location.search).has('test'),
-});
 
 /** What a development scenario is called in the list: `Unit gallery` for `unit-gallery`. */
 export function playTestTitle({ name }: Scenario): string {

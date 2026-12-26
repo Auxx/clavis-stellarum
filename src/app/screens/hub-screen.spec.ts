@@ -342,8 +342,12 @@ describe('HubScreen', () => {
     expect(open('arrivalFee').find('hub-brandt')).toBeNull();
   });
 
-  it('leads back to the start screen (AC-HUB-001.4)', () => {
-    const { press, chosen } = open('arrivalFee');
+  it('leads to the settings, and back to the start screen (AC-SET-001.1, AC-HUB-001.4)', () => {
+    const { fixture, press, chosen } = open('arrivalFee');
+    let settings = 0;
+    fixture.componentInstance.settingsOpened.subscribe(() => settings++);
+    press('hub-settings');
+    expect(settings).toBe(1);
     press('hub-leave');
     expect(chosen).toEqual(['left']);
   });

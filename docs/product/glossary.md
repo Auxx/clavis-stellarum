@@ -146,6 +146,7 @@ rather than alphabetically.
 | Global actions    | The buttons at the bottom left, such as "Pause", which don't depend on what is selected                      |                         |
 | Unit actions      | The buttons at the bottom right for what is selected, such as "Deploy"                                       | Command bar             |
 | Pause menu        | The dialog "Game paused"                                                                                     |                         |
+| Settings          | The dialog with full screen and the version, from the start screen, the hub and the pause menu               | Options, preferences    |
 | Marker            | A label in the view of the hub that opens a dialog. On a map, a **mark** shows a goal's place                | Hotspot, pin            |
 | Sign, indicator   | A small picture over a unit or building that says what it is doing, such as the spinner. Both words are fine | Badge                   |
 

@@ -99,9 +99,23 @@ type Cover =
         @if (researched()) {
           <p class="researched" data-testid="hub-researched">{{ researched() }}</p>
         }
-        <button type="button" class="button" data-testid="hub-leave" (click)="left.emit()">
-          {{ texts.text('hub.startScreen') }}
-        </button>
+        <div class="away">
+          <button
+            type="button"
+            class="button"
+            data-testid="hub-settings"
+            (click)="settingsOpened.emit()"
+          >
+            <!-- sliders-horizontal from Lucide (lucide.dev), ISC licence. -->
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
+            </svg>
+            <span>{{ texts.text('hub.settings') }}</span>
+          </button>
+          <button type="button" class="button" data-testid="hub-leave" (click)="left.emit()">
+            {{ texts.text('hub.startScreen') }}
+          </button>
+        </div>
       </div>
       <div class="view">
         <!-- Touch scrolls it by itself, a mouse drags it. Firefox would stop at it with Tab. -->
@@ -321,7 +335,17 @@ type Cover =
       text-align: right;
     }
 
-    .bar :is(p:first-child, .button) {
+    .away {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .away svg {
+      display: none;
+      vertical-align: middle;
+    }
+
+    .bar :is(p:first-child, .away, .button) {
       flex: none;
       white-space: nowrap;
     }
@@ -331,6 +355,19 @@ type Cover =
       .bar {
         flex-wrap: wrap;
         row-gap: 0;
+      }
+
+      /* A sign in place of the word, or the bar would take another line. */
+      .away svg {
+        display: inline;
+      }
+
+      .away span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
 
       .researched {
@@ -519,6 +556,7 @@ export class HubScreen {
   readonly started = output<CampaignMission>();
   /** The player goes back to the start screen. */
   readonly left = output();
+  readonly settingsOpened = output();
 
   protected readonly credits = computed(() => this.texts.number(this.debt()));
   protected readonly researched = computed(() => {
