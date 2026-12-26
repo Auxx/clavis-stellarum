@@ -296,7 +296,7 @@ export class ConstructionMenu {
     const needs = this.needs();
     const busy = this.constructing() !== undefined;
     const resources = this.resources();
-    // Of the building before it that shows, as a mission can leave buildings out.
+    // The group of the previous building that shows, as a mission can leave buildings out.
     let before: (typeof GROUP)[ConstructibleType] | undefined;
     // Only what the mission offers is in `needs` (AC-TUT-001.2).
     return CONSTRUCTIBLE_TYPES.flatMap((type) => {
