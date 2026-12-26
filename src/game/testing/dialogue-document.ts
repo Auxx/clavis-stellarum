@@ -87,6 +87,21 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     "The outpost's camp centre is destroyed": 'outpostCentreDestroyed',
     'Goal 4 is done': 'outpostDestroyed',
   },
+  Collateral: {
+    'The first raid at the camp sets out': 'firstRaidSetOut',
+    'The vehicle factory is finished': 'factoryBuilt',
+    'The tower is seen': 'towerSeen',
+    'A guard near the tower is destroyed': 'guardLostAtTower',
+    'The last repair bot is lost before the hijacking': 'lastBotLost',
+    'A repair bot starts to hijack the tower': 'hijackStarted',
+    'Goal 3 is done': 'towerHijacked',
+    'The second wave is seen': 'secondWaveSeen',
+    'Half of the time is over': 'holdHalfway',
+    'The tower has less than half its health': 'towerWeak',
+    'The third wave is seen': 'thirdWaveSeen',
+    'Goal 4 is done': 'towerHeld',
+    'The tower is destroyed': 'towerDestroyed',
+  },
 };
 
 /** A further message of the entry above it, rather than one with a time of its own. */
@@ -123,12 +138,12 @@ export const numbered = (missions: readonly MissionDialogue[]): Labelled[] =>
 
 /**
  * The dialogue in the game, in the parts of the document: who speaks and when from the code, and
- * the words from the English file. The people are only in the document of the tutorial.
+ * the words from the English file. With `people`, also the table of them.
  */
 export function gameScript(
   missions: readonly Labelled[],
   english: object,
-  { people = true } = {},
+  { people }: { people?: readonly PersonId[] } = {},
 ): Script {
   const texts = textsByKey(english);
   const text = (key: string): string => {
@@ -142,7 +157,7 @@ export function gameScript(
   if (people) {
     script.push([
       'People',
-      (Object.keys(PEOPLE) as PersonId[]).map((who) =>
+      people.map((who) =>
         personRow(
           nameOf(who),
           text(`people.${who}.role`),

@@ -69,7 +69,7 @@ test('the practice battle never changes the save (AC-SAV-002.4)', async ({ page 
   const before = writeSave(AFTER_MISSION_2);
   await openWithSave(page, before);
   // A mission of the campaign, played on its own, which could.
-  await startMission(page, '/?scenario=arrival-fee');
+  await startMission(page, 'arrival-fee');
   await winMission(page);
   await page.getByTestId('statement-done').click();
   await expect(page.getByTestId('continue')).toBeVisible();

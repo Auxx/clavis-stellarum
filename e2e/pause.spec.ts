@@ -95,7 +95,7 @@ test('the space bar only pauses while a button of the interface has the focus (A
   isMobile,
 }) => {
   test.skip(isMobile, 'Phones have no keyboard');
-  await startMission(page, '/?scenario=buildings');
+  await startMission(page, 'buildings');
   const at = await goHome(page);
   // The finished barracks of blue stands on 5..6 x 8..9.
   await press(page, false, at(6, 9));
@@ -155,10 +155,8 @@ test('restart asks first and starts the same scenario again (AC-MIS-004.4)', asy
 
   await activate(page, isMobile, 'pause-restart');
   await activate(page, isMobile, 'pause-confirm');
-  // The new mission opens paused behind its goal again, with no pause menu.
-  await expect(page.getByTestId('goal-start')).toBeVisible();
-  await expect(page.getByTestId('pause-toggle')).toHaveCount(0);
-  await activate(page, isMobile, 'goal-start');
+  // A play test runs at once again, without its goal (AC-APP-008.3).
+  await expect(page.getByTestId('goal-start')).toHaveCount(0);
   await expect(page.getByTestId('pause-toggle')).toHaveText('Pause');
   await expect(page.getByTestId('action-stop')).toHaveCount(0);
   await expect.poll(() => pictureOf(page)).toBe(start);
@@ -243,7 +241,7 @@ for (const { width, height } of PHONE_SIZES) {
     test.skip(!isMobile, 'The narrow and low screens are phones');
     await page.setViewportSize({ width, height });
     // Without the debug panel, which goes over the dialog.
-    await startMission(page, '/?scenario=buildings');
+    await startMission(page, 'buildings');
     const parts = [
       'app-resource-bar dl',
       ...['box', 'home'].map((name) => `[data-testid="action-${name}"]`),
@@ -262,7 +260,7 @@ for (const { width, height } of PHONE_SIZES) {
     await page.getByTestId('pause-toggle').tap();
     await expect(dialog).toHaveCount(0);
 
-    await startMission(page, '/?scenario=buildings&debug');
+    await startMission(page, 'buildings', { debug: true });
     const at = await goHome(page);
     // The finished camp centre, and then the finished barracks, with what each shows.
     for (const [building, panel] of [
@@ -313,7 +311,7 @@ for (const { width, height } of PHONE_SIZES) {
   }) => {
     test.skip(!isMobile, 'The narrow and low screens are phones');
     await page.setViewportSize({ width, height });
-    await startMission(page, '/?debug');
+    await startMission(page, 'test-mission', { debug: true });
     await page.getByTestId('debug-section-resources').tap();
     await expect(page.getByTestId('debug-add-water')).toBeAttached();
     await postNotices(page, ...ALERTS);
@@ -332,7 +330,7 @@ for (const { width, height } of PHONE_SIZES) {
   }) => {
     test.skip(!isMobile || browserName !== 'chromium', 'Needs touch input through CDP');
     await page.setViewportSize({ width, height });
-    await startMission(page, '/?scenario=buildings&debug');
+    await startMission(page, 'buildings', { debug: true });
     await page.getByTestId('debug-section-resources').tap();
     await page.getByTestId('debug-section-view').tap();
     await page.getByTestId('pause-toggle').tap();

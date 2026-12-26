@@ -47,7 +47,7 @@ const CAMP: [BuildingType, number, number][] = [
 /**
  * A development scenario for watching how units drive round corners (AC-UNT-003.7): one unit
  * of each type close to rocks and to buildings with narrow ways between them, and no enemies.
- * The harvester works by itself. Start it with `?scenario=movement`. It isn't part of a
+ * The harvester works by itself. Start it from the list of `?test`. It isn't part of a
  * player's path.
  */
 export const MOVEMENT: Scenario = {

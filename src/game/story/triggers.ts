@@ -96,6 +96,15 @@ export function every(interval: number, first: number, name: string): Condition 
   };
 }
 
+/**
+ * How often `every` with the same numbers was true before this tick, for what differs from one time to
+ * the next.
+ */
+export function turnOf(state: MissionState, name: string, first: number, interval: number): number {
+  const since = state.tick - (tickOf(state, name) ?? state.tick) - secondsToTicks(first);
+  return Math.floor(since / secondsToTicks(interval));
+}
+
 /** Any of the player's units is within a number of tiles of a place. */
 export function unitNear({ x, y }: Point, tiles: number): Condition {
   return ({ units }) =>

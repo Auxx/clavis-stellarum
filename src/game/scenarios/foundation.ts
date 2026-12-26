@@ -3,7 +3,7 @@ import type { Scenario } from './scenario';
 
 /**
  * Mission 3 of the Hartmann-Valois campaign, "Foundation" (REQ-TUT-004). To play it outside the
- * campaign, start it with `?scenario=foundation`.
+ * campaign, start it from the list of `?test`.
  */
 export const FOUNDATION: Scenario = {
   name: 'foundation',

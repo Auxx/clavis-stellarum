@@ -106,7 +106,7 @@ confirmed; they can be revisited cheaply.
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a
   cheaper phone keeps up.
-- **NF-4.3** A tick of the stress scenario (`?scenario=stress`, AC-APP-004.4) takes
+- **NF-4.3** A tick of the stress scenario (AC-APP-004.4) takes
   under 5 ms in Node on the reference desktop, in 99 of 100 ticks. So does a typical
   tick in which a group of 20 is ordered to turn round or to attack a building, or in which
   40 units see that the building they were sent to attack is gone (D-27.4), which are the
@@ -122,8 +122,8 @@ confirmed; they can be revisited cheaply.
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
   speed and with a CPU 4 times slower. It uses an optimised build and stays out of
   CI, where timings are unreliable. Add `--headed` on a computer with a graphics
-  card, and keep the window visible. On a phone, open `?scenario=stress&debug` on a
-  pull request's preview (D-10.5), and read the overlay in both views.
+  card, and keep the window visible. On a phone, open `?test&debug` on a
+  pull request's preview (D-10.5), start "Stress" from the list (REQ-APP-008), and read the overlay in both views.
 - **NF-4.5** The view of the city (REQ-HUB-001) is kept in two large layers that stand still, and
   small ones for what moves. Each large one has at most as many pixels as a 4K screen (3840 × 2160),
   so all layers together take about 70 MB. A phone held upright reaches that limit, because the view

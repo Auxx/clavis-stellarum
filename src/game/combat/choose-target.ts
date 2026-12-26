@@ -1,9 +1,10 @@
 import { type Building, distanceToBuilding } from '../buildings/building';
+import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { queryRadius } from '../spatial-grid';
 import { isCalm, isUnit, type Unit } from '../units/unit';
 import type { UnitIndex } from '../units/unit-index';
-import type { WeaponType } from '../values';
+import type { BuildingType, WeaponType } from '../values';
 import { canSee } from '../vision';
 import { damagePerShot, damageToUnit } from './damage';
 import { rangeOf } from './weapons';
@@ -14,16 +15,26 @@ const nearby: number[] = [];
 /** What picks a target: a unit, or a gun turret, which fires from the middle of its tile. */
 export type Shooter = Pick<Unit, 'x' | 'y' | 'faction' | 'grazing' | 'calm'>;
 
+/** Whether a side may never fire at an enemy building of a type, told to or not (AC-ENC-004.4). */
+export function isSpared(
+  { spared }: Pick<MissionState, 'spared'>,
+  side: Side,
+  type: BuildingType,
+): boolean {
+  return side === 'blue' && spared.includes(type);
+}
+
 /**
  * Whether a shooter may fire at a target on its own: an enemy that it can see and that still
- * stands. A calm animal is nobody's enemy, and has none (AC-WLD-003.2, AC-WLD-005.3).
+ * stands. A calm animal is nobody's enemy, and has none (AC-WLD-003.2, AC-WLD-005.3), and neither is
+ * a building that the mission has the player spare.
  */
 export function canTarget(state: MissionState, shooter: Shooter, target: Unit | Building): boolean {
   return (
     target.faction !== shooter.faction &&
     target.health > 0 &&
     !isCalm(shooter) &&
-    !(isUnit(target) && isCalm(target)) &&
+    !(isUnit(target) ? isCalm(target) : isSpared(state, shooter.faction, target.type)) &&
     canSee(state, shooter.faction, target)
   );
 }

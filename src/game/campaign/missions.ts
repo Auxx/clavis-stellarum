@@ -1,7 +1,7 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2). */
 import type { StoryMission } from '../story/dialogue';
 
-/** The missions of the campaign, also those that aren't in the game yet. */
+/** The missions of the campaign. */
 export const CAMPAIGN_MISSIONS = [
   'arrivalFee',
   'firstInstalment',
@@ -9,7 +9,7 @@ export const CAMPAIGN_MISSIONS = [
   'hotEdge',
   'darkEdge',
   'collateral',
-] as const satisfies readonly (StoryMission | 'hotEdge' | 'darkEdge' | 'collateral')[];
+] as const satisfies readonly StoryMission[];
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
 /** The missions that are part of a choice, unlike those of the tutorial (AC-HUB-003.3). */

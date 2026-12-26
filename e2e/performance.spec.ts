@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { viewportOf } from './helpers';
+import { startMission, viewportOf } from './helpers';
 
 /** What `docs/requirements/app.md` asks for with 80 units (AC-APP-004.1). */
 const LEAST_FPS = { phone: 30, desktop: 60 };
@@ -38,8 +38,7 @@ type View = (typeof VIEWS)[number];
 async function measure(page: Page, view: View, slowdown: number) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
-  await page.goto('/?scenario=stress&debug');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
+  await startMission(page, 'stress', { debug: true });
   await expect(page.getByTestId('debug-units')).toHaveText('80');
   if (view === 'whole map') {
     const { width, height } = viewportOf(page);

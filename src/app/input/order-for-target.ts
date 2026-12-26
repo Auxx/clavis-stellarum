@@ -10,9 +10,16 @@ export type OrderTarget =
   | { kind: 'enemy'; id: number; x: number; y: number }
   /**
    * An enemy building that the player sees or remembers, its middle, and whether repair bots can
-   * hijack it as far as the player knows.
+   * hijack it as far as the player knows. `isSpared` if the mission refuses to attack it.
    */
-  | { kind: 'enemyBuilding'; id: number; x: number; y: number; isHijackable: boolean }
+  | {
+      kind: 'enemyBuilding';
+      id: number;
+      x: number;
+      y: number;
+      isHijackable: boolean;
+      isSpared: boolean;
+    }
   /** A known tile that has substrate left. */
   | { kind: 'field'; x: number; y: number }
   /** A finished refinery of the player, and its middle. */
@@ -29,9 +36,9 @@ export interface OrderedUnit {
   type: UnitType;
 }
 
-/** What to send for an order, and the mark that shows its target. */
+/** What to send for an order, and the mark that shows its target, or null for one that is refused. */
 export interface TargetOrder {
-  mark: TargetMarkKind;
+  mark: TargetMarkKind | null;
   /** More than one if the units don't all do the same. */
   commands: Command[];
 }
@@ -99,11 +106,16 @@ const attack: OrderRule<{ id: number } & OrderTarget> = ({ id: targetId }, facti
 
 /**
  * Repair bots hijack a building only when nobody else is selected. Otherwise the others attack it and
- * the bots come along, so that nobody destroys what a bot is about to take (AC-UNT-010.1).
+ * the bots come along, so that nobody destroys what a bot is about to take (AC-UNT-010.1). If the
+ * building is to be spared, nobody goes, or the bots would arrive there alone (AC-ENC-004.4).
  */
 const attackOrHijack: OrderRule<TargetOf<'enemyBuilding'>> = (target, faction, units) => {
   const bots = units.filter(({ type }) => type === 'repairBot');
   const others = units.filter(({ type }) => type !== 'repairBot');
+  if (target.isSpared && others.length > 0) {
+    // Sent all the same, because the mission is what tells the player why not.
+    return { mark: null, commands: attack(target, faction, others).commands };
+  }
   if (bots.length === 0) return attack(target, faction, others);
   const along = moveThere(target, faction, bots);
   if (others.length > 0) {

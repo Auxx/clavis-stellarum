@@ -1,10 +1,11 @@
 import type { ConstructibleType } from './buildings/availability';
-import type { Building } from './buildings/building';
+import { type Building, middleOf } from './buildings/building';
 import { cancelConstruction, constructBuilding } from './buildings/construction';
 import { deployCamp } from './buildings/deploy';
 import { constructWalls } from './buildings/walls';
 import { dequeueUnit, enqueueUnit, setRally } from './buildings/production';
 import { orderAttack, orderAttackRemembered } from './combat/attack';
+import { isSpared } from './combat/choose-target';
 import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
 import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
@@ -15,8 +16,8 @@ import { endLastWords } from './story/script';
 import { orderMove } from './units/order-move';
 import { orderHijack } from './units/hijack';
 import { endOwnWork, orderRepair } from './units/repair';
-import { isFactionUnit, settle, type Unit } from './units/unit';
-import type { UnitType } from './values';
+import { isFactionUnit, isUnit, settle, type Unit } from './units/unit';
+import type { BuildingType, UnitType } from './values';
 import { canSee, isPlaceInSight } from './vision';
 
 /** What every command says: who gives it, and to which units. */
@@ -34,7 +35,8 @@ export type Command =
   | (UnitCommand & { type: 'move'; x: number; y: number })
   /**
    * Fire at an enemy unit or building, going after it (AC-UNT-004.1). The building may be one
-   * that is only remembered (AC-CTL-002.7). Units without a weapon ignore it.
+   * that is only remembered (AC-CTL-002.7). Units without a weapon ignore it. Refused for a building
+   * that the player has to spare, and then they go on with what they did (AC-ENC-004.4).
    */
   | (UnitCommand & { type: 'attack'; targetId: number })
   /**
@@ -185,6 +187,24 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
   }
 }
 
+/** Whether a building is one to spare, which is then told (AC-ENC-004.4). */
+function refuseAttack(
+  state: MissionState,
+  faction: Faction,
+  building: { id: number; type: BuildingType; x: number; y: number },
+): boolean {
+  const { id, type } = building;
+  if (!isSpared(state, faction, type)) return false;
+  state.events.push({
+    type: 'attackRefused',
+    id,
+    buildingType: type,
+    faction,
+    ...middleOf(building),
+  });
+  return true;
+}
+
 /**
  * Orders the units that have a weapon to attack, if the target is an enemy they can see or
  * a building that they remember and don't see.
@@ -195,17 +215,21 @@ function attack(
   units: readonly Unit[],
   targetId: number,
 ): void {
+  // The app may send an order for units that are gone by now.
+  if (units.length === 0) return;
   const armed = units.filter((unit) => weaponOf(unit.type) !== null);
   // Units and buildings never share an id.
   const target: Unit | Building | undefined =
     state.units.find(({ id }) => id === targetId) ??
     state.buildings.find(({ id }) => id === targetId);
   if (target && target.faction !== faction && target.health > 0 && canSee(state, faction, target)) {
+    if (!isUnit(target) && refuseAttack(state, faction, target)) return;
     for (const unit of armed) orderAttack(state, unit, target);
     return;
   }
   // Whether the building still stands makes no difference, or the order would tell.
   const known = state.vision[faction].remembered.find(({ id }) => id === targetId);
   if (!known || isPlaceInSight(state, faction, known)) return;
+  if (refuseAttack(state, faction, known)) return;
   for (const unit of armed) orderAttackRemembered(state, unit, targetId, known);
 }

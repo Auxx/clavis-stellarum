@@ -27,9 +27,11 @@ Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) and asking players t
 
 Replaces AC-APP-002.1.
 
-- **AC-SAV-002.1** The start screen offers "Continue", "New campaign" and "Practice battle".
+- **AC-SAV-002.1** The start screen offers "Continue" and "New campaign", and "Practice battle" for play tests
+  (AC-APP-008.1).
   "Continue" is there only when there is a save, and then comes first and names the next mission.
 - **AC-SAV-002.2** "Continue" opens the hub.
 - **AC-SAV-002.3** "New campaign" asks for confirmation if it would replace a save. The old save is
   replaced only when mission 1 of the new campaign is won. _(The last sentence: my call.)_
-- **AC-SAV-002.4** The practice battle never changes the save.
+- **AC-SAV-002.4** Nothing started from the list of play tests changes the save, not even a mission of the
+  campaign.

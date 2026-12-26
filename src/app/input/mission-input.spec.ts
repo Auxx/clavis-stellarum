@@ -368,6 +368,17 @@ describe('MissionInput', () => {
       expect(input.marks.current).toEqual([{ kind: 'hijack', x: 26, y: 28, ageMs: 0 }]);
     });
 
+    it('leaves no mark when the mission has the player spare it, and the group stays (AC-ENC-004.4)', () => {
+      const { building, bot } = add('barracks');
+      if (frame) frame.state.spared = ['barracks'];
+      input.selection.replace([bot, tank]);
+      rightClick({ x: 26, y: 28 });
+      expect(sent).toEqual([
+        { type: 'attack', faction: 'blue', unitIds: [tank.id], targetId: building.id },
+      ]);
+      expect(input.marks.current).toEqual([]);
+    });
+
     it.each([
       ['a camp centre', 'campCentre', true],
       ['one that was rising when it was last seen', 'barracks', false],

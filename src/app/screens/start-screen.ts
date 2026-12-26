@@ -10,90 +10,99 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { Scenario } from '../../game/scenarios/scenario';
 import type { LoadedSave } from '../campaign/save';
 import { Texts } from '../i18n/texts';
+import { PlayTestList, TEST_MODE } from './play-test-list';
 
 /** Opening the game, with the choices of REQ-SAV-002. It says what was chosen. */
 @Component({
   selector: 'app-start-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PlayTestList],
   template: `
-    <main class="page">
-      <h1>{{ texts.text('start.title') }}</h1>
-      <!-- All at once when the save is loaded, so that no button moves under a finger. -->
-      @if (saved(); as save) {
-        @if (save.status === 'unreadable') {
-          <p data-testid="save-unreadable">
-            {{ texts.text('start.unreadable') }}
-          </p>
-        }
-        <!-- Cancel takes the place of the button that was pressed, so that a second press of a
+    @if (picking()) {
+      <app-play-test-list (picked)="practised.emit($event)" (left)="picking.set(false)" />
+    } @else {
+      <main class="page">
+        <h1>{{ texts.text('start.title') }}</h1>
+        <!-- All at once when the save is loaded, so that no button moves under a finger. -->
+        @if (saved(); as save) {
+          @if (save.status === 'unreadable') {
+            <p data-testid="save-unreadable">
+              {{ texts.text('start.unreadable') }}
+            </p>
+          }
+          <!-- Cancel takes the place of the button that was pressed, so that a second press of a
              double one does no harm. -->
-        @if (asking()) {
-          <p id="new-question">
-            {{ texts.text('start.replaceQuestion') }}
-          </p>
-          <button
-            #cancelButton
-            type="button"
-            class="button"
-            data-testid="new-cancel"
-            aria-describedby="new-question"
-            (click)="asking.set(false)"
-          >
-            {{ texts.text('start.cancel') }}
-          </button>
-          <button
-            type="button"
-            class="button primary"
-            data-testid="new-confirm"
-            aria-describedby="new-question"
-            (click)="startedNew.emit()"
-          >
-            {{ texts.text('start.newCampaign') }}
-          </button>
-        } @else {
-          @if (save.status === 'found') {
+          @if (asking()) {
+            <p id="new-question">
+              {{ texts.text('start.replaceQuestion') }}
+            </p>
+            <button
+              #cancelButton
+              type="button"
+              class="button"
+              data-testid="new-cancel"
+              aria-describedby="new-question"
+              (click)="asking.set(false)"
+            >
+              {{ texts.text('start.cancel') }}
+            </button>
             <button
               type="button"
               class="button primary"
-              data-testid="continue"
-              (click)="resumed.emit()"
+              data-testid="new-confirm"
+              aria-describedby="new-question"
+              (click)="startedNew.emit()"
             >
-              @if (choice()) {
-                {{ texts.text('start.continueChoice') }}
-              } @else if (next(); as mission) {
-                {{ texts.text('start.continueWith', { mission }) }}
-              } @else {
-                {{ texts.text('start.continue') }}
-              }
+              {{ texts.text('start.newCampaign') }}
             </button>
-          }
-          <button
-            type="button"
-            class="button"
-            [class.primary]="save.status !== 'found'"
-            data-testid="new-campaign"
-            (click)="startNew(save)"
-          >
-            {{ texts.text('start.newCampaign') }}
-          </button>
-          <button
-            type="button"
-            class="button"
-            data-testid="practice-battle"
-            (click)="practised.emit()"
-          >
-            {{ texts.text('start.practice') }}
-          </button>
-          @if (canFill) {
-            <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
-              {{ texts.text(full() ? 'start.exitFullScreen' : 'start.fullScreen') }}
+          } @else {
+            @if (save.status === 'found') {
+              <button
+                type="button"
+                class="button primary"
+                data-testid="continue"
+                (click)="resumed.emit()"
+              >
+                @if (choice()) {
+                  {{ texts.text('start.continueChoice') }}
+                } @else if (next(); as mission) {
+                  {{ texts.text('start.continueWith', { mission }) }}
+                } @else {
+                  {{ texts.text('start.continue') }}
+                }
+              </button>
+            }
+            <button
+              type="button"
+              class="button"
+              [class.primary]="save.status !== 'found'"
+              data-testid="new-campaign"
+              (click)="startNew(save)"
+            >
+              {{ texts.text('start.newCampaign') }}
             </button>
+            @if (testMode) {
+              <button
+                type="button"
+                class="button"
+                data-testid="practice-battle"
+                (click)="picking.set(true)"
+              >
+                {{ texts.text('start.practice') }}
+              </button>
+            }
+            @if (canFill) {
+              <button type="button" class="button" data-testid="full-screen" (click)="toggleFull()">
+                {{ texts.text(full() ? 'start.exitFullScreen' : 'start.fullScreen') }}
+              </button>
+            }
           }
         }
-      }
-    </main>
+      </main>
+    }
   `,
   host: { '(document:fullscreenchange)': 'full.set(isFull())' },
   styles: `
@@ -113,11 +122,16 @@ export class StartScreen {
   readonly resumed = output();
   /** The player wants a new campaign, and agreed that it may replace a save. */
   readonly startedNew = output();
-  readonly practised = output();
+  /** A mission or development scenario was picked, to play outside the campaign. */
+  readonly practised = output<Scenario>();
 
   /** Whether the player is asked about replacing the save (AC-SAV-002.3). */
   protected readonly asking = signal(false);
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
+
+  protected readonly testMode = inject(TEST_MODE);
+  /** Whether the list of play tests is in place of the choices (AC-APP-008.2). */
+  protected readonly picking = signal(false);
 
   protected readonly texts = inject(Texts);
   private readonly document = inject(DOCUMENT);

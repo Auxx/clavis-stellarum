@@ -21,6 +21,8 @@ export const PLAIN_CHARGES = [
   'managerRoom',
   'roomWindow',
   'waterLicence',
+  'towerStorage',
+  'broadcastLicence',
   'rounding',
   'pay',
 ] as const satisfies readonly (MissionCharge | 'interest' | 'rounding' | 'pay')[];

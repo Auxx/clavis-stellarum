@@ -270,6 +270,10 @@ New in 0.4.0, and first guesses until the missions can be played.
 | Collateral: from the camp centre to the first raid, seconds                          | 240          |
 | Collateral: from one raid to the next, seconds                                       | 180          |
 | Collateral: how long the tower has to be held, seconds                               | 240          |
+| Collateral: from the hijacking to each of the three waves, seconds                   | 30, 100, 170 |
+| Collateral: from the camp centre to the first flare's announcement, seconds          | 300          |
+| Collateral: from one flare to the next, seconds                                      | 240          |
+| Collateral: guards of the tower notice and chase within, tiles                       | 10 and 14    |
 
 | Red's units                        | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks | Gun turrets |
 | ---------------------------------- | -------------- | --------------- | -------------- | ---------- | ----------- |

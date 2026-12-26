@@ -1,7 +1,6 @@
 import { type Building, middleOf } from '../buildings/building';
 import { areaOf } from '../buildings/placement';
 import { buildingsOf } from '../buildings/queries';
-import { secondsToTicks } from '../clock';
 import { weaponOf } from '../combat/weapons';
 import { announceFlare } from '../economy/flares';
 import { buildingsOfOutpost } from '../enemy/guards';
@@ -27,6 +26,7 @@ import {
   happened,
   not,
   slabProvoked,
+  turnOf,
   unitNear,
   unitSeen,
 } from './triggers';
@@ -117,12 +117,6 @@ const buildingLost =
         event.faction === faction &&
         event.buildingType === type,
     );
-
-/** How many intervals have passed since something happened, for what comes again and again. */
-const turnOf = (state: MissionState, name: string, first: number, interval: number): number => {
-  const since = state.tick - (state.story?.happened[name] ?? state.tick) - secondsToTicks(first);
-  return Math.floor(since / secondsToTicks(interval));
-};
 
 /** Sends a pack for the pump nearest to its nest. The nests take turns. */
 function sendPumpPack(state: MissionState): void {

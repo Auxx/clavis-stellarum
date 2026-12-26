@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom, skipWhile } from 'rxjs';
 import type { MiniGame } from '../game/campaign/visit';
-import { Campaign, practiceScenario } from './campaign/campaign';
+import { Campaign } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
@@ -74,10 +74,6 @@ export class App {
     }
     return started;
   };
-
-  protected practise(): void {
-    this.campaign.practise(practiceScenario(window.location.search));
-  }
 
   /**
    * Stops a touchpad pinch from zooming the page (AC-APP-003.5). Browsers report

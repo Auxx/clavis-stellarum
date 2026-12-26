@@ -59,7 +59,7 @@ const from = (x: number, y: number) => ({ dx: x - START.x, dy: y - START.y });
  * A development scenario with all research and boosts (REQ-HUB-006, REQ-HUB-008): a camp
  * with a wall, a building that rises, a pump, a plant, a gun turret and a harvester at
  * work, and some infantry and a tank. Red's infantry and wall, far off, have none, to
- * compare with. A flare soon hurts the infantry of both. Start it with `?scenario=bonuses`.
+ * compare with. A flare soon hurts the infantry of both. Start it from the list of `?test`.
  * It isn't part of a player's path.
  */
 export const BONUSES_SCENARIO: Scenario = {

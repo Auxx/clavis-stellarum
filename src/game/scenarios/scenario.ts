@@ -6,6 +6,7 @@ import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
+import { COLLATERAL } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
@@ -147,6 +148,11 @@ export interface Scenario {
    */
   canMake?: { buildings: readonly ConstructibleType[]; units: readonly UnitType[] };
   /**
+   * Enemy buildings that the player's units and turrets never fire at. An order to is refused
+   * (AC-ENC-004.4). Leave out for none.
+   */
+  spares?: readonly BuildingType[];
+  /**
    * Research and boosts for a development scenario, for a mission that is given none.
    */
   bonuses?: readonly Bonus[];
@@ -172,4 +178,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   [HOT_EDGE_HARDER.name]: HOT_EDGE_HARDER,
   [DARK_EDGE.name]: DARK_EDGE,
   [DARK_EDGE_HARDER.name]: DARK_EDGE_HARDER,
+  [COLLATERAL.name]: COLLATERAL,
 };

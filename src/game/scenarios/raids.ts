@@ -17,10 +17,9 @@ const BLUE_BUILDINGS: [BuildingType, number, number][] = [
 ];
 
 /**
- * A development scenario for trying raids: the test mission, but blue starts with a finished
- * camp in place of its mobile camp, so that raids have a target from the start. Start it with
- * `?scenario=raids&debug`, to send raids from the debug panel. It isn't part of a player's
- * path.
+ * A development scenario for trying raids: the test mission, but blue starts with a finished camp
+ * in place of its mobile camp, so that raids have a target from the start. Start it from the list
+ * of `?test&debug`, to send raids from the debug panel. It isn't part of a player's path.
  */
 export const RAIDS: Scenario = {
   name: 'raids',
@@ -173,7 +172,7 @@ function sendOutpostRaids(state: MissionState): Command[] {
 /**
  * A development scenario for trying outposts: red has two without a camp centre, each with its
  * own guards, and blue has two camps. Every so often each outpost sends a raid, each for another
- * camp; destroy an outpost's barracks to stop its infantry. Start it with `?scenario=outposts`. It
+ * camp; destroy an outpost's barracks to stop its infantry. Start it from the list of `?test`. It
  * isn't part of a player's path.
  */
 export const OUTPOSTS: Scenario = {

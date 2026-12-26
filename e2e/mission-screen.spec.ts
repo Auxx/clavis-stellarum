@@ -90,8 +90,7 @@ test('a pinch does not zoom the page, on either screen (AC-APP-003.5)', async ({
   await pinchOut(page);
   expect(await zoomOf(page)).toBe(1);
 
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await startMission(page);
   await pinchOut(page);
   expect(await zoomOf(page)).toBe(1);
 });
@@ -133,8 +132,7 @@ test('a touchpad pinch does not zoom the page, on either screen (AC-APP-003.5)',
 
   await page.goto('/');
   await pinchIsPrevented();
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await startMission(page);
   await pinchIsPrevented();
 });
 
@@ -315,7 +313,7 @@ test('the debug overlay is shown only with ?debug (AC-APP-004.3)', async ({ page
   await expect(page.locator('app-debug-overlay')).toHaveCount(0);
   await expect(page.getByTestId('debug-section-resources')).toHaveCount(0);
 
-  await startMission(page, '/?debug');
+  await startMission(page, 'test-mission', { debug: true });
   await expect.poll(async () => Number(await fps.textContent())).toBeGreaterThan(0);
   for (const name of ['tick-average', 'tick-worst', 'behind', 'dropped', 'units', 'start']) {
     await expect(page.getByTestId(`debug-${name}`)).toHaveText(/^\d+(\.\d+)?$/);
@@ -334,8 +332,7 @@ for (const size of [undefined, { width: 412, height: 915 }, { width: 360, height
     if (size) await page.setViewportSize(size);
     const insets = { top: 24, right: 8, bottom: 16, left: 0 };
     await setSafeAreaInsets(page, insets);
-    await page.goto('/?scenario=buildings&debug');
-    await page.getByRole('button', { name: 'Practice battle' }).click();
+    await startMission(page, 'buildings', { debug: true });
     const overlay = page.locator('app-debug-overlay .panel');
     await expect(page.locator('app-debug-overlay dl')).toBeVisible();
 
@@ -371,7 +368,7 @@ test('substrate added in the debug panel pays for a building (AC-APP-006.2)', as
   page,
   isMobile,
 }) => {
-  await startMission(page, '/?scenario=buildings&debug');
+  await startMission(page, 'buildings', { debug: true });
   const at = await goHome(page);
   const centre = at(2.5, 2.5);
   const stored = async () =>
@@ -411,7 +408,7 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
   }) => {
     test.skip(!!size && !isMobile, 'The narrow screens are phones');
     if (size) await page.setViewportSize(size);
-    await startMission(page, '/?debug');
+    await startMission(page, 'test-mission', { debug: true });
     await page.getByTestId('debug-section-raids').click();
     const section = page.locator('app-raid-timers');
     await expect(section.locator('p')).toHaveText('Waiting for a substrate refinery');
@@ -433,7 +430,7 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
 }
 
 test('a raid is sent at once from the debug panel (AC-APP-006.6)', async ({ page, isMobile }) => {
-  await startMission(page, '/?scenario=raids&debug');
+  await startMission(page, 'raids', { debug: true });
   const section = page.locator('app-raid-timers');
   const activate = (target: Locator) => (isMobile ? target.tap() : target.click());
   await activate(page.getByTestId('debug-section-raids'));
@@ -459,7 +456,7 @@ test('the space bar pauses and Enter presses while the debug panel has the focus
   isMobile,
 }) => {
   test.skip(isMobile, 'Phones have no keyboard');
-  await startMission(page, '/?debug');
+  await startMission(page, 'test-mission', { debug: true });
   const heading = page.getByTestId('debug-section-resources');
   const toggle = page.getByTestId('pause-toggle');
   await heading.focus();
@@ -524,7 +521,7 @@ test('the map is covered until a unit comes near (AC-MAP-003.1)', async ({ page,
 test('the fog can be hidden in the debug panel, also while paused (AC-APP-006.4)', async ({
   page,
 }) => {
-  await startMission(page, '/?debug');
+  await startMission(page, 'test-mission', { debug: true });
   await page.getByTestId('pause-toggle').click();
   await page.getByTestId('debug-section-view').click();
   const covered = await pictureOf(page);
@@ -550,7 +547,7 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
     await page.addInitScript(() =>
       Object.defineProperty(navigator, 'clipboard', { value: undefined }),
     );
-    await startMission(page, '/?scenario=unit-gallery&debug');
+    await startMission(page, 'unit-gallery', { debug: true });
     const activate = (testId: string) =>
       isMobile ? page.getByTestId(testId).tap() : page.getByTestId(testId).click();
     await setDebugSections(page, false);

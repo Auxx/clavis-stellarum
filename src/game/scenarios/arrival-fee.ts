@@ -3,7 +3,7 @@ import type { Scenario } from './scenario';
 
 /**
  * Mission 1 of the Hartmann-Valois campaign, "Arrival fee" (REQ-TUT-002). To play it
- * outside the campaign, start it with `?scenario=arrival-fee`.
+ * outside the campaign, start it from the list of `?test`.
  */
 export const ARRIVAL_FEE: Scenario = {
   name: 'arrival-fee',

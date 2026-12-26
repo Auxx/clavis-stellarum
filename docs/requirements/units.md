@@ -125,7 +125,8 @@ New in 0.4.0, based on D-8.5. The practice battle has it too.
 
 - **AC-UNT-010.1** Repair bots ordered to an enemy building go there and take it over. The order is the same
   tap or right click as any other. With other units selected too, those attack and the repair bots
-  only come along. _(My call.)_
+  only come along. _(My call.)_ In Collateral they all stay where they are, because the tower may not be
+  attacked (AC-ENC-004.4, D-44.1). _(My call.)_
 - **AC-UNT-010.2** It takes the time in values.md, during which both show it. If the repair bot is destroyed
   or gets another order, nothing has happened.
 - **AC-UNT-010.3** The building then belongs to the player with the health it has, and the repair bot is used

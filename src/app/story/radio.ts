@@ -16,9 +16,12 @@ export interface SentMessage extends Line {
 
 /** The story mission that is played, which is one with dialogue. */
 export function storyMissionOf({ story }: MissionState): StoryMission | undefined {
-  return story && Object.hasOwn(DIALOGUE, story.script)
-    ? (story.script as StoryMission)
-    : undefined;
+  return storyMissionNamed(story?.script);
+}
+
+/** The story mission of a script or of a scenario's story, if it is one with dialogue. */
+export function storyMissionNamed(name: string | undefined): StoryMission | undefined {
+  return name !== undefined && Object.hasOwn(DIALOGUE, name) ? (name as StoryMission) : undefined;
 }
 
 /** What people say on the radio in this mission. Nothing in one without dialogue. */

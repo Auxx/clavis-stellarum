@@ -3,8 +3,7 @@ import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save
 import { TICK_RATE } from '../src/game/clock';
 import type { HubBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
-import type { NextMission } from '../src/app/hub/next-mission';
-import { briefingOf, DIALOGUE, type StoryMission } from '../src/game/story/dialogue';
+import type { StoryMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
 
@@ -131,22 +130,17 @@ export async function watchPicture(page: Page, place: { x: number; y: number }) 
   return () => expect.poll(() => watch.evaluate(({ changed }) => changed)).toBe(true);
 }
 
-/**
- * Opens the address, starts the practice battle or the scenario of the address in its place, and
- * closes the goal that a mission opens behind, so that it runs. Development scenarios have no goal,
- * except the missions of the campaign.
- */
-export async function startMission(page: Page, address = '/') {
-  await page.goto(address);
-  await page.getByRole('button', { name: 'Practice battle' }).click();
+/** Opens the list of missions and play tests, which only `?test` offers (REQ-APP-008). */
+export async function openPlayTests(page: Page, { debug = false } = {}) {
+  await page.goto(debug ? '/?test&debug' : '/?test');
+  await page.getByTestId('practice-battle').click();
+}
+
+/** Starts a mission or a development scenario from the list, by its name. It runs at once. */
+export async function startMission(page: Page, scenario = 'test-mission', { debug = false } = {}) {
+  await openPlayTests(page, { debug });
+  await page.getByTestId(`play-${scenario}`).click();
   await expect(page.locator('canvas')).toBeVisible();
-  if (
-    !address.includes('scenario=') ||
-    /scenario=(arrival-fee|first-instalment|foundation|hotEdge|darkEdge)/.test(address)
-  ) {
-    await page.getByTestId('goal-start').click();
-    await expect(page.getByTestId('goal-start')).toHaveCount(0);
-  }
 }
 
 /** The smallest and the largest phone, in both orientations (AC-APP-003.2). */
@@ -255,10 +249,11 @@ export async function emptyQueue(page: Page) {
   }
 }
 
-/** The bills of the first three missions, from the balance that a campaign opens with. */
+/** The bills of the first four missions, from the balance that a campaign opens with. */
 const FIRST_BILL = billOf('arrivalFee', VALUES.statements.openingBalance);
 const SECOND_BILL = billOf('firstInstalment', FIRST_BILL.newBalance);
 const THIRD_BILL = billOf('foundation', SECOND_BILL.newBalance);
+const FOURTH_BILL = billOf('hotEdge', THIRD_BILL.newBalance);
 
 function billOf(mission: StoryMission, oldBalance: number) {
   return statementOf(mission, oldBalance, WON);
@@ -276,6 +271,12 @@ export const AFTER_MISSION_2: CampaignSave = {
 export const AFTER_MISSION_3: CampaignSave = {
   ...NEW_SAVE,
   statements: [FIRST_BILL, SECOND_BILL, THIRD_BILL],
+};
+/** The next choice is Collateral, or the harder version of The dark edge. */
+export const AFTER_MISSION_4: CampaignSave = {
+  ...NEW_SAVE,
+  statements: [...AFTER_MISSION_3.statements, FOURTH_BILL],
+  turnedDown: 'darkEdge',
 };
 
 /**
@@ -353,35 +354,6 @@ export async function setBuildings(
     },
     { buildings, building },
   );
-}
-
-/**
- * Has the open hub offer the choice with the longest cards and the most buttons: The hot edge, whose
- * briefing was heard, and the harder version of The dark edge. No save does this, because the harder
- * version comes with Collateral, which is not in the game yet. Goes through Angular's tools for
- * debugging, which only a development build has.
- */
-export async function offerLongestChoice(page: Page) {
-  const offer = (mission: 'hotEdge' | 'darkEdge', harder: boolean): NextMission => ({
-    mission,
-    harder,
-    name: DIALOGUE[mission].name,
-    briefing: briefingOf(mission, harder),
-    seen: mission === 'hotEdge',
-  });
-  const missions = [offer('hotEdge', false), offer('darkEdge', true)];
-  await page.evaluate((missions) => {
-    const { ng } = window as unknown as {
-      ng: {
-        getComponent(el: Element | null): { nextMissions: () => unknown };
-        applyChanges(component: object): void;
-      };
-    };
-    const app = ng.getComponent(document.querySelector('app-root'));
-    app.nextMissions = () => missions;
-    ng.applyChanges(app);
-  }, missions);
-  await expect(page.getByTestId('hub-next')).toHaveText('Choose a mission');
 }
 
 /** Goes through a conversation to its end. */

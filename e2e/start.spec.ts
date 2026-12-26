@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { boxOf, setSafeAreaInsets } from './helpers';
+import { boxOf, openPlayTests, PHONE_SIZES, setSafeAreaInsets } from './helpers';
 
 test('shows the game name and the choices (AC-APP-002.1, AC-SAV-002.1)', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Clavis Stellarum' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New campaign' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Practice battle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Practice battle' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
 });
 
@@ -22,11 +22,11 @@ test('loads nothing from other sites (AC-APP-001.2)', async ({ page, baseURL }) 
 });
 
 test('starting the mission makes no network requests (AC-APP-001.2)', async ({ page }) => {
-  await page.goto('/');
+  await openPlayTests(page);
   await page.waitForLoadState('networkidle');
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
-  await page.getByRole('button', { name: 'Practice battle' }).click();
+  await page.getByTestId('play-test-mission').click();
   await expect(page.locator('canvas')).toBeVisible();
   await page.waitForTimeout(500);
   expect(requests).toEqual([]);
@@ -40,7 +40,7 @@ test('the buttons are fully visible and at least 44 x 44 on a small screen, in p
     { width: 640, height: 360 },
   ]) {
     await page.setViewportSize(size);
-    await page.goto('/');
+    await page.goto('/?test');
     await expect(page.getByRole('button', { name: 'Practice battle' })).toBeVisible();
     for (const button of await page.getByRole('button').all()) {
       const box = await boxOf(button);
@@ -65,7 +65,7 @@ test('the viewport allows drawing under the notch (AC-APP-003.4)', async ({ page
 test('the buttons stay clear of the notch (AC-APP-003.4)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Needs CDP to set the insets');
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('/');
+  await page.goto('/?test');
   // Insets this large leave only the lower right corner free.
   await setSafeAreaInsets(page, { top: 400, right: 0, bottom: 0, left: 120 });
   await expect
@@ -81,7 +81,7 @@ test('Full screen switches the browser to full screen and back, also into a miss
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'Others have no full screen without a window');
-  await page.goto('/');
+  await page.goto('/?test');
   const isFull = () => page.evaluate(() => document.fullscreenElement !== null);
   await page.getByRole('button', { name: 'Full screen', exact: true }).click();
   await expect.poll(isFull).toBe(true);
@@ -89,6 +89,37 @@ test('Full screen switches the browser to full screen and back, also into a miss
   await expect.poll(isFull).toBe(false);
   await page.getByRole('button', { name: 'Full screen', exact: true }).click();
   await page.getByRole('button', { name: 'Practice battle' }).click();
+  await page.getByTestId('play-test-mission').click();
   await expect(page.locator('canvas')).toBeVisible();
   expect(await isFull()).toBe(true);
 });
+
+for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
+  test(`every play test and the way back can be pressed at ${size.width} × ${size.height} (AC-APP-008.4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openPlayTests(page);
+    const back = page.getByTestId('play-back');
+    await expect(back).toBeFocused();
+    const list = await boxOf(page.locator('app-play-test-list .lists'));
+    const { y: backY, height: backHeight } = await boxOf(back);
+    expect(backY).toBeGreaterThanOrEqual(list.y + list.height);
+    expect(backY + backHeight).toBeLessThanOrEqual(size.height);
+    const entries = await page.locator('app-play-test-list .lists button').all();
+    expect(entries.length).toBeGreaterThan(20);
+    for (const entry of entries) {
+      await entry.scrollIntoViewIfNeeded();
+      const box = await boxOf(entry);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y).toBeGreaterThanOrEqual(list.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(list.y + list.height);
+    }
+    await back.click();
+    await expect(page.getByTestId('new-campaign')).toBeVisible();
+    await expect(page.locator('app-play-test-list')).toHaveCount(0);
+  });
+}

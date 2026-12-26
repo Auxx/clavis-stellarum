@@ -7,7 +7,6 @@ import { buildingsOfOutpost } from '../enemy/guards';
 import { EAST_SITE, NORTH_SHELTER, OUTPOST, WEST_CAMP } from '../map/hot-edge-map';
 import { distance } from '../map/map-checks';
 import { createMission, type MissionState, tick } from '../mission';
-import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { HOT_EDGE, HOT_EDGE_HARDER } from '../scenarios/hot-edge';
 import { type Scenario, SCENARIOS } from '../scenarios/scenario';
 import { playHotEdge } from '../testing/hot-edge-player';
@@ -105,10 +104,8 @@ const put = (unit: Unit, { x, y }: Point) =>
 
 describe('the start of The hot edge (REQ-ENC-002)', () => {
   it('can be opened by its name, and so can the harder version', () => {
-    for (const scenarios of [SCENARIOS, DEV_SCENARIOS]) {
-      expect(scenarios['hotEdge']).toBe(HOT_EDGE);
-      expect(scenarios['hotEdgeHarder']).toBe(HOT_EDGE_HARDER);
-    }
+    expect(SCENARIOS['hotEdge']).toBe(HOT_EDGE);
+    expect(SCENARIOS['hotEdgeHarder']).toBe(HOT_EDGE_HARDER);
   });
 
   it.each(VERSIONS)('has the units and what can be made in the %s version', (_, scenario) => {

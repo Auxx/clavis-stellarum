@@ -460,6 +460,17 @@ export const VALUES = {
         charges: { campCentre: 18_000, managerRoom: 3_900, roomWindow: 900, waterLicence: 9_600 },
         pay: 14_000,
       },
+      collateral: {
+        interest: 0.012,
+        charges: {
+          campCentre: 18_000,
+          managerRoom: 3_900,
+          roomWindow: 900,
+          towerStorage: 7_500,
+          broadcastLicence: 240,
+        },
+        pay: 14_000,
+      },
     },
   },
 
@@ -589,6 +600,31 @@ export const VALUES = {
     outpost: { alertRange: 10, chaseLimit: 14 },
     /** The same for those on the ice in the harder version. */
     heldIce: { alertRange: 8, chaseLimit: 11 },
+  },
+
+  /** Collateral, mission 5 (REQ-ENC-004). Distances are in tiles, times in seconds. */
+  collateral: {
+    /** From when the camp centre stands to the first raid at the camp, and from one to the next. */
+    firstRaid: 240,
+    raidInterval: 180,
+    /** What each raid at the camp sends. */
+    raid: {
+      rifleInfantry: 2,
+      rocketInfantry: 1,
+      mainTank: 0,
+      scoutVehicle: 1,
+    } satisfies RaidForce as RaidForce,
+    /** The first flare is announced this long after the camp centre stands, and then one at every interval. */
+    firstFlare: 300,
+    flareInterval: 240,
+    /** How long the tower has to be held. */
+    hold: 240,
+    /** When each wave sets out for the tower, from when it was hijacked. */
+    waveTimes: [30, 100, 170],
+    /** What each of those sends. */
+    wave: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 } satisfies RaidForce as RaidForce,
+    /** How far the guards of the tower notice an enemy and chase it, from the middle of the ridge. */
+    guards: { alertRange: 10, chaseLimit: 14 },
   },
 
   /** What missions 4 and 5 share (REQ-ENC-001). */

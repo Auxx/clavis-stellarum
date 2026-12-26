@@ -8,7 +8,7 @@ const COLUMNS = 4;
 
 /**
  * A development scenario that shows every unit type of both factions in rows, to
- * check how they look (AC-APP-005.2). Start it with `?scenario=unit-gallery`. It
+ * check how they look (AC-APP-005.2). Start it from the list of `?test`. It
  * isn't part of a player's path.
  */
 export const UNIT_GALLERY: Scenario = {

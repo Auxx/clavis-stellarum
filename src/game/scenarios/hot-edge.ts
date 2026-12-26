@@ -78,11 +78,11 @@ function hotEdge(garrisons: readonly Garrison[]): Omit<Scenario, 'name'> {
 
 /**
  * The hot edge, a mission of the Hartmann-Valois campaign (REQ-ENC-002). To play it outside the
- * campaign, start it with `?scenario=hotEdge`.
+ * campaign, start it from the list of `?test`.
  */
 export const HOT_EDGE: Scenario = { name: 'hotEdge', ...hotEdge([OUTPOST_GARRISON]) };
 
-/** The same for when it comes back as mission 5 (AC-ENC-002.8), with `?scenario=hotEdgeHarder`. */
+/** The same for when it comes back as mission 5 (AC-ENC-002.8). */
 export const HOT_EDGE_HARDER: Scenario = {
   name: 'hotEdgeHarder',
   harder: true,

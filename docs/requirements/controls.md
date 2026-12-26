@@ -46,7 +46,7 @@ target.
   instead of giving an order. The exception is a damaged vehicle or building when only repair bots are
   selected.
 - **AC-CTL-002.3** The target is marked briefly, with different marks for moving,
-  attacking and hijacking.
+  attacking and hijacking. An order that is refused has no mark (AC-ENC-004.4).
 - **AC-CTL-002.4** The game reacts visibly to an order within 100 milliseconds.
 - **AC-CTL-002.5** A stop button makes the selected units drop their order.
 - **AC-CTL-002.6** A new order replaces the old one.

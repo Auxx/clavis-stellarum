@@ -9,6 +9,10 @@
     "continueWith": "Continue: {{ mission }}",
     "continueChoice": "Continue: choose a mission",
     "practice": "Practice battle",
+    "missions": "Missions",
+    "playTests": "Play tests",
+    "harder": "{{ mission }}, harder",
+    "back": "Back",
     "fullScreen": "Full screen",
     "exitFullScreen": "Exit full screen"
   },
@@ -59,6 +63,7 @@
   "notices": {
     "underAttack": "{{ name }} under attack",
     "hijacked": "{{ name }} hijacked",
+    "attackRefused": "Spare the {{ name }}. Send only repair bots, to hijack it.",
     "noField": "No known substrate left to gather",
     "site": "{{ name }} {{ percent }}%",
     "siteSpoken": "{{ name }} under construction",

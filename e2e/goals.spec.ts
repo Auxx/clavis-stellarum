@@ -81,7 +81,7 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     isMobile,
   }) => {
     await page.setViewportSize({ width, height });
-    await startMission(page, '/?scenario=long-goals');
+    await startMission(page, 'long-goals');
     await expectReadable(page);
 
     await postNotices(page, {
@@ -106,7 +106,7 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await startMission(page, '/?scenario=arrival-fee');
+    await startMission(page, 'arrival-fee');
     // Paused first, or the mission would go on to send its own.
     await page.getByTestId('pause-toggle').click();
     await page.evaluate(() => {
@@ -184,7 +184,7 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     isMobile,
   }) => {
     await page.setViewportSize({ width, height });
-    await startMission(page, '/?scenario=long-goals');
+    await startMission(page, 'long-goals');
     await expectReadable(page);
     const { bottom, rows } = await lastGoal(page);
     await page.getByTestId('pause-toggle').click();
@@ -234,7 +234,7 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
 }
 
 test('the paused game has the messages that were sent (AC-STO-002.6)', async ({ page }) => {
-  await startMission(page, '/?scenario=arrival-fee');
+  await startMission(page, 'arrival-fee');
   const message = page.locator('app-notification-area li', { has: page.locator('app-portrait') });
   await expect(message).toHaveCount(1);
   const name = await message.locator('strong').innerText();
@@ -255,7 +255,7 @@ test('a radio message has a portrait of 44 pixels, with the name above the text 
   page,
 }) => {
   await page.setViewportSize({ width: 412, height: 915 });
-  await startMission(page, '/?scenario=long-goals');
+  await startMission(page, 'long-goals');
   await postNotices(page, { urgency: 'info', who: 'dietz', title: 'Anselm Dietz', text: 'Hold' });
   const portrait = await boxOf(page.locator('app-notification-area app-portrait'));
   const name = await boxOf(page.locator('app-notification-area strong'));
@@ -278,7 +278,7 @@ test('the goals keep clear of the notch (AC-APP-003.4)', async ({ page, browserN
     { width: 915, height: 412 },
   ]) {
     await page.setViewportSize(size);
-    await startMission(page, '/?scenario=long-goals');
+    await startMission(page, 'long-goals');
     await expectReadable(page);
     for (const goal of await goals(page).all()) {
       const box = await boxOf(goal);
@@ -290,7 +290,7 @@ test('the goals keep clear of the notch (AC-APP-003.4)', async ({ page, browserN
 
 test('the map beside a goal stays usable (AC-STO-003.7)', async ({ page }) => {
   await page.setViewportSize({ width: 915, height: 412 });
-  await startMission(page, '/?scenario=long-goals');
+  await startMission(page, 'long-goals');
   await expectReadable(page);
   const box = await boxOf(goals(page).first());
   const isMap = await page
@@ -318,7 +318,7 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
   });
   /** The goals that slid in so far, in order. */
   const slidGoals = () => page.evaluate(() => (window as unknown as { slid: string[] }).slid);
-  await startMission(page, '/?scenario=goals');
+  await startMission(page, 'goals');
   const mark = page.getByRole('button', { name: 'Take a squad to the mark' });
   await expect(mark).toBeVisible();
   await expect(goals(page)).toHaveCount(1);
@@ -350,15 +350,21 @@ test('a goal is done, goes, and the next one comes (AC-STO-003.3, AC-STO-003.4)'
 
 // The mission is only played to its end in the game tests (D-11.5).
 test('The hot edge opens with its first goal (AC-ENC-002.1)', async ({ page }) => {
-  await startMission(page, '/?scenario=hotEdge');
+  await startMission(page, 'hotEdge');
   await expect(goals(page)).toHaveCount(1);
   await expect(goals(page)).toContainText('Deploy the mobile camp');
 });
 
 test('The dark edge opens with its first goal (AC-ENC-003.1)', async ({ page }) => {
-  await startMission(page, '/?scenario=darkEdge');
+  await startMission(page, 'darkEdge');
   await expect(goals(page)).toHaveCount(1);
   await expect(goals(page)).toContainText('Deploy the mobile camp near the ice');
+});
+
+test('Collateral opens with its first goal (AC-ENC-004.1)', async ({ page }) => {
+  await startMission(page, 'collateral');
+  await expect(goals(page)).toHaveCount(1);
+  await expect(goals(page)).toContainText('Deploy the camp, and spare the tower');
 });
 
 /** The middle of the first goal on the screen. */
