@@ -10,14 +10,18 @@ import {
   BUILDING_STEPS,
   BuildingSpriteCache,
   drawBuildingSprite,
+  drawPumpWaves,
   drillAngle,
   FUEL_DIMMING,
   fuelLookOf,
+  LIGHT_Y,
+  lightOpacity,
+  lightX,
   rigLookOf,
   stepOf,
   WALL_OVERLAP,
 } from './building-sprites';
-import { BUILDING_INK, FACTION_SHADES, SHADOW_INK } from './palette';
+import { BUILDING_INK, FACTION_SHADES, PLANT_LIGHT, SHADOW_INK } from './palette';
 import { fakeCanvas } from './testing/fake-canvas';
 
 /** What a recording context saw while a sprite was drawn. */
@@ -286,6 +290,80 @@ describe('the survey rig (AC-TUT-003.2)', () => {
     for (const building of [{}, { drilling: false }]) {
       expect(drillAngle(building, 5, 0)).toBe(drillAngle(building, 1000, 0.5));
     }
+  });
+});
+
+describe('the light of a fuel plant (AC-APP-005.11)', () => {
+  /** The rectangles that its sprite is made of, with the colours of their gradient. */
+  function lightOf(type: BuildingType, faction: BuildingKey['faction']) {
+    const rects: { x: number; y: number; w: number; h: number; stops: string[] }[] = [];
+    const context = {
+      fillStyle: { stops: [] as string[] },
+      createLinearGradient: () => {
+        const stops: string[] = [];
+        return { stops, addColorStop: (_at: number, colour: string) => stops.push(colour) };
+      },
+      fillRect: (x: number, y: number, w: number, h: number) =>
+        rects.push({ x, y, w, h, stops: context.fillStyle.stops }),
+    };
+    const key = keyOf(type, 'light', faction);
+    drawBuildingSprite(context as unknown as CanvasRenderingContext2D, key);
+    return rects;
+  }
+
+  it.each(FACTIONS)('fades out to both sides, in the light of %s', (faction) => {
+    const [clear, bright] = PLANT_LIGHT[faction];
+    expect(lightOf('fuelPlant', faction).map(({ stops }) => stops)).toEqual([
+      [clear, bright, clear],
+    ]);
+    expect(lightOf('barracks', faction)).toEqual([]);
+  });
+
+  it('goes from left to right, never beyond the stripe, and shows at neither end', () => {
+    const [light] = lightOf('fuelPlant', 'blue');
+    if (!light) throw new Error('no light');
+    // The stripe goes from -0.9 to 0.9, and from 0.18 to 0.38.
+    expect(lightX(0) + light.x).toBeCloseTo(-0.9);
+    expect(lightX(1) + light.x + light.w).toBeCloseTo(0.9);
+    expect(lightX(0.5)).toBeCloseTo(0);
+    expect(LIGHT_Y + light.y).toBeCloseTo(0.18);
+    expect(LIGHT_Y + light.y + light.h).toBeCloseTo(0.38);
+    expect(lightOpacity(0)).toBeCloseTo(0);
+    expect(lightOpacity(1)).toBeCloseTo(0);
+    expect(lightOpacity(0.5)).toBeGreaterThan(0.5);
+    const reach = BUILDING_ART.reach(keyOf('fuelPlant', 'light'));
+    expect(light.w / 2).toBeLessThanOrEqual(reach);
+    expect(light.h / 2).toBeLessThanOrEqual(reach);
+  });
+});
+
+describe('the waves of a water pump (AC-APP-005.11)', () => {
+  function wavesAt(turn: number) {
+    const { canvas, shapes, shapeInks, shapeWidths } = fakeCanvas();
+    drawPumpWaves(canvas.getContext('2d') as CanvasRenderingContext2D, turn);
+    const points = (shapes[0]?.steps ?? []).map((step) => {
+      const [name, x, y] = step.split(' ');
+      return { name, x: Number(x), y: Number(y) };
+    });
+    return { points, inks: shapeInks, width: shapeWidths[0] ?? 0 };
+  }
+
+  it('are two lines that stay on the glass', () => {
+    for (const turn of [0, 0.25, 0.5, 0.75]) {
+      const { points, inks, width } = wavesAt(turn);
+      expect(inks).toEqual([BUILDING_INK.wave]);
+      expect(points.filter(({ name }) => name === 'moveTo')).toHaveLength(2);
+      for (const { x, y } of points) {
+        expect(Math.hypot(x, y + 0.12) + width / 2).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('move sideways, and are the same again after a round', () => {
+    const [start, later, round] = [0, 0.25, 1].map((turn) => wavesAt(turn).points);
+    expect(later?.map(({ x }) => x)).toEqual(start?.map(({ x }) => x));
+    expect(later?.map(({ y }) => y)).not.toEqual(start?.map(({ y }) => y));
+    round?.forEach(({ y }, i) => expect(y).toBeCloseTo(start?.[i]?.y ?? NaN));
   });
 });
 

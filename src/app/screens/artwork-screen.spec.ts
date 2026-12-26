@@ -92,6 +92,8 @@ describe('ArtworkScreen (REQ-APP-009)', () => {
     expect(rendered.length).toBeGreaterThan(4);
     expect(last()).toMatchObject({ artOnly: true, fogHidden: true, alpha: 0 });
     expect(last().state.tick).toBe(0);
+    // Without it, plants and pumps stand still.
+    expect(last().buildingMotion).toBeUndefined();
     // Every gun points the way that the units face.
     for (const { id } of last().state.buildings) expect(last().aim.angle(id, 0)).toBe(0);
   });

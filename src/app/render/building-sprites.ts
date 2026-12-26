@@ -4,7 +4,7 @@ import { TICK_RATE } from '../../game/clock';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
-import { BUILDING_INK, FACTION_SHADES, SHADOW_INK } from './palette';
+import { BUILDING_INK, FACTION_SHADES, PLANT_LIGHT, SHADOW_INK } from './palette';
 import type { CanvasFactory } from './terrain-cache';
 import { drawMark, MARK_REACH } from './unit-sprites';
 
@@ -16,11 +16,11 @@ import { drawMark, MARK_REACH } from './unit-sprites';
  * the shadow of one building never falls over another one's roof.
  *
  * A gun turret's gun is a sprite of its own too, so that it can turn on its own
- * (D-9.5), and so is the drill of a survey rig. Sizes below are in tiles, from the middle of the building's footprint.
+ * (D-9.5), and so are the drill of a survey rig and the light on a fuel plant. Sizes below are in tiles, from the middle of the building's footprint.
  */
 
 /** What a sprite shows. The shadows are silhouettes that the renderer lays down first. */
-export type BuildingPart = 'shadow' | 'body' | 'gun' | 'gunShadow' | 'mark';
+export type BuildingPart = 'shadow' | 'body' | 'gun' | 'gunShadow' | 'light' | 'mark';
 
 /** Everything that makes one sprite differ from another. */
 export interface BuildingKey {
@@ -130,9 +130,67 @@ const NO_OFFSET = { x: 0, y: 0 } as const;
 const REACH_BEYOND = 0.7;
 const GUN_REACH = 0.8;
 
+/** The stripe of a fuel plant, which its light moves along (AC-APP-005.11). */
+const PLANT_STRIPE = { x: -0.9, y: 0.18, width: 1.8, height: 0.2 } as const;
+/** Half the length of the light, in tiles. */
+const LIGHT_HALF = 0.36;
+/** From the middle of the stripe to where the light starts and ends, so that it stays on it. */
+const LIGHT_WAY = PLANT_STRIPE.width / 2 - LIGHT_HALF;
+/** How strong the light is halfway. */
+const LIGHT_OPACITY = 0.9;
+/** How far below the middle of the plant the light is, in tiles. */
+export const LIGHT_Y = PLANT_STRIPE.y + PLANT_STRIPE.height / 2;
+
+/** How far right of the middle of the plant its light is, in tiles, for how far its round is. */
+export function lightX(turn: number): number {
+  return (turn * 2 - 1) * LIGHT_WAY;
+}
+
+/** How strong the light is: it fades in at the start of its way, and out at the end. */
+export function lightOpacity(turn: number): number {
+  return Math.sin(turn * Math.PI) * LIGHT_OPACITY;
+}
+
+/** The glass of the dome of a water pump, which the waves lie on. */
+const PUMP_GLASS = { y: -0.12, radius: 0.5 } as const;
+/** How far each wave is above or below the middle of the glass, in tiles. */
+const WAVE_ROWS = [-0.05, 0.19] as const;
+const WAVE = { length: 0.42, height: 0.045, thickness: 0.055, edge: 0.1 } as const;
+/** The straight pieces of one wave. */
+const WAVE_PIECES = 12;
+
+/**
+ * Draws the waves in the dome of a water pump, straight onto the canvas, moving right as `turn`
+ * goes from 0 to 1. The context is in tiles, centred on the building. Each wave is only as wide
+ * as the glass where it is, so that nothing has to be clipped.
+ */
+export function drawPumpWaves(context: CanvasRenderingContext2D, turn: number): void {
+  context.strokeStyle = BUILDING_INK.wave;
+  context.lineWidth = WAVE.thickness;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.beginPath();
+  for (const row of WAVE_ROWS) {
+    const half = Math.sqrt(PUMP_GLASS.radius ** 2 - row ** 2) - WAVE.edge;
+    for (let i = 0; i <= WAVE_PIECES; i++) {
+      const x = ((i / WAVE_PIECES) * 2 - 1) * half;
+      // The lower one is half a wave behind.
+      const phase = x / WAVE.length - turn + (row > 0 ? 0.5 : 0);
+      const y = PUMP_GLASS.y + row + Math.sin(phase * Math.PI * 2) * WAVE.height;
+      if (i === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+  }
+  context.stroke();
+  // As the canvas has them, for what is drawn next.
+  context.lineCap = 'butt';
+  context.lineJoin = 'miter';
+}
+
 export function buildingReach({ type, part }: Pick<BuildingKey, 'type' | 'part'>): number {
   if (part === 'mark') return MARK_REACH;
   if (part === 'gun' || part === 'gunShadow') return GUN_REACH;
+  if (part === 'light') return LIGHT_HALF;
   const { width, height } = VALUES.buildings[type].size;
   return Math.max(width, height) / 2 + REACH_BEYOND;
 }
@@ -276,8 +334,9 @@ function drawCampCentre(g: Painter, [light, mid, dark]: Shades): void {
 /** The fuel plant: a low hall with two stacks. */
 function drawFuelPlant(g: Painter, [light, mid, dark]: Shades): void {
   g.box(-0.9, -0.05, 1.8, 0.9, 0.12, 0.1, INK.roof);
-  g.rect(-0.9, 0.18, 1.8, 0.2, 0, mid);
-  g.rect(-0.9, 0.18, 1.8, 0.06, 0, light);
+  const { x: left, y: top, width, height } = PLANT_STRIPE;
+  g.rect(left, top, width, height, 0, mid);
+  g.rect(left, top, width, 0.06, 0, light);
   for (let i = 0; i < 4; i++) g.light(-0.75 + i * 0.45, 0.58);
   for (const x of [-0.42, 0.42]) {
     g.disc(x + 0.06, -0.42, 0.4, INK.side);
@@ -285,6 +344,23 @@ function drawFuelPlant(g: Painter, [light, mid, dark]: Shades): void {
     g.disc(x, -0.48, 0.3, INK.roof);
     g.disc(x, -0.48, 0.18, dark);
   }
+}
+
+/** The light on the stripe of a fuel plant, as high as the stripe and fading out to both sides. */
+function drawPlantLight(
+  context: CanvasRenderingContext2D,
+  type: BuildingType,
+  faction: Faction,
+): void {
+  if (type !== 'fuelPlant') return;
+  const [clear, bright] = PLANT_LIGHT[faction];
+  const gradient = context.createLinearGradient(-LIGHT_HALF, 0, LIGHT_HALF, 0);
+  gradient.addColorStop(0, clear);
+  gradient.addColorStop(0.5, bright);
+  gradient.addColorStop(1, clear);
+  context.fillStyle = gradient;
+  const { height } = PLANT_STRIPE;
+  context.fillRect(-LIGHT_HALF, -height / 2, LIGHT_HALF * 2, height);
 }
 
 /** The substrate refinery: a processing hall beside a tall orange silo. */
@@ -310,8 +386,9 @@ function drawWaterPump(g: Painter, [light, mid, dark]: Shades): void {
   g.disc(0, -0.12, 0.82, INK.pale);
   g.disc(0, -0.12, 0.68, mid);
   g.disc(0, -0.12, 0.58, dark);
-  g.disc(0, -0.12, 0.5, INK.window);
-  g.disc(-0.12, -0.2, 0.3, INK.roof);
+  g.disc(0, PUMP_GLASS.y, PUMP_GLASS.radius, INK.window);
+  // Small, and above the waves (see `drawPumpWaves`).
+  g.disc(-0.17, -0.38, 0.1, INK.roof);
   g.rect(-0.95, 0.56, 1.1, 0.2, 0.08, INK.mid);
   g.box(0.3, 0.3, 0.6, 0.5, 0.08, 0.1, INK.roof);
   g.rect(0.3, 0.4, 0.6, 0.12, 0, light);
@@ -539,6 +616,10 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
     drawMark(context, faction);
     return;
   }
+  if (part === 'light') {
+    drawPlantLight(context, type, faction);
+    return;
+  }
   const shades = FACTION_SHADES[faction];
   const isShadow = part === 'shadow' || part === 'gunShadow';
   const length = SHADOW_LENGTH[type];
@@ -634,7 +715,7 @@ export const BUILDING_ART: BuildingArt = {
   reach: buildingReach,
 };
 
-const PARTS: readonly BuildingPart[] = ['shadow', 'body', 'gun', 'gunShadow', 'mark'];
+const PARTS: readonly BuildingPart[] = ['shadow', 'body', 'gun', 'gunShadow', 'light', 'mark'];
 /** The ways a wall can join up with those beside it. */
 const WALL_SHAPES = 16;
 const LOOKS: readonly FuelLook[] = ['full', 'slowed', 'dark'];

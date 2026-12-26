@@ -2648,6 +2648,26 @@ describe('MissionScreen', () => {
       expect(gone()).toBeGreaterThan(before);
     });
 
+    it('stops the animations of buildings (AC-APP-005.12)', async () => {
+      const { press, settle } = await openMission();
+      const turn = () => {
+        const frame = rendered.at(-1);
+        return frame?.buildingMotion?.turn('fuelPlant', 'blue', 0, frame.alpha) ?? NaN;
+      };
+      settle();
+      const start = turn();
+      for (let i = 0; i < 10; i++) settle(50);
+      const before = turn();
+      expect(before).toBeGreaterThan(start);
+      press('toggle');
+      settle(5000);
+      settle(5000);
+      expect(turn()).toBe(before);
+      press('toggle');
+      for (let i = 0; i < 5; i++) settle(50);
+      expect(turn()).toBeGreaterThan(before);
+    });
+
     it('leaves tyre marks behind a tank, and none while paused (AC-APP-005.6)', async () => {
       const { state, settle, tap, press } = await openMission();
       const tyres = () => rendered.at(-1)?.groundMarks?.tyres;

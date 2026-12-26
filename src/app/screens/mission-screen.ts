@@ -59,6 +59,7 @@ import {
 } from '../hud/hud-state';
 import { CameraInput } from '../input/camera-input';
 import { MissionInput } from '../input/mission-input';
+import { BuildingMotion } from '../render/building-motion';
 import { clampCamera, initialCamera, type Point, roundZoom, type Viewport } from '../render/camera';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { Explosions } from '../render/effects';
@@ -501,6 +502,7 @@ export class MissionScreen {
     const shots = new Shots();
     const explosions = new Explosions();
     const motion = new UnitMotion();
+    const buildingMotion = new BuildingMotion();
     const recoil = new Recoil();
     const aim = new TurretAim();
     const groundMarks = new GroundMarks();
@@ -533,6 +535,7 @@ export class MissionScreen {
         shots: shots.current,
         explosions: explosions.current,
         motion,
+        buildingMotion,
         recoil,
         aim,
         groundMarks,
@@ -757,6 +760,7 @@ export class MissionScreen {
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) {
         motion.record(state.units);
+        buildingMotion.record(state);
         // The player is blue for now.
         groundMarks.record(state, motion, 'blue');
         aim.record(state, this.player, this.debugSettings.hideFog());
