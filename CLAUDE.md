@@ -51,6 +51,8 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
 - Install dependencies with an exact version, such as `npm install zod@4.6.7`.
   `.npmrc` sets `save-exact`, but check `package.json` has no `^` or `~`.
 
+- `node tools/ai-tools/src/bin/check.mjs run` runs lint, the formatting check and all unit tests, and prints only
+  what failed. Prefer it to running them one by one.
 - The `ai-tools` skill describes command-line tools in `tools/ai-tools`. Load it
   before writing any one-off script, and use it to add a tool when none fits.
 

@@ -2,9 +2,11 @@
 name: ai-tools
 description: |
   Ready-made command-line tools for jobs that would otherwise need a throwaway
-  script: seeing which implementation plans are in progress or ready, and
-  claiming the next one. Use when asked to implement a plan or what to work on
-  next, BEFORE writing any one-off script (node -e, python, a heredoc) to
+  script: seeing which implementation plans are in progress or ready and
+  claiming one, running lint and unit tests with short output, taking
+  screenshots or a GIF of the game, looking up a decision or requirement by its
+  ID or finding the next free ID, and checking the state of a pull request. Use
+  for any of these, when asked to implement a plan or what to work on next, BEFORE writing any one-off script (node -e, python, a heredoc) to
   compute, check or rewrite something in this repository, and when a task needs
   a tool that does not exist yet: this skill says how to add one.
 ---
@@ -21,7 +23,7 @@ Every tool and command is described in
 1. Look for a tool in [references/tools.md](references/tools.md) before you
    write a script. If one does almost what you need, extend it (see "Add or
    change a tool") rather than writing a script next to it.
-2. Run it from the repository root. It needs no `npm ci`:
+2. Run it from the repository root. Most need no `npm ci`:
 
    ```sh
    node tools/ai-tools/src/bin/<tool>.mjs <command> [arguments] [options]
@@ -76,7 +78,8 @@ tools/ai-tools/
    `mkdtempSync()` folder that is removed afterwards. Test failures too, not
    only the result you hope for.
 7. **Dependencies.** Use Node's standard library, so that a tool runs before
-   `npm ci`. If a tool can't do without a package, say so in its reference.
+   `npm ci`. If a tool can't do without a package or another program, say so in
+   its reference.
 8. **Verify.** Run `npm run test:tools`, `npm run lint` and
    `npm run format:check`.
 9. **Document it.** Update the tool's section in

@@ -6,9 +6,13 @@ options of each command. This file says what each tool is for, how it works and
 what to watch out for. The rules shared by all tools are in
 [SKILL.md](../SKILL.md).
 
-| Tool              | For                                                                   |
-| ----------------- | --------------------------------------------------------------------- |
-| [`plans`](#plans) | Which implementation plans are in progress or ready, and claiming one |
+| Tool              | For                                                                     |
+| ----------------- | ----------------------------------------------------------------------- |
+| [`plans`](#plans) | Which implementation plans are in progress or ready, and claiming one   |
+| [`check`](#check) | Lint, the formatting check and unit tests, with only the failures shown |
+| [`docs`](#docs)   | What a decision or requirement says, and the next free ID               |
+| [`pr`](#pr)       | The checks, conflicts and preview of a pull request                     |
+| [`shots`](#shots) | Screenshots and GIFs of the game on a phone and a desktop               |
 
 ## `plans`
 
@@ -50,3 +54,75 @@ while its branch, such as `plan-0.2.0-01`, exists on GitHub.
   plan does no harm.
 - **Cloud sessions can't delete branches.** `release` fails there, so ask the user
   to delete the branch on GitHub.
+
+## `check`
+
+Runs what has to pass before a commit, and prints one line for each check that passed and what is wrong for
+one that failed. Needs `npm ci` and the Node version in `.nvmrc`.
+
+| Command                             | Does                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `run [<check>...] [--json]`         | Runs every check, or some of `lint`, `format`, `ui`, `build`, `tools`, `game` |
+| `test <spec or folder>... [--json]` | Runs some unit tests, each with the runner it needs                           |
+
+- **The checks are the scripts in `package.json`:** `run` covers `npm run lint`,
+  `npm run format:check` and all of `npm test`. A spec of the tool fails when `npm test` gets a part that it doesn't
+  know. `build` is `test:build`, the tests of the build tools, not a build.
+- **The game tests run last, by themselves.** Two slow ones run out of time when lint and the other tests
+  take the processor.
+- **The full output** is in `tmp/check/<check>.log`. Each run overwrites it.
+- **`test` takes paths** such as `src/app/sound` or `src/game/clock.spec.ts`, also from several parts at once.
+- **It doesn't run end-to-end tests.** Use `npm run e2e -- <name>` for those. In a cloud session it uses the
+  Chromium that is installed there.
+
+## `docs`
+
+Finds what `docs/` says under an ID, so that a long document needn't be read or searched.
+
+| Command                             | Does                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `show <id>... [--json]`             | Prints an item, such as `D-47.2` or `AC-APP-005.9`, or a section, such as `D-47` or `REQ-APP-010` |
+| `next <section or prefix> [--json]` | Prints the next free ID: after `D-52` such as `D-52.6`, after `D` such as `D-53`                  |
+| `check [--json]`                    | Lists the IDs that are defined twice, and exits with 1 if there are any                           |
+
+- **`next` counts every branch on GitHub** and your own files, because a plan that isn't merged may have
+  taken a number. It fetches first, so it fails offline. It reserves nothing: until you push, another agent can
+  get the same ID.
+- **After merging `master`, run `check`.** Two plans can still have taken one ID. The tool's tests check it too.
+- **An ID is defined** by a list item that starts with it in bold, or by a heading that starts with it.
+
+## `pr`
+
+Shows what there is to know about a pull request before a merge. Needs `gh`, signed in.
+
+| Command                      | Does                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `status [<number>] [--json]` | Shows the state, conflicts, Netlify preview and checks, and what a failed check reported |
+
+- **Without a number** it takes the pull request of the current branch.
+- **It exits with 1** when a check failed or there are conflicts. Checks that still run are listed, and don't
+  count as failed. It looks once: to wait, look again later.
+- **It tells you when your files are at another commit** than the pull request, as after a commit that isn't pushed.
+
+## `shots`
+
+Opens the game in Chromium and takes pictures of it. Needs `npm ci`, the Node version in `.nvmrc`, and `ffmpeg` for a GIF.
+
+| Command                              | Does                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `take <play test or path> [options]` | Opens it on a phone, a phone on its side and a desktop, and takes a picture of each |
+
+```sh
+node tools/ai-tools/src/bin/shots.mjs take collateral --step click:pause-toggle
+node tools/ai-tools/src/bin/shots.mjs take stress --size phone --gif 5
+```
+
+- **Play tests** are the names in the list behind `?test`. A wrong name prints them all. When a mission asks for
+  its building and research first, the tool starts it with what is chosen there.
+- **`--step`** does something before the picture: `click:<test ID>`, `key:<key>`, `at:<x>,<y>` or `wait:<ms>`. Steps
+  run in order. Use them to go on from a path too, such as `take / --step click:new-campaign`.
+- **`--gif <seconds>`** moves the game's clock itself, so the film runs evenly however slow the machine is.
+- **The files** are in `tmp/shots/`, or another folder in `tmp/` with `--out`: one for each size, such as `collateral-phone.png`,
+  and `collateral-all.png` with all sizes side by side. A second run overwrites them.
+- **Keep `npm start` running** when you take several. Without it, the tool starts a server and stops it each time.
+- **It is Chromium only.** What Safari or Firefox shows can differ.

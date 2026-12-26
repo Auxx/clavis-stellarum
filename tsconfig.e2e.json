@@ -2,7 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM"],
-    "types": ["node"]
+    "types": ["node"],
+    // For what `playwright.config.ts` imports from the tools.
+    "allowJs": true
   },
   "include": ["e2e/**/*.ts", "playwright.config.ts", "vitest.*.mts"]
 }
