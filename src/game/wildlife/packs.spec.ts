@@ -250,6 +250,185 @@ describe('the way of a pack (AC-WLD-002.1, 002.2)', () => {
   });
 });
 
+describe('a way that a pack is given (AC-ENC-003.8)', () => {
+  const FIRST = { x: 14.5, y: 3.5 };
+  const SECOND = { x: 26.5, y: 17.5 };
+  const VIA = [FIRST, SECOND];
+  const REACHED = VALUES.packs.reached;
+
+  /** The least distance from the pack to a place. */
+  const awayFrom = (state: MissionState, pack: Pack, { x, y }: { x: number; y: number }) =>
+    Math.min(...nippersOf(state, pack).map((n) => Math.hypot(n.x - x, n.y - y)));
+
+  function sent(size = 6) {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    const pack = sendPack(state, NEST, size, target.id, null, { via: VIA });
+    return { state, target, pack };
+  }
+
+  it.each([4, 6])('leads a pack of %i through its places in order, together', (size) => {
+    const { state, target, pack } = sent(size);
+    let widest = 0;
+    const until = (isSo: () => boolean) =>
+      runUntil(
+        state,
+        () => {
+          widest = Math.max(widest, spreadOf(nippersOf(state, pack)));
+          return isSo();
+        },
+        30,
+      );
+    until(() => {
+      expect(awayFrom(state, pack, SECOND)).toBeGreaterThan(REACHED);
+      return awayFrom(state, pack, FIRST) <= REACHED;
+    });
+    until(() => {
+      expect(target.health).toBe(1e6);
+      return awayFrom(state, pack, SECOND) <= REACHED;
+    });
+    until(() => target.health < 1e6);
+    expect(widest).toBeLessThan(VALUES.packs.spread + 1);
+  });
+
+  it('has the first wait for the last on it, also when the target is the other way', () => {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 2.5, 18.5));
+    const via = [{ x: 44.5, y: 10.5 }];
+    const pack = sendPack(state, NEST, 5, target.id, null, { via });
+    runTicks(state, secondsToTicks(5));
+    const [straggler, ...others] = nippersOf(state, pack) as [Unit, ...Unit[]];
+    straggler.x -= 8;
+    straggler.prevX = straggler.x;
+    if (straggler.travel) startTravel(straggler, straggler.travel.x, straggler.travel.y);
+    const front = Math.max(...others.map(({ x }) => x));
+    runTicks(state, secondsToTicks(1));
+    expect(Math.max(...others.map(({ x }) => x))).toBeLessThan(front + 1);
+  });
+
+  it('has all of them turn on a unit that only one of them meets on it', () => {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    // Beside the way, where not all of them touch it.
+    const met = makeTough(createUnit(state, 'harvester', 'red', 15, 11.5));
+    const via = [{ x: 40.5, y: 10.5 }];
+    const pack = sendPack(state, NEST, 6, target.id, null, { via });
+    runUntil(state, () => met.health < 1e6, 20);
+    runTicks(state, secondsToTicks(8));
+    for (const nipper of nippersOf(state, pack)) expect(nipper.targetId).toBe(met.id);
+  });
+
+  it('waits while there is nobody to go for, and is gone on with when somebody comes', () => {
+    const { state, target, pack } = sent();
+    runTicks(state, 20);
+    target.health = 0;
+    runTicks(state, 60);
+    for (const nipper of nippersOf(state, pack)) {
+      expect(nipper).toMatchObject({ order: null, travel: null });
+    }
+    const late = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    runUntil(state, () => awayFrom(state, pack, FIRST) <= REACHED, 20);
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 30);
+    runUntil(state, () => late.health < 1e6, 30);
+  });
+
+  it('has them look along it when they appear', () => {
+    const { state, pack } = sent();
+    for (const { hullAngle, x, y } of nippersOf(state, pack)) {
+      expect(hullAngle).toBeCloseTo(Math.atan2(FIRST.y - y, FIRST.x - x));
+    }
+  });
+
+  it('is not used up for the next pack, and stays plain data', () => {
+    const { state, target } = sent();
+    runTicks(state, 40);
+    const copy = JSON.parse(JSON.stringify(state)) as MissionState;
+    expect(copy).toEqual(state);
+    runUntil(state, () => target.health < 1e6, 40);
+    expect(VIA).toEqual([FIRST, SECOND]);
+    runTicks(copy, state.tick - copy.tick);
+    expect(copy).toEqual(state);
+  });
+
+  it('is left for an attacker, and gone on with from there', () => {
+    const { state, target, pack } = sent();
+    runUntil(state, () => awayFrom(state, pack, FIRST) <= REACHED, 20);
+    for (const nipper of nippersOf(state, pack)) makeTough(nipper);
+    // Out of the way, so that they only turn on it because it fires.
+    const squad = createUnit(state, 'rocketInfantry', 'red', 23, 6);
+    runUntil(state, () => pack.attacker?.id === squad.id, 10);
+    runUntil(state, () => !state.units.includes(squad), 20);
+    expect(target.health).toBe(1e6);
+    const before = awayFrom(state, pack, FIRST);
+    runUntil(
+      state,
+      () => {
+        // They don't go back to a place where they have been.
+        expect(awayFrom(state, pack, FIRST)).toBeGreaterThan(before - 1);
+        expect(target.health).toBe(1e6);
+        return awayFrom(state, pack, SECOND) <= REACHED;
+      },
+      30,
+    );
+    runUntil(state, () => target.health < 1e6, 30);
+  });
+
+  it('has them bite a unit that is in the way, and then go on', () => {
+    const { state, target, pack } = sent();
+    const blocker = createUnit(state, 'mobileCamp', 'blue', 9.5, 7);
+    blocker.health = 30;
+    runUntil(state, () => !state.units.includes(blocker), 20);
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 30);
+    expect(target.health).toBe(1e6);
+    runUntil(state, () => target.health < 1e6, 30);
+  });
+
+  it('goes on past a place that has been built on', () => {
+    const { state, target, pack } = sent();
+    // Its middle is on the place, and its edges are farther away than the pack has to come.
+    placeBuilding(state, 'campCentre', 'blue', 13, 2, { finished: true });
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 30);
+    runUntil(state, () => target.health < 1e6, 30);
+  });
+
+  it('goes on past a place that nobody can get to', () => {
+    const rows = OPEN.map((row, y) =>
+      y >= 1 && y <= 6 ? `${row.slice(0, 12)}######${row.slice(18)}` : row,
+    );
+    const state = missionOn(...rows);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    const pack = sendPack(state, NEST, 6, target.id, null, { via: VIA });
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 40);
+    runUntil(state, () => target.health < 1e6, 30);
+  });
+
+  it('goes on when the last of a pack already stands as near to such a place as it can get', () => {
+    const rows = OPEN.map((row, y) =>
+      y >= 1 && y <= 6 ? `${row.slice(0, 12)}######${row.slice(18)}` : row,
+    );
+    const state = missionOn(...rows);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    const pack = sendPack(state, NEST, 4, target.id, null, { via: VIA });
+    const [last, ...others] = nippersOf(state, pack) as [Unit, ...Unit[]];
+    for (const other of others) other.health = 0;
+    const [x, y] = [11.5, 3.5];
+    Object.assign(last, { x, y, prevX: x, prevY: y, hold: { x, y } });
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 20);
+    runUntil(state, () => target.health < 1e6, 30);
+  });
+
+  it('is gone on with when the target falls', () => {
+    const { state, target, pack } = sent();
+    const next = makeTough(createUnit(state, 'harvester', 'blue', 44, 16));
+    runTicks(state, 20);
+    target.health = 0;
+    runUntil(state, () => awayFrom(state, pack, FIRST) <= REACHED, 20);
+    expect(pack.targetId).toBe(next.id);
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 30);
+    runUntil(state, () => next.health < 1e6, 30);
+  });
+});
+
 describe('staying together (AC-WLD-002.1)', () => {
   /** A pack on its way to a far harvester, with one of them put back by some tiles. */
   function withStraggler(back: number) {

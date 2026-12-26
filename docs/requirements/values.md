@@ -152,6 +152,7 @@ both survive.
 | ------------------------------------------------------------------------ | ------ |
 | Size of a pack (AC-WLD-002.1)                                            | 4 to 6 |
 | A nipper waits for one that is this far behind, tiles                    | 2.5    |
+| A pack this near a place on its way goes on to the next, tiles           | 1.5    |
 | The longest they wait, seconds                                           | 10     |
 | A pack is after an attacker for this long since their last shot, seconds | 5      |
 

@@ -1,12 +1,13 @@
 import { type Building, middleOf } from '../buildings/building';
 import { isClear } from '../buildings/exit';
 import { secondsToTicks } from '../clock';
-import { findStanding, fightOnTheWay, goForTarget } from '../combat/fight-on-the-way';
+import { findStanding, fightOnTheWay, goForTarget, goTo } from '../combat/fight-on-the-way';
 import { weaponOf } from '../combat/weapons';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { hasRoomToWalk } from '../path/clear-walk';
+import { findPath } from '../path/find-path';
 import { clearanceOf, isTooNearRock } from '../units/rock-clearance';
 import { createUnit, isFactionUnit, isUnit, type Point, settle, type Unit } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
@@ -27,6 +28,11 @@ export interface Pack {
   hunts?: Faction;
   /** What a mission's script calls it, so that it can ask for it later. Left out if it has no name. */
   name?: string;
+  /**
+   * The places it still goes through before it heads for its target, in order. Left out if there
+   * are none.
+   */
+  via?: Point[];
   /** For how many ticks in a row some have waited for others. */
   waitedTicks: number;
 }
@@ -38,7 +44,7 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
  * Has a pack of nippers appear at a nest and go for a unit or building, or for the nearest
  * unit without one (AC-WLD-002.1, 002.2). With `prey`, it goes on to the nearest unit of that type
  * when its target is gone, and only takes another if there is none. With `hunts`, it only looks for
- * units of that faction. Throws if there is no nest at
+ * units of that faction. With `via`, it goes through those places first. Throws if there is no nest at
  * the place, or if the size isn't that of a pack, because that is a mistake in the mission.
  */
 export function sendPack(
@@ -47,7 +53,7 @@ export function sendPack(
   size: number,
   targetId: number | null = null,
   prey: UnitType | null = null,
-  { hunts, name }: Pick<Pack, 'hunts' | 'name'> = {},
+  { hunts, name, via }: Pick<Pack, 'hunts' | 'name'> & { via?: readonly Point[] } = {},
 ): Pack {
   if (!state.map.nests.some(({ x, y }) => x === nest.x && y === nest.y)) {
     throw new Error(`Map "${state.map.name}" has no nest at ${nest.x}, ${nest.y}`);
@@ -66,12 +72,14 @@ export function sendPack(
     attacker: null,
     ...(hunts && { hunts }),
     ...(name && { name }),
+    // A copy, because the places are taken off it as the pack reaches them.
+    ...(via?.length && { via: via.map(({ x, y }) => ({ x, y })) }),
     waitedTicks: 0,
   };
   for (const { x, y } of placesRound(state, middle, size)) {
     const nipper = createUnit(state, 'nipper', 'wildlife', x, y);
-    if (target) {
-      const to = placeOf(target);
+    const to = pack.via?.[0] ?? (target && placeOf(target));
+    if (to) {
       const angle = Math.atan2(to.y - y, to.x - x);
       nipper.hullAngle = nipper.prevHullAngle = angle;
       nipper.turretAngle = nipper.prevTurretAngle = angle;
@@ -106,7 +114,7 @@ function placesRound(state: MissionState, middle: Point, size: number): Point[] 
 /**
  * Moves every pack. Must run after `attack`, which records who hurt whom. The nippers of a
  * pack bite what is in their way, turn on who attacks them, and then go on to their target
- * (AC-WLD-002.2).
+ * (AC-WLD-002.2), by way of the places they were given (AC-ENC-003.8).
  */
 export function hunt(state: MissionState): void {
   if (state.packs.length === 0) return;
@@ -146,6 +154,8 @@ function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   }
   const attacker = findStanding(state, index, pack.attacker?.id ?? null);
   const wanted = attacker ?? findStanding(state, index, pack.targetId);
+  // A pack without anybody to go for stays where it is, and goes on through its places later.
+  if (wanted) dropReached(state, pack, nippers);
   /**
    * What they stop for: any unit that is so near that it is in the way, but while they are
    * attacked only one that can hurt them. They run past buildings, unless they want one.
@@ -157,12 +167,56 @@ function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   // The others join in, or the pack would split up between who they met and their target.
   const met = attacker ? undefined : enemyOf(state, index, fighting[0]);
   const prey = met ?? wanted;
+  // The places on the way come before the target, but not before anybody else.
+  const place = !attacker && !met && wanted ? pack.via?.[0] : undefined;
   for (const nipper of nippers) {
     if (fighting.includes(nipper)) continue;
-    if (prey) goForTarget(state, nipper, prey);
+    if (place) goTo(state, nipper, place);
+    else if (prey) goForTarget(state, nipper, prey);
     else if (nipper.order) settle(nipper);
   }
-  keepTogether(pack, nippers, prey && fighting.length === 0 ? placeOf(prey) : null);
+  const to = place ?? (prey && placeOf(prey));
+  keepTogether(pack, nippers, to && fighting.length === 0 ? to : null);
+}
+
+/** Takes the places that a pack has reached off its way, so that it never goes back to them. */
+function dropReached(state: MissionState, pack: Pack, nippers: readonly Unit[]): void {
+  const { via } = pack;
+  if (!via) return;
+  while (via[0] && (hasReached(nippers, via[0]) || isAsNearAsCanBe(state, nippers, via[0]))) {
+    via.shift();
+  }
+  if (via.length === 0) delete pack.via;
+}
+
+/**
+ * Whether one of them is near a place, or near the end of its path there. The path ends short of a
+ * place that is built on or can't be reached, which mustn't hold the pack up.
+ */
+function hasReached(nippers: readonly Unit[], place: Point): boolean {
+  const { reached } = VALUES.packs;
+  return nippers.some((nipper) => {
+    if (distance(nipper, place) <= reached) return true;
+    const { travel } = nipper;
+    if (travel?.x !== place.x || travel.y !== place.y) return false;
+    const end = travel.path?.at(-1);
+    return end !== undefined && distance(nipper, end) <= reached;
+  });
+}
+
+/**
+ * Whether a pack that stands still has no way to go that leads nearer to a place. Movement ends such
+ * a way at once, so it leaves no path to look at. Packs only stand still for a moment, when they set
+ * out or after a fight, so this seldom searches.
+ */
+function isAsNearAsCanBe(state: MissionState, nippers: readonly Unit[], place: Point): boolean {
+  const [first] = nippers;
+  if (!first || nippers.some(({ travel, order }) => travel || order)) return false;
+  return findPath(state.blocked, tileOf(first), tileOf(place)).length === 0;
+}
+
+function tileOf({ x, y }: Point): TilePosition {
+  return { x: Math.floor(x), y: Math.floor(y) };
 }
 
 /** Who a nipper that is fighting attacks. */

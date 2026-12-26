@@ -18,6 +18,7 @@ import {
   NORTH_FIELD,
   NORTH_NEST,
   OUTPOST,
+  ROUND_ICE,
   SOUTH_FIELD,
   SOUTH_NEST,
   WEST_FIELD,
@@ -189,6 +190,21 @@ describe('where a camp reaches the ice (AC-ENC-003.4)', () => {
   it('is out of reach of the guards on the ice in the harder version (AC-ENC-003.7)', () => {
     const { chaseLimit } = darkEdge.heldIce;
     for (const mark of CAMP_MARKS) expect(distance(mark, HELD_ICE)).toBeGreaterThan(chaseLimit);
+  });
+});
+
+describe('the way round the ice (AC-ENC-003.8)', () => {
+  it('leads over open ground, out of range of the turrets on the ice', () => {
+    const state = createMission({ scenario: DARK_EDGE_HARDER, seed: 1 });
+    const turrets = state.buildings.filter(({ type }) => type === 'gunTurret');
+    for (const place of ROUND_ICE) {
+      expect(isReached(map, reached, tileOf(place))).toBe(true);
+      for (const turret of turrets) {
+        expect(distance(place, middleOf(turret))).toBeGreaterThan(
+          VALUES.weapons.gunTurret.range + VALUES.packs.reached,
+        );
+      }
+    }
   });
 });
 
