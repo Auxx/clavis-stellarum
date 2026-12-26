@@ -52,6 +52,9 @@ The player constructs buildings near a camp centre.
   constructed.
 - **AC-BLD-002.14** It shows that as a row that fills up as the building rises, like the first unit in a
   training queue (AC-BLD-003.4). Pressing the row cancels the construction.
+- **AC-BLD-002.15** A small space separates the buildings for resources (fuel plant, substrate refinery,
+  water pump), those that train units (barracks, vehicle factory) and those for defence (radar, gun turret,
+  wall). Where a mission leaves out a whole group, there is no space for it.
 - **AC-BLD-002.12** Once a building is confirmed, the construction menu closes. It stays
   closed until the player selects a camp centre again. After cancelling, it comes back.
 - **AC-BLD-002.13** While placing, a light green tint lies over the tiles where the

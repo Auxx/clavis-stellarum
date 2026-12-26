@@ -37,15 +37,37 @@ branches from before 0.2.0 call the plans of 0.1.0 by their number alone, such a
   as **0.4.0-01**. Its branch is `plan-0.4.0-01`. Inside them, **#1** is enough.
   Don't write #1 in a commit or pull request, where GitHub takes it for an issue.
 
+## The top of a plan
+
+Each plan starts with its title and a table with one row, which the `plans` tool reads:
+
+```md
+# Plan 0.5.0-04: Volumes in the settings
+
+| Status | Step | Depends on | Implementer | Covers      | Issue |
+| ------ | ---- | ---------- | ----------- | ----------- | ----- |
+| -      | 2    | #2 #3      | Sonnet      | REQ-SET-002 | -     |
+```
+
+- **Status** is `-`, **Done** or **Skipped**. Change it in the same pull request as the
+  work. It is written here and nowhere else.
+- **Step** is a number. The index says what each step is.
+- **Depends on** lists plans of the same milestone. A plan can start once all of them
+  are **Done** or **Skipped**.
+- To add a plan, add its file with the next free ID. If two pull requests take the
+  same ID, the checks of the second one fail once it has the latest `master`, and its
+  plan gets another ID.
+
 ## Indexes
 
-An index has a table with the columns ID, Plan, Step, Depends on, Implementer and
-Status, which the `plans` tool reads. A plan can start once every plan it depends
-on, always in the same index, is **Done**. Status is **Done**, **Skipped** or
-`-`. Update it in the same commit as the work.
+An index is an overview for people. Its table and its graph are made from the plans:
+after every change of a plan on `master`, a GitHub Action makes them again and pushes
+them to `master` (D-11.8). **Never change them in a pull request**, or plans that are
+finished at the same time conflict again. The text around them is written by hand: what
+the milestone is about, what its steps are, and notes on several plans.
 
-An index doesn't say which plans are in progress, because it only changes when
-work is merged. A plan is in progress while its branch exists on GitHub and the
+Neither a plan nor an index says that a plan is in progress, because they only change
+when work is merged. A plan is in progress while its branch exists on GitHub and the
 plan isn't **Done**. To see what is in progress, what can start now and what is
 waiting, in all milestones, run:
 
@@ -53,7 +75,19 @@ waiting, in all milestones, run:
 node tools/ai-tools/src/bin/plans.mjs list
 ```
 
-To start a milestone, add its index and list it above.
+If an index is out of date, look at the last run of "Plan index" under Actions on GitHub, which
+says what is wrong with which plan. "Run workflow" starts it again.
+
+To start a milestone, add its index and list it above. Put these lines where the table
+and the graph go. The action fills them:
+
+```md
+<!-- plans:table -->
+<!-- /plans:table -->
+
+<!-- plans:graph -->
+<!-- /plans:graph -->
+```
 
 ## Who implements a plan
 
@@ -104,7 +138,7 @@ different folders. A subagent gets this prompt, with the plan filled in:
 7. Update the documentation the plan changed: a new value in
    [values.md](../requirements/values.md), a _(My call.)_ in
    [decisions.md](../architecture/decisions.md), an answered question.
-8. Set the plan to **Done** in its index, commit the fixes and documentation, and
+8. Set the plan to **Done** in its own file, not in the index, commit the fixes and documentation, and
    open a pull request. If the plan has GitHub issues, write `Fixes #46` in it for
    each one, so that merging closes them.
 9. Once the pull request is merged, delete the branch. To drop a plan instead, run

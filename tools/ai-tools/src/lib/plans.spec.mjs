@@ -1,131 +1,247 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { check, resolveConfig } from 'prettier';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { git } from './git.mjs';
 import {
   claimPlan,
   findPlan,
   milestoneOfIndex,
-  parseIndex,
+  parsePlan,
   PLANS_FOLDER,
   planStates,
+  readFolder,
   readPlans,
   readyPlans,
   releasePlan,
+  renderIndex,
+  updateIndexes,
 } from './plans.mjs';
 
+const ROOT = resolve(import.meta.dirname, '../../../..');
 const NAME = '2026-01-01-0.2.0-index.md';
 const fileOf = (id) => `2026-01-02-0.2.0-${String(id).padStart(2, '0')}-p.md`;
-const index = (...rows) =>
+const plan = ([id, depends, status]) =>
   [
-    '# Plans',
+    `# Plan 0.2.0-${String(id).padStart(2, '0')}: P${id}`,
     '',
-    '| ID | Plan | Step | Depends on | Implementer | Status |',
-    '| -- | ---- | ---- | ---------- | ----------- | ------ |',
-    ...rows.map(
-      ([id, depends, status]) =>
-        `| #${id} | [P${id}](${fileOf(id)}) | 1 | ${depends} | Main | ${status} |`,
-    ),
+    '| Status | Step | Depends on | Implementer | Covers | Issue |',
+    '| ------ | ---- | ---------- | ----------- | ------ | ----- |',
+    `| ${status} | 1 | ${depends} | Main | - | - |`,
     '',
     'After the table.',
   ].join('\n');
+const INDEX = [
+  '# Plans',
+  '',
+  '<!-- plans:table -->',
+  '<!-- /plans:table -->',
+  '',
+  'Written by hand.',
+  '',
+  '<!-- plans:graph -->',
+  '<!-- /plans:graph -->',
+  '',
+].join('\n');
+/** The files of a plans folder with one milestone, as `{ name: text }`. */
+const folderOf = (...rows) => ({
+  'README.md': '# Rules',
+  [NAME]: INDEX,
+  ...Object.fromEntries(rows.map((row) => [fileOf(row[0]), plan(row)])),
+});
+/** The same files, of milestone 0.1.0. */
+const older = (files) =>
+  Object.fromEntries(
+    Object.entries(files).map(([name, text]) => [
+      name.replace('0.2.0', '0.1.0').replace('2026', '2025'),
+      text.replaceAll('0.2.0', '0.1.0'),
+    ]),
+  );
+const read = (files) => readFolder(Object.keys(files), (name) => files[name]);
 
 // #2 unblocks #4 and #5, #3 unblocks nothing.
-const PLANS = index(
+const FILES = folderOf(
   [1, '-', 'Done'],
   [2, '#1', '-'],
   [3, '#1', '-'],
   [4, '#2', '-'],
   [5, '#4', '-'],
 );
-const parse = (text) => parseIndex(text, NAME);
+const PLANS = read(FILES).plans;
 const branch = (name) => ({ name, sha: '', author: 'A', date: '', subject: '' });
 
-describe('parseIndex', () => {
-  it('reads plans, notes after the link and Windows line breaks', () => {
-    const text = index([1, '-', 'Done'], [2, '#1', 'Skipped'], [3, '#1 #2', '-']);
-    const noted = text.replace('03-p.md)', '03-p.md) (only if needed)').replaceAll('\n', '\r\n');
-    expect(parse(noted)).toEqual([
-      {
-        id: '0.2.0-01',
-        milestone: '0.2.0',
-        number: 1,
-        title: 'P1',
-        file: 'docs/plans/2026-01-02-0.2.0-01-p.md',
-        dependsOn: [],
-        implementer: 'Main',
-        finished: 'Done',
-      },
-      {
-        id: '0.2.0-02',
-        milestone: '0.2.0',
-        number: 2,
-        title: 'P2',
-        file: 'docs/plans/2026-01-02-0.2.0-02-p.md',
-        dependsOn: ['0.2.0-01'],
-        implementer: 'Main',
-        finished: 'Skipped',
-      },
-      {
-        id: '0.2.0-03',
-        milestone: '0.2.0',
-        number: 3,
-        title: 'P3 (only if needed)',
-        file: 'docs/plans/2026-01-02-0.2.0-03-p.md',
-        dependsOn: ['0.2.0-01', '0.2.0-02'],
-        implementer: 'Main',
-        finished: null,
-      },
-    ]);
+describe('parsePlan', () => {
+  it('reads the title and the table, with Windows line breaks too', () => {
+    const text = plan([3, '#1 #2', 'Skipped']);
+    const expected = {
+      id: '0.2.0-03',
+      milestone: '0.2.0',
+      number: 3,
+      title: 'P3',
+      file: 'docs/plans/2026-01-02-0.2.0-03-p.md',
+      step: 1,
+      dependsOn: ['0.2.0-01', '0.2.0-02'],
+      implementer: 'Main',
+      finished: 'Skipped',
+    };
+    expect(parsePlan(text, fileOf(3))).toEqual(expected);
+    expect(parsePlan(text.replaceAll('\n', '\r\n'), fileOf(3))).toEqual(expected);
+    expect(parsePlan(plan([3, '-', '-']), fileOf(3))).toMatchObject({
+      dependsOn: [],
+      finished: null,
+    });
   });
 
+  const good = plan([1, '-', '-']);
   it.each([
-    ['an unknown status', index([1, '-', 'In progress']), /status "In progress"/],
-    ['unreadable dependencies', index([1, 'none', '-']), /dependencies "none"/],
-    ['an unknown dependency', index([1, '#9', '-']), /0\.2\.0-01 depends on 0\.2\.0-09/],
-    ['a repeated number', index([1, '-', '-'], [1, '-', '-']), /used twice/],
-    ['a missing table', '# Plans', /no table/],
-    [
-      'a file of another milestone',
-      index([1, '-', '-']).replace('0.2.0-01', '0.1.0-01'),
-      /not named <date>-0\.2\.0-01/,
-    ],
-    ['a file of another plan', index([1, '-', '-']).replace('0.2.0-01', '0.2.0-02'), /not named/],
-    ['a row that is not a plan', index(['x', '-', '-']), /not a plan row/],
+    ['an unknown status', plan([1, '-', 'In progress']), /-01-p\.md:5: status "In progress"/],
+    ['unreadable dependencies', plan([1, 'none', '-']), /dependencies "none"/],
+    ['a step that is no number', good.replace('| 1 |', '| one |'), /step "one"/],
+    ['the id of another plan', good.replace('0.2.0-01', '0.2.0-02'), /first line is not/],
+    ['a missing title', good.replace('P1', ''), /first line is not/],
+    ['a title that breaks the index', good.replace('P1', 'P [1]'), /title can't have/],
+    ['a table without a status', good.replace('| Status ', ''), /no table/],
+    ['a row with too few cells', good.replace(' - |\n\nA', '\n\nA'), /one row with 6 cells/],
+    ['a second row', good.replace('\n\nA', '\n| - | 1 | - | Main | - | - |\n\nA'), /one row/],
+    ['a file with only a title', '# Plan 0.2.0-01: P1', /no table/],
   ])('refuses %s', (_, text, message) => {
-    expect(() => parse(text)).toThrow(message);
+    expect(() => parsePlan(text, fileOf(1))).toThrow(message);
   });
+});
 
+describe('readFolder', () => {
   it('takes the milestone from the name of the index', () => {
     expect(
       [NAME, '2026-01-01-first-try-index.md', 'README.md', 'index.md'].map(milestoneOfIndex),
     ).toEqual(['0.2.0', 'first-try', null, null]);
-    expect(() => parseIndex(PLANS, 'README.md')).toThrow('not named');
   });
 
-  it("reads this repository's indexes, which list every plan file", () => {
-    const folder = resolve(import.meta.dirname, '../../../..', PLANS_FOLDER);
-    const names = readdirSync(folder).filter((name) => name !== 'README.md');
-    const indexes = names.filter(milestoneOfIndex);
-    const plans = indexes.flatMap((name) =>
-      parseIndex(readFileSync(join(folder, name), 'utf8'), name),
-    );
+  it('sorts by milestone and then by number, not by the date of the plan', () => {
+    const files = {
+      ...FILES,
+      [fileOf(3).replace('01-02', '01-01')]: FILES[fileOf(3)],
+      ...older(folderOf([1, '-', '-'])),
+    };
+    delete files[fileOf(3)];
+    expect(read(files).plans.map(({ id }) => id)).toEqual([
+      '0.1.0-01',
+      ...[1, 2, 3, 4, 5].map((n) => `0.2.0-0${n}`),
+    ]);
+  });
+
+  it.each([
+    ['an unknown dependency', folderOf([1, '#9', '-']), /depends on 0\.2\.0-09, which isn't/],
+    [
+      'plans that wait for each other',
+      folderOf([1, '#3', '-'], [2, '#1', '-'], [3, '#2', '-']),
+      /depends on itself: 0\.2\.0-01, 0\.2\.0-03, 0\.2\.0-02, 0\.2\.0-01/,
+    ],
+    [
+      'a number used twice',
+      { ...FILES, '2026-01-03-0.2.0-01-other.md': plan([1, '-', '-']) },
+      /0\.2\.0-01 is used twice: .*-01-p\.md and .*-01-other\.md/,
+    ],
+    [
+      'a milestone with two indexes',
+      { ...FILES, '2026-02-02-0.2.0-index.md': INDEX },
+      /0\.2\.0 has two indexes/,
+    ],
+    [
+      'a milestone without an index',
+      { ...older(FILES), [fileOf(1)]: plan([1, '-', '-']) },
+      /0\.2\.0 has no index/,
+    ],
+    ['a folder without an index', { 'README.md': '' }, /There is no/],
+    ['a file that is neither', { ...FILES, 'notes.md': '' }, /notes\.md: not named/],
+  ])('refuses %s', (_, files, message) => {
+    expect(() => read(files)).toThrow(message);
+  });
+});
+
+describe('the index', () => {
+  it('is made from the plans, and keeps what is written by hand', () => {
+    const { plans } = read(folderOf([1, '-', 'Done'], [2, '#1', '-']));
+    const text = renderIndex(INDEX, NAME, plans);
+    expect(text).toBe(`# Plans
+
+<!-- plans:table -->
+
+| ID  | Plan                           | Step | Depends on | Implementer | Status |
+| --- | ------------------------------ | ---- | ---------- | ----------- | ------ |
+| #1  | [P1](2026-01-02-0.2.0-01-p.md) | 1    | -          | Main        | Done   |
+| #2  | [P2](2026-01-02-0.2.0-02-p.md) | 1    | #1         | Main        | -      |
+
+<!-- /plans:table -->
+
+Written by hand.
+
+<!-- plans:graph -->
+
+\`\`\`mermaid
+graph LR
+  subgraph S1[Step 1]
+    P1["#1 P1"]
+    P2["#2 P2"]
+  end
+  P1 --> P2
+\`\`\`
+
+<!-- /plans:graph -->
+`);
+    expect(renderIndex(text, NAME, plans)).toBe(text);
+  });
+
+  it('has only the plans of its own milestone, and says so when there are none', () => {
+    const { plans } = read({ ...FILES, ...older(folderOf([7, '-', '-'])) });
+    expect(renderIndex(INDEX, NAME, plans)).not.toContain('#7');
+    expect(renderIndex(INDEX, '2026-03-03-0.3.0-index.md', plans)).toContain('No plans yet.');
+  });
+
+  it.each([
+    ['no place for the table', INDEX.replace('<!-- plans:table -->', '')],
+    ['a place that does not end', INDEX.replace('<!-- /plans:graph -->', '')],
+    ['two places for the table', INDEX + INDEX],
+  ])('refuses an index with %s', (_, text) => {
+    expect(() => renderIndex(text, NAME, PLANS)).toThrow(`${NAME}: needs`);
+  });
+
+  it('is written only when asked to, and only when it is out of date', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ai-tools-index-'));
+    try {
+      mkdirSync(join(root, PLANS_FOLDER), { recursive: true });
+      for (const [name, text] of Object.entries(FILES)) {
+        writeFileSync(join(root, PLANS_FOLDER, name), text);
+      }
+      const index = () => readFileSync(join(root, PLANS_FOLDER, NAME), 'utf8');
+      expect(updateIndexes(root).map(({ file }) => file)).toEqual([`${PLANS_FOLDER}/${NAME}`]);
+      expect(index()).toBe(INDEX);
+      expect(updateIndexes(root, { write: true })).toHaveLength(1);
+      expect(index()).toContain('| #5 ');
+      expect(updateIndexes(root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // Whether they are up to date is not tested, because only master's are.
+  it("of this repository can be made, in Prettier's format", async () => {
+    const folder = join(ROOT, PLANS_FOLDER);
+    const text = (name) => readFileSync(join(folder, name), 'utf8');
+    const { indexes, plans } = readFolder(readdirSync(folder), text);
     expect(plans.length).toBeGreaterThan(0);
-    expect(plans.map(({ file }) => file).sort()).toEqual(
-      names
-        .filter((name) => !indexes.includes(name))
-        .map((name) => `${PLANS_FOLDER}/${name}`)
-        .sort(),
-    );
+    const options = await resolveConfig(join(folder, NAME));
+    for (const { name } of indexes) {
+      const made = renderIndex(text(name), name, plans);
+      expect(await check(made, { ...options, parser: 'markdown' })).toBe(true);
+    }
   });
 });
 
 describe('planStates', () => {
   it('tells which plan a branch claims', () => {
-    const plans = parse(PLANS);
     const claimed = (name) =>
-      planStates(plans, [branch(name)])
+      planStates(PLANS, [branch(name)])
         .filter((plan) => plan.claims.length)
         .map((plan) => plan.number);
     expect(claimed('plan-0.2.0-02')).toEqual([2]);
@@ -143,14 +259,10 @@ describe('planStates', () => {
   });
 
   it('finds a plan by its id, or by its number when only one is open', () => {
-    const old = parseIndex(
-      index([1, '-', 'Done'], [2, '-', 'Done'], [3, '-', '-'], [9, '-', 'Done']).replaceAll(
-        '0.2.0',
-        '0.1.0',
-      ),
-      NAME.replace('0.2.0', '0.1.0'),
-    );
-    const plans = planStates([...old, ...parse(PLANS)], []);
+    const old = read(
+      older(folderOf([1, '-', 'Done'], [2, '-', 'Done'], [3, '-', '-'], [9, '-', 'Done'])),
+    ).plans;
+    const plans = planStates([...old, ...PLANS], []);
     expect(findPlan(plans, '0.1.0-02').id).toBe('0.1.0-02');
     expect(['2', '02', '#2'].map((text) => findPlan(plans, text).id)).toEqual(
       Array(3).fill('0.2.0-02'),
@@ -163,7 +275,7 @@ describe('planStates', () => {
   });
 
   it('sorts ready plans by how much work they unblock', () => {
-    const states = planStates(parse(PLANS), []);
+    const states = planStates(PLANS, []);
     expect(readyPlans(states).map((p) => [p.number, p.unblocks])).toEqual([
       [2, 2],
       [3, 0],
@@ -172,17 +284,14 @@ describe('planStates', () => {
   });
 
   it('leaves out claimed plans, and keeps a finished plan finished when its branch is left', () => {
-    const states = planStates(parse(PLANS), [
-      branch('plan-0.2.0-02-old-name'),
-      branch('plan-0.2.0-01'),
-    ]);
+    const states = planStates(PLANS, [branch('plan-0.2.0-02-old-name'), branch('plan-0.2.0-01')]);
     expect(states[0].state).toBe('done');
     expect(states[1].state).toBe('in progress');
     expect(readyPlans(states).map((p) => p.number)).toEqual([3]);
   });
 
   it('counts a skipped dependency as finished', () => {
-    const states = planStates(parse(index([1, '-', 'Skipped'], [2, '#1', '-'])), []);
+    const states = planStates(read(folderOf([1, '-', 'Skipped'], [2, '#1', '-'])).plans, []);
     expect(states[1].state).toBe('ready');
   });
 });
@@ -199,6 +308,11 @@ describe('claims', () => {
     git(path, 'config', 'user.email', 'claude@example.com');
     git(path, 'config', 'commit.gpgsign', 'false');
     return path;
+  };
+  const write = (cwd, files) => {
+    for (const [name, text] of Object.entries(files)) {
+      writeFileSync(join(cwd, PLANS_FOLDER, name), text);
+    }
   };
   const claimed = (cwd) =>
     readPlans(cwd)
@@ -222,7 +336,7 @@ describe('claims', () => {
     first = clone('first');
     git(first, 'switch', '--quiet', '-C', 'master');
     mkdirSync(join(first, PLANS_FOLDER), { recursive: true });
-    writeFileSync(join(first, PLANS_FOLDER, NAME), PLANS);
+    write(first, FILES);
     git(first, 'add', '.');
     git(first, 'commit', '--quiet', '-m', 'Add the plans');
     git(first, 'push', '--quiet', 'origin', 'master');
@@ -295,27 +409,46 @@ describe('claims', () => {
     expect(claimed(second)).toEqual([]);
   });
 
-  it('reports branches of plans that are not in the index', () => {
+  it('reports branches of plans that are not on master', () => {
     git(first, 'push', '--quiet', 'origin', 'master:refs/heads/plan-0.2.0-99');
     expect(readPlans(second).unknown.map(({ name }) => name)).toEqual(['plan-0.2.0-99']);
   });
 
-  it('reads the indexes of all milestones, the oldest first', () => {
-    const add = (name, text) => {
-      writeFileSync(join(first, PLANS_FOLDER, name), text);
-      git(first, 'add', '.');
-      git(first, 'commit', '--quiet', '-m', `Add ${name}`);
-      git(first, 'push', '--quiet', 'origin', 'master');
-    };
-    add('2025-01-01-0.1.0-index.md', index([1, '-', '-']).replaceAll('0.2.0', '0.1.0'));
-    expect(readPlans(second).plans.map(({ id }) => id)).toEqual([
-      '0.1.0-01',
-      ...[1, 2, 3, 4, 5].map((n) => `0.2.0-0${n}`),
-    ]);
-    // 0.2.0-01 is done, so the number alone means the open one.
-    expect(claimPlan(second, '1').branch).toBe('plan-0.1.0-01');
+  it('takes a finished plan from its own file, whatever the index says', () => {
+    write(first, { [fileOf(2)]: plan([2, '#1', 'Done']) });
+    git(first, 'commit', '--quiet', '-am', 'Finish P2');
+    git(first, 'push', '--quiet', 'origin', 'master');
+    expect(() => claimPlan(second, '2')).toThrow('is done');
+    expect(claimPlan(second, '4').branch).toBe('plan-0.2.0-04');
+  });
 
-    add('2026-02-02-0.2.0-index.md', index([1, '-', '-']));
-    expect(() => readPlans(second)).toThrow('0.2.0 has two indexes');
+  it('merges two plans finished at the same time without a conflict', () => {
+    for (const number of [2, 3]) {
+      const { branch: name } = claimPlan(first, String(number));
+      write(first, { [fileOf(number)]: plan([number, '#1', 'Done']) });
+      git(first, 'commit', '--quiet', '-am', `Finish P${number}`);
+      git(first, 'push', '--quiet', 'origin', name);
+    }
+    git(second, 'fetch', '--quiet');
+    for (const number of [2, 3]) {
+      git(second, 'merge', '--quiet', '--no-edit', `origin/plan-0.2.0-0${number}`);
+      // As the GitHub Action does after each merge.
+      updateIndexes(second, { write: true });
+      git(second, 'commit', '--quiet', '-am', 'Update the plan indexes');
+    }
+    git(second, 'push', '--quiet', 'origin', 'HEAD:master');
+    expect(readPlans(first).plans.map(({ state }) => state)).toEqual([
+      ...Array(3).fill('done'),
+      'ready',
+      'waiting',
+    ]);
+  });
+
+  it('claims a plan of an older milestone by its number when it is the open one', () => {
+    write(first, older(folderOf([1, '-', '-'])));
+    git(first, 'add', '.');
+    git(first, 'commit', '--quiet', '-m', 'Add 0.1.0');
+    git(first, 'push', '--quiet', 'origin', 'master');
+    expect(claimPlan(second, '1').branch).toBe('plan-0.1.0-01');
   });
 });

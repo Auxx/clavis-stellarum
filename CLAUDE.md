@@ -92,8 +92,9 @@ Then follow "How a plan is done" in `docs/plans/README.md`.
 - Prototypes: `prototypes/` - the approved mini games and the art style
   reference. Not production code.
 - Plans: `docs/plans/` - small implementation plans. Each version or milestone
-  has an index, `<date>-<milestone>-index.md`, that tracks which of its plans are
-  done and how they depend on each other. `README.md` says how files are named, who
+  has an index, `<date>-<milestone>-index.md`, that shows which of its plans are
+  done and how they depend on each other. A GitHub Action makes it from the plans, so set the status
+  in the plan and leave the index alone. `README.md` says how files are named, who
   implements a plan and how it is reviewed.
 
 Rules marked _(My call.)_ were decided without explicit confirmation and can be

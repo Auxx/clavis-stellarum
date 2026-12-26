@@ -363,7 +363,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   [docs/plans](../plans/README.md).
 - **D-11.2** A branch named after a plan, such as `plan-0.2.0-01`, marks it as in
   progress on GitHub. Every agent can see it before anything is merged, and only one
-  agent can create it. The plan indexes record only which plans are done or skipped.
+  agent can create it. Each plan's own file records only whether it is done or skipped (D-11.8).
 - **D-11.3** Each version or milestone has its own plan index, and its plans are
   numbered from 01. File names start with the date the file was created and the
   milestone, as described in [docs/plans](../plans/README.md#names). The rules that
@@ -415,6 +415,11 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   Mission 6 waits for 0.6.0, because it is the first against Shinsei Biotech and so needs a new faction on
   the map. The mech, artillery and overcharging come with it, and so do the bar, the debt office and
   upgrades of hub buildings, which have little to change while the campaign ends after mission 5.
+
+- **D-11.8** The status of a plan is in the plan's own file, so that plans finished at the same time don't conflict (Aux,
+  2026-12-26). A GitHub Action makes the table and the graph of each index from the plans after every merge, and pushes them to
+  `master` itself. Pull requests never change them. GitHub issues with a board were the other choice, but then the status
+  would be apart from the plans.
 
 ## D-12 Camera
 
@@ -1675,7 +1680,8 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 
   version, answers from there, and waits until the page tells it to take over (D-51.1). The files of the version before
   stay until the next start, so that the game in another tab goes on working. _(My call.)_
 - **D-51.8** The version of the service worker comes from the content of all files, and the built files hold their commit. So every
-  push to `master` is a new version that offers "Update", even one that changes only documentation. _(My call.)_
+  push to `master` is a new version that offers "Update", even one that changes only documentation. The exception is one
+  that changes only the plan indexes, which Netlify doesn't build (D-11.8). _(My call.)_
 - **D-51.9** "Update" is in the upper right corner of the start screen, so that the other buttons don't move when it comes. If the player
   goes on before the new version has taken over, the page doesn't load again, and the button is there when they come back. _(My call.)_
 - **D-51.10** When "Update" is pressed in one tab, the others go on with the version they run, and offer "Update" too. The files of
@@ -1698,3 +1704,21 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 
   imported. Firefox shows the player a question of its own for it, which the game can't avoid other than by not asking. _(My call.)_
 - **D-51.17** The hint is a strip between the bar of the hub and the city, not a dialog, so that it neither interrupts nor covers
   anything. Its "See how" opens the settings and counts as closing it, as "Not now" does. _(My call.)_
+
+## D-52 After playing 0.5.0
+
+From the issues Aux wrote on 2026-12-26 for the 0.5.0 milestone.
+
+- **D-52.1** In every dialog, the positive action is on the right and the negative one on the left (Aux). A neutral one, if there
+  is any, goes in the middle (Aux). This is the order of the buttons. Where the group stands is up to the dialog: over the full
+  width in a small one, and at the right in a wide one, such as the settings.
+- **D-52.2** The positive action is the one that does what the dialog or its question is about, also when that is leaving or giving
+  up. The negative one changes nothing or goes away. In a menu such as "Game paused", Continue is the positive one and the
+  other choices are neutral. Where buttons are stacked, the rule doesn't apply. _(My call.)_
+- **D-52.3** The actions over the map aren't a dialog, so there Cancel stays nearest to the corner, right of Confirm (D-35.4).
+  _(My call.)_
+- **D-52.4** "Leave" used to swap the two buttons, so that Cancel came under the finger and a double press did no harm. Instead, the
+  button that confirms ignores a press right after the question appears, as Clear does (D-35.4). _(My call.)_
+- **D-52.5** The construction menu has a small space between the buildings for resources, those that train units and those for
+  defence (Aux), as high as the one above the training queue. The radar is with the defences, because it warns, and the
+  order of the buildings stays. _(The height and the radar: my call.)_

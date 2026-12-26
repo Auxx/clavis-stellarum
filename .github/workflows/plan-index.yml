@@ -1,0 +1,56 @@
+name: Plan index
+
+# Makes the plan indexes again from the plans after they change on master (D-11.8), so that no
+# pull request has to touch them.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - docs/plans/**
+      - tools/ai-tools/src/**
+      - .github/workflows/plan-index.yml
+  # The "Run workflow" button.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time. A waiting run can be dropped for a newer one, because each run starts from
+  # the latest master.
+  group: plan-index
+  cancel-in-progress: false
+
+# Actions are pinned to commit SHAs because tags can be moved.
+
+jobs:
+  update:
+    name: Update the plan indexes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Pushes to master, so this job runs only the tool, which has no dependencies. A push with
+    # this token starts no other workflow.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Make the indexes and push them
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Something else can be merged in between. Then it starts again from there.
+          for attempt in 1 2 3 4 5; do
+            node tools/ai-tools/src/bin/plans.mjs index --write
+            if git diff --quiet; then exit 0; fi
+            git commit --quiet --all --message 'Update the plan indexes'
+            if git push origin HEAD:master; then exit 0; fi
+            git fetch --quiet origin master
+            git reset --quiet --hard FETCH_HEAD
+          done
+          exit 1
