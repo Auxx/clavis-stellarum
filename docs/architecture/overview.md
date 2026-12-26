@@ -165,20 +165,22 @@ tested by the first playable slice (D-11.1).
 
 - **A-1.33** The code is split by what it may depend on. _(My call.)_
 
-  | Folder              | Holds                                                                                         | May use                                          |
-  | ------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-  | `src/game/`         | Mission state, rules, those of the campaign too, pathfinding, scenarios                       | Nothing else                                     |
-  | `src/i18n/`         | The text of each language, as JSON                                                            | Nothing else                                     |
-  | `src/sounds/`       | The sound files, with their sources                                                           | Nothing else                                     |
-  | `src/app/i18n/`     | The `Texts` service and loading a language                                                    | `src/i18n/`, `src/game/`                         |
-  | `src/app/render/`   | The `Renderer`, sprites, terrain and the camera                                               | `src/game/`                                      |
-  | `src/app/input/`    | Pointer, keyboard and gesture recognition                                                     | `src/game/`, `src/app/render/`                   |
-  | `src/app/hud/`      | Angular components over the canvas during a mission                                           | All of the above                                 |
-  | `src/app/story/`    | Portraits, conversations and radio messages                                                   | `src/game/`, `src/app/hud/`                      |
-  | `src/app/campaign/` | The way through the campaign, and saving it                                                   | `src/game/`                                      |
-  | `src/app/hub/`      | The view of the central city                                                                  | `src/game/`, `src/app/render/`                   |
-  | `src/app/minimap/`  | The minimap                                                                                   | `src/game/`, `src/app/render/`, `src/app/input/` |
-  | `src/app/sound/`    | The list of sounds, their volumes, playing them, and what a battle and a selection sound like | `src/sounds/`, `src/game/`, `src/app/render/`    |
-  | `src/app/screens/`  | The start, briefing, hub, mission and result screens                                          | All of the above                                 |
+  | Folder                | Holds                                                                                                                 | May use                                          |
+  | --------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `src/game/`           | Mission state, rules, those of the campaign too, pathfinding, scenarios                                               | Nothing else                                     |
+  | `src/i18n/`           | The text of each language, as JSON                                                                                    | Nothing else                                     |
+  | `src/sounds/`         | The sound files, with their sources                                                                                   | Nothing else                                     |
+  | `src/service-worker/` | The service worker, which keeps the game for playing offline                                                          | Nothing else                                     |
+  | `src/app/i18n/`       | The `Texts` service and loading a language                                                                            | `src/i18n/`, `src/game/`                         |
+  | `src/app/render/`     | The `Renderer`, sprites, terrain and the camera                                                                       | `src/game/`                                      |
+  | `src/app/input/`      | Pointer, keyboard and gesture recognition                                                                             | `src/game/`, `src/app/render/`, `src/app/sound/` |
+  | `src/app/hud/`        | Angular components over the canvas during a mission                                                                   | All of the above                                 |
+  | `src/app/story/`      | Portraits, conversations and radio messages                                                                           | `src/game/`, `src/app/hud/`                      |
+  | `src/app/campaign/`   | The way through the campaign, and saving it                                                                           | `src/game/`                                      |
+  | `src/app/hub/`        | The view of the central city                                                                                          | `src/game/`, `src/app/render/`, `src/app/sound/` |
+  | `src/app/minimap/`    | The minimap                                                                                                           | `src/game/`, `src/app/render/`, `src/app/input/` |
+  | `src/app/sound/`      | The list of sounds, their volumes, playing them, and what a battle, a selection, buttons and notifications sound like | `src/sounds/`, `src/game/`, `src/app/render/`    |
+  | `src/app/offline/`    | Registering the service worker, and new versions                                                                      | The messages in `src/service-worker/`            |
+  | `src/app/screens/`    | The start, briefing, hub, mission and result screens                                                                  | All of the above                                 |
 
   Every folder in `src/app/` may also use `src/app/i18n/`.

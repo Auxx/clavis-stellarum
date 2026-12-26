@@ -19,6 +19,7 @@ import type { FootprintOverlay } from '../render/footprint-overlay';
 import type { FrameInput } from '../render/renderer';
 import type { SelectionBox } from '../render/selection-box';
 import { TargetMarks } from '../render/target-marks';
+import type { OrderSound } from '../sound/sound-list';
 import type { MissionIntent } from './camera-input';
 import { type DeployStage, deployPreviewOf } from './deploy-preview';
 import { orderForTarget, type OrderTarget } from './order-for-target';
@@ -79,6 +80,8 @@ export class MissionInput {
     private readonly nothingToEnd?: () => void,
     /** Called with what the player selects, also if it was selected already. */
     private readonly onSelect?: (selected: readonly Selectable[]) => void,
+    /** Called with the kind of each order, once however many commands it takes (AC-SND-001.1). */
+    private readonly onOrder?: (kind: OrderSound) => void,
   ) {
     // Only a confirmed building is sent from there. Its camp centre can't construct another one
     // until it is done, so the menu closes and the map is free (AC-BLD-002.12, D-22.8).
@@ -86,8 +89,13 @@ export class MissionInput {
       this.clearSelection();
       send(command);
     };
-    this.placement = new PlacementMode(view, construct, player);
-    this.rally = new RallyMode(view, send, () => this.selection.ids(), player);
+    this.placement = new PlacementMode(view, construct, player, onOrder);
+    // Setting a rally point is an order too.
+    const rally = (command: Command) => {
+      send(command);
+      onOrder?.('move');
+    };
+    this.rally = new RallyMode(view, rally, () => this.selection.ids(), player);
     window.addEventListener('keydown', this.onKeyDown, { signal: this.listeners.signal });
   }
 
@@ -230,11 +238,17 @@ export class MissionInput {
   /** Deploys the mobile camp that is shown, if the camp centre fits there (AC-BLD-001.2). */
   confirmDeploy(): void {
     const id = this.deployingId;
-    if (id === undefined || !this.deployFits()) return;
+    const preview = this.preview();
+    if (id === undefined || !preview) return;
+    if (!preview.fits) {
+      this.onOrder?.('refused');
+      return;
+    }
     this.deployingId = undefined;
     const view = this.view();
     if (view) this.confirmed = { id, tick: view.state.tick };
     this.send({ type: 'deploy', faction: this.player, unitIds: [id] });
+    this.onOrder?.('move');
   }
 
   /** Whether the camp centre fits where the shown mobile camp stands. */
@@ -281,6 +295,7 @@ export class MissionInput {
     const units = this.selectedUnits();
     if (units.length === 0) return;
     this.send({ type: 'stop', faction: this.player, unitIds: units.map(({ id }) => id) });
+    this.onOrder?.('move');
   }
 
   disconnect(): void {
@@ -371,6 +386,8 @@ export class MissionInput {
     const { mark, commands } = orderForTarget(target, this.player, units);
     commands.forEach(this.send);
     if (mark) this.marks.add(mark, target.x, target.y);
+    // Without a mark, the order is one that the mission refuses.
+    this.onOrder?.(mark === null ? 'refused' : mark === 'attack' ? 'attack' : 'move');
   }
 
   /** The enemy unit or building that an order at a place on the screen is meant for, if any. */

@@ -17,6 +17,7 @@ import {
 } from '../../../game/puzzles/implant-tuning';
 import { VALUES } from '../../../game/values';
 import { Texts } from '../../i18n/texts';
+import { Sounds } from '../../sound/sounds';
 import { moveOverTiles } from './tile-keys';
 
 /** Each implant has a shape of its own, so that the signal isn't told by its place alone. */
@@ -26,6 +27,9 @@ const SHAPES = [
   { name: 'circle', icon: 'M12 2a10 10 0 1 0 .01 0z' },
   { name: 'cross', icon: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z' },
 ] as const;
+
+/** Each implant has a tone of its own, in the same order (AC-SND-001.5). */
+const TONES = ['implant1', 'implant2', 'implant3', 'implant4'] as const;
 
 /** In milliseconds: how long a pulse is lit, and from one pulse to the next. */
 const LIT = 480;
@@ -63,6 +67,7 @@ const ANSWER = { good: 220, bad: 600 } as const;
             [disabled]="phase() === 'over'"
             [attr.aria-disabled]="phase() === 'watch'"
             [attr.data-testid]="'implant-' + $index"
+            data-sound="none"
             [attr.aria-label]="implant.label"
             (click)="press($index)"
           >
@@ -113,6 +118,7 @@ const ANSWER = { good: 220, bad: 600 } as const;
 })
 export class ImplantTuningGame implements OnInit {
   private readonly texts = inject(Texts);
+  private readonly sounds = inject(Sounds);
   readonly seed = input.required<number>();
   /** Whether it was won. */
   readonly finished = output<boolean>();
@@ -229,6 +235,8 @@ export class ImplantTuningGame implements OnInit {
   }
 
   private light(implant: number, look: 'lit' | 'good' | 'bad', duration: number): void {
+    const tone = look === 'bad' ? 'refused' : TONES[implant];
+    if (tone) this.sounds.play(tone);
     this.shown.set({ implant, look });
     this.later(duration, () => this.shown.set(null));
   }

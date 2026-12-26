@@ -118,6 +118,7 @@ export interface BuildChoice {
             type="button"
             class="button text"
             data-testid="build-confirm"
+            data-sound="none"
             [attr.aria-label]="line() ? null : texts.text('hud.construction.confirmBuilding')"
             [disabled]="now.refusal !== null"
             (click)="confirm.emit()"
@@ -322,7 +323,11 @@ export class ConstructionMenu {
   protected pick(type: ConstructibleType, event: Event): void {
     // A click from the keyboard has no pointer, and the device decides.
     const { pointerType, clientX, clientY } = event as PointerEvent;
-    if (pointerType && performance.now() - this.placedMs < SETTLE_MS) return;
+    if (pointerType && performance.now() - this.placedMs < SETTLE_MS) {
+      // So that it isn't heard either.
+      event.preventDefault();
+      return;
+    }
     this.chosen = type;
     this.choose.emit({
       type,

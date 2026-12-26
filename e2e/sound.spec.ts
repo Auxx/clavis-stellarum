@@ -71,3 +71,39 @@ test('sounds load only once the first screen shows', async ({ page }) => {
   await expect.poll(async () => (await shown()).length).toBe(SOUND_FILES);
   expect(await shown()).not.toContain(false);
 });
+
+test('a button is heard, pressed by the mouse or by Enter (AC-SND-001.4)', async ({
+  page,
+  browserName,
+}) => {
+  // Without a sound card, as in CI, Firefox never says that a context runs, so nothing plays.
+  test.skip(browserName === 'firefox', 'No running audio context without a sound card');
+  await page.addInitScript(() => {
+    const seen = { started: 0 };
+    const create = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function () {
+      seen.started++;
+      return create.call(this);
+    };
+    Object.assign(window, { seenSounds: seen });
+  });
+  const audio = await watchAudio(page);
+  const started = () =>
+    page.evaluate(
+      () => (window as unknown as { seenSounds: { started: number } }).seenSounds.started,
+    );
+  await page.goto('/');
+  // A press that is no button, so that sound runs before one is pressed.
+  await page.getByRole('heading').first().click();
+  await expect.poll(audio).toEqual({ decoded: SOUND_FILES, states: ['running'] });
+  expect(await started()).toBe(0);
+  const settings = page.getByTestId('settings');
+  await settings.click();
+  await expect.poll(started).toBe(1);
+  // The dialog is a part of its own that may still load, and Escape closes only what is there.
+  await expect(page.getByTestId('mute-all')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('mute-all')).toBeHidden();
+  await settings.press('Enter');
+  await expect.poll(started).toBe(2);
+});

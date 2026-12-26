@@ -84,7 +84,8 @@ describe('postEvents', () => {
     postEvents(notifications, [refused('blue')], 'blue', texts);
     postEvents(notifications, [refused('blue')], 'blue', texts);
     expect(notifications.current()).toMatchObject([
-      { urgency: 'warning', text, place: { x: 6, y: 7 } },
+      // The order that was refused has a sound of its own (AC-SND-002.4).
+      { urgency: 'warning', text, place: { x: 6, y: 7 }, silent: true },
     ]);
   });
 

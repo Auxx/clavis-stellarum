@@ -3,6 +3,7 @@ import { CONSTRUCTIBLE_TYPES } from '../../game/buildings/availability';
 import type { Resources } from '../../game/economy/resources';
 import { VALUES } from '../../game/values';
 import type { PlacingStatus } from '../input/placement-mode';
+import { isHeardButton } from '../sound/button-sounds';
 import { TOUCH_DEVICE } from './action-bar';
 import { ConstructionMenu } from './construction-menu';
 import type { Construction, Needs } from './hud-state';
@@ -56,6 +57,15 @@ describe('ConstructionMenu', () => {
     const listed = () => CONSTRUCTIBLE_TYPES.filter((type) => button(type));
     return { fixture, root, set, button, press, click, text, events, listed };
   }
+
+  it('plays no button sound for confirming the place of a building (AC-SND-001.4)', () => {
+    const { root, set, button } = open({ touch: true });
+    expect(isHeardButton(button('fuelPlant'))).toBe(true);
+    set('placing', { type: 'fuelPlant', byTouch: true, refusal: null });
+    const found = (id: string) => root.querySelector(`[data-testid="build-${id}"]`);
+    expect(isHeardButton(found('confirm'))).toBe(false);
+    expect(isHeardButton(found('cancel'))).toBe(true);
+  });
 
   it('shows nothing and has no build button without a camp centre selected', () => {
     const { root, button, listed } = open({ shown: false });

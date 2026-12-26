@@ -13,6 +13,7 @@ import type { TilePosition } from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import { type Point, screenToWorld } from '../render/camera';
 import type { FootprintOverlay } from '../render/footprint-overlay';
+import type { OrderSound } from '../sound/sound-list';
 import type { FrameInput } from '../render/renderer';
 import type { MissionIntent } from './camera-input';
 import { GESTURE_LIMITS } from './gesture-recogniser';
@@ -110,6 +111,8 @@ export class PlacementMode {
     private readonly view: () => View | undefined,
     private readonly send: (command: Command) => void,
     private readonly player: Faction,
+    /** Called with how confirming a place went, for its sound. */
+    private readonly onOrder?: (kind: OrderSound) => void,
   ) {}
 
   get active(): boolean {
@@ -212,7 +215,7 @@ export class PlacementMode {
         }
         // Where the mouse is now, which is what the player sees, and not where the button went
         // down. The second click of a double click on the menu is not meant for the map.
-        if (this.placing.mouseMoved) this.confirm();
+        if (this.placing.mouseMoved) this.confirm(intent.type === 'doubleTap');
         break;
       case 'order':
         this.cancel();
@@ -243,8 +246,11 @@ export class PlacementMode {
     }
   }
 
-  /** Sends the command and ends, if the building may stand where it is. Says whether it did. */
-  confirm(): boolean {
+  /**
+   * Sends the command and ends, if the building may stand where it is. Says whether it did.
+   * The second click of a double one isn't heard as refused again after the first.
+   */
+  confirm(secondClick = false): boolean {
     const view = this.view();
     const placing = this.placing;
     if (!view || !placing) return false;
@@ -253,7 +259,10 @@ export class PlacementMode {
     const from = placing.from ?? to;
     // Asked anew, because the mission may have changed since the last frame.
     const { campId, refusal, line } = this.ask(view, type, from, to);
-    if (refusal !== null || campId === null) return false;
+    if (refusal !== null || campId === null) {
+      if (!secondClick) this.onOrder?.('refused');
+      return false;
+    }
     const buildings = [...this.pending(), { campId, type, ...(line && { walls: line.walls }) }];
     this.confirmed = { tick: view.state.tick, buildings };
     this.send(
@@ -262,6 +271,7 @@ export class PlacementMode {
         : { type: 'construct', faction: this.player, buildingType: type, x: to.x, y: to.y },
     );
     this.cancel();
+    this.onOrder?.('move');
     return true;
   }
 

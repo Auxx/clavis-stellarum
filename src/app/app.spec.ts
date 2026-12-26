@@ -10,9 +10,12 @@ import afterMission3 from './campaign/testing/save-0.3.0-after-mission-3.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
 import { GameScreen } from './hub/mini-games/game-screen';
 import { Texts } from './i18n/texts';
+import { Volumes } from './sound/volumes';
 import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
 import { TEST_MODE } from './screens/test-mode';
 import { RELOAD, Updates } from './offline/updates';
+import type { SoundName } from './sound/sound-list';
+import { Sounds } from './sound/sounds';
 
 describe('App', () => {
   let storage: SaveStorage;
@@ -97,6 +100,130 @@ describe('App', () => {
     await listed(el);
     await press('play-test-mission');
     expect(bonuses()).toBeUndefined();
+  });
+
+  describe('the sound of buttons (AC-SND-001.4)', () => {
+    // What the city of the hub needs and jsdom lacks. Its font never loads, so nothing is painted.
+    beforeEach(() => {
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          observe = () => undefined;
+          disconnect = () => undefined;
+        },
+      );
+      vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
+      Object.defineProperty(document, 'fonts', {
+        configurable: true,
+        value: { load: () => new Promise(() => undefined) },
+      });
+    });
+
+    afterEach(() => Reflect.deleteProperty(document, 'fonts'));
+
+    /** Opens the app, and notes what it plays. */
+    async function openListening() {
+      const played: SoundName[] = [];
+      vi.spyOn(TestBed.inject(Sounds), 'play').mockImplementation((name) => void played.push(name));
+      const { fixture, el } = await open();
+      const find = (id: string) => {
+        const found = el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+        if (!found) throw new Error(`no ${id}`);
+        return found;
+      };
+      /** As a key presses it, or else a mouse, whose clicks are counted. */
+      const press = async (id: string, by: 'keyboard' | 'mouse' = 'keyboard') => {
+        const button = find(id);
+        if (by === 'keyboard') button.click();
+        else
+          button.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+          );
+        await fixture.whenStable();
+      };
+      return { fixture, el, find, press, played };
+    }
+
+    it.each(['mouse', 'keyboard'] as const)(
+      'plays on the start screen, in the hub and in a mission, by %s',
+      async (by) => {
+        storage.read = () => Promise.resolve(oldSave);
+        const { el, press, played } = await openListening();
+        await press('continue', by);
+        expect(played).toEqual(['button']);
+        await press('hub-settings', by);
+        expect(played).toEqual(['button', 'button']);
+        await press('choice-confirm', by);
+        played.length = 0;
+        // The hub asks once about starting without research, so this goes back and starts again.
+        await press('hub-start', by);
+        await press('choice-cancel', by);
+        await press('hub-start', by);
+        await press('goal-start', by);
+        await press('pause-toggle', by);
+        expect(el.querySelector('app-mission-screen')).not.toBeNull();
+        expect(played).toEqual(Array<string>(5).fill('button'));
+      },
+    );
+
+    it('plays for the space bar, which pauses', async () => {
+      storage.read = () => Promise.resolve(oldSave);
+      const { press, played } = await openListening();
+      for (const id of ['continue', 'hub-start', 'choice-confirm', 'goal-start']) await press(id);
+      played.length = 0;
+      const space = { code: 'Space', key: ' ', bubbles: true, cancelable: true };
+      document.body.dispatchEvent(new KeyboardEvent('keydown', space));
+      expect(played).toEqual(['button']);
+    });
+
+    it('plays nothing for a press that the button ignores', async () => {
+      const { find, press, played } = await openListening();
+      find('settings').addEventListener('click', (event) => event.preventDefault());
+      await press('settings', 'mouse');
+      expect(played).toEqual([]);
+    });
+
+    it('plays nothing for a disabled button', async () => {
+      const { find, press, played } = await openListening();
+      find('settings').disabled = true;
+      await press('settings', 'mouse');
+      expect(played).toEqual([]);
+    });
+
+    it('is heard when "Mute all" is turned off, and not when it is turned on', async () => {
+      const { el, find, press } = await openListening();
+      const volumes = TestBed.inject(Volumes);
+      const mutedAtPlay: boolean[] = [];
+      vi.mocked(TestBed.inject(Sounds).play).mockImplementation(
+        () => void mutedAtPlay.push(volumes.muted()),
+      );
+      await press('settings');
+      await vi.waitFor(() => expect(el.querySelector('[data-testid="mute-all"]')).not.toBeNull());
+      mutedAtPlay.length = 0;
+      await press('mute-all');
+      expect(find('mute-all').getAttribute('aria-pressed')).toBe('true');
+      await press('mute-all');
+      // What plays while muted can't be heard.
+      expect(mutedAtPlay).toEqual([true, false]);
+    });
+
+    it('plays nothing else in a briefing, which is not by radio (AC-SND-002.5)', async () => {
+      storage.read = () => Promise.resolve(afterMission3);
+      const { el, press, played } = await openListening();
+      vi.spyOn(TestBed.inject(Campaign), 'startMission').mockReturnValue();
+      await press('continue');
+      TestBed.inject(Campaign).warn();
+      for (const id of ['hub-next', 'mission-darkEdge', 'choice-confirm']) await press(id);
+      expect(el.querySelector('#conversation-text')).not.toBeNull();
+      played.length = 0;
+      for (const { key } of DIALOGUE.darkEdge.briefing) {
+        expect(el.querySelector('#conversation-text')?.textContent).toBe(
+          TestBed.inject(Texts).text(key),
+        );
+        await press('conversation-next');
+      }
+      expect(played).toEqual(DIALOGUE.darkEdge.briefing.map(() => 'button'));
+    });
   });
 
   it('gives a play test what was chosen for it, also after a restart (AC-APP-010.5)', async () => {
