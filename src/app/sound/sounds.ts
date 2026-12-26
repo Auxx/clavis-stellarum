@@ -1,11 +1,12 @@
 import {
-  afterNextRender,
+  APP_BOOTSTRAP_LISTENER,
   DestroyRef,
   DOCUMENT,
   effect,
   type EnvironmentProviders,
   inject,
   Injectable,
+  makeEnvironmentProviders,
   provideEnvironmentInitializer,
   untracked,
 } from '@angular/core';
@@ -167,10 +168,18 @@ export class Sounds {
   }
 }
 
-/** Has the sounds load once the first screen shows, and wait for the first press. */
+/** Has the sounds wait for the first press, and load once the first screen shows. */
 export function provideSounds(): EnvironmentProviders {
-  return provideEnvironmentInitializer(() => {
-    const sounds = inject(Sounds);
-    afterNextRender(() => void sounds.load());
-  });
+  return makeEnvironmentProviders([
+    provideEnvironmentInitializer(() => void inject(Sounds)),
+    {
+      // Not at the first render, which can come while the text of the first screen still loads.
+      provide: APP_BOOTSTRAP_LISTENER,
+      multi: true,
+      useFactory: () => {
+        const sounds = inject(Sounds);
+        return () => void sounds.load();
+      },
+    },
+  ]);
 }

@@ -5,14 +5,13 @@ import { Sounds } from './sounds';
 import { FakeAudio } from './testing/fake-audio';
 import { Volumes } from './volumes';
 
-/** Shots, which are the only game sounds with enough names to fill the limit without waiting. */
 const EXPLOSION = 'unitLost';
 
 describe('Sounds', () => {
   let audio: FakeAudio;
   let fetched: string[];
-  /** Files that the network fails to give, by name. */
-  let missing: SoundName[];
+  /** What the network answers for these files instead of giving them. */
+  let missing: Partial<Record<SoundName, 'no answer' | 'error 404'>>;
 
   beforeEach(() => {
     localStorage.clear();
@@ -20,15 +19,13 @@ describe('Sounds', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     audio = new FakeAudio();
     fetched = [];
-    missing = [];
+    missing = {};
     vi.stubGlobal('fetch', async (file: string) => {
       fetched.push(file);
       await Promise.resolve();
-      if (missing.some((name) => SOUNDS[name].file === file)) {
-        // Half of them are answered with an error, half not at all.
-        if (missing.length % 2) throw new TypeError('Failed to fetch');
-        return new Response('Not found', { status: 404 });
-      }
+      const answer = missing[SOUND_NAMES.find((name) => SOUNDS[name].file === file) ?? 'hit'];
+      if (answer === 'no answer') throw new TypeError('Failed to fetch');
+      if (answer === 'error 404') return new Response('Not found', { status: 404 });
       return new Response(file);
     });
     TestBed.configureTestingModule({
@@ -110,16 +107,13 @@ describe('Sounds', () => {
       expect(audio.names).toEqual(['button']);
     });
 
-    it.each<SoundName[][]>([[['hit']], [['hit', 'alert']]])(
-      'plays the rest when %j are not there (AC-SND-004.2)',
-      async (names) => {
-        missing = names;
-        audio.broken.add('radio');
-        const sounds = await ready();
-        for (const name of [...names, 'radio', 'button', 'flare'] as const) sounds.play(name);
-        expect(audio.names).toEqual(['button', 'flare']);
-      },
-    );
+    it('plays the rest when some files are not there or broken (AC-SND-004.2)', async () => {
+      missing = { hit: 'no answer', alert: 'error 404' };
+      audio.broken.add('radio');
+      const sounds = await ready();
+      for (const name of ['hit', 'alert', 'radio', 'button', 'flare'] as const) sounds.play(name);
+      expect(audio.names).toEqual(['button', 'flare']);
+    });
 
     it('is silent in a browser without audio (AC-SND-004.2)', async () => {
       vi.spyOn(audio, 'createDecoder').mockImplementation(() => {
@@ -310,8 +304,15 @@ describe('Sounds', () => {
     it('stays silent on an iPhone that is set to silent', async () => {
       const audioSession = { type: 'auto' };
       vi.stubGlobal('navigator', { audioSession });
+      const create = audio.createContext.bind(audio);
+      const types: string[] = [];
+      vi.spyOn(audio, 'createContext').mockImplementation(() => {
+        types.push(audioSession.type);
+        return create();
+      });
       await ready();
-      expect(audioSession.type).toBe('ambient');
+      // Set before there is anything that could make a sound.
+      expect(types).toEqual(['ambient']);
     });
   });
 });

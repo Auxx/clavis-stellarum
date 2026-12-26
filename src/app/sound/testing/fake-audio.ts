@@ -94,7 +94,7 @@ export class FakeAudio implements AudioPlatform {
     return this.played.map(({ name }) => name);
   }
 
-  /** What was started and is neither over nor stopped is up to the test to end. */
+  /** The sound that was started last. */
   get last(): FakeSource {
     const last = this.played.at(-1);
     if (!last) throw new Error('Nothing was played');

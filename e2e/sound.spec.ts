@@ -1,7 +1,7 @@
+import { readdirSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 
-/** How many files `src/sounds/` has. */
-const SOUND_FILES = 28;
+const SOUND_FILES = readdirSync('src/sounds').filter((name) => name.endsWith('.mp3')).length;
 
 /** Counts the files that the browser could decode, and watches the context that plays them. */
 async function watchAudio(page: Page) {
@@ -36,6 +36,7 @@ async function watchAudio(page: Page) {
 
 test('sounds load with the page, and begin with the first press (AC-SND-004.1, 004.2)', async ({
   page,
+  browserName,
 }) => {
   const audio = await watchAudio(page);
   await page.goto('/');
@@ -43,6 +44,30 @@ test('sounds load with the page, and begin with the first press (AC-SND-004.1, 0
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.getByRole('heading').first().click();
-  await expect.poll(audio).toEqual({ decoded: SOUND_FILES, states: ['running'] });
+  // Without a sound card, as in CI, Firefox never says that a context runs.
+  const state = browserName === 'firefox' ? expect.any(String) : 'running';
+  await expect.poll(audio).toEqual({ decoded: SOUND_FILES, states: [state] });
   expect(requests).toEqual([]);
+});
+
+test('sounds load only once the first screen shows', async ({ page }) => {
+  // On a slow connection, they would hold up the text that the screen waits for.
+  await page.route('**/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const shown: boolean[] = [];
+    const original = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (String(input).includes('.mp3')) shown.push(document.querySelector('h1') !== null);
+      return original(input, init);
+    };
+    Object.assign(window, { shownAtFetch: shown });
+  });
+  const shown = () =>
+    page.evaluate(() => (window as unknown as { shownAtFetch: boolean[] }).shownAtFetch);
+  await page.goto('/');
+  await expect.poll(async () => (await shown()).length).toBe(SOUND_FILES);
+  expect(await shown()).not.toContain(false);
 });
