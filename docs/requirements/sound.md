@@ -2,7 +2,7 @@
 
 > Status: **Draft**
 
-New in 0.5.0 (D-11.7), based on D-48. The sounds are in [prototypes/sounds](../../prototypes/sounds/). The volumes are in [settings.md](settings.md). Music, voices and constant sounds, such as engines, are not part of this version.
+New in 0.5.0 (D-11.7), based on D-48. The sounds are in [src/sounds](../../src/sounds/). The volumes are in [settings.md](settings.md). Music, voices and constant sounds, such as engines, are not part of this version.
 
 ## REQ-SND-001 What makes a sound
 
