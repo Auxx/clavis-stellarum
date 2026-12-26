@@ -46,6 +46,8 @@ export interface FrameInput {
    * ring is still, for a device that asks for less motion.
    */
   goalPulse?: number | undefined;
+  /** Whether what works on the map stands still, for a device that asks for less motion. */
+  lessMotion?: boolean | undefined;
   /**
    * How far to outline the weapons, as the sliders of the debug panel say, which the mission
    * may not have been told yet (AC-APP-006.7). Without it, as far as they reach in the mission.

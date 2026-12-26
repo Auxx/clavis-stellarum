@@ -726,7 +726,8 @@ export class MissionScreen {
       frame.fogHidden = this.debugSettings.hideFog();
       // In real time like the marks of orders, because it belongs to the interface.
       pulseMs = (pulseMs + elapsedMs) % GOAL_PULSE_MS;
-      frame.goalPulse = this.lessMotion() ? undefined : pulseMs / GOAL_PULSE_MS;
+      frame.lessMotion = this.lessMotion();
+      frame.goalPulse = frame.lessMotion ? undefined : pulseMs / GOAL_PULSE_MS;
       // From the settings, to outline it at once, also while the command waits (D-31.3).
       frame.weaponRanges = this.debugSettings.weaponRanges();
       sendRanges();

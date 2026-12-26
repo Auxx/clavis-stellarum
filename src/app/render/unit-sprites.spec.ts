@@ -1,17 +1,25 @@
 import { FACTIONS } from '../../game/faction';
 import { hasTurret } from '../../game/combat/weapons';
+import { harvesterLoadOf } from '../../game/bonuses';
+import { TICK_RATE } from '../../game/clock';
+import type { Harvest, HarvestPhase } from '../../game/economy/harvesting';
+import type { Travel } from '../../game/units/unit';
 import { UNIT_TYPES, VALUES } from '../../game/values';
 import { FACTION_SHADES, MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
 import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 import {
   ART_SCALE,
+  bedPulse,
+  crystalsShown,
   drawUnitSprite,
   gearFrame,
   hullFrame,
+  isBedPulsing,
   RISE_STEPS,
   riseStep,
   risingLegs,
   isSquad,
+  LOAD_CRYSTALS,
   MARK_HEIGHT,
   MUZZLE,
   SHADE_OFFSET,
@@ -629,7 +637,9 @@ describe('the repair bot (REQ-UNT-008)', () => {
 });
 
 describe('the arc bot (REQ-UNT-009)', () => {
-  const charged = { type: 'arcBot', nextShotTick: 0 } as const;
+  const charged = { type: 'arcBot', faction: 'blue', nextShotTick: 0 } as const;
+  const frameAt = (unit: Parameters<typeof hullFrame>[1]) =>
+    hullFrame({ tick: 10, bonuses: [] }, unit, 'top');
 
   /** How bright a colour like #a1b2c3 is, from 0 to 1. */
   function brightness(colour: string): number {
@@ -641,16 +651,16 @@ describe('the arc bot (REQ-UNT-009)', () => {
   const top = (frame: number) => record(keyOf('arcBot', 'top', 'hull', 0, 'blue', frame));
 
   it('has another hull while it recharges (AC-UNT-009.1)', () => {
-    const full = hullFrame(charged, 10);
-    const empty = hullFrame({ ...charged, nextShotTick: 11 }, 10);
+    const full = frameAt(charged);
+    const empty = frameAt({ ...charged, nextShotTick: 11 });
     expect(full).not.toBe(empty);
-    expect(hullFrame({ ...charged, nextShotTick: 11, burstShotsLeft: 2 }, 10)).toBe(full);
-    expect(hullFrame({ ...charged, nextShotTick: 10 }, 10)).toBe(full);
+    expect(frameAt({ ...charged, nextShotTick: 11, burstShotsLeft: 2 })).toBe(full);
+    expect(frameAt({ ...charged, nextShotTick: 10 })).toBe(full);
   });
 
   it('shows its charge by shape and brightness, and not only by colour', () => {
-    const full = top(hullFrame(charged, 10));
-    const empty = top(hullFrame({ ...charged, nextShotTick: 11 }, 10));
+    const full = top(frameAt(charged));
+    const empty = top(frameAt({ ...charged, nextShotTick: 11 }));
     const width = ({ points }: typeof full) =>
       Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
     expect(width(full)).toBeGreaterThan(1.5 * width(empty));
@@ -666,6 +676,116 @@ describe('the arc bot (REQ-UNT-009)', () => {
   });
 
   it('has the hull of any other unit be the same whether its weapon is loaded', () => {
-    expect(hullFrame({ type: 'mainTank', nextShotTick: 11 }, 10)).toBe(0);
+    expect(frameAt({ type: 'mainTank', faction: 'blue', nextShotTick: 11 })).toBe(0);
+  });
+});
+
+describe("a harvester's load (AC-APP-005.9)", () => {
+  const { harvesterLoad } = VALUES.economy;
+  const sixth = harvesterLoad / 6;
+
+  it.each([
+    [0, 0],
+    [sixth - 0.01, 0],
+    [sixth, 1],
+    [2 * sixth - 0.01, 1],
+    [harvesterLoad / 2, 3],
+    [harvesterLoad - 0.01, 5],
+    [harvesterLoad, 6],
+  ])('shows for a load of %f a number of crystals of %i', (load, crystals) => {
+    expect(crystalsShown(load, harvesterLoad)).toBe(crystals);
+  });
+
+  const harvester = (load: number, faction: 'blue' | 'red' = 'blue') => ({
+    type: 'harvester' as const,
+    faction,
+    nextShotTick: 0,
+    harvest: { load } as Harvest,
+  });
+
+  it('is full only with all that research lets it carry', () => {
+    const researched = { tick: 0, bonuses: ['largerLoads'] as const };
+    const larger = harvesterLoadOf(researched, 'blue');
+    expect(larger).toBeGreaterThan(harvesterLoad);
+    expect(hullFrame(researched, harvester(harvesterLoad), 'top')).toBeLessThan(LOAD_CRYSTALS);
+    expect(hullFrame(researched, harvester(larger), 'top')).toBe(LOAD_CRYSTALS);
+    // Research is the player's.
+    expect(hullFrame(researched, harvester(harvesterLoad, 'red'), 'top')).toBe(LOAD_CRYSTALS);
+  });
+
+  it('has one frame of the layers without crystals, and none before it has worked', () => {
+    const state = { tick: 0, bonuses: [] };
+    for (const layer of ['shadow', 'shade', 'body', 'glow'] as const) {
+      expect(hullFrame(state, harvester(harvesterLoad), layer), layer).toBe(0);
+    }
+    expect(hullFrame(state, { type: 'harvester', faction: 'blue', nextShotTick: 0 }, 'top')).toBe(
+      0,
+    );
+  });
+
+  /** The crystals drawn in a frame. */
+  const crystals = (frame: number, layer: SpriteLayer = 'top') =>
+    record(keyOf('harvester', layer, 'hull', 0, 'blue', frame)).shapes.filter(
+      ({ colour }) => colour === UNIT_INK.loadLight,
+    );
+
+  it('draws one more crystal in each frame, from the back to the cab', () => {
+    const all = crystals(LOAD_CRYSTALS);
+    expect(all).toHaveLength(6);
+    for (let frame = 0; frame <= LOAD_CRYSTALS; frame++) {
+      expect(crystals(frame)).toEqual(all.slice(0, frame));
+    }
+    const xs = lefts(all);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  });
+
+  it('draws the crystals apart from each other, and inside the bed', () => {
+    const bed = record(keyOf('harvester', 'glow')).shapes;
+    expect(bed).toHaveLength(1);
+    const [[left = 0, top = 0] = [], [right = 0, bottom = 0] = []] = bed[0]?.points ?? [];
+    const boxes = crystals(LOAD_CRYSTALS).map(({ points }) => {
+      const xs = points.map(([x]) => x);
+      const ys = points.map(([, y]) => y);
+      return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] as const;
+    });
+    boxes.forEach(([x0, x1, y0, y1], i) => {
+      expect(x0).toBeGreaterThan(left);
+      expect(x1).toBeLessThan(right);
+      expect(y0).toBeGreaterThan(top);
+      expect(y1).toBeLessThan(bottom);
+      for (const [a0, a1, b0, b1] of boxes.slice(i + 1)) {
+        expect(x1 < a0 || a1 < x0 || y1 < b0 || b1 < y0).toBe(true);
+      }
+    });
+  });
+});
+
+describe("the pulse of a harvester's bed (AC-APP-005.10)", () => {
+  const at = (phase: HarvestPhase) => ({
+    order: null,
+    travel: null,
+    harvest: { phase } as Harvest,
+  });
+
+  it('is there only while it gathers or unloads', () => {
+    expect(isBedPulsing(at('gathering'))).toBe(true);
+    expect(isBedPulsing(at('unloading'))).toBe(true);
+    for (const phase of ['looking', 'goingToField', 'returning', 'waiting', 'stopped'] as const) {
+      expect(isBedPulsing(at(phase)), phase).toBe(false);
+    }
+  });
+
+  it('is not there with an order, on the way back after a push, or before it has worked', () => {
+    const order = { type: 'move', x: 1, y: 1 } as const;
+    expect(isBedPulsing({ ...at('gathering'), order })).toBe(false);
+    expect(isBedPulsing({ ...at('unloading'), travel: {} as Travel })).toBe(false);
+    expect(isBedPulsing({ order: null, travel: null })).toBe(false);
+  });
+
+  it('gets lighter and darker again once a second, in the time of the mission', () => {
+    expect(bedPulse(0, 0)).toBeCloseTo(0);
+    expect(bedPulse(TICK_RATE / 2, 0)).toBeCloseTo(1);
+    expect(bedPulse(TICK_RATE, 0)).toBeCloseTo(0);
+    expect(bedPulse(TICK_RATE / 4 - 1, 1)).toBeCloseTo(0.5);
   });
 });

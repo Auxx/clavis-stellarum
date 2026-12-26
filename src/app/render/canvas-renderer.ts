@@ -59,8 +59,10 @@ import {
 } from './terrain-cache';
 import {
   ART_SCALE,
+  bedPulse,
   GEAR_TYPE,
   gearFrame,
+  isBedPulsing,
   isSquad,
   MARK_HEIGHT,
   RISE_STEPS,
@@ -86,6 +88,7 @@ const LAYER_OFFSET = {
   shadow: SHADOW_OFFSET,
   shade: SHADE_OFFSET,
   body: NO_OFFSETS,
+  glow: NO_OFFSETS,
   top: TOP_OFFSET,
 };
 
@@ -454,7 +457,7 @@ export class CanvasRenderer implements Renderer {
               soldiers,
               part,
               layer,
-              part === 'hull' ? hullFrame(unit, state.tick) : rise,
+              part === 'hull' ? hullFrame(state, unit, layer) : rise,
             );
       // The shadow and the light have fixed directions on the screen, so only the
       // sprite turns, and its place is moved by an offset that does not.
@@ -491,6 +494,7 @@ export class CanvasRenderer implements Renderer {
       place(unit, 'hull', 'shadow', x, y);
     }
     context.globalAlpha = 1;
+    const glow = frame.lessMotion ? 0 : bedPulse(state.tick, alpha);
     // A part is finished before the next one, so that a turret covers its hull's light.
     for (const unit of visible) {
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
@@ -510,6 +514,11 @@ export class CanvasRenderer implements Renderer {
         }
         place(unit, part, 'shade', x, y);
         place(unit, part, 'body', x, y);
+        if (glow > 0 && isBedPulsing(unit)) {
+          context.globalAlpha = glow;
+          place(unit, part, 'glow', x, y);
+          context.globalAlpha = 1;
+        }
         place(unit, part, 'top', x, y);
       }
     }

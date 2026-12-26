@@ -266,6 +266,16 @@ describe('MissionScreen', () => {
     });
   });
 
+  it('tells the renderer when the device asks for less motion (AC-APP-005.12)', async () => {
+    await open();
+    resizeTo(400, 800);
+    nextFrame(0);
+    expect(rendered.at(-1)?.lessMotion).toBe(false);
+    lessMotion = true;
+    nextFrame(10);
+    expect(rendered.at(-1)?.lessMotion).toBe(true);
+  });
+
   describe('the camp button (AC-MAP-002.5)', () => {
     async function openMission(played: Scenario) {
       scenario = played;
