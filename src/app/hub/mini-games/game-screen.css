@@ -1,0 +1,71 @@
+:host {
+  --width: 28.75rem;
+  /* What went wrong: traps, mistakes and a lost game. */
+  --bad: #ff8a66;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 8px;
+  background: #38241f;
+  line-height: 1.35;
+}
+
+.end.won {
+  background: #1d3a2a;
+}
+
+.end b {
+  display: block;
+}
+
+.end svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.end.won svg {
+  stroke: var(--ui-done);
+}
+
+/* On a phone held sideways, the board takes the full height, with the rest beside it. */
+@media (max-height: 30rem) and (min-width: 35rem) {
+  :host {
+    --width: 42.5rem;
+  }
+
+  section {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / max-content minmax(0, 1fr);
+    height: 100%;
+  }
+
+  .body {
+    display: contents;
+  }
+
+  header {
+    grid-area: 1 / 2;
+  }
+
+  .result {
+    grid-area: 3 / 2;
+    margin: 0 1rem;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+
+  footer {
+    grid-area: 4 / 2;
+  }
+}

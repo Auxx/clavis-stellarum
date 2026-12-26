@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import type { Offers, Visit } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
+import { boostOf } from './mini-games/boost';
 
 /** What the buttons open. */
-export type VisitChoice = 'research' | 'build';
+export type VisitChoice = 'research' | 'build' | 'game';
 
 const TICK = 'm5 12 5 5 9-10';
 const ICONS: Readonly<Record<VisitChoice, string>> = {
   research: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9',
   build: 'M4 21V9l8-5 8 5v12M4 21h16M9 21v-7h6v7',
+  game: 'M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7M7 10v7h7',
 };
 
 /**
@@ -108,20 +110,37 @@ const ICONS: Readonly<Record<VisitChoice, string>> = {
     @media (max-width: 35rem) {
       .button {
         flex: 1 1 0;
-        gap: 0.5rem;
+        gap: 0.3125rem;
         min-width: 0;
         /* Low, because the market stands right above it. */
         min-height: 44px;
-        padding: 0.125rem 0.5rem;
+        padding: 0.125rem 0.375rem;
       }
 
+      /* Three of them have to fit on 360 pixels. */
       svg {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
+      }
+
+      b {
+        font-size: 0.875rem;
+        white-space: nowrap;
       }
 
       .state {
         font-size: 0.75rem;
+      }
+
+      /* One line each, to stay low. The dialog has a long name in full. */
+      .label {
+        min-width: 0;
+      }
+
+      .state {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
     }
 
@@ -148,7 +167,7 @@ export class VisitBar {
   readonly opened = output<VisitChoice>();
 
   protected readonly buttons = computed(() => {
-    const { research, building } = this.visit();
+    const { research, building, miniGame } = this.visit();
     const offers = this.offers();
     const button = (id: VisitChoice, chosen: string | null) => {
       const name = this.texts.text(`hub.visit.${id}`);
@@ -171,6 +190,25 @@ export class VisitBar {
       ...(offers.buildings.length > 0
         ? [button('build', building && this.texts.text(`hub.build.${building}.name`))]
         : []),
+      ...(miniGame || offers.miniGames.length > 0 ? [this.gameButton(miniGame)] : []),
     ];
   });
+
+  /** It has one attempt in place of a choice (AC-HUB-008.2). */
+  private gameButton(played: Visit['miniGame']) {
+    const state = played ? (played.won ? 'boostWon' : 'noBoost') : 'oneAttempt';
+    let spoken = this.texts.text(played ? 'hub.visit.gameLost' : 'hub.visit.gameOpen');
+    if (played?.won) {
+      const boost = boostOf(played.game, this.texts);
+      spoken = this.texts.text('hub.visit.gameWon', { boost });
+    }
+    return {
+      id: 'game' as const,
+      name: this.texts.text('hub.visit.game'),
+      chosen: played !== null,
+      icon: played ? TICK : ICONS.game,
+      state: this.texts.text(`hub.visit.${state}`),
+      spoken,
+    };
+  }
 }

@@ -1,5 +1,8 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { filter, firstValueFrom, skipWhile } from 'rxjs';
+import type { MiniGame } from '../game/campaign/visit';
 import { Campaign, practiceScenario } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
@@ -54,6 +57,23 @@ export class App {
     const next = this.next();
     return next !== undefined && this.campaign.briefingsSeen().includes(next);
   });
+
+  private readonly refused = toObservable(this.store.refused);
+  /**
+   * Uses the attempt at a mini game. If the browser refused to save it, the game waits until the
+   * player has read that, because the message covers it.
+   */
+  protected readonly startGame = async (game: MiniGame): Promise<boolean> => {
+    const started = await this.campaign.startMiniGame(game);
+    if (this.store.refused()) {
+      const told = this.refused.pipe(
+        skipWhile((refused) => !refused),
+        filter((refused) => !refused),
+      );
+      await firstValueFrom(told);
+    }
+    return started;
+  };
 
   protected practise(): void {
     this.campaign.practise(practiceScenario(window.location.search));

@@ -242,7 +242,12 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     page,
   }) => {
     await page.setViewportSize(size);
-    const visit = { ...AFTER_MISSION_3.visit, building: 'market' } as const;
+    // With the research whose name is too long for a narrow screen.
+    const visit = {
+      ...AFTER_MISSION_3.visit,
+      research: 'strongerWalls',
+      building: 'market',
+    } as const;
     await openHub(page, { ...AFTER_MISSION_3, visit });
     await offerLongestChoice(page);
     // One row, so that the buttons of the visit leave the marker of the market free.

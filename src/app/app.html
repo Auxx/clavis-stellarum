@@ -53,6 +53,8 @@
             [warned]="campaign.warned()"
             (researchChosen)="campaign.chooseResearch($event)"
             (buildingChosen)="campaign.chooseBuilding($event)"
+            [startGame]="startGame"
+            (gameWon)="campaign.winMiniGame()"
             (warning)="campaign.warn()"
             (talked)="campaign.talked($event)"
             (started)="campaign.startMission($event)"

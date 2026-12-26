@@ -170,11 +170,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - On a phone, the buttons for this visit say what was chosen too. In the prototype they only had a
     tick there.
   - On a narrow screen, what was researched before has a line of its own in the bar at the top.
-  - A marker on a building is only there while it leads somewhere. That of a finished building is gone
-    once there is no research left to choose.
-  - Until the mini games are in the hub, a finished clinic or workshop leads to research, like the
-    market.
-
+  - A marker on a building is only there while it leads somewhere. That of a finished market is gone once
+    there is no research left to choose.
 - **D-5.19** How a mission is chosen, where the prototype left it open _(My call.)_:
   - The hub has one button, "Choose a mission", also when a briefing was heard, so that it stays in one
     row on a small phone. Starting without the briefing is in the dialog, once that mission is picked.
@@ -185,6 +182,20 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     tutorial. On a small phone its two buttons then take two rows once the briefing was heard, and cover
     the point of the market's marker, but not its label. A choice doesn't have that.
   - The start screen says "Continue: choose a mission" and names neither.
+- **D-5.20** Where the mini games differ from the prototype, or it left something open _(My call.)_:
+  - After the attempt, the button and the markers of the clinic and the workshop lead to what came of
+    it, also if another game was played.
+  - On a narrow screen, the buttons for this visit have one line each for their name and what was
+    chosen, and a long name is cut off, because three buttons must not cover the market. The dialog
+    has it in full, and a screen reader reads it in full.
+  - Going on without a mini game asks nothing, unlike research and the building (AC-HUB-005.3).
+  - The time in grid rerouting runs on while the player is asked about giving up, as the board can
+    still be seen. Escape at that question goes on playing.
+  - After a mistake in implant tuning it says "Wrong, watch again". A screen reader reads the signal by
+    the names of the shapes, since it can't be seen.
+  - Lines with power are wider as well as yellow.
+  - The arrow keys move over the tiles, because Tab takes long to get across a board.
+  - If the browser refuses to save the attempt, the game starts once that message is closed.
 
 ## D-6 Mini games
 
