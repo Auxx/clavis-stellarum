@@ -47,8 +47,10 @@ The player constructs buildings near a camp centre.
 - **AC-BLD-002.6** Each camp centre constructs one building at a time. _(My
   call.)_
 - **AC-BLD-002.11** While the selected camp centre is constructing a building, every
-  building in its construction menu is disabled, and the menu says what is being
+  building in its construction menu is disabled, and the menu shows what is being
   constructed.
+- **AC-BLD-002.14** It shows that as a row that fills up as the building rises, like the first unit in a
+  training queue (AC-BLD-003.4). Pressing the row cancels the construction.
 - **AC-BLD-002.12** Once a building is confirmed, the construction menu closes. It stays
   closed until the player selects a camp centre again. After cancelling, it comes back.
 - **AC-BLD-002.13** While placing, a light green tint lies over the tiles where the

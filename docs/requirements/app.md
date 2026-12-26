@@ -77,6 +77,14 @@ The game follows the vector art style in D-9 and the
 - **AC-APP-005.7** A nipper that bites and a slab that hits snap forward, so that they can be told
   from animals that only stand there.
 - **AC-APP-005.8** The gun of a gun turret turns to what the turret fires at.
+- **AC-APP-005.9** The crystals in the bed of a harvester show its load: none when it is empty, one more for
+  each full sixth, and six when it is full.
+- **AC-APP-005.10** The bed of a harvester pulses slightly while it gathers or unloads, and not while it
+  drives, waits or stands.
+- **AC-APP-005.11** Fuel plants and water pumps are animated while they work, slower when a flare or a lack of
+  fuel slows them, and not at all when they are stopped or still rising.
+- **AC-APP-005.12** The animations of AC-APP-005.10 and 005.11 stand still while the mission is paused, and for
+  a device that asks for less motion. An enemy's building that the player doesn't see now stands still too.
 
 ## REQ-APP-006 Debug tools
 

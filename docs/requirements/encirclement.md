@@ -79,6 +79,9 @@ One camp, a large ice deposit and an outpost that blocks the way east.
 - **AC-ENC-003.7** _Harder:_ red holds the ice, with a pump, two gun turrets and guards in place of the
   slabs. Goal 2 is done when they are destroyed or hijacked. A hijacked pump counts for goal 3. The
   outpost sends raids, and has a vehicle factory for them too.
+- **AC-ENC-003.8** _Harder:_ while red holds the ice, packs from the north nest go round it along its west side, so
+  that they reach the pumps of a camp in the west or south without meeting red. Those from the south nest
+  don't.
 
 ## REQ-ENC-004 Collateral
 
