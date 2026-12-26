@@ -317,6 +317,66 @@ describe('Campaign', () => {
     });
   });
 
+  describe('importing a save (AC-SAV-003.5)', () => {
+    it.each(['the start screen', 'the start screen with a save', 'the hub'])(
+      'takes the place of what was saved, and the start screen offers it, from %s',
+      async (from) => {
+        const way = TO[from];
+        if (!way) throw new Error(`no way to ${from}`);
+        const stored = { data: way.save && writeSave(way.save) };
+        const { campaign, where } = await visit(stored, ALL);
+        way.go(campaign);
+        await campaign.importSave(AFTER_SECOND);
+        expect(where()).toBe('start');
+        // At once, so that the buttons of the start screen don't go away and come back.
+        expect(campaign.saved()).toEqual({ status: 'found', save: AFTER_SECOND });
+        expect(campaign.savedMissions().map(({ mission }) => mission)).toEqual(['foundation']);
+        expect(stored.data).toEqual(writeSave(AFTER_SECOND));
+        campaign.resume();
+        expect(campaign.lastWon()).toBe('firstInstalment');
+      },
+    );
+
+    it('asks anew about going on without a choice, after as many missions (AC-HUB-005.3)', async () => {
+      const { campaign } = await visit({ data: writeSave(AFTER_SECOND) }, ALL);
+      campaign.resume();
+      campaign.warn();
+      expect(campaign.warned()).toBe(true);
+      await campaign.importSave({ ...AFTER_SECOND, conversationsRead: ['roux'] });
+      campaign.resume();
+      expect(campaign.warned()).toBe(false);
+    });
+
+    it('leaves the player where they went while it was stored', async () => {
+      const { campaign, where } = await visit({ data: writeSave(AFTER_FIRST) }, ALL);
+      const importing = campaign.importSave(AFTER_SECOND);
+      campaign.resume();
+      campaign.startMission();
+      await importing;
+      expect(where()).toBe('third');
+    });
+
+    it('is offered also when the start screen was still loading the save before', async () => {
+      const { campaign } = await visit({ data: writeSave(AFTER_FIRST) }, ALL);
+      campaign.toStart();
+      await campaign.importSave(AFTER_SECOND);
+      await settle();
+      expect(campaign.saved()).toEqual({ status: 'found', save: AFTER_SECOND });
+    });
+
+    it('is refused in a mission, which would go on in a campaign that is gone (AC-SAV-003.6)', async () => {
+      const stored = { data: writeSave(AFTER_FIRST) };
+      const { campaign, where } = await visit(stored, ALL);
+      campaign.resume();
+      campaign.startMission();
+      await settle();
+      const before = stored.data;
+      await campaign.importSave(AFTER_THIRD);
+      expect(where()).toBe('second');
+      expect(stored.data).toBe(before);
+    });
+  });
+
   it('names what a save goes on with (AC-SAV-002.1)', async () => {
     const next = async (save: CampaignSave, scenarios: readonly Scenario[]) =>
       (await visit({ data: writeSave(save) }, scenarios)).campaign

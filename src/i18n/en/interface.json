@@ -32,6 +32,23 @@
       "title": "Screen",
       "full": "Full screen"
     },
+    "campaign": {
+      "title": "Campaign",
+      "export": "Export",
+      "import": "Import",
+      "cancel": "Cancel",
+      "saved": {
+        "one": "Your saved campaign has won {{ count }} mission.",
+        "other": "Your saved campaign has won {{ count }} missions."
+      },
+      "unreadable": "Your saved campaign can't be read.",
+      "file": {
+        "one": "The campaign in the file has won {{ count }} mission. Import it in place of yours?",
+        "other": "The campaign in the file has won {{ count }} missions. Import it in place of yours?"
+      },
+      "notASave": "This file isn't a save of this game. Nothing has changed.",
+      "newer": "This file comes from a newer version of the game. Nothing has changed."
+    },
     "game": {
       "title": "Game",
       "version": "Version {{ version }} ({{ commit }})",

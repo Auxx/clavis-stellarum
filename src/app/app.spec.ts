@@ -458,6 +458,44 @@ describe('App', () => {
       expect(document.activeElement).toBe(opener());
     });
 
+    for (const from of ['start', 'hub'] as const) {
+      it(`close after an import, and the start screen offers it: ${from} (AC-SAV-003.5)`, async () => {
+        const { fixture, find, press, dialog, inert } = await openSettings(from);
+        await vi.waitFor(() => expect(find('save-import')).not.toBeNull());
+        const input = find('import-file');
+        const files = [new File([JSON.stringify(afterMission3)], 'save.json')];
+        Object.defineProperty(input, 'files', { value: files });
+        input?.dispatchEvent(new Event('change'));
+        if (from === 'hub') {
+          await vi.waitFor(() => expect(find('import-confirm')).not.toBeNull());
+          await press('import-confirm');
+        }
+        await vi.waitFor(async () => {
+          await fixture.whenStable();
+          expect(dialog()).toBeNull();
+        });
+        expect(inert()).toBe(false);
+        expect(find('continue')?.textContent).toContain('choose a mission');
+        if (from === 'start') expect(document.activeElement).toBe(find('settings'));
+      });
+    }
+
+    it('tell the player when the browser refuses to store an import (AC-SAV-001.5)', async () => {
+      const { fixture, el, find } = await openSettings('start');
+      storage.write = () => Promise.reject(new Error('refused'));
+      await vi.waitFor(() => expect(find('save-import')).not.toBeNull());
+      const input = find('import-file');
+      const files = [new File([JSON.stringify(afterMission3)], 'save.json')];
+      Object.defineProperty(input, 'files', { value: files });
+      input?.dispatchEvent(new Event('change'));
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(el.querySelector('.refused')).not.toBeNull();
+      });
+      // It goes on in memory.
+      expect(find('continue')).not.toBeNull();
+    });
+
     it.each([
       ['are still loading', DeferBlockState.Loading, 'Loading'],
       ['could not be loaded', DeferBlockState.Error, "couldn't be loaded"],
