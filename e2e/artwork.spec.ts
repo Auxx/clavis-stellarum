@@ -28,11 +28,27 @@ test('the names of the artwork run into nothing when it opens, nor at its bottom
     await page.getByTestId('artwork').click();
     const names = page.locator('app-artwork-screen span');
     await expect(names.first()).toBeVisible();
-    // The width of the text itself, which can be more than that of its place.
-    const wide = await names.evaluateAll((all) =>
-      all.filter((one) => one.scrollWidth > one.clientWidth + 1).map((one) => one.textContent),
-    );
-    expect(wide, `${size.width} x ${size.height}`).toEqual([]);
+    // Where the text itself is, because a long word can be a little wider than its place.
+    const touching = await names.evaluateAll((all) => {
+      const texts = all.map((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        return { name: name.textContent, box: range.getBoundingClientRect() };
+      });
+      return texts.flatMap((one, i) =>
+        texts
+          .slice(i + 1)
+          .filter(
+            ({ box }) =>
+              one.box.left < box.right &&
+              one.box.right > box.left &&
+              one.box.top < box.bottom &&
+              one.box.bottom > box.top,
+          )
+          .map((other) => `${one.name} and ${other.name}`),
+      );
+    });
+    expect(touching, `${size.width} x ${size.height}`).toEqual([]);
     /** The names that a button lies over. */
     const covered = () =>
       page.locator('app-artwork-screen').evaluate((screen) => {
