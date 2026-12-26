@@ -21,6 +21,7 @@ import {
 import { drawBusySigns } from './busy-signs';
 import { drawExplosions } from './effects';
 import { Fog } from './fog';
+import { drawFuelSigns } from './fuel-signs';
 import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGoalMarks } from './goal-marks';
@@ -205,6 +206,11 @@ export class CanvasRenderer implements Renderer {
     // Over the fog, because it shows what the player's own buildings are doing, and under the
     // bars, which say more.
     drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
+    // Over the fog too, and on an enemy's building as it was last seen (D-47.4). The artwork
+    // screen shows buildings as they are with enough fuel (AC-APP-009.4).
+    if (!frame.artOnly) {
+      drawFuelSigns(context, this.visibleBuildings, this.fuel, camera, this.pixelRatio);
+    }
     // Of the units that are seen, and only those, and with the bars that the selection doesn't draw.
     drawFlareHeat(context, state, this.visible, selected, camera, frame.alpha, this.pixelRatio);
     // Every bot and target, not only the units on screen: one of the two may be off it.
