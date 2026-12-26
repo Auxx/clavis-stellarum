@@ -15,6 +15,8 @@ import {
   NEW_VISIT,
   RESEARCH,
 } from '../../game/campaign/visit';
+import { bringFlareForward } from '../../game/economy/flares';
+import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
 import { neighbours } from '../../game/puzzles/board';
 import { createImplantTuning } from '../../game/puzzles/implant-tuning';
@@ -43,6 +45,8 @@ import { Portrait } from '../hud/portrait';
 import { ProductionPanel } from '../hud/production-panel';
 import { ResourceBar } from '../hud/resource-bar';
 import { Notifications } from '../hud/notifications';
+import { Minimap } from '../minimap/minimap';
+import { MinimapRings } from '../minimap/minimap-view';
 import { UnitActions } from '../hud/unit-actions';
 import { CityBrush } from '../hub/city-brush';
 import { type BuildingStates, buildingStatesOf, NO_BUILDINGS } from '../hub/city-buildings';
@@ -393,6 +397,23 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
 
     afterEach(() => {
       vi.unstubAllGlobals();
+    });
+
+    it('the minimap, with the reasons for no signal', () => {
+      const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+      const camera = { centre: { x: 1, y: 1 }, zoom: 40, viewport: { width: 1, height: 1 } };
+      const minimap = show(Minimap, { map: state.map });
+      const draw = () => {
+        state.tick++;
+        const frame = { state, camera, alpha: 0 };
+        minimap.fixture.componentInstance.draw(frame, new MinimapRings('blue'), 0);
+        minimap.fixture.detectChanges();
+        expect(minimap.root.querySelector('p')).not.toBeNull();
+        expect(minimap.found()).toEqual([]);
+      };
+      draw();
+      bringFlareForward(state, 0);
+      draw();
     });
 
     it('the start screen', () => {

@@ -25,7 +25,7 @@ import { PRESS_DELAY_MS } from './screens/result-screen';
 import { StartScreen } from './screens/start-screen';
 import { TEST_MODE } from './screens/test-mode';
 import { SettingsDialog } from './settings/settings-dialog';
-import { devPageFor } from './story/dev-conversations';
+import { devPageFor } from './dev-pages';
 
 @Component({
   selector: 'app-root',
