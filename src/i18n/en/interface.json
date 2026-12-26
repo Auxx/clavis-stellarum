@@ -54,9 +54,9 @@
       "version": "Version {{ version }} ({{ commit }})",
       "development": "development",
       "install": "Install",
-      "homeScreen": "To install the game, choose Share in Safari, then \"Add to Home Screen\", and leave \"Open as Web App\" on.",
+      "homeScreen": "To install the game, choose Share in Safari, then \"Add to Home Screen\", and leave \"Open as Web App\" on if it is there.",
       "dock": "To install the game, choose File in Safari's menu bar, then \"Add to Dock\".",
-      "ownCampaign": "The installed game has a campaign of its own. To take yours along, export it here and import it there."
+      "ownCampaign": "The installed game has a campaign of its own. If you have one here, export it here and import it there."
     }
   },
   "playTest": {

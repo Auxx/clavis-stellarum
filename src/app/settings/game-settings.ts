@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   type ElementRef,
   inject,
   Injector,
@@ -20,7 +21,13 @@ import { versionText } from './version';
       <h3 id="settings-game">{{ texts.text('settings.game.title') }}</h3>
       @switch (install.way()) {
         @case ('button') {
-          <button type="button" class="button" data-testid="install" (click)="ask()">
+          <button
+            type="button"
+            class="button"
+            data-testid="install"
+            #installButton
+            (click)="ask(installButton)"
+          >
             {{ texts.text('settings.game.install') }}
           </button>
         }
@@ -89,12 +96,19 @@ export class GameSettings {
   protected readonly install = inject(Install);
   protected readonly version = versionText();
   private readonly injector = inject(Injector);
+  private destroyed = false;
   private readonly versionLine = viewChild.required<ElementRef<HTMLElement>>('versionLine');
 
-  protected async ask(): Promise<void> {
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
+
+  protected async ask(button: HTMLElement): Promise<void> {
     await this.install.ask();
-    // The button is gone, and the focus with it.
-    if (this.install.way() === 'button') return;
+    // The player closed the settings in the meantime, or can ask again.
+    if (this.destroyed || this.install.way() === 'button') return;
+    // The button goes, and the focus with it, unless the player has moved that on.
+    if (document.activeElement !== button && document.activeElement !== document.body) return;
     afterNextRender(() => this.versionLine().nativeElement.focus({ preventScroll: true }), {
       injector: this.injector,
     });

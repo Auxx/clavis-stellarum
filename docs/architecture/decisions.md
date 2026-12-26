@@ -1685,5 +1685,7 @@ For 0.5.0 (D-11.7). That they belong to it is agreed with Aux. D-51.1 to D-51.5 
   campaign, and the settings say to take it along with "Export" and "Import". _(My call.)_
 - **D-51.16** Safari is told by its name, because nothing else tells whether it can install the game. "Add to Dock" needs Safari 17 and
   macOS 14. The version of macOS can't be told, so Safari 17 on an older one gets instructions that it can't follow. _(My call.)_
+- **D-51.18** The request to keep the data (AC-OFF-003.4) is made only when mission 1 is won, not for a save that is past it or
+  imported. Firefox shows the player a question of its own for it, which the game can't avoid other than by not asking. _(My call.)_
 - **D-51.17** The hint is a strip between the bar of the hub and the city, not a dialog, so that it neither interrupts nor covers
   anything. Its "See how" opens the settings and counts as closing it, as "Not now" does. _(My call.)_

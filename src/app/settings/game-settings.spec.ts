@@ -37,6 +37,32 @@ describe('GameSettings, installing (AC-OFF-003.2)', () => {
     );
   });
 
+  it('leaves the focus alone if the player went on, or closed the settings, before the answer', async () => {
+    fakeBrowser('chromeOnMac');
+    const other = document.createElement('button');
+    for (const closes of [false, true]) {
+      const { fixture, button } = open();
+      document.body.append(other);
+      const { answer } = offerInstall();
+      fixture.detectChanges();
+      const component = fixture.componentInstance as unknown as Record<
+        'ask',
+        (button: HTMLElement) => Promise<void>
+      >;
+      const ask = vi.spyOn(component, 'ask');
+      button()?.click();
+      other.focus();
+      if (closes) {
+        fixture.destroy();
+        other.blur();
+      }
+      answer('accepted');
+      await expect(ask.mock.results[0]?.value).resolves.toBeUndefined();
+      if (!closes) await fixture.whenStable();
+      expect(document.activeElement).toBe(closes ? document.body : other);
+    }
+  });
+
   it('says in Safari how it is done, and that the campaign has to be brought along', () => {
     fakeBrowser('safariOnIPhone', { touchPoints: 5 });
     const phone = open();
