@@ -402,6 +402,18 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   the debt office, upgrades of hub buildings, city attacks, overcharging, sound and the other two
   campaigns also come later.
 
+- **D-11.7** Version 0.5.0 polishes what is there and adds no missions (Aux, 2026-12-26). It has:
+  - Sound effects (D-48).
+  - A settings screen (D-49).
+  - The state of the campaign for play tests of missions (D-45.5).
+  - The radar and its minimap, moved here from 0.4.0 (D-11.6). It needs a design for phones first.
+  - Offline use and installing the game (NF-2.1, NF-3.3).
+  - Exporting and importing a save (NF-3.2), as a section of the settings screen.
+
+  Mission 6 waits for 0.6.0, because it is the first against Shinsei Biotech and so needs a new faction on
+  the map. The mech, artillery and overcharging come with it, and so do the bar, the debt office and
+  upgrades of hub buildings, which have little to change while the campaign ends after mission 5.
+
 ## D-12 Camera
 
 - **D-12.1** Missions start at 40 CSS pixels per tile on phones. For desktops
@@ -1487,6 +1499,10 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   mission are in its goal list. _(My call.)_
 - **D-45.3** The list replaces `?scenario=`, which is gone. _(My call.)_
 - **D-45.4** The real site has the list too, but without the development scenarios (D-10.5). _(My call.)_
+- **D-45.5** From 0.5.0 on, a mission in the list first opens a dialog with the state of the campaign to play it
+  with, because without research it doesn't play as it does for a player (Aux, REQ-APP-010). The dialog offers only what a
+  campaign can have by then, by the same rules as the hub. So missions 1 and 2, the practice battle and the
+  development scenarios have nothing to choose, and still start at once. _(The last two sentences: my call.)_
 
 ## D-46 Artwork page
 
@@ -1526,3 +1542,37 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
 - **D-47.7** The place where new units go is the "rally point", as in the code, and no longer the "gathering point" (Aux).
   The button in the game changes its name too. _(The last sentence: my call.)_
 - **D-47.8** Views of the game are called screens and not pages (Aux), so the artwork page becomes the artwork screen.
+
+## D-48 Sound
+
+For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requirements follow once Aux has
+listened to the main sounds.
+
+- **D-48.1** Sounds are recorded and physical, not retro. Blue's electric technology has a synthetic edge.
+- **D-48.2** Units answer with a short radio blip when they are selected. There are no spoken lines, which would
+  need actors and translation.
+- **D-48.3** Notifications have three sounds: one for all alerts, one for all warnings, and one like the noise of a
+  walkie-talkie when a person starts a radio message. Other information is silent. When several alerts come
+  together, the sound plays once.
+- **D-48.4** Sounds in a mission are only of what the player sees, so that they never tell where an enemy is. They
+  are quieter when zoomed out, shots vary slightly, and the number of sounds at once is limited. _(My call.)_
+- **D-48.5** Nothing depends on sound alone. _(My call.)_
+- **D-48.6** Music, voices, and constant sounds such as engines and wind are left for later. _(My call.)_
+- **D-48.7** Recordings are CC0, because the repository is public and has the files in it. Electric and interface
+  sounds may be generated instead. _(My call.)_
+- **D-48.8** Browsers allow sound only after the first press, so it starts with that. A phone that is set to silent
+  stays silent. _(My call.)_
+
+## D-49 Settings
+
+For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26. The requirements are in
+[settings.md](../requirements/settings.md).
+
+- **D-49.1** The settings screen opens from the pause menu, the start screen and the hub. The last two have no pause
+  menu, but have sounds too.
+- **D-49.2** Sound has three volumes, for the game, the interface and notifications, and "Mute all". Muting leaves the
+  volumes as they are. Letting go of a slider plays a sample at the new volume.
+- **D-49.3** A checkbox switches full screen, and follows the browser when it changes in another way. It replaces the
+  button on the start screen (D-35.14), and is not there where the browser has no full screen.
+- **D-49.4** Volumes and muting are kept in the browser, apart from the campaign. Full screen can't be, because browsers
+  allow it only after a press.

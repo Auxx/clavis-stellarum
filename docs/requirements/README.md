@@ -2,7 +2,7 @@
 
 > Status: **Draft**
 
-These requirements describe two versions:
+These requirements describe three versions, and what 0.4.0 adds (D-11.6):
 
 - **0.1.0, the first playable version** (D-11.1), with the fixes of 0.2.0: one battle that proves the
   controls, pathfinding, performance and basic feel. The player leads Hartmann-Valois (blue) against
@@ -10,6 +10,8 @@ These requirements describe two versions:
 - **0.3.0, the Hartmann-Valois tutorial** (D-11.4): missions 1 to 3 of the
   [campaign](../product/campaigns/hartmann-valois.md) as a story, with a first hub, wildlife and
   saving.
+- **0.5.0**, which polishes what is there (D-11.7). REQ-SET and REQ-APP-010 are written. Sound, the radar,
+  offline use, installing, and exporting saves are still to come.
 
 Requirements are numbered **REQ-AREA-NNN** and their acceptance criteria
 **AC-AREA-NNN.N**. Numbers are never reused. Rules marked _(My call.)_ were
@@ -33,6 +35,7 @@ cheaply.
 | [hub.md](hub.md)                   | HUB  | The first version of the hub                        |
 | [wildlife.md](wildlife.md)         | WLD  | Nippers, slabs and nests                            |
 | [saving.md](saving.md)             | SAV  | Saving and the start screen                         |
+| [settings.md](settings.md)         | SET  | Volumes and full screen                             |
 | [values.md](values.md)             |      | Costs, strengths and timings to start balancing     |
 
 ## What is included
@@ -61,13 +64,13 @@ add placeholders for them.
   requirements are REQ-HUB-005 to 009, REQ-ENC, REQ-UNT-009 and 010, REQ-BLD-007 and, for
   translations, REQ-APP-007.
 - Missions 4 to 12, and the other two campaigns. Missions 4 and 5 are planned for 0.4.0.
-- Offline use, installing the app, and exporting saves.
+- Offline use, installing the app, and exporting saves. They are planned for 0.5.0 (D-11.7).
 - Shinsei Biotech, unique units and buildings, overcharging and mutation.
-- Mech, artillery and radar.
+- Mech and artillery. The radar is planned for 0.5.0 (D-11.7).
 - Storms, and nests that can be destroyed.
 - Selling buildings, and hijacking them, which is planned for 0.4.0.
 - Attack-move, patrols, unit groups and waypoints.
-- Sound, music and voices.
+- Music and voices. Sound effects are planned for 0.5.0 (D-48).
 
 ## Build order of 0.1.0
 

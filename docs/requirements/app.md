@@ -23,7 +23,8 @@ _(My call.)_
   the reference phone (NF-4.2).
 - **AC-APP-002.3** A "Full screen" button switches the browser to full screen, and
   back when pressed again. Full screen lasts into the mission. The button is not
-  shown in a browser that has no full screen for web pages (D-35.14).
+  shown in a browser that has no full screen for web pages (D-35.14). _(Until 0.4.0. Replaced by
+  REQ-SET-003.)_
 
 ## REQ-APP-003 Screen layout
 
@@ -131,7 +132,7 @@ A way to start any mission at once, for whoever tests the game. Based on D-45.
 - **AC-APP-008.2** The button replaces the choices with a list of the practice battle, every mission
   that can be played, with the harder versions, and the development scenarios. The real site has no
   development scenarios (D-10.5).
-- **AC-APP-008.3** Choosing one starts it at once, without a briefing and without the text of
+- **AC-APP-008.3** Choosing one starts it at once, or from 0.5.0 on after the dialog of REQ-APP-010, without a briefing and without the text of
   AC-MIS-001.4, also when it is restarted.
 - **AC-APP-008.4** A "Back" button returns to the choices of the start screen. It stays in view while
   the list scrolls.
@@ -152,3 +153,28 @@ A page to judge the artwork by eye, for whoever tests the game. Based on D-46.
   of the grid in view, and on a wide screen with all of it.
 - **AC-APP-009.6** A button switches the ground between that of most maps and that of maps near the dark
   side (AC-ENC-003.2).
+
+## REQ-APP-010 The state of a play test
+
+New in 0.5.0. A mission started from the list of play tests can be played with what a player would have by
+then. Based on D-45.5. _(The details: my call.)_
+
+- **AC-APP-010.1** Choosing a mission from mission 3 on opens a dialog, with "Start" and "Cancel". Missions 1 and 2,
+  the practice battle and the development scenarios start at once, because there is nothing to choose.
+- **AC-APP-010.2** The dialog offers the research, the finished hub building and the mini game boost that a campaign
+  can have in that mission, by the rules of REQ-HUB-005 to 008:
+
+  | Mission | Research                                                  | Hub building | Boost                                       |
+  | ------- | --------------------------------------------------------- | ------------ | ------------------------------------------- |
+  | 3       | One of flare protection and stronger walls                | None         | None                                        |
+  | 4       | Both                                                      | None         | Supply hack                                 |
+  | 5       | Both, and one of the two options of the finished building | One of three | Supply hack, or the finished building's own |
+
+  The harder versions of The hot edge and The dark edge count as mission 5.
+
+- **AC-APP-010.3** Everything can also be left out, as a player may skip it. What isn't possible together can't be
+  chosen together.
+- **AC-APP-010.4** The dialog opens with as much research as a campaign can have, and no boost. After that it opens with
+  what was chosen last for that mission, until the page is loaded again.
+- **AC-APP-010.5** The mission starts with exactly what was chosen, also when it is restarted.
+- **AC-APP-010.6** None of it changes the save (AC-SAV-002.4).
