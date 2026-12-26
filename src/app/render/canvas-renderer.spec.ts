@@ -221,7 +221,7 @@ describe('CanvasRenderer marks', () => {
     expect(rectInks.at(-1)).toBe(INTERFACE_INK.blocked);
   });
 
-  it('draws the gathering point of the selected building, and nothing without one', () => {
+  it('draws the rally point of the selected building, and nothing without one', () => {
     const base = { marks: [], box: undefined, selected: new Set<number>() };
     const plain = draw(base).shapes.length;
     const { shapes } = draw({ ...base, rally: { x: 25, y: 23 } });

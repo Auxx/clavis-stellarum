@@ -748,7 +748,7 @@ describe('MissionInput', () => {
       expect(selected()).toEqual([]);
     });
 
-    it('does not clear when the click sets a gathering point', () => {
+    it('does not clear when the click sets a rally point', () => {
       if (!frame) throw new Error('no frame');
       const barracks = placeBuilding(frame.state, 'barracks', 'blue', 25, 27, { finished: true });
       tap({ x: 26, y: 28 }, 'mouse');
@@ -881,7 +881,7 @@ describe('MissionInput', () => {
       );
     });
 
-    it('ends setting a gathering point, then the selection', () => {
+    it('ends setting a rally point, then the selection', () => {
       const barracks = addBuilding('barracks', 25, 27);
       tap({ x: 26, y: 28 });
       expect(input.startRally()).toBe(true);
@@ -975,7 +975,7 @@ describe('MissionInput', () => {
       expect(selected()).toEqual([tank.id, squad.id]);
     });
 
-    describe('and its gathering point (AC-BLD-003.5)', () => {
+    describe('and its rally point (AC-BLD-003.5)', () => {
       const setRally = (buildingId: number, x: number, y: number) => ({
         type: 'setRally',
         faction: 'blue',

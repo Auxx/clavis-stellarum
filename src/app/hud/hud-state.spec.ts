@@ -248,7 +248,7 @@ describe('the production of a mission', () => {
     ['the progress', { percent: 11 }],
     ['which building it is', { id: 3 }],
     ['the queue', { queue: ['rifleInfantry', 'rifleInfantry'] }],
-    ['whether it waits for a gathering point', { settingPoint: true }],
+    ['whether it waits for a rally point', { settingPoint: true }],
   ] as const)('follows %s when nothing else changes (AC-BLD-003.4)', (_, change) => {
     let production: HudSnapshot['production'] = {
       id: 2,

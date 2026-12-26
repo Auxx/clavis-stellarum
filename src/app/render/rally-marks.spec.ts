@@ -17,7 +17,7 @@ describe('rally marks', () => {
     expect(draw(undefined).screen.shapes).toEqual([]);
   });
 
-  it('draws a flag at the gathering point, dark under light (AC-BLD-003.5)', () => {
+  it('draws a flag at the rally point, dark under light (AC-BLD-003.5)', () => {
     const { screen } = draw({ x: 25, y: 23 });
     // Each stroke is drawn twice, a dark line below a light one, and the flag is filled.
     expect(screen.shapes.length).toBeGreaterThanOrEqual(2);

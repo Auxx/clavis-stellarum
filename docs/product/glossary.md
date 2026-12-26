@@ -24,6 +24,7 @@ rather than alphabetically.
 | Protagonist         | The person the player plays as in a campaign, one per faction                                                                  | Hero, commander         |
 | Campaign            | One faction's story, played as a series of missions                                                                            |                         |
 | Mission             | One real-time strategy battle                                                                                                  | Level                   |
+| Harder version      | A mission that the player turned down, when it comes back later                                                                | Hard mode               |
 | Practice battle     | The separate battle against a small El Mandato camp, outside the story. Its button leads to all play tests                     | Test mission, skirmish  |
 | Goal                | One thing the player has to do in a mission                                                                                    | Objective, quest        |
 | Play test           | A mission or development scenario that is started on its own from the list behind `?test`                                      | Demo                    |
@@ -39,6 +40,7 @@ rather than alphabetically.
 | Nest                | A place packs come from                                                                                                        | Hive, burrow            |
 | Flare               | A burst from the star that cuts fuel production for a while, and hurts exposed units near the hot side                         |                         |
 | Shelter             | The shade of a rock overhang or a wreck, which protects units from a flare                                                     | Cover                   |
+| Raid                | A group of an opponent's units sent to attack the player. A large one can come in several **waves**                            | Attack wave             |
 
 ## City hub
 
@@ -71,10 +73,12 @@ rather than alphabetically.
 | Red's outpost    | A small group of El Mandato's buildings and guards away from its city. In code an `outpost`; not the Outpost of the whole game |                   |
 | Mobile camp      | The vehicle that deploys into a camp centre                                                                                    | MCV               |
 | Camp centre      | The building a mobile camp becomes, which can't move again                                                                     | Construction yard |
+| Area             | The ground round a camp centre where it can construct                                                                          | Build radius      |
 | Camp             | A camp centre and the mission buildings near it                                                                                | Base, colony      |
 | Mission building | A building constructed in a camp during a mission, as opposed to a hub building                                                |                   |
 | Fuel plant       | The mission building that raises fuel production                                                                               | Power plant       |
 | Fuelled          | Said of a building that slows down or goes dark when fuel production falls short                                               | Powered           |
+| Slowed, stopped  | What a lack of fuel does to a building. Never "without power" in the interface                                                 | Unpowered         |
 | Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                             |                   |
 
 ## Units
@@ -92,6 +96,8 @@ rather than alphabetically.
 | Hack         | Used only for the supply hack mini game. No unit hacks on the battlefield                    |                       |
 | Fanatic      | Red's early unique unit                                                                      | Enforcer              |
 | Arc bot      | Blue's early unique unit                                                                     | Arc trooper           |
+| Guard        | An opponent's unit that defends a place and returns to it                                    | Defender              |
+| Load         | The substrate that a harvester carries                                                       | Cargo                 |
 
 ## Faction rules
 
@@ -101,3 +107,53 @@ rather than alphabetically.
 | Mutation   | An improvement a green unit earns by surviving. Research decides which ones are available     | Upgrade, level |
 | Overcharge | A short boost blue gets by pushing spare fuel into its buildings and shields                  |                |
 | Blackout   | The loss of fuel to blue's buildings when a flare hits at the wrong moment while overcharging |                |
+
+## Map and terrain
+
+| Term            | Meaning                                                                                | Avoid                    |
+| --------------- | -------------------------------------------------------------------------------------- | ------------------------ |
+| Tile            | One square of the grid that a map is made of. Distances are measured in tiles          | Cell                     |
+| Open ground     | Tiles that units can cross and most buildings can stand on. It looks like sand or moss | Floor                    |
+| Sand            | How open ground looks on most maps                                                     | Desert                   |
+| Moss            | How open ground looks near the dark side. It plays the same as sand                    | Grass                    |
+| Rock            | Tiles that nothing can cross or be built on. They don't block sight or shots           | Mountain, cliff          |
+| Rock wall       | A long edge of rock that a way runs along. Not a **wall**, which is a building         |                          |
+| Ice deposit     | A patch of ice, the only place for a water pump                                        | Ice field, water deposit |
+| Substrate field | A patch of substrate that harvesters gather from, until it is used up                  | Ore field                |
+| Rock overhang   | A rock that sticks out and gives shelter                                               | Cave                     |
+| Wreck           | The remains of a ship, which give shelter                                              |                          |
+| Fog             | What hides ground the player hasn't seen, and dims ground they don't see now           | Fog of war, shroud       |
+| Rally point     | Where the new units of a building go                                                   | Gathering point          |
+
+## Screens and interface
+
+| Term              | Meaning                                                                                                      | Avoid                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Screen            | One full view of the game, such as the hub. Not a page, which sounds like something to navigate to           | Page                    |
+| Start screen      | The first screen, with "Continue" and "New campaign"                                                         | Main menu, title screen |
+| Mission screen    | The screen a mission is played on: the map with the HUD over it                                              | Game screen             |
+| Result screen     | What ends a practice battle or a lost mission. A story mission that is won ends with a **statement**         | Game over screen        |
+| Play test list    | The list of missions and play tests behind "Practice battle"                                                 |                         |
+| Artwork screen    | The screen that shows all units, buildings and animals side by side, to judge how they look                  | Artwork page, gallery   |
+| HUD               | Everything that lies over the map during a mission                                                           | Overlay                 |
+| Resource bar      | The bar at the top with substrate, water and fuel                                                            | Top bar                 |
+| Construction menu | The menu of a camp centre, with what it can construct                                                        | Build menu              |
+| Build mode        | Choosing a hub building between two missions. Not the construction menu                                      |                         |
+| Production panel  | The menu of a barracks or vehicle factory, with the **training queue** below it                              | Build queue             |
+| Notification      | Anything the player is told in the list at the top right. **Alerts** are red and **warnings** yellow         | Toast, pop-up           |
+| Global actions    | The buttons at the bottom left, such as "Pause", which don't depend on what is selected                      |                         |
+| Unit actions      | The buttons at the bottom right for what is selected, such as "Deploy"                                       | Command bar             |
+| Pause menu        | The dialog "Game paused"                                                                                     |                         |
+| Marker            | A label in the view of the hub that opens a dialog. On a map, a **mark** shows a goal's place                | Hotspot, pin            |
+| Sign, indicator   | A small picture over a unit or building that says what it is doing, such as the spinner. Both words are fine | Badge                   |
+
+## Ways to run the game
+
+| Term                 | Meaning                                                                                             | Avoid                 |
+| -------------------- | --------------------------------------------------------------------------------------------------- | --------------------- |
+| Test mode            | The game opened with `?test`, which adds "Practice battle" and "Artwork" to the start screen        |                       |
+| Debug mode           | The game opened with `?debug`, which shows the **debug overlay**. Both modes can be used together   | Cheat mode            |
+| Debug overlay        | The tools for play testing on the mission screen, such as adding resources and hiding the fog       | Debug panel           |
+| Development scenario | A small battle made to try or test one thing. It is in the play test list, but not on the real site | Test map              |
+| Real site            | The game as players get it, built from `master`                                                     | Production, live site |
+| Preview              | The site that is built for a pull request, to try it before it is merged                            | Staging               |

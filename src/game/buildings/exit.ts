@@ -24,7 +24,7 @@ export function ringAround(building: Building, distance: number): TilePosition[]
 
 /**
  * The tiles a finished unit can leave a building onto: those touching it, the nearest to
- * the default gathering point first, so units come out below the middle if they can (D-20.1).
+ * the default rally point first, so units come out below the middle if they can (D-20.1).
  */
 export function exitTiles(building: Building): TilePosition[] {
   const { x, y } = defaultRally(building);

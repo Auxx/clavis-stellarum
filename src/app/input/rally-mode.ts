@@ -13,7 +13,7 @@ type View = Pick<FrameInput, 'camera' | 'state'>;
 
 /**
  * The finished building of the faction that makes units, if it is the only thing selected.
- * It is the one the production panel shows and the gathering point belongs to.
+ * It is the one the production panel shows and the rally point belongs to.
  */
 export function selectedProduction(
   state: { buildings: readonly Building[] },
@@ -69,7 +69,7 @@ export class RallyMode {
 
   /**
    * Takes the tap or click that chooses the place, or a right click. Says whether it was
-   * meant for the gathering point, so that nothing else acts on it.
+   * meant for the rally point, so that nothing else acts on it.
    */
   handle(intent: MissionIntent): boolean {
     this.update();
