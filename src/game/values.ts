@@ -647,7 +647,8 @@ export const VALUES = {
     spread: 2.5,
     /**
      * A pack that has a nipper within this many tiles of a place on its way goes on to the next.
-     * With 2.5 packs cut the corner and came in range of a turret.
+     * More would let packs cut corners, which in the trial of the way round the ice (AC-ENC-003.8)
+     * brought them near a turret.
      */
     reached: 1.5,
     /** The longest the first wait, in seconds, because one that is stuck never comes. */

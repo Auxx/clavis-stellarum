@@ -559,7 +559,7 @@ describe('the way round the ice in the harder version (AC-ENC-003.8)', () => {
   const SOUTH = [49, 37] as const;
 
   it.each(
-    [4, 6].flatMap((size) =>
+    [4, 5, 6].flatMap((size) =>
       (
         [
           ['west', WEST, 45, 23],

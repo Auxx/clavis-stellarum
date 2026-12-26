@@ -149,12 +149,13 @@ function noticeAttackers(state: MissionState, index: UnitIndex): void {
 
 function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   const nippers = pack.unitIds.map((id) => index.byId.get(id) as Unit);
-  dropReached(state, pack, nippers);
   if (!findStanding(state, index, pack.targetId)) {
     pack.targetId = nearestPrey(state, middleOfAll(nippers), pack)?.id ?? null;
   }
   const attacker = findStanding(state, index, pack.attacker?.id ?? null);
   const wanted = attacker ?? findStanding(state, index, pack.targetId);
+  // A pack without anybody to go for stays where it is, and goes on through its places later.
+  if (wanted) dropReached(state, pack, nippers);
   /**
    * What they stop for: any unit that is so near that it is in the way, but while they are
    * attacked only one that can hurt them. They run past buildings, unless they want one.

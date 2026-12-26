@@ -291,6 +291,47 @@ describe('a way that a pack is given (AC-ENC-003.8)', () => {
     expect(widest).toBeLessThan(VALUES.packs.spread + 1);
   });
 
+  it('has the first wait for the last on it, also when the target is the other way', () => {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 2.5, 18.5));
+    const via = [{ x: 44.5, y: 10.5 }];
+    const pack = sendPack(state, NEST, 5, target.id, null, { via });
+    runTicks(state, secondsToTicks(5));
+    const [straggler, ...others] = nippersOf(state, pack) as [Unit, ...Unit[]];
+    straggler.x -= 8;
+    straggler.prevX = straggler.x;
+    if (straggler.travel) startTravel(straggler, straggler.travel.x, straggler.travel.y);
+    const front = Math.max(...others.map(({ x }) => x));
+    runTicks(state, secondsToTicks(1));
+    expect(Math.max(...others.map(({ x }) => x))).toBeLessThan(front + 1);
+  });
+
+  it('has all of them turn on a unit that only one of them meets on it', () => {
+    const state = missionOn(...OPEN);
+    const target = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    // Beside the way, where not all of them touch it.
+    const met = makeTough(createUnit(state, 'harvester', 'red', 15, 11.5));
+    const via = [{ x: 40.5, y: 10.5 }];
+    const pack = sendPack(state, NEST, 6, target.id, null, { via });
+    runUntil(state, () => met.health < 1e6, 20);
+    runTicks(state, secondsToTicks(8));
+    for (const nipper of nippersOf(state, pack)) expect(nipper.targetId).toBe(met.id);
+  });
+
+  it('waits while there is nobody to go for, and is gone on with when somebody comes', () => {
+    const { state, target, pack } = sent();
+    runTicks(state, 20);
+    target.health = 0;
+    runTicks(state, 60);
+    for (const nipper of nippersOf(state, pack)) {
+      expect(nipper).toMatchObject({ order: null, travel: null });
+    }
+    const late = makeTough(createUnit(state, 'harvester', 'blue', 44, 4));
+    runUntil(state, () => awayFrom(state, pack, FIRST) <= REACHED, 20);
+    runUntil(state, () => awayFrom(state, pack, SECOND) <= REACHED, 30);
+    runUntil(state, () => late.health < 1e6, 30);
+  });
+
   it('has them look along it when they appear', () => {
     const { state, pack } = sent();
     for (const { hullAngle, x, y } of nippersOf(state, pack)) {
