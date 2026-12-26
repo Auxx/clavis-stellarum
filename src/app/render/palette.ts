@@ -144,6 +144,8 @@ export const BUILDING_INK = {
   roof: '#e9e4d8',
   side: '#7d7568',
   window: '#bfe0ee',
+  /** The waves in the dome of a water pump, on `window`. */
+  wave: '#5b9dbd',
   dark: '#403a32',
   mid: '#6b6458',
   pale: '#cfc8ba',
@@ -157,6 +159,12 @@ export const BUILDING_INK = {
   lampOff: '#3a352e',
   /** Laid over a building that is slowed or stopped. */
   dim: '#2a2018',
+} as const;
+
+/** The light that moves along the stripe of a fuel plant: at its ends, and in its middle. */
+export const PLANT_LIGHT = {
+  blue: ['rgba(206,228,233,0)', 'rgba(206,228,233,1)'],
+  red: ['rgba(233,216,200,0)', 'rgba(233,216,200,1)'],
 } as const;
 
 /**

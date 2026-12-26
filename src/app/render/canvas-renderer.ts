@@ -4,6 +4,7 @@ import { hasTurret } from '../../game/combat/weapons';
 import type { Building } from '../../game/buildings/building';
 import { type Faction, FACTIONS } from '../../game/faction';
 import { isCalm, soldiersShown, type Unit } from '../../game/units/unit';
+import { BuildingMotion, isWorkingType } from './building-motion';
 import {
   BUILDING_ART,
   BUILDING_MARK_GAP,
@@ -11,10 +12,15 @@ import {
   type BuildingArt,
   BuildingSpriteCache,
   buildingMargin,
+  drawPumpWaves,
   drillAngle,
+  FUEL_DIMMING,
   type FuelLook,
   fuelLookOf,
   GUN_SHADOW_OFFSET,
+  LIGHT_Y,
+  lightOpacity,
+  lightX,
   rigLookOf,
   stepOf,
 } from './building-sprites';
@@ -49,7 +55,7 @@ import { drawShots } from './shots';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
 import { VALUES } from '../../game/values';
-import { canSee } from '../../game/vision';
+import { canSee, isPlaceInSight } from '../../game/vision';
 import { drawTerrain } from './terrain-art';
 import {
   type CanvasFactory,
@@ -240,10 +246,11 @@ export class CanvasRenderer implements Renderer {
   /**
    * Draws the buildings on screen, those of enemies as last seen, or all as they are now with
    * the fog hidden: every shadow first, so that none lies over a roof, then each building,
-   * with its gun if it is a turret. They are under the units.
+   * with its gun if it is a turret, and what moves on it while it works. They are under the units.
    */
   private drawBuildings(frame: FrameInput, scale: number): void {
     const { camera, state, fogHidden, alpha, aim, artOnly } = frame;
+    const motion = frame.lessMotion ? undefined : frame.buildingMotion;
     const { context, visibleBuildings: visible, known, byFaction, fuel, joins } = this;
     visible.length = 0;
     collectShownBuildings(state, this.playerFaction, known, byFaction, fogHidden);
@@ -318,7 +325,33 @@ export class CanvasRenderer implements Renderer {
         context.drawImage(drill, -drill.width / 2, -drill.height / 2);
         continue;
       }
-      if (type !== 'gunTurret' || step < BUILDING_STEPS) continue;
+      if (step < BUILDING_STEPS) continue;
+      if (isWorkingType(type)) {
+        const { id } = building;
+        // What is only remembered of an enemy's stands still (AC-APP-005.12).
+        const moves =
+          motion &&
+          (fogHidden ||
+            faction === this.playerFaction ||
+            isPlaceInSight(state, this.playerFaction, building));
+        if (type === 'waterPump') {
+          // Where it stands still, the water still has waves.
+          const turn = moves ? motion.turn(type, faction, id, alpha) : BuildingMotion.still(id);
+          context.setTransform(scale, 0, 0, scale, x, y);
+          // As dim as the rest of the pump, which has been darkened under them.
+          context.globalAlpha = 1 - FUEL_DIMMING[look];
+          drawPumpWaves(context, turn);
+        } else if (moves) {
+          const turn = motion.turn(type, faction, id, alpha);
+          const light = sprites.get(level, type, faction, step, 'full', 'light');
+          context.setTransform(ratio, 0, 0, ratio, x + lightX(turn) * scale, y + LIGHT_Y * scale);
+          context.globalAlpha = lightOpacity(turn);
+          context.drawImage(light, -light.width / 2, -light.height / 2);
+        }
+        context.globalAlpha = 1;
+        continue;
+      }
+      if (type !== 'gunTurret') continue;
       // The gun's shadow falls on the base, so it can't be drawn with the other shadows.
       const angle = aim.angle(building.id, alpha);
       const cos = Math.cos(angle) * ratio;

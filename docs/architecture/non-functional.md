@@ -96,6 +96,11 @@ confirmed; they can be revisited cheaply.
   be tried with a small group in a mission too. With at most 420 pairs in five paths, as
   first built, nobody saw a difference on the reference desktop or phone. With the rectangles the frame rate is stable on both, checked by hand on 2026-12-24.
 
+  Plants and pumps at work (D-47.3) make no difference that can be measured. On a cloud machine without a
+  graphics card, on 2026-12-26, a frame of the stress scenario, which has plants and no pumps, took 1.3 ms of script in the
+  starting view and 2.3 ms with the whole map, before and after them. In the "Buildings" play test, which has two
+  working pumps, it took 0.8 and 0.7 ms before and after, at 60 frames per second.
+
   Desktops start at 44 CSS pixels per tile since 2026-12-25 (D-9.22), so the "Desktop, start" rows
   above were measured farther out, at 24. Without a graphics card, on a cloud machine, the stress
   scenario runs about as fast at 44 as at 24 in a window of 1280 × 720 (57 and 53 frames per second),

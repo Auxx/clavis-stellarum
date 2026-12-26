@@ -9,9 +9,11 @@ import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
 import { createUnit, startTravel, type Unit } from '../../game/units/unit';
 import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game/values';
+import { BuildingMotion } from './building-motion';
 import {
   BUILDING_STEPS,
   type BuildingKey,
+  FUEL_DIMMING,
   GUN_SHADOW_OFFSET,
   idleGunAngle,
 } from './building-sprites';
@@ -20,6 +22,7 @@ import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
 import { DUSK_TINT, FLARE_TINT } from './lighting';
 import {
+  BUILDING_INK,
   FLARE_INK,
   INTERFACE_INK,
   PALETTE,
@@ -2698,5 +2701,162 @@ describe('CanvasRenderer harvesters (AC-APP-005.9, 005.10)', () => {
     work.phase = 'gathering';
     expect(glow(false)).toBeCloseTo(1);
     expect(glow(true)).toBeUndefined();
+  });
+});
+
+describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+  const FINISHED = { finished: true };
+
+  function setUp() {
+    const mission = noUnits({ covered: true });
+    mission.buildings = [];
+    const buildingMotion = new BuildingMotion();
+    const parts = new WeakMap<object, string>();
+    const screen = fakeCanvas();
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      { draw: () => undefined, reach: () => 0.5 },
+      'blue',
+      { draw: (context, { part }) => parts.set(context.canvas, part), reach: () => 0.5 },
+    );
+    renderer.resize(160, 120, 1);
+    /** The lights and waves in a frame. Two frames differ only if something moved. */
+    const drawn = (input: Partial<FrameInput> = {}) => {
+      screen.images.length = 0;
+      screen.shapes.length = 0;
+      screen.shapeInks.length = 0;
+      renderer.render({
+        camera,
+        state: mission,
+        alpha: 0,
+        marks: [],
+        shots: [],
+        explosions: [],
+        motion: new UnitMotion(),
+        buildingMotion,
+        recoil: new Recoil(),
+        aim: new TurretAim(),
+        box: undefined,
+        selected: new Set<number>(),
+        ...input,
+      });
+      return {
+        lights: screen.images
+          .filter(({ source }) => parts.get(source as object) === 'light')
+          .map(({ transform, alpha }) => ({ x: transform[4] ?? 0, y: transform[5] ?? 0, alpha })),
+        waves: screen.shapes.filter((_, i) => screen.shapeInks[i] === BUILDING_INK.wave),
+        bodies: screen.images
+          .filter(({ source }) => parts.get(source as object) === 'body')
+          .map(({ alpha }) => alpha),
+      };
+    };
+    /** Lets time pass for the animations, as at the end of every tick. */
+    const work = (ticks = 7) => {
+      look(mission);
+      rememberBuildings(mission);
+      for (let i = 0; i < ticks; i++) buildingMotion.record(mission);
+    };
+    return { mission, drawn, work };
+  }
+
+  it('moves the light to the right along the stripe of a plant', () => {
+    const { mission, drawn, work } = setUp();
+    // The first building starts early enough in its round to get no further than its end.
+    const plant = placeBuilding(mission, 'fuelPlant', 'blue', 24, 22, FINISHED);
+    plant.id = 0;
+    work();
+    const [before] = drawn().lights;
+    work();
+    const [after] = drawn().lights;
+    expect(after?.x).toBeGreaterThan(before?.x ?? NaN);
+    // The middle of the stripe is 0.28 tiles below that of the plant, at (25, 23).
+    expect(after?.y).toBeCloseTo(40 + 0.28 * 20);
+    expect(before?.x).toBeGreaterThan(100 - 0.9 * 20);
+    expect(after?.alpha).toBeGreaterThan(before?.alpha ?? NaN);
+    // Between two ticks too.
+    expect(drawn({ alpha: 0.5 }).lights[0]?.x).toBeGreaterThan(after?.x ?? NaN);
+  });
+
+  it('moves the waves of a pump with fuel, and stops them without', () => {
+    const { mission, drawn, work } = setUp();
+    placeBuilding(mission, 'waterPump', 'blue', 24, 22, FINISHED);
+    const plant = placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, FINISHED);
+    work();
+    const before = drawn().waves;
+    expect(before).toHaveLength(1);
+    expect(before[0]).toMatchObject({ alpha: 1, transform: [20, 0, 0, 20, 100, 40] });
+    work();
+    const after = drawn().waves;
+    expect(after).not.toEqual(before);
+    mission.buildings = mission.buildings.filter((building) => building !== plant);
+    work();
+    const stopped = drawn().waves;
+    expect(stopped[0]?.alpha).toBeCloseTo(1 - FUEL_DIMMING.dark);
+    work();
+    expect(drawn().waves).toEqual(stopped);
+    expect(drawn({ alpha: 0.7 }).waves).toEqual(stopped);
+  });
+
+  it.each(['fuelPlant', 'waterPump'] as const)(
+    'draws what comes after a %s at full opacity',
+    (type) => {
+      const { mission, drawn, work } = setUp();
+      // Without fuel, a pump and its waves are dim. A plant's light is never at full opacity.
+      placeBuilding(mission, type, 'blue', 24, 22, FINISHED);
+      placeBuilding(mission, 'barracks', 'blue', 26, 22, FINISHED);
+      work();
+      expect(drawn().bodies).toEqual([1, 1]);
+    },
+  );
+
+  it('shows nothing on a building that is rising', () => {
+    const { mission, drawn, work } = setUp();
+    placeBuilding(mission, 'waterPump', 'blue', 24, 22, { finished: false });
+    placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, { finished: false });
+    work();
+    expect(drawn()).toMatchObject({ lights: [], waves: [] });
+  });
+
+  it.each([
+    ['asks for less motion', { lessMotion: true }],
+    ['shows only the artwork, which has no motion', { buildingMotion: undefined }],
+  ])('stands still for a screen that %s', (_name, input: Partial<FrameInput>) => {
+    const { mission, drawn, work } = setUp();
+    placeBuilding(mission, 'waterPump', 'blue', 24, 22, FINISHED);
+    placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, FINISHED);
+    work();
+    const before = drawn(input);
+    expect(before.lights).toEqual([]);
+    expect(before.waves).toHaveLength(1);
+    work();
+    expect(drawn(input)).toEqual(before);
+  });
+
+  it("moves an enemy's only while the player sees them, or with the fog hidden", () => {
+    const { mission, drawn, work } = setUp();
+    placeBuilding(mission, 'waterPump', 'red', 24, 22, FINISHED);
+    placeBuilding(mission, 'fuelPlant', 'red', 26, 22, FINISHED);
+    const scout = createUnit(mission, 'mainTank', 'blue', 21.5, 24.5);
+    work();
+    const seen = drawn();
+    expect(seen.lights).toHaveLength(1);
+    work();
+    expect(drawn().waves).not.toEqual(seen.waves);
+
+    scout.x = 40.5;
+    work();
+    const remembered = drawn();
+    expect(remembered.lights).toEqual([]);
+    expect(remembered.waves).toHaveLength(1);
+    work();
+    expect(drawn()).toEqual(remembered);
+
+    const hidden = drawn({ fogHidden: true });
+    expect(hidden.lights).toHaveLength(1);
+    work();
+    expect(drawn({ fogHidden: true }).waves).not.toEqual(hidden.waves);
   });
 });

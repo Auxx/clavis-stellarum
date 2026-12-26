@@ -1513,7 +1513,8 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
   turning. _(All but the first sentence: my call.)_
 - **D-47.3** A light moves along the stripe of a fuel plant, and waves in the dome of a water pump (Aux's proposal,
   to be judged when it moves). They go at the speed at which the building works, so a flare halves that of a
-  plant. _(The last sentence: my call.)_
+  plant. The light takes 3 seconds and a wave 2.5 at full speed. Where nothing may move, as on the artwork screen, a
+  plant has no light and the waves stand still. _(All but the first sentence: my call.)_
 - **D-47.4** A building without enough fuel has a lightning sign (Aux). Buildings that are only slowed have it too,
   because they turn grey as well, and only gun turrets and broadcast towers stop before all fuel is gone. An enemy's
   building has it as the player last saw it. _(All but the first sentence: my call.)_
