@@ -8,6 +8,7 @@ import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import { FIRST_INSTALMENT } from '../../game/scenarios/first-instalment';
 import { GOALS } from '../../game/scenarios/goals';
 import type { Scenario } from '../../game/scenarios/scenario';
+import { RADAR } from '../../game/scenarios/radar';
 import { STRESS } from '../../game/scenarios/stress';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
@@ -26,7 +27,8 @@ import { Notifications } from '../hud/notifications';
 import { isHeardButton } from '../sound/button-sounds';
 import type { SoundName } from '../sound/sound-list';
 import { type PlayOptions, Sounds } from '../sound/sounds';
-import { LESS_MOTION, MissionScreen, RENDERER_FACTORY } from './mission-screen';
+import { Minimap } from '../minimap/minimap';
+import { LESS_MOTION, MINIMAP_IN_CORNER, MissionScreen, RENDERER_FACTORY } from './mission-screen';
 import { PRESS_DELAY_MS } from './result-screen';
 
 describe('MissionScreen', () => {
@@ -38,8 +40,12 @@ describe('MissionScreen', () => {
   let rendered: FrameInput[];
   let sizes: number[][];
   let lessMotion: boolean;
+  /** Whether the screen is one that has the minimap in a corner, as a desktop's is. */
+  let desktop: boolean;
   /** Tells the screen that the list of goals has another height. */
   let resizeGoals: () => void;
+  /** Tells the screen that what is free between the bar and the bottom has another height. */
+  let resizeRightSide: () => void;
   /** What the screen is given to play. */
   let scenario: Scenario;
 
@@ -50,18 +56,26 @@ describe('MissionScreen', () => {
     rendered = [];
     sizes = [];
     lessMotion = false;
+    desktop = false;
     observing = false;
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor(callback: (entries: unknown[]) => void) {
-          resizeTo = (width, height) => callback([{ contentRect: { width, height } }]);
-          resizeGoals = () => callback([{ target: this.goals }]);
-        }
-        private goals: Element | undefined;
+        constructor(private readonly callback: (entries: unknown[]) => void) {}
         observe(element: Element) {
+          // The minimap has one of its own, and jsdom has no canvas that it could draw on.
+          if (element.localName === 'app-minimap') return;
           observing = true;
-          if (element.localName === 'app-goal-list') this.goals = element;
+          const { callback } = this;
+          if (element.localName === 'canvas') {
+            resizeTo = (width, height) => callback([{ contentRect: { width, height } }]);
+          }
+          if (element.localName === 'app-goal-list') {
+            resizeGoals = () => callback([{ target: element }]);
+          }
+          if (element.classList.contains('right-side')) {
+            resizeRightSide = () => callback([{ target: element, contentRect: {} }]);
+          }
         }
         disconnect() {
           observing = false;
@@ -83,6 +97,7 @@ describe('MissionScreen', () => {
         { provide: RENDERER_FACTORY, useValue: () => renderer },
         { provide: TOUCH_DEVICE, useValue: true },
         { provide: LESS_MOTION, useValue: () => lessMotion },
+        { provide: MINIMAP_IN_CORNER, useValue: () => desktop },
       ],
     });
   });
@@ -277,6 +292,252 @@ describe('MissionScreen', () => {
     lessMotion = true;
     nextFrame(10);
     expect(rendered.at(-1)?.lessMotion).toBe(true);
+  });
+
+  describe('the minimap (REQ-RAD-003)', () => {
+    async function openRadar(options: { goalOpen?: boolean } = {}) {
+      scenario = options.goalOpen ? { ...RADAR, goal: 'practiceBattle' } : RADAR;
+      const fixture = await open(options);
+      resizeTo(400, 800);
+      const root = fixture.nativeElement as HTMLElement;
+      const state = rendered.at(-1)?.state;
+      if (!state) throw new Error('no state');
+      let time = 0;
+      nextFrame(time);
+      const wait = (ms = 300) => {
+        for (let left = ms; left > 0; left -= 100) nextFrame((time += Math.min(100, left)));
+        fixture.detectChanges();
+      };
+      const press = (testId: string) => {
+        root.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.click();
+        fixture.detectChanges();
+      };
+      const pressM = () => {
+        const init = { key: 'm', code: 'KeyM', bubbles: true };
+        (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', init));
+        fixture.detectChanges();
+      };
+      const minimap = () => root.querySelector<HTMLElement>('app-minimap');
+      const button = () =>
+        root.querySelector('[data-testid="action-map"]')?.textContent.trim() ?? null;
+      const radar = state.buildings.find(({ type }) => type === 'radar');
+      if (!radar) throw new Error('no radar');
+      /** Gives the only radar back, or takes it away. */
+      const setRadar = (there: boolean) => {
+        if (there) state.buildings.push(radar);
+        else state.buildings.splice(state.buildings.indexOf(radar), 1);
+        wait();
+      };
+      /** A click on the middle of a building of blue's. */
+      const select = (type: string) => {
+        const building = state.buildings.find(
+          (one) => one.type === type && one.faction === 'blue' && one.finished,
+        );
+        const camera = lastCamera();
+        const canvas = root.querySelector('canvas');
+        if (!building || !camera || !canvas) throw new Error('nothing to click');
+        const { centre, zoom, viewport } = camera;
+        canvas.setPointerCapture = () => undefined;
+        for (const kind of ['pointerdown', 'pointerup']) {
+          canvas.dispatchEvent(
+            new PointerEvent(kind, {
+              pointerId: 1,
+              pointerType: 'mouse',
+              button: 0,
+              clientX: (building.x + 1 - centre.x) * zoom + viewport.width / 2,
+              clientY: (building.y + 1 - centre.y) * zoom + viewport.height / 2,
+            }),
+          );
+        }
+        wait();
+      };
+      return { fixture, root, state, wait, press, pressM, minimap, button, setRadar, select };
+    }
+
+    it('is closed on a phone until "Map" opens it (AC-RAD-003.1, 003.2)', async () => {
+      const { root, press, minimap, button, wait } = await openRadar();
+      wait();
+      expect(button()).toBe('Map');
+      expect(minimap()).toBeNull();
+      press('action-map');
+      expect(button()).toBe('Close map');
+      expect(minimap()).not.toBeNull();
+      expect(root.querySelector('.interface-layer.with-minimap')).not.toBeNull();
+      press('action-map');
+      expect(button()).toBe('Map');
+      expect(minimap()).toBeNull();
+    });
+
+    it('goes with the last radar, and is closed on a phone when one comes back (AC-RAD-003.1)', async () => {
+      const { press, minimap, button, setRadar } = await openRadar();
+      press('action-map');
+      setRadar(false);
+      expect(button()).toBeNull();
+      expect(minimap()).toBeNull();
+      setRadar(true);
+      expect(button()).toBe('Map');
+      expect(minimap()).toBeNull();
+    });
+
+    it('opens by itself on a desktop, and stays closed once closed (AC-RAD-003.3)', async () => {
+      desktop = true;
+      const { press, minimap, button, setRadar } = await openRadar();
+      expect(minimap()).not.toBeNull();
+      setRadar(false);
+      expect(minimap()).toBeNull();
+      setRadar(true);
+      expect(minimap()).not.toBeNull();
+      press('action-map');
+      expect(minimap()).toBeNull();
+      setRadar(false);
+      setRadar(true);
+      expect(button()).toBe('Map');
+      expect(minimap()).toBeNull();
+      press('action-map');
+      expect(minimap()).not.toBeNull();
+    });
+
+    it('is drawn in every frame, with the alerts from before it opened (AC-RAD-002.4)', async () => {
+      const drawn = vi.spyOn(Minimap.prototype, 'draw');
+      const { state, press, wait } = await openRadar();
+      const camp = state.units.find(({ type }) => type === 'mobileCamp');
+      if (!camp) throw new Error('no camp');
+      createUnit(state, 'mainTank', 'red', camp.x - 2, camp.y);
+      for (let i = 0; i < 40; i++) wait(100);
+      expect(drawn).not.toHaveBeenCalled();
+      press('action-map');
+      wait(300);
+      expect(drawn).toHaveBeenCalledTimes(3);
+      const [frame, rings, elapsedMs] = drawn.mock.lastCall ?? [];
+      expect(frame?.state).toBe(state);
+      expect(rings?.current.length).toBeGreaterThan(0);
+      expect(elapsedMs).toBe(100);
+    });
+
+    /** Presses a place on the minimap, given as a share of its size. */
+    function pressMinimap(minimap: HTMLElement | null, x: number, y: number) {
+      if (!minimap) throw new Error('no minimap');
+      minimap.setPointerCapture = () => undefined;
+      minimap.getBoundingClientRect = () => new DOMRect(0, 0, 208, 112);
+      const init = { pointerId: 9, pointerType: 'touch', clientX: 208 * x, clientY: 112 * y };
+      minimap.dispatchEvent(new PointerEvent('pointerdown', init));
+      return (toX: number, toY: number) =>
+        minimap.dispatchEvent(
+          new PointerEvent('pointermove', { ...init, clientX: 208 * toX, clientY: 112 * toY }),
+        );
+    }
+
+    it.each([false, true])(
+      'moves the view to the place that is pressed, and along (AC-RAD-003.4, 003.6), paused: %s',
+      async (paused) => {
+        desktop = true;
+        const { root, press, minimap, wait } = await openRadar();
+        if (paused) press('pause-toggle');
+        const drag = pressMinimap(minimap(), 0.5, 0.5);
+        wait(100);
+        expect(lastCamera()?.centre).toEqual({ x: 52, y: 28 });
+        drag(0.25, 0.5);
+        wait(100);
+        expect(lastCamera()?.centre).toEqual({ x: 26, y: 28 });
+        expect(root.querySelector('[data-testid="action-clear"]')).toBeNull();
+        expect(rendered.at(-1)?.box).toBeUndefined();
+      },
+    );
+
+    it('gives no order to what is selected (AC-RAD-003.4)', async () => {
+      const send = vi.spyOn(FrameLoop.prototype, 'send');
+      desktop = true;
+      const { minimap, select, wait, root } = await openRadar();
+      select('barracks');
+      send.mockClear();
+      pressMinimap(minimap(), 0.5, 0.5);
+      wait();
+      expect(send).not.toHaveBeenCalled();
+      expect(root.querySelector('app-production-panel section')).not.toBeNull();
+    });
+
+    it('tells the marks at the edge of the map what is left free (REQ-STO-003)', async () => {
+      const { root, press } = await openRadar();
+      const place = (sizes: Record<string, number>) => {
+        for (const [name, value] of Object.entries(sizes)) {
+          const free = root.querySelector('.right-side');
+          if (free) Object.defineProperty(free, name, { value, configurable: true });
+        }
+      };
+      press('action-map');
+      place({ offsetTop: 44, offsetHeight: 356, offsetLeft: 0 });
+      resizeRightSide();
+      expect(lastCamera()?.viewport).toMatchObject({ width: 400, height: 800, bottom: 400 });
+    });
+
+    it('shows the place above it on a phone, where it would be behind it (D-50.12)', async () => {
+      const { root, press, minimap, wait } = await openRadar();
+      press('action-map');
+      const box = root.querySelector('.minimap');
+      if (!box) throw new Error('no box');
+      Object.defineProperty(box, 'offsetHeight', { value: 300 });
+      pressMinimap(minimap(), 0.5, 0.5);
+      wait(100);
+      // The middle of what is above it is 150 pixels higher, at 40 to a tile.
+      expect(lastCamera()?.centre).toEqual({ x: 52, y: 28 + 150 / 40 });
+    });
+
+    it('opens and closes with M, but not while a dialog covers the mission (AC-RAD-003.5)', async () => {
+      const { fixture, press, pressM, minimap, setRadar } = await openRadar({ goalOpen: true });
+      pressM();
+      expect(minimap()).toBeNull();
+      press('goal-start');
+      fixture.componentRef.setInput('covered', true);
+      fixture.detectChanges();
+      pressM();
+      expect(minimap()).toBeNull();
+      fixture.componentRef.setInput('covered', false);
+      fixture.detectChanges();
+      pressM();
+      expect(minimap()).not.toBeNull();
+      pressM();
+      expect(minimap()).toBeNull();
+      // Nothing to open without a radar, also later.
+      setRadar(false);
+      pressM();
+      setRadar(true);
+      expect(minimap()).toBeNull();
+    });
+
+    it('moves the view with the arrow keys while it has the focus, and M gives that to "Map" (AC-RAD-003.5)', async () => {
+      desktop = true;
+      const { fixture, root, pressM, minimap, wait } = await openRadar();
+      document.body.append(fixture.nativeElement as HTMLElement);
+      minimap()?.focus();
+      const before = lastCamera()?.centre.x ?? NaN;
+      const init = { code: 'ArrowRight', bubbles: true };
+      minimap()?.dispatchEvent(new KeyboardEvent('keydown', init));
+      wait(100);
+      expect(lastCamera()?.centre.x).toBeGreaterThan(before);
+      pressM();
+      expect(document.activeElement).toBe(root.querySelector('[data-testid="action-map"]'));
+    });
+
+    it('makes way for a menu on a phone, and the menu for it (D-50.11)', async () => {
+      const { root, press, minimap, select, wait } = await openRadar();
+      const menu = () => root.querySelector('app-construction-menu section');
+      press('action-map');
+      select('campCentre');
+      expect(menu()).not.toBeNull();
+      expect(minimap()).toBeNull();
+      press('action-map');
+      wait();
+      expect(minimap()).not.toBeNull();
+      expect(menu()).toBeNull();
+    });
+
+    it('stays beside a menu on a desktop', async () => {
+      desktop = true;
+      const { root, minimap, select } = await openRadar();
+      select('campCentre');
+      expect(root.querySelector('app-construction-menu section')).not.toBeNull();
+      expect(minimap()).not.toBeNull();
+    });
   });
 
   describe('the camp button (AC-MAP-002.5)', () => {

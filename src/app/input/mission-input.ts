@@ -82,6 +82,8 @@ export class MissionInput {
     private readonly onSelect?: (selected: readonly Selectable[]) => void,
     /** Called with the kind of each order, once however many commands it takes (AC-SND-001.1). */
     private readonly onOrder?: (kind: OrderSound) => void,
+    /** Called when the M key opens or closes the minimap (AC-RAD-003.5). */
+    private readonly onMapKey?: () => void,
   ) {
     // Only a confirmed building is sent from there. Its camp centre can't construct another one
     // until it is done, so the menu closes and the map is free (AC-BLD-002.12, D-22.8).
@@ -303,8 +305,10 @@ export class MissionInput {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    // Held down, it would go on to clear the selection after it cancelled placing.
-    if (this.ignoreKeys || event.code !== 'Escape' || event.repeat) return;
+    // Held down, Escape would go on to clear the selection after it cancelled placing.
+    if (this.ignoreKeys || event.repeat) return;
+    if (isMapKey(event)) this.onMapKey?.();
+    if (event.code !== 'Escape') return;
     // One press ends one thing, the innermost first (D-29.7).
     if (this.placement.active) this.placement.cancel();
     else if (this.rally.active) this.rally.cancel();
@@ -484,6 +488,12 @@ export class MissionInput {
     const ids = this.selection.ids();
     return this.view()?.state.units.filter(({ id }) => ids.has(id)) ?? [];
   }
+}
+
+/** Whether it is the M key, by its letter, or by its place on a keyboard without Latin letters. */
+function isMapKey({ key, code, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
+  if (ctrlKey || metaKey || altKey) return false;
+  return key.toLowerCase() === 'm' || code === 'KeyM';
 }
 
 /**

@@ -12,9 +12,13 @@
   --bar-height: calc(var(--safe-top) + 2.75rem);
   /* Below it. The mission screen adds the goals on a phone held upright (AC-STO-003.7). */
   --hud-top: var(--bar-height);
-  /* Above the actions at the bottom: one row of 44 pixel buttons with 0.5rem around it. */
-  --hud-bottom: calc(var(--safe-bottom) + 44px + 1rem);
+  /* The actions at the bottom: one row of 44 pixel buttons with 0.5rem around it. */
+  --actions-height: calc(44px + 1rem);
   --actions-direction: row;
+  /* Where they start. The mission screen moves them out of the way of the minimap. */
+  --global-bottom: var(--safe-bottom);
+  --unit-bottom: var(--safe-bottom);
+  --unit-right: var(--safe-right);
 
   /* No pure white, which is too bright on modern screens and takes the effect from flashes in
      the game, and no pure black (D-35.1). */
@@ -54,7 +58,7 @@
 /* A phone held upright has room for three buttons under each other. */
 @media (orientation: portrait) and (max-width: 40rem) {
   :root {
-    --hud-bottom: calc(var(--safe-bottom) + 3 * 44px + 2rem);
+    --actions-height: calc(3 * 44px + 2rem);
     --actions-direction: column;
   }
 }
@@ -76,6 +80,11 @@ body {
     500 16px/1.5 Saira,
     system-ui,
     sans-serif;
+}
+
+/* How much of the screen is covered at the bottom, by the actions and the minimap. */
+.interface-layer {
+  --hud-bottom: calc(var(--unit-bottom) + var(--actions-height));
 }
 
 /* Global, because a component's own styles don't reach the buttons of the

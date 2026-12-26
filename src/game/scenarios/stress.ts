@@ -113,6 +113,8 @@ const CAMPS: Record<Faction, { from: 'blue' | 'red'; at: [BuildingType, number, 
       ['fuelPlant', 11, 7],
       ['barracks', 8, 7],
       ['gunTurret', 12, 10],
+      // Has the minimap drawn too (AC-RAD-002.6).
+      ['radar', 10, 1],
     ],
   },
   red: {

@@ -44,6 +44,7 @@ const QUESTIONS: Record<Choice, TextKey> = {
       #toggleButton
       type="button"
       class="button text"
+      [class.continues]="paused()"
       data-testid="pause-toggle"
       (click)="toggled.emit()"
     >
@@ -362,6 +363,15 @@ const QUESTIONS: Record<Choice, TextKey> = {
 
     @media (max-width: 40rem) {
       :host(.beside-panel) .panel {
+        display: none;
+      }
+    }
+
+    /* On a phone it makes way for the minimap too, and Pause for "Close map" (AC-RAD-003.2). The
+       button still continues. */
+    @media not ((min-width: 40.01rem) and (min-height: 37.5rem)) {
+      :host(.map-open) .panel,
+      :host(.map-open) > .button:not(.continues) {
         display: none;
       }
     }

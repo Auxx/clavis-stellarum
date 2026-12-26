@@ -151,10 +151,12 @@
   "hud": {
     "actionBar": {
       "showCamp": "Show camp",
-      "selectUnits": "Select units"
+      "selectUnits": "Select units",
+      "map": "Map",
+      "closeMap": "Close map"
     },
     "minimap": {
-      "label": "Minimap",
+      "label": "Minimap. The arrow keys move the view.",
       "noSignal": {
         "flare": "No signal: flare",
         "fuel": "No signal: not enough fuel"

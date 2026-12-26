@@ -157,8 +157,8 @@ export interface BuildChoice {
        is wrong is a notification. */
     .placing {
       position: absolute;
-      right: var(--safe-right);
-      bottom: var(--safe-bottom);
+      right: var(--unit-right);
+      bottom: var(--unit-bottom);
       display: flex;
       flex-direction: var(--actions-direction);
       align-items: flex-end;

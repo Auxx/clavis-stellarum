@@ -30,8 +30,11 @@ describe('MissionInput', () => {
   let asked: number;
   /** The kinds of the orders that were given, for their sounds. */
   let heard: OrderSound[];
+  /** How often the M key was pressed. */
+  let mapKeys: number;
 
   beforeEach(() => {
+    mapKeys = 0;
     // Open ground, 64 by 64 tiles.
     const row = '.'.repeat(63);
     const state = missionOn(`B${row}`, ...Array<string>(62).fill(`.${row}`), `${row}R`);
@@ -54,6 +57,7 @@ describe('MissionInput', () => {
       () => asked++,
       (selected) => answered.push(selected.map(({ type }) => type)),
       (kind) => heard.push(kind),
+      () => mapKeys++,
     );
     frame = {
       camera,
@@ -912,6 +916,27 @@ describe('MissionInput', () => {
     input.ignoreKeys = false;
     escape();
     expect(selected()).toEqual([]);
+  });
+
+  it('tells of the M key, once however long it is held (AC-RAD-003.5)', () => {
+    const press = (init: KeyboardEventInit) =>
+      window.dispatchEvent(new KeyboardEvent('keydown', init));
+    press({ key: 'm', code: 'KeyM' });
+    expect(mapKeys).toBe(1);
+    press({ key: 'm', code: 'KeyM', repeat: true });
+    for (const held of ['ctrlKey', 'metaKey', 'altKey']) {
+      press({ key: 'm', code: 'KeyM', [held]: true });
+    }
+    press({ key: 'n', code: 'KeyN' });
+    expect(mapKeys).toBe(1);
+    // With Caps Lock, on a French keyboard, and on a Ukrainian one.
+    press({ key: 'M', code: 'KeyM' });
+    press({ key: 'm', code: 'Semicolon' });
+    press({ key: 'ь', code: 'KeyM' });
+    expect(mapKeys).toBe(4);
+    input.ignoreKeys = true;
+    press({ key: 'm', code: 'KeyM' });
+    expect(mapKeys).toBe(4);
   });
 
   describe('Escape with nothing left to end (AC-MIS-004.5, D-29.7)', () => {

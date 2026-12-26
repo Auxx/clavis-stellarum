@@ -94,9 +94,12 @@ export async function setSafeAreaInsets(
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
 }
 
+/** What the mission or the artwork is drawn on. The minimap has canvases of its own. */
+export const missionCanvas = (page: Page) => page.locator(':is(app-mission-screen, app-artwork-screen) > canvas');
+
 /** The picture on the canvas, once any change made before has been drawn. */
 export const pictureOf = (page: Page) =>
-  page.locator('canvas').evaluate(async (el) => {
+  missionCanvas(page).evaluate(async (el) => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return (el as HTMLCanvasElement).toDataURL();
   });
@@ -107,7 +110,7 @@ export const pictureOf = (page: Page) =>
  * which a slow browser can draw and fade between two calls of `pictureOf`.
  */
 export async function watchPicture(page: Page, place: { x: number; y: number }) {
-  const watch = await page.locator('canvas').evaluateHandle((el, { x, y }) => {
+  const watch = await missionCanvas(page).evaluateHandle((el, { x, y }) => {
     const canvas = el as HTMLCanvasElement;
     const ratio = canvas.width / canvas.clientWidth;
     const size = Math.round(32 * ratio);
@@ -147,7 +150,7 @@ export async function startMission(page: Page, scenario = 'test-mission', { debu
   await page.getByTestId(`play-${scenario}`).click();
   const mission = SCENARIOS[scenario];
   if (mission && firstStateOf(mission)) await page.getByTestId('choice-confirm').click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(missionCanvas(page)).toBeVisible();
 }
 
 /** The smallest and the largest phone, in both orientations (AC-APP-003.2). */
