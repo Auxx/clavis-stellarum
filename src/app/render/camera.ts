@@ -30,6 +30,8 @@ export interface Viewport {
   height: number;
   /** How much of it is covered along the top, by a bar that the map is never drawn under for good. */
   top?: number;
+  /** How much of it is hidden along the bottom, by the open minimap of a phone. The map can move clear of it. */
+  hidden?: number;
   /** How much of it the buttons along the bottom lie over. Marks of the interface keep clear of it. */
   bottom?: number;
   /** How much of it is lost on the left and on the right each, to a notch. Marks keep clear of it. */
@@ -131,9 +133,10 @@ function clampAxis(centre: number, viewTiles: number, mapTiles: number): number 
 export function clampCamera(camera: Camera, map: MapSize): Camera {
   const { viewport } = camera;
   const zoom = limitZoom(camera.zoom, viewport, map);
+  const { top = 0, hidden = 0 } = viewport;
+  const covered = (top + hidden) / zoom;
   // The middle of what isn't covered is this much lower than the middle of the viewport.
-  const covered = (viewport.top ?? 0) / zoom;
-  const lower = covered / 2;
+  const lower = (top - hidden) / 2 / zoom;
   return {
     viewport,
     zoom,

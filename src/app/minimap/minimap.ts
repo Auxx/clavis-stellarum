@@ -6,12 +6,14 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
 import type { Faction } from '../../game/faction';
 import { Texts } from '../i18n/texts';
-import type { MapSize } from '../render/camera';
+import type { MapSize, Point } from '../render/camera';
+import { MinimapInput } from './minimap-input';
 import { type NoSignal, noSignalReason } from './minimap-noise';
 import { type MinimapFrame, MinimapPainter } from './minimap-painter';
 import type { MinimapRings } from './minimap-view';
@@ -19,14 +21,22 @@ import type { MinimapRings } from './minimap-view';
 /**
  * The whole map, small, as the player knows it (REQ-RAD-002). It has the proportions of the map, so
  * whoever places it gives it a width or a height. It only shows something once `draw` is
- * called, which it wants in every frame, because signals are too slow for that (A-1.11).
+ * called, which it wants in every frame, because signals are too slow for that (A-1.11). Pressing
+ * a place asks for the view to move there (AC-RAD-003.4). The arrow keys need nothing here, because
+ * they move the view whatever has the focus.
  */
 @Component({
   selector: 'app-minimap',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[style.aspect-ratio]': 'map().width + " / " + map().height' },
+  host: {
+    // A screen reader leaves the arrow keys to it.
+    role: 'application',
+    tabindex: '0',
+    '[attr.aria-label]': "texts.text('hud.minimap.label')",
+    '[style.aspect-ratio]': 'map().width + " / " + map().height',
+  },
   template: `
-    <canvas #ground role="img" [attr.aria-label]="texts.text('hud.minimap.label')"></canvas>
+    <canvas #ground aria-hidden="true"></canvas>
     <!-- Over it, so that moving the view doesn't draw the map anew. -->
     <canvas #view aria-hidden="true"></canvas>
     @if (noSignal(); as reason) {
@@ -39,6 +49,15 @@ import type { MinimapRings } from './minimap-view';
       display: block;
       overflow: hidden;
       border-radius: 3px;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    :host(:focus-visible) {
+      outline: 2px solid var(--ui-text);
+      outline-offset: 1px;
     }
 
     canvas {
@@ -66,6 +85,8 @@ export class Minimap {
   /** The size of the map, in tiles. */
   readonly map = input.required<MapSize>();
   readonly player = input<Faction>('blue');
+  /** The place that the player pressed or dragged to, in tiles. */
+  readonly moved = output<Point>();
   protected readonly texts = inject(Texts);
   protected readonly NO_SIGNAL_TEXTS = {
     flare: 'hud.minimap.noSignal.flare',
@@ -96,7 +117,11 @@ export class Minimap {
         if (this.lastFrame && this.lastRings) this.draw(this.lastFrame, this.lastRings, 0);
       });
       observer.observe(this.host);
-      this.destroyRef.onDestroy(() => observer.disconnect());
+      const pointers = new MinimapInput(this.host, this.map(), (place) => this.moved.emit(place));
+      this.destroyRef.onDestroy(() => {
+        observer.disconnect();
+        pointers.disconnect();
+      });
     });
   }
 

@@ -3,13 +3,14 @@ import {
   boxOf,
   drag,
   goHome,
+  missionCanvas,
   pictureOf,
   press,
   screenPlaces,
   slidIn,
   startMission,
-  viewportOf,
   startZoom,
+  viewportOf,
 } from './helpers';
 
 /** Where a place on the map is on the screen, with the camera where the mission starts. */
@@ -205,7 +206,7 @@ test('the ground where a building can go is tinted while it is placed (AC-BLD-00
   await deploy(page, false);
   /** The colour in the middle of a tile, once any change made before has been drawn. */
   const colourAt = (column: number, row: number) =>
-    page.locator('canvas').evaluate(
+    missionCanvas(page).evaluate(
       async (el, { x, y }) => {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const canvas = el as HTMLCanvasElement;

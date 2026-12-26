@@ -133,7 +133,7 @@ import { Texts } from '../i18n/texts';
       gap: 0.25rem;
       width: min(17rem, 100%);
       /* Leaves most of the battle in view, and scrolls. */
-      max-height: min(40dvh, 15rem);
+      max-height: min(40dvh, 15rem, calc(100dvh - var(--hud-top) - var(--hud-bottom)));
       overflow-y: auto;
       margin: 0;
       padding: 0.5rem calc(var(--safe-right) + 0.5rem) 0.5rem 0.5rem;

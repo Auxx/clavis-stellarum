@@ -7,6 +7,7 @@ import {
   constructingOf,
   fuelOf,
   goalsOf,
+  hasRadar,
   HudState,
   type HudSnapshot,
   homeOf,
@@ -22,6 +23,7 @@ import { VALUES } from '../../game/values';
 
 /** What these tests are not about. */
 const NO_DEPLOY = {
+  radar: false,
   deploy: 'none',
   deployFits: false,
   needs: {},
@@ -113,6 +115,12 @@ describe('HudState', () => {
     snapshot = { ...snapshot, flare: { phase: 'coming', seconds: 12 } };
     hud.update(16);
     expect(hud.flare()).toEqual({ phase: 'coming', seconds: 12 });
+  });
+
+  it('follows whether there is a radar (AC-RAD-003.1)', () => {
+    snapshot = { ...snapshot, radar: true };
+    hud.update(16);
+    expect(hud.radar()).toBe(true);
   });
 
   it('follows the deploying of a mobile camp', () => {
@@ -704,5 +712,19 @@ describe('constructingOf (AC-BLD-002.11, AC-BLD-002.14, D-22.7)', () => {
       type: 'wall',
       count: 4,
     });
+  });
+});
+
+describe('hasRadar (AC-RAD-003.1)', () => {
+  it('needs a finished one of the faction, whether it works or not', () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    const { x, y } = state.map.blueStart;
+    placeBuilding(state, 'radar', 'red', x + 6, y + 6, { finished: true });
+    expect(hasRadar(state, 'blue')).toBe(false);
+    const radar = placeBuilding(state, 'radar', 'blue', x + 2, y + 6, { finished: false });
+    expect(hasRadar(state, 'blue')).toBe(false);
+    // Without a fuel plant.
+    radar.finished = true;
+    expect(hasRadar(state, 'blue')).toBe(true);
   });
 });

@@ -126,6 +126,17 @@ describe('clampCamera (AC-MAP-002.3)', () => {
     return { left: min.x, top: min.y, right: max.x, bottom: max.y };
   }
 
+  it('lets the lower edge of the map come up to what hides the bottom (D-50.12)', () => {
+    const viewport = { width: 400, height: 800, top: 40, hidden: 200 };
+    const at = (y: number) =>
+      clampCamera({ centre: { x: 50, y }, zoom: 40, viewport }, { width: 100, height: 100 }).centre
+        .y;
+    // The upper edge is under the bar, 360 pixels above the middle, and the lower one 200 below it.
+    expect(at(0)).toBeCloseTo(360 / 40);
+    expect(at(100)).toBeCloseTo(100 - 200 / 40);
+    expect(at(50)).toBe(50);
+  });
+
   it('lets the edge of the map come down to a bar that covers the top (D-35.6)', () => {
     const viewport = { ...camera.viewport, top: 48 };
     const up = clampCamera({ ...camera, viewport, centre: { x: 20, y: -100 } }, map);

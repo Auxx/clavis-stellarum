@@ -3,6 +3,7 @@ import {
   boxOf,
   drag,
   emptyQueue,
+  missionCanvas,
   postNotices,
   press,
   screenPlaces,
@@ -26,7 +27,7 @@ function onScreen(page: Page, x: number, y: number) {
 
 /** What is on the canvas in a square round a place on the screen, as a string. */
 const squareAt = (page: Page, place: { x: number; y: number }) =>
-  page.locator('canvas').evaluate(async (el, { x, y }) => {
+  missionCanvas(page).evaluate(async (el, { x, y }) => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const canvas = el as HTMLCanvasElement;
     const ratio = canvas.width / canvas.clientWidth;
@@ -163,7 +164,7 @@ const DAMAGED_BARRACKS = { x: 2, y: 14 };
  * shows none. Its colour depends on the health, so all three are counted.
  */
 const barFill = (page: Page, above: { x: number; y: number }) =>
-  page.locator('canvas').evaluate((el, { x, y }) => {
+  missionCanvas(page).evaluate((el, { x, y }) => {
     const canvas = el as HTMLCanvasElement;
     const ratio = canvas.width / canvas.clientWidth;
     // The rows just above the footprint, where the bar is.

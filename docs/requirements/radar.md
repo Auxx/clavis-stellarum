@@ -23,9 +23,9 @@ New in 0.5.0 (D-11.7), based on D-50. The minimap looks and works as in the [pro
 ## REQ-RAD-003 Using the minimap
 
 - **AC-RAD-003.1** With a finished radar, the global actions (D-35.4) have "Map", which opens the minimap, and "Close map" in its place while it is open. When the last radar is lost, the minimap closes and the action goes.
-- **AC-RAD-003.2** On a phone it is closed until the player opens it. Held upright, it takes the full width at the bottom of the screen. On its side, it is at the bottom in the middle, as high as the space between the bar and the bottom allows with room left to see the battle. The other global actions are hidden while it is open, and "Close map" and the unit actions are above it or beside it.
-- **AC-RAD-003.3** On a desktop it is in the lower right corner, with the unit actions to its left. It opens by itself when the first radar is finished, and all global actions stay.
-- **AC-RAD-003.4** Pressing a place on the minimap moves the view there at once, and dragging moves it along. It gives no orders. It stays open until the player closes it.
+- **AC-RAD-003.2** On a phone it is closed until the player opens it. Held upright, it takes the full width at the bottom of the screen. On its side, it is at the bottom in the middle, as high as the space between the bar and the bottom allows with room left to see the battle. The other global actions are hidden while it is open, except "Continue" while the mission is paused, and "Close map" and the unit actions are above it or beside it. It makes way for the construction menu and the production panel, and "Map" closes those. The dialog of a paused game makes way for it. _(The last two sentences: my call.)_
+- **AC-RAD-003.3** On a desktop it is in the lower right corner, with the unit actions to its left. It opens by itself when the first radar is finished, stays closed once the player has closed it, and all global actions stay.
+- **AC-RAD-003.4** Pressing a place on the minimap moves the view there at once, and dragging moves it along. It gives no orders. It stays open until the player closes it, or opens a menu on a phone.
 - **AC-RAD-003.5** It works by touch, mouse and keyboard: with the focus on it, the arrow keys move the view. The M key opens and closes it. _(The M key: my call.)_
 - **AC-RAD-003.6** The map beside the minimap can be used as always, also while the mission is paused.
 
