@@ -98,7 +98,10 @@ describe('SupplyHackGame', () => {
     press('hack-mark');
     expect(find('hack-mark').getAttribute('aria-pressed')).toBe('true');
     press(`node-${trap}`);
-    expect(labelOf(trap)).toBe(`${placeOf(trap)}: marked as a trap`);
+    expect(labelOf(trap)).toBe(`${placeOf(trap)}: marked as a trap, in reach`);
+    const far = all.find((at) => labelOf(at)?.endsWith(': hidden')) ?? -1;
+    press(`node-${far}`);
+    expect(labelOf(far)).toBe(`${placeOf(far)}: marked as a trap`);
     press('hack-mark');
     press(`node-${trap}`);
     expect(find('hack-hits').textContent).toBe('Traps hit: 0 of 3');

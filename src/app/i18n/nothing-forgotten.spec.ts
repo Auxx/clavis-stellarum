@@ -609,9 +609,11 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           expect(found()).toEqual([]);
           press('game-stay');
           press('hack-mark');
-          const far = traps.lastIndexOf(true);
-          tap(far);
-          tap(far);
+          for (const look of ['hidden', 'next']) {
+            const node = tiles().findIndex((tile) => tile.classList.contains(look));
+            tap(node);
+            tap(node);
+          }
           press('hack-mark');
           for (let round = 0; round < 10 && !root.querySelector('.end'); round++) {
             tiles().forEach((_, tile) => {

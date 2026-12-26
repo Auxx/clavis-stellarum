@@ -91,11 +91,14 @@ describe('GridReroutingGame', () => {
       expect(find('grid-cover')).not.toBeNull();
       expect(document.activeElement).toBe(find('grid-continue'));
       expect(root.querySelectorAll('.tiles button:enabled')).toHaveLength(0);
+      // Nor can a screen reader study it.
+      expect(root.querySelector('.tiles')?.hasAttribute('inert')).toBe(true);
       wait(300);
       expect(seconds()).toBe('50 s');
       expect(ended).toEqual([]);
       press('grid-continue');
       expect(find('grid-cover')).toBeNull();
+      expect(root.querySelector('.tiles')?.hasAttribute('inert')).toBe(false);
       expect(document.activeElement).toBe(find(`tile-${turnable}`));
       wait(5);
       expect(seconds()).toBe('45 s');

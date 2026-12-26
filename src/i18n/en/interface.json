@@ -353,7 +353,7 @@
       "backToCity": "Back to the city",
       "won": "Boost won",
       "lost": "No boost this time. Nothing else is lost.",
-      "again": "You can play again after you win the next mission.",
+      "again": "You have used your attempt for this visit.",
       "tile": "Row {{ row }}, column {{ column }}: {{ what }}",
       "supplyHack": {
         "name": "Supply hack",
@@ -370,6 +370,7 @@
           "other": "safe, {{ count }} traps nearby"
         },
         "marked": "marked as a trap",
+        "markedInReach": "marked as a trap, in reach",
         "hidden": "hidden",
         "inReach": "hidden, in reach"
       },

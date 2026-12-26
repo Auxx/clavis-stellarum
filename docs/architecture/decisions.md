@@ -192,7 +192,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - The time in grid rerouting runs on while the player is asked about giving up, as the board can
     still be seen. Escape at that question goes on playing.
   - After a mistake in implant tuning it says "Wrong, watch again". A screen reader reads the signal by
-    the names of the shapes, since it can't be seen.
+    the names of the shapes, and can read it again until the first press.
   - Lines with power are wider as well as yellow.
   - The arrow keys move over the tiles, because Tab takes long to get across a board.
   - If the browser refuses to save the attempt, the game starts once that message is closed.

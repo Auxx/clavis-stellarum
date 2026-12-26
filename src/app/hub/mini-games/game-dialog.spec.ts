@@ -116,7 +116,7 @@ describe('GameDialog', () => {
     (won, what) => {
       const { root, text, find, press, heard } = open([], { played: { game: 'supplyHack', won } });
       expect(text()).toMatch(what);
-      expect(text()).toContain('again after you win the next mission');
+      expect(text()).toContain('used your attempt for this visit');
       expect(find('choice-cancel')).toBeNull();
       expect(root.querySelectorAll('button')).toHaveLength(1);
       press('choice-confirm');

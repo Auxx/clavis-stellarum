@@ -241,7 +241,9 @@ export class SupplyHackGame {
       case 'open':
         return this.texts.count('hub.game.supplyHack.safe', traps);
       case 'marked':
-        return this.texts.text('hub.game.supplyHack.marked');
+        return this.texts.text(
+          `hub.game.supplyHack.${isInReach(hack, node) ? 'markedInReach' : 'marked'}`,
+        );
       case 'next':
         return this.texts.text('hub.game.supplyHack.inReach');
       case 'hidden':

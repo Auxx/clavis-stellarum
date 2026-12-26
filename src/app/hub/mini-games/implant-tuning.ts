@@ -45,8 +45,8 @@ const ANSWER = { good: 220, bad: 600 } as const;
       <span>{{ roundText() }}</span>
       <span role="status" data-testid="tuning-status">
         {{ status() }}
-        <span class="spoken">{{ spokenSignal() }}</span>
       </span>
+      <span class="spoken" role="status" data-testid="spoken-signal">{{ spokenSignal() }}</span>
       <span class="pips" role="img" [attr.aria-label]="mistakesText()">
         @for (mistake of pips(); track $index) {
           <i [class.on]="mistake"></i>
@@ -162,9 +162,14 @@ export class ImplantTuningGame implements OnInit {
       pulses: this.texts.number(roundSignal(tuning).length),
     });
   });
-  /** The signal for who can't see it. It comes and goes with it. */
+  /** Whether the signal was shown, or begins to be, and nothing was pressed since. */
+  private readonly signalled = signal(false);
+  /**
+   * The signal for who can't see it. It comes with the first pulse, because a screen reader only
+   * notices what changes, and stays until the first press, because reading it takes longer.
+   */
   protected readonly spokenSignal = computed(() => {
-    if (this.phase() !== 'watch') return '';
+    if (!this.signalled()) return '';
     const labels = this.implants().map(({ label }) => label);
     const names = roundSignal(this.tuning()).map((implant) => labels[implant] ?? '');
     return this.texts.text('hub.game.implantTuning.signal', { implants: this.texts.list(names) });
@@ -196,6 +201,7 @@ export class ImplantTuningGame implements OnInit {
     if (outcome === 'notAllowed') return;
     this.taps.update((taps) => taps + 1);
     const wrong = outcome === 'mistake' || outcome === 'lost';
+    this.signalled.set(false);
     this.stopTimers();
     this.light(implant, wrong ? 'bad' : 'good', wrong ? ANSWER.bad : ANSWER.good);
     if (outcome === 'won' || outcome === 'lost') {
@@ -215,6 +221,7 @@ export class ImplantTuningGame implements OnInit {
   private showSignal(delay: number): void {
     this.phase.set('watch');
     const pulses = roundSignal(this.puzzle());
+    this.later(delay, () => this.signalled.set(true));
     pulses.forEach((implant, at) => {
       this.later(delay + at * PULSE, () => this.light(implant, 'lit', LIT));
     });

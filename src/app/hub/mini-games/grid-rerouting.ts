@@ -63,7 +63,12 @@ const LONGEST_COUNT = 1;
       </span>
     </div>
     <div class="board">
-      <div class="tiles" [style.--columns]="grid().width" [style.--rows]="grid().height">
+      <div
+        class="tiles"
+        [style.--columns]="grid().width"
+        [style.--rows]="grid().height"
+        [attr.inert]="covered() ? '' : null"
+      >
         @for (tile of tiles(); track $index) {
           <button
             type="button"

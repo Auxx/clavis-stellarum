@@ -83,14 +83,19 @@ describe('ImplantTuningGame', () => {
   });
 
   it('can be played by shape, and without seeing the signal (AC-HUB-005.5)', () => {
-    const { root, pads, watch } = open();
+    const { root, pads, wait, watch, tap } = open();
     expect(pads().map((pad) => pad.getAttribute('aria-label'))).toEqual(NAMES);
     const shapes = pads().map((pad) => pad.querySelector('path')?.getAttribute('d'));
     expect(new Set(shapes).size).toBe(4);
-    const spoken = () => root.querySelector('.spoken')?.textContent;
+    const spoken = () => root.querySelector('[data-testid="spoken-signal"]')?.textContent;
+    // A screen reader passes over what is there from the start.
+    expect(spoken()).toBe('');
+    wait(700);
     const names = signal.slice(0, 3).map((implant) => NAMES[implant]);
     expect(spoken()).toBe(`Signal: ${names.join(', ')}`);
     watch();
+    expect(spoken()).toBe(`Signal: ${names.join(', ')}`);
+    tap(signal[0] ?? 0);
     expect(spoken()).toBe('');
   });
 

@@ -51,7 +51,7 @@ test('a supply hack is lost, and there is no second attempt after a reload (AC-H
   await expect(button).toContainText('No boost');
   await expect(button.getByTestId('to-do')).toHaveCount(0);
   await button.click();
-  await expect(page.getByRole('dialog')).toContainText('again after you win the next mission');
+  await expect(page.getByRole('dialog')).toContainText('used your attempt for this visit');
   await page.getByTestId('choice-confirm').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -125,6 +125,8 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
       };
       await allInSight();
       await page.getByTestId('game-give-up').click();
+      // It moves the board up.
+      await expect(page.getByTestId('game-stay')).toBeVisible();
       await allInSight();
       await page.getByTestId('game-stay').click();
       // The end, without playing to it. Only a development build has these tools.
