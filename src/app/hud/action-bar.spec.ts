@@ -2,11 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { ActionBar, TOUCH_DEVICE } from './action-bar';
 
 describe('ActionBar', () => {
-  function open(inputs: { boxNext?: boolean; camp?: boolean; touch?: boolean } = {}) {
+  function open(
+    inputs: {
+      boxNext?: boolean;
+      camp?: boolean;
+      touch?: boolean;
+      minimap?: 'open' | 'closed';
+    } = {},
+  ) {
     TestBed.overrideProvider(TOUCH_DEVICE, { useValue: inputs.touch ?? true });
     const fixture = TestBed.createComponent(ActionBar);
     fixture.componentRef.setInput('boxNext', inputs.boxNext ?? false);
     fixture.componentRef.setInput('hasCamp', inputs.camp ?? true);
+    fixture.componentRef.setInput('minimap', inputs.minimap);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const button = (name: string) =>
@@ -56,6 +64,24 @@ describe('ActionBar', () => {
     fixture.componentRef.setInput('hasCamp', true);
     fixture.detectChanges();
     expect(button('home')).not.toBeNull();
+  });
+
+  it('has a button for the minimap only with a radar, which says what it does (AC-RAD-003.1)', () => {
+    const { fixture, button } = open();
+    expect(button('map')).toBeNull();
+    let pressed = 0;
+    fixture.componentInstance.map.subscribe(() => pressed++);
+    fixture.componentRef.setInput('minimap', 'closed');
+    fixture.detectChanges();
+    const map = button('map');
+    expect(map?.textContent.trim()).toBe('Map');
+    map?.click();
+    expect(pressed).toBe(1);
+    fixture.componentRef.setInput('minimap', 'open');
+    fixture.detectChanges();
+    // The same one, so that it keeps the focus.
+    expect(button('map')).toBe(map);
+    expect(map?.textContent.trim()).toBe('Close map');
   });
 
   it('does not open a menu on a right click or a long press', () => {

@@ -1,5 +1,9 @@
 import { signal, type ValueEqualityFn } from '@angular/core';
-import { availability, type ConstructibleType } from '../../game/buildings/availability';
+import {
+  availability,
+  type ConstructibleType,
+  ownsFinished,
+} from '../../game/buildings/availability';
 import { type Building, middleOf } from '../../game/buildings/building';
 import { constructionOf } from '../../game/buildings/construction';
 import { buildingsOf } from '../../game/buildings/queries';
@@ -86,6 +90,8 @@ export interface HudSnapshot {
   boxNext: boolean;
   /** The camp centre, or the mobile camp if there is none, in tiles. */
   home: Point | undefined;
+  /** Whether the player has a finished radar, which gives the minimap (AC-RAD-003.1). */
+  radar: boolean;
   /** Whether a mobile camp is selected to deploy, and whether the player is looking at where. */
   deploy: DeployStage;
   /** Whether the camp centre fits where the mobile camp that is shown stands. */
@@ -127,6 +133,11 @@ export function homeOf(state: MissionState, faction: Faction): Point | undefined
   if (centre) return middleOf(centre);
   const camp = state.units.find((unit) => unit.faction === faction && unit.type === 'mobileCamp');
   return camp && { x: camp.x, y: camp.y };
+}
+
+/** Whether a faction has a finished radar, whether it works or not. */
+export function hasRadar(state: MissionState, faction: Faction): boolean {
+  return ownsFinished(state, faction, 'radar');
 }
 
 export function needsOf(
@@ -307,6 +318,7 @@ export class HudState {
   readonly hasUnits = signal(false);
   readonly boxNext = signal(false);
   readonly home = signal<Point | undefined>(undefined);
+  readonly radar = signal(false);
   readonly deploy = signal<DeployStage>('none');
   readonly deployFits = signal(false);
   readonly needs = signal<Needs>({}, { equal: same });
@@ -341,6 +353,7 @@ export class HudState {
     this.hasUnits.set(hasUnits);
     this.boxNext.set(boxNext);
     this.home.set(home);
+    this.radar.set(snapshot.radar);
     this.deploy.set(deploy);
     this.deployFits.set(deployFits);
     this.needs.set(snapshot.needs);

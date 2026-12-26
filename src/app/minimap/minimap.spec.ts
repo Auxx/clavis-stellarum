@@ -69,10 +69,31 @@ describe('Minimap (REQ-RAD-002)', () => {
   }
 
   it('has the proportions of the map, and a name (AC-RAD-002.1)', async () => {
-    const { root, ground, view } = await open();
+    const { root } = await open();
     expect(root.style.aspectRatio).toBe('40 / 10');
-    expect(ground.getAttribute('aria-label')).toBe('Minimap');
-    expect(view.getAttribute('aria-hidden')).toBe('true');
+    expect(root.getAttribute('aria-label')).toBe('Minimap. The arrow keys move the view.');
+  });
+
+  it('can have the focus (AC-RAD-003.5)', async () => {
+    const { root } = await open();
+    document.body.append(root);
+    root.focus();
+    expect(document.activeElement).toBe(root);
+  });
+
+  it('says where the player presses it, in tiles, until it is gone (AC-RAD-003.4)', async () => {
+    const { fixture, root } = await open();
+    const moves: object[] = [];
+    fixture.componentInstance.moved.subscribe((place) => moves.push(place));
+    root.setPointerCapture = () => undefined;
+    root.getBoundingClientRect = () => new DOMRect(0, 0, 400, 100);
+    const press = () =>
+      root.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, clientY: 40 }));
+    press();
+    expect(moves).toEqual([{ x: 20, y: 4 }]);
+    fixture.destroy();
+    press();
+    expect(moves).toHaveLength(1);
   });
 
   it('draws in its size, and at once in a new one', async () => {

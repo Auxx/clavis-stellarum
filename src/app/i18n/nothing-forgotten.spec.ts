@@ -220,6 +220,11 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
   describe('the HUD', () => {
     it('the actions', () => {
       expect(show(ActionBar, { boxNext: false, hasCamp: true }).found()).toEqual([]);
+      for (const minimap of ['open', 'closed']) {
+        const bar = show(ActionBar, { boxNext: false, hasCamp: true, minimap });
+        expect(bar.root.querySelector('[data-testid="action-map"]')).not.toBeNull();
+        expect(bar.found()).toEqual([]);
+      }
       expect(show(UnitActions, { hasSelection: true, hasUnits: true }).found()).toEqual([]);
       const site = { id: 1, type: 'wall', percent: 5, cancellable: true };
       expect(show(CancelSite, { site }).found()).toEqual([]);

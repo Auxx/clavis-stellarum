@@ -1644,6 +1644,15 @@ For 0.5.0 (D-11.7). The requirements are in [radar.md](../requirements/radar.md)
   of the mission, so they stand still while it is paused. _(My call.)_
 - **D-50.10** `?minimap=collateral`, with the name of any mission or development scenario, opens a development page with the
   minimap over it. Like `?conversation=` (D-32.7), it isn't on the real site. _(My call.)_
+- **D-50.11** On a phone, the minimap closes when the construction menu or a production panel opens, and "Map" closes that menu.
+  Together they leave neither enough room at 360 × 640 or 640 × 360. For the same reason the dialog "Game paused" makes way for the
+  minimap, as it does for a menu (D-35.5), and "Continue" stays beside "Close map". _(My call.)_
+- **D-50.12** On a phone, a place that the player goes to with the minimap open, by pressing it there or from a notification, comes to
+  the middle of what is free above the minimap, and the lower edge of the map can move clear of it. In the middle of the screen it would be behind it on a phone on its side. _(My call.)_
+- **D-50.13** The minimap is in the corner from 641 × 600 CSS pixels, and laid out as on a phone below that. Up to 1152 pixels
+  wide, the unit actions are above it instead of to its left, because both groups of actions don't fit beside it. _(My call.)_
+- **D-50.14** The development scenario "Radar" is the map of Collateral with a camp and a radar from the start. "Stress" has a radar
+  too, so that what it measures includes the minimap. _(My call.)_
 
 ## D-51 Offline use, installing and saves in files
 
