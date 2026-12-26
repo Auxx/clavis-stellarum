@@ -350,8 +350,15 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         constructing: undefined,
       });
       expect(menu.found()).toEqual([]);
-      menu.set('constructing', 'fuelPlant');
-      expect(menu.found()).toEqual([]);
+      for (const constructing of [
+        { type: 'fuelPlant', percent: 40, count: undefined, id: 1 },
+        { type: 'fuelPlant', percent: 0, count: undefined, id: undefined },
+        { type: 'wall', percent: 0, count: 1, id: 1 },
+        { type: 'wall', percent: 0, count: 3, id: 1 },
+      ]) {
+        menu.set('constructing', constructing);
+        expect(menu.found()).toEqual([]);
+      }
       const placing = { type: 'wall', refusal: null };
       for (const byTouch of [true, false]) {
         for (const walls of [0, 1, 3]) {

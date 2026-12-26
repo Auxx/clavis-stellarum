@@ -34,6 +34,8 @@ export interface PendingConstruction {
   /** The camp centre it will belong to. */
   campId: number;
   type: ConstructibleType;
+  /** How many walls, of a line of walls. */
+  walls?: number;
 }
 
 /** What the player sees: the frame that was drawn last. */
@@ -250,9 +252,9 @@ export class PlacementMode {
     const to = this.tileOf(view, placing);
     const from = placing.from ?? to;
     // Asked anew, because the mission may have changed since the last frame.
-    const { campId, refusal } = this.ask(view, type, from, to);
+    const { campId, refusal, line } = this.ask(view, type, from, to);
     if (refusal !== null || campId === null) return false;
-    const buildings = [...this.pending(), { campId, type }];
+    const buildings = [...this.pending(), { campId, type, ...(line && { walls: line.walls }) }];
     this.confirmed = { tick: view.state.tick, buildings };
     this.send(
       type === 'wall'

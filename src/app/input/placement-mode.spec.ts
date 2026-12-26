@@ -633,7 +633,7 @@ describe('PlacementMode', () => {
         expect(mode.confirm()).toBe(true);
         expect(sent).toEqual([line({ x: 5, y: 14 }, { x: 5, y: 14 })]);
         expect(mode.active).toBe(false);
-        expect(mode.pending()).toMatchObject([{ type: 'wall' }]);
+        expect(mode.pending()).toMatchObject([{ type: 'wall', walls: 1 }]);
       });
 
       it('make the camp centre busy from the moment they are confirmed (D-22.7)', () => {

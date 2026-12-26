@@ -34,6 +34,17 @@ export interface Site {
   cancellable: boolean;
 }
 
+/** What the selected camp centre is constructing (AC-BLD-002.14). */
+export interface Construction {
+  type: ConstructibleType;
+  /** How far it has risen, in whole percent. Of a line of walls, the one that is rising. */
+  percent: number;
+  /** How many walls of the line are left (D-47.1). Undefined for a building. */
+  count: number | undefined;
+  /** What cancels it. Undefined while it waits for the next tick, when it can't be. */
+  id: number | undefined;
+}
+
 /** The selected barracks or vehicle factory, with what it makes and has queued. */
 export interface Production {
   id: number;
@@ -99,7 +110,7 @@ export interface HudSnapshot {
   /** Whether the construction menu shows (AC-BLD-002.1). */
   buildMenu: boolean;
   /** What the selected camp centre is constructing, which disables its menu (AC-BLD-002.11). */
-  constructing: ConstructibleType | undefined;
+  constructing: Construction | undefined;
   /** Every goal so far, the oldest first. None in a mission without a story. */
   goals: readonly GoalView[];
 }
@@ -136,6 +147,12 @@ export function fuelOf(state: MissionState, faction: Faction): FuelLevel {
   return { production, need };
 }
 
+/** How far an unfinished building has risen, in whole percent. */
+function percentBuilt(state: WithBonuses, building: Building, faction: Faction): number {
+  const ticks = constructionTicksOf(state, building.type, faction);
+  return Math.floor((100 * building.builtTicks) / ticks);
+}
+
 /** The first of the selected buildings that is the faction's and still rising, if any. */
 export function siteOf(
   state: WithBonuses & { buildings: readonly Building[] },
@@ -148,9 +165,8 @@ export function siteOf(
       selected.has(candidate.id) && candidate.faction === faction && !candidate.finished,
   );
   if (!building) return undefined;
-  const { id, type, builtTicks } = building;
-  const ticks = constructionTicksOf(state, type, faction);
-  const percent = Math.floor((100 * builtTicks) / ticks);
+  const { id, type } = building;
+  const percent = percentBuilt(state, building, faction);
   return { id, type, percent, cancellable: type !== 'campCentre' };
 }
 
@@ -209,17 +225,28 @@ export function buildMenuOf(
  * confirmed for it and is still waiting for the next tick.
  */
 export function constructingOf(
-  state: { buildings: readonly Building[] },
+  state: WithBonuses & { buildings: readonly Building[] },
   faction: Faction,
   selected: ReadonlySet<number>,
   pending: readonly PendingConstruction[] = [],
-): ConstructibleType | undefined {
+): Construction | undefined {
   if (!buildMenuOf(state, faction, selected)) return undefined;
-  const [id] = selected;
-  if (id === undefined) return undefined;
-  const type = constructionOf(state, id)?.type;
-  if (type !== undefined) return type as ConstructibleType;
-  return pending.find(({ campId }) => campId === id)?.type;
+  const [campId] = selected;
+  if (campId === undefined) return undefined;
+  const building = constructionOf(state, campId);
+  if (building) {
+    const type = building.type as ConstructibleType;
+    const percent = percentBuilt(state, building, faction);
+    if (type !== 'wall') return { type, percent, count: undefined, id: building.id };
+    // The first of the line is the one that rises. The last one is there as long as the line
+    // is, so cancelling with its id is never too late for the walls that are left.
+    const walls = state.buildings.filter(
+      (other) => other.campId === campId && !other.finished && other.health > 0,
+    );
+    return { type, percent, count: walls.length, id: walls.at(-1)?.id };
+  }
+  const waiting = pending.find((one) => one.campId === campId);
+  return waiting && { type: waiting.type, percent: 0, count: waiting.walls, id: undefined };
 }
 
 /** Every goal so far, with its text by its id. */
@@ -292,7 +319,7 @@ export class HudState {
   readonly site = signal<Site | undefined>(undefined, { equal: same });
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
   readonly buildMenu = signal(false);
-  readonly constructing = signal<ConstructibleType | undefined>(undefined);
+  readonly constructing = signal<Construction | undefined>(undefined, { equal: same });
   readonly goals = signal<readonly GoalView[]>([], { equal: sameGoals });
   /** Time until the next reading. Zero until the first one. */
   private waitMs = 0;
