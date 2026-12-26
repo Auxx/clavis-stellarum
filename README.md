@@ -18,19 +18,20 @@ and open the computer's address on port 4200.
 
 ## Commands
 
-| Command                | What it does                                                    |
-| ---------------------- | --------------------------------------------------------------- |
-| `npm start`            | Development server                                              |
-| `npm run build`        | Production build in `dist/clavis-stellarum/browser`             |
-| `npm test`             | All unit tests: Angular, game logic, agent tools                |
-| `npm run test:ui`      | Angular component tests in watch mode                           |
-| `npm run test:game`    | Game logic tests in watch mode, in Node without a browser       |
-| `npm run test:tools`   | Tests of the agents' command-line tools, once                   |
-| `npm run bench`        | Game logic benchmarks                                           |
-| `npm run e2e`          | Playwright tests (Chromium locally; Firefox and WebKit on CI)   |
-| `npm run lint`         | ESLint, plus type checks of the game logic and end-to-end tests |
-| `npm run format`       | Format with Prettier                                            |
-| `npm run format:check` | Check formatting                                                |
+| Command                | What it does                                                     |
+| ---------------------- | ---------------------------------------------------------------- |
+| `npm start`            | Development server                                               |
+| `npm run build`        | Production build in `dist/clavis-stellarum/browser`              |
+| `npm test`             | All unit tests: Angular, game logic, service worker, agent tools |
+| `npm run test:ui`      | Angular component tests in watch mode                            |
+| `npm run test:game`    | Game logic tests in watch mode, in Node without a browser        |
+| `npm run test:build`   | Tests of the service worker and its build script, once           |
+| `npm run test:tools`   | Tests of the agents' command-line tools, once                    |
+| `npm run bench`        | Game logic benchmarks                                            |
+| `npm run e2e`          | Playwright tests (Chromium locally; Firefox and WebKit on CI)    |
+| `npm run lint`         | ESLint, plus type checks of the game logic and end-to-end tests  |
+| `npm run format`       | Format with Prettier                                             |
+| `npm run format:check` | Check formatting                                                 |
 
 Before the first `npm run e2e`, install the browser with
 `npx playwright install chromium`.
@@ -40,6 +41,8 @@ Before the first `npm run e2e`, install the browser with
 - `src/game/` holds the game logic: plain TypeScript with no Angular and no DOM
   (A-1.3). Its tests and benchmarks run in Node.
 - `src/app/` holds the Angular interface.
+- `src/service-worker/` holds the service worker, which keeps the game for playing
+  offline (A-1.8). `tools/build/` adds it to a build.
 - `e2e/` holds the Playwright tests.
 - `tools/ai-tools/` holds command-line tools for AI agents.
 - `prototypes/` holds reference pages, not production code.

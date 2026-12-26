@@ -126,11 +126,11 @@ jobs:
       && (vars.CI_RUNNER || 'self-hosted') || 'ubuntu-latest' }}
     timeout-minutes: 15
     # Every project in playwright.config.ts must be listed here, or CI doesn't
-    # run it. GitHub adds the project to the name of the job.
+    # run it, except `build`, which `offline` runs by itself. GitHub adds the project to the name of the job.
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, mobile-chromium, firefox, webkit]
+        project: [chromium, mobile-chromium, firefox, webkit, offline]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -81,7 +81,10 @@ tested by the first playable slice (D-11.1).
 - **A-1.7** Saves use IndexedDB through the `idb` wrapper (NF-3), and are checked with Zod when they
   are loaded (D-36). _(My call.)_
 - **A-1.8** Offline use relies on a small service worker of our own, written with the browser's own APIs. It doesn't use
-  `@angular/service-worker` or `@angular/pwa` (D-51.6).
+  `@angular/service-worker` or `@angular/pwa` (D-51.6). It is in `src/service-worker/`, type-checked with the types of a
+  worker. After each `npm run build`, `tools/build/service-worker.mjs` bundles it with esbuild, which Angular uses too, and
+  writes the list of the build's files into it. The development server has none, and a
+  development build doesn't ask for it.
   _(My call.)_
 
 ### Tooling
@@ -103,7 +106,8 @@ tested by the first playable slice (D-11.1).
   browser takes memory. Unit tests run six files at a time there. CI also runs them on Firefox and
   WebKit, with a job for each Playwright project. WebKit, the slowest, runs on
   the self-hosted runner (A-1.28), four tests at a time. The others run on
-  GitHub's machines, two at a time. They don't play missions
+  GitHub's machines, two at a time. A project of its own, `offline`, tests
+  the built game with its service worker, in Chromium only, after the project `build` has built it. They don't play missions
   to their end (D-11.5). A new Playwright project must
   be added to them in `ci.yml`. The jobs run inside Playwright's own
   container image, which has the browsers and their system packages. Upgrading
@@ -161,20 +165,22 @@ tested by the first playable slice (D-11.1).
 
 - **A-1.33** The code is split by what it may depend on. _(My call.)_
 
-  | Folder              | Holds                                                                                                                 | May use                                          |
-  | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-  | `src/game/`         | Mission state, rules, those of the campaign too, pathfinding, scenarios                                               | Nothing else                                     |
-  | `src/i18n/`         | The text of each language, as JSON                                                                                    | Nothing else                                     |
-  | `src/sounds/`       | The sound files, with their sources                                                                                   | Nothing else                                     |
-  | `src/app/i18n/`     | The `Texts` service and loading a language                                                                            | `src/i18n/`, `src/game/`                         |
-  | `src/app/render/`   | The `Renderer`, sprites, terrain and the camera                                                                       | `src/game/`                                      |
-  | `src/app/input/`    | Pointer, keyboard and gesture recognition                                                                             | `src/game/`, `src/app/render/`, `src/app/sound/` |
-  | `src/app/hud/`      | Angular components over the canvas during a mission                                                                   | All of the above                                 |
-  | `src/app/story/`    | Portraits, conversations and radio messages                                                                           | `src/game/`, `src/app/hud/`                      |
-  | `src/app/campaign/` | The way through the campaign, and saving it                                                                           | `src/game/`                                      |
-  | `src/app/hub/`      | The view of the central city                                                                                          | `src/game/`, `src/app/render/`, `src/app/sound/` |
-  | `src/app/minimap/`  | The minimap                                                                                                           | `src/game/`, `src/app/render/`, `src/app/input/` |
-  | `src/app/sound/`    | The list of sounds, their volumes, playing them, and what a battle, a selection, buttons and notifications sound like | `src/sounds/`, `src/game/`, `src/app/render/`    |
-  | `src/app/screens/`  | The start, briefing, hub, mission and result screens                                                                  | All of the above                                 |
+  | Folder                | Holds                                                                                                                 | May use                                          |
+  | --------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+  | `src/game/`           | Mission state, rules, those of the campaign too, pathfinding, scenarios                                               | Nothing else                                     |
+  | `src/i18n/`           | The text of each language, as JSON                                                                                    | Nothing else                                     |
+  | `src/sounds/`         | The sound files, with their sources                                                                                   | Nothing else                                     |
+  | `src/service-worker/` | The service worker, which keeps the game for playing offline                                                          | Nothing else                                     |
+  | `src/app/i18n/`       | The `Texts` service and loading a language                                                                            | `src/i18n/`, `src/game/`                         |
+  | `src/app/render/`     | The `Renderer`, sprites, terrain and the camera                                                                       | `src/game/`                                      |
+  | `src/app/input/`      | Pointer, keyboard and gesture recognition                                                                             | `src/game/`, `src/app/render/`, `src/app/sound/` |
+  | `src/app/hud/`        | Angular components over the canvas during a mission                                                                   | All of the above                                 |
+  | `src/app/story/`      | Portraits, conversations and radio messages                                                                           | `src/game/`, `src/app/hud/`                      |
+  | `src/app/campaign/`   | The way through the campaign, and saving it                                                                           | `src/game/`                                      |
+  | `src/app/hub/`        | The view of the central city                                                                                          | `src/game/`, `src/app/render/`, `src/app/sound/` |
+  | `src/app/minimap/`    | The minimap                                                                                                           | `src/game/`, `src/app/render/`, `src/app/input/` |
+  | `src/app/sound/`      | The list of sounds, their volumes, playing them, and what a battle, a selection, buttons and notifications sound like | `src/sounds/`, `src/game/`, `src/app/render/`    |
+  | `src/app/offline/`    | Registering the service worker, and new versions                                                                      | The messages in `src/service-worker/`            |
+  | `src/app/screens/`    | The start, briefing, hub, mission and result screens                                                                  | All of the above                                 |
 
   Every folder in `src/app/` may also use `src/app/i18n/`.

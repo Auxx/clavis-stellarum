@@ -14,14 +14,28 @@ const measuring = !!process.env['MEASURE'];
 const port = measuring ? 4201 : 4200;
 const baseURL = `http://localhost:${port}`;
 
+const OFFLINE = 'offline.spec.ts';
+
 // Locally only Chromium runs, to keep the loop fast. CI adds Firefox and
 // WebKit (A-1.27).
 const ciOnly = ci
   ? [
-      { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-      { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+      { name: 'firefox', testIgnore: OFFLINE, use: { ...devices['Desktop Firefox'] } },
+      { name: 'webkit', testIgnore: OFFLINE, use: { ...devices['Desktop Safari'] } },
     ]
   : [];
+
+// The built game with its service worker, which the development server doesn't have. The tests
+// start a server of their own (`e2e/site.ts`).
+const offline = [
+  { name: 'build', testMatch: 'build.setup.ts' },
+  {
+    name: 'offline',
+    testMatch: OFFLINE,
+    dependencies: ['build'],
+    use: { ...devices['Desktop Chrome'] },
+  },
+];
 
 export default defineConfig({
   testDir: './e2e',
@@ -42,9 +56,10 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 10 Pro'] } },
+    { name: 'chromium', testIgnore: OFFLINE, use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile-chromium', testIgnore: OFFLINE, use: { ...devices['Pixel 10 Pro'] } },
     ...ciOnly,
+    ...(measuring ? [] : offline),
   ],
   webServer: {
     command: measuring ? `npm start -- --configuration measure --port ${port}` : 'npm start',

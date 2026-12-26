@@ -14,7 +14,8 @@
     "playTests": "Play tests",
     "harder": "{{ mission }}, harder",
     "back": "Back",
-    "settings": "Settings"
+    "settings": "Settings",
+    "update": "Update"
   },
   "settings": {
     "title": "Settings",

@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DIALOGUE } from '../game/story/dialogue';
@@ -12,6 +13,7 @@ import { Texts } from './i18n/texts';
 import { Volumes } from './sound/volumes';
 import { MissionScreen, RENDERER_FACTORY } from './screens/mission-screen';
 import { TEST_MODE } from './screens/test-mode';
+import { RELOAD, Updates } from './offline/updates';
 import type { SoundName } from './sound/sound-list';
 import { Sounds } from './sound/sounds';
 
@@ -474,6 +476,77 @@ describe('App', () => {
       await press('.message button');
       expect(el.querySelector('.message')).toBeNull();
       expect(el.querySelector('.screen')?.hasAttribute('inert')).toBe(false);
+    });
+  });
+
+  describe('a new version (AC-OFF-002.2)', () => {
+    async function openWithUpdate() {
+      const reload = vi.fn();
+      let finish: () => void = () => undefined;
+      const takeOver = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+      const updates = { ready: signal(false), takeOver };
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: RELOAD, useValue: reload },
+          { provide: Updates, useValue: updates },
+        ],
+      });
+      storage.read = () => Promise.resolve(oldSave);
+      const { fixture, el } = await open();
+      const button = () => el.querySelector<HTMLButtonElement>('[data-testid="update"]');
+      const press = async (id: string) => {
+        el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+        await fixture.whenStable();
+      };
+      const taken = async () => {
+        finish();
+        await fixture.whenStable();
+      };
+      return { fixture, updates, reload, takeOver, button, press, taken };
+    }
+
+    it('is offered on the start screen, and starts once it has taken over', async () => {
+      const { fixture, updates, reload, button, press, taken } = await openWithUpdate();
+      expect(button()).toBeNull();
+      updates.ready.set(true);
+      await fixture.whenStable();
+      await press('update');
+      expect(reload).not.toHaveBeenCalled();
+      await taken();
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('is not offered in the hub or a mission', async () => {
+      const { fixture, updates, reload, takeOver, button, press } = await openWithUpdate();
+      await press('continue');
+      updates.ready.set(true);
+      await fixture.whenStable();
+      expect(TestBed.inject(Campaign).place().at).toBe('hub');
+      expect(button()).toBeNull();
+      TestBed.inject(Campaign).startMission();
+      await fixture.whenStable();
+      expect(TestBed.inject(Campaign).place().at).toBe('mission');
+      expect(button()).toBeNull();
+      expect(takeOver).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('never interrupts a player who went on before it was there', async () => {
+      const { fixture, updates, reload, press, taken } = await openWithUpdate();
+      updates.ready.set(true);
+      await fixture.whenStable();
+      await press('update');
+      await press('continue');
+      await taken();
+      expect(reload).not.toHaveBeenCalled();
+      // It can still be started later.
+      TestBed.inject(Campaign).toStart();
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        await press('update');
+        await taken();
+        expect(reload).toHaveBeenCalled();
+      });
     });
   });
 
