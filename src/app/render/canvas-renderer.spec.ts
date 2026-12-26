@@ -2621,6 +2621,9 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
           .filter(({ source }) => parts.get(source as object) === 'light')
           .map(({ transform, alpha }) => ({ x: transform[4] ?? 0, y: transform[5] ?? 0, alpha })),
         waves: screen.shapes.filter((_, i) => screen.shapeInks[i] === BUILDING_INK.wave),
+        bodies: screen.images
+          .filter(({ source }) => parts.get(source as object) === 'body')
+          .map(({ alpha }) => alpha),
       };
     };
     /** Lets time pass for the animations, as at the end of every tick. */
@@ -2670,21 +2673,24 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
     expect(drawn({ alpha: 0.7 }).waves).toEqual(stopped);
   });
 
-  it('leaves the opacity as it was for what comes after', () => {
-    const { mission, drawn, work } = setUp();
-    placeBuilding(mission, 'waterPump', 'blue', 24, 22, FINISHED);
-    placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, FINISHED);
-    placeBuilding(mission, 'waterPump', 'blue', 22, 22, FINISHED);
-    work();
-    expect(drawn().waves.map(({ alpha }) => alpha)).toEqual([1, 1]);
-  });
+  it.each(['fuelPlant', 'waterPump'] as const)(
+    'draws what comes after a %s at full opacity',
+    (type) => {
+      const { mission, drawn, work } = setUp();
+      // Without fuel, a pump and its waves are dim. A plant's light is never at full opacity.
+      placeBuilding(mission, type, 'blue', 24, 22, FINISHED);
+      placeBuilding(mission, 'barracks', 'blue', 26, 22, FINISHED);
+      work();
+      expect(drawn().bodies).toEqual([1, 1]);
+    },
+  );
 
   it('shows nothing on a building that is rising', () => {
     const { mission, drawn, work } = setUp();
     placeBuilding(mission, 'waterPump', 'blue', 24, 22, { finished: false });
     placeBuilding(mission, 'fuelPlant', 'blue', 26, 22, { finished: false });
     work();
-    expect(drawn()).toEqual({ lights: [], waves: [] });
+    expect(drawn()).toMatchObject({ lights: [], waves: [] });
   });
 
   it.each([

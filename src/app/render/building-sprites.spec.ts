@@ -359,6 +359,12 @@ describe('the waves of a water pump (AC-APP-005.11)', () => {
     }
   });
 
+  it('leave the ends of lines as they were for what is drawn next', () => {
+    const context = fakeCanvas().canvas.getContext('2d') as CanvasRenderingContext2D;
+    drawPumpWaves(context, 0);
+    expect([context.lineCap, context.lineJoin]).toEqual(['butt', 'miter']);
+  });
+
   it('move sideways, and are the same again after a round', () => {
     const [start, later, round] = [0, 0.25, 1].map((turn) => wavesAt(turn).points);
     expect(later?.map(({ x }) => x)).toEqual(start?.map(({ x }) => x));
