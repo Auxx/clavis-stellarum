@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { otherChromium } from './tools/ai-tools/src/lib/chromium.mjs';
 
 const ci = !!process.env['CI'];
 
@@ -15,6 +16,9 @@ const port = measuring ? 4201 : 4200;
 const baseURL = `http://localhost:${port}`;
 
 const OFFLINE = 'offline.spec.ts';
+
+const executablePath = otherChromium();
+const launch = executablePath ? { launchOptions: { executablePath } } : {};
 
 // Locally only Chromium runs, to keep the loop fast. CI adds Firefox and
 // WebKit (A-1.27).
@@ -33,7 +37,7 @@ const offline = [
     name: 'offline',
     testMatch: OFFLINE,
     dependencies: ['build'],
-    use: { ...devices['Desktop Chrome'] },
+    use: { ...devices['Desktop Chrome'], ...launch },
   },
 ];
 
@@ -56,8 +60,12 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', testIgnore: OFFLINE, use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', testIgnore: OFFLINE, use: { ...devices['Pixel 10 Pro'] } },
+    { name: 'chromium', testIgnore: OFFLINE, use: { ...devices['Desktop Chrome'], ...launch } },
+    {
+      name: 'mobile-chromium',
+      testIgnore: OFFLINE,
+      use: { ...devices['Pixel 10 Pro'], ...launch },
+    },
     ...ciOnly,
     ...(measuring ? [] : offline),
   ],

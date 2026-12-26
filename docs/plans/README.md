@@ -131,7 +131,8 @@ different folders. A subagent gets this prompt, with the plan filled in:
    the code that makes them pass. Run `npm run e2e` too when the plan touches
    the screen. Play a mission to its end only in the game tests, never in an
    end-to-end test (D-11.5).
-4. Run `npm run lint`, `npm test` and `npm run format:check`.
+4. Run `node tools/ai-tools/src/bin/check.mjs run`, which is `npm run lint`, `npm test` and
+   `npm run format:check` with short output.
 5. Commit everything to the branch, so the review sees new files too. Then start
    the review (below).
 6. Fix what the review finds, or note why a finding is not fixed.

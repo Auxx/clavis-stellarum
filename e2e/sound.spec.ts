@@ -104,6 +104,8 @@ test('a button is heard, pressed by the mouse or by Enter (AC-SND-001.4)', async
   await expect(page.getByTestId('mute-all')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('mute-all')).toBeHidden();
+  // The same sound doesn't start again within 60 ms (AC-SND-003.4), and the test can be faster.
+  await page.waitForTimeout(100);
   await settings.press('Enter');
   await expect.poll(started).toBe(2);
 });
