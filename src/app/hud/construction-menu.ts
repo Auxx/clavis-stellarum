@@ -30,6 +30,18 @@ export interface BuildChoice {
   mouse: Point | undefined;
 }
 
+/** What a building is for. The menu has a space between the groups (AC-BLD-002.15). */
+const GROUP: Record<ConstructibleType, 'resources' | 'units' | 'defence'> = {
+  fuelPlant: 'resources',
+  substrateRefinery: 'resources',
+  waterPump: 'resources',
+  barracks: 'units',
+  vehicleFactory: 'units',
+  radar: 'defence',
+  gunTurret: 'defence',
+  wall: 'defence',
+};
+
 /**
  * The construction menu of a selected camp centre (AC-BLD-002.1), and while a building is
  * being placed, the buttons that finish. It only shows what it is given and
@@ -59,7 +71,7 @@ export interface BuildChoice {
           <h2>{{ texts.text(nameKey('campCentre')) }}</h2>
           <ul [attr.aria-label]="texts.text('hud.construction.buildings')">
             @for (item of items(); track item.type) {
-              <li>
+              <li [class.set-apart]="item.startsGroup">
                 <button
                   type="button"
                   class="button option"
@@ -284,13 +296,17 @@ export class ConstructionMenu {
     const needs = this.needs();
     const busy = this.constructing() !== undefined;
     const resources = this.resources();
+    // The group of the previous building that shows, as a mission can leave buildings out.
+    let before: (typeof GROUP)[ConstructibleType] | undefined;
     // Only what the mission offers is in `needs` (AC-TUT-001.2).
     return CONSTRUCTIBLE_TYPES.flatMap((type) => {
       const missing = needs[type];
       if (missing === undefined) return [];
       const cost = costOf(type);
       const disabled = busy || missing !== null || missingFor(resources, cost).length > 0;
-      return [{ type, cost, needs: missing, disabled }];
+      const startsGroup = before !== undefined && before !== GROUP[type];
+      before = GROUP[type];
+      return [{ type, cost, needs: missing, disabled, startsGroup }];
     });
   });
 
