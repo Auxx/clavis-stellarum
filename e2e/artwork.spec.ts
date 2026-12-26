@@ -19,7 +19,7 @@ test('Artwork shows everything with its name, on two kinds of ground, and leads 
   await expect(page.getByTestId('artwork')).toBeVisible();
 });
 
-test('the names of the artwork do not run into each other when it opens (AC-APP-009.3)', async ({
+test('the names of the artwork run into nothing when it opens, nor at its bottom (AC-APP-009.3)', async ({
   page,
 }) => {
   for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
@@ -33,6 +33,46 @@ test('the names of the artwork do not run into each other when it opens (AC-APP-
       all.filter((one) => one.scrollWidth > one.clientWidth + 1).map((one) => one.textContent),
     );
     expect(wide, `${size.width} x ${size.height}`).toEqual([]);
+    /** The names that a button lies over. */
+    const covered = () =>
+      page.locator('app-artwork-screen').evaluate((screen) => {
+        const buttons = [...screen.querySelectorAll('button')].map((one) =>
+          one.getBoundingClientRect(),
+        );
+        return [...screen.querySelectorAll('span')]
+          .filter((name) => {
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            const text = range.getBoundingClientRect();
+            return buttons.some(
+              (button) =>
+                text.left < button.right &&
+                text.right > button.left &&
+                text.top < button.bottom &&
+                text.bottom > button.top,
+            );
+          })
+          .map((name) => name.textContent);
+      });
+    if (size.width > size.height) {
+      await expect(page.getByText('Pickup point')).toBeInViewport({ ratio: 1 });
+      expect(await covered(), `${size.width} x ${size.height}`).toEqual([]);
+    } else {
+      await page.keyboard.down('ArrowDown');
+      // The view stops at the bottom of the map.
+      const last = page.getByText('Pickup point');
+      let before = -1;
+      await expect
+        .poll(async () => {
+          const { y } = await boxOf(last);
+          const stopped = y === before && y < size.height;
+          before = y;
+          return stopped;
+        })
+        .toBe(true);
+      await page.keyboard.up('ArrowDown');
+      expect(await covered(), `${size.width} x ${size.height}`).toEqual([]);
+    }
     for (const id of ['artwork-back', 'artwork-ground']) {
       const box = await boxOf(page.getByTestId(id));
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);

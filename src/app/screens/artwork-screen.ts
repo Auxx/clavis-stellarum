@@ -34,6 +34,9 @@ class StillAim extends TurretAim {
   }
 }
 
+/** The most that a name takes below what it names, on two lines, in CSS pixels. */
+const NAME_HEIGHT = 30;
+
 /** What has no name in the game yet, because no text for the player mentions it. */
 type NamedHere = Exclude<ArtworkName, UnitType | BuildingType>;
 const NAMED_HERE: Record<NamedHere, TextKey> = {
@@ -71,7 +74,7 @@ function isNamedHere(name: ArtworkName): name is NamedHere {
         >
       }
     </div>
-    <div class="actions">
+    <div #actions class="actions">
       <button
         #back
         type="button"
@@ -129,11 +132,12 @@ function isNamedHere(name: ArtworkName): name is NamedHere {
 
     .actions {
       position: absolute;
-      bottom: var(--safe-bottom);
+      bottom: 0;
       left: var(--safe-left);
       display: flex;
       gap: 0.5rem;
-      padding: 0.5rem;
+      /* Inside it, so that its height is all that the grid has to keep clear of. */
+      padding: 0.5rem 0.5rem calc(0.5rem + var(--safe-bottom));
     }
   `,
 })
@@ -148,6 +152,7 @@ export class ArtworkScreen {
   protected switchGround: (() => void) | undefined;
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly names = viewChild.required<ElementRef<HTMLElement>>('names');
+  private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
   private readonly back = viewChild.required<ElementRef<HTMLButtonElement>>('back');
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly destroyRef = inject(DestroyRef);
@@ -179,7 +184,14 @@ export class ArtworkScreen {
       if (resize) resize(viewport);
       else {
         // Stays as it is when a phone is turned, so that nothing jumps to another place.
-        const artwork = createArtwork(width > height ? 'wide' : 'tall');
+        const covered = this.actions().nativeElement.offsetHeight + NAME_HEIGHT;
+        const wide = width > height;
+        const artwork = createArtwork(wide ? 'wide' : 'tall', (map) => {
+          // At the zoom that it opens with, which is by the width, or by the height with the room.
+          const byWidth = (covered * map.width) / width;
+          const byHeight = (covered * map.height) / Math.max(height - covered, covered);
+          return Math.ceil(wide ? Math.max(byWidth, byHeight) : byWidth);
+        });
         this.labels.set(artwork.labels);
         resize = this.run(canvas, artwork, viewport);
       }
@@ -195,7 +207,12 @@ export class ArtworkScreen {
     viewport: Viewport,
   ): (viewport: Viewport) => void {
     const { map } = state;
-    let renderer: Renderer = this.createRenderer(canvas);
+    /** One for each ground, because a renderer keeps the ground that it has drawn. */
+    const renderers = {
+      sand: this.createRenderer(canvas),
+      moss: undefined as Renderer | undefined,
+    };
+    let renderer = renderers.sand;
     let pixelRatio = 0;
     const frame: FrameInput = {
       camera: {
@@ -240,10 +257,10 @@ export class ArtworkScreen {
       frame.camera = change(frame.camera);
     });
     this.switchGround = () => {
-      this.dark.set(!this.dark());
-      map.dark = this.dark();
-      // A renderer keeps the ground that it has drawn, so this takes a new one.
-      renderer = this.createRenderer(canvas);
+      const dark = !this.dark();
+      this.dark.set(dark);
+      frame.state = { ...state, map: { ...map, dark } };
+      renderer = dark ? (renderers.moss ??= this.createRenderer(canvas)) : renderers.sand;
       resize(frame.camera.viewport);
     };
     const loop = new FrameLoop(state, (_alpha, elapsedMs) => {

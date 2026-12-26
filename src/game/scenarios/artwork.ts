@@ -14,6 +14,7 @@ import {
   ANIMAL_TYPES,
   BUILDING_TYPES,
   type BuildingType,
+  type Size,
   UNIT_TYPES,
   type UnitType,
   VALUES,
@@ -45,9 +46,8 @@ export interface Artwork {
 const GRID_WIDTH = { wide: 40, tall: 20 } as const;
 export type ArtworkLayout = keyof typeof GRID_WIDTH;
 
-/** Free ground round the grid, in tiles. More at the bottom, where the buttons lie over the map. */
+/** Free ground round the grid, in tiles. The screen says how much there is at the bottom. */
 const MARGIN = 1;
-const BOTTOM_MARGIN = 3;
 /** Room for a name of two lines below each row, in tiles. */
 const LABEL_ROOM = 2;
 
@@ -188,8 +188,11 @@ function rowsOf(cells: readonly Cell[], gridWidth: number): Cell[][] {
 /**
  * Everything that the artwork page shows, in a grid on open ground (REQ-APP-009): every unit and
  * building in the colours of both factions, the animals, and what lies about on the maps.
+ *
+ * `roomBelow` says how many tiles of ground to add below the grid, for the last names and what the
+ * screen has there, on a map that has the given size without them.
  */
-export function createArtwork(layout: ArtworkLayout): Artwork {
+export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => number): Artwork {
   const gridWidth = GRID_WIDTH[layout];
   const scene: Scene = { units: [], buildings: [], objects: [], props: [], nests: [] };
   const labels: ArtworkLabel[] = [];
@@ -207,7 +210,8 @@ export function createArtwork(layout: ArtworkLayout): Artwork {
   }
 
   const width = gridWidth + 2 * MARGIN;
-  const rows = Array.from({ length: top - LABEL_ROOM + BOTTOM_MARGIN }, () =>
+  const height = top - LABEL_ROOM;
+  const rows = Array.from({ length: height + roomBelow({ width, height }) }, () =>
     Array.from({ length: width }, () => '.'),
   );
   const mark = (x: number, y: number, char: string) => {

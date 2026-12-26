@@ -14,7 +14,7 @@ import { ALL_UNIT_TYPES, ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES } from '../val
 import { createArtwork } from './artwork';
 
 describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)', (layout) => {
-  const { state, labels } = createArtwork(layout);
+  const { state, labels } = createArtwork(layout, () => 3);
   const { map, units, buildings } = state;
 
   it('has every unit and finished building in both colours, and every animal', () => {
@@ -71,7 +71,24 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
       ]),
     );
     expect(new Set(names).size).toBe(names.length);
+    const small = [
+      ...units.map((unit) => ({ ...unit, type: isCalm(unit) ? 'calmSlab' : unit.type })),
+      ...map.nests.map(({ x, y }) => ({ type: 'nest', x: x + 0.5, y: y + 0.5 })),
+      ...map.props.map((prop) => ({ ...prop, type: prop.kind })),
+    ];
     for (const { name, x, y } of labels) {
+      const same = small.filter(({ type }) => type === name);
+      for (const one of same) expect(y - one.y).toBe(1.5);
+      if (same.length > 0) {
+        expect(same.reduce((sum, one) => sum + one.x, 0) / same.length).toBe(x);
+      }
+      const object = map.objects.find(({ kind }) => kind === name);
+      if (object) {
+        const tiles = objectTiles(object);
+        expect(Math.max(...tiles.map((tile) => tile.y)) + 1).toBe(y);
+        const xs = tiles.map((tile) => tile.x);
+        expect((Math.min(...xs) + Math.max(...xs) + 1) / 2).toBe(x);
+      }
       const pair = buildings.filter(({ type }) => type === name).map(footprintOf);
       for (const { y: top, height } of pair) expect(top + height).toBe(y);
       if (pair.length === 0) continue;
