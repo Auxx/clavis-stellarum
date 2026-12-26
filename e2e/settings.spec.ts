@@ -7,6 +7,7 @@ import {
   PHONE_SIZES,
   pictureOf,
   readToTheEnd,
+  startCampaign,
   startMission,
 } from './helpers';
 
@@ -138,3 +139,19 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
     for (const id of ['version', 'choice-confirm']) await isOnScreen(id);
   });
 }
+
+test('the goals of the pause menu fit beside an open menu on a low phone (AC-APP-003.2)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto('/');
+  await startCampaign(page);
+  await page.getByTestId('goal-start').click();
+  await page.getByTestId('pause-toggle').click();
+  const goals = page.locator('app-pause-menu ul');
+  // Mission 1 has no menu to open.
+  await page.locator('app-pause-menu').evaluate((menu) => menu.classList.add('beside-panel'));
+  await expect(goals).toBeVisible();
+  const [needed, shown] = await goals.evaluate((ul) => [ul.scrollWidth, ul.clientWidth]);
+  expect(needed).toBeLessThanOrEqual(shown ?? 0);
+});

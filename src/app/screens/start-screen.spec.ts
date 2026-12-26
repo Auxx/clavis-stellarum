@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { type LoadedSave, NEW_SAVE } from '../campaign/save';
 import { fakeFullScreen } from '../settings/testing/fake-full-screen';
 import { StartScreen } from './start-screen';
@@ -121,6 +121,17 @@ describe('StartScreen', () => {
     await openList();
     press('play-hotEdge');
     expect(chosen).toEqual(['hotEdge']);
+  });
+
+  it('says that the play tests could not be loaded, and goes back to the choices', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: TEST_MODE, useValue: true }] });
+    const { fixture, root, press, labels } = open();
+    press('practice-battle');
+    const [block] = await fixture.getDeferBlocks();
+    await block?.render(DeferBlockState.Error);
+    expect(root.textContent).toContain("couldn't be loaded");
+    press('goal-start');
+    expect(labels()).toContain('Practice battle');
   });
 
   it('opens the artwork, when the address asks for it (AC-APP-009.1)', () => {

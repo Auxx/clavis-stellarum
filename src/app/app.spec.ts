@@ -1,4 +1,4 @@
-import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
@@ -289,17 +289,29 @@ describe('App', () => {
 
     it('come before the message that the browser refused to save', async () => {
       storage.write = () => Promise.reject(new Error('refused'));
-      const { fixture, el, press, dialog, inert } = await openSettings('start');
+      const { fixture, el, press, dialog, inert, opener } = await openSettings('start');
       await TestBed.inject(SaveStore).save(NEW_SAVE);
       await fixture.whenStable();
       expect(dialog()).not.toBeNull();
       expect(el.querySelector('.refused')).toBeNull();
       await press('choice-confirm');
-      expect(el.querySelector('.refused')).not.toBeNull();
+      const message = () => el.querySelector<HTMLButtonElement>('.refused button');
+      expect(message()).not.toBeNull();
       expect(inert()).toBe(true);
+      // jsdom gives the focus to what is inert too, which a browser doesn't.
+      opener()?.blur();
+      await vi.waitFor(() => expect(message()?.disabled).toBe(false));
+      message()?.click();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(opener());
     });
 
-    it('say that they could not be loaded, and let the player go on', async () => {
+    it.each([
+      ['are still loading', DeferBlockState.Loading, 'Loading'],
+      ['could not be loaded', DeferBlockState.Error, "couldn't be loaded"],
+    ])('say that they %s, and let the player go on', async (_, state, text) => {
+      // Or they would be loaded already, and can't go back to loading.
+      TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
       const { fixture, el } = await open();
       const press = async (selector: string) => {
         el.querySelector<HTMLButtonElement>(selector)?.click();
@@ -307,8 +319,8 @@ describe('App', () => {
       };
       await press('[data-testid="settings"]');
       const blocks = await fixture.getDeferBlocks();
-      await blocks.at(-1)?.render(DeferBlockState.Error);
-      expect(el.querySelector('.message')?.textContent).toContain("couldn't be loaded");
+      await blocks.at(-1)?.render(state);
+      expect(el.querySelector('.message')?.textContent).toContain(text);
       await press('.message button');
       expect(el.querySelector('.message')).toBeNull();
       expect(el.querySelector('.screen')?.hasAttribute('inert')).toBe(false);

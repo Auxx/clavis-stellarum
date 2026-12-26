@@ -5,7 +5,7 @@
  * that none of them asked for, which is one that nothing uses or a state that is missing here.
  */
 import { Component, input, type Type } from '@angular/core';
-import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
 import {
@@ -162,6 +162,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       return translate.apply(this, args);
     });
     TestBed.configureTestingModule({
+      // To show what is there while a part loads, and when it can't be loaded.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         { provide: TOUCH_DEVICE, useValue: true },
         // For the buttons that only `?test` adds to the start screen.
@@ -413,16 +415,18 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     it('the settings', async () => {
       fakeFullScreen();
       expect(show(SettingsDialog).found()).toEqual([]);
-      // And the message in their place when they can't be loaded.
+      // And the messages in their place while they load, and when they can't be loaded.
       const app = show(App);
       await vi.waitFor(async () => {
         await app.fixture.whenStable();
         app.press('settings');
       });
       const blocks = await app.fixture.getDeferBlocks();
-      await blocks.at(-1)?.render(DeferBlockState.Error);
-      expect(app.root.querySelector('.message')).not.toBeNull();
-      expect(app.found()).toEqual([]);
+      for (const state of [DeferBlockState.Loading, DeferBlockState.Error]) {
+        await blocks.at(-1)?.render(state);
+        expect(app.root.querySelector('.message')).not.toBeNull();
+        expect(app.found()).toEqual([]);
+      }
     });
 
     it('the list of play tests', () => {

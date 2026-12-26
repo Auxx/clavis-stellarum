@@ -27,11 +27,6 @@
       "title": "Game",
       "version": "Version {{ version }} ({{ commit }})",
       "development": "development"
-    },
-    "failed": {
-      "title": "Settings not loaded",
-      "text": "The settings couldn't be loaded. Check your connection and open the game again.",
-      "ok": "OK"
     }
   },
   "artwork": {
@@ -241,6 +236,15 @@
     }
   },
   "app": {
+    "notLoaded": {
+      "title": "Not loaded",
+      "text": "This part of the game couldn't be loaded. Check your connection and open the game again.",
+      "ok": "OK"
+    },
+    "loading": {
+      "text": "Loading…",
+      "cancel": "Cancel"
+    },
     "notSaved": {
       "title": "Not saved",
       "text": "Your browser refused to save. You can go on playing, but what you have reached is lost when you close the page.",

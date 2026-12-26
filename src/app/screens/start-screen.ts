@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import type { Scenario } from '../../game/scenarios/scenario';
 import type { LoadedSave } from '../campaign/save';
+import { MissionGoal } from '../hud/mission-goal';
 import { Texts } from '../i18n/texts';
 import { PlayTestList } from './play-test-list';
 import { TEST_MODE } from './test-mode';
@@ -19,13 +20,22 @@ import { TEST_MODE } from './test-mode';
 @Component({
   selector: 'app-start-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayTestList],
+  imports: [MissionGoal, PlayTestList],
   template: `
     @if (testMode) {
       <!-- Not in the first download, but fetched soon after it (AC-APP-001.2). -->
       @defer (when picking(); prefetch on idle) {
         @if (picking()) {
           <app-play-test-list (picked)="practised.emit($event)" (left)="picking.set(false)" />
+        }
+      } @error {
+        @if (picking()) {
+          <app-mission-goal
+            [title]="texts.text('app.notLoaded.title')"
+            [text]="texts.text('app.notLoaded.text')"
+            [action]="texts.text('app.notLoaded.ok')"
+            (start)="picking.set(false)"
+          />
         }
       }
     }

@@ -10,6 +10,15 @@
         @if (place.at === 'artwork') {
           <app-artwork-screen (left)="campaign.toStart()" />
         }
+      } @error {
+        @if (place.at === 'artwork') {
+          <app-mission-goal
+            [title]="texts.text('app.notLoaded.title')"
+            [text]="texts.text('app.notLoaded.text')"
+            [action]="texts.text('app.notLoaded.ok')"
+            (start)="campaign.toStart()"
+          />
+        }
       }
     }
     @switch (place.at) {
@@ -82,13 +91,24 @@
     @if (settingsOpen()) {
       <app-settings-dialog (left)="closeSettings()" />
     }
+  } @loading (after 200ms) {
+    <!-- Only on a slow connection, or if they are opened at once. -->
+    @if (settingsOpen()) {
+      <app-mission-goal
+        class="message"
+        [title]="texts.text('settings.title')"
+        [text]="texts.text('app.loading.text')"
+        [action]="texts.text('app.loading.cancel')"
+        (start)="closeSettings()"
+      />
+    }
   } @error {
     @if (settingsOpen()) {
       <app-mission-goal
         class="message"
-        [title]="texts.text('settings.failed.title')"
-        [text]="texts.text('settings.failed.text')"
-        [action]="texts.text('settings.failed.ok')"
+        [title]="texts.text('app.notLoaded.title')"
+        [text]="texts.text('app.notLoaded.text')"
+        [action]="texts.text('app.notLoaded.ok')"
         (start)="closeSettings()"
       />
     }
@@ -102,7 +122,7 @@
       [text]="texts.text('app.notSaved.text')"
       [action]="texts.text('app.notSaved.ok')"
       [delayMs]="pressDelayMs"
-      (start)="store.told()"
+      (start)="closeRefused()"
     />
   }
 }

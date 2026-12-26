@@ -353,6 +353,8 @@ const QUESTIONS: Record<Choice, TextKey> = {
     /* With the goals beside the buttons it is wider, and meets the menu sooner. */
     @media (max-width: 72rem) and (max-height: 30rem) {
       :host(.beside-panel) .with-goals {
+        /* The goals need the room more than the buttons. */
+        grid-template-columns: minmax(0, 1fr) 13rem;
         left: calc(var(--safe-left) + 18rem);
         max-width: calc(100% - var(--safe-left) - var(--safe-right) - 19rem);
       }

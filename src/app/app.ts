@@ -105,19 +105,27 @@ export class App {
     this.settingsOpen.set(true);
   }
 
-  /**
-   * Gives the focus back to what opened them. The dialog can't do it if it had to be loaded first,
-   * because the button had lost the focus by then.
-   */
   protected closeSettings(): void {
-    const opener = this.settingsOpener;
     this.settingsOpen.set(false);
-    afterNextRender(
-      () => {
-        if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
-      },
-      { injector: this.injector },
-    );
+    this.returnFocus();
+  }
+
+  /** The player has read that the browser refused to save. */
+  protected closeRefused(): void {
+    this.store.told();
+    this.returnFocus();
+  }
+
+  /**
+   * Gives the focus back to what opened the settings, once nothing covers it. The dialog can't do it
+   * if it had to be loaded first, because the button had lost the focus by then, or if the message
+   * about a save comes after it.
+   */
+  private returnFocus(): void {
+    const opener = this.settingsOpener;
+    if (!(opener instanceof HTMLElement) || this.store.refused()) return;
+    this.settingsOpener = null;
+    afterNextRender(() => opener.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   /**
