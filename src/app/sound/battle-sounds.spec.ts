@@ -1,0 +1,323 @@
+import { placeBuilding } from '../../game/buildings/building';
+import { bringFlareForward } from '../../game/economy/flares';
+import type { MissionEvent } from '../../game/events';
+import type { Faction, Side } from '../../game/faction';
+import { type MissionState, tick } from '../../game/mission';
+import { coveredMissionOn, missionOn } from '../../game/testing/units';
+import { createUnit } from '../../game/units/unit';
+import type { BuildingType, UnitType, WeaponType } from '../../game/values';
+import { look } from '../../game/vision';
+import type { Camera } from '../render/camera';
+import { BattleSounds } from './battle-sounds';
+import type { SoundName } from './sound-list';
+import type { PlayOptions } from './sounds';
+
+// Open ground, 64 by 64 tiles.
+const ROW = '.'.repeat(63);
+const OPEN = [`B${ROW}`, ...Array<string>(62).fill(`.${ROW}`), `${ROW}R`];
+
+/** Shows x from 22 to 42 and y from 24 to 40, with a bar over the topmost tile, at the zoom of the start. */
+const CAMERA: Camera = {
+  centre: { x: 32, y: 32 },
+  zoom: 40,
+  viewport: { width: 800, height: 640, top: 40 },
+};
+/** The same, for a screen that starts at its zoom. */
+const PHONE: Camera = { ...CAMERA, viewport: { width: 800, height: 599 } };
+/** Half a tile to the right of it, so that its left edge is at 22.5, in the middle of a tile. */
+const ASIDE: Camera = { ...CAMERA, centre: { x: 32.5, y: 32 } };
+
+describe('BattleSounds', () => {
+  let state: MissionState;
+  let played: ({ name: SoundName } & PlayOptions)[];
+  let sounds: BattleSounds;
+
+  beforeEach(() => {
+    state = missionOn(...OPEN);
+    played = [];
+    sounds = new BattleSounds(
+      { play: (name, options) => played.push({ name, ...options }) },
+      'blue',
+    );
+  });
+
+  const names = () => played.map(({ name }) => name);
+
+  /** What is heard of a tick with these events. */
+  function hear(
+    events: MissionEvent[],
+    { camera = CAMERA, fogHidden = false }: { camera?: Camera; fogHidden?: boolean } = {},
+  ): SoundName[] {
+    played = [];
+    state.tick++;
+    state.events = events;
+    sounds.record(state, camera, fogHidden);
+    return names();
+  }
+
+  const shot = (
+    weapon: WeaponType,
+    { targetId = 999, faction = 'blue' as Side, from = [30, 32], to = [34, 32] } = {},
+  ): MissionEvent => ({
+    type: 'fired',
+    weapon,
+    faction,
+    shooterId: 998,
+    targetId,
+    fromX: from[0] as number,
+    fromY: from[1] as number,
+    toX: to[0] as number,
+    toY: to[1] as number,
+  });
+  const unitLost = (unitType: UnitType, faction: Side = 'red', x = 32, y = 32): MissionEvent => ({
+    type: 'destroyed',
+    kind: 'unit',
+    id: 997,
+    unitType,
+    faction,
+    x,
+    y,
+  });
+  const buildingLost = (
+    faction: Faction = 'red',
+    x = 32.5,
+    y = 32.5,
+    buildingType: BuildingType = 'gunTurret',
+  ): MissionEvent => ({
+    type: 'destroyed',
+    kind: 'building',
+    id: 996,
+    buildingType,
+    faction,
+    x,
+    y,
+  });
+
+  describe('which sound (AC-SND-001.1, 001.3)', () => {
+    it.each([
+      'rifleInfantry',
+      'scoutVehicle',
+      'rocketInfantry',
+      'mainTank',
+      'gunTurret',
+      'arcBot',
+    ] as const)('plays the sound of a %s for each of its shots', (weapon) => {
+      expect(hear([shot(weapon), shot(weapon)])).toEqual([weapon, weapon]);
+    });
+
+    it.each([
+      'mainTank',
+      'harvester',
+      'mobileCamp',
+      'scoutVehicle',
+      'repairBot',
+      'arcBot',
+    ] as const)('plays a hit on a %s, and its end', (type) => {
+      const { id } = createUnit(state, type, 'red', 34, 32);
+      expect(hear([shot('mainTank', { targetId: id })])).toEqual(['mainTank', 'hit']);
+      expect(hear([unitLost(type)])).toEqual(['unitLost']);
+    });
+
+    it('plays a hit on a building, and its end', () => {
+      const { id } = placeBuilding(state, 'barracks', 'red', 33, 31, { finished: true });
+      expect(hear([shot('mainTank', { targetId: id })])).toEqual(['mainTank', 'hit']);
+      expect(hear([buildingLost()])).toEqual(['buildingLost']);
+    });
+
+    it.each([
+      ['rifleInfantry', 'red'],
+      ['rocketInfantry', 'red'],
+      ['nipper', 'wildlife'],
+      ['slab', 'wildlife'],
+    ] as const)('plays nothing for a %s that is hit or lost', (type, side) => {
+      const { id } = createUnit(state, type, side, 34, 32);
+      expect(hear([shot('mainTank', { targetId: id })])).toEqual(['mainTank']);
+      expect(hear([unitLost(type, side)])).toEqual([]);
+    });
+
+    it('plays only the end of a target that is gone in the same tick', () => {
+      expect(hear([shot('mainTank', { targetId: 997 }), unitLost('mainTank')])).toEqual([
+        'mainTank',
+        'unitLost',
+      ]);
+    });
+
+    it.each(['nipper', 'slab'] as const)('plays the attack of a %s, which is no shot', (weapon) => {
+      const { id } = createUnit(state, 'mainTank', 'blue', 34, 32);
+      expect(hear([shot(weapon, { targetId: id, faction: 'wildlife' })])).toEqual([weapon]);
+    });
+
+    it("plays construction and deploying of the player's own, and not of others", () => {
+      const both = (faction: Faction): MissionEvent[] => [
+        { type: 'constructionBegan', buildingType: 'barracks', faction, x: 32, y: 32 },
+        { type: 'deployed', faction, x: 32, y: 32 },
+      ];
+      expect(hear(both('blue'))).toEqual(['construction', 'deploy']);
+      expect(hear(both('red'))).toEqual([]);
+    });
+
+    it('plays a flare once, when it begins', () => {
+      bringFlareForward(state, 1);
+      const heard: number[] = [];
+      while (state.tick < 100) {
+        tick(state);
+        sounds.record(state, CAMERA);
+        if (names().includes('flare')) heard.push(state.tick);
+        played = [];
+      }
+      expect(heard).toEqual([state.flare?.startTick]);
+    });
+
+    it('plays nothing again when a tick after the end changes nothing', () => {
+      state.tick = 9;
+      state.flare = { startTick: 10, endTick: 20 };
+      expect(hear([])).toEqual(['flare']);
+      // As `tick` leaves the state once the mission is over.
+      state.events = [];
+      sounds.record(state, CAMERA);
+      expect(names()).toEqual(['flare']);
+    });
+  });
+
+  describe('what the player sees (AC-SND-003.1)', () => {
+    beforeEach(() => {
+      state = coveredMissionOn(...OPEN);
+      // Sees up to 40 or so.
+      createUnit(state, 'mainTank', 'blue', 32.5, 32.5);
+      look(state);
+    });
+
+    it("plays nothing of an enemy's in the fog, unless the fog is hidden", () => {
+      const inFog: MissionEvent[] = [
+        shot('mainTank', { faction: 'red', from: [23, 39], to: [23, 38] }),
+        unitLost('mainTank', 'red', 23, 39),
+        buildingLost('red', 23.5, 39.5),
+      ];
+      expect(hear(inFog)).toEqual([]);
+      expect(hear(inFog, { fogHidden: true })).toEqual(['mainTank', 'unitLost', 'buildingLost']);
+    });
+
+    it("plays the hit on the player's unit, but not the shot that comes out of the fog", () => {
+      const { id } = createUnit(state, 'harvester', 'blue', 33, 32);
+      const fromFog = { targetId: id, faction: 'red' as const, from: [23, 39], to: [33, 32] };
+      expect(hear([shot('mainTank', fromFog)])).toEqual(['hit']);
+    });
+
+    it('plays the shot at an enemy in the fog, but not the hit on it', () => {
+      const { id } = createUnit(state, 'harvester', 'red', 23, 39);
+      expect(hear([shot('mainTank', { targetId: id, from: [32, 32], to: [23, 39] })])).toEqual([
+        'mainTank',
+      ]);
+    });
+
+    it("plays the end of the player's own, which saw it", () => {
+      const lost = [unitLost('mainTank', 'blue', 23, 39), buildingLost('blue', 23.5, 39.5)];
+      expect(hear(lost)).toEqual(['unitLost', 'buildingLost']);
+    });
+
+    it('plays the end of a building of which only a part is in sight', () => {
+      const edge = [...Array(20).keys()].map((i) => 32 + i);
+      const last = Math.max(
+        ...edge.filter((x) => (state.vision.blue.watchers[32 * 64 + x] as number) > 0),
+      );
+      // A barracks, 2 tiles wide, whose left column is the last that is seen.
+      const wide = { ...CAMERA, centre: { x: last, y: 32 } };
+      expect(hear([buildingLost('red', last + 1, 33, 'barracks')], { camera: wide })).toEqual([
+        'buildingLost',
+      ]);
+      expect(hear([buildingLost('red', last + 2, 33, 'barracks')], { camera: wide })).toEqual([]);
+    });
+
+    it('plays a flare wherever the player looks', () => {
+      state.flare = { startTick: state.tick + 1, endTick: state.tick + 9 };
+      hear([], { camera: { ...CAMERA, centre: { x: 5, y: 5 }, zoom: 10 } });
+      expect(played).toEqual([{ name: 'flare' }]);
+    });
+  });
+
+  describe('what is on the screen (AC-SND-003.1)', () => {
+    const lostAt = (x: number, y: number) => hear([unitLost('mainTank', 'red', x, y)]).length > 0;
+
+    it('plays nothing beyond any of its edges, nor behind the bar at the top', () => {
+      expect(lostAt(22.1, 32)).toBe(true);
+      expect(lostAt(21.9, 32)).toBe(false);
+      expect(lostAt(41.9, 32)).toBe(true);
+      expect(lostAt(42.1, 32)).toBe(false);
+      expect(lostAt(32, 39.9)).toBe(true);
+      expect(lostAt(32, 40.1)).toBe(false);
+      expect(lostAt(32, 25.1)).toBe(true);
+      expect(lostAt(32, 24.9)).toBe(false);
+    });
+
+    it('plays what happens to a building of which only a part is on it', () => {
+      expect(hear([buildingLost('red', 22, 32, 'barracks')], { camera: ASIDE })).toEqual([
+        'buildingLost',
+      ]);
+      expect(hear([buildingLost('red', 21, 32, 'barracks')], { camera: ASIDE })).toEqual([]);
+    });
+
+    it('judges a shot by where it is fired, and its hit by where it lands', () => {
+      const { id } = createUnit(state, 'mainTank', 'red', 45, 32);
+      expect(hear([shot('mainTank', { targetId: id, from: [40, 32], to: [45, 32] })])).toEqual([
+        'mainTank',
+      ]);
+      expect(hear([shot('mainTank', { targetId: id, from: [45, 32], to: [40, 32] })])).toEqual([
+        'hit',
+      ]);
+    });
+
+    it('plays nothing before the map has been drawn', () => {
+      state.tick++;
+      state.events = [unitLost('mainTank')];
+      sounds.record(state, undefined);
+      expect(names()).toEqual([]);
+    });
+  });
+
+  describe('where it comes from (AC-SND-003.2)', () => {
+    const lost = (x: number, camera = CAMERA) => {
+      hear([unitLost('mainTank', 'red', x, 32)], { camera });
+      return played[0];
+    };
+
+    it('comes from the side on which it is, at most 60% from there', () => {
+      expect(lost(22)?.pan).toBeCloseTo(-0.6);
+      expect(lost(27)?.pan).toBeCloseTo(-0.3);
+      expect(lost(32)?.pan).toBeCloseTo(0);
+      expect(lost(42)?.pan).toBeCloseTo(0.6);
+      // The middle of this one is off the screen.
+      hear([buildingLost('red', 22, 32, 'barracks')], { camera: ASIDE });
+      expect(played[0]?.pan).toBe(-0.6);
+    });
+
+    it('is quieter the farther the map is zoomed out than at the start', () => {
+      const volume = (zoom: number) => lost(32, { ...PHONE, zoom })?.volume ?? 0;
+      expect(volume(40)).toBe(1);
+      expect(volume(64)).toBe(1);
+      expect(volume(30)).toBeLessThan(1);
+      expect(volume(10)).toBeLessThan(volume(30));
+      expect(volume(10)).toBeCloseTo(0.5);
+      expect(volume(4)).toBeGreaterThan(0.25);
+    });
+
+    it('goes by the zoom that a mission starts with on that screen', () => {
+      // A desktop starts closer, at 44.
+      expect(lost(32, CAMERA)?.volume).toBeLessThan(1);
+      expect(lost(32, { ...CAMERA, zoom: 44 })?.volume).toBe(1);
+    });
+  });
+
+  it('changes nothing in the mission (AC-SND-003.6)', () => {
+    createUnit(state, 'mainTank', 'blue', 30, 32);
+    createUnit(state, 'mainTank', 'red', 34, 32);
+    const silent = structuredClone(state);
+    for (let i = 0; i < 200; i++) {
+      tick(state);
+      sounds.record(state, CAMERA);
+      tick(silent);
+    }
+    expect(names()).toContain('mainTank');
+    expect(names()).toContain('hit');
+    expect(state).toEqual(silent);
+  });
+});

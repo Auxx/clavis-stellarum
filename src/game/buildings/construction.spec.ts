@@ -552,3 +552,35 @@ describe('a building that the mission does not offer (AC-TUT-001.2)', () => {
     expect(state.buildings).toHaveLength(before + 1);
   });
 });
+
+describe('telling that construction began (AC-SND-001.1)', () => {
+  const began = (state: MissionState) =>
+    state.events.filter(({ type }) => type === 'constructionBegan');
+
+  it('says so once, in the tick in which it begins, with the middle of the building', () => {
+    const { state } = setUp();
+    tick(state, [construct('barracks', 14, 11)]);
+    const { width, height } = VALUES.buildings.barracks.size;
+    expect(began(state)).toEqual([
+      {
+        type: 'constructionBegan',
+        buildingType: 'barracks',
+        faction: 'blue',
+        x: 14 + width / 2,
+        y: 11 + height / 2,
+      },
+    ]);
+    for (let i = 0; i <= buildTicks('barracks'); i++) {
+      tick(state);
+      expect(began(state)).toEqual([]);
+    }
+    expect(buildingAt(state, { x: 14, y: 11 })?.finished).toBe(true);
+  });
+
+  it('says nothing if the place is refused', () => {
+    const { state } = setUp();
+    // On the camp centre.
+    tick(state, [construct('barracks', 10, 8)]);
+    expect(began(state)).toEqual([]);
+  });
+});

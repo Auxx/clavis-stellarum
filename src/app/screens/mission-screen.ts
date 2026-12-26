@@ -73,6 +73,9 @@ import type { FrameInput, Renderer } from '../render/renderer';
 import { Shots } from '../render/shots';
 import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
+import { BattleSounds } from '../sound/battle-sounds';
+import { selectionSound } from '../sound/selection-sound';
+import { Sounds } from '../sound/sounds';
 import { Radio, radioOf, type SentMessage, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
 import { StatementScreen } from './statement-screen';
@@ -409,6 +412,7 @@ export class MissionScreen {
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly lessMotion = inject(LESS_MOTION);
   private readonly debugSettings = inject(DebugSettings);
+  private readonly sounds = inject(Sounds);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   /** Measured only for the debug overlay. */
@@ -510,6 +514,7 @@ export class MissionScreen {
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
     const explosions = new Explosions();
+    const battleSounds = new BattleSounds(this.sounds, this.player);
     const motion = new UnitMotion();
     const buildingMotion = new BuildingMotion();
     const recoil = new Recoil();
@@ -526,6 +531,10 @@ export class MissionScreen {
       // mission is over, nothing is left to pause.
       () => {
         if (!this.result()) this.actions?.setPaused(!this.paused());
+      },
+      (selected) => {
+        const answer = selectionSound(selected);
+        if (answer) this.sounds.play(answer);
       },
     );
     const { placement } = missionInput;
@@ -768,6 +777,7 @@ export class MissionScreen {
       shots.record(state.events);
       recoil.record(state.events);
       explosions.record(state, this.player, this.debugSettings.hideFog());
+      battleSounds.record(state, frame?.camera, this.debugSettings.hideFog());
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) {
         motion.record(state.units);
