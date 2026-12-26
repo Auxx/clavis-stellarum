@@ -170,7 +170,7 @@ describe('BattleSounds', () => {
 
     it('plays nothing again when a tick after the end changes nothing', () => {
       state.tick = 9;
-      state.flare = { startTick: 10, endTick: 20 };
+      state.flare = { startTick: 10, endTick: 20, told: true };
       expect(hear([])).toEqual(['flare']);
       // As `tick` leaves the state once the mission is over.
       state.events = [];
@@ -229,7 +229,7 @@ describe('BattleSounds', () => {
     });
 
     it('plays a flare wherever the player looks', () => {
-      state.flare = { startTick: state.tick + 1, endTick: state.tick + 9 };
+      state.flare = { startTick: state.tick + 1, endTick: state.tick + 9, told: true };
       hear([], { camera: { ...CAMERA, centre: { x: 5, y: 5 }, zoom: 10 } });
       expect(played).toEqual([{ name: 'flare' }]);
     });
