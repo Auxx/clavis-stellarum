@@ -1,5 +1,6 @@
 import type { WeaponRanges } from '../../game/combat/weapons';
 import type { MissionState } from '../../game/mission';
+import type { BuildingMotion } from './building-motion';
 import type { Camera, Point } from './camera';
 import type { Explosion } from './effects';
 import type { FootprintOverlay } from './footprint-overlay';
@@ -25,6 +26,8 @@ export interface FrameInput {
   explosions: readonly Explosion[];
   /** How far each unit has gone, for its legs, tracks and wheels. */
   motion: UnitMotion;
+  /** How far the animations of buildings at work are. Without it they stand still. */
+  buildingMotion?: BuildingMotion | undefined;
   /** How long ago each unit and gun turret fired, for what shows on it. */
   recoil: Recoil;
   /** Where the gun of each gun turret points. */

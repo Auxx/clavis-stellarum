@@ -1,0 +1,73 @@
+import { buildingsOf } from '../../game/buildings/queries';
+import { TICK_RATE } from '../../game/clock';
+import { flareFactor } from '../../game/economy/flares';
+import { fuelBalance } from '../../game/economy/fuel';
+import { type Faction, FACTIONS } from '../../game/faction';
+import type { MissionState } from '../../game/mission';
+import type { BuildingType } from '../../game/values';
+
+/** The buildings that move while they work (AC-APP-005.11). */
+export type WorkingType = 'fuelPlant' | 'waterPump';
+
+export function isWorkingType(type: BuildingType): type is WorkingType {
+  return type === 'fuelPlant' || type === 'waterPump';
+}
+
+/** How long one round of each animation takes at full speed, in seconds of the mission. */
+export const ROUND_SECONDS: Record<WorkingType, number> = { fuelPlant: 3, waterPump: 2.5 };
+
+interface Work {
+  /** How long the buildings have worked, in seconds at full speed. */
+  seconds: number;
+  /** How much of that came in the last tick. */
+  step: number;
+}
+
+function add(work: Work, share: number): void {
+  work.step = share / TICK_RATE;
+  work.seconds += work.step;
+}
+
+/** How far into its round a building starts, so that those of a kind are not in step. */
+function startOf(id: number): number {
+  const goldenRatio = 0.618034;
+  return (id * goldenRatio) % 1;
+}
+
+/**
+ * How far the animations of fuel plants and water pumps are (D-47.3). All of a faction's
+ * buildings of one kind work at the same share of their full speed, so it is added up once for
+ * each kind. It is only shown and no part of the mission, so it is kept here, like how far
+ * units have gone (D-9.15). Nothing changes between ticks, so a pause stops the animations.
+ */
+export class BuildingMotion {
+  private readonly work: Record<Faction, Record<WorkingType, Work>> = {
+    blue: { fuelPlant: { seconds: 0, step: 0 }, waterPump: { seconds: 0, step: 0 } },
+    red: { fuelPlant: { seconds: 0, step: 0 }, waterPump: { seconds: 0, step: 0 } },
+  };
+
+  /** Call after every tick. */
+  record(state: MissionState): void {
+    const factor = flareFactor(state);
+    for (const faction of FACTIONS) {
+      const { fuelPlant, waterPump } = this.work[faction];
+      add(fuelPlant, factor);
+      add(waterPump, fuelBalance(state, buildingsOf(state, faction), factor).efficiency);
+    }
+  }
+
+  /**
+   * How far a building is in its round, in [0, 1), `alpha` of the way from the last tick to the
+   * next one.
+   */
+  turn(type: WorkingType, faction: Faction, id: number, alpha: number): number {
+    const { seconds, step } = this.work[faction][type];
+    // As with positions, a frame shows the way from the tick before to the last one.
+    return ((seconds - step * (1 - alpha)) / ROUND_SECONDS[type] + startOf(id)) % 1;
+  }
+
+  /** Where a building is in its round when it stands still although others move. */
+  static still(id: number): number {
+    return startOf(id);
+  }
+}
