@@ -13,6 +13,7 @@ import {
 import { GoalSign } from './goal-sign';
 import type { GoalView } from './hud-state';
 import { MessageHistory, type MessageView } from './message-history';
+import { pressedTooSoon } from './settle';
 import { type TextKey, Texts } from '../i18n/texts';
 
 type Choice = 'restart' | 'leave';
@@ -84,13 +85,11 @@ const QUESTIONS: Record<Choice, TextKey> = {
             </ul>
           }
           <div class="controls">
-            <!-- Cancel takes the place of the button that was pressed, so that a second press of
-               a double one does no harm. -->
             @if (asking(); as choice) {
               <p id="pause-question">
                 {{ texts.text(questions[choice]) }}
               </p>
-              <div class="choices" [class.swapped]="choice === 'leave'">
+              <div class="choices">
                 <button
                   #cancelButton
                   type="button"
@@ -103,10 +102,10 @@ const QUESTIONS: Record<Choice, TextKey> = {
                 </button>
                 <button
                   type="button"
-                  class="button primary confirm"
+                  class="button primary"
                   data-testid="pause-confirm"
                   aria-describedby="pause-question"
-                  (click)="confirm(choice)"
+                  (click)="confirm(choice, $event)"
                 >
                   {{ texts.text(labels[choice]) }}
                 </button>
@@ -149,7 +148,7 @@ const QUESTIONS: Record<Choice, TextKey> = {
                   type="button"
                   class="button"
                   data-testid="pause-restart"
-                  (click)="asking.set('restart')"
+                  (click)="ask('restart')"
                 >
                   {{ texts.text('hud.pause.restart') }}
                 </button>
@@ -157,7 +156,7 @@ const QUESTIONS: Record<Choice, TextKey> = {
                   type="button"
                   class="button"
                   data-testid="pause-leave"
-                  (click)="asking.set('leave')"
+                  (click)="ask('leave')"
                 >
                   {{ texts.text('hud.pause.leave') }}
                 </button>
@@ -224,7 +223,8 @@ const QUESTIONS: Record<Choice, TextKey> = {
       flex: none;
     }
 
-    /* As high as Continue and the row below it, so that Cancel stays where the button was. */
+    /* As high as Continue and the row below it, so that the answers come where "Restart" and
+       "Leave" were, and the dialog keeps its height. */
     #pause-question {
       display: grid;
       align-content: center;
@@ -285,10 +285,6 @@ const QUESTIONS: Record<Choice, TextKey> = {
       grid-column: 1 / -1;
     }
 
-    .swapped .confirm {
-      order: -1;
-    }
-
     /* On a low screen the goals are beside the buttons. */
     @media (max-height: 30rem) {
       .with-goals {
@@ -312,6 +308,12 @@ const QUESTIONS: Record<Choice, TextKey> = {
       .panel:not(.with-goals, .with-messages) .controls {
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem 0.5rem;
+      }
+
+      /* Continue is the positive one, so it goes on the right (D-52.2). It is the first button
+         everywhere else, so only here the order differs from the one in the template. */
+      .panel:not(.with-goals, .with-messages) .more {
+        order: -1;
       }
 
       .panel:not(.with-goals, .with-messages) :is(.choices:not(.more), #pause-question) {
@@ -429,6 +431,8 @@ export class PauseMenu {
   private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>('toggleButton');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly messagesButton = viewChild<ElementRef<HTMLButtonElement>>('messagesButton');
+  /** When the question appeared. */
+  private askedMs = 0;
   /** Whether the focus belongs on the "Messages" button as soon as it is back. */
   private returning = false;
   /** Whether the space bar that is down was taken here. */
@@ -468,7 +472,14 @@ export class PauseMenu {
     this.asking.set(undefined);
   }
 
-  protected confirm(choice: Choice): void {
+  protected ask(choice: Choice): void {
+    this.askedMs = performance.now();
+    this.asking.set(choice);
+  }
+
+  /** The second press of a double one on the button that asked does nothing (AC-APP-003.7). */
+  protected confirm(choice: Choice, event: Event): void {
+    if (pressedTooSoon(event, this.askedMs)) return;
     if (choice === 'restart') this.restart.emit();
     else this.leave.emit();
   }

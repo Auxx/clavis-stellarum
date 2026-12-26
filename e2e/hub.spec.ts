@@ -342,6 +342,29 @@ test('a mission is picked and started with the keyboard alone (REQ-HUB-009, AC-H
   await expect(page.locator('app-mission-goal')).toContainText('The hot edge');
 });
 
+test('a double press on "Start mission" leaves the question open (AC-APP-003.7)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only on a phone does the answer come where the button was');
+  await page.setViewportSize(PHONE);
+  await openHub(page, { ...AFTER_MISSION_2, briefingsSeen: ['foundation'] });
+  const inside = async (id: string, x: number, y: number) => {
+    const box = await page.getByTestId(id).boundingBox();
+    if (!box) throw new Error(`no ${id}`);
+    return x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height;
+  };
+  const start = await page.getByTestId('hub-start').boundingBox();
+  if (!start) throw new Error('no hub-start');
+  const x = start.x + start.width * 0.75;
+  const y = start.y + start.height / 2;
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+  // The second press has landed on the button that starts.
+  expect(await inside('choice-confirm', x, y)).toBe(true);
+  await expect(page.getByRole('dialog')).toContainText("You haven't chosen research");
+});
+
 test('the keyboard is enough to research and to start without it (AC-HUB-005.3, 005.5)', async ({
   page,
   isMobile,

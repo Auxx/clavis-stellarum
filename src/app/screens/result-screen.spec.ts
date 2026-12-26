@@ -99,6 +99,14 @@ describe('ResultScreen', () => {
     expect(pressed).toEqual(['again', 'leave']);
   });
 
+  it('has leaving on the left and playing again on the right (AC-APP-003.6)', () => {
+    const { root } = open(WON);
+    const ids = [...root.querySelectorAll<HTMLElement>('button')].map(
+      (button) => button.dataset['testid'],
+    );
+    expect(ids).toEqual(['result-leave', 'result-again']);
+  });
+
   it('takes no press meant for the battle that just ended', () => {
     const { fixture, root, pressed } = open(WON);
     vi.advanceTimersByTime(PRESS_DELAY_MS - 1);

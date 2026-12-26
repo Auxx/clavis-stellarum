@@ -66,21 +66,21 @@ export function formatTime(totalSeconds: number): string {
       <div class="choices">
         <button
           type="button"
-          class="button primary"
-          data-testid="result-again"
-          [disabled]="!ready()"
-          (click)="again.emit()"
-        >
-          {{ texts.text('result.playAgain') }}
-        </button>
-        <button
-          type="button"
           class="button"
           data-testid="result-leave"
           [disabled]="!ready()"
           (click)="leave.emit()"
         >
           {{ leaveLabel() }}
+        </button>
+        <button
+          type="button"
+          class="button primary"
+          data-testid="result-again"
+          [disabled]="!ready()"
+          (click)="again.emit()"
+        >
+          {{ texts.text('result.playAgain') }}
         </button>
       </div>
     </section>

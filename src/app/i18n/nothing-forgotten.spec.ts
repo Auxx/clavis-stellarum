@@ -3,6 +3,8 @@
  * various states, and fails on text that isn't marked (AC-APP-007.1). The debug tools and the
  * development scenarios are left out (D-38.6). The last test fails on a text in the English file
  * that none of them asked for, which is one that nothing uses or a state that is missing here.
+ * As it shows every dialog, it also fails on a positive button that is not the last of those beside
+ * it (AC-APP-003.6).
  */
 import { Component, input, type Type } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
@@ -132,6 +134,21 @@ const goals = () => [
   { id: 'two', text: goalText(), done: true, amount: undefined, place: undefined },
 ];
 
+/**
+ * The positive buttons that have another button to their right (AC-APP-003.6). Those of a page,
+ * which stacks its buttons (D-52.2), are left out.
+ */
+function misplacedIn(root: Element): string[] {
+  return [...root.querySelectorAll('.button.primary')]
+    .filter((primary) => !primary.parentElement?.matches('.page'))
+    .filter((primary) => {
+      let next = primary.nextElementSibling;
+      while (next && !next.matches('button')) next = next.nextElementSibling;
+      return next !== null;
+    })
+    .map((primary) => `not the last button: ${primary.getAttribute('data-testid')}`);
+}
+
 /** The keys that were asked for, without the form of a text with a number in it. */
 const asked = new Set<string>();
 /**
@@ -197,13 +214,16 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     useMarkedTexts();
   });
 
-  /** Creates a component with inputs, and gives what has no mark, before and after each press. */
+  /**
+   * Creates a component with inputs, and gives what has no mark, and which positive button is in
+   * the wrong place, before and after each press.
+   */
   function show<T>(component: Type<T>, inputs: Record<string, unknown> = {}) {
     const fixture = TestBed.createComponent(component);
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    const found = () => [...unmarkedIn(root, ALLOWED), ...loose];
+    const found = () => [...unmarkedIn(root, ALLOWED), ...loose, ...misplacedIn(root)];
     const press = (testId: string) => {
       const button = root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
       if (!button) throw new Error(`no ${testId}`);

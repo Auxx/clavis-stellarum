@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MiniGame } from '../../../game/campaign/visit';
+import { SETTLE_MS } from '../../hud/settle';
 import { GameScreen } from './game-screen';
 import { GridReroutingGame } from './grid-rerouting';
 import { ImplantTuningGame } from './implant-tuning';
@@ -88,6 +89,33 @@ describe('GameScreen', () => {
     expect(find('game-give-up')).not.toBeNull();
     expect(document.activeElement).toBe(find('win'));
     escape();
+    press('game-leave');
+    expect(heard).toEqual(['left']);
+  });
+
+  it('ignores a second press of a double one with a pointer on giving up (AC-APP-003.7)', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    onTestFinished(() => now.mockRestore());
+    const { find, press, heard } = open();
+    press('game-give-up');
+    const tapAfter = (ms: number) => {
+      now.mockReturnValue(1000 + ms);
+      const event = new PointerEvent('click', { pointerType: 'touch', cancelable: true });
+      find('game-leave')?.dispatchEvent(event);
+      return event;
+    };
+    // Prevented, so that it isn't heard either.
+    expect(tapAfter(100).defaultPrevented).toBe(true);
+    expect(heard).toEqual([]);
+    expect(tapAfter(SETTLE_MS).defaultPrevented).toBe(false);
+    expect(heard).toEqual(['left']);
+  });
+
+  it('gives up at once with the keyboard, whose click has no pointer', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    onTestFinished(() => now.mockRestore());
+    const { press, heard } = open();
+    press('game-give-up');
     press('game-leave');
     expect(heard).toEqual(['left']);
   });

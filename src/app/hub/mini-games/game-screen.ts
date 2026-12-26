@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { MiniGame } from '../../../game/campaign/visit';
+import { pressedTooSoon } from '../../hud/settle';
 import { Texts } from '../../i18n/texts';
 import { modalKeys } from '../../modal';
 import { boostOf } from './boost';
@@ -86,7 +87,7 @@ const CROSS = 'M6 6l12 12M18 6 6 18';
             type="button"
             class="button primary"
             data-testid="game-leave"
-            (click)="left.emit()"
+            (click)="giveUp($event)"
           >
             {{ texts.text('hub.game.giveUp') }}
           </button>
@@ -117,6 +118,8 @@ export class GameScreen {
   private readonly outcome = signal<boolean | undefined>(undefined);
   /** Whether the player is asked about giving up. */
   protected readonly asking = signal(false);
+  /** When that question appeared. */
+  private askedMs = 0;
   /** What had the focus before that. */
   private focused: Element | null = null;
 
@@ -151,6 +154,7 @@ export class GameScreen {
 
   protected ask(): void {
     this.focused = document.activeElement;
+    this.askedMs = performance.now();
     this.asking.set(true);
     this.focusOn(() => this.stay()?.nativeElement);
   }
@@ -162,6 +166,11 @@ export class GameScreen {
         ? this.focused
         : this.dialog().nativeElement,
     );
+  }
+
+  /** The second press of a double one on the button that asked does nothing (AC-APP-003.7). */
+  protected giveUp(event: Event): void {
+    if (!pressedTooSoon(event, this.askedMs)) this.left.emit();
   }
 
   private focusOn(target: () => HTMLElement | undefined): void {

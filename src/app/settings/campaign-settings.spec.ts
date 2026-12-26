@@ -182,6 +182,17 @@ describe('CampaignSettings (REQ-SAV-003)', () => {
       },
     );
 
+    it('has Cancel left of Import, at the right of the dialog (AC-APP-003.6)', async () => {
+      const { choose, find } = await open(writeSave(ONE));
+      await choose(saveFileText(TWO));
+      const row = find('import-confirm')?.parentElement;
+      const ids = [...(row?.querySelectorAll('button') ?? [])].map(
+        (button) => button.dataset['testid'],
+      );
+      expect(ids).toEqual(['import-cancel', 'import-confirm']);
+      expect(row && getComputedStyle(row).justifyContent).toBe('end');
+    });
+
     it('changes nothing with "Cancel", and can be done again', async () => {
       const { choose, press, find, stored, imported } = await open(writeSave(ONE));
       await choose(saveFileText(TWO));
