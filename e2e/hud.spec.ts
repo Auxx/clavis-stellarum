@@ -206,7 +206,7 @@ test('there is no camp button in a mission without a camp (AC-MAP-002.5)', async
   page,
   isMobile,
 }) => {
-  await startMission(page, '/?scenario=arrival-fee');
+  await startMission(page, 'arrival-fee');
   await expect(page.getByTestId('pause-toggle')).toBeVisible();
   await expect(page.getByTestId('action-box')).toHaveCount(isMobile ? 1 : 0);
   // Longer than the buttons take to follow the mission.

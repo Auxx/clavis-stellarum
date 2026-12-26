@@ -58,7 +58,7 @@ const UNITS: [UnitType, number, number][] = [
  * A development scenario with a rock overhang and a wreck, and units inside and outside
  * their shade, to check that those inside stay easy to see (AC-MAP-004.3). A flare soon
  * comes and hurts light units in the open (REQ-ECO-006), to try out the warning and the
- * marks. Start it with `?scenario=shelter`. It isn't part of a player's path.
+ * marks. Start it from the list of `?test`. It isn't part of a player's path.
  */
 export const SHELTER: Scenario = {
   name: 'shelter',

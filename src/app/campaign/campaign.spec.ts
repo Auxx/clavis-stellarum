@@ -2,12 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
-import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
 import type { CampaignMission } from '../../game/campaign/missions';
 import type { StoryMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
-import { Campaign, CAMPAIGN_SCENARIOS, practiceScenario } from './campaign';
+import { Campaign, CAMPAIGN_SCENARIOS } from './campaign';
 import { type CampaignSave, NEW_SAVE, type SavedStatement, writeSave } from './save';
 import { SAVE_STORAGE } from './save-store';
 import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
@@ -545,14 +544,5 @@ describe('Campaign', () => {
     campaign.startNew();
     campaign.startMission();
     expect(where()).toBe('arrival-fee');
-  });
-});
-
-describe('practiceScenario', () => {
-  it('is the test mission, unless the address names a development scenario', () => {
-    expect(practiceScenario('')).toBe(TEST_MISSION);
-    expect(practiceScenario('?scenario=unit-gallery')).toBe(UNIT_GALLERY);
-    expect(practiceScenario('?scenario=nothing')).toBe(TEST_MISSION);
-    expect(practiceScenario('?scenario=constructor')).toBe(TEST_MISSION);
   });
 });

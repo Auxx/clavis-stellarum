@@ -98,11 +98,11 @@ function darkEdge(
 
 /**
  * The dark edge, a mission of the Hartmann-Valois campaign (REQ-ENC-003). To play it outside the
- * campaign, start it with `?scenario=darkEdge`.
+ * campaign, start it from the list of `?test`.
  */
 export const DARK_EDGE: Scenario = { name: 'darkEdge', ...darkEdge(SLABS, [OUTPOST_GARRISON]) };
 
-/** The same for when it comes back as mission 5 (AC-ENC-003.7), with `?scenario=darkEdgeHarder`. */
+/** The same for when it comes back as mission 5 (AC-ENC-003.7). */
 export const DARK_EDGE_HARDER: Scenario = {
   name: 'darkEdgeHarder',
   harder: true,

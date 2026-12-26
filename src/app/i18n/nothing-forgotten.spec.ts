@@ -10,6 +10,7 @@ import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
 import { HUB_BUILDINGS, NEW_VISIT, RESEARCH } from '../../game/campaign/visit';
 import type { MissionResult } from '../../game/mission-result';
+import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { PEOPLE, type PersonId } from '../../game/story/people';
@@ -46,6 +47,7 @@ import { recordingContext } from '../hub/testing/recording-context';
 import { BriefingScreen } from '../screens/briefing-screen';
 import { HubScreen } from '../screens/hub-screen';
 import { MissionScreen, RENDERER_FACTORY } from '../screens/mission-screen';
+import { PlayTestList, playTestTitle } from '../screens/play-test-list';
 import { ResultScreen } from '../screens/result-screen';
 import { StartScreen } from '../screens/start-screen';
 import { StatementScreen } from '../screens/statement-screen';
@@ -390,6 +392,15 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         value: document.body,
       });
       expect(show(StartScreen, { saved: found }).found()).toEqual([]);
+    });
+
+    it('the list of play tests', () => {
+      // Development scenarios have no text for the player, only their names (D-38.7).
+      const list = show(PlayTestList, {});
+      const own = new Set(
+        Object.values(DEV_SCENARIOS).map((one) => `button: ${playTestTitle(one)}`),
+      );
+      expect(list.found().filter((text) => !own.has(text))).toEqual([]);
     });
 
     it('the briefing and a conversation', () => {

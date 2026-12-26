@@ -86,7 +86,7 @@ function keepUnloading(state: MissionState): [] {
  * reload to see them rise again. Blue's finished barracks starts with a full queue, to
  * show the spinner of a busy building, and a harvester of blue's unloads at its finished
  * refinery all the time, to show that spinner too. A broadcast tower of each stands at the right
- * edge, only finished, because nobody can construct one. Start it with `?scenario=buildings`.
+ * edge, only finished, because nobody can construct one. Start it from the list of `?test`.
  * It isn't part of a player's path.
  */
 export const BUILDINGS: Scenario = {

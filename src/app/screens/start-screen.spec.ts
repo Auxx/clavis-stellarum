@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type LoadedSave, NEW_SAVE } from '../campaign/save';
+import { TEST_MODE } from './play-test-list';
 import { StartScreen } from './start-screen';
 
 const FOUND: LoadedSave = {
@@ -33,7 +34,7 @@ function open(fullscreenEnabled: boolean, saved: LoadedSave = { status: 'none' }
   const chosen: string[] = [];
   fixture.componentInstance.resumed.subscribe(() => chosen.push('resumed'));
   fixture.componentInstance.startedNew.subscribe(() => chosen.push('new'));
-  fixture.componentInstance.practised.subscribe(() => chosen.push('practice'));
+  fixture.componentInstance.practised.subscribe(({ name }) => chosen.push(name));
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
   const full = () => root.querySelector<HTMLButtonElement>('[data-testid="full-screen"]');
@@ -46,19 +47,18 @@ function open(fullscreenEnabled: boolean, saved: LoadedSave = { status: 'none' }
 }
 
 describe('StartScreen', () => {
-  it('shows the game name, and without a save a new campaign and the practice battle (AC-APP-002.1, AC-SAV-002.1)', () => {
+  it('shows the game name, and without a save only a new campaign (AC-APP-002.1, AC-SAV-002.1)', () => {
     const { root, labels, press, chosen } = open(false);
     expect(root.querySelector('h1')?.textContent).toContain('Clavis Stellarum');
-    expect(labels()).toEqual(['New campaign', 'Practice battle']);
-    press('practice-battle');
+    expect(labels()).toEqual(['New campaign']);
     // With nothing to replace, nothing is asked.
     press('new-campaign');
-    expect(chosen).toEqual(['practice', 'new']);
+    expect(chosen).toEqual(['new']);
   });
 
   it('offers to continue a save first, and names the next mission (AC-SAV-002.1)', () => {
     const { labels, press, chosen } = open(false, FOUND, 'First instalment');
-    expect(labels()).toEqual(['Continue: First instalment', 'New campaign', 'Practice battle']);
+    expect(labels()).toEqual(['Continue: First instalment', 'New campaign']);
     press('continue');
     expect(chosen).toEqual(['resumed']);
   });
@@ -105,7 +105,7 @@ describe('StartScreen', () => {
     expect(root.querySelector('[data-testid="save-unreadable"]')?.textContent).toContain(
       "can't be read",
     );
-    expect(labels()).toEqual(['New campaign', 'Practice battle']);
+    expect(labels()).toEqual(['New campaign']);
     expect(open(false, FOUND).root.querySelector('[data-testid="save-unreadable"]')).toBeNull();
   });
 
@@ -127,5 +127,20 @@ describe('StartScreen', () => {
 
   it('has no full screen button where the browser has no full screen (AC-APP-002.3)', () => {
     expect(open(false).full()).toBeNull();
+  });
+
+  it('replaces the choices with the play tests and back, when the address asks for them (REQ-APP-008)', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: TEST_MODE, useValue: true }] });
+    const { root, labels, press, chosen } = open(false, FOUND);
+    const choices = ['Continue', 'New campaign', 'Practice battle'];
+    expect(labels()).toEqual(choices);
+    press('practice-battle');
+    expect(root.querySelector('[data-testid="new-campaign"]')).toBeNull();
+    press('play-back');
+    expect(labels()).toEqual(choices);
+    expect(chosen).toEqual([]);
+    press('practice-battle');
+    press('play-hotEdge');
+    expect(chosen).toEqual(['hotEdge']);
   });
 });

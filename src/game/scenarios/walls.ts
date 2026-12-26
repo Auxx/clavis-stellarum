@@ -70,12 +70,11 @@ function constructLine(state: MissionState): Command[] {
 }
 
 /**
- * A development scenario that shows all 16 ways a wall joins up with those beside it, finished,
- * in both colours: blue's above red's, each shape with the walls it joins to. Blue's camp
- * centre at the top constructs a line of six walls as the mission starts, to watch them rise
- * one after another (AC-BLD-006.3), and can be given more lines, such as
- * one across the rock below it. The map is uncovered. Start
- * it with `?scenario=walls`. It isn't part of a player's path.
+ * A development scenario that shows all 16 ways a wall joins up with those beside it, finished, in
+ * both colours: blue's above red's, each shape with the walls it joins to. Blue's camp centre at
+ * the top constructs a line of six walls as the mission starts, to watch them rise one after
+ * another (AC-BLD-006.3), and can be given more lines, such as one across the rock below it. The
+ * map is uncovered. Start it from the list of `?test`. It isn't part of a player's path.
  */
 export const WALLS: Scenario = {
   name: 'walls',

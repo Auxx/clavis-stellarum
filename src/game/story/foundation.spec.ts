@@ -6,8 +6,8 @@ import { flareStatus } from '../economy/flares';
 import { LARGE_FIELD, SMALL_FIELD } from '../map/foundation-map';
 import { tileIndex } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
-import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { FOUNDATION } from '../scenarios/foundation';
+import { SCENARIOS } from '../scenarios/scenario';
 import { countOf } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
 import { createUnit, isCalm, type Unit } from '../units/unit';
@@ -78,7 +78,7 @@ function runUntil(state: MissionState, name: string, seconds: number): void {
 
 describe('the start of mission 3 (REQ-TUT-004)', () => {
   it('can be opened by its name', () => {
-    expect(DEV_SCENARIOS['foundation']).toBe(FOUNDATION);
+    expect(SCENARIOS['foundation']).toBe(FOUNDATION);
   });
 
   it('has the units, the substrate and the water of the requirement, and what can be made', () => {

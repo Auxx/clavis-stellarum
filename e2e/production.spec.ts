@@ -49,9 +49,7 @@ test('a barracks built by hand makes a squad that walks to a gathering point set
 }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'Needs a phone');
   test.setTimeout(120_000);
-  await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await startMission(page, 'buildings');
 
   // Built by hand on 3..4 x 8..9, between the water pump and the barracks that are there.
   // The finished camp centre of blue stands on 1..3 x 1..3.
@@ -125,9 +123,7 @@ test('the panel with a full queue fits a small phone, clear of alerts (AC-APP-00
 }) => {
   test.skip(!isMobile, 'The smallest screen is a phone');
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
-  await expect(page.locator('canvas')).toBeVisible();
+  await startMission(page, 'buildings');
   // The finished barracks of blue stands on 5..6 x 8..9.
   const barracks = onScreen(page, 6, 9);
   await page.touchscreen.tap(barracks.x, barracks.y);
@@ -204,7 +200,7 @@ test('a repair bot made in the factory repairs what it is sent to (AC-UNT-008.1,
   isMobile,
 }) => {
   test.setTimeout(120_000);
-  await startMission(page, '/?scenario=repairs&debug');
+  await startMission(page, 'repairs', { debug: true });
   await page.getByTestId('debug-section-speed').click();
   await page.getByTestId('debug-speed-4').click();
   await setDebugSections(page, false);
@@ -244,7 +240,7 @@ test('a repair bot takes over an enemy building that it is sent to (AC-UNT-010.1
   isMobile,
 }) => {
   test.setTimeout(120_000);
-  await startMission(page, '/?scenario=repairs&debug');
+  await startMission(page, 'repairs', { debug: true });
   await page.getByTestId('debug-section-speed').click();
   await page.getByTestId('debug-speed-4').click();
   await setDebugSections(page, false);

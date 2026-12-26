@@ -67,7 +67,7 @@ SCRIPTS['longGoals'] = LONG_GOALS_SCRIPT;
 
 /**
  * A development scenario with three short goals, one after another: one with a place, one with a
- * countdown and one with a count, whose place is off the screen. Start it with `?scenario=goals`.
+ * countdown and one with a count, whose place is off the screen. Start it from the list of `?test`.
  */
 export const GOALS: Scenario = {
   name: 'goals',
@@ -87,8 +87,8 @@ export const GOALS: Scenario = {
 
 /**
  * A development scenario with as many goals at once as there can be, each as long as it can be
- * (AC-STO-003.1), and a camp centre whose menu they move aside for. Start it with
- * `?scenario=long-goals`.
+ * (AC-STO-003.1), and a camp centre whose menu they move aside for. Start it from the list of
+ * `?test`.
  */
 export const LONG_GOALS: Scenario = {
   name: 'long-goals',

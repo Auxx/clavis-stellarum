@@ -11,7 +11,6 @@ import { distance } from '../map/map-checks';
 import { isInShelter } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
 import { COLLATERAL } from '../scenarios/collateral';
-import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
 import { SCENARIOS } from '../scenarios/scenario';
 import { playCollateral } from '../testing/collateral-player';
 import { countOf } from '../testing/raid-setup';
@@ -121,7 +120,6 @@ const strengthen = (state: MissionState) => (towerOf(state).health = 1e9);
 describe('the start of Collateral (REQ-ENC-004)', () => {
   it('can be opened by its name', () => {
     expect(SCENARIOS['collateral']).toBe(COLLATERAL);
-    expect(DEV_SCENARIOS['collateral']).toBe(COLLATERAL);
   });
 
   it('has the units and what can be made', () => {

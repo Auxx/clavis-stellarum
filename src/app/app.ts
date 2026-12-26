@@ -1,6 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Campaign, practiceScenario } from './campaign/campaign';
+import { Campaign } from './campaign/campaign';
 import { SaveStore } from './campaign/save-store';
 import { MissionGoal } from './hud/mission-goal';
 import { Texts } from './i18n/texts';
@@ -54,10 +54,6 @@ export class App {
     const next = this.next();
     return next !== undefined && this.campaign.briefingsSeen().includes(next);
   });
-
-  protected practise(): void {
-    this.campaign.practise(practiceScenario(window.location.search));
-  }
 
   /**
    * Stops a touchpad pinch from zooming the page (AC-APP-003.5). Browsers report

@@ -24,8 +24,9 @@ rather than alphabetically.
 | Protagonist         | The person the player plays as in a campaign, one per faction                                                                  | Hero, commander         |
 | Campaign            | One faction's story, played as a series of missions                                                                            |                         |
 | Mission             | One real-time strategy battle                                                                                                  | Level                   |
-| Practice battle     | The separate battle against a small El Mandato camp, outside the story                                                         | Test mission, skirmish  |
+| Practice battle     | The separate battle against a small El Mandato camp, outside the story. Its button leads to all play tests                     | Test mission, skirmish  |
 | Goal                | One thing the player has to do in a mission                                                                                    | Objective, quest        |
+| Play test           | A mission or development scenario that is started on its own from the list behind `?test`                                      | Demo                    |
 | Radio message       | A short message from a person during a mission, which never stops the game                                                     |                         |
 | Briefing            | The conversation before a mission that says what it is about                                                                   |                         |
 | Statement           | The bill at the end of a story mission, which shows how the debt has grown                                                     | Score                   |

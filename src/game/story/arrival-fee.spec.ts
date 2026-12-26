@@ -8,7 +8,7 @@ import { objectTiles, propTiles, TileKind } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { ARRIVAL_FEE } from '../scenarios/arrival-fee';
-import { DEV_SCENARIOS } from '../scenarios/dev-scenarios';
+import { SCENARIOS } from '../scenarios/scenario';
 import { runTicks } from '../testing/run-ticks';
 import { isOnFreeTile } from '../testing/units';
 import type { Point, Unit } from '../units/unit';
@@ -79,7 +79,7 @@ const lengthOf = (key: string) => TEXTS.get(key)?.length ?? NaN;
 
 describe('the start of mission 1 (REQ-TUT-002)', () => {
   it('can be opened by its name', () => {
-    expect(DEV_SCENARIOS['arrival-fee']).toBe(ARRIVAL_FEE);
+    expect(SCENARIOS['arrival-fee']).toBe(ARRIVAL_FEE);
   });
 
   it('has two squads of rifle infantry and a scout vehicle, and nothing can be made', () => {

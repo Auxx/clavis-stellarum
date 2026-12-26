@@ -151,8 +151,7 @@ test('the whole list can be reached on the smallest phone, in both orientations 
     { width: 640, height: 360 },
   ]) {
     await page.setViewportSize(size);
-    await page.goto('/?scenario=buildings');
-    await page.getByRole('button', { name: 'Practice battle' }).click();
+    await startMission(page, 'buildings');
     const at = await goHome(page);
     await press(page, true, at(2.5, 2.5));
     const list = page.locator('app-construction-menu section');
@@ -183,8 +182,7 @@ test('a double tap on cancel does not choose from the menu that comes back (D-22
   test.skip(!isMobile || browserName !== 'chromium', 'Needs a touchscreen');
   // On a low screen the menu reaches down over the buttons.
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto('/?scenario=buildings');
-  await page.getByRole('button', { name: 'Practice battle' }).click();
+  await startMission(page, 'buildings');
   const at = await goHome(page);
   await press(page, true, at(2.5, 2.5));
   await page.getByTestId('build-fuelPlant').tap();
@@ -310,7 +308,7 @@ test('the whole list can still be reached on the smallest phone while a building
 
 /** Opens the walls scenario, and the menu once its first line has risen. Says where places are. */
 async function openWalls(page: Page, isMobile: boolean) {
-  await startMission(page, '/?scenario=walls');
+  await startMission(page, 'walls');
   await page.getByTestId('action-home').click();
   // The camp centre covers 6..8 × 2..4 of a map of 18 × 51.
   const at = await screenPlaces(page, { width: 18, height: 51 }, { x: 7.5, y: 3.5 });

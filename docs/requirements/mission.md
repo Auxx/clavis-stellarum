@@ -15,7 +15,7 @@ them too, unless tutorial.md says otherwise.
 - **AC-MIS-001.3** Red's camp is guarded by two main tanks, two squads of rifle
   infantry and two squads of rocket infantry.
 - **AC-MIS-001.4** A short text tells the player the goal: set up a camp,
-  survive red's raids and destroy its camp centre.
+  survive red's raids and destroy its camp centre. A play test starts without it (AC-APP-008.3).
 - **AC-MIS-001.5** While that text shows, the mission stands still and the player
   can only start it. They can't select units, give orders, move the map or use
   the rest of the interface.

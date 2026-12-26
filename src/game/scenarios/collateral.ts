@@ -42,7 +42,7 @@ const held = heldBy([TOWER_GARRISON], START);
 
 /**
  * Collateral, mission 5 of the Hartmann-Valois campaign (REQ-ENC-004). To play it outside the
- * campaign, start it with `?scenario=collateral`. It has no harder version yet (AC-ENC-001.7).
+ * campaign, start it from the list of `?test`. It has no harder version yet (AC-ENC-001.7).
  */
 export const COLLATERAL: Scenario = {
   name: 'collateral',

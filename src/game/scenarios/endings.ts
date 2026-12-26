@@ -11,7 +11,7 @@ function tanks(faction: Faction, columns: readonly number[], from: Anchor): Scen
 
 /**
  * A development scenario that is won within seconds: blue tanks stand around red's camp
- * centre, which has no guards. Start it with `?scenario=ending-won`, to see the result
+ * centre, which has no guards. Start it from the list of `?test`, to see the result
  * screen (REQ-MIS-003). It isn't part of a player's path.
  */
 export const ENDING_WON: Scenario = {
@@ -26,7 +26,7 @@ export const ENDING_WON: Scenario = {
 
 /**
  * A development scenario that is lost within seconds: red tanks stand by blue's mobile
- * camp. Start it with `?scenario=ending-lost`. It isn't part of a player's path.
+ * camp. Start it from the list of `?test`. It isn't part of a player's path.
  */
 export const ENDING_LOST: Scenario = {
   name: 'ending-lost',

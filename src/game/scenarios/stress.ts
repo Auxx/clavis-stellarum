@@ -193,7 +193,7 @@ function replaceFallen(state: MissionState): void {
 /**
  * A development scenario with the full load of AC-APP-004.1: 80 units, of which 40 keep
  * moving and 20 keep fighting, with a camp for each side whose harvesters work, fog and
- * a flare in the first minute. Start it with `?scenario=stress`, and add `&debug` to see
+ * a flare in the first minute. Start it from the list of `?test`, and add `&debug` to see
  * how it runs. It isn't part of a player's path.
  */
 export const STRESS: Scenario = {

@@ -29,8 +29,8 @@ function side(faction: Faction, start: number, towards: number): ScenarioUnit[] 
 }
 
 /**
- * A development scenario for trying combat by hand: a few units of each side that face
- * each other, and an arc bot for blue. Start it with `?scenario=combat`. It isn't part of a player's path.
+ * A development scenario for trying combat by hand: a few units of each side that face each other,
+ * and an arc bot for blue. Start it from the list of `?test`. It isn't part of a player's path.
  */
 export const COMBAT: Scenario = {
   name: 'combat',

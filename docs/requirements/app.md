@@ -113,3 +113,17 @@ The game can be translated without changing its code. English is the only langua
 - **AC-APP-007.3** A text with a number in it has the right form for that number, such as "1 flare" and
   "2 flares". Numbers are written as in the chosen language.
 - **AC-APP-007.4** A save made in one language can be continued in another.
+
+## REQ-APP-008 Play tests
+
+A way to start any mission at once, for whoever tests the game. Based on D-45.
+
+- **AC-APP-008.1** The start screen has the "Practice battle" button only when the address has the
+  `test` parameter, as in `/?test`. It can be combined with `debug` (AC-APP-004.3).
+- **AC-APP-008.2** The button replaces the choices with a list of the practice battle, every mission
+  that can be played, with the harder versions, and the development scenarios. The real site has no
+  development scenarios (D-10.5).
+- **AC-APP-008.3** Choosing one starts it at once, without a briefing and without the text of
+  AC-MIS-001.4, also when it is restarted.
+- **AC-APP-008.4** A "Back" button returns to the choices of the start screen. It stays in view while
+  the list scrolls.

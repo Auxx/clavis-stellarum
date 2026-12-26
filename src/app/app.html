@@ -12,7 +12,7 @@
           [choice]="savedNext().choice"
           (resumed)="campaign.resume()"
           (startedNew)="campaign.startNew()"
-          (practised)="practise()"
+          (practised)="campaign.practise($event)"
         />
       }
       @case ('briefing') {
@@ -32,6 +32,7 @@
             [scenario]="played.scenario"
             [balance]="played.balance"
             [bonuses]="played.bonuses"
+            [atOnce]="played.practice"
             (won)="campaign.won($event)"
             (restarted)="campaign.restart()"
             (left)="campaign.leaveMission()"
