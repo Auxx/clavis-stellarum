@@ -11,6 +11,7 @@ import {
   Injector,
   input,
   output,
+  type Signal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -61,6 +62,8 @@ import {
 } from '../hud/hud-state';
 import { CameraInput } from '../input/camera-input';
 import { MissionInput } from '../input/mission-input';
+import { Minimap } from '../minimap/minimap';
+import { MinimapRings } from '../minimap/minimap-view';
 import { BuildingMotion } from '../render/building-motion';
 import {
   clampCamera,
@@ -83,8 +86,6 @@ import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
 import { BattleSounds } from '../sound/battle-sounds';
 import { selectionSound } from '../sound/selection-sound';
-import { Minimap } from '../minimap/minimap';
-import { MinimapRings } from '../minimap/minimap-view';
 import { NotificationSounds } from '../sound/notification-sounds';
 import { Sounds } from '../sound/sounds';
 import { Radio, radioOf, type SentMessage, storyMissionOf } from '../story/radio';
@@ -107,12 +108,18 @@ export const LESS_MOTION = new InjectionToken<() => boolean>('LESS_MOTION', {
 });
 
 /**
- * Whether the minimap is in a corner now, as on a desktop, and not over a part of the screen that
- * a phone needs for other things. The styles of the screen and the actions ask the same.
+ * Whether the minimap is in a corner, as on a desktop, and not over a part of the screen that a phone
+ * needs for other things. Follows the size of the window. The styles of the screen and the actions
+ * ask the same.
  */
-export const MINIMAP_IN_CORNER = new InjectionToken<() => boolean>('MINIMAP_IN_CORNER', {
+export const MINIMAP_IN_CORNER = new InjectionToken<Signal<boolean>>('MINIMAP_IN_CORNER', {
   providedIn: 'root',
-  factory: () => () => window.matchMedia('(min-width: 40.01rem) and (min-height: 37.5rem)').matches,
+  factory: () => {
+    const query = window.matchMedia('(min-width: 40.01rem) and (min-height: 37.5rem)');
+    const matches = signal(query.matches);
+    query.addEventListener('change', () => matches.set(query.matches));
+    return matches.asReadonly();
+  },
 });
 
 /** The text of each goal of the mission, by its id. */
@@ -370,6 +377,13 @@ const EMPTY_HUD: HudSnapshot = {
       visibility: hidden;
     }
 
+    /* On a phone the past messages make way for the minimap, so the notifications are back. */
+    @media not ((min-width: 40.01rem) and (min-height: 37.5rem)) {
+      .interface-layer.with-minimap:has(app-pause-menu.viewing) app-notification-area {
+        visibility: visible;
+      }
+    }
+
     app-notification-area {
       flex-shrink: 0;
     }
@@ -447,7 +461,7 @@ const EMPTY_HUD: HudSnapshot = {
 
       .with-minimap {
         --actions-height: calc(3 * 44px + 2rem);
-        /* Leaves 8rem of the battle beside nothing but the notifications. */
+        /* Leaves 8rem free above the actions, for the battle and the notifications. */
         --minimap-room: calc(
           100dvh - var(--hud-top) - var(--safe-bottom) - var(--actions-height) - 12px - 8rem
         );
@@ -809,8 +823,8 @@ export class MissionScreen {
     const goTo = ({ x, y }: Point) => {
       if (!frame) return;
       const { viewport, zoom } = frame.camera;
-      const box = this.minimapInCorner() ? undefined : this.minimapBox()?.nativeElement;
-      const lower = box ? (box.offsetHeight - (viewport.top ?? 0)) / 2 / zoom : 0;
+      const { hidden = 0, top = 0 } = viewport;
+      const lower = hidden > 0 ? (hidden - top) / 2 / zoom : 0;
       frame.camera = clampCamera({ ...frame.camera, centre: { x, y: y + lower } }, map);
     };
     // While anything covers the mission, the keys of the window do nothing.
@@ -1038,7 +1052,9 @@ export class MissionScreen {
       // this element fills. A notch is taken to be as wide on the other side.
       const { offsetTop: top, offsetHeight, offsetLeft: sides } = rightSide;
       const bottom = Math.max(0, height - top - offsetHeight);
-      renderer.render(resize({ width, height, top, bottom, sides }));
+      const box = this.minimapInCorner() ? undefined : this.minimapBox()?.nativeElement;
+      const hidden = box?.offsetHeight ?? 0;
+      renderer.render(resize({ width, height, top, bottom, sides, hidden }));
       if (isFirst) this.stats?.recordStart(performance.now() - this.openedMs);
     });
 

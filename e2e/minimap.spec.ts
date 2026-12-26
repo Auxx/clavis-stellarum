@@ -112,6 +112,16 @@ for (const { width, height } of PHONE_SIZES) {
     await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
     await expectClear(page, ['pause-toggle', 'action-map']);
     await expect(page.locator('app-pause-menu .panel')).toBeHidden();
+    // Nor are the past messages there, so they don't hide the notifications. Only a story mission
+    // has a button for them, so this goes through Angular's tools for debugging.
+    await page.evaluate(() => {
+      const { ng } = window as unknown as {
+        ng: { getComponent(el: Element | null): { viewing: { set(on: boolean): void } } };
+      };
+      ng.getComponent(document.querySelector('app-pause-menu')).viewing.set(true);
+    });
+    await expect(page.locator('app-pause-menu.viewing')).toHaveCount(1);
+    await expect(page.getByTestId('notifications')).toBeVisible();
     await mapButton(page).tap();
     await expect(page.locator('app-pause-menu .panel')).toBeVisible();
     await expect(page.getByTestId('action-home')).toBeVisible();

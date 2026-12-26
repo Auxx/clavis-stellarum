@@ -95,7 +95,8 @@ export async function setSafeAreaInsets(
 }
 
 /** What the mission or the artwork is drawn on. The minimap has canvases of its own. */
-export const missionCanvas = (page: Page) => page.locator(':is(app-mission-screen, app-artwork-screen) > canvas');
+export const missionCanvas = (page: Page) =>
+  page.locator(':is(app-mission-screen, app-artwork-screen) > canvas');
 
 /** The picture on the canvas, once any change made before has been drawn. */
 export const pictureOf = (page: Page) =>

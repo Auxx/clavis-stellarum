@@ -928,6 +928,8 @@ describe('MissionInput', () => {
       press({ key: 'm', code: 'KeyM', [held]: true });
     }
     press({ key: 'n', code: 'KeyN' });
+    // The comma of a French keyboard.
+    press({ key: ',', code: 'KeyM' });
     expect(mapKeys).toBe(1);
     // With Caps Lock, on a French keyboard, and on a Ukrainian one.
     press({ key: 'M', code: 'KeyM' });

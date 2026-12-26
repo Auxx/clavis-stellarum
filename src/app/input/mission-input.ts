@@ -493,7 +493,7 @@ export class MissionInput {
 /** Whether it is the M key, by its letter, or by its place on a keyboard without Latin letters. */
 function isMapKey({ key, code, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
   if (ctrlKey || metaKey || altKey) return false;
-  return key.toLowerCase() === 'm' || code === 'KeyM';
+  return key.toLowerCase() === 'm' || (code === 'KeyM' && !/^[ -~]$/.test(key));
 }
 
 /**

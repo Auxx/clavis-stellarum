@@ -1,3 +1,4 @@
+import { signal, type WritableSignal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import english from '../../i18n/en/interface.json';
@@ -41,7 +42,7 @@ describe('MissionScreen', () => {
   let sizes: number[][];
   let lessMotion: boolean;
   /** Whether the screen is one that has the minimap in a corner, as a desktop's is. */
-  let desktop: boolean;
+  let desktop: WritableSignal<boolean>;
   /** Tells the screen that the list of goals has another height. */
   let resizeGoals: () => void;
   /** Tells the screen that what is free between the bar and the bottom has another height. */
@@ -56,7 +57,7 @@ describe('MissionScreen', () => {
     rendered = [];
     sizes = [];
     lessMotion = false;
-    desktop = false;
+    desktop = signal(false);
     observing = false;
     vi.stubGlobal(
       'ResizeObserver',
@@ -97,7 +98,7 @@ describe('MissionScreen', () => {
         { provide: RENDERER_FACTORY, useValue: () => renderer },
         { provide: TOUCH_DEVICE, useValue: true },
         { provide: LESS_MOTION, useValue: () => lessMotion },
-        { provide: MINIMAP_IN_CORNER, useValue: () => desktop },
+        { provide: MINIMAP_IN_CORNER, useFactory: () => desktop },
       ],
     });
   });
@@ -190,6 +191,7 @@ describe('MissionScreen', () => {
       top: 44,
       bottom: 160,
       sides: 20,
+      hidden: 0,
     });
     // On a phone held upright, the rows of goals push down what is under the bar.
     place('app-goal-list', { offsetHeight: 96 });
@@ -328,11 +330,12 @@ describe('MissionScreen', () => {
         else state.buildings.splice(state.buildings.indexOf(radar), 1);
         wait();
       };
-      /** A click on the middle of a building of blue's. */
+      /** A click on a building of blue's, or on a unit. */
       const select = (type: string) => {
-        const building = state.buildings.find(
-          (one) => one.type === type && one.faction === 'blue' && one.finished,
-        );
+        const isBlues = (one: { type: string; faction: string }) =>
+          one.type === type && one.faction === 'blue';
+        const unit = state.units.find(isBlues);
+        const building = unit ? { x: unit.x - 1, y: unit.y - 1 } : state.buildings.find(isBlues);
         const camera = lastCamera();
         const canvas = root.querySelector('canvas');
         if (!building || !camera || !canvas) throw new Error('nothing to click');
@@ -380,7 +383,7 @@ describe('MissionScreen', () => {
     });
 
     it('opens by itself on a desktop, and stays closed once closed (AC-RAD-003.3)', async () => {
-      desktop = true;
+      desktop.set(true);
       const { press, minimap, button, setRadar } = await openRadar();
       expect(minimap()).not.toBeNull();
       setRadar(false);
@@ -430,7 +433,7 @@ describe('MissionScreen', () => {
     it.each([false, true])(
       'moves the view to the place that is pressed, and along (AC-RAD-003.4, 003.6), paused: %s',
       async (paused) => {
-        desktop = true;
+        desktop.set(true);
         const { root, press, minimap, wait } = await openRadar();
         if (paused) press('pause-toggle');
         const drag = pressMinimap(minimap(), 0.5, 0.5);
@@ -446,14 +449,14 @@ describe('MissionScreen', () => {
 
     it('gives no order to what is selected (AC-RAD-003.4)', async () => {
       const send = vi.spyOn(FrameLoop.prototype, 'send');
-      desktop = true;
+      desktop.set(true);
       const { minimap, select, wait, root } = await openRadar();
-      select('barracks');
+      select('mainTank');
       send.mockClear();
       pressMinimap(minimap(), 0.5, 0.5);
       wait();
       expect(send).not.toHaveBeenCalled();
-      expect(root.querySelector('app-production-panel section')).not.toBeNull();
+      expect(root.querySelector('[data-testid="action-stop"]')).not.toBeNull();
     });
 
     it('tells the marks at the edge of the map what is left free (REQ-STO-003)', async () => {
@@ -476,10 +479,21 @@ describe('MissionScreen', () => {
       const box = root.querySelector('.minimap');
       if (!box) throw new Error('no box');
       Object.defineProperty(box, 'offsetHeight', { value: 300 });
-      pressMinimap(minimap(), 0.5, 0.5);
+      const free = root.querySelector('.right-side');
+      if (free) Object.defineProperty(free, 'offsetTop', { value: 44 });
+      resizeRightSide();
+      const drag = pressMinimap(minimap(), 0.5, 0.5);
       wait(100);
-      // The middle of what is above it is 150 pixels higher, at 40 to a tile.
-      expect(lastCamera()?.centre).toEqual({ x: 52, y: 28 + 150 / 40 });
+      // The middle between the bar and the minimap is 128 pixels higher, at 40 to a tile.
+      expect(lastCamera()?.centre).toEqual({ x: 52, y: 28 + 128 / 40 });
+      // The lower edge of the map comes clear of it, 100 pixels below the middle of the screen, and
+      // goes back once it has closed.
+      drag(0.5, 1);
+      wait(100);
+      expect(lastCamera()?.centre.y).toBeCloseTo(56 - 100 / 40);
+      press('action-map');
+      resizeRightSide();
+      expect(lastCamera()?.centre.y).toBeCloseTo(56 - 400 / 40);
     });
 
     it('opens and closes with M, but not while a dialog covers the mission (AC-RAD-003.5)', async () => {
@@ -505,7 +519,7 @@ describe('MissionScreen', () => {
     });
 
     it('moves the view with the arrow keys while it has the focus, and M gives that to "Map" (AC-RAD-003.5)', async () => {
-      desktop = true;
+      desktop.set(true);
       const { fixture, root, pressM, minimap, wait } = await openRadar();
       document.body.append(fixture.nativeElement as HTMLElement);
       minimap()?.focus();
@@ -531,8 +545,20 @@ describe('MissionScreen', () => {
       expect(menu()).toBeNull();
     });
 
+    it('follows a window that changes between the sizes of a desktop and a phone (D-50.13)', async () => {
+      desktop.set(true);
+      const { fixture, minimap } = await openRadar();
+      expect(minimap()).not.toBeNull();
+      desktop.set(false);
+      fixture.detectChanges();
+      expect(minimap()).toBeNull();
+      desktop.set(true);
+      fixture.detectChanges();
+      expect(minimap()).not.toBeNull();
+    });
+
     it('stays beside a menu on a desktop', async () => {
-      desktop = true;
+      desktop.set(true);
       const { root, minimap, select } = await openRadar();
       select('campCentre');
       expect(root.querySelector('app-construction-menu section')).not.toBeNull();
