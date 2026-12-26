@@ -83,7 +83,8 @@ The game follows the vector art style in D-9 and the
 - **AC-APP-005.10** The bed of a harvester pulses slightly while it gathers or unloads, and not while it
   drives, waits or stands.
 - **AC-APP-005.11** Fuel plants and water pumps are animated while they work, slower when a flare or a lack of
-  fuel slows them, and not at all when they are stopped or still rising.
+  fuel slows them, and not at all when they are stopped or still rising. So is a radar, which never works
+  slowly (AC-RAD-001.3).
 - **AC-APP-005.12** The animations of AC-APP-005.10 and 005.11 stand still while the mission is paused, and for
   a device that asks for less motion. An enemy's building that the player doesn't see now stands still too.
 

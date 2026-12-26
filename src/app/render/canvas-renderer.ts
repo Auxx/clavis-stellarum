@@ -12,6 +12,8 @@ import {
   type BuildingArt,
   BuildingSpriteCache,
   buildingMargin,
+  DISH_SHADOW_OFFSET,
+  DISH_Y,
   drawPumpWaves,
   drillAngle,
   FUEL_DIMMING,
@@ -54,7 +56,7 @@ import {
 import { drawShots } from './shots';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
-import { VALUES } from '../../game/values';
+import { type BuildingType, VALUES } from '../../game/values';
 import { canSee, isPlaceInSight } from '../../game/vision';
 import { drawTerrain } from './terrain-art';
 import {
@@ -341,6 +343,11 @@ export class CanvasRenderer implements Renderer {
           // As dim as the rest of the pump, which has been darkened under them.
           context.globalAlpha = 1 - FUEL_DIMMING[look];
           drawPumpWaves(context, turn);
+        } else if (type === 'radar') {
+          const turn = moves ? motion.turn(type, faction, id, alpha) : BuildingMotion.still(id);
+          const angle = turn * Math.PI * 2;
+          const top = y + DISH_Y * scale;
+          this.drawTurning(type, faction, look, x, top, angle, DISH_SHADOW_OFFSET, scale);
         } else if (moves) {
           const turn = motion.turn(type, faction, id, alpha);
           const light = sprites.get(level, type, faction, step, 'full', 'light');
@@ -352,27 +359,46 @@ export class CanvasRenderer implements Renderer {
         continue;
       }
       if (type !== 'gunTurret') continue;
-      // The gun's shadow falls on the base, so it can't be drawn with the other shadows.
       const angle = aim.angle(building.id, alpha);
-      const cos = Math.cos(angle) * ratio;
-      const sin = Math.sin(angle) * ratio;
-      const shadow = sprites.get(level, type, faction, step, 'full', 'gunShadow');
-      context.globalAlpha = SHADOW_OPACITY;
-      context.setTransform(
-        cos,
-        sin,
-        -sin,
-        cos,
-        x + GUN_SHADOW_OFFSET.x * scale,
-        y + GUN_SHADOW_OFFSET.y * scale,
-      );
-      context.drawImage(shadow, -shadow.width / 2, -shadow.height / 2);
-      context.globalAlpha = 1;
-      context.setTransform(cos, sin, -sin, cos, x, y);
-      const gun = sprites.get(level, type, faction, step, look, 'gun');
-      context.drawImage(gun, -gun.width / 2, -gun.height / 2);
+      this.drawTurning(type, faction, look, x, y, angle, GUN_SHADOW_OFFSET, scale);
     }
     context.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /**
+   * Draws the part of a finished building that turns on its own, round a point in device pixels:
+   * the gun of a turret or the dish of a radar. Its shadow falls on the building itself, so it
+   * can't be drawn with the other shadows.
+   */
+  private drawTurning(
+    type: BuildingType,
+    faction: Faction,
+    look: FuelLook,
+    x: number,
+    y: number,
+    angle: number,
+    shadowOffset: { readonly x: number; readonly y: number },
+    scale: number,
+  ): void {
+    const { context, buildingSprites: sprites } = this;
+    const level = levelFor(scale);
+    const cos = (Math.cos(angle) * scale) / level;
+    const sin = (Math.sin(angle) * scale) / level;
+    const shadow = sprites.get(level, type, faction, BUILDING_STEPS, 'full', 'gunShadow');
+    context.globalAlpha = SHADOW_OPACITY;
+    context.setTransform(
+      cos,
+      sin,
+      -sin,
+      cos,
+      x + shadowOffset.x * scale,
+      y + shadowOffset.y * scale,
+    );
+    context.drawImage(shadow, -shadow.width / 2, -shadow.height / 2);
+    context.globalAlpha = 1;
+    context.setTransform(cos, sin, -sin, cos, x, y);
+    const part = sprites.get(level, type, faction, BUILDING_STEPS, look, 'gun');
+    context.drawImage(part, -part.width / 2, -part.height / 2);
   }
 
   /**

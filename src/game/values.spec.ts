@@ -21,7 +21,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it("lists exactly the eight building types in REQ-BLD-002, the rig of mission 2 and red's tower", () => {
+  it("lists exactly the nine building types in REQ-BLD-002, the rig of mission 2 and red's tower", () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -29,6 +29,7 @@ describe('value types', () => {
       'waterPump',
       'barracks',
       'vehicleFactory',
+      'radar',
       'gunTurret',
       'wall',
       'surveyRig',
@@ -144,6 +145,15 @@ describe('value tables', () => {
       size: { width: 3, height: 2 },
       vision: 4,
     });
+    expect(VALUES.buildings.radar).toEqual({
+      substrate: 250,
+      buildTime: 20,
+      health: 600,
+      fuelProduced: 0,
+      fuelNeeded: 40,
+      size: { width: 2, height: 2 },
+      vision: 5,
+    });
     expect(VALUES.buildings.fuelPlant.fuelProduced).toBe(100);
     expect(VALUES.buildings.campCentre.fuelNeeded).toBe(0);
   });
@@ -224,6 +234,7 @@ describe('value tables', () => {
     expect(VALUES.flares.intervalMin).toBe(180);
     expect(VALUES.flares.intervalMax).toBe(240);
     expect(VALUES.flares.warning).toBe(20);
+    expect(VALUES.flares.radarWarning).toBe(40);
     expect(VALUES.flares.length).toBe(30);
     expect(VALUES.flares.fuelFraction).toBe(0.5);
     expect(VALUES.flares.damagePerSecond).toBe(2);

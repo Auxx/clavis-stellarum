@@ -22,7 +22,7 @@ const ROWS = Array.from({ length: 10 }, (_, y) =>
 const CAMERA: Camera = { centre: { x: 10, y: 5 }, zoom: 20, viewport: { width: 160, height: 120 } };
 const SHELTER_TILES = objectTiles(OBJECT).filter(({ kind }) => kind === TileKind.Shelter);
 
-type Mood = 'none' | 'coming' | 'under way';
+type Mood = 'none' | 'coming early' | 'coming' | 'under way';
 
 function mission(mood: Mood, { discovered = true } = {}): MissionState {
   const state = createMission({
@@ -36,9 +36,12 @@ function mission(mood: Mood, { discovered = true } = {}): MissionState {
   const start = state.flare?.startTick ?? NaN;
   state.tick = {
     none: 0,
+    // As with a working radar (AC-RAD-004.4).
+    'coming early': start - secondsToTicks(VALUES.flares.radarWarning),
     coming: start - secondsToTicks(VALUES.flares.warning),
     'under way': start,
   }[mood];
+  if (state.flare && mood !== 'none') state.flare.told = true;
   if (discovered) state.vision.blue.revealed[tileIndex(state.map, 10, 5)] = true;
   return state;
 }
@@ -65,7 +68,7 @@ describe('shelter marks (AC-MAP-004.4)', () => {
   });
 
   it('marks discovered shelter when a flare is announced and when it is under way', () => {
-    for (const mood of ['coming', 'under way'] as const) {
+    for (const mood of ['coming early', 'coming', 'under way'] as const) {
       const { shapeInks, shapeWidths } = draw(mission(mood));
       // The outline, dark under light, then the arrow, dark under light.
       expect(shapeInks, mood).toEqual([

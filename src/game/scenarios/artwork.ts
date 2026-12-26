@@ -45,7 +45,7 @@ export interface Artwork {
 }
 
 /** How many tiles are free for the grid from left to right, for a wide and for an upright screen. */
-const GRID_WIDTH = { wide: 40, tall: 20 } as const;
+const GRID_WIDTH = { wide: 48, tall: 20 } as const;
 export type ArtworkLayout = keyof typeof GRID_WIDTH;
 
 /** Free ground round the grid, in tiles. The screen says how much there is at the bottom. */

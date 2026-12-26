@@ -19,6 +19,7 @@ export const NEEDS: Record<ConstructibleType, BuildingType> = {
   waterPump: 'fuelPlant',
   barracks: 'fuelPlant',
   vehicleFactory: 'substrateRefinery',
+  radar: 'barracks',
   gunTurret: 'barracks',
   wall: 'campCentre',
 };

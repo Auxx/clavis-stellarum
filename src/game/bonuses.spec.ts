@@ -120,7 +120,7 @@ describe('the bonuses of a mission', () => {
       createUnit(state, 'nipper', 'wildlife', 9.5, 2.5);
       createUnit(state, 'nipper', 'wildlife', 9.5, 4.5);
       createUnit(state, 'slab', 'wildlife', 7.5, 5.5);
-      state.flare = { startTick: 5, endTick: 5 + secondsToTicks(10) };
+      state.flare = { startTick: 5, endTick: 5 + secondsToTicks(10), told: true };
       return state;
     };
     const plain = play([]);
@@ -351,7 +351,7 @@ describe('flares', () => {
     const state = missionWith(bonuses, { flaresHurtUnits: true, flares: 'announced' });
     const squad = createUnit(state, 'rifleInfantry', faction, x, 6.5);
     const { health } = squad;
-    state.flare = { startTick: 1, endTick: 1 + secondsToTicks(30) };
+    state.flare = { startTick: 1, endTick: 1 + secondsToTicks(30), told: true };
     runTicks(state, secondsToTicks(10));
     return health - squad.health;
   }

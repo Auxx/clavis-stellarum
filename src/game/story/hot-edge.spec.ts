@@ -119,6 +119,7 @@ describe('the start of The hot edge (REQ-ENC-002)', () => {
       'barracks',
       'fuelPlant',
       'gunTurret',
+      'radar',
       'substrateRefinery',
       'vehicleFactory',
       'wall',

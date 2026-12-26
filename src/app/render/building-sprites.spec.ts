@@ -69,6 +69,9 @@ function record(key: BuildingKey): Recording {
     roundRect: (x: number, y: number, w: number, h: number) => {
       out.points.push([x, y], [x + w, y + h]);
     },
+    ellipse: (x: number, y: number, rx: number, ry: number) => {
+      out.points.push([x - rx, y - ry], [x + rx, y + ry]);
+    },
     arc: (x: number, y: number, r: number) => {
       out.points.push([x - r, y - r], [x + r, y + r]);
     },
@@ -141,14 +144,15 @@ describe('drawBuildingSprite', () => {
     }
   });
 
-  it('gives only the gun turret a gun, and the survey rig a drill, as a sprite of its own that can turn', () => {
+  it('gives only the gun turret a gun, the radar a dish and the survey rig a drill, as a sprite of its own that can turn', () => {
     for (const type of BUILDING_TYPES) {
       const gun = record(keyOf(type, 'gun'));
-      if (type === 'gunTurret') {
+      if (type === 'gunTurret' || type === 'radar') {
         expect(gun.fills).toBeGreaterThan(0);
         expect(record(keyOf(type, 'gunShadow')).fills).toBeGreaterThan(0);
-        // The base doesn't hold the gun.
+        // The base doesn't hold it, and it isn't there before the building is finished.
         expect(record(keyOf(type, 'body')).shapes).not.toEqual(gun.shapes);
+        expect(record({ ...keyOf(type, 'gun'), step: 9 }).fills).toBe(0);
       } else if (type === 'surveyRig') {
         expect(gun.fills).toBeGreaterThan(0);
         // It lies in the rig, so it throws no shadow.
@@ -582,6 +586,13 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     }
   });
 
+  it('has a radar go dark with any lack of fuel, because it has stopped (D-50.4, D-50.5)', () => {
+    const balance = fuelBalance({ bonuses: [] }, [...plants(1), ...consumers], 1);
+    expect(balance.efficiency).toBeGreaterThan(0.5);
+    expect(fuelLookOf('radar', balance)).toBe('dark');
+    expect(fuelLookOf('radar', need)).toBe('dark');
+  });
+
   it('looks dark when stopped', () => {
     expect(need.efficiency).toBe(0);
     for (const type of ['substrateRefinery', 'waterPump', 'barracks', 'vehicleFactory'] as const) {
@@ -648,8 +659,11 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     expect(drawn.map((key) => key.look)).toEqual(['full', 'slowed', 'dark']);
   });
 
-  it('dims the gun of a turret as well as its base', () => {
-    expect(record({ ...fuelled('gunTurret', 'dark'), part: 'gun' }).overlays).toHaveLength(1);
-    expect(record(fuelled('gunTurret', 'dark')).overlays).toHaveLength(1);
-  });
+  it.each(['gunTurret', 'radar'] as const)(
+    'dims what turns on a %s as well as its base',
+    (type) => {
+      expect(record({ ...fuelled(type, 'dark'), part: 'gun' }).overlays).toHaveLength(1);
+      expect(record(fuelled(type, 'dark')).overlays).toHaveLength(1);
+    },
+  );
 });

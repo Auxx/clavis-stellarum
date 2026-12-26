@@ -16,7 +16,8 @@ import { drawMark, MARK_REACH } from './unit-sprites';
  * the shadow of one building never falls over another one's roof.
  *
  * A gun turret's gun is a sprite of its own too, so that it can turn on its own
- * (D-9.5), and so are the drill of a survey rig and the light on a fuel plant. Sizes below are in tiles, from the middle of the building's footprint.
+ * (D-9.5), and so are the dish of a radar, the drill of a survey rig and the light on a fuel
+ * plant. Sizes below are in tiles, from the middle of the building's footprint.
  */
 
 /** What a sprite shows. The shadows are silhouettes that the renderer lays down first. */
@@ -72,7 +73,7 @@ export const FUEL_DIMMING: Record<FuelLook, number> = { full: 0, slowed: 0.28, d
  * How a building looks for its faction's fuel balance (AC-ECO-004.5). What needs no
  * fuel always looks normal. A gun turret goes dark when it stops firing, which is
  * below half the need (AC-ECO-004.4), and is otherwise normal. So does a broadcast
- * tower, which then does nothing (AC-BLD-007.3). The rest slow down
+ * tower, which then does nothing (AC-BLD-007.3). A radar stops with any lack (D-50.4). The rest slow down
  * with the share of the need that is covered (AC-ECO-004.3), and stop with none.
  */
 export function fuelLookOf(type: BuildingType, balance: FuelBalance): FuelLook {
@@ -80,6 +81,7 @@ export function fuelLookOf(type: BuildingType, balance: FuelBalance): FuelLook {
   if (type === 'gunTurret' || type === 'broadcastTower')
     return turretsActive(balance) ? 'full' : 'dark';
   if (balance.efficiency >= 1) return 'full';
+  if (type === 'radar') return 'dark';
   return balance.efficiency > 0 ? 'slowed' : 'dark';
 }
 
@@ -113,6 +115,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   waterPump: 0.16,
   barracks: 0.18,
   vehicleFactory: 0.26,
+  radar: 0.2,
   gunTurret: 0.1,
   wall: 0.07,
   surveyRig: 0.1,
@@ -124,7 +127,12 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
  * this after turning it, so that the light keeps its direction (D-9.10).
  */
 export const GUN_SHADOW_OFFSET = { x: 0.08, y: 0.1 } as const;
+/** The same for the dish of a radar, which is higher up. */
+export const DISH_SHADOW_OFFSET = { x: 0.14, y: 0.2 } as const;
 const NO_OFFSET = { x: 0, y: 0 } as const;
+
+/** Where the dish of a radar turns, from the middle of the radar downwards, in tiles. */
+export const DISH_Y = -0.22;
 
 /** How far a sprite reaches from the middle of its footprint, beyond half its longer side. */
 const REACH_BEYOND = 0.7;
@@ -259,6 +267,22 @@ class Painter {
     context.fillStyle = shadow ? SHADOW_INK : colour;
     context.beginPath();
     context.arc(x + (shadow?.x ?? 0), y + (shadow?.y ?? 0), radius, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  ellipse(x: number, y: number, radiusX: number, radiusY: number, colour: string): void {
+    const { context, shadow } = this;
+    context.fillStyle = shadow ? SHADOW_INK : colour;
+    context.beginPath();
+    context.ellipse(
+      x + (shadow?.x ?? 0),
+      y + (shadow?.y ?? 0),
+      radiusX,
+      radiusY,
+      0,
+      0,
+      Math.PI * 2,
+    );
     context.fill();
   }
 
@@ -420,6 +444,28 @@ function drawVehicleFactory(g: Painter, [light, mid]: Shades): void {
   g.rect(-0.8, 0.88, 1.6, 0.1, 0, INK.hazard);
   g.light(-1.3, 1.1);
   g.light(1.18, 1.1);
+}
+
+/** The radar without its dish: a low hall with a stripe, and the foot that the dish turns on. */
+function drawRadar(g: Painter, [light, mid]: Shades): void {
+  g.box(-0.92, -0.72, 1.84, 1.45, 0.14, 0.1, INK.roof);
+  g.rect(-0.92, 0.36, 1.84, 0.22, 0, mid);
+  g.rect(-0.92, 0.36, 1.84, 0.06, 0, light);
+  for (const x of [-0.75, -0.06, 0.63]) g.light(x, 0.64);
+  g.disc(0.03, DISH_Y + 0.06, 0.36, INK.pad);
+  g.disc(0, DISH_Y, 0.34, INK.side);
+  g.disc(0, DISH_Y, 0.26, INK.mid);
+}
+
+/** The dish of a radar from above, looking right, round the point that it turns on. */
+function drawDish(g: Painter, [light, mid]: Shades): void {
+  g.ellipse(0, 0, 0.3, 0.7, INK.side);
+  g.ellipse(0.07, 0, 0.23, 0.62, INK.pale);
+  g.ellipse(0.11, 0, 0.14, 0.45, INK.roof);
+  // The receiver, on an arm in front of the hollow.
+  g.rect(0.02, -0.04, 0.5, 0.08, 0.03, INK.dark);
+  g.disc(0.54, 0, 0.12, mid);
+  g.disc(0.54, 0, 0.06, light);
 }
 
 /** The base of the gun turret: a round pad with a ring of the faction's colour. */
@@ -635,6 +681,10 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
       drawTurretGun(g, shades);
       if (!isShadow) dim(context, look, GUN_REACH);
     }
+    if (type === 'radar' && !rising) {
+      drawDish(g, shades);
+      if (!isShadow) dim(context, look, GUN_REACH);
+    }
     if (type === 'surveyRig' && !isShadow) drawDrill(g);
     return;
   }
@@ -694,6 +744,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'vehicleFactory':
       drawVehicleFactory(g, shades);
+      break;
+    case 'radar':
+      drawRadar(g, shades);
       break;
     case 'gunTurret':
       drawTurretBase(g, shades);

@@ -6,16 +6,16 @@ import { isFactionUnit } from '../units/unit';
 import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
-/** The map is 23 x 21 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
+/** The map is 23 x 27 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
 const WIDTH = 23;
-const HEIGHT = 21;
-/** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 8 x 9 tiles. */
+const HEIGHT = 27;
+/** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 8 x 12 tiles. */
 const BLUE_COLUMN = 1;
 const RED_COLUMN = 11;
 /** The finished buildings of a faction are above its rising ones, with a row between. */
 const FINISHED_ROW = 1;
-const RISING_ROW = 11;
-/** Blue starts in the middle of its column, in the row between its groups. */
+const RISING_ROW = 14;
+/** Blue starts in the middle of its column, right of the radar at the end of its first group. */
 const START = { x: 4, y: 10 };
 
 const MAP: MapDefinition = {
@@ -52,6 +52,7 @@ const PLACES: Record<CampBuilding, { x: number; y: number }> = {
   waterPump: { x: 0, y: 7 },
   barracks: { x: 4, y: 7 },
   wall: { x: 7, y: 7 },
+  radar: { x: 0, y: 10 },
 };
 
 /** Where blue's harvester stands: at the upper right of its finished refinery. */

@@ -16,6 +16,7 @@ import {
   type FlareSchedule,
   hurtUnitsInTheOpen,
 } from './economy/flares';
+import { tellOfRandomFlares } from './economy/flare-warnings';
 import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
 import { pumpWater } from './economy/water';
@@ -251,6 +252,8 @@ const SYSTEMS: readonly System[] = [
   // After the removals, so that these count every unit that fell, and decide on how the tick ended.
   countDestroyedUnits,
   countBegunFlares,
+  // After the removals too, so that a radar destroyed in this tick warns of nothing.
+  tellOfRandomFlares,
   // Before the result, so that the last goal comes before a loss in the same tick.
   advanceStory,
   decideResult,

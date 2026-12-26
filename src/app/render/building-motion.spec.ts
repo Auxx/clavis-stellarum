@@ -77,6 +77,25 @@ describe('BuildingMotion (AC-APP-005.11)', () => {
     expect(gain('waterPump', 'blue')).toBeGreaterThan(0);
   });
 
+  it('turns the dish of a radar at full speed or not at all (AC-RAD-001.3)', () => {
+    const { mission, turn, gain, flare } = setUp();
+    placeBuilding(mission, 'fuelPlant', 'blue', 20, 20, FINISHED);
+    placeBuilding(mission, 'radar', 'blue', 24, 20, FINISHED);
+    expect(gain('radar')).toBeCloseTo(1 / ROUND_SECONDS.radar);
+    expect(gain('radar', 'red')).toBe(0);
+    const pump = placeBuilding(mission, 'waterPump', 'blue', 28, 20, FINISHED);
+    // The plant makes 100, and the radar and four pumps need 120.
+    for (let i = 0; i < 3; i++) mission.buildings.push({ ...pump });
+    const before = turn('radar');
+    expect(gain('radar')).toBe(0);
+    expect(turn('radar', 'blue', 0.3)).toBe(before);
+    mission.buildings = mission.buildings.filter(({ type }) => type !== 'waterPump');
+    expect(gain('radar')).toBeGreaterThan(0);
+    // The plant still makes enough for it, but no radar works in a flare.
+    flare();
+    expect(gain('radar')).toBe(0);
+  });
+
   it('never jumps when the speed changes, however long it has run', () => {
     const { mission, turn, motion, flare } = setUp();
     placeBuilding(mission, 'fuelPlant', 'blue', 20, 20, FINISHED);

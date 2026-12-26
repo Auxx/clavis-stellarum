@@ -2,7 +2,6 @@ import { type Building, middleOf } from '../buildings/building';
 import { areaOf } from '../buildings/placement';
 import { buildingsOf } from '../buildings/queries';
 import { weaponOf } from '../combat/weapons';
-import { announceFlare } from '../economy/flares';
 import { buildingsOfOutpost } from '../enemy/guards';
 import { sendRaidFromOutpost } from '../enemy/raids';
 import { CAMP_MARKS, ICE, NORTH_NEST, OUTPOST, ROUND_ICE, SOUTH_NEST } from '../map/dark-edge-map';
@@ -16,6 +15,7 @@ import { advances, type Needs } from './advance';
 import { mobileCamps, noCampLeft } from './camps';
 import { garrisonAttacked, garrisonOf, garrisonSeen } from './garrison';
 import type { MissionScript } from './script';
+import { timedFlares } from './timed-flares';
 import {
   after,
   all,
@@ -277,15 +277,12 @@ export const DARK_EDGE_SCRIPT: MissionScript = {
       when: all(not(happened('pumpsBuilt')), buildingLost('blue', 'waterPump')),
     },
 
-    {
-      name: 'flareCalled',
-      when: all(
-        not(happened('outpostDestroyed')),
-        every(flareInterval, firstFlare, 'firstCampStands'),
-      ),
-      until: () => true,
-      then: announceFlare,
-    },
+    ...timedFlares({
+      since: 'firstCampStands',
+      first: firstFlare,
+      interval: flareInterval,
+      until: 'outpostDestroyed',
+    }),
     { name: 'firstFlareAnnounced', when: happened('flareCalled') },
 
     // Nobody sets out once their buildings are gone.

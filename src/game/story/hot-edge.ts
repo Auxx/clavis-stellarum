@@ -1,6 +1,6 @@
 import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
-import { announceFlare, unitsInTheOpen } from '../economy/flares';
+import { unitsInTheOpen } from '../economy/flares';
 import { sendRaidFromEdge } from '../enemy/raids';
 import { EAST_SITE, WEST_CAMP } from '../map/hot-edge-map';
 import { distance } from '../map/map-checks';
@@ -11,12 +11,12 @@ import { mobileCamps, noCampLeft } from './camps';
 import { garrisonFights, garrisonOf, garrisonSeen, guardsOf } from './garrison';
 import { sendFromEdge } from './reinforcements';
 import type { MissionScript } from './script';
+import { timedFlares } from './timed-flares';
 import {
   after,
   all,
   buildingFinished,
   type Condition,
-  every,
   flareUnderWay,
   happened,
   justHappened,
@@ -168,15 +168,12 @@ export const HOT_EDGE_SCRIPT: MissionScript = {
     },
 
     // One after another while the camp is on its way.
-    {
-      name: 'flareCalled',
-      when: all(
-        not(happened('siteReached')),
-        every(flareInterval, firstFlare, 'barracksAndFactoryBuilt'),
-      ),
-      until: () => true,
-      then: announceFlare,
-    },
+    ...timedFlares({
+      since: 'barracksAndFactoryBuilt',
+      first: firstFlare,
+      interval: flareInterval,
+      until: 'siteReached',
+    }),
     { name: 'firstFlareAnnounced', when: happened('flareCalled') },
     { name: 'firstFlareStarted', when: flareUnderWay },
     {

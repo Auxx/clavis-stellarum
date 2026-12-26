@@ -1618,6 +1618,13 @@ For 0.5.0 (D-11.7). The requirements are in [radar.md](../requirements/radar.md)
 - **D-50.3** The minimap moves the view and gives no orders, because a thumb isn't exact enough for them. _(My call.)_
 - **D-50.4** The radar stops in every flare and with any lack of fuel. It doesn't slow down, as other buildings do, because
   half a minimap makes no sense. _(My call.)_
+- **D-50.5** The dish of the radar makes one turn in 4 seconds. A radar without all its fuel goes dark at once, because
+  it has stopped and isn't only slowed. _(My call.)_
+- **D-50.6** Flares that come by time in missions 4 and 5 are planned 40 seconds ahead, but come at the same times as before the
+  radar. One that the player wasn't told of yet doesn't come once its goal is done, and one that they were told of
+  does. So with a radar, a flare can come that would otherwise have been called off. _(My call.)_
+- **D-50.7** Brandt's first message about a flare in The hot edge and The dark edge names no time, because a radar changes it, and
+  the notification counts down anyway. Dr Roux's best instrument gives forty seconds, as the radar does (Aux, 2026-12-26).
 
 ## D-51 Offline use, installing and saves in files
 

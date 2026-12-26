@@ -35,6 +35,7 @@ export const BUILDING_TYPES = [
   'waterPump',
   'barracks',
   'vehicleFactory',
+  'radar',
   'gunTurret',
   'wall',
   'surveyRig',
@@ -253,6 +254,15 @@ export const VALUES = {
       size: { width: 3, height: 3 },
       vision: 5,
     },
+    radar: {
+      substrate: 250,
+      buildTime: 20,
+      health: 600,
+      fuelProduced: 0,
+      fuelNeeded: 40,
+      size: { width: 2, height: 2 },
+      vision: 5,
+    },
     gunTurret: {
       substrate: 120,
       buildTime: 12,
@@ -398,7 +408,9 @@ export const VALUES = {
     /** The gap between flares is a random time in this range. */
     intervalMin: 180,
     intervalMax: 240,
+    /** How long before a flare the player is told, and how long with a working radar (REQ-RAD-004). */
     warning: 20,
+    radarWarning: 40,
     length: 30,
     /** The share of fuel production that is kept during a flare. */
     fuelFraction: 0.5,
@@ -548,7 +560,7 @@ export const VALUES = {
 
   /** The hot edge, a mission 4 or 5 (REQ-ENC-002). Distances are in tiles, times in seconds. */
   hotEdge: {
-    /** The first flare on the way is announced this long after the second mobile camp was sent. */
+    /** Without a radar, the first flare on the way is announced this long after the second mobile camp was sent. */
     firstFlare: 40,
     /** From one flare to the next while that camp is on its way. */
     flareInterval: 90,
@@ -583,7 +595,7 @@ export const VALUES = {
     packSizes: [4, 5, 6],
     /** For how long after the third pump they still come. */
     packsAfterThird: 120,
-    /** The first flare is announced this long after a camp centre stands, and then one at every interval. */
+    /** Without a radar, the first flare is announced this long after a camp centre stands, and then one at every interval. */
     firstFlare: 180,
     flareInterval: 240,
     /** In the harder version, from when a camp centre stands to the first raid, and from one to the next. */
@@ -614,7 +626,7 @@ export const VALUES = {
       mainTank: 0,
       scoutVehicle: 1,
     } satisfies RaidForce as RaidForce,
-    /** The first flare is announced this long after the camp centre stands, and then one at every interval. */
+    /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
     firstFlare: 300,
     flareInterval: 240,
     /** How long the tower has to be held. */

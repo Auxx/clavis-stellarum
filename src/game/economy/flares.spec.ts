@@ -15,6 +15,7 @@ import {
   isHurtByFlare,
   unitsInTheOpen,
 } from './flares';
+import { tellOfFlare } from './flare-warnings';
 
 // The game's code is compiled without the DOM's types, where this is declared.
 declare function structuredClone<T>(value: T): T;
@@ -297,7 +298,7 @@ function burning({ hurt = true, startTick = 1 } = {}): MissionState {
     },
     seed: 1,
   });
-  state.flare = { startTick, endTick: startTick + secondsToTicks(length) };
+  state.flare = { startTick, endTick: startTick + secondsToTicks(length), told: false };
   return state;
 }
 
@@ -385,7 +386,8 @@ describe('the damage of a flare (REQ-ECO-006)', () => {
     run(state, secondsToTicks(length));
     expect(squad.health).toBe(VALUES.units.rifleInfantry.health / 2);
     expect(soldiersShown(state, squad)).toBe(2);
-    state.flare = { startTick: state.tick + 1, endTick: state.tick + 1 + secondsToTicks(length) };
+    const startTick = state.tick + 1;
+    state.flare = { startTick, endTick: startTick + secondsToTicks(length), told: true };
     run(state, secondsToTicks(length));
     expect(state.units).not.toContain(squad);
   });
@@ -477,6 +479,7 @@ describe('unitsInTheOpen (AC-ECO-006.4)', () => {
     createUnit(state, 'rifleInfantry', 'red', 16.5, 7.5);
     state.tick = 4;
     expect(unitsInTheOpen(state, 'blue')).toBe(0);
+    tellOfFlare(state);
     for (const at of [5, startTick, (state.flare?.endTick ?? NaN) - 1]) {
       state.tick = at;
       expect(unitsInTheOpen(state, 'blue')).toBe(2);

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
+import { tellOfFlare } from '../economy/flare-warnings';
 import type { FlareSchedule } from '../economy/flares';
 import type { ScenarioUnit } from '../scenarios/scenario';
 import { runTicks } from '../testing/run-ticks';
@@ -212,14 +213,10 @@ describe('no flare coming', () => {
   it('is true until a flare is announced, and again once it starts', () => {
     const state = missionWhere(() => false);
     const { startTick } = state.flare as FlareSchedule;
-    const announced = startTick - secondsToTicks(VALUES.flares.warning);
     const at = (tick: number) => noFlareComing({ ...state, tick });
-    expect([announced - 1, announced, startTick - 1, startTick].map(at)).toEqual([
-      true,
-      false,
-      false,
-      true,
-    ]);
+    expect(at(startTick - 1)).toBe(true);
+    tellOfFlare(state);
+    expect([startTick - 1, startTick].map(at)).toEqual([false, true]);
   });
 });
 
