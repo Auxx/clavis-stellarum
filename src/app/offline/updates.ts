@@ -39,10 +39,11 @@ export class Updates {
     if (!this.keepsFiles || !('serviceWorker' in navigator)) return;
     try {
       const workers = navigator.serviceWorker;
+      // Another tab has started the new version, and this one still runs the old. That can happen
+      // while this one is still registering.
+      workers.addEventListener('controllerchange', () => this.newer.set(true));
       const registration = await workers.register('service-worker.js');
       this.registration = registration;
-      // Another tab has started the new version, and this one still runs the old.
-      workers.addEventListener('controllerchange', () => this.newer.set(true));
       registration.addEventListener('updatefound', () => this.follow(registration));
       this.follow(registration);
       if (registration.waiting) this.newer.set(true);

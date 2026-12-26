@@ -160,12 +160,24 @@ describe('deleting the versions before', () => {
   const names = [storeOf('one'), storeOf('two'), 'of something else'];
   const left = async (state: { pages: number; newer: boolean }) => {
     const { tools, stores } = setUp(Object.fromEntries(names.map((name) => [name, {}])));
-    await clean(tools, state);
+    await clean(tools, state.pages, () => state.newer);
     return [...stores.keys()];
   };
 
   it('happens when the page that has started is the only one', async () => {
     expect(await left({ pages: 1, newer: false })).toEqual(names.slice(1));
+  });
+
+  it('leaves the store of a version that begins to install at that moment', async () => {
+    const { tools, stores, caches } = setUp({ [storeOf('one')]: {}, [storeOf('two')]: {} });
+    let newer = false;
+    caches.keys = () => {
+      newer = true;
+      stores.set(storeOf('three'), new Map());
+      return Promise.resolve([...stores.keys()]);
+    };
+    await clean(tools, 1, () => newer);
+    expect(stores.has(storeOf('three'))).toBe(true);
   });
 
   it('waits while another tab may use them, or a newer version is there', async () => {

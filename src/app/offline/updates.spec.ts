@@ -94,4 +94,11 @@ describe('Updates', () => {
     expect(updates.ready()).toBe(true);
     await updates.takeOver();
   });
+
+  it('notices that another tab has started it while this one registers', async () => {
+    const { container } = fakeServiceWorkers();
+    const starting = start();
+    container.dispatchEvent(new Event('controllerchange'));
+    expect((await starting).ready()).toBe(true);
+  });
 });

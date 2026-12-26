@@ -100,11 +100,14 @@ export async function answer(
  */
 export async function clean(
   { caches, build }: Pick<Tools, 'caches' | 'build'>,
-  { pages, newer }: { pages: number; newer: boolean },
+  pages: number,
+  hasNewer: () => boolean,
 ): Promise<void> {
-  if (pages > 1 || newer) return;
+  if (pages > 1) return;
   const old = (await caches.keys()).filter(
     (name) => name.startsWith(STORES) && name !== storeOf(build.version),
   );
+  // Only now, because a newer version may have made its store while they were listed.
+  if (hasNewer()) return;
   await Promise.all(old.map((name) => caches.delete(name)));
 }

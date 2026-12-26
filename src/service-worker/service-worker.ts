@@ -30,6 +30,8 @@ self.addEventListener('message', (event) => {
 
 async function cleanUp(): Promise<void> {
   const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const { installing, waiting } = self.registration;
-  await clean(tools(), { pages: pages.length, newer: Boolean(installing ?? waiting) });
+  const { registration } = self;
+  await clean(tools(), pages.length, () =>
+    Boolean(registration.installing ?? registration.waiting),
+  );
 }

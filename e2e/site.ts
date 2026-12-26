@@ -18,6 +18,9 @@ const TYPES: Record<string, string> = {
 /** A copy of the built game on a server of its own, which can go away and get a new version. */
 export class Site {
   private readonly folder = mkdtempSync(join(tmpdir(), 'site-'));
+  /** Files that the site doesn't answer for until `letGo`. */
+  private held: RegExp | undefined;
+  private readonly waiting: (() => void)[] = [];
   private readonly server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     const path = normalize(join(this.folder, pathname === '/' ? 'index.html' : pathname));
@@ -27,6 +30,10 @@ export class Site {
       content = readFileSync(path);
     } catch {
       response.writeHead(404).end();
+      return;
+    }
+    if (this.held?.test(pathname)) {
+      this.waiting.push(() => response.end(content));
       return;
     }
     // As in netlify.toml.
@@ -57,6 +64,16 @@ export class Site {
       this.server.once('error', reject).listen(port, 'localhost', resolve);
     });
     this.port = (this.server.address() as AddressInfo).port;
+  }
+
+  /** Keeps those who ask for these files waiting, as on a slow connection. */
+  hold(files: RegExp): void {
+    this.held = files;
+  }
+
+  letGo(): void {
+    this.held = undefined;
+    for (const answer of this.waiting.splice(0)) answer();
   }
 
   /** Nobody can reach the site any more, as without a connection. */

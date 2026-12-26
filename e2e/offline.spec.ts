@@ -1,4 +1,6 @@
 import { type BrowserContext, expect, type Page, test as base } from '@playwright/test';
+import { AFTER_MISSION_1, storedSave } from './helpers';
+import { writeSave } from '../src/app/campaign/save';
 import { Site } from './site';
 
 /**
@@ -67,15 +69,38 @@ test('plays without a connection, with and without ?test (AC-OFF-001.1, 001.3)',
   expect(found).toEqual([]);
 });
 
+test('can be used before everything is kept (AC-OFF-001.2)', async ({ page, site }) => {
+  site.hold(/\.woff$/);
+  await page.goto(site.url);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () => (await navigator.serviceWorker.getRegistration())?.installing?.state,
+      ),
+    )
+    .toBe('installing');
+  await page.getByTestId('new-campaign').click();
+  await expect(page.getByTestId('conversation-next')).toBeVisible();
+  site.letGo();
+  await kept(page);
+});
+
 test('"Update" starts the new version, and the old files go (AC-OFF-002.1, 002.2)', async ({
   page,
   site,
 }) => {
   await openWithUpdate(page, site);
   await expect(page).toHaveTitle('Clavis Stellarum');
+  await storedSave(page, { data: writeSave(AFTER_MISSION_1) });
+  // Starting the old version again leaves the files of the one that waits.
+  await page.reload();
+  await expect(page.getByTestId('update')).toBeVisible();
+  await page.waitForLoadState('networkidle');
   expect(await stores(page)).toHaveLength(2);
   await page.getByTestId('update').click();
   await expect(page).toHaveTitle('second');
+  // The save is still there (AC-OFF-002.3).
+  await expect(page.getByTestId('continue')).toBeVisible();
   await expect(page.getByTestId('new-campaign')).toBeVisible();
   await expect(page.getByTestId('update')).toHaveCount(0);
   await expect.poll(() => stores(page)).toHaveLength(1);
