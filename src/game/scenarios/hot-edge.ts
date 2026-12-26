@@ -1,24 +1,13 @@
 import { EAST_SHELTER, HOT_EDGE_MAP, NORTH_SHELTER, OUTPOST } from '../map/hot-edge-map';
-import type { TilePosition } from '../map/map-data';
 import { OUTPOST_GUARDS, SHELTER_GUARDS } from '../story/hot-edge';
-import { type BuildingType, type UnitType, VALUES } from '../values';
-import { ENCIRCLEMENT_CAN_MAKE } from './encirclement';
-import type { Scenario, ScenarioGuardGroup } from './scenario';
+import { VALUES } from '../values';
+import { ENCIRCLEMENT_CAN_MAKE, type Garrison, heldBy } from './encirclement';
+import type { Scenario } from './scenario';
 
-/** Blue's start, `B` on the map, which places are measured from. */
+/** Blue's start, `B` on the map. */
 const START = { x: 9, y: 22 };
-const fromStart = ({ x, y }: TilePosition) => ({ dx: x - START.x, dy: y - START.y });
 
-/** A place that El Mandato hold. All places are tiles of the map, and a building's is its top-left one. */
-interface Garrison {
-  name: string;
-  middle: TilePosition;
-  range: Pick<ScenarioGuardGroup, 'alertRange' | 'chaseLimit'>;
-  buildings: readonly [BuildingType, number, number][];
-  /** Flares hurt El Mandato's units too, so all but tanks have their posts in the shade. */
-  guards: readonly [UnitType, number, number][];
-}
-
+/** Flares hurt El Mandato's units too, so all but tanks have their posts in the shade. */
 const OUTPOST_GARRISON: Garrison = {
   name: OUTPOST_GUARDS,
   middle: OUTPOST,
@@ -67,6 +56,7 @@ const HELD_SHELTERS: readonly Garrison[] = [
 
 /** The mission with El Mandato in these places. */
 function hotEdge(garrisons: readonly Garrison[]): Omit<Scenario, 'name'> {
+  const held = heldBy(garrisons, START);
   return {
     map: HOT_EDGE_MAP,
     story: 'hotEdge',
@@ -76,28 +66,10 @@ function hotEdge(garrisons: readonly Garrison[]): Omit<Scenario, 'name'> {
       { type: 'rifleInfantry', faction: 'blue', dx: 2, dy: -2 },
       { type: 'rifleInfantry', faction: 'blue', dx: 2, dy: 2 },
       { type: 'rocketInfantry', faction: 'blue', dx: 0, dy: 2 },
-      ...garrisons.flatMap(({ name, guards }) =>
-        guards.map(
-          ([type, x, y]) =>
-            // They face west, where the player comes from.
-            ({
-              type,
-              faction: 'red',
-              guard: name,
-              angle: Math.PI,
-              ...fromStart({ x, y }),
-            }) as const,
-        ),
-      ),
+      ...held.units,
     ],
-    buildings: garrisons.flatMap(({ buildings }) =>
-      buildings.map(([type, x, y]) => ({ type, faction: 'red', ...fromStart({ x, y }) }) as const),
-    ),
-    guardGroups: garrisons.map(({ name, middle, range }) => ({
-      name,
-      ...range,
-      ...fromStart(middle),
-    })),
+    buildings: held.buildings,
+    guardGroups: held.guardGroups,
     flares: 'announced',
     flaresHurtUnits: true,
     canMake: ENCIRCLEMENT_CAN_MAKE,

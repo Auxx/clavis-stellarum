@@ -4,8 +4,6 @@ import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
 import { Campaign } from './campaign/campaign';
 import { NEW_SAVE } from './campaign/save';
-import { CAMPAIGN_SCENARIOS } from './campaign/campaign';
-import { HOT_EDGE } from '../game/scenarios/hot-edge';
 import oldSave from './campaign/testing/save-0.3.0-after-mission-2.json';
 import afterMission3 from './campaign/testing/save-0.3.0-after-mission-3.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
@@ -91,14 +89,6 @@ describe('App', () => {
   });
 
   it('leads from Continue through the choice to the mission that was picked (REQ-HUB-009)', async () => {
-    // The dark edge isn't in the game yet, so it has the dialogue and the map of another.
-    const dialogue = DIALOGUE as Record<string, unknown>;
-    dialogue['darkEdge'] ??= DIALOGUE.foundation;
-    onTestFinished(() => {
-      if (dialogue['darkEdge'] === DIALOGUE.foundation) delete dialogue['darkEdge'];
-    });
-    const darkEdge = { ...HOT_EDGE, name: 'dark', story: 'darkEdge' };
-    TestBed.overrideProvider(CAMPAIGN_SCENARIOS, { useValue: [HOT_EDGE, darkEdge] });
     storage.read = () => Promise.resolve(afterMission3);
     const { fixture, el } = await open();
     const start = vi.spyOn(TestBed.inject(Campaign), 'startMission').mockReturnValue();
@@ -113,7 +103,7 @@ describe('App', () => {
     TestBed.inject(Campaign).warn();
     await fixture.whenStable();
     for (const id of ['hub-next', 'mission-darkEdge', 'choice-confirm']) await press(id);
-    for (const line of DIALOGUE.foundation.briefing) {
+    for (const line of DIALOGUE.darkEdge.briefing) {
       expect(el.querySelector('#conversation-text')?.textContent).toBe(
         TestBed.inject(Texts).text(line.key),
       );

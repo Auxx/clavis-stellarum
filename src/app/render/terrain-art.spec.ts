@@ -1,7 +1,7 @@
 import { loadMap } from '../../game/map/load-map';
 import { MAP_OBJECT_KINDS, objectTiles, TileKind } from '../../game/map/map-data';
 import type { Point } from './camera';
-import { PALETTE } from './palette';
+import { GROUND_INK, PALETTE } from './palette';
 import { drawTerrain, OBJECT_SHADES } from './terrain-art';
 
 /** Points along the curve that is drawn for a loop, which bends towards each corner. */
@@ -50,7 +50,13 @@ describe('drawing an object', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** The colours that a range of a map with one object is filled with, in order. */
-  function inksOf(rows: string[], kind: 'overhang' | 'wreck', minX: number, maxX: number) {
+  function inksOf(
+    rows: string[],
+    kind: 'overhang' | 'wreck',
+    minX: number,
+    maxX: number,
+    dark = false,
+  ) {
     // jsdom has no Path2D or canvas. Any call on these does nothing.
     const ignore = () => undefined;
     // A plain function, because it is called with `new`.
@@ -60,7 +66,7 @@ describe('drawing an object', () => {
     const inks: string[] = [];
     const state: Record<string, unknown> = { fill: () => inks.push(String(state['fillStyle'])) };
     const context = new Proxy(state, { get: (target, key) => target[String(key)] ?? ignore });
-    const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 1 }] }, 0);
+    const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 1 }], dark }, 0);
     drawTerrain(context as unknown as CanvasRenderingContext2D, map, {
       minX,
       minY: 0,
@@ -73,6 +79,18 @@ describe('drawing an object', () => {
   const row = (start: string) => start.padEnd(40, '.');
   const OVERHANG = [row('B'), row('.####'), row('.####h'), row('..hhhh'), row('R')];
   const WRECK = [row('B'), row('.#####'), row('.#####h'), row('..hhhhh'), row('R')];
+
+  it('is on moss near the dark side, and on sand elsewhere (AC-ENC-003.2)', () => {
+    const { sand, moss } = GROUND_INK;
+    const light = inksOf(OVERHANG, 'overhang', 0, 39);
+    const dark = inksOf(OVERHANG, 'overhang', 0, 39, true);
+    for (const part of ['duneLight', 'duneDark', 'grainLight', 'stone'] as const) {
+      expect(light).toContain(sand[part]);
+      expect(light).not.toContain(moss[part]);
+      expect(dark).toContain(moss[part]);
+      expect(dark).not.toContain(sand[part]);
+    }
+  });
 
   it.each([
     ['overhang', OVERHANG, PALETTE.rockTop],

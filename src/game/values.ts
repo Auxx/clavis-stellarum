@@ -428,6 +428,11 @@ export const VALUES = {
         charges: { twoCampCentres: 34_000, managerRoom: 3_900, roomWindow: 900 },
         pay: 14_000,
       },
+      darkEdge: {
+        interest: 0.012,
+        charges: { campCentre: 18_000, managerRoom: 3_900, roomWindow: 900, waterLicence: 9_600 },
+        pay: 14_000,
+      },
     },
   },
 
@@ -526,6 +531,37 @@ export const VALUES = {
     outpost: { alertRange: 9, chaseLimit: 13 },
     /** The same for those of a shelter that is held in the harder version. */
     heldShelter: { alertRange: 7, chaseLimit: 10 },
+  },
+
+  /** The dark edge, a mission 4 or 5 (REQ-ENC-003). Distances are in tiles, times in seconds. */
+  darkEdge: {
+    /** How many water pumps goal 3 asks for. */
+    pumps: 3,
+    /** The pack at the ice comes when a unit of the player is this near its middle, or wakes a slab. */
+    icePack: { near: 9, size: 5 },
+    /** From the first pump to the first pack that goes for the pumps, and from one to the next. */
+    packInterval: 100,
+    /** The size of each of those packs in turn. All after the last are as big as that. */
+    packSizes: [4, 5, 6],
+    /** For how long after the third pump they still come. */
+    packsAfterThird: 120,
+    /** The first flare is announced this long after a camp centre stands, and then one at every interval. */
+    firstFlare: 180,
+    flareInterval: 240,
+    /** In the harder version, from when a camp centre stands to the first raid, and from one to the next. */
+    firstRaid: 240,
+    raidInterval: 180,
+    /** What each raid sends. */
+    raid: {
+      rifleInfantry: 2,
+      rocketInfantry: 1,
+      mainTank: 0,
+      scoutVehicle: 1,
+    } satisfies RaidForce as RaidForce,
+    /** How far the guards of the outpost notice an enemy and chase it, from its middle. */
+    outpost: { alertRange: 10, chaseLimit: 14 },
+    /** The same for those on the ice in the harder version. */
+    heldIce: { alertRange: 8, chaseLimit: 11 },
   },
 
   /** What missions 4 and 5 share (REQ-ENC-001). */

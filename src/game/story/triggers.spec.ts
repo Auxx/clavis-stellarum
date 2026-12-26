@@ -13,6 +13,7 @@ import { SCRIPTS } from './script';
 import {
   after,
   all,
+  any,
   buildingFinished,
   type Condition,
   every,
@@ -256,6 +257,18 @@ describe('a number of seconds after something', () => {
   it('fails for a name that the script does not have, rather than never coming', () => {
     const state = missionWhere(after(1, 'gaol'));
     expect(() => runTicks(state, 1)).toThrow('gaol');
+  });
+});
+
+describe('one of several things', () => {
+  it.each([
+    [[false, false], null],
+    [[false, true], 1],
+    [[true, true], 1],
+  ])('happens when any of them does: %j', (values, tick) => {
+    const state = missionWhere(any(...values.map((value) => () => value)));
+    runTicks(state, 1);
+    expect(state.story?.happened['it']).toBe(tick);
   });
 });
 

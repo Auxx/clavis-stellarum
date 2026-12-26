@@ -107,6 +107,11 @@ export function all(...conditions: Condition[]): Condition {
   return (state) => conditions.every((condition) => condition(state));
 }
 
+/** At least one of these is true. */
+export function any(...conditions: Condition[]): Condition {
+  return (state) => conditions.some((condition) => condition(state));
+}
+
 export function not(condition: Condition): Condition {
   return (state) => !condition(state);
 }

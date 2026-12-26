@@ -67,8 +67,8 @@ One camp, a large ice deposit and an outpost that blocks the way east.
   2. Clear the ice deposit
   3. Build three water pumps on it
   4. Destroy El Mandato's outpost
-- **AC-ENC-003.2** The map is to the south of the belt and darker than the others. It has more wildlife, and
-  flares only cut fuel production.
+- **AC-ENC-003.2** The map is to the south of the belt and darker than the others. Its ground is dark moss
+  green instead of sand. It has more wildlife, and flares only cut fuel production.
 - **AC-ENC-003.3** Two slabs and a pack of nippers are at the ice. Goal 2 is done when they are destroyed.
 - **AC-ENC-003.4** The ice is within reach of a camp centre only from a few places, which the first goal
   marks. A player who deploys elsewhere can make a second mobile camp.
@@ -78,7 +78,7 @@ One camp, a large ice deposit and an outpost that blocks the way east.
   Goal 4 is done when all of its buildings except walls are destroyed or hijacked.
 - **AC-ENC-003.7** _Harder:_ red holds the ice, with a pump, two gun turrets and guards in place of the
   slabs. Goal 2 is done when they are destroyed or hijacked. A hijacked pump counts for goal 3. The
-  outpost sends raids.
+  outpost sends raids, and has a vehicle factory for them too.
 
 ## REQ-ENC-004 Collateral
 

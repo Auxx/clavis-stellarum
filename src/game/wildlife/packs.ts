@@ -3,6 +3,7 @@ import { isClear } from '../buildings/exit';
 import { secondsToTicks } from '../clock';
 import { findStanding, fightOnTheWay, goForTarget } from '../combat/fight-on-the-way';
 import { weaponOf } from '../combat/weapons';
+import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { hasRoomToWalk } from '../path/clear-walk';
@@ -22,6 +23,10 @@ export interface Pack {
   prey: UnitType | null;
   /** Who attacked the pack, and the tick of the last hit. The pack turns on them first. */
   attacker: { id: number; tick: number } | null;
+  /** Whose units it goes for, or left out for those of any faction. */
+  hunts?: Faction;
+  /** What a mission's script calls it, so that it can ask for it later. Left out if it has no name. */
+  name?: string;
   /** For how many ticks in a row some have waited for others. */
   waitedTicks: number;
 }
@@ -32,7 +37,8 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
 /**
  * Has a pack of nippers appear at a nest and go for a unit or building, or for the nearest
  * unit without one (AC-WLD-002.1, 002.2). With `prey`, it goes on to the nearest unit of that type
- * when its target is gone, and only takes another if there is none. Throws if there is no nest at
+ * when its target is gone, and only takes another if there is none. With `hunts`, it only looks for
+ * units of that faction. Throws if there is no nest at
  * the place, or if the size isn't that of a pack, because that is a mistake in the mission.
  */
 export function sendPack(
@@ -41,6 +47,7 @@ export function sendPack(
   size: number,
   targetId: number | null = null,
   prey: UnitType | null = null,
+  { hunts, name }: Pick<Pack, 'hunts' | 'name'> = {},
 ): Pack {
   if (!state.map.nests.some(({ x, y }) => x === nest.x && y === nest.y)) {
     throw new Error(`Map "${state.map.name}" has no nest at ${nest.x}, ${nest.y}`);
@@ -51,12 +58,14 @@ export function sendPack(
   }
   const middle = { x: nest.x + 0.5, y: nest.y + 0.5 };
   const target =
-    findStanding(state, indexUnits(state), targetId) ?? nearestPrey(state, middle, prey);
+    findStanding(state, indexUnits(state), targetId) ?? nearestPrey(state, middle, { prey, hunts });
   const pack: Pack = {
     unitIds: [],
     targetId: target?.id ?? null,
     prey,
     attacker: null,
+    ...(hunts && { hunts }),
+    ...(name && { name }),
     waitedTicks: 0,
   };
   for (const { x, y } of placesRound(state, middle, size)) {
@@ -133,7 +142,7 @@ function noticeAttackers(state: MissionState, index: UnitIndex): void {
 function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   const nippers = pack.unitIds.map((id) => index.byId.get(id) as Unit);
   if (!findStanding(state, index, pack.targetId)) {
-    pack.targetId = nearestPrey(state, middleOfAll(nippers), pack.prey)?.id ?? null;
+    pack.targetId = nearestPrey(state, middleOfAll(nippers), pack)?.id ?? null;
   }
   const attacker = findStanding(state, index, pack.attacker?.id ?? null);
   const wanted = attacker ?? findStanding(state, index, pack.targetId);
@@ -205,20 +214,32 @@ function wayLeft(nipper: Unit, to: Point): number {
 }
 
 /** The nearest unit of the type a pack goes for, or else the nearest of any type. */
-function nearestPrey(state: MissionState, from: Point, prey: UnitType | null): Unit | undefined {
-  return (prey && nearestUnit(state, from, prey)) || nearestUnit(state, from);
+function nearestPrey(
+  state: MissionState,
+  from: Point,
+  { prey, hunts }: { prey: UnitType | null; hunts?: Faction | undefined },
+): Unit | undefined {
+  return (
+    (prey && nearestUnit(state, from, prey, hunts)) || nearestUnit(state, from, undefined, hunts)
+  );
 }
 
 /**
- * The unit of a faction, of one type if it is given, that is nearest to a place, and the first
+ * The unit of a faction, of one type and of one faction if they are given, that is nearest to a place, and the first
  * of two that are equally near.
  */
-export function nearestUnit(state: MissionState, from: Point, type?: UnitType): Unit | undefined {
+export function nearestUnit(
+  state: MissionState,
+  from: Point,
+  type?: UnitType,
+  faction?: Faction,
+): Unit | undefined {
   let nearest: Unit | undefined;
   let nearestDistance = Infinity;
   for (const unit of state.units) {
     if (!isFactionUnit(unit) || unit.health <= 0) continue;
     if (type !== undefined && unit.type !== type) continue;
+    if (faction !== undefined && unit.faction !== faction) continue;
     const apart = distance(unit, from);
     if (apart < nearestDistance) {
       nearest = unit;

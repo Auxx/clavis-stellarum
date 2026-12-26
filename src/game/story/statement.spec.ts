@@ -87,6 +87,23 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     ]);
     expect(statement.newBalance).toBe(464_230);
   });
+
+  it('bills The dark edge, with one camp and the licence for its pumps', () => {
+    const statement = statementOf('darkEdge', 431_165, won(17 * 60, { flares: 3, unitsLost: 2 }));
+    expect(linesOf(statement)).toEqual([
+      ['interest', 5_174],
+      ['campCentre', 18_000],
+      ['managerRoom', 3_900],
+      ['roomWindow', 900],
+      ['waterLicence', 9_600],
+      ['air', 17, 1_190],
+      ['shade', 3, 450],
+      ['termination', 2, 1_300],
+      ['rounding', 1],
+      ['pay', -14_000],
+    ]);
+    expect(statement.newBalance).toBe(457_680);
+  });
 });
 
 describe('the charges that depend on the mission (AC-STO-004.2)', () => {

@@ -1,4 +1,11 @@
-import { drawFlareLight, FLARE_TINT, FLARE_TINT_STRENGTH } from './lighting';
+import {
+  drawDusk,
+  drawFlareLight,
+  DUSK_TINT,
+  DUSK_TINT_STRENGTH,
+  FLARE_TINT,
+  FLARE_TINT_STRENGTH,
+} from './lighting';
 import { fakeCanvas } from './testing/fake-canvas';
 
 describe('drawFlareLight (AC-ECO-005.3)', () => {
@@ -37,5 +44,29 @@ describe('drawFlareLight (AC-ECO-005.3)', () => {
     const { screen, context } = draw(1);
     expect(screen.rects[0]?.transform).toEqual([1, 0, 0, 1, 0, 0]);
     expect(context.globalAlpha).toBe(1);
+  });
+});
+
+describe('drawDusk (AC-ENC-003.2)', () => {
+  function draw(dark: boolean) {
+    const screen = fakeCanvas(160, 120);
+    const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
+    let opacity = 0;
+    const fill = context.fillRect.bind(context);
+    context.fillRect = (...args) => {
+      opacity = context.globalAlpha;
+      fill(...args);
+    };
+    drawDusk(context, dark, 160, 120);
+    expect(context.globalAlpha).toBe(1);
+    return { ...screen, opacity };
+  }
+
+  it('darkens the whole canvas of a dark map, and leaves any other as it is', () => {
+    const { rects, rectInks, opacity } = draw(true);
+    expect(rects).toMatchObject([{ x: 0, y: 0, width: 160, height: 120 }]);
+    expect(rectInks).toEqual([DUSK_TINT]);
+    expect(opacity).toBeCloseTo(DUSK_TINT_STRENGTH);
+    expect(draw(false).rects).toEqual([]);
   });
 });

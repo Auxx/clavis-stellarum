@@ -1,5 +1,6 @@
 import type { MissionState } from '../../game/mission';
 import { busySignAngle, drawSpinner } from './busy-signs';
+import type { Point } from '../../game/units/unit';
 import type { Camera } from './camera';
 import { INTERFACE_INK } from './palette';
 
@@ -29,7 +30,8 @@ const EDGE_GAP = 24;
  * Shows where the current goals are (AC-STO-003.3, AC-STO-003.8): a diamond in a ring over a
  * place on the screen, and for one that isn't, an arrow at the edge that points to it. The arrow is
  * where the line from the middle of the free part of the screen to the place crosses its edge, so
- * it moves along the edges with the camera. Goals without a place have neither.
+ * it moves along the edges with the camera. Goals without a place have neither. A goal with several
+ * places has a mark over each, and an arrow only while none is on the screen, to the nearest.
  *
  * Once the last goal is done, the mission waits for the last words. Until it ends, a spinner turns
  * over the place of that goal, so that the player knows they are in the right place (AC-STO-003.9).
@@ -39,13 +41,14 @@ const EDGE_GAP = 24;
 export function drawGoalMarks(
   context: CanvasRenderingContext2D,
   { story, tick, result }: MissionState,
-  { centre, zoom, viewport }: Camera,
+  camera: Camera,
   alpha: number,
   pixelRatio: number,
   pulse?: number,
 ): void {
   if (!story) return;
   const { goals, endsAt } = story;
+  const { centre, zoom, viewport } = camera;
   const last = endsAt !== null && !result ? goals.at(-1) : undefined;
   if (last?.place) {
     const x = (last.place.x - centre.x) * zoom + viewport.width / 2;
@@ -53,29 +56,50 @@ export function drawGoalMarks(
     moveTo(context, x, y, 1, 0, pixelRatio);
     drawSpinner(context, SPINNER_RADIUS, busySignAngle(tick, alpha));
   }
-  const { width, height, top = 0, bottom = 0, sides = 0 } = viewport;
+  const { width, height, top = 0, bottom = 0 } = viewport;
   const middleX = width / 2;
   const middleY = (top + height - bottom) / 2;
-  // How far from the middle an arrow may be. Never nothing, on however small a screen.
-  const reachX = Math.max(1, middleX - sides - EDGE_GAP);
-  const reachY = Math.max(1, (height - top - bottom) / 2 - EDGE_GAP);
-  for (const { done, place } of goals) {
+  for (const { done, place, otherPlaces } of goals) {
     if (done || !place) continue;
-    const dx = (place.x - centre.x) * zoom + width / 2 - middleX;
-    const dy = (place.y - centre.y) * zoom + height / 2 - middleY;
-    // More than 1 for a place outside of where an arrow may be.
-    const beyond = Math.max(Math.abs(dx) / reachX, Math.abs(dy) / reachY);
-    if (beyond <= 1) {
-      moveTo(context, middleX + dx, middleY + dy, 1, 0, pixelRatio);
-      drawPlaceMark(context, pulse);
-    } else {
-      const length = Math.hypot(dx, dy);
-      const x = middleX + dx / beyond;
-      const y = middleY + dy / beyond;
-      moveTo(context, x, y, dx / length, dy / length, pixelRatio);
-      drawArrow(context);
+    let nearest = place;
+    for (const other of otherPlaces)
+      if (howFarOut(other, camera) < howFarOut(nearest, camera)) nearest = other;
+    // The first place comes last.
+    for (let i = 0; i <= otherPlaces.length; i++) {
+      const one = otherPlaces[i] ?? place;
+      const x = (one.x - centre.x) * zoom + width / 2;
+      const y = (one.y - centre.y) * zoom + height / 2;
+      const factor = howFarOut(one, camera);
+      if (factor <= 1) {
+        moveTo(context, x, y, 1, 0, pixelRatio);
+        drawPlaceMark(context, pulse);
+      } else if (one === nearest) {
+        const dx = x - middleX;
+        const dy = y - middleY;
+        const length = Math.hypot(dx, dy);
+        const edgeX = middleX + dx / factor;
+        const edgeY = middleY + dy / factor;
+        moveTo(context, edgeX, edgeY, dx / length, dy / length, pixelRatio);
+        drawArrow(context);
+      }
     }
   }
+}
+
+/**
+ * How far a place is from the middle of the free part of the screen, where 1 is as far as an arrow
+ * may be.
+ */
+function howFarOut({ x, y }: Point, { centre, zoom, viewport }: Camera): number {
+  const { width, height, top = 0, bottom = 0, sides = 0 } = viewport;
+  // Never nothing, on however small a screen.
+  const reachX = Math.max(1, width / 2 - sides - EDGE_GAP);
+  const reachY = Math.max(1, (height - top - bottom) / 2 - EDGE_GAP);
+  const middleY = (top + height - bottom) / 2;
+  return Math.max(
+    Math.abs((x - centre.x) * zoom) / reachX,
+    Math.abs((y - centre.y) * zoom + height / 2 - middleY) / reachY,
+  );
 }
 
 /** Puts the origin at a place on the screen, and turns the x axis to a direction of length 1. */

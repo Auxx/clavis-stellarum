@@ -1,15 +1,14 @@
 import { type Building, middleOf } from '../buildings/building';
-import { buildingsOf, hasCamp } from '../buildings/queries';
+import { buildingsOf } from '../buildings/queries';
 import { announceFlare, unitsInTheOpen } from '../economy/flares';
-import { buildingsOfOutpost } from '../enemy/guards';
 import { sendRaidFromEdge } from '../enemy/raids';
 import { EAST_SITE, WEST_CAMP } from '../map/hot-edge-map';
 import { distance } from '../map/map-checks';
 import type { MissionState } from '../mission';
-import type { Unit } from '../units/unit';
 import { VALUES } from '../values';
-import { canSee } from '../vision';
 import { advances, type Needs } from './advance';
+import { mobileCamps, noCampLeft } from './camps';
+import { garrisonFights, garrisonOf, garrisonSeen, guardsOf } from './garrison';
 import { sendFromEdge } from './reinforcements';
 import type { MissionScript } from './script';
 import {
@@ -46,8 +45,6 @@ const stands =
 /** Also for the dialogue, which then says nothing any more about one that was lost. */
 export const bothCampsStand: Condition = all(stands('site'), stands('elsewhere'));
 
-const mobileCamps = ({ units }: MissionState) =>
-  units.filter(({ faction, type }) => faction === 'blue' && type === 'mobileCamp');
 /** A mobile camp of the player that hasn't come in from the edge yet. */
 const campComing: Condition = ({ arrivals }) =>
   arrivals.some(({ faction, units }) => faction === 'blue' && units.includes('mobileCamp'));
@@ -57,42 +54,11 @@ const siteReached: Condition = (state) =>
   centres(state, 'site').length > 0 ||
   mobileCamps(state).some((camp) => distance(camp, EAST_SITE) <= siteNear);
 
-/**
- * Also with a mobile camp in the making that never gets done: without a camp centre nobody can construct
- * the fuel plant that the factory needs.
- */
-const campsGone: Condition = (state) => {
-  if (campComing(state)) return false;
-  if (!hasCamp(state, 'blue')) return true;
-  return (
-    buildingsOf(state, 'blue', 'campCentre').length === 0 &&
-    mobileCamps(state).length === 0 &&
-    !buildingFinished('fuelPlant')(state)
-  );
-};
+/** Not while the second one is still on its way in. */
+const campsGone: Condition = all(not(campComing), noCampLeft);
 
 const kindsFinished = (state: MissionState) =>
   (['barracks', 'vehicleFactory'] as const).filter((type) => buildingFinished(type)(state)).length;
-
-/** The guards and buildings that are left of some of El Mandato's groups. */
-const guardsOf = ({ units }: MissionState, groups: readonly string[]): Unit[] =>
-  units.filter(({ guardPost }) => guardPost && groups.includes(guardPost.group));
-const garrisonOf = (state: MissionState, groups: readonly string[]): (Unit | Building)[] => [
-  ...guardsOf(state, groups),
-  ...groups.flatMap((name) => buildingsOfOutpost(state, name)),
-];
-const garrisonSeen =
-  (groups: readonly string[]): Condition =>
-  (state) =>
-    garrisonOf(state, groups).some((one) => canSee(state, 'blue', one));
-
-/** The outpost fires at somebody, or somebody at the outpost. */
-const outpostFights: Condition = (state) => {
-  const shots = state.events.filter((event) => event.type === 'fired');
-  if (shots.length === 0) return false;
-  const ids = new Set(garrisonOf(state, [OUTPOST_GUARDS]).map(({ id }) => id));
-  return shots.some(({ shooterId, targetId }) => ids.has(shooterId) || ids.has(targetId));
-};
 
 /** The last mobile camp of the player was destroyed in this tick. */
 const lastMobileCampLost: Condition = (state) =>
@@ -220,7 +186,7 @@ export const HOT_EDGE_SCRIPT: MissionScript = {
     { name: 'firstFlareEnded', when: all(happened('firstFlareStarted'), noFlareUnderWay) },
 
     { name: 'outpostSeen', when: garrisonSeen([OUTPOST_GUARDS]) },
-    { name: 'outpostFought', when: outpostFights },
+    { name: 'outpostFought', when: garrisonFights([OUTPOST_GUARDS]) },
     {
       name: 'outpostGuardsDestroyed',
       when: (state) => guardsOf(state, [OUTPOST_GUARDS]).length === 0,

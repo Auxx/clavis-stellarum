@@ -122,6 +122,8 @@ export interface MapData {
    * the points it bent towards, in tiles.
    */
   tracks: { x: number; y: number }[][];
+  /** Whether the light is weaker than on other maps, because it is near the dark side (AC-ENC-003.2). */
+  dark: boolean;
 }
 
 /** Red's camp, for what is measured from it. Throws on a map without one. */

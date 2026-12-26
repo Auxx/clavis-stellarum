@@ -17,7 +17,7 @@ import {
 import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
-import { FLARE_TINT } from './lighting';
+import { DUSK_TINT, FLARE_TINT } from './lighting';
 import {
   FLARE_INK,
   INTERFACE_INK,
@@ -2238,6 +2238,7 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
   it('draws them on the terrain, and under the flare, buildings, units and fog', () => {
     const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
     const mission = noUnits({ covered: true });
+    mission.map = { ...mission.map, dark: true };
     mission.buildings = [];
     placeBuilding(mission, 'barracks', 'blue', 24, 24, { finished: true });
     const tank = createUnit(mission, 'mainTank', 'blue', 22, 23);
@@ -2261,6 +2262,7 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
       painted.push(isMask ? 'fog' : (names.get(source) ?? 'terrain'));
     }) as typeof context.drawImage;
     context.fillRect = () => {
+      if (context.fillStyle === DUSK_TINT) painted.push('dusk');
       if (context.fillStyle === FLARE_TINT) painted.push('flare');
       if (context.fillStyle === PALETTE.tyreMark) painted.push('marks');
     };
@@ -2292,7 +2294,7 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
       explosions: [],
     });
     const inOrder = painted.filter((name, i) => name !== painted[i - 1]);
-    expect(inOrder).toEqual(['terrain', 'marks', 'flare', 'building', 'unit', 'fog']);
+    expect(inOrder).toEqual(['terrain', 'marks', 'dusk', 'flare', 'building', 'unit', 'fog']);
   });
 });
 
@@ -2361,7 +2363,9 @@ describe('CanvasRenderer during a flare (REQ-ECO-006)', () => {
     const { story } = createMission({ scenario: ARRIVAL_FEE, seed: 1 });
     if (!story) throw new Error('no story');
     const place = { x: camera.centre.x, y: camera.centre.y };
-    story.goals = [{ id: 'goal', done: false, count: null, ticksLeft: null, place }];
+    story.goals = [
+      { id: 'goal', done: false, count: null, ticksLeft: null, place, otherPlaces: [] },
+    ];
     expect(render(state).shapeInks).not.toContain(INTERFACE_INK.goal);
     state.story = story;
     const { order, shapeInks } = render(state);

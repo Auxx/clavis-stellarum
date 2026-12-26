@@ -460,3 +460,23 @@ describe('duels of a pack', () => {
     },
   );
 });
+
+describe('a pack that hunts one faction', () => {
+  it("goes past others for that faction's units, also once its target is gone", () => {
+    const state = missionOn(...OPEN);
+    createUnit(state, 'harvester', 'red', 12, 3);
+    const [far, farther] = [30, 40].map((x) => createUnit(state, 'harvester', 'blue', x, 10));
+    const pack = sendPack(state, NEST, 4, null, null, { hunts: 'blue', name: 'hunters' });
+    expect(pack).toMatchObject({ targetId: far?.id, name: 'hunters' });
+    (far as Unit).health = 0;
+    runTicks(state, 2);
+    expect(pack.targetId).toBe(farther?.id);
+    (farther as Unit).health = 0;
+    runTicks(state, 2);
+    expect(pack.targetId).toBeNull();
+    // Without a faction it takes whoever is nearest.
+    expect(state.units.find(({ id }) => id === sendPack(state, NEST, 4).targetId)?.faction).toBe(
+      'red',
+    );
+  });
+});

@@ -69,6 +69,24 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'The first wave sets out': 'firstWaveSetOut',
     'A camp centre is lost during goal 5': 'campCentreLost',
   },
+  'The dark edge': {
+    'The camp centre is finished out of reach of the ice': 'campTooFar',
+    'The camp centre is finished in reach of the ice': 'campDeployed',
+    'A slab is seen': 'slabSeen',
+    'A slab is provoked': 'slabProvoked',
+    "El Mandato's pump is seen _(harder)_": 'enemyPumpSeen',
+    'A pump is hijacked _(harder)_': 'pumpHijacked',
+    'Goal 2 is done': 'iceCleared',
+    'The first pump is finished': 'firstPumpFinished',
+    'The first pack that goes for the pumps is seen': 'pumpPackSeen',
+    'A pump is lost before three stand': 'pumpLost',
+    'Goal 3 is done': 'pumpsBuilt',
+    'A raid from the outpost sets out _(harder)_': 'firstRaidSetOut',
+    'The outpost is seen': 'outpostSeen',
+    'The outpost is attacked': 'outpostAttacked',
+    "The outpost's camp centre is destroyed": 'outpostCentreDestroyed',
+    'Goal 4 is done': 'outpostDestroyed',
+  },
 };
 
 /** A further message of the entry above it, rather than one with a time of its own. */

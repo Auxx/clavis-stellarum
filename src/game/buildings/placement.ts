@@ -240,7 +240,7 @@ function groundReason(
 }
 
 /** The tiles round a camp centre where it allows construction, which can reach off the map. */
-function areaOf(camp: Building): TileRect {
+export function areaOf(camp: Pick<Building, 'type' | 'x' | 'y'>): TileRect {
   const { x, y, width, height } = footprintOf(camp);
   const { range } = VALUES.construction;
   return { x: x - range, y: y - range, width: width + 2 * range, height: height + 2 * range };
