@@ -577,14 +577,23 @@ describe('MissionScreen', () => {
       expect(names()).toEqual(['unitLost']);
     });
 
-    it('answers the selecting of units, also while paused (AC-SND-003.5)', async () => {
-      const { fixture, tap } = await openMission();
-      (fixture.nativeElement as HTMLElement)
-        .querySelector<HTMLElement>('[data-testid="pause-toggle"]')
-        ?.click();
+    it('plays nothing but the selecting of units while paused (AC-SND-003.5)', async () => {
+      const { fixture, state, tap } = await openMission();
+      const pause = () =>
+        (fixture.nativeElement as HTMLElement)
+          .querySelector<HTMLElement>('[data-testid="pause-toggle"]')
+          ?.click();
+      pause();
+      createUnit(state, 'harvester', 'blue', 11, 28.5).health = 0;
+      nextFrame(100);
+      nextFrame(300);
       // The tank is two tiles below the middle of the screen.
       tap(200, 480);
       expect(names()).toEqual(['selectedVehicle']);
+      pause();
+      nextFrame(400);
+      nextFrame(500);
+      expect(names()).toEqual(['selectedVehicle', 'unitLost']);
     });
   });
 
