@@ -87,7 +87,7 @@ The player has the new role from the briefing of mission 4 on. The broadcast nee
 | The first wave is seen                                       | El Mandato patrol | You build on what is ours. We will take the buildings as well.                          |
 | A camp centre is lost during goal 5                          | Tobiah Penrose    | A camp centre's gone! Get a mobile camp out there and I'll pretend it's the same one.   |
 | The raid is defeated                                         | Anselm Dietz      | Both camps standing. I'd wave at the other one, if I could see that far.                |
-| Right after                                                  | Dr Amélie Roux    | Before each flare, the animals went underground. A full minute before we knew of it.    |
+| Right after                                                  | Dr Amélie Roux    | Before each flare, the animals went underground. A full minute before it came.          |
 | Right after                                                  | Ilse Brandt       | Well done, Manager. The board has moved its map pins. They are very small pins.         |
 | The mission is lost                                          | Ilse Brandt       | Both camps are gone. The invoices were sent separately, so they are safe.               |
 
