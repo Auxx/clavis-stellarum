@@ -1520,4 +1520,7 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
   the south nest stays blocked (Aux). The mission's script gives them the way. Path finding doesn't avoid enemies
   (D-14.5). _(The last two sentences: my call.)_
 - **D-47.6** The glossary also covers terrain, screens and parts of the interface, and the ways to run the game
-  (Aux). Aux agrees to each term before it goes in.
+  (Aux). Aux agreed to its terms on 2026-12-26.
+- **D-47.7** The place where new units go is the "rally point", as in the code, and no longer the "gathering point" (Aux).
+  The button in the game changes its name too. _(The last sentence: my call.)_
+- **D-47.8** Views of the game are called screens and not pages (Aux), so the artwork page becomes the artwork screen.
