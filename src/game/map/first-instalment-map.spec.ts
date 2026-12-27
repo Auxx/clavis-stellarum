@@ -7,7 +7,7 @@ import { FIRST_INSTALMENT } from '../scenarios/first-instalment';
 import { runTicks } from '../testing/run-ticks';
 import { deepestOverlap } from '../testing/units';
 import { createUnit, type Point } from '../units/unit';
-import { VALUES } from '../values';
+import { VALUES, WEAPON_TYPES } from '../values';
 import {
   AMBUSH,
   FIRST_INSTALMENT_MAP,
@@ -185,8 +185,12 @@ describe('the camp behind the ridge (AC-TUT-003.6)', () => {
   });
 
   it('is out of range of every place that can be reached', () => {
-    const furthestShot = Math.max(...Object.values(VALUES.weapons).map(({ range }) => range));
+    // Nobody has artillery in this mission, or can make it.
+    const weapons = WEAPON_TYPES.filter((weapon) => weapon !== 'artillery');
+    const furthestShot = Math.max(...weapons.map((weapon) => VALUES.weapons[weapon].range));
     const state = start();
+    expect(state.canMake.units).toEqual([]);
+    expect(state.units.some(({ type }) => type === 'artillery')).toBe(false);
     const things = [...state.bystanders.map(tileOf), ...valley];
     for (const tile of ground) {
       const nearest = Math.min(...things.map((thing) => distance(thing, tile)));

@@ -207,6 +207,7 @@ describe('WeaponRangesPanel (AC-APP-006.7)', () => {
     'Arc bot: 5.5',
     'Mech: 4.5',
     'Mech, deployed: 7',
+    'Artillery: 10',
     'Augmented trooper: 5',
     'Tamed beast: 1',
     'Chimera: 1.5',

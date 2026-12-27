@@ -31,6 +31,16 @@ function circles(explosions: Explosions, pixelRatio = 1) {
   });
 }
 
+const LANDED: MissionEvent = {
+  type: 'shellLanded',
+  weapon: 'artillery',
+  faction: 'red',
+  shooterId: 1,
+  hitIds: [],
+  x: 12,
+  y: 9,
+};
+
 const typeOf = ({ event }: Explosion) => (event.type === 'destroyed' ? event.unitType : event.type);
 
 function exploding(...events: MissionEvent[]): Explosions {
@@ -114,6 +124,17 @@ describe('drawExplosions (AC-UNT-006.1)', () => {
     expect(Math.max(...circles(explosions).map(({ radius }) => radius))).toBeCloseTo(70, 0);
     explosions.update(1);
     expect(explosions.current).toEqual([]);
+  });
+
+  it('shows where a shell lands, as large as what it hits, if the player sees the place (AC-UNT-012.6)', () => {
+    const explosions = exploding(LANDED);
+    explosions.update(599);
+    expect(Math.max(...circles(explosions).map(({ radius }) => radius))).toBeCloseTo(25, 0);
+    const covered = new Explosions();
+    covered.record(after([LANDED], false), 'blue');
+    expect(covered.current).toEqual([]);
+    covered.record(after([LANDED], false), 'blue', true);
+    expect(covered.current).toHaveLength(1);
   });
 
   it('grows and fades as it gets older', () => {

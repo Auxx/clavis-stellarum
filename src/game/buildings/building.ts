@@ -105,7 +105,10 @@ export function middleOf(building: Pick<Building, 'type' | 'x' | 'y'>): Point {
 }
 
 /** How far a point is from the nearest edge of a building, in tiles. 0 inside it. */
-export function distanceToBuilding(building: Building, point: Point): number {
+export function distanceToBuilding(
+  building: Pick<Building, 'type' | 'x' | 'y'>,
+  point: Point,
+): number {
   // Without `footprintOf`, because units looking for a target call this many times a tick.
   const { x, y } = building;
   const { width, height } = VALUES.buildings[building.type].size;

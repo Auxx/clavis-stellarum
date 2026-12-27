@@ -1,4 +1,4 @@
-import { isFiringWeapon } from '../../game/combat/weapons';
+import { isFiringWeapon, shellOf } from '../../game/combat/weapons';
 import type { MissionEvent, ShotFired } from '../../game/events';
 import type { Faction, Side } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
@@ -17,8 +17,8 @@ const MOST_PAN = 0.6;
 interface Place {
   x: number;
   y: number;
-  /** Whose it is. The player always sees their own. */
-  faction: Side;
+  /** Whose it is. The player always sees their own. Left out for a place on the ground. */
+  faction?: Side;
   /** For a building, which is heard if any part of it is seen. */
   buildingType?: BuildingType;
 }
@@ -59,11 +59,16 @@ export class BattleSounds {
       case 'fired': {
         const { weapon, faction, fromX, fromY } = event;
         playAt(WEAPON_SOUND[weapon], { x: fromX, y: fromY, faction });
-        // A bite is a sound of its own.
-        const target = isFiringWeapon(weapon) && targetOf(state, event);
+        // A bite is a sound of its own, and a shell hits later.
+        const hits = isFiringWeapon(weapon) && !shellOf(weapon);
+        const target = hits && targetOf(state, event);
         if (target) playAt('hit', target);
         break;
       }
+      case 'shellLanded':
+        // Until it has a sound of its own, which plan 0.6.0-07 makes. Also where it hits nothing.
+        playAt('hit', { x: event.x, y: event.y });
+        break;
       case 'destroyed':
         if (event.kind === 'building') playAt('buildingLost', event);
         else if (isMachine(event.unitType)) playAt('unitLost', event);

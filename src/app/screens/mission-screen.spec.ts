@@ -662,7 +662,7 @@ describe('MissionScreen', () => {
     // Removed on the first tick of the three that are run now.
     nextFrame(160);
     expect(state.units).not.toContain(tank);
-    expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([tank.id]);
+    expect(rendered.at(-1)?.explosions).toMatchObject([{ event: { id: tank.id } }]);
     // And it is over soon after.
     for (let ms = 360; ms <= 960; ms += 200) nextFrame(ms);
     expect(rendered.at(-1)?.explosions).toEqual([]);
@@ -3632,7 +3632,7 @@ describe('MissionScreen', () => {
       expect(state.tick).toBeGreaterThan(0);
       const decidedAt = state.result?.ticks;
       expect(decidedAt).toBe(state.tick);
-      expect(rendered.at(-1)?.explosions.map(({ event }) => event.id)).toEqual([tank.id]);
+      expect(rendered.at(-1)?.explosions).toMatchObject([{ event: { id: tank.id } }]);
       settle(0);
     });
 

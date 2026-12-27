@@ -138,7 +138,14 @@ describe('lungeForward (AC-APP-005.7)', () => {
     expect(lungeForward('slab', recoil.ageOf(1))).toBeLessThan(0.1);
   });
 
-  it('is nothing for a unit that is no animal', () => {
+  it('throws artillery back, and lets it roll to its place again', () => {
+    expect(lungeForward('artillery', 0)).toBeCloseTo(0);
+    expect(lungeForward('artillery', 50)).toBeCloseTo(-3);
+    expect(lungeForward('artillery', 300)).toBeLessThan(0);
+    expect(lungeForward('artillery', 500)).toBe(0);
+  });
+
+  it('is nothing for a unit that is neither an animal nor artillery', () => {
     expect(lungeForward('mainTank', 80)).toBe(0);
     expect(lungeForward('rifleInfantry', 80)).toBe(0);
   });

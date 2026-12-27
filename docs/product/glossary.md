@@ -104,6 +104,8 @@ rather than alphabetically.
 | Survey rig        | The drill on the fuel deposit that the player protects in mission 2. It can't be constructed |                       |
 | Hijack            | To take over an enemy building with a repair bot, which is used up                           | Hack, capture         |
 | Hack              | Used only for the supply hack mini game. No unit hacks on the battlefield                    |                       |
+| Artillery         | The light vehicle with a very long range, which needs somebody else to see its target        | Howitzer              |
+| Shell             | What artillery fires. It lands a moment later at a place, and hits all enemies round it      | Bomb                  |
 | Fanatic           | Red's early unique unit                                                                      | Enforcer              |
 | Arc bot           | Blue's early unique unit                                                                     | Arc trooper           |
 | Augmented trooper | Green's early unique unit, a squad of settlers with implants                                 | Mutant                |

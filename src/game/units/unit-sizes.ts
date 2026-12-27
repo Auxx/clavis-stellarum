@@ -15,6 +15,7 @@ export const UNIT_RADIUS: Record<UnitType, number> = {
   repairBot: 0.4,
   arcBot: 0.4,
   mech: 0.45,
+  artillery: 0.4,
   augmentedTrooper: 0.4,
   tamedBeast: 0.34,
   chimera: 0.68,
@@ -37,6 +38,7 @@ export const TURN_RATE: Record<UnitType, number> = {
   arcBot: 5,
   // Also the gun of a deployed one.
   mech: 3,
+  artillery: 4,
   augmentedTrooper: 12,
   tamedBeast: 12,
   chimera: 3,

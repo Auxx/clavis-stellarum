@@ -270,6 +270,16 @@ export const SHOT_INK = {
   under: 'rgba(51,36,26,.6)',
 } as const;
 
+/** A shell in the air, and the sign on the ground where it will land (AC-UNT-012.6). */
+export const SHELL_INK = {
+  shell: '#403a32',
+  tip: '#fff1b8',
+  sign: '#ff6a4d',
+  /** Under the sign and round the shell, so that both show on light and dark ground. */
+  under: 'rgba(51,36,26,.75)',
+  edge: '#e9e4d8',
+} as const;
+
 /** The arc bot's charge and its shots (REQ-UNT-009). */
 export const ARC_INK = {
   core: '#f2fbff',

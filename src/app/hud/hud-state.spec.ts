@@ -554,6 +554,7 @@ describe('productionOf', () => {
         'repairBot',
         'arcBot',
         'mech',
+        'artillery',
       ],
       settingPoint: true,
     });

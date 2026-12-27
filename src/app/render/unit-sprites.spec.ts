@@ -213,7 +213,9 @@ describe('drawUnitSprite', () => {
     const moved = Math.max(Math.abs(TOP_OFFSET.hull.y), SHADE_OFFSET.hull.y);
     const lowest = Math.max(...record(keyOf('mainTank', 'body', 'mark')).points.map(([, y]) => y));
     for (const type of [...VEHICLES, ...BEASTS, 'mech'] as const) {
-      const hull = (['shade', 'body', 'top'] as const).flatMap((layer) => [
+      // The gun of artillery is in its top, and may reach under the mark, as a tank's does.
+      const layers = ['shade', 'body', ...(type === 'artillery' ? [] : ['top' as const])] as const;
+      const hull = layers.flatMap((layer) => [
         ...record(keyOf(type, layer)).points,
         ...gearOf(type, 0).points,
       ]);
@@ -271,6 +273,12 @@ describe('drawUnitSprite', () => {
       const middles = ends.map((end) => (Math.min(...end) + Math.max(...end)) / 2);
       expect(Math.max(...middles), type).toBeCloseTo(MUZZLE[type].y);
     }
+  });
+
+  it('gives artillery a gun that is longer than that of a tank, and ends at its muzzle', () => {
+    const front = Math.max(...record(keyOf('artillery', 'top')).points.map(([x]) => x));
+    expect(front).toBeCloseTo(MUZZLE.artillery.x);
+    expect(front).toBeGreaterThan(MUZZLE.mainTank.x);
   });
 
   it('draws a mark for enemies in the colour of the faction', () => {

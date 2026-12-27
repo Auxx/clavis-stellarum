@@ -3,9 +3,9 @@ import { TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
 import { isUnit, type Point, startTravel, type Unit } from '../units/unit';
 import type { UnitIndex } from '../units/unit-index';
-import { findTarget, isWithin, orderAttack } from './attack';
-import { canTarget, chooseTarget } from './choose-target';
-import { rangeOf, weaponOf } from './weapons';
+import { findTarget, orderAttack } from './attack';
+import { canTarget, chooseTarget, isInReach } from './choose-target';
+import { weaponOf } from './weapons';
 
 /**
  * How raiders and packs go somewhere: they fight what they meet and then go on. Only for them,
@@ -49,7 +49,7 @@ export function fightOnTheWay(
   const isFiring =
     attacked !== undefined &&
     canTarget(state, unit, attacked) &&
-    isWithin(unit, attacked, rangeOf(state, weapon)) &&
+    isInReach(state, unit, attacked, weapon) &&
     minds(attacked);
   if (isFiring && isUnit(attacked)) return true;
   // Also while it is after a target it isn't in range of yet, or it would walk past them.

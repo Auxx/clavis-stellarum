@@ -118,6 +118,25 @@ describe('BattleSounds', () => {
       expect(hear([unitLost(type)])).toEqual(['unitLost']);
     });
 
+    it('plays the hit of a shell when it lands and not when it is fired', () => {
+      const { id } = createUnit(state, 'mainTank', 'red', 34, 32);
+      expect(hear([shot('artillery', { targetId: id })])).toEqual(['mainTank']);
+      const landed: MissionEvent = {
+        type: 'shellLanded',
+        weapon: 'artillery',
+        faction: 'blue',
+        shooterId: 998,
+        hitIds: [id],
+        x: 34,
+        y: 32,
+      };
+      expect(hear([landed])).toEqual(['hit']);
+      // By the rules of the place, also for a shell of the player's own (AC-SND-003.1).
+      state = coveredMissionOn(...OPEN);
+      expect(hear([landed])).toEqual([]);
+      expect(hear([landed], { fogHidden: true })).toEqual(['hit']);
+    });
+
     it('plays a hit on a building, and its end', () => {
       const { id } = placeBuilding(state, 'barracks', 'red', 33, 31, { finished: true });
       expect(hear([shot('mainTank', { targetId: id })])).toEqual(['mainTank', 'hit']);
