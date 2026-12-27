@@ -1718,7 +1718,8 @@ From the issues Aux wrote on 2026-12-26 for the 0.5.0 milestone.
 - **D-52.3** The actions over the map aren't a dialog, so there Cancel stays nearest to the corner, right of Confirm (D-35.4).
   _(My call.)_
 - **D-52.4** "Leave" used to swap the two buttons, so that Cancel came under the finger and a double press did no harm. Instead, the
-  button that confirms ignores a press right after the question appears, as Clear does (D-35.4). _(My call.)_
+  button that confirms ignores a press right after the question appears, as Clear does (D-35.4). So do "Give up" in a mini
+  game and "Go on" in the hub's question about starting without everything. _(My call.)_
 - **D-52.5** The construction menu has a small space between the buildings for resources, those that train units and those for
   defence (Aux), as high as the one above the training queue. The radar is with the defences, because it warns, and the
   order of the buildings stays. _(The height and the radar: my call.)_
