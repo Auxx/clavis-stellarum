@@ -1832,6 +1832,19 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
   player's. _(My call.)_
 - **D-54.5** Their ranges are measured against those of today: artillery outranges a gun turret by 3 tiles, and a deployed mech has the
   same range as one. The ranges of today's units don't change until Aux says how. _(The first sentence: my call.)_
+- **D-54.6** A mech takes its tile the moment it is told to deploy, and glides to the middle of it while its legs spread. It drops
+  the order it had, and from then on takes none, not even to attack or to stop: it fires at whoever comes in range, as a gun
+  turret does. Selected alone it has no actions, and in a group the others go without it. _(My call.)_
+- **D-54.7** A group of mechs can be confirmed as long as one of them can deploy. Each has a tile with a border of its own in the
+  preview, and those that can't are skipped, with one warning that says how many. Of two on one tile, or two that together
+  close a way, the first in the list gets it. _(My call.)_
+- **D-54.8** A deployed mech sees 8 tiles, as a gun turret does. With the 7 of a walking one it couldn't see all that its gun
+  reaches, which only artillery is meant to have (D-54.2). _(My call.)_
+- **D-54.9** A mech walks on two long feet under broad shoulders with a gun on each side. To deploy it spreads four legs to the corners of
+  its tile, draws its shoulders in to a square turret and then puts out one long gun, over the 4 seconds. The artwork screen
+  shows both, and the play test "mechs" has them beside a gun turret and an arc bot. _(My call.)_
+- **D-54.10** Until it has sounds of its own (plan 0.6.0-07), a walking mech sounds like a scout vehicle when it fires and a deployed one like a
+  main tank. _(My call.)_
 
 ## D-55 Overcharging
 

@@ -48,7 +48,7 @@ function typesOf({ units, arrivals }: MissionState, faction: Faction): UnitType[
 const hasBot: Condition = (state) => typesOf(state, 'blue').includes('repairBot');
 /** A repair bot alone can't go on (AC-TUT-003.7). */
 const nobodyCanFight: Condition = (state) =>
-  typesOf(state, 'blue').every((type) => weaponOf(type) === null);
+  typesOf(state, 'blue').every((type) => weaponOf({ type }) === null);
 
 /** How many of the patrol are destroyed. Nobody else of El Mandato is among the units. */
 const patrolDestroyed = (state: MissionState): number =>

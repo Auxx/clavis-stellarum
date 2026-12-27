@@ -37,6 +37,8 @@ export interface ScenarioUnit {
    * anything, and nothing can happen to it.
    */
   bystander?: boolean;
+  /** For a mech, that it is deployed already. Its tile has to be free. */
+  deployed?: true;
   /** Which way it faces, as `Unit` angles are given. Right if not said. */
   angle?: number;
 }

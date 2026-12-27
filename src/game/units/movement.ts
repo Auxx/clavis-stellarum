@@ -8,6 +8,7 @@ import { hasRoomToWalk } from '../path/clear-walk';
 import { findPath } from '../path/find-path';
 import { queryRadius } from '../spatial-grid';
 import { clearanceOf, isTooNearRock, keepOffRock } from './rock-clearance';
+import { stepToPlace, tileUnder } from './mech';
 import { separateUnits } from './separation';
 import {
   isUnderway,
@@ -64,8 +65,9 @@ const nearby: number[] = [];
 export function moveUnits(state: MissionState): void {
   const index = indexUnits(state);
   for (const unit of state.units) {
-    // A destroyed unit goes nowhere.
-    if (unit.health > 0 && !isUnderway(unit)) goBackToPlace(state, index, unit);
+    // A destroyed unit goes nowhere, and a deployed mech only to the middle of its tile.
+    if (unit.deployed) stepToPlace(unit);
+    else if (unit.health > 0 && !isUnderway(unit)) goBackToPlace(state, index, unit);
   }
   searchPaths(state);
   for (const unit of state.units) {
@@ -141,7 +143,10 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
     return;
   }
   const target = tileOf(travel);
-  const tiles = findPath(state.blocked, start, target, targetBuilding(state, unit, travel));
+  const mech = targetMech(state, unit, travel);
+  const goal = mech ? tileUnder(mech) : targetBuilding(state, unit, travel);
+  // What bites doesn't reach the middle of a mech's tile from one of its corners.
+  const tiles = findPath(state.blocked, start, target, goal, mech !== undefined);
   const end = tiles.at(-1) ?? start;
   const path = tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
   const clearance = clearanceOf(unit);
@@ -203,6 +208,12 @@ function targetBuilding(state: MissionState, unit: Unit, travel: Travel): TileRe
   const remembered = order.type === 'repair' ? null : order.remembered;
   const building = remembered ?? state.buildings.find(({ id }) => id === order.targetId);
   return building && footprintOf(building);
+}
+
+/** The deployed mech that a unit is on its way to attack or repair, if it is. Its tile is blocked. */
+function targetMech({ units }: MissionState, { order }: Unit, travel: Travel): Unit | undefined {
+  if ((order?.type !== 'attack' && order?.type !== 'repair') || travel.returning) return undefined;
+  return units.find(({ id, deployed }) => id === order.targetId && deployed);
 }
 
 function goToPoint(travel: Travel, next: number): void {

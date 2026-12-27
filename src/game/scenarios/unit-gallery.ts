@@ -12,7 +12,7 @@ const COLUMNS = 4;
  */
 const PLACES: Record<Faction, { left: number; first: number; step: number }> = {
   blue: { left: -COLUMNS, first: -3, step: -3 },
-  red: { left: -COLUMNS - 2, first: 3, step: 3 },
+  red: { left: -COLUMNS - 2, first: 15, step: 3 },
   green: { left: -COLUMNS, first: -15, step: -3 },
 };
 

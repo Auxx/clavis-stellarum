@@ -58,7 +58,9 @@ export function pushAside(state: MissionState, rects: readonly TileRect[]): void
   const moving = new Set<Unit>();
   const taken: Place[] = [];
   for (const unit of state.units) {
-    if (needsToMove(grid, rects, before, after, stays, unit)) moving.add(unit);
+    // A deployed mech never moves (AC-UNT-011.5).
+    if (unit.deployed) taken.push(placeOf(unit.hold.x, unit.hold.y, unit));
+    else if (needsToMove(grid, rects, before, after, stays, unit)) moving.add(unit);
     else taken.push(placeOf(unit.x, unit.y, unit));
   }
   for (const unit of moving) {
@@ -70,7 +72,7 @@ export function pushAside(state: MissionState, rects: readonly TileRect[]): void
   }
 
   for (const unit of state.units) {
-    if (moving.has(unit)) continue;
+    if (moving.has(unit) || unit.deployed) continue;
     if (isInRects(Math.floor(unit.hold.x), Math.floor(unit.hold.y))) {
       unit.hold = { x: unit.x, y: unit.y };
       // The place it was going back to is gone, and it stays where it is.
@@ -275,8 +277,10 @@ function largestPieces(before: Regions, after: Regions): Map<number, number> {
   return stays;
 }
 
-/** The last answer of `cutsOffTooMuch` for each grid, so a preview that asks every frame searches once. */
-const lastCut = new WeakMap<BlockedGrid, { key: string; result: boolean }>();
+/** The most answers of `cutsOffTooMuch` that are kept. A preview asks about a few places in every frame. */
+const MAX_CUTS = 64;
+/** The answers of `cutsOffTooMuch` for each grid, by the places, until its blocked tiles change. */
+const cuts = new WeakMap<BlockedGrid, { version: number; byPlaces: Map<string, boolean> }>();
 
 /**
  * Whether buildings on some rectangles of free tiles would, all together, close the last way
@@ -285,7 +289,7 @@ const lastCut = new WeakMap<BlockedGrid, { key: string; result: boolean }>();
  * one is the one that stays, as in `pushAside`; every other piece is cut off.
  *
  * The map is searched once however many rectangles there are, and again only when they or
- * the blocked tiles have changed since the last time the same grid was asked.
+ * the blocked tiles have changed since the same grid was asked about them.
  */
 export function cutsOffTooMuch(
   grid: BlockedGrid,
@@ -293,9 +297,14 @@ export function cutsOffTooMuch(
   maxPocket: number,
 ): boolean {
   const places = rects.map(({ x, y, width, height }) => `${x},${y},${width},${height}`).join(';');
-  const key = `${grid.version}:${places}:${maxPocket}`;
-  const last = lastCut.get(grid);
-  if (last?.key === key) return last.result;
+  const key = `${places}:${maxPocket}`;
+  let known = cuts.get(grid);
+  if (known?.version !== grid.version || known.byPlaces.size >= MAX_CUTS) {
+    known = { version: grid.version, byPlaces: new Map() };
+    cuts.set(grid, known);
+  }
+  const last = known.byPlaces.get(key);
+  if (last !== undefined) return last;
   const covered = coverageOf(grid, rects);
   const isInRects = (x: number, y: number) => covered.has(tileIndex(grid, x, y));
   const before = labelRegions(grid, (x, y) => isBlocked(grid, x, y) && !isInRects(x, y));
@@ -308,7 +317,7 @@ export function cutsOffTooMuch(
     cutOff.set(now, (cutOff.get(now) ?? 0) + 1);
   });
   const result = [...cutOff.values()].some((size) => size > maxPocket);
-  lastCut.set(grid, { key, result });
+  known.byPlaces.set(key, result);
   return result;
 }
 

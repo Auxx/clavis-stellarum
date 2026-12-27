@@ -144,6 +144,7 @@ const EMPTY_HUD: HudSnapshot = {
   radar: false,
   deploy: 'none',
   deployFits: false,
+  deployMechs: 0,
   needs: {},
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
@@ -298,6 +299,7 @@ export interface WonMission {
           <app-deploy-bar
             [stage]="hud.deploy()"
             [fits]="hud.deployFits()"
+            [mechs]="hud.deployMechs()"
             (start)="actions?.startDeploy()"
             (confirm)="actions?.confirmDeploy()"
             (dismiss)="actions?.cancelDeploy()"
@@ -811,6 +813,7 @@ export class MissionScreen {
       radar: hasRadar(state, 'blue'),
       deploy: missionInput.deployStage(),
       deployFits: missionInput.deployFits(),
+      deployMechs: missionInput.deployMechs(),
       needs: needsOf(state, 'blue'),
       resources: state.resources.blue,
       fuel: fuelOf(state, 'blue'),

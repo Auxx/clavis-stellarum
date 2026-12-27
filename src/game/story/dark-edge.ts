@@ -171,8 +171,9 @@ function needsOf(state: MissionState): Needs | null {
     };
   }
   // Water never runs out, so with a pump and barracks there is always another squad.
+  // A deployed mech can't go where it is needed.
   const canFight = state.units.some(
-    ({ faction, type }) => faction === 'blue' && weaponOf(type) !== null,
+    (unit) => unit.faction === 'blue' && weaponOf(unit) !== null && !unit.deployed,
   );
   if (canFight) return null;
   return {

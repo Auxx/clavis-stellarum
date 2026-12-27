@@ -177,6 +177,11 @@ export interface Unit {
   workHome?: Point;
   /** What a slab does (REQ-WLD-003). Left out for other units. */
   grazing?: Grazing;
+  /**
+   * For a mech that has been told to deploy, which can't be undone: the tick in which it is ready to
+   * fire (AC-UNT-011.4). It takes no orders, blocks its tile and never leaves it. Left out for others.
+   */
+  deployed?: { readyTick: number };
   /** For a nipper that attacks nobody any more, and whom nobody attacks (AC-WLD-005.3). */
   calm?: true;
 }

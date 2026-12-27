@@ -81,6 +81,23 @@ describe('footprint overlay', () => {
     expect(shapeInks).toEqual([INTERFACE_INK.blockedCross, INTERFACE_INK.allowedEdge]);
   });
 
+  it('has a border round each tile that is a place of its own, green or red (AC-UNT-011.2)', () => {
+    const { shapes, shapeInks } = draw({
+      area: undefined,
+      apart: true,
+      tiles: [
+        { x: 24, y: 24, allowed: true },
+        { x: 26, y: 24, allowed: false },
+      ],
+    });
+    // The cross, and then the two borders.
+    expect(shapes.slice(1).map(({ steps }) => steps)).toEqual([
+      ['roundRect 79 59 22 22 3'],
+      ['roundRect 119 59 22 22 3'],
+    ]);
+    expect(shapeInks.slice(1)).toEqual([INTERFACE_INK.allowedEdge, INTERFACE_INK.blockedEdge]);
+  });
+
   it('fills the ground where the building can go, under its own tiles (AC-BLD-002.13)', () => {
     const { rects, rectInks } = draw({
       area: undefined,

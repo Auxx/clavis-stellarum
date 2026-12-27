@@ -389,6 +389,8 @@ test('substrate added in the debug panel pays for a building (AC-APP-006.2)', as
     await expect.poll(stored).toBeLessThan(before);
   }
   await page.getByTestId('action-clear').click();
+  // It covers the camp centre until the next frame, and would take the press.
+  await expect(page.locator('app-production-panel section')).toHaveCount(0);
   await press(page, isMobile, centre);
   await expect(factory).toBeDisabled();
   await expect(factory).toContainText('Not enough substrate');

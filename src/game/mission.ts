@@ -39,6 +39,7 @@ import type { Scenario } from './scenarios/scenario';
 import { arrive, type Arrival } from './story/reinforcements';
 import { advanceStory, startStory, type StoryState } from './story/script';
 import { moveUnits } from './units/movement';
+import { standDeployed } from './units/mech';
 import { hijack } from './units/hijack';
 import { repair } from './units/repair';
 import { createUnit, type Unit, type UnitStore } from './units/unit';
@@ -175,7 +176,17 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     state.guardGroups.push({ name, faction, x, y, alertRange, chaseLimit, targetIds: [] });
   }
   // Units stand in the middle of their tile.
-  for (const { type, faction, dx, dy, from, guard, bystander, angle = 0 } of scenario.units) {
+  for (const {
+    type,
+    faction,
+    dx,
+    dy,
+    from,
+    guard,
+    bystander,
+    deployed,
+    angle = 0,
+  } of scenario.units) {
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
@@ -201,6 +212,11 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
         );
       }
       unit.guardPost = { x, y, group: guard };
+    }
+    if (deployed) {
+      if (type !== 'mech' || !standDeployed(state, unit)) {
+        throw new Error(`Scenario "${scenario.name}": a ${type} can't be deployed at ${dx}, ${dy}`);
+      }
     }
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;

@@ -1488,6 +1488,93 @@ describe('MissionInput', () => {
       expect(input.footprint()).toBeUndefined();
     });
 
+    describe('or mechs (AC-UNT-011.2, 011.3)', () => {
+      const add = (x: number, y = 35.5) => {
+        if (!frame) throw new Error('no frame');
+        return createUnit(frame.state, 'mech', 'blue', x, y);
+      };
+
+      it('shows the tile of every mech that is selected, and deploys them together', () => {
+        const mechs = [add(24.5), add(26.5)];
+        input.selection.replace([tank, ...mechs]);
+        expect(input.deployStage()).toBe('available');
+        expect(input.deployMechs()).toBe(2);
+        input.startDeploy();
+        expect(input.footprint()).toEqual({
+          area: undefined,
+          apart: true,
+          tiles: [
+            { x: 24, y: 35, allowed: true },
+            { x: 26, y: 35, allowed: true },
+          ],
+        });
+        input.confirmDeploy();
+        expect(sent).toEqual([deploy(...mechs.map(({ id }) => id))]);
+        expect(heard).toEqual(['move']);
+        expect(input.deployStage()).toBe('none');
+      });
+
+      it('is about the mobile camp alone if one is selected too', () => {
+        const mech = add(24.5);
+        input.selection.replace([mech, camp]);
+        expect(input.deployMechs()).toBe(0);
+        input.startDeploy();
+        expect(input.footprint()?.tiles).toHaveLength(9);
+        input.confirmDeploy();
+        expect(sent).toEqual([deploy(camp.id)]);
+      });
+
+      it('confirms as long as one of them can, and refuses if none can', () => {
+        if (!frame) throw new Error('no frame');
+        const { map } = frame.state;
+        const [onIce, free] = [add(24.5), add(26.5)] as const;
+        map.tiles[tileIndex(map, 24, 35)] = TileKind.Ice;
+        input.selection.replace([onIce]);
+        input.startDeploy();
+        expect(input.deployFits()).toBe(false);
+        input.confirmDeploy();
+        expect(sent).toEqual([]);
+        expect(heard).toEqual(['refused']);
+        input.cancelDeploy();
+        input.selection.replace([onIce, free]);
+        input.startDeploy();
+        expect(input.deployFits()).toBe(true);
+        input.confirmDeploy();
+        // The mission skips the one on ice, and says so.
+        expect(sent).toEqual([deploy(onIce.id, free.id)]);
+      });
+
+      it('goes on with the others when one of them is destroyed', () => {
+        const [first, second] = [add(24.5), add(26.5)] as const;
+        input.selection.replace([first, second]);
+        input.startDeploy();
+        first.health = 0;
+        input.update(16);
+        expect(input.deployStage()).toBe('previewing');
+        expect(input.footprint()?.tiles).toEqual([{ x: 26, y: 35, allowed: true }]);
+      });
+
+      it('offers nothing for one that is deployed, which can still be selected but takes no orders', () => {
+        const mech = add(24.5);
+        mech.deployed = { readyTick: 0 };
+        tap(mech);
+        expect(selected()).toEqual([mech.id]);
+        expect(input.deployStage()).toBe('none');
+        expect(input.hasUnits()).toBe(false);
+        rightClick(ground);
+        input.stop();
+        expect(sent).toEqual([]);
+      });
+
+      it('sends an order to the rest of a group with a deployed one', () => {
+        const mech = add(24.5);
+        mech.deployed = { readyTick: 0 };
+        input.selection.replace([mech, tank]);
+        rightClick(ground);
+        expect(sent).toEqual([moveTo(ground.x, ground.y, tank.id)]);
+      });
+    });
+
     it('keeps the area inside the map', () => {
       if (!frame) throw new Error('no frame');
       camp.x = 2.5;

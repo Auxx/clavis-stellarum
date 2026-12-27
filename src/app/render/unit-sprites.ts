@@ -3,6 +3,7 @@ import { TICK_RATE } from '../../game/clock';
 import { hasTurret, isCharged } from '../../game/combat/weapons';
 import type { Side } from '../../game/faction';
 import { isCalm, type Unit } from '../../game/units/unit';
+import { DEPLOY_TICKS } from '../../game/units/mech';
 import { isInfantry } from '../../game/units/unit-traits';
 import type { UnitType } from '../../game/values';
 import {
@@ -44,7 +45,7 @@ import type { SpriteArt, SpriteKey, SpriteLayer, SpritePart } from './sprite-cac
  * drawn under the hull (D-9.15). It has only a shade layer. Its shadow, which doesn't
  * move, is in the hull's.
  *
- * The turret of a tank or scout vehicle is a sprite of its own (D-9.5), so it can turn on
+ * The turret of a tank, a scout vehicle or a deployed mech is a sprite of its own (D-9.5), so it can turn on
  * its own, and it is raised higher. Its gun is one too, drawn under it and turned with it, so
  * that the renderer can move it back when it fires.
  */
@@ -73,8 +74,10 @@ export const TOP_OFFSET: Record<SpritePart, { x: number; y: number }> = {
 };
 
 /** The parts of a unit over its gear, from the lowest. Only some have a turret and a gun. */
-export function unitParts(type: UnitType): readonly ('hull' | 'gun' | 'turret')[] {
-  return hasTurret(type) ? TURRETED_PARTS : HULL_ONLY;
+export function unitParts(
+  unit: Pick<Unit, 'type' | 'deployed'>,
+): readonly ('hull' | 'gun' | 'turret')[] {
+  return hasTurret(unit) ? TURRETED_PARTS : HULL_ONLY;
 }
 // Shared, because the renderer asks for every unit in every frame.
 const HULL_ONLY = ['hull'] as const;
@@ -92,7 +95,7 @@ function isBeast(type: UnitType): boolean {
 
 /** Whether the unit walks, and so stands with its legs still when it stops. */
 function hasLegs(type: UnitType): boolean {
-  return isSquad(type) || isBeast(type) || type === 'nipper' || type === 'slab';
+  return isSquad(type) || isBeast(type) || type === 'mech' || type === 'nipper' || type === 'slab';
 }
 
 /** How far a unit's own sprite reaches from its centre, in tiles. */
@@ -105,6 +108,8 @@ const UNIT_REACH: Record<UnitType, number> = {
   scoutVehicle: 0.65,
   repairBot: 0.8,
   arcBot: 0.75,
+  // As far as the gun of a deployed one.
+  mech: 1.1,
   nipper: 0.45,
   slab: 1.4,
   augmentedTrooper: 0.9,
@@ -122,6 +127,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   scoutVehicle: 0.5,
   repairBot: 0.45,
   arcBot: 0.6,
+  mech: 0.7,
   nipper: 0.45,
   slab: 0.95,
   augmentedTrooper: 0.65,
@@ -131,6 +137,8 @@ const GEAR_REACH: Record<UnitType, number> = {
 
 /** The same for a turret without its gun, which makes up for the gun's own images. */
 const TURRET_REACH = 0.45;
+/** That of a mech is all of it at first, with its two guns. */
+const MECH_TURRET_REACH = 0.7;
 
 /** Whose gear a unit is drawn with. All squads have the same legs. */
 export const GEAR_TYPE: Record<UnitType, UnitType> = {
@@ -142,6 +150,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: 'repairBot',
   arcBot: 'arcBot',
+  mech: 'mech',
   nipper: 'nipper',
   slab: 'slab',
   augmentedTrooper: 'rifleInfantry',
@@ -163,6 +172,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   scoutVehicle: 0.9,
   repairBot: 1.05,
   arcBot: 1,
+  mech: 1.05,
   nipper: 0.65,
   slab: 1.35,
   augmentedTrooper: 0.8,
@@ -181,6 +191,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   scoutVehicle: 0.05,
   repairBot: 0.05,
   arcBot: 0.05,
+  mech: 0.05,
   nipper: 0.05,
   // Smaller, so that its head doesn't cover what it bites.
   slab: 0.042,
@@ -245,6 +256,8 @@ const MUZZLE_ART = {
   mainTank: { x: 16.4, y: 0 },
   scoutVehicle: { x: 8.8, y: 0 },
   arcBot: { x: 11.6, y: 0 },
+  mech: { x: 11.5, y: 8 },
+  deployedMech: { x: 20, y: 0 },
   augmentedTrooper: { x: 7.8, y: 1.8 },
 } as const;
 
@@ -389,6 +402,8 @@ const GEAR_LAP: Record<UnitType, number> = {
   scoutVehicle: 5.5,
   repairBot: 3,
   arcBot: 3,
+  // Slow and heavy: a little more than a second for two steps.
+  mech: 22,
   nipper: 10,
   slab: 18,
   augmentedTrooper: (Math.PI * 2) / 0.9,
@@ -522,15 +537,19 @@ export function bedPulse(tick: number, alpha: number): number {
 }
 
 /**
- * The frame of a layer of a unit's hull: how far a slab has stood up, whether an arc bot is
+ * The frame of a layer of a unit's hull: how far a slab has stood up or a mech has deployed, whether an arc bot is
  * charged, and how many crystals a harvester shows. Those are only in its top, so its other layers
  * have one frame, as other hulls do.
  */
 export function hullFrame(
   state: WithBonuses & { tick: number },
-  unit: Pick<Unit, 'type' | 'faction' | 'grazing' | 'nextShotTick' | 'burstShotsLeft' | 'harvest'>,
+  unit: Pick<
+    Unit,
+    'type' | 'faction' | 'grazing' | 'nextShotTick' | 'burstShotsLeft' | 'harvest' | 'deployed'
+  >,
   layer: SpriteLayer,
 ): number {
+  if (unit.type === 'mech') return mechFrame(deployStep(unit, state.tick), 'hull', layer);
   if (unit.type === 'arcBot') return isCharged(unit, state.tick) ? CHARGED : EMPTY;
   if (unit.type === 'harvester') {
     if (layer !== 'top' || !unit.harvest) return 0;
@@ -545,6 +564,34 @@ export function hullFrame(
  */
 export function risingLegs(step: number): number {
   return WALK_FRAMES + 1 + step;
+}
+
+/** The frames of each of the three stages in which a mech deploys. */
+const STAGE = 12;
+/** In how many steps a mech deploys: it spreads its legs, then turns into a turret, then puts out its gun. */
+export const DEPLOY_STEPS = 3 * STAGE;
+
+/** How far a mech has deployed: 0 for one that walks, and `DEPLOY_STEPS` for a turret. */
+export function deployStep({ deployed }: Pick<Unit, 'deployed'>, tick: number): number {
+  if (!deployed) return 0;
+  const share = 1 - (deployed.readyTick - tick) / DEPLOY_TICKS;
+  return Math.min(Math.max(Math.round(share * DEPLOY_STEPS), 1), DEPLOY_STEPS);
+}
+
+/**
+ * The frame of a part of a mech after some steps of deploying. Each part only has frames for the stage in
+ * which it changes, so that there are few sprites. The shadow of the hull is that of the legs too.
+ */
+export function mechFrame(
+  step: number,
+  part: 'gear' | 'hull' | 'gun' | 'turret',
+  layer: SpriteLayer,
+): number {
+  const legs = Math.min(step, STAGE);
+  const body = Math.min(Math.max(step - STAGE, 0), STAGE);
+  if (part === 'gear') return legs === 0 ? 0 : WALK_FRAMES + legs;
+  if (part === 'gun') return Math.max(step - 2 * STAGE, 0);
+  return part === 'hull' && layer === 'shadow' ? legs + body : body;
 }
 
 /** How far each foot of a slab swings, in the art set's units. */
@@ -617,6 +664,38 @@ function drawChimeraLegs(g: Brush, frame: number): void {
   }
 }
 
+/** How far each foot of a mech swings, in the art set's units. */
+const MECH_SWING = 4;
+
+function mix(from: number, to: number, share: number): number {
+  return from + (to - from) * share;
+}
+
+/**
+ * The two long feet of a mech, which step in turn. In the frames after those of its steps it spreads
+ * them to the front corners of its tile, and two more legs that were folded under it to the back ones.
+ */
+function drawMechLegs(g: Brush, frame: number): void {
+  const spread = Math.max(frame - WALK_FRAMES, 0) / STAGE;
+  if (spread === 0) {
+    const step = ((frame - 1) / WALK_FRAMES) * Math.PI * 2;
+    for (const side of [-1, 1]) {
+      const x = frame === 0 ? 0 : Math.sin(step) * side * MECH_SWING;
+      g.rect('shade', x - 8, side * 4 - 2.6, 17, 5.2, 1.6, INK.dark);
+      g.rect('shade', x + 5.4, side * 4 - 1.7, 2.4, 3.4, 0.6, INK.mid);
+    }
+    return;
+  }
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      const foot: [number, number] = [mix(end * 3, end * 8.2, spread), side * mix(4, 8.2, spread)];
+      g.line('shade', INK.dark, 3.4, [end * 2, side * 2], foot);
+      g.disc('shade', ...foot, 2.8, INK.dark);
+      g.disc('shade', ...foot, 1.3, INK.mid);
+    }
+  }
+}
+
 /** The middle of the arc bot's coil, in the art set's units. */
 const COIL = { x: -0.6 };
 
@@ -645,6 +724,9 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
       break;
     case 'arcBot':
       for (const y of [-9, 5.2]) tread(g, -6.6, y, 12.4, 3.8, lap, frame);
+      break;
+    case 'mech':
+      drawMechLegs(g, frame);
       break;
     case 'nipper':
       drawNipperLegs(g, frame);
@@ -804,6 +886,50 @@ function drawArcBot(g: Brush, layer: SpriteLayer, shades: Shades, frame: number)
     g.disc('top', COIL.x, 0, 3.6, INK.stone);
     g.disc('top', COIL.x, 0, 2.6, INK.markUnder);
   }
+}
+
+/**
+ * The body of a mech. It walks as a broad pair of shoulders with a gun on each side and a small
+ * head. As it deploys, `share` from 0 to 1, the guns go in and it becomes a squat, square turret with a hatch.
+ */
+function drawMechBody(g: Brush, shades: Shades, share: number): void {
+  const [light, mid, dark] = shades;
+  const { x: tip, y: aside } = MUZZLE_ART.mech;
+  if (share < 1) {
+    const end = mix(tip, 2, share);
+    for (const side of [-1, 1]) {
+      g.rect('body', -3, side * aside - 1.2, end + 3, 2.4, 0.6, INK.stone);
+      g.rect('body', end - 2.4, side * aside - 1.6, 2.4, 3.2, 0.6, INK.muzzle);
+    }
+  }
+  const back = mix(-6, -6.4, share);
+  const front = mix(4.6, 5.6, share);
+  const half = mix(10, 5.8, share);
+  g.rect('shade', back, -half, front - back, 2 * half, 1.8, dark);
+  g.rect('body', back, -half, front - back, 2 * half, 1.8, mid);
+  g.rect('top', back + 1.4, -half + 1.4, 2.2, 2 * half - 2.8, 0.8, light);
+  g.disc('body', mix(1.6, 1.4, share), 0, mix(4, 2.2, share), INK.dark);
+  if (share < 1) g.rect('top', 2.6, -1.8, 2, 3.6, 0.6, INK.glass);
+}
+
+/** The one long gun of a deployed mech, which comes out from under its turret. */
+function drawMechGun(g: Brush, layer: SpriteLayer, share: number): void {
+  if (share === 0) return;
+  const end = mix(5.6, MUZZLE_ART.deployedMech.x, share);
+  // Its shadow starts where the turret's ends, as the tank's does.
+  const start = layer === 'shadow' ? 5.6 : 2;
+  g.rect('body', start, -1.5, end - start, 3, 0.6, INK.stone);
+  const brake = Math.max(end - 3.6, start);
+  g.rect('body', brake, -2.4, end - brake, 4.8, 0.9, INK.muzzle);
+}
+
+/** A mech that walks, or what lies under the turret of one that deploys. */
+function drawMech(g: Brush, layer: SpriteLayer, shades: Shades, frame: number): void {
+  // The shadow has the frames of the legs before those of the body.
+  const share = (layer === 'shadow' ? Math.max(frame - STAGE, 0) : frame) / STAGE;
+  if (share > 0) g.disc('shade', 0, 0, 7, INK.dark);
+  // Its turret covers it at first, but would show it once it turns.
+  if (share < 1) drawMechBody(g, shades, share);
 }
 
 /** The harvester, with as many crystals in its bed as the frame says. */
@@ -1125,11 +1251,16 @@ function drawChimera(g: Brush, shades: Shades): void {
 
 type Shades = (typeof SIDE_SHADES)[Side];
 
+/** Tiles per unit of the art set for what has a weapon. */
+export function scaleOf(weapon: keyof typeof MUZZLE_ART): number {
+  return ART_SCALE[weapon === 'deployedMech' ? 'mech' : weapon];
+}
+
 /** The same places as `MUZZLE_ART`, in tiles. */
 export const MUZZLE = Object.fromEntries(
   (Object.keys(MUZZLE_ART) as (keyof typeof MUZZLE_ART)[]).map((type) => [
     type,
-    { x: MUZZLE_ART[type].x * ART_SCALE[type], y: MUZZLE_ART[type].y * ART_SCALE[type] },
+    { x: MUZZLE_ART[type].x * scaleOf(type), y: MUZZLE_ART[type].y * scaleOf(type) },
   ]),
 ) as Record<keyof typeof MUZZLE_ART, Readonly<{ x: number; y: number }>>;
 
@@ -1162,6 +1293,15 @@ export function drawMark(context: CanvasRenderingContext2D, faction: Side): void
   }
 }
 
+/**
+ * The frame of the legs in the shadow of a hull. The shadow doesn't step, so it is that of a unit that
+ * stands, of a slab standing up or of a mech deploying.
+ */
+function shadowLegs(type: UnitType, frame: number): number {
+  if (type === 'slab') return risingLegs(frame);
+  return type === 'mech' ? mechFrame(Math.min(frame, STAGE), 'gear', 'shade') : 0;
+}
+
 /** Draws one sprite of a unit. The context is in tiles, centred on the unit. */
 export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey): void {
   const { type, faction, part, layer } = key;
@@ -1175,9 +1315,8 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
     drawGear(brush, type, key.soldiers, key.frame);
     return;
   }
-  // The shadow doesn't step, so it is that of a unit that stands, or of a slab standing up.
   if (part === 'hull' && layer === 'shadow') {
-    drawGear(brush, type, key.soldiers, type === 'slab' ? risingLegs(key.frame) : 0);
+    drawGear(brush, type, key.soldiers, shadowLegs(type, key.frame));
   }
   switch (type) {
     case 'mainTank':
@@ -1195,6 +1334,11 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       break;
     case 'arcBot':
       drawArcBot(brush, layer, shades, key.frame);
+      break;
+    case 'mech':
+      if (part === 'turret') drawMechBody(brush, shades, key.frame / STAGE);
+      else if (part === 'gun') drawMechGun(brush, layer, key.frame / STAGE);
+      else drawMech(brush, layer, shades, key.frame);
       break;
     case 'nipper':
       drawNipper(brush, shades);
@@ -1230,7 +1374,7 @@ export const UNIT_ART: SpriteArt = {
   draw: drawUnitSprite,
   reach: ({ type, part }) => {
     if (part === 'mark') return MARK_REACH;
-    if (part === 'turret') return TURRET_REACH;
+    if (part === 'turret') return type === 'mech' ? MECH_TURRET_REACH : TURRET_REACH;
     return part === 'gear' ? GEAR_REACH[type] : UNIT_REACH[type];
   },
 };
