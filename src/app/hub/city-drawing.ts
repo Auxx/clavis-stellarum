@@ -54,6 +54,8 @@ export interface CityLayer {
   /** The part of the picture that it covers. */
   readonly area: Area;
   readonly moves: boolean;
+  /** Whether there is anything to draw in it. If it is left out, there always is. */
+  isNeeded?(buildings: BuildingStates): boolean;
   /** Draws it. What is outside `seen` may be left out. */
   draw(brush: CityBrush, moment: CityMoment, seen: Area): void;
 }
@@ -691,9 +693,8 @@ const smokeLayers = CITY_BUILDINGS.map(({ id, smoke }): CityLayer => ({
   id: `smoke-${id}`,
   area: plumeArea(smoke, SMOKE_PLUME),
   moves: true,
-  draw(brush, { buildings, seconds }) {
-    if (buildings[id].damaged) drawPlume(brush, smoke, SMOKE_PLUME, seconds);
-  },
+  isNeeded: (buildings) => buildings[id].damaged,
+  draw: (brush, { seconds }) => drawPlume(brush, smoke, SMOKE_PLUME, seconds),
 }));
 
 const windowLayers = FAILING_AT.map((at, index): CityLayer => {

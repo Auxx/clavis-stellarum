@@ -141,3 +141,5 @@ confirmed; they can be revisited cheaply.
   and no more memory. On 2026-12-25 that was about 55 ms at 1920 × 1080 on the desktop used for
   development, which isn't comparable with the 0.2 seconds above, and 69.5 MB at the size of a phone
   in a desktop browser. It wasn't measured on the reference phone.
+  The smoke over a damaged building has a small layer of its own, which takes memory and time only
+  while the building is damaged: 2.3 MB for all four at the largest size, calculated from their areas.

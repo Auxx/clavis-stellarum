@@ -105,11 +105,13 @@ describe('CityView', () => {
     for (const callback of waiting) callback(nowMs);
     return [...recordings].filter(([, { steps }]) => steps.length > 0).map(([id]) => id);
   }
-  const moving = CITY_LAYERS.filter(({ moves }) => moves).map(({ id }) => id);
+  /** Without the smoke, which only a damaged city has. */
+  const needed = CITY_LAYERS.filter((layer) => layer.isNeeded?.(NO_BUILDINGS) !== false);
+  const moving = needed.filter(({ moves }) => moves).map(({ id }) => id);
 
   it('draws only what moves in a frame', async () => {
     await open();
-    expect([...recordings.keys()]).toEqual(CITY_LAYERS.map(({ id }) => id));
+    expect([...recordings.keys()]).toEqual(needed.map(({ id }) => id));
     expect(frame()).toEqual(moving);
     expect(frame()).toEqual(moving);
   });
@@ -192,6 +194,22 @@ describe('CityView', () => {
     await set(['clinic'], null);
     expect(boards()).toBe(1);
     expect(recordings.get('square')?.texts()).toContain('CLINIC');
+    expect(frame()).toEqual(moving);
+  });
+
+  it('has smoke only while a building is damaged (AC-HUB-012.4)', async () => {
+    const { fixture, canvas } = await open();
+    const show = async (damaged: readonly 'market'[]) => {
+      fixture.componentRef.setInput('buildings', buildingStatesOf(['market'], null, { damaged }));
+      await fixture.whenStable();
+    };
+    expect(canvas('smoke-market').width).toBe(0);
+    await show(['market']);
+    expect(canvas('smoke-market').width).toBeGreaterThan(0);
+    expect(canvas('smoke-clinic').width).toBe(0);
+    expect(frame()).toEqual([...moving, 'smoke-market']);
+    await show([]);
+    expect(canvas('smoke-market').width).toBe(0);
     expect(frame()).toEqual(moving);
   });
 

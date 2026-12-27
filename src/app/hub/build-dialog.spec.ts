@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { ResearchBuilding } from '../../game/campaign/visit';
 import { BuildDialog } from './build-dialog';
+import { BuildingPicture } from './building-picture';
 import { recordingContext } from './testing/recording-context';
 
 describe('BuildDialog', () => {
@@ -67,5 +68,25 @@ describe('BuildDialog', () => {
     Object.defineProperties(host, { clientWidth: { value: 200 }, clientHeight: { value: 100 } });
     resize.forEach((callback) => callback());
     expect(recording.texts()).toEqual(['MARKET']);
+  });
+
+  it('can draw a building with its upgrade (AC-HUB-010.4)', () => {
+    const [plain, upgraded] = [false, true].map((isUpgraded) => {
+      const recording = recordingContext();
+      const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+      getContext.mockReturnValue(recording.context as never);
+      const fixture = TestBed.createComponent(BuildingPicture);
+      fixture.componentRef.setInput('building', 'bar');
+      fixture.componentRef.setInput('upgraded', isUpgraded);
+      Object.defineProperties(fixture.nativeElement, {
+        clientWidth: { value: 200 },
+        clientHeight: { value: 100 },
+      });
+      fixture.detectChanges();
+      resize.at(-1)?.();
+      return recording.steps.length;
+    });
+    expect(plain).toBeGreaterThan(0);
+    expect(upgraded).toBeGreaterThan(plain ?? 0);
   });
 });

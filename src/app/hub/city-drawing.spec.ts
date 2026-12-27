@@ -296,15 +296,54 @@ describe('damage (AC-HUB-012.4)', () => {
     }
   });
 
+  it('breaks a part of the building, and leaves pieces in front', () => {
+    // The colour of the edge of a hole. Nothing else on the square has it.
+    const edges = (buildings: BuildingStates) =>
+      draw('square', { buildings }).steps.filter(
+        ({ name, values }) => name === 'strokeStyle' && values[0] === '#b98568',
+      ).length;
+    expect(edges(buildingStatesOf(HUB_BUILDINGS, null))).toBe(0);
+    for (const id of HUB_BUILDINGS) {
+      expect(edges(buildingStatesOf([id], null, { damaged: [id] })), id).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([
+    ['clinic', ['#dffaf5', '#8fe8e0'], ['#b5f5ec']],
+    ['workshop', ['#ffcf80', '#ffae57'], []],
+    ['market', ['#ffc777'], []],
+    ['bar', ['#f2a04a', '#e8872e', '#fff3d6'], ['#ff8f6a']],
+  ] as const)('leaves the windows and the sign of the %s dark', (id, lit, litAdded) => {
+    /** How often the building adds a colour to the square. */
+    const added = (colour: string, damaged: boolean) => {
+      const count = (buildings: BuildingStates) =>
+        draw('square', { buildings }).steps.filter(
+          ({ name, values }) => name === 'fillStyle' && values[0] === colour,
+        ).length;
+      const changes = { upgrades: [id], damaged: damaged ? [id] : [] };
+      return count(buildingStatesOf([id], null, changes)) - count(NO_BUILDINGS);
+    };
+    for (const colour of [...lit, ...litAdded]) {
+      expect(added(colour, false), colour).toBeGreaterThan(0);
+      expect(added(colour, true), colour).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('has one mug on the bar, whole or damaged', () => {
+    const foam = (damaged: boolean, colour: string) =>
+      draw('square', {
+        buildings: buildingStatesOf(['bar'], null, { damaged: damaged ? ['bar'] : [] }),
+      }).steps.filter(({ name, values }) => name === 'fillStyle' && values[0] === colour).length;
+    expect(foam(false, '#fff3d6')).toBe(3);
+    expect(foam(true, '#b09c94')).toBe(3);
+  });
+
   it('has smoke over the damaged building alone, which moves in a layer of its own', () => {
     for (const id of HUB_BUILDINGS) {
       const damaged = buildingStatesOf(HUB_BUILDINGS, null, { damaged: [id] });
-      for (const other of HUB_BUILDINGS) {
-        const smoke = draw(`smoke-${other}`, { buildings: damaged }).steps.filter(
-          ({ name }) => name === 'fillRect',
-        );
-        expect(smoke.length > 0, `${other} when ${id} is damaged`).toBe(other === id);
-      }
+      const smoke = CITY_LAYERS.filter((layer) => layer.isNeeded?.(damaged));
+      expect(smoke.map((layer) => layer.id)).toEqual([`smoke-${id}`]);
+      expect(smoke[0]?.moves).toBe(true);
     }
   });
 });

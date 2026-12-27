@@ -264,6 +264,11 @@ export class CityView {
     this.brushes = this.canvases().flatMap(({ nativeElement: canvas }, index) => {
       const layer = CITY_LAYERS[index];
       if (!layer) return [];
+      if (layer.isNeeded?.(buildings) === false) {
+        // Takes no memory, and no time in a frame.
+        canvas.width = canvas.height = 0;
+        return [];
+      }
       const place = placeOf(layer.area, fit, across, down);
       // Also clears it, and forgets everything set on its context.
       canvas.width = place.width;

@@ -90,6 +90,7 @@ export interface CityBuilding extends Standing {
 
 /** The lights of a building, which are out when it is damaged. */
 interface Lights {
+  readonly damaged: boolean;
   /** The colour of a window or a sign, by whether it has light. */
   ink(lit: string, dark?: string): string;
   readonly glow: CityBrush['glow'];
@@ -98,6 +99,7 @@ interface Lights {
 }
 
 const lightsOf = (brush: CityBrush, damaged: boolean): Lights => ({
+  damaged,
   ink: (lit, dark = CITY_INK.windowDark) => (damaged ? dark : lit),
   glow: (at, radius, colour, strength, flat) => {
     if (!damaged) brush.glow(at, radius, colour, strength, flat);
@@ -531,7 +533,8 @@ const bar: CityBuilding = {
       brush.fill(ringOf(at, 1.2, near, 1, 20), '#a96b58');
       glow([at, 1.6, near], 1.8, CITY_INK.lamp, 0.55);
     }
-    drawMug(brush, lights);
+    // It leans over the hole when the bar is damaged, so it is drawn after that.
+    if (!lights.damaged) drawMug(brush, lights);
   },
   /** A room under the roof with its shutters half closed, and a dish that listens. */
   drawPart(brush, { ink, glow, pole }) {
