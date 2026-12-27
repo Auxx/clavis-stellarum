@@ -4,7 +4,7 @@ description: |
   Ready-made command-line tools for jobs that would otherwise need a throwaway
   script: seeing which implementation plans are in progress or ready and
   claiming one, running lint and unit tests with short output, taking
-  screenshots or a GIF of the game, looking up a decision or requirement by its
+  screenshots or a GIF of the game, making the sounds that come from Tiks, looking up a decision or requirement by its
   ID or finding the next free ID, and checking the state of a pull request. Use
   for any of these, when asked to implement a plan or what to work on next, BEFORE writing any one-off script (node -e, python, a heredoc) to
   compute, check or rewrite something in this repository, and when a task needs

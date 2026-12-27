@@ -6,13 +6,14 @@ options of each command. This file says what each tool is for, how it works and
 what to watch out for. The rules shared by all tools are in
 [SKILL.md](../SKILL.md).
 
-| Tool              | For                                                                     |
-| ----------------- | ----------------------------------------------------------------------- |
-| [`plans`](#plans) | Which implementation plans are in progress or ready, and claiming one   |
-| [`check`](#check) | Lint, the formatting check and unit tests, with only the failures shown |
-| [`docs`](#docs)   | What a decision or requirement says, and the next free ID               |
-| [`pr`](#pr)       | The checks, conflicts and preview of a pull request                     |
-| [`shots`](#shots) | Screenshots and GIFs of the game on a phone and a desktop               |
+| Tool                | For                                                                     |
+| ------------------- | ----------------------------------------------------------------------- |
+| [`plans`](#plans)   | Which implementation plans are in progress or ready, and claiming one   |
+| [`check`](#check)   | Lint, the formatting check and unit tests, with only the failures shown |
+| [`docs`](#docs)     | What a decision or requirement says, and the next free ID               |
+| [`pr`](#pr)         | The checks, conflicts and preview of a pull request                     |
+| [`shots`](#shots)   | Screenshots and GIFs of the game on a phone and a desktop               |
+| [`sounds`](#sounds) | Making the sounds of buttons and notifications with Tiks                |
 
 ## `plans`
 
@@ -126,3 +127,16 @@ node tools/ai-tools/src/bin/shots.mjs take stress --size phone --gif 5
   and `collateral-all.png` with all sizes side by side. A second run overwrites them.
 - **Keep `npm start` running** when you take several. Without it, the tool starts a server and stops it each time.
 - **It is Chromium only.** What Safari or Firefox shows can differ.
+
+## `sounds`
+
+Makes the sounds in `src/sounds/` that come from the Tiks library (D-52.6). Needs `npm ci`, the Node version in `.nvmrc`, and `ffmpeg`.
+
+| Command                   | Does                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `tiks [--write] [--json]` | Prints how loud and long each file is, and with `--write` replaces those in `src/sounds/` |
+
+- **To change a sound,** change `THEME` or `TIKS_SOUNDS` in `tools/ai-tools/src/lib/sounds.mjs`, and run it with `--write`.
+- **The loudness** is that of the loudest 50 ms. The tool fails if a file comes out more than 1 dB away from what is asked,
+  and then replaces nothing.
+- **It repeats itself:** the noise is the same each time, so with the same ffmpeg a file changes only when its sound does.

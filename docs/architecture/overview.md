@@ -60,7 +60,7 @@ tested by the first playable slice (D-11.1).
 - **A-1.35** Text comes from Transloco, `@jsverse/transloco`, with a loader of our own that imports the
   files of a language from the build (D-38). Everything uses it through the `Texts` service, not
   through Transloco's pipe or directive.
-- **A-1.36** Sound uses the Web Audio API, through the `Sounds` service, without a library (D-48). The build gives
+- **A-1.36** Sound uses the Web Audio API, through the `Sounds` service, without a library (D-48). Some files are made with one, by the `sounds` tool (D-52.7). The build gives
   the files names that change with their content. They are fetched and decoded once, after the first screen shows. _(My
   call.)_
 - **A-1.6** Input uses Pointer Events, for both mouse and touch, with our own
