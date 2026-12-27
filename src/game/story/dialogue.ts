@@ -343,7 +343,12 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
     ],
     goals: ['cityPrepared', 'cityHeld'],
     radio: [
-      { when: 'missionStarted', who: ['brandt', 'dietz', 'penrose'] },
+      // Or it would hold up the news of the first wave when the player ends the countdown early.
+      {
+        when: 'missionStarted',
+        who: ['brandt', 'dietz', 'penrose'],
+        tooLate: happened('cityPrepared'),
+      },
       { when: 'factoryBuilt', who: ['penrose', 'dietz', 'penrose', 'brandt'] },
       { when: 'cityPrepared', who: ['brandt', 'seo'] },
       { when: 'beastSeen', who: ['dietz'], tooLate: happened('cityHeld') },

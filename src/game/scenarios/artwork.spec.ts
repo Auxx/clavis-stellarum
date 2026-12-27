@@ -11,7 +11,13 @@ import {
   TileKind,
 } from '../map/map-data';
 import { isCalm, type Unit } from '../units/unit';
-import { ALL_UNIT_TYPES, ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES } from '../values';
+import {
+  ALL_UNIT_TYPES,
+  ANIMAL_TYPES,
+  BUILDING_TYPES,
+  CITY_BUILDING_TYPES,
+  UNIT_TYPES,
+} from '../values';
 import { createArtwork } from './artwork';
 
 /** The name below a unit. */
@@ -33,7 +39,11 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
     );
     expect(new Set(units.map(({ type }) => type))).toEqual(new Set(ALL_UNIT_TYPES));
     expect(buildings.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
-      FACTIONS.flatMap((faction) => BUILDING_TYPES.map((type) => `${faction} ${type}`)).sort(),
+      FACTIONS.flatMap((faction) =>
+        BUILDING_TYPES.filter(
+          (type) => faction === 'blue' || !CITY_BUILDING_TYPES.some((one) => one === type),
+        ).map((type) => `${faction} ${type}`),
+      ).sort(),
     );
     expect(buildings.every(({ finished }) => finished)).toBe(true);
   });

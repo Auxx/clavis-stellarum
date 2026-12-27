@@ -546,7 +546,7 @@ describe('the values of Run on the bank', () => {
       VALUES.runOnTheBank;
     expect(start).toEqual({ substrate: 1200, water: 250 });
     expect([prepare, firstFlare, flareInterval]).toEqual([240, 330, 240]);
-    expect(waves.map(({ time }) => time)).toEqual([0, 80, 170, 260, 370]);
+    expect(waves.map(({ time }) => time)).toEqual([0, 90, 190, 290, 420]);
     const types = ['augmentedTrooper', 'rocketInfantry', 'tamedBeast', 'mainTank', 'chimera'];
     expect(
       waves.map(({ units }) => types.map((type) => units[type as keyof typeof units] ?? 0)),
@@ -555,7 +555,7 @@ describe('the values of Run on the bank', () => {
       [2, 0, 4, 0, 0],
       [1, 1, 5, 1, 0],
       [2, 2, 6, 0, 0],
-      [2, 0, 4, 1, 1],
+      [3, 1, 6, 2, 1],
     ]);
     expect(chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
   });

@@ -1952,9 +1952,12 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
 - **D-56.16** One of the two tanks starts in the east gap. From there it sees the substrate field, so the harvester sets out at once, in
   a city whose surroundings the player should know. _(My call.)_
 - **D-56.17** A player with nobody left who can fight, and with neither a camp centre nor a barracks and fuel plant that work together,
-  gets two squads of rocket infantry by the road in the west after 60 seconds, again and again. Supplies would be of no use to them. No
+  gets two squads of rocket infantry by the road in the west, again and again. They are sent after 60 seconds, and come 15 seconds later
+  while the Dispatch tower stands, because it sees the whole road. Supplies would be of no use to them. No
   attacker comes from the west. _(My call.)_
 - **D-56.18** The names of the city's buildings (AC-WAR-003.4) are in the notifications, such as "Clinic under attack", and on the artwork
   screen. On the map each is known by its look, like every other building there. _(My call.)_
 - **D-56.19** The button that ends the countdown says "Start now" and is beside the goal. It asks nothing, because the goal says what it
   starts. _(My call.)_
+- **D-56.20** The waves of Run on the bank come a little further apart than first planned, and the last has more units beside the chimera,
+  because a script that knows the mission won too fast for AC-WAR-001.3 and hardly lost anything to the last wave. _(My call.)_

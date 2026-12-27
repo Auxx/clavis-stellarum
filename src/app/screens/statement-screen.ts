@@ -246,8 +246,8 @@ export class StatementScreen {
     this.statement().lines.map((line) => ({
       text: chargeText(line, this.texts),
       amount: formatCredits(line.amount, this.texts),
-      // Only the pay is taken off.
-      pay: line.amount < 0,
+      // A bonus among the charges is taken off too, but doesn't look like the pay.
+      pay: 'charge' in line && line.charge === 'pay',
     })),
   );
   protected readonly time = computed(() => formatTime(this.statement().seconds));

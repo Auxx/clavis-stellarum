@@ -120,10 +120,10 @@ describe('the start of Run on the bank (REQ-WAR-003)', () => {
     expect(forces?.waves).toEqual({
       count: 5,
       units: expect.arrayContaining([
-        { type: 'augmentedTrooper', count: 7 },
-        { type: 'rocketInfantry', count: 3 },
-        { type: 'tamedBeast', count: 23 },
-        { type: 'mainTank', count: 2 },
+        { type: 'augmentedTrooper', count: 8 },
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'tamedBeast', count: 25 },
+        { type: 'mainTank', count: 3 },
         { type: 'chimera', count: 1 },
       ]) as unknown,
     });
@@ -453,6 +453,84 @@ describe('a player with nobody left who can fight (AC-WAR-003.7)', () => {
   });
 });
 
+describe('the edges of never being stuck (AC-WAR-003.7)', () => {
+  /** Nobody who can fight, no camp centre and no pump, and nothing in stock. */
+  function helpless(): MissionState {
+    const state = start();
+    tick(state);
+    destroy(unitsOf(state, 'blue'));
+    destroy(buildings(state, 'campCentre'));
+    destroy(buildings(state, 'waterPump'));
+    Object.assign(state.resources.blue, { substrate: 0, water: 0 });
+    return state;
+  }
+  const rockets = (state: MissionState) => countOf(unitsOf(state, 'blue'), 'rocketInfantry');
+  const helpComes = encirclement.advance + VALUES.story.arrivalPatience + 2;
+
+  it('gives nothing for a squad that is paid already', () => {
+    const state = helpless();
+    const [barracks] = buildings(state, 'barracks') as [Building];
+    // Not made in time, because its time starts over again and again.
+    barracks.production = { ...barracks.production, queue: ['rocketInfantry'] } as never;
+    for (let left = secondsToTicks(encirclement.advance + 2); left > 0; left--) {
+      tick(state);
+      Object.assign(barracks.production as object, { queue: ['rocketInfantry'], ticks: 0 });
+      destroy(unitsOf(state, 'blue'));
+    }
+    expect(state.resources.blue.water).toBe(0);
+  });
+
+  it('sends nobody while a mobile camp is left, which can make everything', () => {
+    const state = helpless();
+    destroy(buildings(state, 'barracks'));
+    createUnit(state, 'mobileCamp', 'blue', 20.5, 24.5);
+    run(state, helpComes);
+    expect(rockets(state)).toBe(0);
+  });
+
+  it('counts a deployed mech as nobody, because it cannot go where it is needed', () => {
+    const state = helpless();
+    destroy(buildings(state, 'barracks'));
+    const mech = createUnit(state, 'mech', 'blue', 20.5, 24.5);
+    mech.deployed = { readyTick: 0 };
+    run(state, helpComes);
+    expect(rockets(state)).toBe(2);
+  });
+
+  it('sends nobody once the city is held', () => {
+    const state = helpless();
+    destroy(buildings(state, 'barracks'));
+    const { story } = state;
+    if (!story) throw new Error('no story');
+    story.happened['cityHeld'] = state.tick;
+    run(state, 1);
+    expect(at(state, 'helpless')).toBeNull();
+  });
+});
+
+describe('what is said', () => {
+  it('drops the talk of the start once the attack begins, so that the first wave is announced in time (AC-WAR-003.5)', () => {
+    const entry = DIALOGUE.runOnTheBank.radio.find(({ when }) => when === 'missionStarted');
+    const state = start();
+    tick(state);
+    expect(entry?.tooLate?.(state)).toBe(false);
+    prepared(state);
+    expect(entry?.tooLate?.(state)).toBe(true);
+  });
+
+  it('warns of the tower just below half its health', () => {
+    const state = start();
+    tick(state);
+    const { health } = VALUES.buildings.dispatchTower;
+    towerOf(state).health = health / 2;
+    tick(state);
+    expect(at(state, 'towerWeak')).toBeNull();
+    towerOf(state).health = health / 2 - 1;
+    tick(state);
+    expect(at(state, 'towerWeak')).toBe(state.tick);
+  });
+});
+
 describe('the flares', () => {
   it('are announced 330 seconds after the start, and 240 after that', () => {
     const state = start();
@@ -477,11 +555,11 @@ describe('played to the end (D-11.5, AC-WAR-001.3)', () => {
   it.each<{ name: string; hubBuildings: HubBuilding[] }>([
     { name: 'no hub building', hubBuildings: [] },
     { name: 'two hub buildings', hubBuildings: ['clinic', 'market'] },
-  ])('is won with $name, in 10 to 15 minutes', ({ hubBuildings }) => {
+  ])('is won with $name, in 12 to 15 minutes', ({ hubBuildings }) => {
     const state = playRunOnTheBank({ hubBuildings, tanks: 8, ticks: secondsToTicks(16 * 60) });
     const minutes = state.tick / secondsToTicks(60);
     expect(state.result?.outcome).toBe('won');
-    expect(minutes).toBeGreaterThan(10);
+    expect(minutes).toBeGreaterThan(12);
     expect(minutes).toBeLessThan(15);
   });
 });

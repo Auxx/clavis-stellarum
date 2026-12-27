@@ -479,7 +479,7 @@ describe('Campaign', () => {
       expect(miniGames).toEqual(['supplyHack', 'implantTuning']);
     });
 
-    it('offers nothing after mission 5 while mission 6 is not in the game (AC-HUB-005.6)', async () => {
+    it('offers nothing after mission 5 if no mission 6 is in the game (AC-HUB-005.6)', async () => {
       const { campaign, stored } = await resumed(afterCollateral, ALL);
       expect(campaign.missions()).toEqual([]);
       expect(campaign.offers()).toEqual(NO_OFFERS);

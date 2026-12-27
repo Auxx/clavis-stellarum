@@ -867,9 +867,9 @@ export const VALUES = {
     /** The waves, at times from the start of the attack. */
     waves: [
       { time: 0, units: { ...NO_FORCE, tamedBeast: 4 } },
-      { time: 80, units: { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 4 } },
+      { time: 90, units: { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 4 } },
       {
-        time: 170,
+        time: 190,
         units: {
           ...NO_FORCE,
           augmentedTrooper: 1,
@@ -879,12 +879,19 @@ export const VALUES = {
         },
       },
       {
-        time: 260,
+        time: 290,
         units: { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 2, tamedBeast: 6 },
       },
       {
-        time: 370,
-        units: { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 4, mainTank: 1, chimera: 1 },
+        time: 420,
+        units: {
+          ...NO_FORCE,
+          augmentedTrooper: 3,
+          rocketInfantry: 1,
+          tamedBeast: 6,
+          mainTank: 2,
+          chimera: 1,
+        },
       },
     ] satisfies Wave[] as Wave[],
     chimeraMutations: ['thickSkin', 'fastHealing'] satisfies Mutation[] as Mutation[],
