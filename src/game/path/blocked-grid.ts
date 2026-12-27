@@ -1,14 +1,14 @@
 import type { TileRect } from '../map/map-checks';
-import { inBounds, type MapData, propTiles, tileIndex, TileKind } from '../map/map-data';
+import { inBounds, isBlockingTerrain, type MapData, propTiles, tileIndex } from '../map/map-data';
 
 const FREE = 0;
 /** Under a building. Can be freed again. */
 const BUILT = 1;
-/** Rock, or under a prop. Permanent. */
+/** Rock, thicket, or under a prop. Permanent. */
 const ROCK = 2;
 
 /**
- * Which tiles block movement: the rock of the map, its props and whatever has been
+ * Which tiles block movement: the rock and thicket of the map, its props and whatever has been
  * blocked since, such as buildings. Plain data (A-1.13).
  *
  * Blocked rectangles are not counted, because buildings never overlap: freeing a
@@ -24,7 +24,7 @@ export interface BlockedGrid {
 }
 
 export function createBlockedGrid(map: MapData): BlockedGrid {
-  const tiles = map.tiles.map((kind) => (kind === TileKind.Rock ? ROCK : FREE));
+  const tiles = map.tiles.map((kind) => (isBlockingTerrain(kind) ? ROCK : FREE));
   for (const { x, y } of map.props.flatMap(propTiles)) tiles[tileIndex(map, x, y)] = ROCK;
   return { width: map.width, height: map.height, version: 0, tiles };
 }

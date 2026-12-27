@@ -79,7 +79,11 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
 
   it('has only ground besides, up to its edge', () => {
     expect(map.openEdge).toBe(true);
-    const others = map.tiles.filter((kind) => kind !== TileKind.Ground);
+    const thicket = map.tiles.filter((kind) => kind === TileKind.Thicket);
+    expect(thicket.length).toBeGreaterThan(0);
+    const others = map.tiles.filter(
+      (kind) => kind !== TileKind.Ground && kind !== TileKind.Thicket,
+    );
     expect(others).toHaveLength(map.nests.length + map.objects.flatMap(objectTiles).length);
   });
 
@@ -103,6 +107,7 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
         'calmSlab',
         'deployedMech',
         'nest',
+        'thicket',
         ...BUILDING_TYPES,
         ...MAP_OBJECT_KINDS,
         ...MAP_PROP_KINDS,

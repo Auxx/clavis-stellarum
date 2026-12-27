@@ -1,3 +1,4 @@
+import { TICK_RATE } from '../../game/clock';
 import { flareLight } from '../../game/economy/flares';
 import { factionFuel, type FuelBalance } from '../../game/economy/fuel';
 import type { Building } from '../../game/buildings/building';
@@ -62,6 +63,7 @@ import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprit
 import { drawTargetMarks } from './target-marks';
 import { type BuildingType, VALUES } from '../../game/values';
 import { canSee, isPlaceInSight } from '../../game/vision';
+import { JungleGlow } from './jungle-glow';
 import { drawTerrain } from './terrain-art';
 import {
   type CanvasFactory,
@@ -114,6 +116,7 @@ const LAYER_OFFSET = {
 export class CanvasRenderer implements Renderer {
   private readonly context: CanvasRenderingContext2D;
   private readonly terrain: TerrainCache;
+  private readonly glow: JungleGlow;
   private readonly sprites: SpriteCache;
   private readonly buildingSprites: BuildingSpriteCache;
   /** The buildings on screen in this frame, so that they are found once for all their passes. */
@@ -146,6 +149,7 @@ export class CanvasRenderer implements Renderer {
   ) {
     this.context = get2d(canvas);
     this.terrain = new TerrainCache(canvasFactory, drawTiles);
+    this.glow = new JungleGlow(canvasFactory);
     this.sprites = new SpriteCache(canvasFactory, art);
     this.fog = new Fog(canvasFactory, playerFaction);
     this.buildingSprites = new BuildingSpriteCache(canvasFactory, buildingArt);
@@ -169,6 +173,9 @@ export class CanvasRenderer implements Renderer {
     }
     // On the terrain and its marks only, so that units and buildings keep their own colours.
     drawDusk(context, state.map.dark, canvas.width, canvas.height);
+    // Over the dusk, which would swallow it, and under all that stands on the map.
+    const seconds = frame.lessMotion ? undefined : (state.tick + frame.alpha) / TICK_RATE;
+    this.glow.draw(context, state.map, camera, this.pixelRatio, seconds);
     drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow. Round those of enemies as the player knows them.

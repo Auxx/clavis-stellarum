@@ -148,7 +148,7 @@ A screen to judge the artwork by eye, for whoever tests the game. Based on D-46.
 - **AC-APP-009.1** The start screen has an "Artwork" button only when the address has the `test`
   parameter (AC-APP-008.1). It opens the screen, and "Back" there returns to the start screen.
 - **AC-APP-009.2** The screen shows a map of open ground with every unit and finished building in the
-  colours of every faction, every animal, a nest, and every large object and prop. The slab is there
+  colours of every faction, every animal, a nest, thicket, and every large object and prop. The slab is there
   calm and standing. The buildings of the central city are there in blue only,
   because only the player has them.
 - **AC-APP-009.3** The name of each is below it, at the same size at every zoom.
@@ -156,8 +156,8 @@ A screen to judge the artwork by eye, for whoever tests the game. Based on D-46.
   the mark of an enemy.
 - **AC-APP-009.5** The view moves and zooms as in a mission (REQ-MAP-002). It opens with the full width
   of the grid in view, and on a wide screen with all of it.
-- **AC-APP-009.6** A button switches the ground between that of most maps and that of maps near the dark
-  side (AC-ENC-003.2).
+- **AC-APP-009.6** A button switches the ground between that of most maps, that of maps near the dark
+  side (AC-ENC-003.2) and that of a jungle (AC-MAP-005.1).
 
 ## REQ-APP-010 The state of a play test
 

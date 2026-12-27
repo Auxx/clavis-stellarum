@@ -4,6 +4,7 @@ import { BUILDINGS } from './buildings';
 import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { GOALS, LONG_GOALS } from './goals';
+import { JUNGLE } from './jungle';
 import { MECHS } from './mechs';
 import { MOVEMENT } from './movement';
 import { MUTATIONS_SCENARIO } from './mutations';
@@ -39,6 +40,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [REPAIRS.name]: REPAIRS,
   [GOALS.name]: GOALS,
   [LONG_GOALS.name]: LONG_GOALS,
+  [JUNGLE.name]: JUNGLE,
   [MOVEMENT.name]: MOVEMENT,
   [SHELTER.name]: SHELTER,
   [WALLS.name]: WALLS,

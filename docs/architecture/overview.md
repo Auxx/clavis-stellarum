@@ -75,6 +75,7 @@ tested by the first playable slice (D-11.1).
   (D-34.15). They aren't in the text grid. Units go round the tiles that a thing blocks, as they do
   round rock, but the terrain under it stays what it is. Loading fails if one of those tiles is
   rock, off the map or blocked by another thing.
+  The character `t` is thicket, which blocks as rock does (AC-MAP-005.2).
 - **A-1.22** The debug overlay can tune weapon ranges while playing
   (AC-APP-006.7). It is our own Angular component, without a library such as
   Tweakpane. _(The last sentence: my call.)_
@@ -141,7 +142,8 @@ tested by the first playable slice (D-11.1).
   every frame. _(My call.)_
 - **A-1.12** Sprites are pre-rendered at the current zoom level (D-9.11) and reused.
   Terrain is drawn once per zoom level, in chunks of 16 × 16 tiles, and cached.
-  Chunks that haven't been on screen for long can be dropped to save memory. _(My call.)_
+  Chunks that haven't been on screen for long can be dropped to save memory. The glow of a jungle
+  pulses, so it is drawn over them in every frame (D-53.25). _(My call.)_
 - **A-1.13** The whole state of a mission is plain data, separate from drawing
   and input, so that saving can be added later without rewriting the game logic.
   _(My call.)_

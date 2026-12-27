@@ -117,15 +117,24 @@ describe('ArtworkScreen (REQ-APP-009)', () => {
   it('switches the ground, with a renderer that has not drawn the other one (AC-APP-009.6)', async () => {
     const { fixture, button } = await open(1280, 720);
     const ground = button('ground');
-    expect([last().state.map.dark, ground.textContent.trim()]).toEqual([false, 'Show moss']);
-    ground.click();
-    fixture.detectChanges();
-    expect([last().state.map.dark, ground.textContent.trim()]).toEqual([true, 'Show sand']);
-    expect(renderers).toBe(2);
-    ground.click();
-    expect(last().state.map.dark).toBe(false);
+    const shown = () => {
+      const { dark, jungle } = last().state.map;
+      return [dark, jungle, ground.textContent.trim()];
+    };
+    const next = () => {
+      ground.click();
+      fixture.detectChanges();
+    };
+    expect(shown()).toEqual([false, false, 'Show moss']);
+    next();
+    expect(shown()).toEqual([true, false, 'Show jungle']);
+    next();
+    expect(shown()).toEqual([true, true, 'Show sand']);
+    expect(renderers).toBe(3);
+    next();
+    expect(shown()).toEqual([false, false, 'Show moss']);
     // The first one still has the sand.
-    expect(renderers).toBe(2);
+    expect(renderers).toBe(3);
   });
 
   it('goes back, and draws nothing after that (AC-APP-009.1)', async () => {

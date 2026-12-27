@@ -1,6 +1,7 @@
 import { harvesterLoadOf } from '../bonuses';
 import { stopHarvesting } from '../economy/harvesting';
 import { FACTIONS } from '../faction';
+import { tilesOfRect } from '../map/map-checks';
 import {
   MAP_OBJECT_KINDS,
   MAP_PROP_KINDS,
@@ -9,6 +10,7 @@ import {
   type MapProp,
   type MapPropKind,
   objectTiles,
+  type TilePosition,
   TileKind,
 } from '../map/map-data';
 import { createMission, type MissionState } from '../mission';
@@ -27,7 +29,14 @@ import type { ScenarioBuilding, ScenarioUnit } from './scenario';
 
 /** What the artwork page calls what it shows. A slab and a mech are there twice, and look different. */
 export type ArtworkName =
-  UnitType | BuildingType | MapObjectKind | MapPropKind | 'calmSlab' | 'nest' | 'deployedMech';
+  | UnitType
+  | BuildingType
+  | MapObjectKind
+  | MapPropKind
+  | 'calmSlab'
+  | 'nest'
+  | 'thicket'
+  | 'deployedMech';
 
 /** The name of something on the artwork page. Positions are in tiles. */
 export interface ArtworkLabel {
@@ -62,6 +71,7 @@ interface Scene {
   objects: MapObject[];
   props: MapProp[];
   nests: { x: number; y: number }[];
+  thicket: TilePosition[];
 }
 
 /** One place in the grid. */
@@ -131,6 +141,18 @@ const NEST_CELL: Cell = {
   ...SMALL,
   middle: SMALL.width / 2,
   place: ({ nests }, left, top) => nests.push({ x: left + 2, y: top + 1 }),
+};
+
+/** A patch of thicket, large enough to look like one. */
+const THICKET = { x: 0, y: 0, width: 4, height: 3 } as const;
+const THICKET_CELL: Cell = {
+  name: 'thicket',
+  width: THICKET.width + OBJECT_GAP,
+  height: THICKET.height,
+  middle: (THICKET.width + OBJECT_GAP) / 2,
+  place: ({ thicket }, left, top) => {
+    thicket.push(...tilesOfRect({ ...THICKET, x: left + OBJECT_GAP / 2, y: top }));
+  },
 };
 
 function buildingCell(type: BuildingType, rowHeight: number): Cell {
@@ -213,7 +235,7 @@ const GROUPS: readonly (readonly Cell[])[] = [
   BUILDING_TYPES.filter((type) => !isOfCity(type)).map((type) =>
     buildingCell(type, HIGHEST_BUILDING),
   ),
-  [...MAP_OBJECT_KINDS.map(objectCell), ...MAP_PROP_KINDS.map(propCell)],
+  [...MAP_OBJECT_KINDS.map(objectCell), THICKET_CELL, ...MAP_PROP_KINDS.map(propCell)],
 ];
 
 /** Breaks a group into rows that are no wider than the grid. */
@@ -240,7 +262,7 @@ function rowsOf(cells: readonly Cell[], gridWidth: number): Cell[][] {
  */
 export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => number): Artwork {
   const gridWidth = GRID_WIDTH[layout];
-  const scene: Scene = { units: [], buildings: [], objects: [], props: [], nests: [] };
+  const scene: Scene = { units: [], buildings: [], objects: [], props: [], nests: [], thicket: [] };
   const labels: ArtworkLabel[] = [];
   let top = MARGIN;
   for (const row of GROUPS.flatMap((cells) => rowsOf(cells, gridWidth))) {
@@ -272,6 +294,7 @@ export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => 
     }
   }
   for (const { x, y } of scene.nests) mark(x, y, 'n');
+  for (const { x, y } of scene.thicket) mark(x, y, 't');
   // Units and buildings are measured from here, so that their places are tiles of the map.
   mark(0, 0, 'B');
 

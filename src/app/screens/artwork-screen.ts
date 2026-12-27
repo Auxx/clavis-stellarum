@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -42,6 +43,7 @@ type NamedHere = Exclude<ArtworkName, UnitType | BuildingType | 'deployedMech'>;
 const NAMED_HERE: Record<NamedHere, TextKey> = {
   calmSlab: 'artwork.names.calmSlab',
   nest: 'artwork.names.nest',
+  thicket: 'artwork.names.thicket',
   overhang: 'artwork.names.overhang',
   wreck: 'artwork.names.wreck',
   beacon: 'artwork.names.beacon',
@@ -49,6 +51,20 @@ const NAMED_HERE: Record<NamedHere, TextKey> = {
   surveyTeam: 'artwork.names.surveyTeam',
   pickupPoint: 'artwork.names.pickupPoint',
 };
+
+/** The kinds of ground, in the order that the button goes through them (AC-APP-009.6). */
+const GROUNDS = ['sand', 'moss', 'jungle'] as const;
+type Ground = (typeof GROUNDS)[number];
+/** What the button says for the ground that it leads to. */
+const SHOW_GROUND: Record<Ground, TextKey> = {
+  sand: 'artwork.showSand',
+  moss: 'artwork.showMoss',
+  jungle: 'artwork.showJungle',
+};
+
+function groundAfter(ground: Ground): Ground {
+  return GROUNDS[(GROUNDS.indexOf(ground) + 1) % GROUNDS.length] ?? GROUNDS[0];
+}
 
 function isNamedHere(name: ArtworkName): name is NamedHere {
   return name in NAMED_HERE;
@@ -90,7 +106,7 @@ function isNamedHere(name: ArtworkName): name is NamedHere {
         data-testid="artwork-ground"
         (click)="switchGround?.()"
       >
-        {{ texts.text(dark() ? 'artwork.showSand' : 'artwork.showMoss') }}
+        {{ texts.text(showNext()) }}
       </button>
     </div>
   `,
@@ -147,8 +163,8 @@ export class ArtworkScreen {
   protected readonly texts = inject(Texts);
   /** What is named. Nothing until the size of the screen is known, which decides on the grid. */
   protected readonly labels = signal<readonly ArtworkLabel[]>([]);
-  /** Whether the ground is that near the dark side (AC-APP-009.6). */
-  protected readonly dark = signal(false);
+  private readonly ground = signal<Ground>('sand');
+  protected readonly showNext = computed(() => SHOW_GROUND[groundAfter(this.ground())]);
   protected switchGround: (() => void) | undefined;
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly names = viewChild.required<ElementRef<HTMLElement>>('names');
@@ -208,11 +224,9 @@ export class ArtworkScreen {
   ): (viewport: Viewport) => void {
     const { map } = state;
     /** One for each ground, because a renderer keeps the ground that it has drawn. */
-    const renderers = {
-      sand: this.createRenderer(canvas),
-      moss: undefined as Renderer | undefined,
-    };
-    let renderer = renderers.sand;
+    const first = this.createRenderer(canvas);
+    const renderers: Partial<Record<Ground, Renderer>> = { [this.ground()]: first };
+    let renderer = first;
     let pixelRatio = 0;
     const frame: FrameInput = {
       camera: {
@@ -257,10 +271,11 @@ export class ArtworkScreen {
       frame.camera = change(frame.camera);
     });
     this.switchGround = () => {
-      const dark = !this.dark();
-      this.dark.set(dark);
-      frame.state = { ...state, map: { ...map, dark } };
-      renderer = dark ? (renderers.moss ??= this.createRenderer(canvas)) : renderers.sand;
+      const ground = groundAfter(this.ground());
+      this.ground.set(ground);
+      const looks = { dark: ground !== 'sand', jungle: ground === 'jungle' };
+      frame.state = { ...state, map: { ...map, ...looks } };
+      renderer = renderers[ground] ??= this.createRenderer(canvas);
       resize(frame.camera.viewport);
     };
     const loop = new FrameLoop(state, (_alpha, elapsedMs) => {

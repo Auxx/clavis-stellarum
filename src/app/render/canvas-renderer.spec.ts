@@ -20,6 +20,8 @@ import {
 import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
+import { lightsOf } from './jungle-art';
+import { GLOW_SECONDS } from './jungle-glow';
 import { DUSK_TINT, FLARE_TINT } from './lighting';
 import {
   BUILDING_INK,
@@ -2449,6 +2451,94 @@ describe('CanvasRenderer fuel signs (AC-ECO-004.7)', () => {
     expect(painted.indexOf('fog')).toBeGreaterThanOrEqual(0);
     expect(painted.indexOf('sign')).toBeGreaterThan(painted.lastIndexOf('fog'));
     expect(painted.indexOf('sign')).toBeLessThan(painted.indexOf('bar'));
+  });
+});
+
+describe('CanvasRenderer glow of a jungle (AC-MAP-005.3)', () => {
+  const camera = { centre: { x: 8, y: 8 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  function setUp(jungle: boolean) {
+    const state = noUnits();
+    state.map = { ...state.map, dark: true, jungle };
+    const screen = fakeCanvas();
+    let made = 0;
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      (width, height) => {
+        made++;
+        return fakeCanvas(width, height).canvas;
+      },
+      () => undefined,
+      { draw: () => undefined, reach: () => 0.5 },
+    );
+    renderer.resize(160, 120, 1);
+    /** How strong each light is in a frame. The first image is the terrain. */
+    const frame = (tick: number, more: Partial<FrameInput> = {}) => {
+      state.tick = tick;
+      screen.images.length = screen.order.length = screen.rectInks.length = 0;
+      renderer.render({
+        camera,
+        state,
+        alpha: 0,
+        marks: [],
+        box: undefined,
+        selected: new Set<number>(),
+        shots: [],
+        explosions: [],
+        motion: new UnitMotion(),
+        recoil: new Recoil(),
+        aim: new TurretAim(),
+        ...more,
+      });
+      return screen.images.slice(1).map(({ alpha }) => alpha);
+    };
+    return { frame, made: () => made, screen, state };
+  }
+  const later = secondsToTicks(GLOW_SECONDS / 4);
+
+  it('is a light over the dusk for every plant in view, and nothing on another map', () => {
+    const { frame, screen, state } = setUp(true);
+    // The view is 8 by 6 tiles, and a glow reaches into it from the next one.
+    const inView = lightsOf(state.map).filter(
+      (light) => light && Math.abs(light.x - 8) < 4 && Math.abs(light.y - 8) < 3,
+    );
+    expect(inView.length).toBeGreaterThan(2);
+    const lights = frame(0);
+    expect(lights.length).toBeGreaterThanOrEqual(inView.length);
+    expect(lights.length).toBeLessThanOrEqual(10 * 8);
+    // The ground around the map, the terrain, the dusk, the glow.
+    expect(screen.order.slice(0, 4)).toEqual(['rect', 'image', 'rect', 'image']);
+    expect(screen.rectInks[1]).toBe(DUSK_TINT);
+    for (const light of inView) {
+      const middle = (light && [(light.x - 4) * 20, (light.y - 5) * 20]) ?? [];
+      const drawn = screen.images.some(
+        ({ x, y, width, height }) =>
+          Math.abs(x + width / 2 - (middle[0] ?? NaN)) < 1e-6 &&
+          Math.abs(y + height / 2 - (middle[1] ?? NaN)) < 1e-6,
+      );
+      expect(drawn).toBe(true);
+    }
+    expect(setUp(false).frame(0)).toEqual([]);
+  });
+
+  it('pulses without making a picture anew, and stays between faint and full', () => {
+    const { frame, made } = setUp(true);
+    const first = frame(0);
+    const pictures = made();
+    expect(frame(later)).not.toEqual(first);
+    for (let tick = 0; tick < secondsToTicks(GLOW_SECONDS); tick += 5) {
+      for (const alpha of frame(tick)) {
+        expect(alpha).toBeGreaterThan(0.4);
+        expect(alpha).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(made()).toBe(pictures);
+  });
+
+  it('stands still for less motion, and while the mission does', () => {
+    const { frame } = setUp(true);
+    expect(frame(later, { lessMotion: true })).toEqual(frame(0, { lessMotion: true }));
+    expect(frame(later)).toEqual(frame(later));
   });
 });
 

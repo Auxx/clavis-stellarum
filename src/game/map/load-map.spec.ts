@@ -57,6 +57,13 @@ describe('loadMap format', () => {
     expect(loadMap({ ...small, dark: true }, 1).dark).toBe(true);
   });
 
+  it('is a jungle only where the map says so, and then dark too (AC-MAP-005.1)', () => {
+    expect(loadMap({ ...small, dark: true }, 1)).toMatchObject({ jungle: false, clearings: [] });
+    const clearings = [{ x: 1.5, y: 0.5 }];
+    const jungle = loadMap({ ...small, jungle: true, clearings }, 1);
+    expect(jungle).toMatchObject({ jungle: true, dark: true, clearings });
+  });
+
   it('is plain data that survives a JSON round trip', () => {
     const map = loadMap(small, 100);
     expect(JSON.parse(JSON.stringify(map))).toEqual(map);
