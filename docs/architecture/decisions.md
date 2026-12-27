@@ -1035,6 +1035,14 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - Dispatch and Roux now say "Manager" where they said "Supervisor", and the statement has a "Manager's
     room". _(My call.)_
   - The outline of the campaign in the design document still has to follow.
+- **D-32.16** The dialogue of mission 6 adds these parts to the story: _(My call.)_
+  - The player is promoted to field manager before mission 6. The victory bonus of the campaign outline is 20,000 credits, and the
+    restructuring of the loan takes all of it and raises the interest from 1.2% to 1.4%. Both are on the statement.
+  - **Mina Seo** from customer relations speaks for Shinsei on the radio, friendly and with something to sell. **Jonna Vik** runs the bar.
+  - Dr Roux finds two more signs that the wildlife is one. Wild animals attack the tamed beasts, which hear only their implants, and crust grows
+    round an implant as round a splinter. When a tamed beast dies, the ground goes quiet for a second.
+  - Workers in debt begin to leave for Shinsei, which leads to Asset recovery.
+  - Tobiah Penrose is the one who talks about a damaged building (AC-HUB-012.4).
 
 ## D-33 New units, wildlife and walls
 

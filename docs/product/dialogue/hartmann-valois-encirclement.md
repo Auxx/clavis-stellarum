@@ -13,6 +13,8 @@ from here, so change it here first.
 
 - The player plays The hot edge or The dark edge as mission 4. Mission 5 is Collateral or the harder
   version of the one they turned down.
+- The harder version of Collateral is mission 6. What is new in it, and what is said at the bar after all
+  three missions, is in the [document of mission 6](hartmann-valois-war.md).
 - The normal briefings of The hot edge and The dark edge are only ever heard before mission 4. That is why
   the promotion is told there, in the same words. The harder briefings and Collateral's are only heard
   before mission 5.
@@ -282,12 +284,3 @@ The player has the new role from the briefing of mission 4 on. The broadcast nee
 - **Dr Amélie Roux:** When the voice stopped, everything out there stood still for four minutes. And then it started again, all together, a little louder.
 - **You:** What does that mean?
 - **Dr Amélie Roux:** If you talk in a room for years and then stop, people look up. I think something looked up.
-
-## Hub after mission 5
-
-### Ilse Brandt, after mission 5
-
-In place of a briefing, because 0.4.0 has no sixth mission. It fits any choice of missions.
-
-- **Ilse Brandt:** We hold land on more than one side of El Mandato now. The board calls that a position. It is very pleased with the word.
-- **Ilse Brandt:** It also turns out that we are not the only company here. Your next contract is about the other one.

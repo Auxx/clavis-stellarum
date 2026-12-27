@@ -4,8 +4,8 @@
 
 The missions of 0.6.0 (D-11.9), in which the war with Shinsei Biotech begins. They are based on the
 [campaign outline](../product/campaigns/hartmann-valois.md). Numbers are in [values.md](values.md). The layouts, the
-numbers of units and the steps are _(My call.)_. What people say gets a document of its own in
-[dialogue](../product/dialogue/).
+numbers of units and the steps are _(My call.)_. What people say is in
+the [dialogue](../product/dialogue/hartmann-valois-war.md).
 
 ## REQ-WAR-001 What all three have in common
 
