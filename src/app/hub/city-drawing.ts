@@ -1,4 +1,4 @@
-import type { HubBuilding } from '../../game/campaign/visit';
+import type { ResearchBuilding } from '../../game/campaign/visit';
 import { createRandom, nextFloat, nextInt } from '../../game/random';
 import {
   type Box,
@@ -503,7 +503,7 @@ function drawVignette({ context }: CityBrush): void {
 
 /** Draws a thing only while the place of a building is empty, because the building takes its place. */
 const until =
-  (id: HubBuilding, draw: (brush: CityBrush) => void) =>
+  (id: ResearchBuilding, draw: (brush: CityBrush) => void) =>
   (brush: CityBrush, { buildings }: CityMoment) => {
     if (buildings[id] === 'empty') draw(brush);
   };

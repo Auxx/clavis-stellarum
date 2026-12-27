@@ -11,7 +11,7 @@ import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/test
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
 import {
-  HUB_BUILDINGS,
+  RESEARCH_BUILDINGS,
   MINI_GAMES,
   type MiniGame,
   NEW_VISIT,
@@ -547,7 +547,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       const found = () => list.found().filter((text) => !own.has(text));
       expect(found()).toEqual([]);
       list.press('play-collateral');
-      for (const building of HUB_BUILDINGS) {
+      for (const building of RESEARCH_BUILDINGS) {
         list.press(`play-test-${building}`);
         expect(found()).toEqual([]);
       }
@@ -667,7 +667,11 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     });
 
     it('what can be chosen in the hub', () => {
-      const offers = { research: Object.keys(RESEARCH), buildings: HUB_BUILDINGS, miniGames: [] };
+      const offers = {
+        research: Object.keys(RESEARCH),
+        buildings: RESEARCH_BUILDINGS,
+        miniGames: [],
+      };
       const hub = show(HubScreen, {
         last: 'firstInstalment',
         won: ['arrivalFee', 'firstInstalment'],

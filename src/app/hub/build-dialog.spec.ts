@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { HubBuilding } from '../../game/campaign/visit';
+import type { ResearchBuilding } from '../../game/campaign/visit';
 import { BuildDialog } from './build-dialog';
 import { recordingContext } from './testing/recording-context';
 
@@ -25,11 +25,11 @@ describe('BuildDialog', () => {
     vi.restoreAllMocks();
   });
 
-  function open(offered: readonly HubBuilding[], current: HubBuilding | null = null) {
+  function open(offered: readonly ResearchBuilding[], current: ResearchBuilding | null = null) {
     const fixture = TestBed.createComponent(BuildDialog);
     fixture.componentRef.setInput('offered', offered);
     fixture.componentRef.setInput('current', current);
-    const confirmed: HubBuilding[] = [];
+    const confirmed: ResearchBuilding[] = [];
     fixture.componentInstance.confirmed.subscribe((id) => confirmed.push(id));
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;

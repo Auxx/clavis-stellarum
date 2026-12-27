@@ -1,7 +1,6 @@
-/** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2). */
-import type { StoryMission } from '../story/dialogue';
+/** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2, D-56.1). */
 
-/** The missions of the campaign. */
+/** The missions of the campaign. Those of mission 6 aren't in the game yet, and have no dialogue. */
 export const CAMPAIGN_MISSIONS = [
   'arrivalFee',
   'firstInstalment',
@@ -9,14 +8,16 @@ export const CAMPAIGN_MISSIONS = [
   'hotEdge',
   'darkEdge',
   'collateral',
-] as const satisfies readonly StoryMission[];
+  'hostileTakeover',
+  'runOnTheBank',
+] as const;
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
-/** The missions that are part of a choice, unlike those of the tutorial (AC-HUB-003.3). */
-export type ChoiceMission = Exclude<
-  CampaignMission,
-  'arrivalFee' | 'firstInstalment' | 'foundation'
->;
+/**
+ * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). Those of
+ * mission 6 get theirs with plan 0.6.0-14.
+ */
+export type ChoiceMission = 'hotEdge' | 'darkEdge' | 'collateral';
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
   darkEdge: true,
@@ -33,30 +34,63 @@ export interface OfferedMission {
   harder: boolean;
 }
 
-/** What is new for mission 1, mission 2 and so on. The one turned down before comes beside it. */
-const NEW_MISSIONS: readonly (readonly CampaignMission[])[] = [
-  ['arrivalFee'],
-  ['firstInstalment'],
-  ['foundation'],
-  ['hotEdge', 'darkEdge'],
-  ['collateral'],
+/** Missions 1 to 3, one at a time. */
+const TUTORIAL: readonly CampaignMission[] = ['arrivalFee', 'firstInstalment', 'foundation'];
+/** Those of the choices, in the order in which they become new: that of the campaign outline. */
+const NEW_MISSIONS: readonly CampaignMission[] = [
+  'hotEdge',
+  'darkEdge',
+  'collateral',
+  'hostileTakeover',
+  'runOnTheBank',
 ];
+/** How many missions there are to choose from at a time. */
+const CHOICE = 2;
+/** How many missions a player wins until the campaign ends, for now. */
+const LAST_MISSION = 6;
 
-/** The missions to choose from after winning `won` missions. None after the last one. */
-export function missionsAfter(
-  won: number,
-  turnedDown: CampaignMission | null,
-): readonly OfferedMission[] {
-  const added = NEW_MISSIONS[won];
-  if (!added) return [];
-  const offered = added.map((mission) => ({ mission, harder: false }));
-  return turnedDown ? [...offered, { mission: turnedDown, harder: true }] : offered;
+/** Where a campaign is after some missions. */
+interface Standing {
+  readonly offered: readonly OfferedMission[];
+  /** The mission that was turned down last and comes back now. */
+  readonly turnedDown: CampaignMission | null;
 }
 
 /**
- * The mission that is turned down by winning this one after `won` others, and comes back harder.
- * One that has come back already doesn't come back again.
+ * Goes through the campaign from its start, because what is new depends on what was offered before.
+ * Undefined if one of the missions wasn't on offer when it was won.
  */
-export function turnedDownBy(mission: CampaignMission, won: number): CampaignMission | null {
-  return NEW_MISSIONS[won]?.find((other) => other !== mission) ?? null;
+function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
+  let isNew = 0;
+  /** What was turned down, and then as many new ones as are needed to make a choice. */
+  const offer = (number: number, turnedDown: CampaignMission | null): OfferedMission[] => {
+    if (number > LAST_MISSION) return [];
+    const lesson = TUTORIAL[number - 1];
+    if (lesson) return [{ mission: lesson, harder: false }];
+    const from = isNew;
+    isNew += turnedDown ? CHOICE - 1 : CHOICE;
+    const offered = NEW_MISSIONS.slice(from, isNew).map((mission) => ({ mission, harder: false }));
+    return turnedDown ? [...offered, { mission: turnedDown, harder: true }] : offered;
+  };
+
+  let turnedDown: CampaignMission | null = null;
+  let offered = offer(1, null);
+  for (const [index, mission] of won.entries()) {
+    if (!offered.some((other) => other.mission === mission)) return undefined;
+    // One that has come back already doesn't come back again.
+    turnedDown =
+      offered.find((other) => other.mission !== mission && !other.harder)?.mission ?? null;
+    offered = offer(index + 2, turnedDown);
+  }
+  return { offered, turnedDown };
+}
+
+/** The missions to choose from after winning these, in this order. None after the last one. */
+export function missionsAfter(won: readonly CampaignMission[]): readonly OfferedMission[] {
+  return standingAfter(won)?.offered ?? [];
+}
+
+/** The mission that was turned down by winning the last of these, if it is to come back harder. */
+export function turnedDownAfter(won: readonly CampaignMission[]): CampaignMission | null {
+  return standingAfter(won)?.turnedDown ?? null;
 }

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { CampaignSave } from '../src/app/campaign/save';
-import { HUB_BUILDINGS } from '../src/game/campaign/visit';
+import { RESEARCH_BUILDINGS } from '../src/game/campaign/visit';
 import { AFTER_MISSION_3, openHub, PHONE_SIZES, setBuildings } from './helpers';
 
 const SIZES = [
@@ -103,8 +103,8 @@ test('the building of this visit is shown under construction, and then finished 
 });
 
 /** Every two buildings, both finished or either of them still under construction. */
-const PAIRS = HUB_BUILDINGS.flatMap((one, index) =>
-  HUB_BUILDINGS.slice(index + 1).flatMap((other) =>
+const PAIRS = RESEARCH_BUILDINGS.flatMap((one, index) =>
+  RESEARCH_BUILDINGS.slice(index + 1).flatMap((other) =>
     [null, one, other].map((started) => ({
       pair: [one, other],
       started,

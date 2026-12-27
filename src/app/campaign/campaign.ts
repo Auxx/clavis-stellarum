@@ -9,6 +9,7 @@ import {
   bonusesOf,
   type HubBuilding,
   type MiniGame,
+  NO_OFFERS,
   offersOf,
   type Research,
   withBuilding,
@@ -16,6 +17,7 @@ import {
   withMiniGameWon,
   withMissionWon,
   withResearch,
+  withUpgrade,
 } from '../../game/campaign/visit';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import type { PersonId } from '../../game/story/people';
@@ -91,13 +93,21 @@ export class Campaign {
   /** Whose conversations were read to the end since the last mission (AC-HUB-002.2). */
   readonly conversationsRead = computed(() => this.progress().conversationsRead);
 
-  /** What can be researched, constructed and played in this visit (REQ-HUB-005). */
-  readonly offers = computed(() => offersOf(this.progress()));
+  /**
+   * What can be researched, constructed and played in this visit (REQ-HUB-005). Nothing while the
+   * next mission isn't in the game (AC-HUB-005.6).
+   */
+  readonly offers = computed(() =>
+    this.missions().length > 0 ? offersOf(this.progress()) : NO_OFFERS,
+  );
   /** What was done in this visit. */
   readonly visit = computed(() => this.progress().visit);
   /** What was researched in the visits before, and the finished buildings. */
   readonly research = computed(() => this.progress().research);
   readonly buildings = computed(() => this.progress().buildings);
+  /** The finished buildings that are upgraded, and those that are damaged. */
+  readonly upgrades = computed(() => this.progress().upgrades);
+  readonly damaged = computed(() => this.progress().damaged);
 
   /** How many missions were won when the player was last asked about going on without a choice. */
   private readonly warnedAfter = signal<number | undefined>(undefined);
@@ -193,6 +203,11 @@ export class Campaign {
     void this.change(withBuilding(this.progress(), building));
   }
 
+  /** Upgrades a finished building in this visit, in place of a new one. */
+  chooseUpgrade(building: HubBuilding): void {
+    void this.change(withUpgrade(this.progress(), building));
+  }
+
   /** The player is asked whether to go on without research or a building, once per visit. */
   warn(): void {
     this.warnedAfter.set(this.progress().statements.length);
@@ -223,15 +238,15 @@ export class Campaign {
     void this.save({ ...progress, conversationsRead: [...progress.conversationsRead, person] });
   }
 
-  /** The mission that is played was won. */
-  won(statement: SavedStatement): void {
+  /** The mission that is played was won. These hub buildings were destroyed in it (AC-HUB-012.1). */
+  won(statement: SavedStatement, destroyed: readonly HubBuilding[] = []): void {
     const place = this.current();
     if (place.at !== 'mission' || place.practice) return;
     const progress = this.progress();
     // Now there is a campaign to lose (AC-OFF-003.4).
     if (progress.statements.length === 0) void this.store.keepForGood();
     void this.save({
-      ...withMissionWon(progress, statement.mission),
+      ...withMissionWon(progress, statement.mission, destroyed),
       statements: [...progress.statements, statement],
       conversationsRead: [],
       briefingsSeen: [],
@@ -255,8 +270,8 @@ export class Campaign {
     else this.current.set({ at: this.lastWon() ? 'hub' : 'briefing' });
   }
 
-  private playable({ statements, turnedDown }: CampaignSave): readonly OfferedMission[] {
-    return missionsAfter(statements.length, turnedDown).filter((offered) =>
+  private playable({ statements }: CampaignSave): readonly OfferedMission[] {
+    return missionsAfter(statements.map(({ mission }) => mission)).filter((offered) =>
       this.scenarioOf(offered),
     );
   }
