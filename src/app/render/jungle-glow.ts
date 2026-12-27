@@ -14,7 +14,7 @@ export const GLOW_RINGS = [
   { size: 1, opacity: 0.08 },
   { size: 0.7, opacity: 0.1 },
   { size: 0.44, opacity: 0.14 },
-  { size: 0.18, opacity: 0.5 },
+  { size: 0.18, opacity: 0.4 },
 ] as const;
 
 /** The side of the picture of a glow, in pixels, about as large as it gets on a phone's sharp screen. */

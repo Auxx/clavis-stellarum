@@ -41,7 +41,6 @@ describe('thicket (AC-MAP-005.2)', () => {
     const [rock, thicket] = (['#', 't'] as const).map((wall) => {
       const { state, walker } = battle(wall);
       const redTank = state.units[1];
-      const place = canPlace(state, 'blue', 'fuelPlant', 11, 5);
       const move = {
         type: 'move',
         faction: 'blue',
@@ -54,6 +53,8 @@ describe('thicket (AC-MAP-005.2)', () => {
         tick(state);
         expect(Math.floor(walker.x) === 12 && Math.floor(walker.y) !== 14).toBe(false);
       }
+      // Only now, because nothing can go where nobody has looked.
+      const place = canPlace(state, 'blue', 'fuelPlant', 11, 5);
       const { map, ...rest } = state;
       return { place, redTank, walker, seen: rest.vision.blue.revealed, rest, map };
     });
@@ -62,6 +63,13 @@ describe('thicket (AC-MAP-005.2)', () => {
     expect(thicket.walker.x).toBeGreaterThan(18);
     expect(thicket.redTank?.health).toBeLessThan(100);
     expect(thicket.place).toEqual(rock.place);
+    expect(thicket.place).toMatchObject({
+      reason: 'occupied',
+      blocked: [
+        { x: 12, y: 5 },
+        { x: 12, y: 6 },
+      ],
+    });
     expect(thicket.rest).toEqual(rock.rest);
   });
 });

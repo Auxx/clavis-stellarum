@@ -1842,9 +1842,11 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
   green of moss. Indigo, teal and a dark grey green were tried too. _(My call, until Aux has chosen.)_
 - **D-53.24** The small plants stand in loose groups on open ground, at most one on a tile and with all its leaves inside it. None grows
   within 1.5 tiles of what lies about or of a place that the map lists in `clearings`, for the marks of goals. They are worked out once for
-  a map, so nothing starts to grow where a field has run out. Thicket glows on every map, small plants only grow in a jungle. _(My call.)_
+  a map, so nothing starts to grow where a field has run out. None grows right below rock or thicket, which rise over
+  it. Thicket can be on any map, small plants only grow in a jungle. _(My call.)_
 - **D-53.25** The glow is drawn apart from the terrain, which is cached, as one small picture for each plant, stronger and fainter over 7
-  seconds and not in step. It follows the time of the mission, so a pause stops it. Two layers over the whole screen were tried first, and
+  seconds and not in step. It follows the time of the mission, so a pause stops it. It is dimmer than every mark, the red one of an enemy
+  included, and only shows on a map near the dark side, because in full light it would be brighter than some of them. Two layers over the whole screen were tried first, and
   cost far more. As it is now, frames on the map of The dark edge took as long with a jungle on it as without: 46 and 49 ms on average in
   6 runs each, a difference smaller than that between runs. That was with an iPhone 13's screen, a CPU slowed down 4 times and no
   graphics card, so only the comparison counts. _(My call.)_

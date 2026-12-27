@@ -97,9 +97,9 @@ export const JUNGLE_INK = {
   leafLight: '#a06bc8',
   /** The small plants on open ground. */
   sprout: '#7a489f',
-  sproutLight: '#b07fd6',
+  sproutLight: '#a474cc',
   /** The two colours of the glow. */
-  glow: ['#b478ff', '#e07be0'],
+  glow: ['#9f5cf5', '#cf5ccf'],
 } as const;
 
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */

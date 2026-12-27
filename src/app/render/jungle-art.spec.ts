@@ -5,10 +5,13 @@ import { GLOW_REACH, GLOW_RINGS, GLOW_SECONDS, glowStrength, STILL_GLOW } from '
 import {
   ARC_INK,
   BEAST_INK,
+  EXPLOSION_INK,
   FACTION_SHADES,
   GROUND_INK,
   INTERFACE_INK,
   JUNGLE_INK,
+  MARK_INK,
+  SHELL_INK,
   SHOT_INK,
 } from './palette';
 import { DUSK_TINT, DUSK_TINT_STRENGTH } from './lighting';
@@ -43,6 +46,15 @@ describe('the plants of a jungle (AC-MAP-005.1)', () => {
     }
   });
 
+  it('leave out the tiles below rock and thicket, which rise over them', () => {
+    const map = jungle();
+    const below = plantsIn(map).filter(({ x, y }) => {
+      const above = tileAt(map, Math.floor(x), Math.floor(y) - 1);
+      return above === TileKind.Rock || above === TileKind.Thicket;
+    });
+    expect(below).toEqual([]);
+  });
+
   it('keep away from the marks of places and from what lies about', () => {
     const place = { x: 20, y: 5 };
     const prop = { kind: 'beacon', x: 30.5, y: 25.5 } as const;
@@ -68,14 +80,17 @@ describe('the plants of a jungle (AC-MAP-005.1)', () => {
 });
 
 describe('the glow (AC-MAP-005.3)', () => {
-  it('is on every map with thicket or small plants, and on no other', () => {
+  it('is on every dark map with thicket or small plants, and on no other', () => {
     const lights = (more: Partial<MapDefinition>) =>
       lightsOf(jungle({ jungle: false, ...more })).filter((light) => !!light);
     const open = Array<string>(8).fill('.'.repeat(20));
     open[0] = 'B'.padEnd(20, '.');
     expect(lights({ rows: open, dark: true })).toEqual([]);
     expect(lights({ rows: open, jungle: true }).length).toBeGreaterThan(0);
-    expect(lights({ rows: [...open, 't'.repeat(20)] }).length).toBeGreaterThan(0);
+    const thicket = [...open, 't'.repeat(20)];
+    expect(lights({ rows: thicket, dark: true }).length).toBeGreaterThan(0);
+    // It is too light there for a glow, which would be brighter than some marks.
+    expect(lights({ rows: thicket })).toEqual([]);
   });
 
   it('never has the bright middle of one light in the glow of another', () => {
@@ -108,21 +123,27 @@ describe('the glow (AC-MAP-005.3)', () => {
       [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => sum + part * (colour[i] ?? 0), 0);
     const over = (under: number[], ink: string, opacity: number) =>
       rgb(ink).map((part, i) => part * opacity + (under[i] ?? 0) * (1 - opacity));
-    // The lightest that is under it: the lit leaves of a plant and the lightest moss.
+    // The lightest that is under it: the lit leaves of a plant, and moss, which the middle doesn't reach.
     const brightest = [JUNGLE_INK.sproutLight, JUNGLE_INK.leafLight, GROUND_INK.moss.duneLight].map(
-      (ink) => {
+      (ink, i) => {
+        const rings: readonly { opacity: number }[] = i < 2 ? GLOW_RINGS : GLOW_RINGS.slice(0, -1);
         const dusky = over(rgb(ink), DUSK_TINT, DUSK_TINT_STRENGTH);
         // All rings over each other, at full strength.
         return JUNGLE_INK.glow.map((glow) =>
-          light(GLOW_RINGS.reduce((under, { opacity }) => over(under, glow, opacity), dusky)),
+          light(rings.reduce((under, { opacity }) => over(under, glow, opacity), dusky)),
         );
       },
     );
     const told = [
       ...Object.values(FACTION_SHADES).map(([lightest]) => lightest),
+      ...Object.values(MARK_INK),
       INTERFACE_INK.move,
+      INTERFACE_INK.attack,
       INTERFACE_INK.goal,
       INTERFACE_INK.select,
+      INTERFACE_INK.healthBad,
+      SHELL_INK.sign,
+      EXPLOSION_INK.fire,
       SHOT_INK.tracer,
       SHOT_INK.rocket,
       ARC_INK.glow,

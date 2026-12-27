@@ -3,6 +3,7 @@ import {
   type MapData,
   propTiles,
   tileAt,
+  isBlockingTerrain,
   tileIndex,
   TileKind,
 } from '../../game/map/map-data';
@@ -61,6 +62,8 @@ function growPlants(map: MapData, plants: (Plant | undefined)[]): void {
   forEachTile({ minX: 0, minY: 0, maxX: map.width - 1, maxY: map.height - 1 }, (tx, ty) => {
     const index = tileIndex(map, tx, ty);
     if (tileAt(map, tx, ty) !== TileKind.Ground || underProps.has(index)) return;
+    // Rock and thicket rise over the upper part of the tile below them.
+    if (isBlockingTerrain(tileAt(map, tx, ty - 1))) return;
     const isGrove =
       chance(Math.floor(tx / GROVE_TILES), Math.floor(ty / GROVE_TILES), 200) < GROVE_SHARE;
     if (chance(tx, ty, 201) > (isGrove ? DENSE : SPARSE)) return;
@@ -219,12 +222,16 @@ export interface Light {
 /** The lights of each map, by tile, worked out once like its plants. */
 const lightsOfMaps = new WeakMap<MapData, (Light | undefined)[]>();
 
-/** What glows on a map, at most one light for each tile, indexed by tile. Empty if nothing does. */
+/**
+ * What glows on a map, at most one light for each tile, indexed by tile. Empty if nothing does, as in
+ * the light of a map that isn't near the dark side.
+ */
 export function lightsOf(map: MapData): readonly (Light | undefined)[] {
   let lights = lightsOfMaps.get(map);
   if (lights) return lights;
   lights = [];
   lightsOfMaps.set(map, lights);
+  if (!map.dark) return lights;
   for (const plant of plantsOf(map)) {
     if (!plant) continue;
     const { x, y, size } = plant;
