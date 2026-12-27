@@ -42,6 +42,7 @@ import { moveUnits } from './units/movement';
 import { hijack } from './units/hijack';
 import { repair } from './units/repair';
 import { createUnit, type Unit, type UnitStore } from './units/unit';
+import { hasShowpiece, isShowpiece } from './units/unit-traits';
 import { type BuildingType, type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
 import { createHarvestPacks, drawPacks, type HarvestPacks } from './wildlife/harvest-packs';
@@ -178,6 +179,9 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
+    if (!bystander && isShowpiece(type) && hasShowpiece(state, faction)) {
+      throw new Error(`Scenario "${scenario.name}": ${faction} has two showpieces`);
+    }
     const unit = createUnit(state, type, faction, x, y);
     // Made like any other, so that its id is its own too.
     if (bystander) state.bystanders.push(...state.units.splice(-1));

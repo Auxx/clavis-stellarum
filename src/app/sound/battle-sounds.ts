@@ -8,6 +8,7 @@ import { type Camera, startZoom } from '../render/camera';
 import type { SoundName } from './sound-list';
 import type { Sounds } from './sounds';
 import { UNIT_KIND } from './unit-kind';
+import { WEAPON_SOUND } from './weapon-sound';
 
 /** How far to a side a sound comes from at the edge of the screen (AC-SND-003.2). */
 const MOST_PAN = 0.6;
@@ -57,7 +58,7 @@ export class BattleSounds {
     switch (event.type) {
       case 'fired': {
         const { weapon, faction, fromX, fromY } = event;
-        playAt(weapon, { x: fromX, y: fromY, faction });
+        playAt(WEAPON_SOUND[weapon], { x: fromX, y: fromY, faction });
         // A bite is a sound of its own.
         const target = isFiringWeapon(weapon) && targetOf(state, event);
         if (target) playAt('hit', target);

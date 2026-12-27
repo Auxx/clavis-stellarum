@@ -1,6 +1,10 @@
 import { ALL_UNIT_TYPES, type UnitType } from '../values';
 
-/** How much room a unit takes, as the radius of a circle in tiles. _(My call.)_ */
+/**
+ * How much room a unit takes, as the radius of a circle in tiles. _(My call.)_ Units don't overlap, so what
+ * bites has to be small enough, together with each of its enemies, to have it in range. That is why a
+ * chimera takes less room than it seems to.
+ */
 export const UNIT_RADIUS: Record<UnitType, number> = {
   rifleInfantry: 0.4,
   rocketInfantry: 0.4,
@@ -10,6 +14,9 @@ export const UNIT_RADIUS: Record<UnitType, number> = {
   scoutVehicle: 0.4,
   repairBot: 0.4,
   arcBot: 0.4,
+  augmentedTrooper: 0.4,
+  tamedBeast: 0.34,
+  chimera: 0.68,
   nipper: 0.3,
   slab: 0.65,
 };
@@ -27,6 +34,9 @@ export const TURN_RATE: Record<UnitType, number> = {
   scoutVehicle: 9,
   repairBot: 5,
   arcBot: 5,
+  augmentedTrooper: 12,
+  tamedBeast: 12,
+  chimera: 3,
   nipper: 14,
   slab: 3,
 };

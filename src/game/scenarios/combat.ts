@@ -18,8 +18,22 @@ const BLUE_REAR = -2;
 /** How far red's rear is from blue's, in tiles. The fronts are out of range of each other. */
 const APART = 10;
 
-function side(faction: Faction, start: number, towards: number): ScenarioUnit[] {
-  return LINE_UP.map(({ type, forward, dy }) => ({
+/** Shinsei's line-up, with its three own units (REQ-UNT-014 to 016). */
+const SHINSEI: readonly { type: UnitType; forward: number; dy: number }[] = [
+  { type: 'tamedBeast', forward: 1, dy: -2 },
+  { type: 'tamedBeast', forward: 1, dy: 2 },
+  { type: 'chimera', forward: 0, dy: 0 },
+  { type: 'augmentedTrooper', forward: -1, dy: -2 },
+  { type: 'augmentedTrooper', forward: -1, dy: 2 },
+];
+
+function side(
+  faction: Faction,
+  start: number,
+  towards: number,
+  lineUp: typeof LINE_UP = LINE_UP,
+): ScenarioUnit[] {
+  return lineUp.map(({ type, forward, dy }) => ({
     type,
     faction,
     dx: start + towards * forward,
@@ -39,5 +53,32 @@ export const COMBAT: Scenario = {
     ...side('blue', BLUE_REAR, 1),
     { type: 'arcBot', faction: 'blue', dx: BLUE_REAR + 1, dy: 0, angle: 0 },
     ...side('red', BLUE_REAR + APART, -1),
+  ],
+};
+
+/** The guard group of Shinsei's units in the scenario below. */
+const PACK = 'shinsei';
+
+/**
+ * The same against Shinsei's own units, which go for whoever comes near them. Start it from the list of
+ * `?test`. It isn't part of a player's path.
+ */
+export const COMBAT_SHINSEI: Scenario = {
+  name: 'combat-shinsei',
+  map: TEST_MISSION.map,
+  units: [
+    ...side('blue', BLUE_REAR, 1),
+    { type: 'arcBot', faction: 'blue', dx: BLUE_REAR + 1, dy: 0, angle: 0 },
+    ...side('green', BLUE_REAR + APART, -1, SHINSEI).map((unit) => ({ ...unit, guard: PACK })),
+  ],
+  guardGroups: [
+    {
+      name: PACK,
+      faction: 'green',
+      dx: BLUE_REAR + APART,
+      dy: 0,
+      alertRange: 7,
+      chaseLimit: 14,
+    },
   ],
 };

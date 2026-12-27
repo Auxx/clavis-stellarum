@@ -20,6 +20,7 @@ const RADIUS: Record<FiringWeapon, number> = {
   gunTurret: 5,
   scoutVehicle: 3,
   arcBot: 4,
+  augmentedTrooper: 2.6,
 };
 
 /** How much larger the flash of an overcharged gun turret is (AC-BLD-008.5). */

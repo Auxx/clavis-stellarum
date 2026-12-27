@@ -589,7 +589,7 @@ describe('repairs in the order of a tick', () => {
 });
 
 describe('what can be repaired', () => {
-  it('is a damaged vehicle or a damaged finished building, and no infantry or wreck', () => {
+  it('is a damaged vehicle or a damaged finished building, and nothing alive and no wreck', () => {
     const state = openGround();
     expect(isRepairable(state, add(state, 'mainTank', 4.5, 5.5, 1))).toBe(true);
     expect(isRepairable(state, add(state, 'repairBot', 4.5, 6.5, 1))).toBe(true);
@@ -598,6 +598,9 @@ describe('what can be repaired', () => {
     expect(isRepairable(state, build(state, 'barracks', 12, 4))).toBe(false);
     expect(isRepairable(state, build(state, 'barracks', 16, 4, 1, false))).toBe(false);
     expect(isRepairable(state, add(state, 'rifleInfantry', 4.5, 8.5, 1))).toBe(false);
+    for (const type of ['augmentedTrooper', 'tamedBeast', 'chimera'] as const) {
+      expect(isRepairable(state, add(state, type, 14.5, 8.5, 1)), type).toBe(false);
+    }
     const wreck = add(state, 'mainTank', 4.5, 9.5);
     wreck.health = 0;
     expect(isRepairable(state, wreck)).toBe(false);

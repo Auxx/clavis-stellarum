@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks, TICK_RATE } from './clock';
 import { burstOf } from './combat/weapons';
-import { ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
+import {
+  ALL_UNIT_TYPES,
+  ANIMAL_TYPES,
+  BUILDING_TYPES,
+  UNIT_TYPES,
+  VALUES,
+  WEAPON_TYPES,
+} from './values';
 
 describe('value types', () => {
-  it('lists exactly the eight unit types there are so far in values.md', () => {
+  it('lists exactly the eleven unit types there are so far in values.md', () => {
     expect(UNIT_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -14,6 +21,9 @@ describe('value types', () => {
       'scoutVehicle',
       'repairBot',
       'arcBot',
+      'augmentedTrooper',
+      'tamedBeast',
+      'chimera',
     ]);
   });
 
@@ -38,7 +48,7 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the eight weapons in values.md', () => {
+  it('lists exactly the eleven weapons in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -46,6 +56,9 @@ describe('value types', () => {
       'gunTurret',
       'scoutVehicle',
       'arcBot',
+      'augmentedTrooper',
+      'tamedBeast',
+      'chimera',
       'nipper',
       'slab',
     ]);
@@ -149,6 +162,34 @@ describe('value tables', () => {
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
   });
 
+  it("has the values of Shinsei's own units (REQ-UNT-014 to 016)", () => {
+    const { augmentedTrooper, tamedBeast, chimera } = VALUES.units;
+    const free = { substrate: 0, water: 0, buildTime: 0 };
+    expect(augmentedTrooper).toEqual({
+      ...free,
+      water: 55,
+      buildTime: 12,
+      health: 100,
+      speed: 1.6,
+      vision: 7,
+    });
+    expect(tamedBeast).toEqual({
+      ...free,
+      water: 60,
+      buildTime: 14,
+      health: 160,
+      speed: 2.8,
+      vision: 6,
+    });
+    expect(chimera).toEqual({ ...free, health: 1400, speed: 1.3, vision: 7 });
+  });
+
+  it('has a tamed beast that only the scout vehicle outruns (AC-UNT-015.1)', () => {
+    const { speed } = VALUES.units.tamedBeast;
+    const faster = ALL_UNIT_TYPES.filter((type) => VALUES.units[type].speed >= speed);
+    expect(faster.sort()).toEqual(['scoutVehicle', 'tamedBeast']);
+  });
+
   it('has the values of the nipper', () => {
     expect(VALUES.units.nipper).toMatchObject({ health: 45, speed: 2.6, vision: 6 });
     expect(VALUES.packs.size).toEqual({ min: 4, max: 6 });
@@ -243,6 +284,24 @@ describe('value tables', () => {
         burst: { shots: 3, rechargeTime: 6 },
         range: 5.5,
         damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
+      },
+      augmentedTrooper: {
+        damagePerSecond: 11,
+        timeBetweenShots: 0.5,
+        range: 5,
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.25, building: 0.25 },
+      },
+      tamedBeast: {
+        damagePerSecond: 30,
+        timeBetweenShots: 0.5,
+        range: 1,
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.3, building: 0.4 },
+      },
+      chimera: {
+        damagePerSecond: 90,
+        timeBetweenShots: 1,
+        range: 1.5,
+        damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
       },
       nipper: {
         damagePerSecond: 8,
@@ -455,10 +514,11 @@ describe('value consistency', () => {
     }
   });
 
-  it('makes a nipper faster than every unit except the scout vehicle (AC-WLD-002.3)', () => {
+  it('makes a nipper faster than every unit except the scout vehicle and the tamed beast (AC-WLD-002.3)', () => {
     const { speed } = VALUES.units.nipper;
     for (const type of UNIT_TYPES) {
-      if (type === 'scoutVehicle') expect(VALUES.units[type].speed).toBeGreaterThan(speed);
+      const isFaster = type === 'scoutVehicle' || type === 'tamedBeast';
+      if (isFaster) expect(VALUES.units[type].speed).toBeGreaterThan(speed);
       else expect(VALUES.units[type].speed, type).toBeLessThan(speed);
     }
   });

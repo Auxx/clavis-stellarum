@@ -182,16 +182,27 @@ export function raidsOnTheWay(state: MissionState): RaidOnTheWay[] {
   }));
 }
 
-/** Which building makes a kind of raider (AC-MIS-002.2). */
-const SOURCE: Record<keyof RaidForce, BuildingType> = {
+/** Which building makes a kind of raider (AC-MIS-002.2), or null for one that only comes in from an edge. */
+const SOURCE: Record<keyof RaidForce, BuildingType | null> = {
   rifleInfantry: 'barracks',
   rocketInfantry: 'barracks',
   mainTank: 'vehicleFactory',
   scoutVehicle: 'vehicleFactory',
+  augmentedTrooper: 'barracks',
+  tamedBeast: 'barracks',
+  chimera: null,
 };
 
 /** In the order in which they come out. */
-const RAIDER_TYPES = ['rifleInfantry', 'rocketInfantry', 'mainTank', 'scoutVehicle'] as const;
+const RAIDER_TYPES = [
+  'rifleInfantry',
+  'rocketInfantry',
+  'mainTank',
+  'scoutVehicle',
+  'augmentedTrooper',
+  'tamedBeast',
+  'chimera',
+] as const satisfies (keyof RaidForce)[];
 
 /**
  * The camp centre of whoever the timer sends raids for, or where the camp was if it is
@@ -461,9 +472,10 @@ export function joinRaid(
 
 /**
  * Puts the units of a raid that are still inside on the exit of the one of `from` that makes
- * them. Those whose building is gone never come (AC-MIS-002.2). A unit whose exit is
- * crowded comes in a later tick. `crowded` collects the buildings that had no free exit for a
- * type in this tick, in any raid, so that a long queue doesn't search the same exits again.
+ * them. Those whose building is gone never come (AC-MIS-002.2), and neither does one that no
+ * building makes. A unit whose exit is crowded comes in a later tick. `crowded` collects the
+ * buildings that had no free exit for a type in this tick, in any raid, so that a long queue
+ * doesn't search the same exits again.
  */
 function leaveBuildings(
   state: MissionState,
@@ -474,6 +486,7 @@ function leaveBuildings(
   const sources = new Map<BuildingType, Building | undefined>();
   one.waiting = one.waiting.filter((type) => {
     const kind = SOURCE[type as keyof RaidForce];
+    if (kind === null) return false;
     if (!sources.has(kind)) {
       sources.set(
         kind,

@@ -97,6 +97,8 @@ describe('lungeForward (AC-APP-005.7)', () => {
   const animals = [
     { type: 'nipper', far: 3, peak: 80, back: 250 },
     { type: 'slab', far: 5, peak: 150, back: 500 },
+    { type: 'tamedBeast', far: 4, peak: 80, back: 300 },
+    { type: 'chimera', far: 5, peak: 130, back: 500 },
   ] as const;
 
   it.each(animals)('is nothing for a $type without an attack', ({ type }) => {

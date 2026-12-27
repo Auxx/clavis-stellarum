@@ -26,6 +26,7 @@ interface Look {
 
 const LOOKS: Record<Exclude<FiringWeapon, 'arcBot'>, Look> = {
   rifleInfantry: { ms: 100, length: 0.7, width: 1.5, trail: false },
+  augmentedTrooper: { ms: 100, length: 0.7, width: 1.5, trail: false },
   rocketInfantry: { ms: 300, length: 0.4, width: 3.5, trail: true },
   mainTank: { ms: 130, length: 1, width: 3, trail: false },
   gunTurret: { ms: 120, length: 0.9, width: 2.5, trail: false },

@@ -196,6 +196,9 @@ describe('WeaponRangesPanel (AC-APP-006.7)', () => {
     'Gun turret: 7',
     'Scout vehicle: 4.5',
     'Arc bot: 5.5',
+    'Augmented trooper: 5',
+    'Tamed beast: 1',
+    'Chimera: 1.5',
     'Nipper: 1',
     'Slab: 1.5',
   ].join('\n');

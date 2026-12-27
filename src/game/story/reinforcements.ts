@@ -9,6 +9,7 @@ import { nearestTile } from '../path/nearest-tile';
 import { joinRaid } from '../enemy/raids';
 import { orderMove } from '../units/order-move';
 import { createUnit, type Point } from '../units/unit';
+import { hasShowpiece, isShowpiece } from '../units/unit-traits';
 import { type UnitType, VALUES } from '../values';
 import { isTileInSight } from '../vision';
 
@@ -103,11 +104,14 @@ function bringIn(state: MissionState, arrival: Arrival): boolean {
 
 /**
  * Lets as many units of a group appear as there is room for, takes them out of its list, and
- * returns their ids. Counts how long the group has waited. Must run after `look`.
+ * returns their ids. Counts how long the group has waited. A showpiece of a side that has one already
+ * never comes (D-8.7). Must run after `look`.
  */
 export function enterFromEdge(state: MissionState, group: EdgeGroup): number[] {
   const { faction, units, edge, to } = group;
   const { map, blocked } = state;
+  dropSecondShowpieces(state, faction, units);
+  if (units.length === 0) return [];
   // There is a way between any two places in it, so nobody is stuck at the edge.
   const isUsable = largestPart(blocked);
   const types = [...new Set(units)];
@@ -157,6 +161,19 @@ export function enterFromEdge(state: MissionState, group: EdgeGroup): number[] {
   orderMove(state, placed, to.x, to.y);
   if (placed.length === 0) group.waited++;
   return placed;
+}
+
+/** Takes the showpieces out of a list of units that would be more than the one a side may have. */
+function dropSecondShowpieces(state: MissionState, faction: Faction, units: UnitType[]): void {
+  if (!units.some(isShowpiece)) return;
+  let hasOne = hasShowpiece(state, faction);
+  const kept = units.filter((type) => {
+    if (!isShowpiece(type)) return true;
+    const isFirst = !hasOne;
+    hasOne = true;
+    return isFirst;
+  });
+  units.splice(0, units.length, ...kept);
 }
 
 /** The outermost row or column of tiles at an edge. */

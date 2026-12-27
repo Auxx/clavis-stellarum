@@ -7,6 +7,7 @@
  */
 import { secondsToTicks, TICK_RATE } from './clock';
 import type { Side } from './faction';
+import { isInfantry } from './units/unit-traits';
 import {
   type BuildingType,
   type UnitType,
@@ -74,13 +75,12 @@ const IS_VEHICLE: Readonly<Record<UnitType, boolean>> = {
   scoutVehicle: true,
   repairBot: true,
   arcBot: true,
+  augmentedTrooper: false,
+  tamedBeast: false,
+  chimera: false,
   nipper: false,
   slab: false,
 };
-
-function isInfantry(type: UnitType | WeaponType): boolean {
-  return type === 'rifleInfantry' || type === 'rocketInfantry';
-}
 
 /** The full health of a unit. */
 export function unitHealthOf(state: WithBonuses, type: UnitType, side: Side): number {

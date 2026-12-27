@@ -29,12 +29,25 @@ export interface DuelResult {
 export function duel(blue: UnitType[], red: UnitType[], seed = 1): DuelResult {
   const group = (types: UnitType[], faction: Faction, dx: number): ScenarioUnit[] =>
     types.map((type, dy) => ({ type, faction, dx, dy }));
+  return fight([...group(blue, 'blue', 0), ...group(red, 'red', DISTANCE)], seed);
+}
+
+/**
+ * The same for one unit of blue's in the middle of some of red's, all of them `distance` tiles from it,
+ * for a unit that bites and so has to be beside its target.
+ */
+export function duelAround(one: UnitType, others: UnitType[], distance: number): DuelResult {
+  const round = others.map((type, i): ScenarioUnit => {
+    const angle = (i / others.length) * Math.PI * 2;
+    const [dx, dy] = [Math.cos(angle) * distance, Math.sin(angle) * distance];
+    return { type, faction: 'red', dx, dy };
+  });
+  return fight([{ type: one, faction: 'blue', dx: 0, dy: 0 }, ...round], 1);
+}
+
+function fight(placed: ScenarioUnit[], seed: number): DuelResult {
   const state = createMission({
-    scenario: {
-      name: 'duel',
-      map: TEST_MAP,
-      units: [...group(blue, 'blue', 0), ...group(red, 'red', DISTANCE)],
-    },
+    scenario: { name: 'duel', map: TEST_MAP, units: placed },
     seed,
   });
   // Kept here, so that destroyed units are still in the result.
@@ -51,5 +64,5 @@ export function duel(blue: UnitType[], red: UnitType[], seed = 1): DuelResult {
       return { winner, ticks: state.tick, units };
     }
   }
-  throw new Error(`Neither side can win: ${blue.join(', ')} against ${red.join(', ')}`);
+  throw new Error(`Neither side can win: ${placed.map(({ type }) => type).join(', ')}`);
 }

@@ -2,7 +2,6 @@ import { buildingHealthOf, unitHealthOf, type WithBonuses } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { TICK_RATE, secondsToTicks } from '../clock';
 import { findTarget, headFor, isWithin } from '../combat/attack';
-import { targetKindOf } from '../combat/damage';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { queryRadius } from '../spatial-grid';
@@ -19,6 +18,7 @@ import {
   type Unit,
 } from './unit';
 import { indexUnits, type UnitIndex } from './unit-index';
+import { isAlive } from './unit-traits';
 import { MAX_UNIT_RADIUS, TURN_RATE, UNIT_RADIUS } from './unit-sizes';
 
 const { perSecond, reach, searchRange } = VALUES.repair;
@@ -69,11 +69,11 @@ function fullHealth(state: WithBonuses, target: Unit | Building): number {
 
 /**
  * Whether something is in a state that a bot can repair: it still stands, is damaged, is not
- * infantry and, if a building, is finished (AC-UNT-008.5).
+ * alive and, if a building, is finished (AC-UNT-008.5).
  */
 export function isRepairable(state: WithBonuses, target: Unit | Building): boolean {
   if (target.health <= 0 || target.health >= fullHealth(state, target)) return false;
-  return isUnit(target) ? targetKindOf(target.type) !== 'infantry' : target.finished;
+  return isUnit(target) ? !isAlive(target.type) : target.finished;
 }
 
 /**

@@ -13,12 +13,14 @@ describe('selectionSound (AC-SND-001.2)', () => {
     ['scoutVehicle', 'selectedVehicle'],
     ['repairBot', 'selectedRobot'],
     ['arcBot', 'selectedRobot'],
+    ['augmentedTrooper', 'selectedInfantry'],
   ])('has a %s answer with %s', (type, sound) => {
     expect(selectionSound(units(type))).toBe(sound);
   });
 
-  it('knows every unit that a faction has', () => {
-    for (const type of UNIT_TYPES) expect(selectionSound(units(type))).toBeDefined();
+  it('knows every unit that a faction has, and is silent for beasts, as for wildlife', () => {
+    const silent = UNIT_TYPES.filter((type) => selectionSound(units(type)) === undefined);
+    expect(silent).toEqual(['tamedBeast', 'chimera']);
   });
 
   it('has those answer that there are most of, whatever their order', () => {

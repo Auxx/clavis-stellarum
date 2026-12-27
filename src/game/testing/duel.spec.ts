@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { placeBuilding } from '../buildings/building';
+import { tick } from '../mission';
+import { createUnit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
-import { duel } from './duel';
+import { duel, duelAround } from './duel';
+import { missionOn } from './units';
 
 /** Whether the first group beats the second, whichever faction each of them plays. */
 function beats(first: UnitType[], second: UnitType[], seed = 1): boolean {
@@ -45,6 +49,38 @@ describe('matchups', () => {
 
   it('has one main tank beat one arc bot (AC-UNT-009.3)', () => {
     expect(beats(['mainTank'], ['arcBot'])).toBe(true);
+  });
+
+  it('has one squad of rifle infantry beat one of augmented troopers (AC-UNT-014.3)', () => {
+    expect(beats(['rifleInfantry'], ['augmentedTrooper'])).toBe(true);
+  });
+
+  it.each(['rifleInfantry', 'rocketInfantry', 'augmentedTrooper', 'scoutVehicle'] as const)(
+    'has one tamed beast beat a %s that it is beside (AC-UNT-015.2)',
+    (type) => {
+      expect(duelAround('tamedBeast', [type], 0.9).winner).toBe('blue');
+    },
+  );
+
+  it('has one main tank beat a tamed beast that is beside it (AC-UNT-015.2)', () => {
+    expect(duelAround('tamedBeast', ['mainTank'], 0.9).winner).toBe('red');
+  });
+
+  it('has one gun turret beat a beast beside it, and keep three quarters of its health (AC-UNT-015.2)', () => {
+    const state = missionOn('B.......', ...Array<string>(6).fill('........'), '.......R');
+    placeBuilding(state, 'fuelPlant', 'blue', 0, 5, { finished: true });
+    const turret = placeBuilding(state, 'gunTurret', 'blue', 5, 2, { finished: true });
+    const beast = createUnit(state, 'tamedBeast', 'green', 4.4, 2.5);
+    while (beast.health > 0) tick(state);
+    const { health } = VALUES.buildings.gunTurret;
+    expect(turret.health).toBeLessThan(health);
+    expect(turret.health).toBeGreaterThanOrEqual(0.75 * health);
+  });
+
+  it('has a chimera beat three main tanks, but not five (AC-UNT-016.2)', () => {
+    const tanks = (count: number) => Array<UnitType>(count).fill('mainTank');
+    expect(duelAround('chimera', tanks(3), 1.4).winner).toBe('blue');
+    expect(duelAround('chimera', tanks(5), 1.4).winner).toBe('red');
   });
 });
 

@@ -665,7 +665,7 @@ describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
     expect(gear()[0]?.frame).toBe(standing);
   });
 
-  it('uses the same gear for both factions and both kinds of infantry', () => {
+  it('uses the same gear for both factions and every kind of infantry', () => {
     const { mission, made, tick, gear } = setUp();
     for (const faction of ['blue', 'red'] as const) {
       for (const soldiers of [1, 2, 3, 4]) {
@@ -682,8 +682,8 @@ describe('CanvasRenderer unit animations (AC-APP-005.4)', () => {
     tick(0);
     gear();
     const sprites = made.filter(({ part }) => part === 'gear');
-    // Six kinds of vehicle, and squads of 1 to 4 soldiers that walk or stand.
-    expect(sprites).toHaveLength(6 * TREAD_FRAMES + 4 * (WALK_FRAMES + 1));
+    // Six kinds of vehicle, squads of 1 to 4 soldiers, and two beasts, that walk or stand.
+    expect(sprites).toHaveLength(6 * TREAD_FRAMES + (4 + 2) * (WALK_FRAMES + 1));
   });
 });
 

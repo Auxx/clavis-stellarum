@@ -149,6 +149,8 @@ describe('health', () => {
   it.each<[UnitType, number]>([
     ['rifleInfantry', 144],
     ['rocketInfantry', 120],
+    ['augmentedTrooper', 120],
+    ['tamedBeast', VALUES.units.tamedBeast.health],
     ['mainTank', VALUES.units.mainTank.health],
     ['repairBot', VALUES.units.repairBot.health],
     ['scoutVehicle', VALUES.units.scoutVehicle.health],
@@ -292,6 +294,7 @@ describe('damage', () => {
   it.each<[Bonus[], Shooter, number]>([
     [['sharperInfantry'], 'rifleInfantry', 1.15],
     [['sharperInfantry'], 'rocketInfantry', 1.15],
+    [['sharperInfantry'], 'augmentedTrooper', 1.15],
     [['sharperInfantry'], 'mainTank', 1],
     [['sharperInfantry'], 'scoutVehicle', 1],
     [['sharperInfantry'], 'gunTurret', 1],

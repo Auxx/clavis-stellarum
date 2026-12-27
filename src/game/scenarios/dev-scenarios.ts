@@ -1,6 +1,6 @@
 import { BONUSES_SCENARIO } from './bonuses';
 import { BUILDINGS } from './buildings';
-import { COMBAT } from './combat';
+import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { GOALS, LONG_GOALS } from './goals';
 import { MOVEMENT } from './movement';
@@ -24,6 +24,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [BUILDINGS.name]: BUILDINGS,
   [UNIT_GALLERY.name]: UNIT_GALLERY,
   [COMBAT.name]: COMBAT,
+  [COMBAT_SHINSEI.name]: COMBAT_SHINSEI,
   [STRESS.name]: STRESS,
   [RAIDS.name]: RAIDS,
   [OUTPOSTS.name]: OUTPOSTS,
