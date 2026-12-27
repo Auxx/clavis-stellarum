@@ -18,7 +18,7 @@ import { SETTLE_MS } from '../hud/settle';
 import { HubScreen } from './hub-screen';
 
 /** The city without its drawing, which needs a canvas. */
-@Component({ selector: 'app-city-view', template: '{{ debt() }}, {{ buildings().clinic }}' })
+@Component({ selector: 'app-city-view', template: '{{ debt() }}, {{ buildings().clinic.stage }}' })
 class PlainCity {
   readonly debt = input.required<number>();
   readonly buildings = input.required<BuildingStates>();

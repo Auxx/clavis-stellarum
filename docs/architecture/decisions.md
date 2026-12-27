@@ -1053,6 +1053,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     round an implant as round a splinter. When a tamed beast dies, the ground goes quiet for a second.
   - Workers in debt begin to leave for Shinsei, which leads to Asset recovery.
   - Tobiah Penrose is the one who talks about a damaged building (AC-HUB-012.4).
+- **D-32.17** How the city shows the bar, upgrades and damage: _(My call.)_
+  - **The bar** is a low house to the left of the air plant, between it and the road from Airlock 4. The three market stalls there make way
+    for it. Its sign is a mug of light on the roof, without a word.
+  - **An upgrade** adds a part to the building itself, with scaffolding while it is made: a glass laboratory on the clinic, a high assembly
+    hall behind the workshop, an upper floor on the market, and on the bar a room with half-closed shutters and a dish that listens.
+  - **Damage** puts out all lights of the building, its sign included. A part is broken, pieces lie in front, and dark smoke rises. The upgrade
+    can still be seen, because it isn't lost (AC-HUB-012.3). For players who ask for less motion the smoke stands still.
 
 ## D-33 New units, wildlife and walls
 
