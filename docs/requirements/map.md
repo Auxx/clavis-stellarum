@@ -59,3 +59,16 @@ Places that protect units from flares (REQ-ECO-006). Based on D-7.8.
 - **AC-MAP-004.5** In the story missions in which flares hurt units, from every place on the way to a goal there is a shelter at
   most 20 tiles of walking away, with room for all the units the mission starts with. A squad of
   infantry that sets out at the announcement gets there in time.
+
+## REQ-MAP-005 Jungle
+
+New in 0.6.0. Shinsei's land in the east of the belt, near the dark side.
+
+- **AC-MAP-005.1** A map can be a jungle. Its ground is that of the dark side (AC-ENC-003.2), with small glowing plants that
+  change nothing in the game.
+- **AC-MAP-005.2** Thicket is glowing plants that stand too close to pass. It blocks movement and construction, and not
+  sight or shots, exactly as rock does. Both can be on one map.
+- **AC-MAP-005.3** The glow never hides or imitates a unit, a mark, a shot or a warning, and is dimmer than all of them. It pulses
+  slowly, and stands still for a device that asks for less motion.
+- **AC-MAP-005.4** Thicket shows on the minimap, and looks different from rock there without colour.
+- **AC-MAP-005.5** The performance targets of REQ-APP-004 hold on a jungle map.

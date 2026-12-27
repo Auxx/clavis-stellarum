@@ -31,7 +31,7 @@ Radio messages are notifications, shown in the notification area of the mission 
 - **AC-STO-002.7** Missing a message never keeps a player from winning, because the goals and the
   marks on the map say what to do.
 - **AC-STO-002.8** People on the radio go on talking whatever happens to the units. Dietz isn't tied to a particular squad, so losing one doesn't silence him. _(My call.)_
-- **AC-STO-002.9** The portrait of somebody from El Mandato has a red background, and all others a grey one. The name is always there too, so the colour is never the only sign.
+- **AC-STO-002.9** The portrait of somebody from El Mandato has a red background, that of somebody from Shinsei Biotech a green one from 0.6.0 on, and all others a grey one. The name is always there too, so the colour is never the only sign.
 
 ## REQ-STO-003 Goals
 

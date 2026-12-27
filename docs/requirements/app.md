@@ -182,3 +182,5 @@ then. Based on D-45.5. _(The details: my call.)_
   what was chosen last for that mission, until the page is loaded again.
 - **AC-APP-010.5** The mission starts with exactly what was chosen, also when it is restarted.
 - **AC-APP-010.6** None of it changes the save (AC-SAV-002.4).
+- **AC-APP-010.7** From 0.6.0 on, mission 6 (Hostile takeover, Run on the bank and the harder Collateral) offers up to four
+  research options, up to two finished hub buildings or one with its upgrade, and the boost of any of them.

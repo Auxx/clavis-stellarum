@@ -197,6 +197,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - The arrow keys move over the tiles, because Tab takes long to get across a board.
   - If the browser refuses to save the attempt, the game starts once that message is closed.
 
+- **D-5.21** Each upgraded clinic, workshop and market adds two options of advanced research and makes the boost of its mini game
+  stronger. The options and numbers are in [values.md](../requirements/values.md). They work in the mission after the visit
+  in which they are chosen, so an upgrade started after mission 4 already counts for mission 6. _(My call.)_
+- **D-5.22** The bar and its upgrade, the informant, come in 0.6.0. The informant lists forces on the cards of the missions, and doesn't show
+  them on the map in the mission. _(My call.)_
+- **D-5.23** The debt office waits until near mission 10. Its research is for the sunlance, which no mission before 10 has, so until then
+  a player would spend a build on a building that does nothing. _(My call.)_
+- **D-5.24** The puzzles before mission 6 have the medium size, so that they grow with the campaign (D-6.5). When the large size
+  comes isn't decided. _(My call.)_
+
 ## D-6 Mini games
 
 - **D-6.1** There are three mini games: supply hack (resource gathering),
@@ -420,6 +430,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   2026-12-26). A GitHub Action makes the table and the graph of each index from the plans after every merge, and pushes them to
   `master` itself. Pull requests never change them. GitHub issues with a board were the other choice, but then the status
   would be apart from the plans.
+
+- **D-11.9** Version 0.6.0 brings Shinsei Biotech and mission 6 (Aux agreed to this list on 2026-12-27). It has:
+  - Shinsei as an opponent: its look, its camp, its three unique units, and units that heal and mutate (D-53).
+  - Hostile takeover, Run on the bank and the harder version of Collateral (D-56).
+  - For blue: the mech, artillery, and the capacitor bank with overcharging (D-54, D-55).
+  - In the hub: conversations for the promotion to field manager, and the next research and buildings (D-5.21 to 5.23).
+
+  Missions 7 and 8 and playing as Shinsei or El Mandato come later. The debt office, which D-11.7 expected here, waits too
+  (D-5.23).
 
 ## D-12 Camera
 
@@ -1731,3 +1750,71 @@ From the issues Aux wrote on 2026-12-26 for the 0.5.0 milestone.
 - **D-52.7** Tiks doesn't run in the game. The `sounds` tool plays its sounds once and saves them as files (Aux, 2026-12-27). In the
   game, it would play through a volume and a limiter of its own, and a click couldn't be made as loud as before. Each file is as
   loud as the one it replaced, within 1 dB, because those were balanced against the battle. _(The loudness: my call.)_
+
+## D-53 Shinsei Biotech
+
+For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
+
+- **D-53.1** Shinsei is a third faction in the game logic, beside blue and red. What was written for red, such as guards, raids and outposts,
+  works for any opponent, and each group or raid says whose it is. No mission has two opponents yet, but nothing may rely on that.
+  _(My call.)_
+- **D-53.2** Only what is alive heals and mutates: infantry, tamed beasts and chimeras. A tank that heals would make repair
+  bots pointless for green. _(My call.)_
+- **D-53.3** A unit earns a mutation by losing half of its health and getting out of the fight, and not by what it destroys. That is what
+  "survive" means in D-3.4, and the player can prevent it by finishing off what they fight. _(My call.)_
+- **D-53.4** Only a gene clinic applies a mutation. That makes the clinic worth attacking, and gives the player a way to
+  stop mutations altogether. _(My call.)_
+- **D-53.5** The first four mutations are thick skin, strong muscles, quick legs and fast healing. Research for green, which adds to
+  the pool (D-5.5), comes with its campaign. _(My call.)_
+- **D-53.6** In Hostile takeover, raiders have a mutation from the third raid on while the gene clinic works. Raiders never go home, so they
+  could not earn one themselves, and the player would hardly see the rule that makes Shinsei different. _(My call.)_
+- **D-53.7** Tamed beasts wear a collar with a light, a number and the green of their faction, so that they are taken neither for wildlife nor
+  for StarCraft's Zerg. _(The collar and light: my call.)_
+- **D-53.8** The jungle is moss with small glowing plants, and thicket is another look of rock. New rules for terrain that slows or hides units
+  would touch path finding and vision, and no mission needs them. _(My call.)_
+
+## D-54 Mech and artillery
+
+For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
+
+- **D-54.1** A deployed mech stays a unit and doesn't become a building. So it needs no camp and no fuel, can't be hijacked, and counts as a
+  lost unit. It blocks its tile like a building, because a unit that never makes way would block others without paths
+  knowing it. _(My call.)_
+- **D-54.2** Artillery is the only weapon that reaches farther than its owner sees, an exception to D-27.1. It is blind alone, which is
+  what makes scouts worth having later in the campaign. _(My call.)_
+- **D-54.3** A shell flies to a place and not to a unit, so that moving helps against it. It is part of the mission state until it lands,
+  also when the vehicle that fired it is gone. _(My call.)_
+- **D-54.4** Everybody can have both units, but no opponent fires artillery at the player in 0.6.0. The first time should be the
+  player's. _(My call.)_
+- **D-54.5** Their ranges are measured against those of today: artillery outranges a gun turret by 3 tiles, and a deployed mech has the
+  same range as one. The ranges of today's units don't change until Aux says how. _(The first sentence: my call.)_
+
+## D-55 Overcharging
+
+For 0.6.0 (D-11.9). The requirements are REQ-BLD-008.
+
+- **D-55.1** An overcharge is started by hand and lasts 25 seconds. It counts for all buildings of the player's at once, so there is one
+  decision, when, and nothing to aim. _(My call.)_
+- **D-55.2** A flare that starts during it causes a blackout, as D-3.5 asks. The time is chosen so that a player without a radar can be
+  caught, and one who heeds the 40 seconds of a radar can't. _(My call.)_
+- **D-55.3** A blackout is short but complete: gun turrets and radar stop too, also with enough fuel plants. _(My call.)_
+- **D-55.4** Units don't get anything from an overcharge until the shield carrier comes in mission 7. _(My call.)_
+- **D-55.5** A full bank that explodes hurts its owner too, so that where to put it matters. _(The second part: my call.)_
+
+## D-56 Mission 6
+
+For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
+
+- **D-56.1** The choice follows D-4.2 and the order in the campaign outline: what was turned down and hasn't come back yet, and then new
+  missions from the top of the list. So whoever played Collateral chooses between Hostile takeover and Run on the bank, and whoever
+  didn't chooses between the harder Collateral and Hostile takeover.
+- **D-56.2** In Hostile takeover, a destroyed pump can be replaced, unlike the tower in Collateral. A second mission that is lost with one
+  building would feel the same. _(My call.)_
+- **D-56.3** In Run on the bank, the player's own finished hub buildings stand on the map and are what the beasts go for. So what they built
+  in the hub is what they defend. _(My call.)_
+- **D-56.4** If the player fights elsewhere, the building that was finished first is damaged, because its research has most likely been used by
+  then, so that it hurts least. _(My call.)_
+- **D-56.5** Rebuilding waits for 0.7.0. After mission 6 there is nothing to rebuild for yet, but the save knows the damage. _(My
+  call.)_
+- **D-56.6** The new units and the capacitor bank come with mission 6, whichever mission it is, so the harder Collateral has them too, as the
+  campaign outline says ("units unlock by mission number").

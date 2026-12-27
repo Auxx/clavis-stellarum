@@ -16,6 +16,10 @@ Costs, strengths and speeds are in [values.md](values.md).
 | Scout vehicle   | Vehicle factory | Light  | Yes    |
 | Repair bot      | Vehicle factory | Light  | No     |
 | Arc bot         | Vehicle factory | Light  | Yes    |
+| Mech            | Vehicle factory | Heavy  | Yes    |
+| Artillery       | Vehicle factory | Light  | Yes    |
+
+The mech and the artillery are new in 0.6.0. Shinsei's own units are in REQ-UNT-013 to 016.
 
 - **AC-UNT-001.1** Both factions use the same units with the same values. The arc bot, new in 0.4.0, is
   only blue's.
@@ -135,3 +139,91 @@ New in 0.4.0, based on D-8.5. The practice battle has it too.
 - **AC-UNT-010.5** A hijacked building works like the player's own, wherever it stands, and needs fuel like
   one. A production building makes what the mission lets the player make.
 - **AC-UNT-010.6** Red doesn't hijack in this version. _(My call.)_
+
+## REQ-UNT-011 Mech
+
+New in 0.6.0, based on D-8.4 and D-54. A slow robot that every faction has, and that can turn into a turret.
+
+- **AC-UNT-011.1** It costs only substrate and is the slowest thing to make that fights. It walks slowly, has
+  heavy armour and weak guns, and must stop to fire.
+- **AC-UNT-011.2** A selected mech has the "Deploy" action, as a mobile camp does (AC-BLD-001.1). The player sees the
+  tile it will take before confirming. With several mechs selected, each deploys where it stands. It needs no
+  camp nearby.
+- **AC-UNT-011.3** It can't deploy on ice, substrate or shelter, or where it would close the last way between two parts
+  of the map (AC-BLD-002.10). The player sees that the place isn't allowed.
+- **AC-UNT-011.4** Deploying takes the time in values.md. During it the mech can't fire, and it can't be undone.
+- **AC-UNT-011.5** Deployed, it has a much stronger gun with a longer range, turns only its gun, never moves again and
+  is never pushed aside. Units and paths go round it. It needs no fuel.
+- **AC-UNT-011.6** It is still a unit: it counts as one when it is lost, repair bots repair it, and nobody can hijack it.
+- **AC-UNT-011.7** One walking mech beats two squads of rifle infantry and loses against two squads of rocket
+  infantry. One deployed mech beats one main tank and two squads of rocket infantry, and loses against
+  three. As in AC-UNT-005.2, everyone starts in range at full health.
+- **AC-UNT-011.8** Walking and deployed mechs can be told apart at the smallest zoom on a phone, without colour.
+
+## REQ-UNT-012 Artillery
+
+New in 0.6.0, based on D-54. A light vehicle that fires over a long distance.
+
+- **AC-UNT-012.1** It reaches farther than every other weapon and farther than it sees. It fires only at what its side
+  sees, so it needs somebody nearer to the target.
+- **AC-UNT-012.2** It can't fire at anything nearer than its shortest range. A unit that comes that near is safe from it.
+- **AC-UNT-012.3** It must stop to fire. Ordered to attack a target that is too near, it stays where it is and says so by
+  not firing. It doesn't back off by itself.
+- **AC-UNT-012.4** A shell takes a moment to land, where its target was when it was fired. It damages every enemy within
+  the distance in values.md, and nothing of its own side (AC-UNT-004.5). A unit that moves on can escape it.
+- **AC-UNT-012.5** Against a deployed mech it does the damage that it does to a building.
+- **AC-UNT-012.6** The player sees where a shell will land once it is in the air, if they see that place, also a
+  shell of the enemy's. The sign doesn't depend on colour alone.
+- **AC-UNT-012.7** One artillery vehicle out of reach destroys a gun turret that somebody else sees, without being hit.
+- **AC-UNT-012.8** Without an order, it prefers what it does most damage to, as every unit (AC-UNT-004.4), and counts only its
+  target and not what else a shell would hit.
+
+## REQ-UNT-013 Shinsei's living units
+
+New in 0.6.0, based on D-3.4 and D-53. Green's unique rule: its units heal, and mutate as they survive.
+
+- **AC-UNT-013.1** Living units are Shinsei's infantry of every kind, tamed beasts and chimeras. Its vehicles and robots follow the
+  rules of everybody's.
+- **AC-UNT-013.2** A living unit that hasn't been hit and hasn't fired for 5 seconds gets health back until it is at full health,
+  at the rate in values.md. The player sees that an enemy in sight is healing.
+- **AC-UNT-013.3** A living unit earns a mutation once it has lost at least half of its full health since the last one, and has then
+  been out of the fight for 5 seconds.
+- **AC-UNT-013.4** An earned mutation takes effect when the unit is within reach of a working gene clinic (REQ-BLD-009). Until then
+  the unit keeps it.
+- **AC-UNT-013.5** The mutations are in values.md. A unit has at most two, and never the same one twice. A side that no player
+  leads gets one of those that are left at random, from the mission's own random numbers (A-1.14).
+- **AC-UNT-013.6** A mutated unit looks different from others of its type, for each mutation in its own way, at the
+  default zoom on a phone and without colour.
+- **AC-UNT-013.7** More health from a mutation is added to the health the unit has.
+- **AC-UNT-013.8** Choosing mutations as a player comes with Shinsei's campaign, not in this version.
+
+## REQ-UNT-014 Augmented trooper
+
+New in 0.6.0. Green's early unique unit, a squad of settlers with implants, made in the barracks.
+
+- **AC-UNT-014.1** It is infantry in everything, squads and damage included (REQ-UNT-002).
+- **AC-UNT-014.2** It heals faster than other living units.
+- **AC-UNT-014.3** One squad loses against one squad of rifle infantry. With the mutation for health or the one for damage, it
+  wins. As in AC-UNT-005.2, everyone starts in range at full health.
+
+## REQ-UNT-015 Tamed beast
+
+New in 0.6.0. Green's mid-game unique unit, a native animal that an implant steers.
+
+- **AC-UNT-015.1** It bites, and is hit as infantry. It is faster than everything but the scout vehicle.
+- **AC-UNT-015.2** One beast that is beside its target beats one squad of any infantry and one scout vehicle. It loses against one main
+  tank, and one gun turret destroys it before it brings the turret below three quarters of its health.
+- **AC-UNT-015.3** It belongs to Shinsei and not to the wildlife. Wildlife attacks it, and it attacks wildlife.
+- **AC-UNT-015.4** It is visibly neither a nipper nor a slab: it has a collar with a light, a number on its side and the
+  colour of its faction.
+- **AC-UNT-015.5** Flares hurt it, because it lives in the open and can't go underground with a collar. _(My call.)_
+
+## REQ-UNT-016 Chimera
+
+New in 0.6.0. Green's showpiece, a war animal grown in a laboratory.
+
+- **AC-UNT-016.1** A side has at most one at a time (D-8.7).
+- **AC-UNT-016.2** It has heavy armour, bites hard and is slow. Three main tanks lose against a chimera without mutations, and five beat it.
+  Everyone starts in range at full health.
+- **AC-UNT-016.3** In this version it comes with the mutations that a mission gives it, and earns no more. _(My call.)_
+- **AC-UNT-016.4** It is by far the largest unit, and can be recognised at every zoom.

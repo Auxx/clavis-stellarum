@@ -35,6 +35,7 @@ The player constructs buildings near a camp centre.
   | Vehicle factory    | Substrate refinery |
   | Gun turret         | Barracks           |
   | Radar (0.5.0)      | Barracks           |
+  | Capacitor bank     | Vehicle factory    |
   | Wall               | Camp centre        |
 
 - **AC-BLD-002.3** A building can only be placed within the area around a camp
@@ -54,7 +55,7 @@ The player constructs buildings near a camp centre.
   training queue (AC-BLD-003.4). Pressing the row cancels the construction.
 - **AC-BLD-002.15** A small space separates the buildings for resources (fuel plant, substrate refinery,
   water pump), those that train units (barracks, vehicle factory) and those for defence (radar, gun turret,
-  wall). Where a mission leaves out a whole group, there is no space for it.
+  wall). The capacitor bank of 0.6.0 is with those for resources. Where a mission leaves out a whole group, there is no space for it.
 - **AC-BLD-002.12** Once a building is confirmed, the construction menu closes. It stays
   closed until the player selects a camp centre again. After cancelling, it comes back.
 - **AC-BLD-002.13** While placing, a light green tint lies over the tiles where the
@@ -131,3 +132,37 @@ New in 0.4.0. Red's unique building, which the player can hijack but not constru
   is selected.
 - **AC-BLD-007.3** Without fuel it does neither.
 - **AC-BLD-007.4** Hijacked, it shows the player what is around it, and makes nobody fight better. _(My call.)_
+
+## REQ-BLD-008 Capacitor bank
+
+New in 0.6.0, based on D-3.5 and D-55. Blue's unique building, which stores spare fuel for overcharging.
+
+- **AC-BLD-008.1** Only blue can construct it, from mission 6 on and in the practice battle. It needs a vehicle factory first.
+- **AC-BLD-008.2** While its side produces more fuel than it needs, the bank fills up with the difference, up to the amount
+  in values.md. Several banks share the difference evenly. It never empties by itself, and a lack of fuel only
+  stops it from filling.
+- **AC-BLD-008.3** How full it is shows on the building and in its panel. A full one can be told from the others without colour,
+  and the player is told once when a bank is full.
+- **AC-BLD-008.4** Selecting a full bank offers the "Overcharge" action. It empties that bank and overcharges all of the player's camps for
+  the time in values.md. A countdown shows how long it lasts.
+- **AC-BLD-008.5** While it lasts, barracks and vehicle factories work faster and gun turrets do more damage, as in values.md. This is multiplied with
+  research and boosts (D-5.16). Fuel needs don't change.
+- **AC-BLD-008.6** Only one overcharge is under way at a time. Banks fill during it, but none can start another.
+- **AC-BLD-008.7** If a flare starts during an overcharge, there is a **blackout**: the overcharge ends, every bank of the player's is
+  emptied, and all of their buildings that need fuel stop for the time in values.md. After that, the flare counts as usual.
+- **AC-BLD-008.8** An overcharge can't be started during a flare. After the warning of one it can. The action then says
+  that a flare is coming.
+- **AC-BLD-008.9** A bank that is destroyed while it is full explodes and damages everything around it, the player's own units and buildings too. It
+  is the only thing that does (AC-UNT-004.5). One that isn't full just falls.
+- **AC-BLD-008.10** No opponent has a bank or overcharges in this version, because blue is always the player's.
+
+## REQ-BLD-009 Gene clinic
+
+New in 0.6.0, based on D-53. Green's unique building. The player can hijack it but not construct it.
+
+- **AC-BLD-009.1** Living units of its side within its reach get more health back, also during a fight (AC-UNT-013.2).
+- **AC-BLD-009.2** It gives units within its reach the mutations they have earned (AC-UNT-013.4).
+- **AC-BLD-009.3** Without fuel it does neither, by the rule for gun turrets (AC-ECO-004.4).
+- **AC-BLD-009.4** Hijacked, it does nothing for the player, because none of their units are living ones in the sense of
+  AC-UNT-013.1. Its former side has lost it. _(My call.)_
+- **AC-BLD-009.5** Its reach shows when it is selected, as that of a broadcast tower does (D-42.4, D-42.5).

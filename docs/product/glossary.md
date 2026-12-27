@@ -38,25 +38,30 @@ rather than alphabetically.
 | Slab                | The big, slow animal that looks like a boulder and leaves units alone until provoked                                           |                         |
 | Pack                | A group of nippers that attacks together                                                                                       | Swarm, horde            |
 | Nest                | A place packs come from                                                                                                        | Hive, burrow            |
+| Tamed beast         | A native animal that Shinsei steers with an implant. It belongs to Shinsei, not to the wildlife                                | Zergling, pet           |
 | Flare               | A burst from the star that cuts fuel production for a while, and hurts exposed units near the hot side                         |                         |
 | Shelter             | The shade of a rock overhang or a wreck, which protects units from a flare                                                     | Cover                   |
 | Raid                | A group of an opponent's units sent to attack the player. A large one can come in several **waves**                            | Attack wave             |
 
 ## City hub
 
-| Term             | Meaning                                                                                                          | Avoid              |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
-| Central city     | A faction's main settlement, and the target its opponents try to destroy                                         | Capital, main base |
-| Hub              | The screen that shows the player's central city between missions                                                 | Lobby, menu        |
-| Visit            | One stay in the hub between two missions                                                                         | Turn               |
-| Hub building     | A building placed in the central city, as opposed to a mission building                                          |                    |
-| Faction landmark | The hub building that differs by faction: **loyalty office** (red), **gene lab** (green), **debt office** (blue) |                    |
-| Research         | A permanent improvement chosen in the hub                                                                        | Tech, perk         |
-| Mini game        | A short puzzle played in the hub before a mission                                                                |                    |
-| Boost            | The small advantage a won mini game gives for the next mission                                                   | Buff, reward       |
-| Supply hack      | The mini game that boosts resource gathering                                                                     |                    |
-| Implant tuning   | The mini game that boosts units                                                                                  |                    |
-| Grid rerouting   | The mini game that boosts buildings                                                                              |                    |
+| Term              | Meaning                                                                                                          | Avoid              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Central city      | A faction's main settlement, and the target its opponents try to destroy                                         | Capital, main base |
+| Hub               | The screen that shows the player's central city between missions                                                 | Lobby, menu        |
+| Visit             | One stay in the hub between two missions                                                                         | Turn               |
+| Hub building      | A building placed in the central city, as opposed to a mission building                                          |                    |
+| Faction landmark  | The hub building that differs by faction: **loyalty office** (red), **gene lab** (green), **debt office** (blue) |                    |
+| Research          | A permanent improvement chosen in the hub                                                                        | Tech, perk         |
+| Mini game         | A short puzzle played in the hub before a mission                                                                |                    |
+| Boost             | The small advantage a won mini game gives for the next mission                                                   | Buff, reward       |
+| Upgrade           | The second stage of a hub building, chosen in build mode. Not a **research** or a **mutation**                   | Level              |
+| Advanced research | Research that needs an upgraded building                                                                         |                    |
+| Informant         | The upgrade of the bar, who tells what an opponent has in a mission                                              | Spy                |
+| Damaged           | Said of a hub building that gives nothing until it is rebuilt, after an attack on the city                       | Destroyed          |
+| Supply hack       | The mini game that boosts resource gathering                                                                     |                    |
+| Implant tuning    | The mini game that boosts units                                                                                  |                    |
+| Grid rerouting    | The mini game that boosts buildings                                                                              |                    |
 
 ## Resources
 
@@ -82,50 +87,58 @@ rather than alphabetically.
 | Minimap          | The small picture of the whole map that a radar gives, to see and move around by                                               | Overview map      |
 | Slowed, stopped  | What a lack of fuel does to a building. Never "without power" in the interface                                                 | Unpowered         |
 | Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                             |                   |
+| Capacitor bank   | Blue's unique mission building, which stores spare fuel for **overcharging**. **Bank** for short, where that is clear          | Battery           |
 
 ## Units
 
-| Term         | Meaning                                                                                      | Avoid                 |
-| ------------ | -------------------------------------------------------------------------------------------- | --------------------- |
-| Shared unit  | A unit every faction has                                                                     |                       |
-| Unique unit  | A unit only one faction has                                                                  |                       |
-| Showpiece    | A faction's strongest unique unit, limited to one at a time per player                       | Hero unit, super unit |
-| Light, heavy | The two kinds of armour                                                                      | Medium armour         |
-| Deploy       | To turn permanently into something that can't move, as mechs and mobile camps do             | Unpack, siege mode    |
-| Repair bot   | The unit that repairs buildings and vehicles, and can hijack an enemy building               | Engineer              |
-| Survey rig   | The drill on the fuel deposit that the player protects in mission 2. It can't be constructed |                       |
-| Hijack       | To take over an enemy building with a repair bot, which is used up                           | Hack, capture         |
-| Hack         | Used only for the supply hack mini game. No unit hacks on the battlefield                    |                       |
-| Fanatic      | Red's early unique unit                                                                      | Enforcer              |
-| Arc bot      | Blue's early unique unit                                                                     | Arc trooper           |
-| Guard        | An opponent's unit that defends a place and returns to it                                    | Defender              |
-| Load         | The substrate that a harvester carries                                                       | Cargo                 |
+| Term              | Meaning                                                                                      | Avoid                 |
+| ----------------- | -------------------------------------------------------------------------------------------- | --------------------- |
+| Shared unit       | A unit every faction has                                                                     |                       |
+| Unique unit       | A unit only one faction has                                                                  |                       |
+| Showpiece         | A faction's strongest unique unit, limited to one at a time per player                       | Hero unit, super unit |
+| Living unit       | A unit of Shinsei's that heals and can mutate: infantry, tamed beasts and chimeras           | Organic, bio unit     |
+| Light, heavy      | The two kinds of armour                                                                      | Medium armour         |
+| Deploy            | To turn permanently into something that can't move, as mechs and mobile camps do             | Unpack, siege mode    |
+| Deployed mech     | A mech that has turned into a turret. It is still a unit, and not a **gun turret**           | Siege mech            |
+| Repair bot        | The unit that repairs buildings and vehicles, and can hijack an enemy building               | Engineer              |
+| Survey rig        | The drill on the fuel deposit that the player protects in mission 2. It can't be constructed |                       |
+| Hijack            | To take over an enemy building with a repair bot, which is used up                           | Hack, capture         |
+| Hack              | Used only for the supply hack mini game. No unit hacks on the battlefield                    |                       |
+| Fanatic           | Red's early unique unit                                                                      | Enforcer              |
+| Arc bot           | Blue's early unique unit                                                                     | Arc trooper           |
+| Augmented trooper | Green's early unique unit, a squad of settlers with implants                                 | Mutant                |
+| Chimera           | Green's showpiece, a war animal grown in a laboratory                                        | Boss                  |
+| Guard             | An opponent's unit that defends a place and returns to it                                    | Defender              |
+| Load              | The substrate that a harvester carries                                                       | Cargo                 |
 
 ## Faction rules
 
-| Term       | Meaning                                                                                       | Avoid          |
-| ---------- | --------------------------------------------------------------------------------------------- | -------------- |
-| Vision     | The part of the map a player can see, which red extends with its towers                       |                |
-| Mutation   | An improvement a green unit earns by surviving. Research decides which ones are available     | Upgrade, level |
-| Overcharge | A short boost blue gets by pushing spare fuel into its buildings and shields                  |                |
-| Blackout   | The loss of fuel to blue's buildings when a flare hits at the wrong moment while overcharging |                |
+| Term       | Meaning                                                                                      | Avoid          |
+| ---------- | -------------------------------------------------------------------------------------------- | -------------- |
+| Vision     | The part of the map a player can see, which red extends with its towers                      |                |
+| Mutation   | An improvement a green unit earns by surviving. Research decides which ones are available    | Upgrade, level |
+| Overcharge | A short boost blue gets by pushing spare fuel into its buildings and shields                 |                |
+| Blackout   | The loss of all fuel to blue's buildings for a while, when a flare starts while overcharging |                |
 
 ## Map and terrain
 
-| Term            | Meaning                                                                                | Avoid                    |
-| --------------- | -------------------------------------------------------------------------------------- | ------------------------ |
-| Tile            | One square of the grid that a map is made of. Distances are measured in tiles          | Cell                     |
-| Open ground     | Tiles that units can cross and most buildings can stand on. It looks like sand or moss | Floor                    |
-| Sand            | How open ground looks on most maps                                                     | Desert                   |
-| Moss            | How open ground looks near the dark side. It plays the same as sand                    | Grass                    |
-| Rock            | Tiles that nothing can cross or be built on. They don't block sight or shots           | Mountain, cliff          |
-| Rock wall       | A long edge of rock that a way runs along. Not a **wall**, which is a building         |                          |
-| Ice deposit     | A patch of ice, the only place for a water pump                                        | Ice field, water deposit |
-| Substrate field | A patch of substrate that harvesters gather from, until it is used up                  | Ore field                |
-| Rock overhang   | A rock that sticks out and gives shelter                                               | Cave                     |
-| Wreck           | The remains of a ship, which give shelter                                              |                          |
-| Fog             | What hides ground the player hasn't seen, and dims ground they don't see now           | Fog of war, shroud       |
-| Rally point     | Where the new units of a building go                                                   | Gathering point          |
+| Term            | Meaning                                                                                                            | Avoid                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| Tile            | One square of the grid that a map is made of. Distances are measured in tiles                                      | Cell                     |
+| Open ground     | Tiles that units can cross and most buildings can stand on. It looks like sand or moss                             | Floor                    |
+| Sand            | How open ground looks on most maps                                                                                 | Desert                   |
+| Moss            | How open ground looks near the dark side. It plays the same as sand                                                | Grass                    |
+| Rock            | Tiles that nothing can cross or be built on. They don't block sight or shots                                       | Mountain, cliff          |
+| Rock wall       | A long edge of rock that a way runs along. Not a **wall**, which is a building                                     |                          |
+| Jungle          | The land of Shinsei near the dark side, with glowing plants on moss                                                | Forest                   |
+| Thicket         | Plants that nothing can cross or be built on. It plays the same as rock                                            | Trees, bush              |
+| Ice deposit     | A patch of ice, the only place for a water pump                                                                    | Ice field, water deposit |
+| Substrate field | A patch of substrate that harvesters gather from, until it is used up                                              | Ore field                |
+| Rock overhang   | A rock that sticks out and gives shelter                                                                           | Cave                     |
+| Wreck           | The remains of a ship, which give shelter                                                                          |                          |
+| Fog             | What hides ground the player hasn't seen, and dims ground they don't see now                                       | Fog of war, shroud       |
+| Rally point     | Where the new units of a building go                                                                               | Gathering point          |
+| Patrol          | Opponents that walk a fixed way and defend it, as **guards** defend a place. Not an order that the player can give |                          |
 
 ## Screens and interface
 

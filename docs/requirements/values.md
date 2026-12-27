@@ -46,8 +46,12 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Broadcast tower    | None      | None       | 900    | Needs 20     | 2 × 2 | 12     |
 | Survey rig         | None      | None       | 800    | None         | 2 × 2 | 6      |
 | Radar              | 250       | 20         | 600    | Needs 40     | 2 × 2 | 5      |
+| Capacitor bank     | 200       | 20         | 500    | None         | 2 × 2 | 4      |
+| Gene clinic        | None      | None       | 600    | Needs 30     | 2 × 2 | 5      |
+| Dispatch tower     | None      | None       | 2500   | None         | 3 × 3 | 10     |
+| Hub building       | None      | None       | 900    | None         | 2 × 2 | 4      |
 
-- The radar is new in 0.5.0.
+- The radar is new in 0.5.0, and the last four in 0.6.0.
 - The camp centre's build time is the time a mobile camp takes to deploy.
 - Buildings can be constructed within 8 tiles of the edge of a camp centre.
 - A pocket that a building may cut off is at most 16 tiles (AC-BLD-002.10).
@@ -56,36 +60,53 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 
 ## Units
 
-| Unit            | Substrate | Water | Build time | Health | Speed, tiles per second | Vision |
-| --------------- | --------- | ----- | ---------- | ------ | ----------------------- | ------ |
-| Rifle infantry  | None      | 40    | 10         | 120    | 1.5                     | 7      |
-| Rocket infantry | None      | 70    | 14         | 100    | 1.4                     | 7      |
-| Main tank       | 200       | 20    | 20         | 400    | 2.0                     | 7      |
-| Harvester       | 200       | 10    | 20         | 500    | 1.5                     | 4      |
-| Mobile camp     | 500       | 50    | 40         | 600    | 1.0                     | 5      |
-| Scout vehicle   | 80        | 15    | 12         | 160    | 3.5                     | 10     |
-| Repair bot      | 100       | 20    | 15         | 100    | 1.6                     | 5      |
-| Arc bot         | 160       | 10    | 18         | 180    | 1.6                     | 7      |
+| Unit              | Substrate | Water | Build time | Health | Speed, tiles per second | Vision |
+| ----------------- | --------- | ----- | ---------- | ------ | ----------------------- | ------ |
+| Rifle infantry    | None      | 40    | 10         | 120    | 1.5                     | 7      |
+| Rocket infantry   | None      | 70    | 14         | 100    | 1.4                     | 7      |
+| Main tank         | 200       | 20    | 20         | 400    | 2.0                     | 7      |
+| Harvester         | 200       | 10    | 20         | 500    | 1.5                     | 4      |
+| Mobile camp       | 500       | 50    | 40         | 600    | 1.0                     | 5      |
+| Scout vehicle     | 80        | 15    | 12         | 160    | 3.5                     | 10     |
+| Repair bot        | 100       | 20    | 15         | 100    | 1.6                     | 5      |
+| Arc bot           | 160       | 10    | 18         | 180    | 1.6                     | 7      |
+| Mech              | 350       | None  | 35         | 450    | 1.0                     | 7      |
+| Artillery         | 300       | 15    | 30         | 150    | 1.2                     | 5      |
+| Augmented trooper | None      | 55    | 12         | 100    | 1.6                     | 7      |
+| Tamed beast       | None      | 60    | 14         | 160    | 2.8                     | 6      |
+| Chimera           | None      | None  | None       | 1400   | 1.3                     | 7      |
 
-The arc bot is new in 0.4.0.
+The arc bot is new in 0.4.0, and what is below it in 0.6.0. The costs of the augmented trooper and the tamed beast are for the campaign in
+which a player leads Shinsei, as an opponent pays nothing.
+
+A mech takes 4 seconds to deploy.
 
 A repair bot repairs 10 health per second, at a distance of up to 1 tile from the edge of its target.
 Without an order it looks for something to repair within 4 tiles of its place.
 
 ## Weapons
 
-| Weapon          | Damage per second | Time between shots | Range | Infantry | Light vehicle | Heavy armour | Building |
-| --------------- | ----------------- | ------------------ | ----- | -------- | ------------- | ------------ | -------- |
-| Rifle infantry  | 12                | 0.5                | 5     | 100%     | 100%          | 25%          | 25%      |
-| Rocket infantry | 24                | 1.5                | 6     | 40%      | 100%          | 100%         | 100%     |
-| Main tank       | 30                | 1.0                | 5.5   | 50%      | 100%          | 100%         | 100%     |
-| Gun turret      | 25                | 0.8                | 7     | 100%     | 100%          | 100%         | None     |
-| Scout vehicle   | 14                | 0.2                | 4.5   | 100%     | 60%           | 15%          | 15%      |
-| Arc bot, burst  | None              | 0.4                | 5.5   | 100%     | 100%          | 75%          | 50%      |
-| Nipper          | 8                 | 0.5                | 1     | 100%     | 50%           | 25%          | 25%      |
-| Slab            | 40                | 1.0                | 1.5   | 100%     | 100%          | 100%         | 100%     |
+| Weapon            | Damage per second | Time between shots | Range   | Infantry | Light vehicle | Heavy armour | Building |
+| ----------------- | ----------------- | ------------------ | ------- | -------- | ------------- | ------------ | -------- |
+| Rifle infantry    | 12                | 0.5                | 5       | 100%     | 100%          | 25%          | 25%      |
+| Rocket infantry   | 24                | 1.5                | 6       | 40%      | 100%          | 100%         | 100%     |
+| Main tank         | 30                | 1.0                | 5.5     | 50%      | 100%          | 100%         | 100%     |
+| Gun turret        | 25                | 0.8                | 7       | 100%     | 100%          | 100%         | None     |
+| Scout vehicle     | 14                | 0.2                | 4.5     | 100%     | 60%           | 15%          | 15%      |
+| Arc bot, burst    | None              | 0.4                | 5.5     | 100%     | 100%          | 75%          | 50%      |
+| Mech, walking     | 10                | 0.25               | 4.5     | 100%     | 75%           | 20%          | 20%      |
+| Mech, deployed    | 40                | 1.25               | 7       | 50%      | 100%          | 100%         | 100%     |
+| Artillery         | 24                | 4.0                | 3 to 10 | 75%      | 75%           | 50%          | 150%     |
+| Augmented trooper | 11                | 0.5                | 5       | 100%     | 100%          | 25%          | 25%      |
+| Tamed beast       | 30                | 0.5                | 1       | 100%     | 100%          | 30%          | 40%      |
+| Chimera           | 90                | 1.0                | 1.5     | 100%     | 100%          | 100%         | 100%     |
+| Nipper            | 8                 | 0.5                | 1       | 100%     | 50%           | 25%          | 25%      |
+| Slab              | 40                | 1.0                | 1.5     | 100%     | 100%          | 100%         | 100%     |
 
-Nippers count as infantry when they are hit, and slabs as heavy armour.
+Nippers and tamed beasts count as infantry when they are hit, and slabs and chimeras as heavy armour.
+
+A shell of artillery lands 1 second after it was fired and damages enemies within 1.25 tiles. To a deployed mech it does
+150%, as to a building.
 
 The arc bot fires 3 shots of 40 damage each, then recharges for 6 seconds.
 
@@ -242,6 +263,69 @@ The puzzles have the small size in 0.4.0 (AC-HUB-008.5):
 In grid rerouting each system is at least 3 tiles from the reactor along the lines, and at least 4 tiles
 on the ways to the systems can be turned.
 
+The upgrades of 0.6.0 add advanced research, and make boosts stronger:
+
+| Advanced research | Needs             | What changes                                 | From | To   |
+| ----------------- | ----------------- | -------------------------------------------- | ---- | ---- |
+| Tougher vehicles  | Upgraded clinic   | Health of vehicles and robots                | 100% | 115% |
+| Faster training   | Upgraded clinic   | Time to make a unit is divided by            | 1    | 1.25 |
+| Tougher buildings | Upgraded workshop | Health of buildings other than walls         | 100% | 120% |
+| Longer overcharge | Upgraded workshop | Length of an overcharge, seconds             | 25   | 35   |
+| Better refining   | Upgraded market   | Substrate that the player gets for each load | 100% | 115% |
+| Faster harvesters | Upgraded market   | Speed of a harvester, tiles per second       | 1.5  | 1.8  |
+
+| Mini game      | Boost with the upgraded building | Amount |
+| -------------- | -------------------------------- | ------ |
+| Supply hack    | Harvesters gather faster         | 35%    |
+| Implant tuning | All units do more damage         | 15%    |
+| Grid rerouting | Buildings are constructed faster | 35%    |
+
+From mission 6 on, the puzzles have the medium size (AC-HUB-008.5, D-6.5):
+
+| Mini game      | Medium puzzle                                | Loses at              |
+| -------------- | -------------------------------------------- | --------------------- |
+| Supply hack    | 6 × 7 nodes, 11 traps, at least 3 deductions | The third trap        |
+| Implant tuning | 6 implants, 3 rounds, 4 pulses in the first  | The third mistake     |
+| Grid rerouting | 5 × 6 tiles, 4 systems, 2 burnt-out tiles    | The end of 75 seconds |
+
+## Overcharging
+
+New in 0.6.0 (REQ-BLD-008).
+
+| Value                                                   | Amount |
+| ------------------------------------------------------- | ------ |
+| Fuel that fills a bank, as spare production × seconds   | 2000   |
+| Length of an overcharge, seconds                        | 25     |
+| Barracks and vehicle factories work faster by           | 100%   |
+| Gun turrets do more damage by                           | 50%    |
+| Length of a blackout, seconds                           | 20     |
+| Damage of a full bank that explodes, to everything near | 250    |
+| How far that reaches, from its edge, tiles              | 2.5    |
+
+With 40 fuel to spare, a bank fills in 50 seconds. An overcharge is 5 seconds longer than the warning of a flare without a radar
+and shorter than the one with a radar, so that a radar makes it safe.
+
+## Healing and mutations
+
+New in 0.6.0 (REQ-UNT-013).
+
+| Value                                                                | Amount |
+| -------------------------------------------------------------------- | ------ |
+| Time without a fight before a unit heals or has survived it, seconds | 5      |
+| Health a living unit gets back per second                            | 1      |
+| The same for an augmented trooper                                    | 3      |
+| Added within reach of a gene clinic, also in a fight                 | 5      |
+| Reach of a gene clinic, from its edge, tiles                         | 6      |
+| Health to lose since the last mutation to earn one, of full health   | 50%    |
+| Most mutations of a unit                                             | 2      |
+
+| Mutation       | What changes             | Amount |
+| -------------- | ------------------------ | ------ |
+| Thick skin     | More health              | 40%    |
+| Strong muscles | More damage              | 40%    |
+| Quick legs     | More speed               | 30%    |
+| Fast healing   | Heals faster, everywhere | 100%   |
+
 ## Missions 4 and 5
 
 New in 0.4.0, and first guesses until the missions can be played.
@@ -291,6 +375,51 @@ New in 0.4.0, and first guesses until the missions can be played.
 | Collateral: guards of the tower    | 3              | 2               | None           | 2          | 3           |
 | Collateral: raid                   | 2              | 1               | 1              | None       | None        |
 | Collateral: each wave at the tower | 2              | 2               | None           | 1          | None        |
+
+## Mission 6
+
+New in 0.6.0, and first guesses until the missions can be played.
+
+| Value                                                                                             | Amount               |
+| ------------------------------------------------------------------------------------------------- | -------------------- |
+| Substrate and water at the start of Hostile takeover and Run on the bank                          | 1200 and 250         |
+| Hostile takeover: from the camp centre to the first raid, seconds                                 | 240                  |
+| Hostile takeover: from one raid to the next, seconds                                              | 180                  |
+| Hostile takeover: from a hijacking to the units that come for that pump, seconds                  | 40                   |
+| Hostile takeover: from goal 3 to the first and second wave of the counter-attack, seconds         | 60, 130              |
+| Hostile takeover: guards of a pump notice and chase within, tiles                                 | 7 and 11             |
+| Hostile takeover: guards of the camp, the same, tiles                                             | 10 and 14            |
+| Hostile takeover: from the camp centre to the first flare's announcement without a radar, seconds | 240                  |
+| Hostile takeover: from one flare to the next, seconds                                             | 210                  |
+| Run on the bank: time to prepare, seconds                                                         | 240                  |
+| Run on the bank: from the start of the attack to each wave, seconds                               | 0, 80, 170, 260, 370 |
+| Run on the bank: from the start to the first flare's announcement without a radar, seconds        | 330                  |
+| Run on the bank: from one flare to the next, seconds                                              | 240                  |
+| Collateral, _harder:_ a patrol notices and chases within, from where it is on its way, tiles      | 6 and 9              |
+
+| Shinsei's units                             | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
+| ------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |
+| Hostile takeover: west pump                 | 2                  | None            | None         | None       | None    | None        |
+| Hostile takeover: middle pump               | 2                  | 1               | 2            | None       | None    | 1           |
+| Hostile takeover: east pump                 | 3                  | 1               | 2            | 1          | None    | 1           |
+| Hostile takeover: camp                      | 3                  | 2               | 2            | 2          | None    | 2           |
+| Hostile takeover: raid                      | 2                  | 1               | 2            | None       | None    | None        |
+| Hostile takeover: against a hijacked pump   | 1                  | None            | 2            | None       | None    | None        |
+| Hostile takeover: counter-attack, each wave | 3                  | 2               | 3            | 1          | None    | None        |
+| Run on the bank: wave 1, from the east      | None               | None            | 4            | None       | None    | None        |
+| Run on the bank: wave 2, from the south     | 2                  | None            | 4            | None       | None    | None        |
+| Run on the bank: wave 3, from the east      | 1                  | 1               | 5            | 1          | None    | None        |
+| Run on the bank: wave 4, from both          | 2                  | 2               | 6            | None       | None    | None        |
+| Run on the bank: wave 5, from the east      | 2                  | None            | 4            | 1          | 1       | None        |
+
+The chimera of Run on the bank has the mutations thick skin and fast healing.
+
+| El Mandato's units in Collateral, _harder_ | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks | Gun turrets | Deployed mechs |
+| ------------------------------------------ | -------------- | --------------- | -------------- | ---------- | ----------- | -------------- |
+| Guards of the tower                        | 3              | 2               | None           | 2          | 5           | 2              |
+| Each patrol                                | 1              | 1               | 1              | None       | None        | None           |
+| Raid                                       | 2              | 1               | 1              | 1          | None        | None           |
+| Each wave at the tower                     | 3              | 2               | None           | 2          | None        | None           |
 
 ## Statements of account
 

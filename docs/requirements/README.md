@@ -2,7 +2,7 @@
 
 > Status: **Draft**
 
-These requirements describe three versions, and what 0.4.0 adds (D-11.6):
+These requirements describe several versions, and what 0.4.0 adds (D-11.6):
 
 - **0.1.0, the first playable version** (D-11.1), with the fixes of 0.2.0: one battle that proves the
   controls, pathfinding, performance and basic feel. The player leads Hartmann-Valois (blue) against
@@ -12,6 +12,9 @@ These requirements describe three versions, and what 0.4.0 adds (D-11.6):
   saving.
 - **0.5.0**, which polishes what is there (D-11.7). It adds sound (REQ-SND), the settings (REQ-SET), the radar
   (REQ-RAD), offline use and installing (REQ-OFF), saves in files (REQ-SAV-003), and the state of play tests (REQ-APP-010).
+- **0.6.0**, in which Shinsei Biotech arrives and mission 6 is played (D-11.9). It adds the missions (REQ-WAR), Shinsei's units and
+  how they heal and mutate (REQ-UNT-013 to 016), the mech and artillery (REQ-UNT-011 and 012), the capacitor bank and gene clinic
+  (REQ-BLD-008 and 009), the jungle (REQ-MAP-005), and in the hub upgrades, the bar and damage (REQ-HUB-010 to 012).
 
 Requirements are numbered **REQ-AREA-NNN** and their acceptance criteria
 **AC-AREA-NNN.N**. Numbers are never reused. Rules marked _(My call.)_ were
@@ -31,6 +34,7 @@ cheaply.
 | [mission.md](mission.md)           | MIS  | The enemy, winning, losing and pausing              |
 | [tutorial.md](tutorial.md)         | TUT  | The three tutorial missions and the practice battle |
 | [encirclement.md](encirclement.md) | ENC  | Missions 4 and 5                                    |
+| [war.md](war.md)                   | WAR  | Mission 6, the first against Shinsei Biotech        |
 | [story.md](story.md)               | STO  | The campaign, radio messages, goals and statements  |
 | [hub.md](hub.md)                   | HUB  | The first version of the hub                        |
 | [wildlife.md](wildlife.md)         | WLD  | Nippers, slabs and nests                            |
@@ -66,10 +70,11 @@ add placeholders for them.
 - Research, build mode, hub buildings and mini games. They are planned for 0.4.0 (D-11.6). Their
   requirements are REQ-HUB-005 to 009, REQ-ENC, REQ-UNT-009 and 010, REQ-BLD-007 and, for
   translations, REQ-APP-007.
-- Missions 4 to 12, and the other two campaigns. Missions 4 and 5 are planned for 0.4.0.
+- Missions 4 to 12, and the other two campaigns. Missions 4 and 5 are planned for 0.4.0, and mission 6 for 0.6.0.
 - Offline use, installing the app, and exporting saves. They are planned for 0.5.0 (D-11.7).
-- Shinsei Biotech, unique units and buildings, overcharging and mutation.
-- Mech and artillery. The radar is planned for 0.5.0 (D-11.7).
+- Shinsei Biotech, unique units and buildings, overcharging and mutation. They are planned for 0.6.0, but not the shield carrier,
+  the sunlance and El Mandato's unique units.
+- Mech and artillery, which are planned for 0.6.0. The radar is planned for 0.5.0 (D-11.7).
 - Storms, and nests that can be destroyed.
 - Selling buildings, and hijacking them, which is planned for 0.4.0.
 - Attack-move, patrols, unit groups and waypoints.
