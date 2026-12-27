@@ -928,7 +928,8 @@ function drawMech(g: Brush, layer: SpriteLayer, shades: Shades, frame: number): 
   // The shadow has the frames of the legs before those of the body.
   const share = (layer === 'shadow' ? Math.max(frame - STAGE, 0) : frame) / STAGE;
   if (share > 0) g.disc('shade', 0, 0, 7, INK.dark);
-  drawMechBody(g, shades, share);
+  // Its turret covers it at first, but would show it once it turns.
+  if (share < 1) drawMechBody(g, shades, share);
 }
 
 /** The harvester, with as many crystals in its bed as the frame says. */

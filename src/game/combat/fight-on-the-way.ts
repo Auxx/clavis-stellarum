@@ -75,10 +75,11 @@ export function goForTarget(state: MissionState, unit: Unit, target: Unit | Buil
 
 /**
  * Sends a unit to a place, unless it is already going there. One that stopped short of it
- * tries again once a second; one that breaks off an attack goes at once.
+ * tries again once a second; one that breaks off an attack goes at once. A deployed mech stays.
  */
 export function goTo(state: MissionState, unit: Unit, point: Point): void {
   const { travel, order } = unit;
+  if (unit.deployed) return;
   if (travel && order?.type === 'move') {
     if (Math.hypot(travel.x - point.x, travel.y - point.y) <= REAIM) return;
   } else if (order?.type !== 'attack' && (state.tick + unit.id) % RETRY_TICKS !== 0) {

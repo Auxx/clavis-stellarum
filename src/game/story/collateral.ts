@@ -159,7 +159,10 @@ function needsOf(state: MissionState): Needs | null {
   }
   // The bot doesn't get past the guards alone. Water never runs out, so with a pump and barracks
   // there is always another squad.
-  const canFight = state.units.some((unit) => unit.faction === 'blue' && weaponOf(unit) !== null);
+  // A deployed mech can't go where it is needed.
+  const canFight = state.units.some(
+    (unit) => unit.faction === 'blue' && weaponOf(unit) !== null && !unit.deployed,
+  );
   if (canFight) return null;
   return {
     buildings: ['fuelPlant', 'substrateRefinery', 'waterPump', 'barracks'],

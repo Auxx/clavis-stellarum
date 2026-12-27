@@ -937,6 +937,12 @@ describe('a mech', () => {
     expect(MUZZLE.deployedMech.x).toBeGreaterThan(1.5 * front(0, 'hull'));
   });
 
+  it('has nothing in its colours under the turret, which would show once it turns', () => {
+    const { colours } = draw(DEPLOY_STEPS, 'hull', 'body');
+    for (const shade of FACTION_SHADES.blue) expect(colours).not.toContain(shade);
+    expect(draw(DEPLOY_STEPS, 'turret', 'body').colours).toContain(FACTION_SHADES.blue[1]);
+  });
+
   it('is within its reach in every part and step, so that nothing is cut off', () => {
     for (const step of STEPS) {
       for (const part of PARTS) {

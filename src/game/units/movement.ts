@@ -4,7 +4,6 @@ import { TICK_RATE } from '../clock';
 import type { TileRect } from '../map/map-checks';
 import { inBounds, type TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
-import { isBlocked } from '../path/blocked-grid';
 import { hasRoomToWalk } from '../path/clear-walk';
 import { findPath } from '../path/find-path';
 import { queryRadius } from '../spatial-grid';
@@ -146,8 +145,8 @@ function search(state: MissionState, unit: Unit, travel: Travel): void {
   const target = tileOf(travel);
   const mech = targetMech(state, unit, travel);
   const goal = mech ? tileUnder(mech) : targetBuilding(state, unit, travel);
-  const tiles = findPath(state.blocked, start, target, goal);
-  if (mech) stepBeside(state, tiles, start, target);
+  // What bites doesn't reach the middle of a mech's tile from one of its corners.
+  const tiles = findPath(state.blocked, start, target, goal, mech !== undefined);
   const end = tiles.at(-1) ?? start;
   const path = tiles.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
   const clearance = clearanceOf(unit);
@@ -215,26 +214,6 @@ function targetBuilding(state: MissionState, unit: Unit, travel: Travel): TileRe
 function targetMech({ units }: MissionState, { order }: Unit, travel: Travel): Unit | undefined {
   if ((order?.type !== 'attack' && order?.type !== 'repair') || travel.returning) return undefined;
   return units.find(({ id, deployed }) => id === order.targetId && deployed);
-}
-
-/**
- * Leads a path that ends at the corner of a blocked tile on to one of its sides, because what bites
- * doesn't reach the middle of the tile from there.
- */
-function stepBeside(
-  state: MissionState,
-  tiles: TilePosition[],
-  start: TilePosition,
-  target: TilePosition,
-): void {
-  const end = tiles.at(-1) ?? start;
-  if (Math.abs(end.x - target.x) !== 1 || Math.abs(end.y - target.y) !== 1) return;
-  const sides = [
-    { x: end.x, y: target.y },
-    { x: target.x, y: end.y },
-  ];
-  const side = sides.find(({ x, y }) => !isBlocked(state.blocked, x, y));
-  if (side) tiles.push(side);
 }
 
 function goToPoint(travel: Travel, next: number): void {

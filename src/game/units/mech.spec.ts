@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { unitsMadeIn } from '../buildings/production';
 import { secondsToTicks } from '../clock';
+import { goTo } from '../combat/fight-on-the-way';
 import type { Command } from '../commands';
 import type { MechsNotDeployed } from '../events';
 import { type Faction, FACTIONS, type Side } from '../faction';
@@ -346,6 +347,17 @@ describe('a deployed mech (AC-UNT-011.5, 011.6)', () => {
     expect(mech.order).toBeNull();
   });
 
+  it('stays in a raid, and fires at whoever comes in range', () => {
+    const state = missionOn(...OPEN);
+    const mech = addDeployed(state, 10.5, 5.5, 'red');
+    for (let i = 0; i < 40; i++) {
+      goTo(state, mech, { x: 2.5, y: 5.5 });
+      tick(state);
+    }
+    expect(mech.order).toBeNull();
+    expect(placeOf(mech)).toEqual({ x: 10.5, y: 5.5 });
+  });
+
   const AROUND = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
 
   it.each([
@@ -365,6 +377,27 @@ describe('a deployed mech (AC-UNT-011.5, 011.6)', () => {
       runTicks(state, secondsToTicks(8));
       expect(mech.health, `from ${angle}`).toBeLessThan(VALUES.units.mech.health);
     }
+  });
+});
+
+describe('a deployed mech in a corner of rock', () => {
+  // The mech is at (10, 6), with rock above it and to its right.
+  const corner = OPEN.map((row, y) => {
+    if (y === 5) return `${row.slice(0, 10)}#${row.slice(11)}`;
+    return y === 6 ? `${row.slice(0, 11)}#${row.slice(12)}` : row;
+  });
+
+  it.each([
+    ['nipper', 'wildlife'],
+    ['tamedBeast', 'green'],
+  ] as const)('is reached by a %s that comes from behind the rock', (type, side) => {
+    const state = missionOn(...corner);
+    const mech = addDeployed(state, 10.5, 6.5);
+    mech.nextShotTick = Infinity;
+    const attacker = add(state, type, 15.5, 1.5, side);
+    attacker.order = { type: 'attack', targetId: mech.id, remembered: null, chase: null };
+    runTicks(state, secondsToTicks(12));
+    expect(mech.health).toBeLessThan(VALUES.units.mech.health);
   });
 });
 
