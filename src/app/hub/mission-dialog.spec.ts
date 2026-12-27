@@ -20,11 +20,13 @@ describe('MissionDialog', () => {
     offered: readonly NextMission[],
     current: CampaignMission | null = null,
     won: readonly CampaignMission[] = ['arrivalFee', 'firstInstalment', 'foundation'],
+    hasBuilding = true,
   ) {
     const fixture = TestBed.createComponent(MissionDialog);
     fixture.componentRef.setInput('offered', offered);
     fixture.componentRef.setInput('current', current);
     fixture.componentRef.setInput('won', won);
+    fixture.componentRef.setInput('hasBuilding', hasBuilding);
     const heard: string[] = [];
     fixture.componentInstance.briefed.subscribe(({ mission }) => heard.push(`brief ${mission}`));
     fixture.componentInstance.started.subscribe(({ mission }) => heard.push(`start ${mission}`));
@@ -102,6 +104,11 @@ describe('MissionDialog', () => {
     it('is the first with Shinsei on the map', () => {
       expect(hasShinsei(openAfter('hotEdge').find('mission-collateral'))).toBe(false);
     });
+  });
+
+  it('warns of damage only a player with a finished building (AC-HUB-012.2)', () => {
+    const { root } = open([offer('runOnTheBank')], null, [], false);
+    expect(root.querySelector('[data-testid="mission-cost"]')).toBeNull();
   });
 
   it('lists what the informant knows on the card of its mission, if there is one (AC-HUB-011.4)', () => {

@@ -1918,14 +1918,14 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   _(My call.)_
 - **D-56.9** The informant's list on a card has the opponent's units and buildings at the start, what one raid sends, what all waves
   send together, the wildlife, and whether flares hurt units. It stands below what every player sees on the card. A deployed mech
-  counts apart from one that walks. _(My call.)_
+  counts apart from one that walks. Mutations aren't in it: they are for the mission to show. _(My call.)_
 - **D-56.10** Those numbers come from the scenario, and what comes later from its `sends`, which takes them from the same values as the
-  script. A mission without `sends` shows no list, so that a card never leaves something out without saying so. A test asks it
+  script. A mission without `sends` shows no list, because one without its raids would mislead. A test asks for `sends`
   of the missions of mission 6, the first that an informant can tell of: a bar can be finished after mission 4 at the earliest, and its upgrade
   after mission 5. _(My call.)_
 - **D-56.11** On the map of the belt, Shinsei's land is in the east from the choice of mission 6 on. The way of Hostile takeover goes round El
   Mandato on the dark side to it, and the arrow of Run on the bank comes the same way to the player's city. _(My call.)_
 - **D-56.12** The card of Run on the bank says that the building finished first will be damaged if the player goes elsewhere, by
-  AC-HUB-012.2. _(My call.)_
+  AC-HUB-012.2. Without a finished building it says nothing of that. _(My call.)_
 - **D-56.13** `?choice` opens a development page with both choices of mission 6, with and without the informant, with stand-ins for its
   missions. Like `?conversation=` (D-32.7), it isn't on the real site. It goes once the missions are in the game. _(My call.)_

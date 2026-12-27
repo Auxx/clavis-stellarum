@@ -278,6 +278,7 @@ type Cover =
           [offered]="next()"
           [current]="open.picked"
           [won]="won()"
+          [hasBuilding]="hasBuilding()"
           (briefed)="setOut({ to: 'briefing', next: $event })"
           (started)="setOut({ to: 'mission', next: $event })"
           (left)="close()"
@@ -668,6 +669,11 @@ export class HubScreen {
   /** Whether there is something to build or to upgrade. */
   private readonly canBuild = computed(
     () => this.offers().buildings.length + this.offers().upgrades.length > 0,
+  );
+  protected readonly hasBuilding = computed(() =>
+    Object.values(this.buildings()).some(
+      ({ stage }) => stage !== 'empty' && stage !== 'underConstruction',
+    ),
   );
   /** Whether anything is open in this visit (AC-HUB-005.2). */
   protected readonly choices = computed(

@@ -670,12 +670,19 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         { ...forces, animals: [], packs: false, flares: 'cutFuel' },
       ] as const) {
         const offered = sixth.map((mission) => ({ ...mission, forces: known }));
-        expect(show(MissionDialog, { offered, current: null, won }).found()).toEqual([]);
+        expect(
+          show(MissionDialog, { offered, current: null, won, hasBuilding: true }).found(),
+        ).toEqual([]);
       }
       for (const harder of [false, true]) {
         for (const seen of [false, true]) {
           const offered = missions.map((mission) => ({ ...mission, harder, seen }));
-          const dialog = show(MissionDialog, { offered, current: null, won: ['hotEdge'] });
+          const dialog = show(MissionDialog, {
+            offered,
+            current: null,
+            won: ['hotEdge'],
+            hasBuilding: true,
+          });
           expect(dialog.found()).toEqual([]);
           dialog.press('mission-darkEdge');
           expect(dialog.found()).toEqual([]);

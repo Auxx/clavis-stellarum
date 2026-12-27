@@ -13,8 +13,6 @@ import { Texts } from '../i18n/texts';
     @for (row of rows(); track row.id) {
       <span class="row" [attr.data-row]="row.id">
         <span class="label">{{ row.label }}</span>
-        <!-- For a screen reader, which reads the card in one go. -->
-        <span class="spoken">: </span>
         <span>{{ row.text }}</span>
       </span>
     }
@@ -42,14 +40,6 @@ import { Texts } from '../i18n/texts';
 
     .label {
       color: rgb(var(--ui-light) / 70%);
-    }
-
-    .spoken {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
     }
   `,
 })

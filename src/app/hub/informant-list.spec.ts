@@ -20,7 +20,7 @@ describe('InformantList', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     return [...root.querySelectorAll<HTMLElement>('[data-row]')].map((row) =>
-      row.textContent.replaceAll('\u00a0', ' ').replaceAll(/\s+/g, ' ').trim(),
+      [...row.children].map((part) => part.textContent.replaceAll('\u00a0', ' ')).join(': '),
     );
   }
 

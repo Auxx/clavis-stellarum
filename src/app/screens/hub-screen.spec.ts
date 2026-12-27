@@ -303,6 +303,17 @@ describe('HubScreen', () => {
       expect([...held].map((place) => place.dataset['held'])).toEqual(['city', 'hotEdge']);
     });
 
+    it('says what turning Run on the bank down costs once a building is finished (AC-HUB-012.2)', () => {
+      const offered = [HOT, standIn('runOnTheBank', 'hotEdge')];
+      const costWith = (more: { visit?: Partial<Visit>; finished?: readonly HubBuilding[] }) => {
+        const { press, find } = open('collateral', offered, false, [], more);
+        press('hub-next');
+        return find('mission-cost');
+      };
+      expect(costWith({ visit: { building: 'clinic' } })).toBeNull();
+      expect(costWith({ finished: ['clinic'] })).not.toBeNull();
+    });
+
     it('marks Dispatch until both briefings were heard (AC-HUB-002.2)', () => {
       const seen = (mission: NextMission) => ({ ...mission, seen: true });
       expect(choose([seen(HOT), DARK]).news()).toContain('brandt');

@@ -153,6 +153,7 @@ function choiceAfter(won: readonly CampaignMission[], informant: boolean): NextM
         [offered]="choice.offered"
         [won]="choice.won"
         [current]="null"
+        [hasBuilding]="true"
         (briefed)="open.set(undefined)"
         (left)="open.set(undefined)"
       />

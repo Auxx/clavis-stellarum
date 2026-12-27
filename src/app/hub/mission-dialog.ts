@@ -33,7 +33,7 @@ interface Card {
   expect: readonly { icon: keyof typeof ICONS; text: TextKey }[];
   /** What has changed when it comes back. Those of mission 6 can't yet (AC-WAR-001.5). */
   harder?: TextKey;
-  /** What it costs to turn it down now. */
+  /** What it costs to turn it down now, for a player with a finished building (AC-HUB-012.2). */
   cost?: TextKey;
 }
 
@@ -181,6 +181,8 @@ export class MissionDialog {
   readonly current = input.required<CampaignMission | null>();
   /** The missions that were won before. */
   readonly won = input.required<readonly CampaignMission[]>();
+  /** Whether a hub building is finished, which an attack on the city can damage. */
+  readonly hasBuilding = input.required<boolean>();
   /** The player wants to hear the briefing of this one, or starts it without that. */
   readonly briefed = output<NextMission>();
   readonly started = output<NextMission>();
@@ -212,7 +214,7 @@ export class MissionDialog {
           text: this.texts.text(text),
         })),
         harder: change ? this.texts.text(change) : undefined,
-        cost: card.cost && this.texts.text(card.cost),
+        cost: card.cost && this.hasBuilding() ? this.texts.text(card.cost) : undefined,
         forces,
       };
     }),
