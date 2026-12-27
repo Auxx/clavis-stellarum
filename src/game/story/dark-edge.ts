@@ -1,17 +1,16 @@
 import { type Building, middleOf } from '../buildings/building';
 import { areaOf } from '../buildings/placement';
 import { buildingsOf } from '../buildings/queries';
-import { weaponOf } from '../combat/weapons';
 import { buildingsOfOutpost } from '../enemy/guards';
 import { sendRaidFromOutpost } from '../enemy/raids';
 import { CAMP_MARKS, ICE, NORTH_NEST, OUTPOST, ROUND_ICE, SOUTH_NEST } from '../map/dark-edge-map';
-import { distance } from '../map/map-checks';
+import { distance, distanceToRect, type TileRect } from '../map/map-checks';
 import { type MapData, tileAt, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
-import { type BuildingType, VALUES } from '../values';
+import { VALUES } from '../values';
 import { canSee } from '../vision';
 import { sendPack } from '../wildlife/packs';
-import { advances, type Needs } from './advance';
+import { advances, isPaid, type Needs, needsToFight } from './advance';
 import { mobileCamps, noCampLeft } from './camps';
 import { garrisonAttacked, garrisonOf, garrisonSeen } from './garrison';
 import type { MissionScript } from './script';
@@ -21,6 +20,7 @@ import {
   all,
   any,
   buildingFinished,
+  buildingLost,
   type Condition,
   every,
   happened,
@@ -52,11 +52,16 @@ export const ICE_GUARDS = 'ice';
 const ICE_PACK = 'ice';
 const PUMP_PACK = 'pumps';
 
-/** Whether the area of a camp centre holds a place for a water pump. All ice belongs to the deposit. */
-export function reachesIce(map: MapData, centre: Pick<Building, 'type' | 'x' | 'y'>): boolean {
+/** Whether the area of a camp centre holds a place for a water pump, on any ice or only on that in a rectangle. */
+export function reachesIce(
+  map: MapData,
+  centre: Pick<Building, 'type' | 'x' | 'y'>,
+  within?: TileRect,
+): boolean {
   const area = areaOf(centre);
   const { width, height } = VALUES.buildings.waterPump.size;
-  const isIce = (x: number, y: number) => tileAt(map, x, y) === TileKind.Ice;
+  const isIce = (x: number, y: number) =>
+    tileAt(map, x, y) === TileKind.Ice && (!within || distanceToRect({ x, y }, within) === 0);
   for (let top = area.y; top + height <= area.y + area.height; top++) {
     for (let left = area.x; left + width <= area.x + area.width; left++) {
       let fits = true;
@@ -106,18 +111,6 @@ const iceClear: Condition = (state) => {
 const outpostBuildings = (state: MissionState) =>
   buildingsOfOutpost(state, OUTPOST_GUARDS).filter(({ type }) => type !== 'wall');
 
-/** A building of a faction was destroyed in this tick. */
-const buildingLost =
-  (faction: 'blue' | 'red', type: BuildingType): Condition =>
-  (state) =>
-    state.events.some(
-      (event) =>
-        event.type === 'destroyed' &&
-        event.kind === 'building' &&
-        event.faction === faction &&
-        event.buildingType === type,
-    );
-
 /**
  * Sends a pack for the pump nearest to its nest. The nests take turns. In the harder version those
  * from the north nest go round the ice while El Mandato hold it (AC-ENC-003.8).
@@ -153,15 +146,11 @@ function sendRaid(state: MissionState): void {
 function needsOf(state: MissionState): Needs | null {
   // Nobody can construct anything without a camp centre, but a mobile camp is still there.
   if (!buildingFinished('campCentre')(state) || happened('outpostDestroyed')(state)) return null;
-  const isPaid = (...units: string[]) =>
-    buildingsOf(state, 'blue').some(({ production }) =>
-      production?.queue.some((unit) => units.includes(unit)),
-    );
   if (!happened('pumpsBuilt')(state) && centresAtIce(state).length === 0) {
     if (mobileCamps(state).length > 0) return null;
     return {
       buildings: ['fuelPlant', 'substrateRefinery', 'vehicleFactory'],
-      unit: isPaid('mobileCamp') ? null : 'mobileCamp',
+      unit: isPaid(state, 'mobileCamp') ? null : 'mobileCamp',
     };
   }
   if (happened('iceCleared')(state) && !happened('pumpsBuilt')(state)) {
@@ -170,16 +159,7 @@ function needsOf(state: MissionState): Needs | null {
       unit: null,
     };
   }
-  // Water never runs out, so with a pump and barracks there is always another squad.
-  // A deployed mech can't go where it is needed.
-  const canFight = state.units.some(
-    (unit) => unit.faction === 'blue' && weaponOf(unit) !== null && !unit.deployed,
-  );
-  if (canFight) return null;
-  return {
-    buildings: ['fuelPlant', 'substrateRefinery', 'waterPump', 'barracks'],
-    unit: isPaid('rifleInfantry', 'rocketInfantry') ? null : 'rocketInfantry',
-  };
+  return needsToFight(state);
 }
 
 /**

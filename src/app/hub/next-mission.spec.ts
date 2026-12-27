@@ -18,22 +18,23 @@ describe('nextMissionsOf', () => {
   });
 });
 
-describe('mission 6 (D-56.14)', () => {
-  it('is Run on the bank alone after Collateral, until Hostile takeover is in the game', () => {
+describe('mission 6 (D-56.1)', () => {
+  it('is Hostile takeover or Run on the bank after Collateral', () => {
     const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'collateral'] as const;
     const next = nextMissionsOf(missionsAfter(won));
-    expect(next.map(({ mission }) => mission)).toEqual(['runOnTheBank']);
+    expect(next.map(({ mission }) => mission)).toEqual(['hostileTakeover', 'runOnTheBank']);
     const inGame = Object.values(SCENARIOS).map(({ story }) => story);
-    expect(inGame).toContain('runOnTheBank');
+    expect(inGame).toEqual(expect.arrayContaining(['hostileTakeover', 'runOnTheBank']));
   });
 });
 
 describe('Collateral as mission 6 (AC-HUB-009.4)', () => {
-  it('is offered with its own briefing to whoever turned it down, alone until Hostile takeover is in the game', () => {
+  it('is offered with its own briefing to whoever turned it down, beside Hostile takeover', () => {
     const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'darkEdge'] as const;
     const next = nextMissionsOf(missionsAfter(won));
     const { harderBriefing } = DIALOGUE.collateral;
     expect(next).toMatchObject([
+      { mission: 'hostileTakeover', harder: false, seen: false },
       { mission: 'collateral', harder: true, briefing: harderBriefing, seen: false },
     ]);
     const { name, harder } = COLLATERAL_HARDER;

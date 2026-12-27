@@ -91,7 +91,12 @@ describe('who can construct a capacitor bank (AC-BLD-008.1)', () => {
         (canMake?.buildings ?? CONSTRUCTIBLE_TYPES).includes('capacitorBank'),
       )
       .map(({ name }) => name);
-    expect(offered).toEqual(['test-mission', 'collateralHarder', 'runOnTheBank']);
+    expect(offered).toEqual([
+      'test-mission',
+      'collateralHarder',
+      'hostileTakeover',
+      'runOnTheBank',
+    ]);
   });
 
   it('stands in no camp of an opponent (AC-BLD-008.10)', () => {

@@ -689,10 +689,24 @@ export const VALUES = {
         },
         pay: 14_000,
       },
-      runOnTheBank: {
+      hostileTakeover: {
         interest: 0.014,
         charges: {
           // A credit among the charges, which the restructuring takes back.
+          victoryBonus: -20_000,
+          restructuring: 20_000,
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          waterLicence: 9_600,
+          takeoverCosts: 3_300,
+        },
+        pay: 21_000,
+      },
+      runOnTheBank: {
+        interest: 0.014,
+        charges: {
           victoryBonus: -20_000,
           restructuring: 20_000,
           managerRoom: 5_200,
@@ -888,6 +902,42 @@ export const VALUES = {
     patrol: { alertRange: 6, chaseLimit: 9 },
     /** How far the guards of the tower notice an enemy and chase it, from the middle of the ridge. */
     guards: { alertRange: 10, chaseLimit: 14 },
+  },
+
+  /** Hostile takeover, a mission 6 (REQ-WAR-002). Distances are in tiles, times in seconds. */
+  hostileTakeover: {
+    start: { substrate: 1200, water: 250 },
+    /** From when the camp centre stands to the first raid at the camp, and from one to the next. */
+    firstRaid: 240,
+    raidInterval: 180,
+    raid: {
+      ...NO_FORCE,
+      augmentedTrooper: 2,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+    } satisfies RaidForce as RaidForce,
+    /** The first raid whose living units set out with a mutation, counting from 1 (AC-WAR-002.8). */
+    mutatedFrom: 3,
+    /** How long after each hijacking Shinsei set out for that pump, and with whom (AC-WAR-002.6). */
+    takeBackDelay: 40,
+    takeBack: { ...NO_FORCE, augmentedTrooper: 1, tamedBeast: 2 } satisfies RaidForce as RaidForce,
+    /** When each wave of the counter-attack sets out, from when the three pumps were taken. */
+    waveTimes: [60, 130],
+    /** What each of those sends. */
+    wave: {
+      ...NO_FORCE,
+      augmentedTrooper: 3,
+      rocketInfantry: 2,
+      tamedBeast: 3,
+      mainTank: 1,
+    } satisfies RaidForce as RaidForce,
+    /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
+    firstFlare: 240,
+    flareInterval: 210,
+    /** How far the guards of a pump notice an enemy and chase it, from the pump. */
+    pumpGuards: { alertRange: 7, chaseLimit: 11 },
+    /** The same for those of the camp. */
+    campGuards: { alertRange: 10, chaseLimit: 14 },
   },
 
   /** Run on the bank, a mission 6 (REQ-WAR-003). Times are in seconds. */

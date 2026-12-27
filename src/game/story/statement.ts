@@ -26,6 +26,7 @@ export const PLAIN_CHARGES = [
   'cityDefence',
   'doors',
   'waterLicence',
+  'takeoverCosts',
   'towerStorage',
   'broadcastLicence',
   'rounding',

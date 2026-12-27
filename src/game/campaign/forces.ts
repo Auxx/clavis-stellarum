@@ -17,6 +17,8 @@ export interface Forces {
   readonly buildings: readonly Amount<BuildingType>[];
   /** What each raid sends. Empty if none come. */
   readonly raid: readonly Amount<ForceType>[];
+  /** Who comes for each building that the player hijacks. Empty if nobody does. */
+  readonly takeBack: readonly Amount<ForceType>[];
   /** How many waves come, and what they send together. */
   readonly waves: { readonly count: number; readonly units: readonly Amount<ForceType>[] };
   /** The wildlife that is there at the start. */
@@ -54,7 +56,7 @@ const sentBy = (forces: readonly RaidForce[]) =>
 export function forcesOf(scenario: Scenario): Forces | undefined {
   const { sends, buildings = [], harvestingDrawsPacks = false, flaresHurtUnits } = scenario;
   if (!sends) return undefined;
-  const { raid, waves = [] } = sends;
+  const { raid, takeBack, waves = [] } = sends;
   const units = scenario.units.filter(({ faction, bystander }) => faction !== 'blue' && !bystander);
   const enemyBuildings = buildings.filter(({ faction }) => faction !== 'blue');
   return {
@@ -64,6 +66,7 @@ export function forcesOf(scenario: Scenario): Forces | undefined {
       (type) => enemyBuildings.filter((building) => building.type === type).length,
     ),
     raid: sentBy(raid ? [raid] : []),
+    takeBack: sentBy(takeBack ? [takeBack] : []),
     waves: { count: waves.length, units: sentBy(waves) },
     animals: unitsIn(units.filter(({ faction }) => faction === 'wildlife')),
     packs: harvestingDrawsPacks,

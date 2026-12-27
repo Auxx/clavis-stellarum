@@ -392,6 +392,7 @@ New in 0.6.0, and first guesses until the missions can be played.
 | Hostile takeover: guards of the camp, the same, tiles                                             | 10 and 14            |
 | Hostile takeover: from the camp centre to the first flare's announcement without a radar, seconds | 240                  |
 | Hostile takeover: from one flare to the next, seconds                                             | 210                  |
+| Hostile takeover: the first raid whose living units have a mutation                               | 3                    |
 | Run on the bank: time to prepare, seconds                                                         | 240                  |
 | Run on the bank: from the start of the attack to each wave, seconds                               | 0, 90, 190, 290, 420 |
 | Run on the bank: from the start to the first flare's announcement without a radar, seconds        | 330                  |

@@ -40,9 +40,9 @@ A camp in the jungle, and three water pumps of Shinsei's that the player takes o
 - **AC-WAR-002.5** Goal 3 counts the deposits on which a finished pump of the player's stands, hijacked or constructed. So a pump that is
   destroyed, by anyone, can be replaced and never loses the mission. The goal is done once there are three at the same time.
 - **AC-WAR-002.6** A hijacked pump brings the player water at once. Some time after each hijacking, a few of Shinsei's units set out
-  to destroy it.
+  from their camp to destroy it, as long as its barracks stands. Nobody comes for a pump that the player constructed.
 - **AC-WAR-002.7** Shinsei's own camp is in the east. It has a camp centre, three fuel plants, a barracks, a vehicle factory, a gene
-  clinic, gun turrets and guards. Raids on the player's camp come from it. Destroying it isn't a goal, and ends the raids.
+  clinic, gun turrets and guards. Raids on the player's camp come from it. Destroying it isn't a goal, and ends the raids. So does destroying its barracks, which the raids come out of.
 - **AC-WAR-002.8** From the third raid on, each living unit that sets out has one mutation, as long as the gene clinic works. Without it,
   they come without.
 - **AC-WAR-002.9** The counter-attack comes in two waves from the east edge, whether or not the camp still stands. The goal is done when

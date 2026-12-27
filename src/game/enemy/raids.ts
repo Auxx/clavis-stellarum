@@ -1,5 +1,6 @@
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { createAtExit } from '../buildings/exit';
+import { workingClinics } from '../buildings/gene-clinic';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
@@ -7,6 +8,7 @@ import { redStartOf } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
 import { type EdgeGroup, enterFromEdge, type MapEdge } from '../story/reinforcements';
+import { mutateByChance } from '../units/living';
 import type { Point } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
 import { buildingsOfOutpost } from './guards';
@@ -29,6 +31,8 @@ export interface RaidEntry {
   lastTargets: RaidTarget[];
   /** The ticks in which none of its units found a place at the edge. */
   waited: number;
+  /** Has each living unit that sets out get a mutation while a gene clinic works. Left out if not. */
+  mutates?: true;
 }
 
 /** One raid on its way. Plain data (A-1.13). */
@@ -363,6 +367,17 @@ export interface ScriptRaid {
   lastTargets?: readonly RaidTarget[];
 }
 
+/** A raid that a script sends out of an outpost. */
+export interface OutpostRaid extends ScriptRaid {
+  /** The name of the outpost's guard group. */
+  outpost: string;
+  /**
+   * Gives each living unit of Shinsei's one mutation as it comes out, if a gene clinic works at that moment
+   * (AC-WAR-002.8). Leave out for none.
+   */
+  mutates?: boolean;
+}
+
 /** The share of a force that comes from one of several edges. The first gets what can't be split. */
 export function shareOf(units: RaidForce, index: number, edges: number): RaidForce {
   const shares = Object.entries(units).map(([type, count]) => [
@@ -391,16 +406,13 @@ export function sendRaidFromEdge(
  * `raid` runs, and those whose building is gone never come (AC-MIS-002.2). Throws if there is no
  * guard group of that name.
  */
-export function sendRaidFromOutpost(
-  state: MissionState,
-  raid: ScriptRaid & { outpost: string },
-): void {
-  const { outpost } = raid;
+export function sendRaidFromOutpost(state: MissionState, raid: OutpostRaid): void {
+  const { outpost, mutates = false } = raid;
   const group = state.guardGroups.find(({ name }) => name === outpost);
   if (!group) {
     throw new Error(`There is no outpost "${outpost}"`);
   }
-  sendScriptRaid(state, raid, group.faction, { outpost });
+  sendScriptRaid(state, raid, group.faction, { outpost }, mutates);
 }
 
 function sendScriptRaid(
@@ -408,6 +420,7 @@ function sendScriptRaid(
   { number, units, at, targets, lastTargets = [] }: ScriptRaid,
   faction: Faction,
   source: RaidEntry['source'],
+  mutates = false,
 ): void {
   const building = 'builtTicks' in at ? at : null;
   const place = building ? middleOf(building) : { x: at.x, y: at.y };
@@ -417,6 +430,7 @@ function sendScriptRaid(
     targets: targets.map((target) => ({ ...target })),
     lastTargets: lastTargets.map((target) => ({ ...target })),
     waited: 0,
+    ...(mutates && { mutates }),
   };
   const targetId = building
     ? building.id
@@ -517,8 +531,12 @@ function leaveBuildings(
     const exit = `${source.id} ${type}`;
     if (crowded.has(exit)) return true;
     const unit = createAtExit(state, source, type);
-    if (unit) one.unitIds.push(unit.id);
-    else crowded.add(exit);
+    if (unit) {
+      one.unitIds.push(unit.id);
+      if (one.entry?.mutates && unit.living && workingClinics(state).length > 0) {
+        mutateByChance(state, unit, unit.living);
+      }
+    } else crowded.add(exit);
     return !unit;
   });
 }

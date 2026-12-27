@@ -1,6 +1,7 @@
 import type { ConstructibleType } from '../buildings/availability';
 import type { Building } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
+import { weaponOf } from '../combat/weapons';
 import type { MissionState } from '../mission';
 import { type UnitType, VALUES } from '../values';
 import { isRevealed } from '../vision';
@@ -15,6 +16,34 @@ export interface Needs {
   buildings: readonly ConstructibleType[];
   /** A unit to make once those stand, or null for none. */
   unit: UnitType | null;
+}
+
+/** One of these units is in the queue of a building of the player's, and so paid for. */
+export function isPaid(state: MissionState, ...units: readonly UnitType[]): boolean {
+  return buildingsOf(state, 'blue').some(({ production }) =>
+    production?.queue.some((unit) => units.includes(unit)),
+  );
+}
+
+const TO_MAKE_INFANTRY = ['fuelPlant', 'substrateRefinery', 'waterPump', 'barracks'] as const;
+
+/**
+ * What it takes to have somebody who can fight, or null while there is somebody. Water never runs out, so
+ * with a pump and barracks there is always another squad. A deployed mech can't go where it is needed.
+ * Leave the pump out of `buildings` where the camp may have no ice in reach: the water is then given.
+ */
+export function needsToFight(
+  state: MissionState,
+  buildings: Needs['buildings'] = TO_MAKE_INFANTRY,
+): Needs | null {
+  const canFight = state.units.some(
+    (unit) => unit.faction === 'blue' && weaponOf(unit) !== null && !unit.deployed,
+  );
+  if (canFight) return null;
+  return {
+    buildings,
+    unit: isPaid(state, 'rifleInfantry', 'rocketInfantry') ? null : 'rocketInfantry',
+  };
 }
 
 /** The player's stock that the next step needs, if it is more than they have and nothing brings it in. */

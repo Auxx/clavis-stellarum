@@ -152,8 +152,8 @@ New in 0.6.0, based on D-5.7 and D-5.22.
 - **AC-HUB-011.2** A finished bar has a marker. It opens a conversation with somebody who works there, new after every mission, with a
   rumour about a mission that is on offer or about what is to come.
 - **AC-HUB-011.3** It gives no research and no mini game, and its card says so by saying what it does give.
-- **AC-HUB-011.4** Upgraded, it has an informant: the cards of the missions on offer also list the opponent's forces and what else to
-  expect there, before the player chooses.
+- **AC-HUB-011.4** Upgraded, it has an informant: the cards of the missions on offer also list the opponent's forces, those that
+  come later included, and what else to expect there, before the player chooses.
 - **AC-HUB-011.5** Nothing that the player needs is only told at the bar (AC-HUB-002.3).
 
 ## REQ-HUB-012 Damage to the city

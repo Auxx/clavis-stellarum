@@ -49,7 +49,7 @@ export class InformantList {
 
   /** Only what there is, except that no wildlife is worth knowing too. */
   protected readonly rows = computed(() => {
-    const { units, buildings, raid, waves, animals, packs, flares } = this.forces();
+    const { units, buildings, raid, takeBack, waves, animals, packs, flares } = this.forces();
     const { texts } = this;
     const wildlife = [
       ...this.amounts(animals),
@@ -67,6 +67,11 @@ export class InformantList {
         text: texts.list(this.amounts(buildings)),
       },
       { id: 'raid', label: texts.text('hub.informant.raid'), text: texts.list(this.amounts(raid)) },
+      {
+        id: 'takeBack',
+        label: texts.text('hub.informant.takeBack'),
+        text: texts.list(this.amounts(takeBack)),
+      },
       {
         id: 'waves',
         label: texts.count('hub.informant.waves', waves.count),

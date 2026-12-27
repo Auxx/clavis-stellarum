@@ -34,8 +34,8 @@ export function mutate(state: MissionState, unit: Unit, mutation: Mutation): voi
   living.lastHealth += more;
 }
 
-/** One of the mutations that the unit doesn't have, from the mission's own random numbers. */
-function mutateByChance(state: MissionState, unit: Unit, living: Living): void {
+/** Gives a living unit one of the mutations that it doesn't have, from the mission's own random numbers. */
+export function mutateByChance(state: MissionState, unit: Unit, living: Living): void {
   const left = MUTATIONS.filter((mutation) => !living.mutations.includes(mutation));
   mutate(state, unit, left[nextInt(state.random, left.length)] as Mutation);
 }
