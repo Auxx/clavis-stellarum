@@ -17,6 +17,7 @@ export const NEEDS: Record<ConstructibleType, BuildingType> = {
   fuelPlant: 'campCentre',
   substrateRefinery: 'fuelPlant',
   waterPump: 'fuelPlant',
+  capacitorBank: 'vehicleFactory',
   barracks: 'fuelPlant',
   vehicleFactory: 'substrateRefinery',
   radar: 'barracks',
@@ -26,6 +27,17 @@ export const NEEDS: Record<ConstructibleType, BuildingType> = {
 
 /** In the order the construction menu lists them. */
 export const CONSTRUCTIBLE_TYPES = Object.keys(NEEDS) as ConstructibleType[];
+
+/** The buildings that only one faction constructs (AC-BLD-008.1). */
+const UNIQUE_BUILDINGS: Partial<Record<ConstructibleType, Faction>> = { capacitorBank: 'blue' };
+
+/** The buildings that a faction constructs in this mission, which may not offer all of them. */
+export function buildingsMadeBy(
+  { canMake }: { canMake: { buildings: readonly ConstructibleType[] } },
+  faction: Faction,
+): ConstructibleType[] {
+  return canMake.buildings.filter((type) => (UNIQUE_BUILDINGS[type] ?? faction) === faction);
+}
 
 /** Whether a building can be constructed, and if not, what is missing. */
 export interface Availability {

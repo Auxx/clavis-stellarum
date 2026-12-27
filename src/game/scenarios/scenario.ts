@@ -73,6 +73,8 @@ export interface ScenarioBuilding {
   built?: number;
   /** The share of its health that it starts with, above 0. All of it if left out. */
   health?: number;
+  /** For a capacitor bank, how full it is at the start, from 0 to 1. Empty if left out. */
+  charge?: number;
   /** The units a finished barracks or vehicle factory starts with in its queue. Leave out for none. */
   queue?: UnitType[];
 }

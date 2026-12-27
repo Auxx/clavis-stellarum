@@ -35,6 +35,7 @@ const GROUP: Record<ConstructibleType, 'resources' | 'units' | 'defence'> = {
   fuelPlant: 'resources',
   substrateRefinery: 'resources',
   waterPump: 'resources',
+  capacitorBank: 'resources',
   barracks: 'units',
   vehicleFactory: 'units',
   radar: 'defence',

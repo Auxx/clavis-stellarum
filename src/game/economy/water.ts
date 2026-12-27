@@ -3,8 +3,7 @@ import { buildingsOf } from '../buildings/queries';
 import { TICK_RATE } from '../clock';
 import { type Faction, FACTIONS } from '../faction';
 import type { MissionState } from '../mission';
-import { flareFactor } from './flares';
-import { fuelBalance } from './fuel';
+import { factionFuel } from './fuel';
 
 /** Rounding must not keep a whole unit of water from counting. */
 const CRUMB = 1e-9;
@@ -21,7 +20,7 @@ export function waterPerSecond(state: MissionState, faction: Faction): number | 
     if (building.type === 'waterPump' && building.finished && building.health > 0) pumps++;
   }
   if (pumps === 0) return undefined;
-  const { efficiency } = fuelBalance(state, buildings, flareFactor(state));
+  const { efficiency } = factionFuel(state, faction, buildings);
   return pumps * waterPerPumpOf(state, faction) * efficiency;
 }
 

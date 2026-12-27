@@ -152,6 +152,10 @@ export const BUILDING_INK = {
   hazard: '#f0b93a',
   load: '#c9561f',
   loadLight: '#f79a4a',
+  /** What a capacitor bank holds, in its dark cells, and the frame and tick of a full one. */
+  cell: '#2f2a24',
+  charge: '#ffc83d',
+  full: '#fffbea',
   scaffold: '#8f877a',
   /** The lights of a building, by how much fuel it gets. */
   lamp: '#ffdf87',
@@ -195,6 +199,8 @@ export const INTERFACE_INK = {
   busyArc: '#e9dcae',
   /** The bolt on a building that is short of fuel, which stands on `busyDisc` (AC-ECO-004.7). */
   noFuelBolt: '#ffd24d',
+  /** The arrowheads on what an overcharge helps, which stand on `busyDisc` too (AC-BLD-008.5). */
+  overcharge: '#a6e4ff',
   healthGood: '#7bd96b',
   healthHurt: '#f0b93a',
   healthBad: '#ff6a4d',

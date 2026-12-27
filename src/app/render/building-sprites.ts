@@ -116,6 +116,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   barracks: 0.18,
   vehicleFactory: 0.26,
   radar: 0.2,
+  capacitorBank: 0.16,
   gunTurret: 0.1,
   wall: 0.07,
   surveyRig: 0.1,
@@ -193,6 +194,40 @@ export function drawPumpWaves(context: CanvasRenderingContext2D, turn: number): 
   // As the canvas has them, for what is drawn next.
   context.lineCap = 'butt';
   context.lineJoin = 'miter';
+}
+
+/** The cells of a capacitor bank, side by side, in tiles from the middle of the building. */
+const CELLS = { count: 4, left: -0.74, top: -0.66, width: 0.28, height: 0.88, step: 0.4 } as const;
+/** The disc with the tick of a full bank. */
+const TICK = { y: 0.5, radius: 0.27 } as const;
+
+/**
+ * Draws what a capacitor bank holds, straight onto the canvas, because it changes all the time
+ * (AC-BLD-008.3). The cells fill up one after another, each from its lower edge. A full bank also has
+ * a frame round its cells and a tick, so that it can be told from one that is nearly full without
+ * colours. The context is in tiles, centred on the building.
+ */
+export function drawBankCharge(context: CanvasRenderingContext2D, share: number): void {
+  const { count, left, top, width, height, step } = CELLS;
+  context.fillStyle = BUILDING_INK.charge;
+  for (let i = 0; i < count; i++) {
+    const filled = Math.min(Math.max(share * count - i, 0), 1) * height;
+    if (filled > 0) context.fillRect(left + i * step, top + height - filled, width, filled);
+  }
+  if (share < 1) return;
+  context.strokeStyle = BUILDING_INK.full;
+  context.lineWidth = 0.07;
+  context.strokeRect(left - 0.07, top - 0.07, step * (count - 1) + width + 0.14, height + 0.14);
+  context.fillStyle = BUILDING_INK.dark;
+  context.beginPath();
+  context.arc(0, TICK.y, TICK.radius, 0, Math.PI * 2);
+  context.fill();
+  context.lineWidth = 0.09;
+  context.beginPath();
+  context.moveTo(-0.13, TICK.y);
+  context.lineTo(-0.03, TICK.y + 0.11);
+  context.lineTo(0.15, TICK.y - 0.11);
+  context.stroke();
 }
 
 export function buildingReach({ type, part }: Pick<BuildingKey, 'type' | 'part'>): number {
@@ -455,6 +490,24 @@ function drawRadar(g: Painter, [light, mid]: Shades): void {
   g.disc(0.03, DISH_Y + 0.06, 0.36, INK.pad);
   g.disc(0, DISH_Y, 0.34, INK.side);
   g.disc(0, DISH_Y, 0.26, INK.mid);
+}
+
+/** The capacitor bank: a low block with four dark cells, which `drawBankCharge` fills. */
+function drawCapacitorBank(g: Painter, [light, mid]: Shades): void {
+  g.box(-0.9, -0.82, 1.8, 1.6, 0.13, 0.1, INK.roof);
+  const { count, left, top, width, height, step } = CELLS;
+  for (let i = 0; i < count; i++) {
+    const x = left + i * step;
+    g.rect(x - 0.03, top - 0.03, width + 0.06, height + 0.06, 0.04, INK.side);
+    g.rect(x, top, width, height, 0, INK.cell);
+  }
+  g.rect(-0.9, 0.38, 1.8, 0.24, 0, mid);
+  g.rect(-0.9, 0.38, 1.8, 0.07, 0, light);
+  // The poles that the fuel comes in by.
+  for (const x of [-0.66, 0.66]) {
+    g.disc(x, 0.5, 0.13, INK.dark);
+    g.disc(x, 0.5, 0.07, INK.pale);
+  }
 }
 
 /** The dish of a radar from above, looking right, round the point that it turns on. */
@@ -747,6 +800,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'radar':
       drawRadar(g, shades);
+      break;
+    case 'capacitorBank':
+      drawCapacitorBank(g, shades);
       break;
     case 'gunTurret':
       drawTurretBase(g, shades);

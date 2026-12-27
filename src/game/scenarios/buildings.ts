@@ -53,6 +53,7 @@ const PLACES: Record<CampBuilding, { x: number; y: number }> = {
   barracks: { x: 4, y: 7 },
   wall: { x: 7, y: 7 },
   radar: { x: 0, y: 10 },
+  capacitorBank: { x: 4, y: 10 },
 };
 
 /** Where blue's harvester stands: at the upper right of its finished refinery. */

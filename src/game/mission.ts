@@ -17,6 +17,7 @@ import {
   hurtUnitsInTheOpen,
 } from './economy/flares';
 import { tellOfRandomFlares } from './economy/flare-warnings';
+import { advanceOvercharges, explodeBanks, type Surge } from './economy/overcharge';
 import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
 import { pumpWater } from './economy/water';
@@ -80,6 +81,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   waitingFlares: number;
   /** Whether a flare damages light units in the open, from the scenario (REQ-ECO-006). */
   flaresHurtUnits: boolean;
+  /** The overcharge or blackout of each faction, or null (REQ-BLD-008). How full a bank is, it holds itself. */
+  surges: Record<Faction, Surge | null>;
   /** The units that are still to come in from an edge of the map (AC-TUT-001.6). */
   arrivals: Arrival[];
   /**
@@ -133,6 +136,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     randomFlares,
     waitingFlares: 0,
     flaresHurtUnits: scenario.flaresHurtUnits ?? false,
+    surges: { blue: null, red: null },
     arrivals: [],
     bystanders: [],
     canMake: {
@@ -187,7 +191,8 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
   }
-  for (const { type, faction, dx, dy, from, built, health, queue } of scenario.buildings ?? []) {
+  for (const placed of scenario.buildings ?? []) {
+    const { type, faction, dx, dy, from, built, health, charge, queue } = placed;
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const building = placeBuilding(state, type, faction, origin.x + dx, origin.y + dy, {
       finished: built === undefined,
@@ -196,6 +201,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
       building.builtTicks = Math.round(built * constructionTicksOf(state, type, faction));
     }
     if (health !== undefined) building.health *= health;
+    if (charge !== undefined) building.charge = charge * VALUES.overcharge.capacity;
     if (queue) building.production = { queue: [...queue], progress: 0, rally: null };
   }
   startJudging(state);
@@ -213,6 +219,8 @@ const SYSTEMS: readonly System[] = [
   rememberPrevious,
   // Before everything that uses fuel, so that they all see the same flare in a tick.
   advanceFlares,
+  // Right after the flares, one of which makes a blackout of an overcharge.
+  advanceOvercharges,
   moveUnits,
   // Before everything that asks who is in sight.
   look,
@@ -239,6 +247,8 @@ const SYSTEMS: readonly System[] = [
   pumpWater,
   // After all that fires, so that a flare and the shots of a tick add up.
   hurtUnitsInTheOpen,
+  // After all other damage, which decides which banks fall.
+  explodeBanks,
   // After all that does damage, so that a unit or building that falls in this tick isn't saved,
   // and before what is destroyed is removed.
   repair,

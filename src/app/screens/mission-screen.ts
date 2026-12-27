@@ -19,6 +19,7 @@ import type { Bonus } from '../../game/bonuses';
 import { startingRanges } from '../../game/combat/weapons';
 import type { DebugCommand } from '../../game/debug/debug-commands';
 import { flareStatus, unitsInTheOpen } from '../../game/economy/flares';
+import { surgeStatus } from '../../game/economy/overcharge';
 import { waterPerSecond } from '../../game/economy/water';
 import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
@@ -28,6 +29,7 @@ import { type Statement, statementOf } from '../../game/story/statement';
 import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { ActionBar } from '../hud/action-bar';
+import { BankPanel } from '../hud/bank-panel';
 import { Texts } from '../i18n/texts';
 import { CancelSite } from '../hud/cancel-site';
 import { type BuildChoice, ConstructionMenu } from '../hud/construction-menu';
@@ -36,7 +38,7 @@ import { DebugSettings } from '../hud/debug-settings';
 import { DeployBar } from '../hud/deploy-preview';
 import { GoalList } from '../hud/goal-list';
 import { MissionGoal } from '../hud/mission-goal';
-import { flareNotice, placingNotice, postEvents, siteNotice } from '../hud/notices';
+import { flareNotice, placingNotice, postEvents, siteNotice, surgeNotice } from '../hud/notices';
 import { NotificationArea } from '../hud/notification-area';
 import { type Notification, Notifications } from '../hud/notifications';
 import type { MessageView } from '../hud/message-history';
@@ -49,6 +51,7 @@ import { UnitActions } from '../hud/unit-actions';
 import { selectedWeapons } from '../hud/weapon-ranges';
 import {
   type HudSnapshot,
+  bankOf,
   buildMenuOf,
   constructingOf,
   fuelOf,
@@ -149,6 +152,8 @@ const EMPTY_HUD: HudSnapshot = {
   placing: undefined,
   site: undefined,
   production: undefined,
+  bank: undefined,
+  surge: { phase: 'none' },
   buildMenu: false,
   constructing: undefined,
   goals: [],
@@ -160,6 +165,7 @@ const EMPTY_HUD: HudSnapshot = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ActionBar,
+    BankPanel,
     CancelSite,
     ConstructionMenu,
     DebugOverlay,
@@ -232,6 +238,10 @@ const EMPTY_HUD: HudSnapshot = {
         (make)="actions?.make($event)"
         (unmake)="actions?.unmake($event)"
         (setPoint)="actions?.setPoint()"
+      />
+      <app-bank-panel
+        [bank]="hud.placing() ? undefined : hud.bank()"
+        (overcharge)="actions?.overcharge($event)"
       />
       <app-construction-menu
         [shown]="hud.buildMenu()"
@@ -592,9 +602,10 @@ export class MissionScreen {
   /** What the buttons show, a few times a second. Empty until the mission has started. */
   protected readonly hud = new HudState(() => this.readHud?.() ?? EMPTY_HUD);
   protected readonly shownGoals = new ShownGoals();
-  /** Whether the construction menu or the production panel takes the left side. */
+  /** Whether the construction menu or the panel of a building takes the left side. */
   protected readonly besidePanel = computed(
-    () => !this.hud.placing() && (!!this.hud.production() || this.hud.buildMenu()),
+    () =>
+      !this.hud.placing() && (!!this.hud.production() || !!this.hud.bank() || this.hud.buildMenu()),
   );
   /** The player is blue for now. */
   protected readonly player = 'blue';
@@ -633,6 +644,7 @@ export class MissionScreen {
         make(type: UnitType): void;
         unmake(choice: Unmake): void;
         setPoint(): void;
+        overcharge(bankId: number): void;
         start(): void;
         setPaused(paused: boolean): void;
         send(command: DebugCommand): void;
@@ -653,6 +665,7 @@ export class MissionScreen {
         flareNotice(this.hud.flare(), this.hud.inTheOpen(), this.texts),
       ),
     );
+    effect(() => this.notifications.keep('surge', surgeNotice(this.hud.surge(), this.texts)));
     // The next radar starts anew, but what the player closed on a desktop stays closed. On a phone a
     // menu needs the room of the minimap.
     effect(() => {
@@ -805,6 +818,8 @@ export class MissionScreen {
         missionInput.selection.ids(),
         missionInput.rally.active,
       ),
+      bank: bankOf(state, 'blue', missionInput.selection.ids()),
+      surge: surgeStatus(state, 'blue'),
       buildMenu: buildMenuOf(state, 'blue', missionInput.selection.ids()),
       constructing: constructingOf(
         state,
@@ -907,6 +922,7 @@ export class MissionScreen {
         const id = this.hud.production()?.id;
         if (id !== undefined) missionInput.dequeue(id, index, unitType);
       },
+      overcharge: (bankId: number) => missionInput.overcharge(bankId),
       setPoint: () => {
         // Pressing it again changes the mind.
         if (missionInput.rally.active) missionInput.rally.cancel();

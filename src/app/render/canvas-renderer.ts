@@ -1,5 +1,5 @@
-import { flareFactor, flareLight } from '../../game/economy/flares';
-import { type FuelBalance, fuelBalance } from '../../game/economy/fuel';
+import { flareLight } from '../../game/economy/flares';
+import { factionFuel, type FuelBalance } from '../../game/economy/fuel';
 import { hasTurret } from '../../game/combat/weapons';
 import type { Building } from '../../game/buildings/building';
 import { type Faction, FACTIONS } from '../../game/faction';
@@ -14,6 +14,7 @@ import {
   buildingMargin,
   DISH_SHADOW_OFFSET,
   DISH_Y,
+  drawBankCharge,
   drawPumpWaves,
   drillAngle,
   FUEL_DIMMING,
@@ -26,6 +27,7 @@ import {
   rigLookOf,
   stepOf,
 } from './building-sprites';
+import { chargeShare } from '../../game/economy/overcharge';
 import { drawBusySigns } from './busy-signs';
 import { drawExplosions } from './effects';
 import { Fog } from './fog';
@@ -35,6 +37,7 @@ import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGoalMarks } from './goal-marks';
 import { drawGroundMarks } from './ground-marks';
 import { drawDusk, drawFlareLight } from './lighting';
+import { drawOverchargeSigns } from './overcharge-signs';
 import { drawRallyMark } from './rally-marks';
 import { lungeForward, recoilBack } from './recoil';
 import { drawRangeOutlines, drawTowerReach } from './range-outlines';
@@ -214,6 +217,7 @@ export class CanvasRenderer implements Renderer {
     // Over the fog, because it shows what the player's own buildings are doing, and under the
     // bars, which say more.
     drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
+    drawOverchargeSigns(context, state, this.playerFaction, camera, this.pixelRatio);
     // Over the fog too, and on an enemy's building as it was last seen (D-47.4). The artwork
     // screen shows buildings as they are with enough fuel (AC-APP-009.4).
     if (!frame.artOnly) {
@@ -271,12 +275,10 @@ export class CanvasRenderer implements Renderer {
         visible.push(building);
       }
     }
-    // A flare lowers the production factor (AC-ECO-005.3).
-    const factor = flareFactor(state);
     for (const faction of FACTIONS) {
       // With the fog, what is drawn of an enemy has the fuel it was last seen with.
       if (!fogHidden && faction !== this.playerFaction) continue;
-      fuel[faction] = fuelBalance(state, byFaction[faction], factor);
+      fuel[faction] = factionFuel(state, faction, byFaction[faction]);
     }
     // The fuel is needed all the same, for the reach of a tower off the screen.
     if (visible.length === 0) return;
@@ -328,6 +330,12 @@ export class CanvasRenderer implements Renderer {
         continue;
       }
       if (step < BUILDING_STEPS) continue;
+      if (type === 'capacitorBank') {
+        context.setTransform(scale, 0, 0, scale, x, y);
+        // The player doesn't know how full an enemy's is that they only remember.
+        drawBankCharge(context, 'health' in building ? chargeShare(building) : 0);
+        continue;
+      }
       if (isWorkingType(type)) {
         const { id } = building;
         // What is only remembered of an enemy's stands still (AC-APP-005.12).

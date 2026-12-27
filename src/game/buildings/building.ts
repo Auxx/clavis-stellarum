@@ -40,6 +40,8 @@ export interface Building {
   nextAlertTick: number;
   /** Whether a survey rig drills now, which its script says. Left out for other buildings. */
   drilling?: boolean;
+  /** How much spare fuel a capacitor bank holds (AC-BLD-008.2). Left out until it gets some. */
+  charge?: number;
   /** The queue of a production building. Made when the first unit is queued. */
   production?: Production;
 }

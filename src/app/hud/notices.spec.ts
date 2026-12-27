@@ -4,7 +4,14 @@ import type { Faction } from '../../game/faction';
 import type { FlareStatus } from '../../game/economy/flares';
 import { Texts } from '../i18n/texts';
 import { outsideMarks, useMarkedTexts } from '../i18n/testing-marks';
-import { ALERT_MS, flareNotice, placingNotice, postEvents, siteNotice } from './notices';
+import {
+  ALERT_MS,
+  flareNotice,
+  placingNotice,
+  postEvents,
+  siteNotice,
+  surgeNotice,
+} from './notices';
 import { Notifications } from './notifications';
 
 let texts: Texts;
@@ -36,7 +43,48 @@ const noField = (x: number, faction: Faction = 'blue'): MissionEvent => ({
   y: 2,
 });
 
+describe('surgeNotice (AC-BLD-008.4, 008.7)', () => {
+  it('counts down an overcharge, and a blackout as an alert', () => {
+    expect(surgeNotice({ phase: 'none' }, texts)).toBeUndefined();
+    expect(surgeNotice({ phase: 'overcharge', seconds: 12 }, texts)).toMatchObject({
+      urgency: 'info',
+      text: 'Overcharge, 12 s left',
+    });
+    expect(surgeNotice({ phase: 'blackout', seconds: 9 }, texts)).toMatchObject({
+      urgency: 'alert',
+      text: 'Blackout, 9 s left',
+    });
+  });
+
+  it('is spoken without the number, so that the countdown is not read out', () => {
+    const spoken = (seconds: number) => surgeNotice({ phase: 'blackout', seconds }, texts)?.spoken;
+    expect(spoken(9)).toBe(spoken(8));
+  });
+});
+
 describe('postEvents', () => {
+  it("tells once of the player's banks that are full, with the place (AC-BLD-008.3)", () => {
+    const notifications = new Notifications();
+    const full = (id: number, faction: Faction): MissionEvent => ({
+      type: 'bankFull',
+      id,
+      faction,
+      x: 6,
+      y: 7,
+    });
+    postEvents(notifications, [full(1, 'red')], 'blue', texts);
+    expect(notifications.current()).toEqual([]);
+    postEvents(notifications, [full(2, 'blue'), full(3, 'blue')], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      { urgency: 'info', text: 'Capacitor bank full', place: { x: 6, y: 7 } },
+    ]);
+    // Another one a little later is news, and "Show" leads to it.
+    postEvents(notifications, [{ ...full(4, 'blue'), x: 20 } as MissionEvent], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      { text: 'Capacitor bank full', place: { x: 20, y: 7 } },
+    ]);
+  });
+
   it('alerts the player to attacks on their own units and buildings, with the place (AC-UNT-006.3, AC-BLD-004.4)', () => {
     const notifications = new Notifications();
     const events = [

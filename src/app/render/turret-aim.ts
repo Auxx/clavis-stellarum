@@ -1,10 +1,8 @@
 import { type Building, middleOf } from '../../game/buildings/building';
-import { buildingsOf } from '../../game/buildings/queries';
 import { canTarget } from '../../game/combat/choose-target';
 import { rangeOf } from '../../game/combat/weapons';
 import { TICK_RATE } from '../../game/clock';
-import { flareFactor } from '../../game/economy/flares';
-import { fuelBalance, turretsActive } from '../../game/economy/fuel';
+import { factionFuel, turretsActive } from '../../game/economy/fuel';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import { turnTowards } from '../../game/units/movement';
@@ -124,9 +122,7 @@ export class TurretAim {
     const target = this.targets.get(gun.targetId as number);
     // Following a target would tell that a turret out of sight still stands.
     if (target && (fogHidden || canSee(state, player, turret))) {
-      this.active[faction] ??= turretsActive(
-        fuelBalance(state, buildingsOf(state, faction), flareFactor(state)),
-      );
+      this.active[faction] ??= turretsActive(factionFuel(state, faction));
       const { x, y } = middleOf(turret);
       if (
         this.active[faction] &&

@@ -58,6 +58,8 @@ export interface ShotFired {
   faction: Side;
   /** The id of the unit or gun turret. */
   shooterId: number;
+  /** Whether an overcharge made it stronger, which its flash shows (AC-BLD-008.5). Left out if not. */
+  overcharged?: true;
   /** The id of the unit or building that was hit. */
   targetId: number;
   fromX: number;
@@ -122,6 +124,27 @@ export interface CampDeployed {
   y: number;
 }
 
+/** A capacitor bank became full in this tick (AC-BLD-008.3). The position is that of its middle, in tiles. */
+export interface BankFull {
+  type: 'bankFull';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
+/**
+ * A full capacitor bank exploded in this tick (AC-BLD-008.9). It is `destroyed` too. The position is
+ * that of its middle, in tiles.
+ */
+export interface BankExploded {
+  type: 'exploded';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /** A goal was done or a trigger went off, by its name in the mission's script. */
 export interface StoryHappened {
   type: 'happened';
@@ -143,4 +166,6 @@ export type MissionEvent =
   | AttackRefused
   | ConstructionBegan
   | CampDeployed
+  | BankFull
+  | BankExploded
   | StoryHappened;

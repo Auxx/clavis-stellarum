@@ -7,7 +7,7 @@ import { freeRect } from '../path/blocked-grid';
 import { createUnit } from '../units/unit';
 import { UNIT_RADIUS } from '../units/unit-sizes';
 import { type BuildingType, VALUES } from '../values';
-import { availability, type ConstructibleType, NEEDS } from './availability';
+import { availability, buildingsMadeBy, type ConstructibleType, NEEDS } from './availability';
 import { type Building, footprintOf, middleOf, placeBuilding } from './building';
 import { ringAround } from './exit';
 import {
@@ -103,7 +103,9 @@ export function mayConstruct(
   faction: Faction,
   type: ConstructibleType,
 ): boolean {
-  return state.canMake.buildings.includes(type) && availability(state, faction, type).available;
+  return (
+    buildingsMadeBy(state, faction).includes(type) && availability(state, faction, type).available
+  );
 }
 
 /**

@@ -103,6 +103,7 @@
     "fuelPlant": "Fuel plant",
     "substrateRefinery": "Substrate refinery",
     "waterPump": "Water pump",
+    "capacitorBank": "Capacitor bank",
     "barracks": "Barracks",
     "vehicleFactory": "Vehicle factory",
     "radar": "Radar",
@@ -126,6 +127,7 @@
     "fuelPlant": "fuel plant",
     "substrateRefinery": "substrate refinery",
     "waterPump": "water pump",
+    "capacitorBank": "capacitor bank",
     "barracks": "barracks",
     "vehicleFactory": "vehicle factory",
     "radar": "radar",
@@ -141,6 +143,11 @@
     "noField": "No known substrate left to gather",
     "site": "{{ name }} {{ percent }}%",
     "siteSpoken": "{{ name }} under construction",
+    "bankFull": "Capacitor bank full",
+    "overcharge": "Overcharge, {{ seconds }} s left",
+    "overchargeSpoken": "An overcharge is under way. Barracks and vehicle factories are faster, and gun turrets are stronger",
+    "blackout": "Blackout, {{ seconds }} s left",
+    "blackoutSpoken": "A flare has caused a blackout. Everything that needs fuel has stopped",
     "flare": {
       "coming": "Flare in {{ seconds }} s",
       "comingInTheOpen": {
@@ -238,6 +245,17 @@
       "restart": "Restart",
       "leave": "Leave",
       "settings": "Settings"
+    },
+    "bank": {
+      "progress": "Fuel stored",
+      "charge": "{{ percent }}% full",
+      "overcharge": "Overcharge",
+      "ready": "Ready",
+      "flareComing": "A flare is coming. If it starts during the overcharge, there is a blackout.",
+      "notFull": "It must be full first",
+      "flare": "Not during a flare",
+      "underWay": "Overcharging, {{ seconds }} s left",
+      "blackout": "Blackout, {{ seconds }} s left"
     },
     "production": {
       "rallyPoint": "Rally point",

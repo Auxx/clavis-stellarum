@@ -1,8 +1,6 @@
-import { buildingsOf } from '../../game/buildings/queries';
 import { radarWorks } from '../../game/buildings/radar';
 import { TICK_RATE } from '../../game/clock';
-import { flareFactor } from '../../game/economy/flares';
-import { fuelBalance } from '../../game/economy/fuel';
+import { factionFuel, productionFactorOf } from '../../game/economy/fuel';
 import { type Faction, FACTIONS } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import type { BuildingType } from '../../game/values';
@@ -61,11 +59,10 @@ export class BuildingMotion {
 
   /** Call after every tick. */
   record(state: MissionState): void {
-    const factor = flareFactor(state);
     for (const faction of FACTIONS) {
       const { fuelPlant, waterPump, radar } = this.work[faction];
-      add(fuelPlant, factor);
-      add(waterPump, fuelBalance(state, buildingsOf(state, faction), factor).efficiency);
+      add(fuelPlant, productionFactorOf(state, faction));
+      add(waterPump, factionFuel(state, faction).efficiency);
       // It works or it doesn't, and never slowly (D-50.4).
       add(radar, radarWorks(state, faction) ? 1 : 0);
     }

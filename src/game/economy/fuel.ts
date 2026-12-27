@@ -1,6 +1,9 @@
 import { fuelProducedBy, type WithBonuses } from '../bonuses';
+import { buildingsOf } from '../buildings/queries';
 import type { Faction } from '../faction';
+import type { MissionState } from '../mission';
 import { type BuildingType, VALUES } from '../values';
+import { flareFactor } from './flares';
 
 /** A building as the fuel rules see it. Only finished buildings produce or need fuel (D-7.7). */
 export interface FuelBuilding {
@@ -40,6 +43,29 @@ export function fuelBalance(
   // With no need, production covers everything, so the efficiency is 1.
   const efficiency = need === 0 ? 1 : Math.min(1, production / need);
   return { production, need, efficiency };
+}
+
+/**
+ * What the fuel production of a faction is multiplied by in this tick. The one place that says what
+ * cuts it.
+ */
+export function productionFactorOf(state: MissionState, faction: Faction): number {
+  const surge = state.surges[faction];
+  // Nothing works in a blackout, however many plants there are (AC-BLD-008.7).
+  if (surge?.kind === 'blackout' && state.tick < surge.endTick) return 0;
+  return flareFactor(state);
+}
+
+/**
+ * The fuel of a faction in this tick, a flare or a blackout included. Whatever wants to know how its buildings
+ * work asks here. `own` is all of its buildings, for a caller that has them already.
+ */
+export function factionFuel(
+  state: MissionState,
+  faction: Faction,
+  own: readonly FuelBuilding[] = buildingsOf(state, faction),
+): FuelBalance {
+  return fuelBalance(state, own, productionFactorOf(state, faction));
 }
 
 /**

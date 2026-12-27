@@ -21,6 +21,7 @@ describe('availability (AC-BLD-002.2)', () => {
         'fuelPlant',
         'substrateRefinery',
         'waterPump',
+        'capacitorBank',
         'barracks',
         'vehicleFactory',
         'radar',
@@ -37,6 +38,7 @@ describe('availability (AC-BLD-002.2)', () => {
     ['barracks', 'fuelPlant'],
     ['vehicleFactory', 'substrateRefinery'],
     ['radar', 'barracks'],
+    ['capacitorBank', 'vehicleFactory'],
     ['gunTurret', 'barracks'],
     ['wall', 'campCentre'],
   ] as const)('needs a %s to have a finished %s', (type, needs) => {
