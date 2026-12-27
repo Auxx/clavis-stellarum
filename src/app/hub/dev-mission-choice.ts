@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injectable, signal } from '@angular/core';
 import { type Forces, forcesOf } from '../../game/campaign/forces';
 import { type CampaignMission, missionsAfter } from '../../game/campaign/missions';
-import { COLLATERAL } from '../../game/scenarios/collateral';
+import { COLLATERAL, COLLATERAL_HARDER } from '../../game/scenarios/collateral';
 import { RUN_ON_THE_BANK } from '../../game/scenarios/run-on-the-bank';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from '../../game/scenarios/scenario';
 import type { StoryKey } from '../../game/story/dialogue';
@@ -30,27 +30,26 @@ const many = <Type>(count: number, type: Type) => Array<Type>(count).fill(type);
 
 /** A scenario with as much in it as docs/requirements/values.md has for the mission. */
 function standIn(
-  faction: 'red' | 'green',
-  units: readonly (UnitType | 'deployedMech')[],
+  units: readonly UnitType[],
   buildings: readonly BuildingType[],
   more: Pick<Scenario, 'sends' | 'harvestingDrawsPacks' | 'flaresHurtUnits'>,
 ): Scenario {
   return {
     name: 'standIn',
     map: COLLATERAL.map,
-    units: units.map((type): ScenarioUnit =>
-      type === 'deployedMech'
-        ? { type: 'mech', deployed: true, faction, dx: 0, dy: 0 }
-        : { type, faction, dx: 0, dy: 0 },
-    ),
-    buildings: buildings.map((type): ScenarioBuilding => ({ type, faction, dx: 0, dy: 0 })),
+    units: units.map((type): ScenarioUnit => ({ type, faction: 'green', dx: 0, dy: 0 })),
+    buildings: buildings.map((type): ScenarioBuilding => ({
+      type,
+      faction: 'green',
+      dx: 0,
+      dy: 0,
+    })),
     ...more,
   };
 }
 
 const STAND_INS: Readonly<Partial<Record<CampaignMission, Scenario>>> = {
   hostileTakeover: standIn(
-    'green',
     [
       ...many(10, 'augmentedTrooper' as const),
       ...many(4, 'rocketInfantry' as const),
@@ -81,24 +80,7 @@ const STAND_INS: Readonly<Partial<Record<CampaignMission, Scenario>>> = {
     },
   ),
   runOnTheBank: RUN_ON_THE_BANK,
-  collateral: standIn(
-    'red',
-    [
-      ...many(5, 'rifleInfantry' as const),
-      ...many(4, 'rocketInfantry' as const),
-      ...many(2, 'scoutVehicle' as const),
-      ...many(2, 'mainTank' as const),
-      ...many(2, 'deployedMech' as const),
-    ],
-    ['broadcastTower', 'fuelPlant', ...many(5, 'gunTurret' as const), ...many(5, 'wall' as const)],
-    {
-      flaresHurtUnits: true,
-      sends: {
-        raid: { rifleInfantry: 2, rocketInfantry: 1, scoutVehicle: 1, mainTank: 1 },
-        waves: many(3, { rifleInfantry: 3, rocketInfantry: 2, mainTank: 2 }),
-      },
-    },
-  ),
+  collateral: COLLATERAL_HARDER,
 };
 
 /** The ways to the two choices of mission 6 (D-56.1). */

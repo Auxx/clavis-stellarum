@@ -11,7 +11,14 @@ import {
   textsByKey,
 } from '../testing/dialogue-document';
 import { VALUES } from '../values';
-import { briefingOf, DAMAGE_TALK, DIALOGUE, type Line, roleKeyOf } from './dialogue';
+import {
+  briefingOf,
+  DAMAGE_TALK,
+  DIALOGUE,
+  type Line,
+  type RadioEntry,
+  roleKeyOf,
+} from './dialogue';
 import { PEOPLE, type PersonId } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
 import { noFlareComing, noFlareUnderWay } from './triggers';
@@ -44,7 +51,7 @@ describe('dialogue', () => {
   });
 
   it('has another briefing for the harder version, where there is one (AC-HUB-009.2)', () => {
-    for (const mission of ['hotEdge', 'darkEdge'] as const) {
+    for (const mission of ['hotEdge', 'darkEdge', 'collateral'] as const) {
       const { briefing, harderBriefing } = DIALOGUE[mission];
       expect(harderBriefing).toBeDefined();
       expect(briefingOf(mission, false)).toBe(briefing);
@@ -64,15 +71,26 @@ describe('dialogue', () => {
 
   it('has the player promoted again in mission 6 (D-32.16)', () => {
     const { briefing, hub } = DIALOGUE.runOnTheBank;
-    for (const lines of [briefing, hub.roux ?? []]) {
+    const { harderBriefing = [] } = DIALOGUE.collateral;
+    expect(harderBriefing.length).toBeGreaterThan(0);
+    for (const lines of [briefing, hub.roux ?? [], harderBriefing]) {
       const own = lines.filter(({ who }) => who === 'you');
-      expect([...new Set(own.map(roleKeyOf))]).toEqual(['people.you.fieldRole']);
+      expect([...new Set(own.map((line) => roleKeyOf(line)))]).toEqual(['people.you.fieldRole']);
     }
+  });
+
+  it('has the player in the new role after Collateral only if that was mission 6', () => {
+    const [own] = (DIALOGUE.collateral.hub.roux ?? []).filter(({ who }) => who === 'you');
+    const [roux] = DIALOGUE.collateral.hub.roux ?? [];
+    expect(roleKeyOf(own as Line)).toBe('people.you.promotedRole');
+    expect(roleKeyOf(own as Line, { sixthWon: true })).toBe('people.you.fieldRole');
+    expect(roleKeyOf(roux as Line, { sixthWon: true })).toBe('people.roux.role');
   });
 
   it('has the player promoted from the briefing of mission 4 on, and nobody else', () => {
     const { foundation, hotEdge, darkEdge, collateral } = DIALOGUE;
-    const roles = (lines: readonly Line[] = []) => [...new Set(lines.map(roleKeyOf))].sort();
+    const roles = (lines: readonly Line[] = []) =>
+      [...new Set(lines.map((line) => roleKeyOf(line)))].sort();
     expect(roles(foundation.hub.roux)).toEqual(['people.roux.role', 'people.you.role']);
     for (const { briefing, harderBriefing, hub } of [hotEdge, darkEdge]) {
       for (const lines of [briefing, harderBriefing]) {
@@ -208,10 +226,16 @@ function compare(text: string, english: object = story): string[] {
   );
 }
 
+/** What is said only when Collateral comes back, by when, which is in the document of mission 6. */
+const COMES_BACK = ['newMeansOffered', 'patrolSeen', 'mechSeen', 'mechDestroyed'];
+const { name, briefing, goals, radio, hub } = DIALOGUE.collateral;
+const collateral = { name, briefing, goals, hub };
+const inHarder = ({ when }: RadioEntry) => COMES_BACK.includes(when);
+
 const ENCIRCLEMENT = [
   ['The hot edge', DIALOGUE.hotEdge],
   ['The dark edge', DIALOGUE.darkEdge],
-  ['Collateral', DIALOGUE.collateral],
+  ['Collateral', { ...collateral, radio: radio.filter((entry) => !inHarder(entry)) }],
 ] as const;
 const AT_THE_BAR = /, Jonna Vik$/;
 
@@ -245,18 +269,27 @@ function compareWar(text: string): string[] {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    notYet: ['Hostile takeover', 'Collateral, when it comes back', 'Hub after mission 6'],
+    notYet: ['Hostile takeover', 'Hub after mission 6'],
   });
   expect(document[0]?.[1]).toContain(`${PEOPLE.vik.name} | ${vik.role} | ${vik.place}`);
   expect(document[0]?.[1]).toContain(`${PEOPLE.seo.name} | ${seo.role} | not in the hub`);
   const damage = DAMAGE_TALK.map(
     ({ who, key }) => `${PEOPLE[who].name ?? story.people.you.name}: ${TEXTS.get(key)}`,
   );
+  const harder = { ...DIALOGUE.collateral, radio: radio.filter(inHarder) };
+  const comesBack = gameScript([['Collateral', harder]], story).flatMap(([part, lines]) =>
+    part === 'Collateral, harder briefing'
+      ? [[part, lines] as [string, string[]]]
+      : part === 'Collateral, radio'
+        ? [['Collateral, harder radio', lines] as [string, string[]]]
+        : [],
+  );
   const ofSixth = gameScript([['Run on the bank', DIALOGUE.runOnTheBank]], story);
   return differences(
     document.filter(([part]) => part !== 'People'),
     [
       ...ofSixth.filter(([part]) => !AT_THE_BAR.test(part)),
+      ...comesBack,
       ...gameScript(ENCIRCLEMENT, story).filter(([part]) => AT_THE_BAR.test(part)),
       ...ofSixth.filter(([part]) => AT_THE_BAR.test(part)),
       ['Damage, Tobiah Penrose', damage],
@@ -286,6 +319,18 @@ describe('the dialogue and its document (D-32.4)', () => {
   it.each([
     ['the bar', "What's in it?", 'What is it?', /^The hot edge, after it, Jonna Vik, line 2/],
     ['a briefing', 'No. There is a copy.', 'No.', /^Run on the bank, briefing, line/],
+    [
+      'the harder Collateral',
+      'How well is it guarded?',
+      'Guarded?',
+      /^Collateral, harder briefing/,
+    ],
+    [
+      'its radio',
+      'They always walk the same way round.',
+      'They walk.',
+      /^Collateral, harder radio/,
+    ],
     ['damage', 'Was anyone hurt?', 'Anyone hurt?', /^Damage, Tobiah Penrose, line 2/],
   ])('notices a change to %s there', (_, from, to, message) => {
     expect(war.split(from)).toHaveLength(2);

@@ -9,6 +9,7 @@ import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { hasRoomToWalk } from '../path/clear-walk';
 import { findPath } from '../path/find-path';
+import { keepTogether } from '../units/keep-together';
 import { clearanceOf, isTooNearRock } from '../units/rock-clearance';
 import { createUnit, isFactionUnit, isUnit, type Point, settle, type Unit } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
@@ -176,7 +177,7 @@ function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
     else if (nipper.order) settle(nipper);
   }
   const to = place ?? (prey && placeOf(prey));
-  keepTogether(pack, nippers, to && fighting.length === 0 ? to : null);
+  keepTogether(pack, nippers, to && fighting.length === 0 ? to : null, VALUES.packs);
 }
 
 /** Takes the places that a pack has reached off its way, so that it never goes back to them. */
@@ -227,44 +228,6 @@ function enemyOf(
 ): Unit | Building | undefined {
   const order = nipper?.order;
   return order?.type === 'attack' ? findStanding(state, index, order.targetId) : undefined;
-}
-
-/**
- * Has the first of a pack on its way to a place wait for the last (AC-WLD-002.1). Nobody
- * waits without a place, which is so once the pack attacks.
- */
-function keepTogether(pack: Pack, nippers: readonly Unit[], to: Point | null): void {
-  for (const { travel } of nippers) if (travel) travel.paused = false;
-  const { spread, patience } = VALUES.packs;
-  const isFar = (a: Unit, b: Unit) => distance(a, b) > spread;
-  if (!to || !nippers.some((a) => nippers.some((b) => isFar(a, b)))) {
-    pack.waitedTicks = 0;
-    return;
-  }
-  // One that is stuck mustn't hold the others up for ever.
-  if (pack.waitedTicks >= secondsToTicks(patience)) return;
-  pack.waitedTicks++;
-  const left = nippers.map((nipper) => wayLeft(nipper, to));
-  nippers.forEach((nipper, i) => {
-    if (!nipper.travel) return;
-    nipper.travel.paused = nippers.some(
-      (other, j) => (left[j] as number) > (left[i] as number) && isFar(nipper, other),
-    );
-  });
-}
-
-/** How far a nipper still has to go: along its path if it has one, or else in a straight line. */
-function wayLeft(nipper: Unit, to: Point): number {
-  const { travel } = nipper;
-  if (!travel?.path) return distance(nipper, to);
-  let left = 0;
-  let from: Point = nipper;
-  for (let i = travel.next; i < travel.path.length; i++) {
-    const point = travel.path[i] as Point;
-    left += distance(from, point);
-    from = point;
-  }
-  return left;
 }
 
 /** The nearest unit of the type a pack goes for, or else the nearest of any type. */

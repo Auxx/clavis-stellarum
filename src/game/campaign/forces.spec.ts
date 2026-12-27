@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLATERAL } from '../scenarios/collateral';
+import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
 import { type Scenario, SCENARIOS } from '../scenarios/scenario';
 import { forcesOf } from './forces';
@@ -95,6 +95,41 @@ describe('forcesOf', () => {
     const { sends, ...silent } = JUNGLE;
     expect(sends).toBeDefined();
     expect(forcesOf(silent)).toBeUndefined();
+  });
+
+  it('has everything of the harder Collateral that is in values.md (REQ-WAR-004)', () => {
+    expect(forcesOf(COLLATERAL_HARDER)).toEqual({
+      units: [
+        { type: 'rifleInfantry', count: 5 },
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'mainTank', count: 2 },
+        { type: 'scoutVehicle', count: 2 },
+        { type: 'deployedMech', count: 2 },
+      ],
+      buildings: [
+        { type: 'fuelPlant', count: 2 },
+        { type: 'gunTurret', count: 5 },
+        { type: 'wall', count: 5 },
+        { type: 'broadcastTower', count: 1 },
+      ],
+      raid: [
+        { type: 'rifleInfantry', count: 2 },
+        { type: 'rocketInfantry', count: 1 },
+        { type: 'mainTank', count: 1 },
+        { type: 'scoutVehicle', count: 1 },
+      ],
+      waves: {
+        count: 3,
+        units: [
+          { type: 'rifleInfantry', count: 9 },
+          { type: 'rocketInfantry', count: 6 },
+          { type: 'mainTank', count: 6 },
+        ],
+      },
+      animals: [],
+      packs: false,
+      flares: 'hurtUnits',
+    });
   });
 
   it('knows each mission 6 that is in the game, the first with an informant', () => {

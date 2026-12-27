@@ -104,6 +104,29 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     ]);
   });
 
+  it('bills Collateral as mission 6 for what is new then too (values.md)', () => {
+    const statement = statementOf('collateral', 460_000, won(17 * 60, { flares: 2 }), true);
+    expect(linesOf(statement)).toEqual([
+      ['interest', 6_440],
+      ['victoryBonus', -20_000],
+      ['restructuring', 20_000],
+      ['campCentre', 18_000],
+      ['managerRoom', 5_200],
+      ['roomWindow', 1_200],
+      ['largerDesk', 640],
+      ['towerStorage', 7_500],
+      ['broadcastLicence', 240],
+      ['air', 17, 1_190],
+      ['shade', 2, 300],
+      ['pay', -21_000],
+    ]);
+    expect(statement.newBalance).toBe(479_710);
+    expect(statement.mission).toBe('collateral');
+    // The harder versions of the edges have the same charges.
+    const edge = (harder: boolean) => statementOf('hotEdge', 431_165, won(60), harder);
+    expect(edge(true)).toEqual(edge(false));
+  });
+
   it('bills The dark edge, with one camp and the licence for its pumps', () => {
     const statement = statementOf('darkEdge', 431_165, won(17 * 60, { flares: 3, unitsLost: 2 }));
     expect(linesOf(statement)).toEqual([

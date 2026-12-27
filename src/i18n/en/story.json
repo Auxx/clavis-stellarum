@@ -548,6 +548,20 @@
       "Why, what does it say?",
       "That nobody there is in debt."
     ],
+    "harderBriefing": [
+      "Account 7741. You have been promoted to field manager. Your pay rises by half.",
+      "And the room?",
+      "The room stays as it is. The desk is larger, and the rent is larger.",
+      "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
+      "Restructured how?",
+      "It is longer now.",
+      "Now, El Mandato. They have a broadcast tower on the ridge, and it sees every convoy we send. The board wants the tower, and wants it whole.",
+      "Deploy a camp nearby and build a vehicle factory. Send a repair bot to the tower and hijack it. Then hold it for four minutes, until it is ours on paper.",
+      "How well is it guarded?",
+      "Better than when you turned it down. There are more turrets now, and a deployed mech at each of the two ways in. Two patrols walk round the ridge. You can fight them one at a time, if you watch where they go.",
+      "What does it broadcast?",
+      "That nobody there is in debt. Your people are not to write it down."
+    ],
     "goals": {
       "campDeployed": "Deploy the camp, and spare the tower",
       "factoryBuilt": "Build a vehicle factory",
@@ -565,6 +579,21 @@
       ],
       "factoryBuilt": [
         "That factory makes repair bots. Take two. One's for the tower, one's for my nerves."
+      ],
+      "newMeansOffered": [
+        "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
+        "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
+        "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
+        "Never overcharge when a flare is due. If one starts, every building goes dark."
+      ],
+      "patrolSeen": [
+        "That's a patrol. They always walk the same way round. Let's catch them on their own."
+      ],
+      "mechSeen": [
+        "That's a mech, deployed for good. Artillery can hit it from where it can't hit back."
+      ],
+      "mechDestroyed": [
+        "It was told to stand there until the end. It did. You would not understand."
       ],
       "towerSeen": [
         "There it is. Turrets, tanks, walls, and two ways in. They're proud of that thing.",

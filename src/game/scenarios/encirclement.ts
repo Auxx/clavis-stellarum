@@ -40,6 +40,10 @@ export interface Garrison {
   range: Pick<ScenarioGuardGroup, 'alertRange' | 'chaseLimit'>;
   buildings: readonly [BuildingType, number, number][];
   guards: readonly [UnitType, number, number][];
+  /** Mechs that are deployed from the start, which are guards too. Leave out for none. */
+  deployedMechs?: readonly (readonly [number, number])[];
+  /** Makes the guards a patrol that walks round these places, starting at the middle. Leave out for posts. */
+  way?: readonly TilePosition[];
 }
 
 /**
@@ -53,21 +57,25 @@ export function heldBy(
 ) {
   const fromStart = ({ x, y }: TilePosition) => ({ dx: x - start.x, dy: y - start.y });
   return {
-    units: garrisons.flatMap(({ name, guards }) =>
-      guards.map(
-        ([type, x, y]) =>
-          // They face west, where the player comes from.
-          ({ type, faction, guard: name, angle: Math.PI, ...fromStart({ x, y }) }) as const,
-      ),
-    ),
+    units: garrisons.flatMap(({ name, guards, deployedMechs = [] }) => {
+      // They face west, where the player comes from.
+      const guard = { faction, guard: name, angle: Math.PI } as const;
+      return [
+        ...guards.map(([type, x, y]) => ({ type, ...guard, ...fromStart({ x, y }) })),
+        ...deployedMechs.map(
+          ([x, y]) => ({ type: 'mech', deployed: true, ...guard, ...fromStart({ x, y }) }) as const,
+        ),
+      ];
+    }),
     buildings: garrisons.flatMap(({ buildings }) =>
       buildings.map(([type, x, y]) => ({ type, faction, ...fromStart({ x, y }) }) as const),
     ),
-    guardGroups: garrisons.map(({ name, middle, range }) => ({
+    guardGroups: garrisons.map(({ name, middle, range, way }) => ({
       name,
       faction,
       ...range,
       ...fromStart(middle),
+      ...(way && { way: way.map(fromStart) }),
     })),
   };
 }

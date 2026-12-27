@@ -4,7 +4,7 @@ import { checkDeploy } from '../buildings/deploy';
 import { createMission } from '../mission';
 import { createBlockedGrid, isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
-import { COLLATERAL } from '../scenarios/collateral';
+import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { deepestOverlap, isOnFreeTile } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
@@ -14,8 +14,10 @@ import {
   EAST_FIELD,
   EAST_WAY,
   NORTH_FIELD,
+  NORTH_PATROL_WAY,
   RIDGE,
   SOUTH_FIELD,
+  SOUTH_PATROL_WAY,
   SOUTH_WAY,
   TOWER,
 } from './collateral-map';
@@ -45,6 +47,7 @@ const shelters = map.objects.map((object) =>
 );
 const mark = tileOf(CAMP_MARK);
 const start = () => createMission({ scenario: COLLATERAL, seed: 1 });
+const startHarder = () => createMission({ scenario: COLLATERAL_HARDER, seed: 1 });
 
 /** Every tile on which a mobile camp could deploy. */
 const deployable = (() => {
@@ -146,9 +149,14 @@ describe('the map of Collateral (AC-TUT-001.1, AC-ENC-004.2)', () => {
     }
   });
 
-  it('has everybody on free tiles, and the buildings on open ground', () => {
-    const state = start();
-    expect(state.units.every((unit) => isOnFreeTile(state, unit))).toBe(true);
+  it.each([
+    ['normal', start],
+    ['harder', startHarder],
+  ])('has everybody on free tiles, and the buildings on open ground, %s', (_, make) => {
+    const state = make();
+    // A deployed mech blocks its own tile.
+    const walking = state.units.filter(({ deployed }) => !deployed);
+    expect(walking.every((unit) => isOnFreeTile(state, unit))).toBe(true);
     expect(deepestOverlap(state.units)).toBe(0);
     for (const { type, x, y } of state.buildings) {
       const { width, height } = buildings[type].size;
@@ -169,8 +177,11 @@ describe('the ridge of the tower (AC-ENC-004.2)', () => {
     expect(canReachRidge(without([SOUTH_WAY, EAST_WAY], 6))).toBe(false);
   });
 
-  it('has walls and a turret at each way, which leave it open', () => {
-    const state = start();
+  it.each([
+    ['normal', start],
+    ['harder', startHarder],
+  ])('has walls and a turret at each way, which leave it open, %s', (_, make) => {
+    const state = make();
     for (const way of [SOUTH_WAY, EAST_WAY]) {
       const near = state.buildings.filter((one) => distance(middleOf(one), way) < 8);
       const types = near.map(({ type }) => type);
@@ -182,14 +193,42 @@ describe('the ridge of the tower (AC-ENC-004.2)', () => {
     }
   });
 
-  it('has every building and post within the chase of its guards', () => {
-    const state = start();
+  it.each([
+    ['normal', start],
+    ['harder', startHarder],
+  ])('has every building within the chase of its guards, %s', (_, make) => {
+    const state = make();
     const { chaseLimit } = collateral.guards;
     for (const one of state.buildings) {
       expect(distance(middleOf(one), RIDGE), one.type).toBeLessThanOrEqual(chaseLimit);
     }
     // They leave a camp at the mark alone.
     expect(distance(CAMP_MARK, RIDGE)).toBeGreaterThan(chaseLimit);
+  });
+});
+
+describe('the ways of the patrols (AC-WAR-004.2)', () => {
+  it.each([
+    ['south', SOUTH_PATROL_WAY],
+    ['north', NORTH_PATROL_WAY],
+  ])('go straight over open ground from place to place in the %s', (_, way) => {
+    const { blocked } = startHarder();
+    way.forEach((to, index) => {
+      const from = way.at(index - 1) as TilePosition;
+      const steps = Math.ceil(distance(from, to) * 4);
+      for (let i = 0; i <= steps; i++) {
+        const x = Math.floor(from.x + 0.5 + ((to.x - from.x) * i) / steps);
+        const y = Math.floor(from.y + 0.5 + ((to.y - from.y) * i) / steps);
+        expect(isBlocked(blocked, x, y), `${x}, ${y}`).toBe(false);
+      }
+    });
+  });
+
+  it('stay out of what a patrol notices from a camp at the mark', () => {
+    const reach = 1 + collateral.patrol.alertRange;
+    for (const place of [...SOUTH_PATROL_WAY, ...NORTH_PATROL_WAY]) {
+      expect(distance(place, CAMP_MARK)).toBeGreaterThan(reach);
+    }
   });
 });
 

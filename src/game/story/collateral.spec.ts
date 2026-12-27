@@ -5,13 +5,13 @@ import { type Building, middleOf, placeBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
 import { canTarget } from '../combat/choose-target';
 import type { Command } from '../commands';
-import { flareStatus } from '../economy/flares';
+import { announceFlare, flareStatus } from '../economy/flares';
 import type { MissionEvent } from '../events';
 import { CAMP_MARK, EAST_WAY, RIDGE, SOUTH_WAY, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
 import { isInShelter } from '../map/map-data';
 import { createMission, type MissionState, tick } from '../mission';
-import { COLLATERAL } from '../scenarios/collateral';
+import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { SCENARIOS } from '../scenarios/scenario';
 import { playCollateral } from '../testing/collateral-player';
 import { countOf } from '../testing/raid-setup';
@@ -19,7 +19,7 @@ import { runTicks } from '../testing/run-ticks';
 import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { canSee } from '../vision';
-import { TOWER_GUARDS } from './collateral';
+import { PATROLS, TOWER_GUARDS } from './collateral';
 import { DIALOGUE } from './dialogue';
 
 const { collateral, encirclement, buildings: COSTS, units: UNITS } = VALUES;
@@ -272,8 +272,8 @@ describe('the tower that has to be spared (AC-ENC-004.4)', () => {
   });
 
   it('is an ordinary building in the other missions', () => {
-    for (const { spares } of Object.values(SCENARIOS).filter((one) => one !== COLLATERAL)) {
-      expect(spares).toBeUndefined();
+    for (const { map, spares } of Object.values(SCENARIOS)) {
+      if (map !== COLLATERAL.map) expect(spares).toBeUndefined();
     }
   });
 });
@@ -597,6 +597,141 @@ describe('the flares of Collateral (AC-ENC-001.2)', () => {
   });
 });
 
+describe('Collateral, harder (REQ-WAR-004)', () => {
+  const startHarder = () => createMission({ scenario: COLLATERAL_HARDER, seed: 1 });
+  const groupOf = (state: MissionState, group: string) =>
+    state.units.filter(({ guardPost }) => guardPost?.group === group);
+  const onlyRed = () => {
+    const state = startHarder();
+    state.units = state.units.filter(({ faction }) => faction === 'red');
+    build(state, 'centre');
+    return state;
+  };
+
+  it('has the map, the goals and the units of the start of the normal version', () => {
+    const [normal, harder] = [start(), startHarder()];
+    expect(SCENARIOS['collateralHarder']).toBe(COLLATERAL_HARDER);
+    expect(COLLATERAL_HARDER.map).toBe(COLLATERAL.map);
+    expect(COLLATERAL_HARDER.story).toBe(COLLATERAL.story);
+    expect([normal.harder, harder.harder]).toEqual([false, true]);
+    const own = (state: MissionState) =>
+      unitsOf(state, 'blue').map(({ type, x, y }) => [type, x, y]);
+    expect(own(harder)).toEqual(own(normal));
+  });
+
+  it('has the mech, artillery and capacitor bank to make too (AC-WAR-001.2)', () => {
+    const { canMake } = startHarder();
+    const before = start().canMake;
+    expect(canMake.units).toEqual([...before.units, 'mech', 'artillery']);
+    expect(canMake.buildings).toEqual([...before.buildings, 'capacitorBank']);
+  });
+
+  it('has two more turrets, and a deployed mech at each way in (AC-WAR-004.1)', () => {
+    const state = startHarder();
+    expect(buildings(state, 'red', 'gunTurret')).toHaveLength(5);
+    const mechs = unitsOf(state, 'red', 'mech');
+    expect(mechs).toHaveLength(2);
+    for (const { deployed } of mechs) expect(deployed).toBeDefined();
+    for (const way of [SOUTH_WAY, EAST_WAY]) {
+      const { range } = VALUES.weapons.deployedMech;
+      expect(mechs.filter((mech) => distance(mech, way) <= range)).toHaveLength(1);
+    }
+  });
+
+  it('has the fuel for the tower and all turrets during a flare too', () => {
+    const state = onlyRed();
+    announceFlare(state);
+    run(state, VALUES.flares.warning + 1);
+    expect(flareStatus(state).phase).toBe('under way');
+    expect(towersWork(state, 'red')).toBe(true);
+  });
+
+  it('has two patrols that go round and round, unhurt by flares (AC-WAR-004.2, 004.6)', () => {
+    const state = onlyRed();
+    buildings(state, 'blue').forEach((one) => (one.health = 1e9));
+    const visited = new Map(PATROLS.map((name) => [name, new Set<number>()]));
+    for (let i = secondsToTicks(10 * 60); i > 0; i--) {
+      tick(state);
+      // No raid, so that there is nothing but the flares.
+      if (state.tick % 20 === 0) destroy(raiders(state));
+      for (const { name, patrol } of state.guardGroups) {
+        if (patrol) visited.get(name)?.add(patrol.next);
+      }
+    }
+    expect(state.guardGroups.filter(({ patrol }) => patrol)).toHaveLength(2);
+    for (const { name, patrol } of state.guardGroups) {
+      if (patrol) expect(visited.get(name)?.size, name).toBe(patrol.way.length);
+    }
+    for (const name of PATROLS) {
+      const types = groupOf(state, name).map(({ type }) => type);
+      expect(types.sort()).toEqual(['rifleInfantry', 'rocketInfantry', 'scoutVehicle']);
+      for (const { type, health } of groupOf(state, name)) {
+        expect(health, `${name}, ${type}`).toBe(UNITS[type].health);
+      }
+    }
+  });
+
+  it('has a patrol that can be fought alone (AC-WAR-004.2)', () => {
+    const state = onlyRed();
+    const [south] = state.guardGroups.filter(({ name }) => name === PATROLS[0]);
+    while ((south?.y ?? 0) < 42) tick(state);
+    const { x = 0, y = 0 } = south ?? {};
+    const tank = createUnit(state, 'mainTank', 'blue', x, y + 2.5);
+    run(state, 2);
+    const orders = (group: string) =>
+      groupOf(state, group).filter(({ order }) => order?.type === 'attack');
+    expect(orders(PATROLS[0] as string).length).toBeGreaterThan(0);
+    expect([orders(PATROLS[1] as string), orders(TOWER_GUARDS)]).toEqual([[], []]);
+    expect(tank.health).toBeLessThan(UNITS.mainTank.health);
+  });
+
+  it('sends larger raids and waves, with the units in values.md (AC-WAR-004.3)', () => {
+    const { harderRaid, harderWave, waveTimes } = collateral;
+    const raided = onlyRed();
+    run(raided, collateral.firstRaid + 3);
+    for (const [type, count] of Object.entries(harderRaid)) {
+      expect(countOf(raiders(raided), type), type).toBe(count);
+    }
+    const state = onlyRed();
+    state.units = [];
+    build(state, 'factory');
+    destroy(buildings(state, 'red').filter(({ type }) => type === 'gunTurret'));
+    hijackTower(state);
+    strengthen(state);
+    const since = at(state, 'towerHijacked') as number;
+    for (const time of waveTimes) {
+      runTicks(state, since + secondsToTicks(time + 4) - state.tick);
+      for (const [type, count] of Object.entries(harderWave)) {
+        expect(countOf(raiders(state), type), `${time}, ${type}`).toBe(count);
+      }
+      destroy(raiders(state));
+      tick(state);
+    }
+  });
+
+  it('speaks of a patrol and a mech when they are seen, and of the first mech that falls', () => {
+    const state = onlyRed();
+    run(state, 0.1);
+    for (const name of ['patrolSeen', 'mechSeen', 'mechDestroyed']) {
+      expect(at(state, name), name).toBeNull();
+    }
+    const [mech] = unitsOf(state, 'red', 'mech') as [Unit];
+    createUnit(state, 'scoutVehicle', 'blue', mech.x + 2, mech.y + 5).health = 1e9;
+    run(state, 0.1);
+    expect(at(state, 'mechSeen')).not.toBeNull();
+    const [walker] = groupOf(state, PATROLS[1] as string) as [Unit];
+    createUnit(state, 'scoutVehicle', 'blue', walker.x, walker.y + 5).health = 1e9;
+    run(state, 0.1);
+    expect(at(state, 'patrolSeen')).not.toBeNull();
+    const said = DIALOGUE.collateral.radio.find(({ when }) => when === 'patrolSeen');
+    expect(said?.tooLate?.(state)).toBe(false);
+    destroy([mech, ...PATROLS.flatMap((name) => groupOf(state, name))]);
+    run(state, 0.1);
+    expect(at(state, 'mechDestroyed')).not.toBeNull();
+    expect(said?.tooLate?.(state)).toBe(true);
+  });
+});
+
 describe('a player who has nothing left (AC-TUT-001.5, AC-ENC-004.6)', () => {
   const wait = encirclement.advance + 1;
   const poor = (state: MissionState) => {
@@ -665,9 +800,11 @@ describe('a player who has nothing left (AC-TUT-001.5, AC-ENC-004.6)', () => {
 describe('playing Collateral with orders (AC-ENC-001.8)', () => {
   /** What only happens to somebody who does worse. */
   const NOT_HEARD = ['lastBotLost', 'towerWeak'];
+  /** What there is only in the harder version. */
+  const ONLY_HARDER = ['newMeansOffered', 'patrolSeen', 'mechSeen', 'mechDestroyed'];
 
   it('wins without research, boosts or hub buildings, and hears the messages', () => {
-    const state = playCollateral({ tanks: 5, ticks: secondsToTicks(25 * 60) });
+    const state = playCollateral(COLLATERAL, { tanks: 5, ticks: secondsToTicks(25 * 60) });
     expect(state.result?.outcome).toBe('won');
     expect(state.bonuses).toEqual([]);
     const minutes = (state.result?.ticks ?? NaN) / secondsToTicks(60);
@@ -675,12 +812,32 @@ describe('playing Collateral with orders (AC-ENC-001.8)', () => {
     expect(minutes).toBeGreaterThan(8);
     expect(minutes).toBeLessThan(20);
     for (const { when, onLoss } of DIALOGUE.collateral.radio) {
+      if (ONLY_HARDER.includes(when)) expect(at(state, when), when).toBeNull();
+      else if (!onLoss && !NOT_HEARD.includes(when)) {
+        expect(at(state, when), when).not.toBeNull();
+      }
+    }
+  });
+
+  it('wins the harder version so too, with more tanks, and hears what is new (AC-WAR-001.1)', () => {
+    const state = playCollateral(COLLATERAL_HARDER, { tanks: 7, ticks: secondsToTicks(25 * 60) });
+    expect(state.result?.outcome).toBe('won');
+    expect(state.bonuses).toEqual([]);
+    const minutes = (state.result?.ticks ?? NaN) / secondsToTicks(60);
+    expect(minutes).toBeGreaterThan(8);
+    expect(minutes).toBeLessThan(20);
+    for (const { when, onLoss } of DIALOGUE.collateral.radio) {
       if (!onLoss && !NOT_HEARD.includes(when)) expect(at(state, when), when).not.toBeNull();
     }
   });
 
+  it('loses the harder version with what is enough for the normal one', () => {
+    const state = playCollateral(COLLATERAL_HARDER, { tanks: 5, ticks: secondsToTicks(25 * 60) });
+    expect(state.result?.outcome).toBe('lost');
+  });
+
   it('is lost by somebody who goes up the ridge with too few', () => {
-    const state = playCollateral({ tanks: 2, ticks: secondsToTicks(25 * 60) });
+    const state = playCollateral(COLLATERAL, { tanks: 2, ticks: secondsToTicks(25 * 60) });
     expect(state.result?.outcome).toBe('lost');
   });
 });
