@@ -1558,11 +1558,12 @@ From the issues Aux wrote on 2026-12-26 for the 0.4.0 milestone.
 For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requirements are in
 [sound.md](../requirements/sound.md).
 
-- **D-48.1** Sounds are recorded and physical, not retro. Blue's electric technology has a synthetic edge.
+- **D-48.1** Sounds are recorded and physical, not retro. Blue's electric technology has a synthetic edge. Buttons and
+  notifications are synthetic since D-52.6.
 - **D-48.2** Units answer with a short radio blip when they are selected. There are no spoken lines, which would
   need actors and translation.
 - **D-48.3** Notifications have three sounds: one for all alerts, one for all warnings, and one like the noise of a
-  walkie-talkie when a person starts a radio message. Other information is silent. When several alerts come
+  walkie-talkie when a person starts a radio message (another sound since D-52.6). Other information is silent. When several alerts come
   together, the sound plays once.
 - **D-48.4** Sounds in a mission are only of what the player sees, so that they never tell where an enemy is. They
   are quieter when zoomed out, shots vary slightly, and the number of sounds at once is limited. _(My call.)_
@@ -1573,7 +1574,8 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.8** Browsers allow sound only after the first press, so it starts with that. An iPhone that is set to silent
   stays silent. On Android the media volume counts, because a page can't know about silent mode there. _(My call.)_
 - **D-48.9** The sounds are in [prototypes/sounds](../../prototypes/sounds/). Aux chose each from two or three versions
-  by ear. The game uses copies of these files, in [src/sounds](../../src/sounds/), where their sources are listed.
+  by ear. The game uses copies of these files, in [src/sounds](../../src/sounds/), where their sources are listed. Four of
+  them were replaced later (D-52.6).
 - **D-48.10** Pitch varies by up to 5% and volume by up to 15%, as on the page on which the sounds were chosen. The strike
   of a slab varies too, like a bite. _(My call.)_
 - **D-48.11** When an explosion takes the place of a shot, it is that of the oldest shot. What was playing when the page
@@ -1723,3 +1725,9 @@ From the issues Aux wrote on 2026-12-26 for the 0.5.0 milestone.
 - **D-52.5** The construction menu has a small space between the buildings for resources, those that train units and those for
   defence (Aux), as high as the one above the training queue. The radar is with the defences, because it warns, and the
   order of the buildings stays. _(The height and the radar: my call.)_
+- **D-52.6** Buttons, alerts, warnings and radio messages get the sounds `click`, `error`, `warning` and `notify` of
+  [Tiks](https://rexa-developer.github.io/tiks/), a library that makes sounds by code, in a theme of Aux's (Aux, 2026-12-27).
+  Orders, refused orders, the answers of units and implant tuning keep theirs.
+- **D-52.7** Tiks doesn't run in the game. The `sounds` tool plays its sounds once and saves them as files (Aux, 2026-12-27). In the
+  game, it would play through a volume and a limiter of its own, and a click couldn't be made as loud as before. Each file is as
+  loud as the one it replaced, within 1 dB, because those were balanced against the battle. _(The loudness: my call.)_
