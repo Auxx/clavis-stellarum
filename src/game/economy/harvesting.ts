@@ -1,4 +1,4 @@
-import { gatheredPerTick, harvesterLoadOf } from '../bonuses';
+import { gatheredPerTick, harvesterLoadOf, loadShareOf } from '../bonuses';
 import type { Building } from '../buildings/building';
 import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
@@ -426,17 +426,41 @@ function unload(round: Round, unit: FactionUnit, work: Harvest): void {
     // what has moved so far keeps a crumb of an earlier subtraction from counting.
     const moved = Math.floor((work.unloadingLoad * work.progress) / fullTime);
     const more = moved - Math.round(work.unloadingLoad - work.load);
-    deliver(state, unit, work, more);
+    deliver(state, unit, work, more, false);
     return;
   }
-  deliver(state, unit, work, work.load);
+  deliver(state, unit, work, work.load, true);
   work.load = 0;
   leaveRefinery(round, unit, work);
 }
 
+/** Rounds to a millionth. Dividing gives the nearest number there is, which multiplying doesn't. */
+const withoutCrumb = (amount: number) => Math.round(amount * 1e6) / 1e6;
+
+/**
+ * What the player gets for the next part of a load, which better refining makes more than the part.
+ * It is worked out from all that has moved of the load, so that the whole load comes out exactly.
+ * Before the last part it is in whole units, as what moves is.
+ */
+function receivedFor(share: number, work: Harvest, amount: number, isLast: boolean): number {
+  if (share === 1) return amount;
+  const before = Math.round(work.unloadingLoad - work.load);
+  const upTo = isLast
+    ? withoutCrumb(work.unloadingLoad * share)
+    : Math.floor((before + amount) * share + CRUMB);
+  return upTo - Math.floor(before * share + CRUMB);
+}
+
 /** Moves a part of the load of a harvester to what its faction has. */
-function deliver(state: MissionState, unit: FactionUnit, work: Harvest, amount: number): void {
-  state.resources[unit.faction].substrate += amount;
+function deliver(
+  state: MissionState,
+  unit: FactionUnit,
+  work: Harvest,
+  amount: number,
+  isLast: boolean,
+): void {
+  const share = loadShareOf(state, unit.faction);
+  state.resources[unit.faction].substrate += receivedFor(share, work, amount, isLast);
   work.load -= amount;
   if (work.field !== null) noteUnloaded(state, unit.faction, amount, work.field);
 }

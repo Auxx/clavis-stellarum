@@ -1,3 +1,4 @@
+import { buildingHealthOf } from '../bonuses';
 import type { Building } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { weaponOf } from '../combat/weapons';
@@ -33,7 +34,7 @@ const rigOf = (state: MissionState): Building | undefined =>
   buildingsOf(state, 'blue', 'surveyRig')[0];
 const rigGone: Condition = (state) => !rigOf(state);
 const rigIsWhole: Condition = (state) =>
-  (rigOf(state)?.health ?? 0) >= VALUES.buildings.surveyRig.health;
+  (rigOf(state)?.health ?? 0) >= buildingHealthOf(state, 'surveyRig', 'blue');
 
 /** The types of a faction's units, those that are still on their way to the map included. */
 function typesOf({ units, arrivals }: MissionState, faction: Faction): UnitType[] {

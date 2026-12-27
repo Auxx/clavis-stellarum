@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BONUSES } from '../bonuses';
 import { secondsToTicks } from '../clock';
+import { factionFuel } from '../economy/fuel';
+import { overchargeRefusal } from '../economy/overcharge';
 import { createMission, type MissionState, tick } from '../mission';
 import { isOnFreeTile } from '../testing/units';
 import { BONUSES_SCENARIO } from './bonuses';
@@ -30,6 +32,17 @@ describe('the bonuses scenario', () => {
     expect(state.bonuses).toEqual(BONUSES);
     expect(squad(state, 'blue')?.health).toBe(144);
     expect(squad(state, 'red')?.health).toBe(120);
+  });
+
+  it('trains a squad and lets an overcharge be started, to see both', () => {
+    const state = start();
+    const bank = state.buildings.find(({ type }) => type === 'capacitorBank');
+    expect(bank).toMatchObject({ faction: 'blue', finished: true });
+    expect(bank && overchargeRefusal(state, bank)).toBeNull();
+    const before = state.units.length;
+    run(state, secondsToTicks(9));
+    expect(state.units.length).toBeGreaterThan(before);
+    expect(factionFuel(state, 'blue').efficiency).toBe(1);
   });
 
   it('has a flare that soon hurts, and a factory that rises, without ending', () => {

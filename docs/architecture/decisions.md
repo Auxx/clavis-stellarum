@@ -206,6 +206,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   a player would spend a build on a building that does nothing. _(My call.)_
 - **D-5.24** The puzzles before mission 6 have the medium size, so that they grow with the campaign (D-6.5). When the large size
   comes isn't decided. _(My call.)_
+- **D-5.25** What advanced research and the stronger boosts change in a mission, in detail, beside D-5.16 _(My call.)_:
+  - The stronger boost comes in place of the plain one. An upgrade that is still under construction doesn't count yet, and one of a
+    damaged building doesn't count either.
+  - Faster training and an overcharge are multiplied, so together a unit takes 1 / 2.5 of the time.
+  - A longer overcharge doesn't make a blackout longer.
+  - With better refining, the player gets whole units while a harvester unloads, and the exact rest at the end. One that is sent
+    away halfway can cost them less than one unit.
+  - A hijacked building keeps the health it has (AC-UNT-010.3). With tougher buildings its full health is higher from then on, so it
+    looks a little damaged and can be repaired up to that.
+  - The field, the load on the harvester and the packs that harvesting draws all go by what was gathered.
 
 ## D-6 Mini games
 

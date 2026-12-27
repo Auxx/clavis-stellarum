@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildingHealthOf } from '../bonuses';
 import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, middleOf, placeBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
@@ -534,6 +535,19 @@ describe('holding the tower (AC-ENC-004.5)', () => {
     expect(said?.tooLate?.(state)).toBe(false);
     towerOf(state).health = health;
     expect(said?.tooLate?.(state)).toBe(true);
+  });
+
+  it('is weak below half of the higher health that tougher buildings give it', () => {
+    const state = held();
+    state.bonuses = ['tougherBuildings'];
+    const half = buildingHealthOf(state, 'broadcastTower', 'blue') / 2;
+    expect(half).toBeGreaterThan(COSTS.broadcastTower.health / 2);
+    towerOf(state).health = half;
+    tick(state);
+    expect(at(state, 'towerWeak')).toBeNull();
+    towerOf(state).health = half - 1;
+    tick(state);
+    expect(at(state, 'towerWeak')).toBe(state.tick);
   });
 });
 

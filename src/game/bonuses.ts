@@ -26,7 +26,7 @@ export const BONUSES = [
   'productivePlants',
   'largerLoads',
   'fasterPumps',
-  // Advanced research. What it changes comes with plan 0.6.0-09.
+  // Advanced research.
   'tougherVehicles',
   'fasterTraining',
   'tougherBuildings',
@@ -37,6 +37,10 @@ export const BONUSES = [
   'supplyHack',
   'implantTuning',
   'gridRerouting',
+  // Those of an upgraded building, in place of the ones above.
+  'strongerSupplyHack',
+  'strongerImplantTuning',
+  'strongerGridRerouting',
 ] as const;
 export type Bonus = (typeof BONUSES)[number];
 
@@ -55,16 +59,40 @@ function factor(state: WithBonuses, bonus: Bonus, side: Side): number {
   return side === PLAYER && state.bonuses.includes(bonus) ? FACTORS[bonus] : 1;
 }
 
+/** What a boost multiplies by. The stronger one of an upgraded building is in place of the plain one. */
+function boost(state: WithBonuses, plain: Bonus, stronger: Bonus, side: Side): number {
+  const factorOfStronger = factor(state, stronger, side);
+  return factorOfStronger === 1 ? factor(state, plain, side) : factorOfStronger;
+}
+
+/** Which types of unit are vehicles or robots. */
+const IS_VEHICLE: Readonly<Record<UnitType, boolean>> = {
+  rifleInfantry: false,
+  rocketInfantry: false,
+  mainTank: true,
+  harvester: true,
+  mobileCamp: true,
+  scoutVehicle: true,
+  repairBot: true,
+  arcBot: true,
+  augmentedTrooper: false,
+  tamedBeast: false,
+  chimera: false,
+  nipper: false,
+  slab: false,
+};
+
 /** The full health of a unit. */
 export function unitHealthOf(state: WithBonuses, type: UnitType, side: Side): number {
   const { health } = VALUES.units[type];
-  return isInfantry(type) ? health * factor(state, 'tougherInfantry', side) : health;
+  if (isInfantry(type)) return health * factor(state, 'tougherInfantry', side);
+  return IS_VEHICLE[type] ? health * factor(state, 'tougherVehicles', side) : health;
 }
 
 /** The full health of a building. */
 export function buildingHealthOf(state: WithBonuses, type: BuildingType, side: Side): number {
   const { health } = VALUES.buildings[type];
-  return type === 'wall' ? health * factor(state, 'strongerWalls', side) : health;
+  return health * factor(state, type === 'wall' ? 'strongerWalls' : 'tougherBuildings', side);
 }
 
 /**
@@ -80,7 +108,7 @@ export function shotDamageOf(state: WithBonuses, weapon: WeaponType, side: Side)
   if (isInfantry(weapon)) damage *= factor(state, 'sharperInfantry', side);
   // A gun turret is a building, so the boost for units isn't for it.
   if (weapon === 'gunTurret') damage *= factor(state, 'strongerTurrets', side);
-  else damage *= factor(state, 'implantTuning', side);
+  else damage *= boost(state, 'implantTuning', 'strongerImplantTuning', side);
   return damage;
 }
 
@@ -94,10 +122,16 @@ export function harvesterLoadOf(state: WithBonuses, side: Side): number {
   return VALUES.economy.harvesterLoad * factor(state, 'largerLoads', side);
 }
 
+/** What the player gets for a load, as a share of it. The field gives the same either way. */
+export function loadShareOf(state: WithBonuses, side: Side): number {
+  return factor(state, 'betterRefining', side);
+}
+
 /** The substrate a harvester gathers in a tick. A larger load takes longer at this rate. */
 export function gatheredPerTick(state: WithBonuses, side: Side): number {
   const { harvesterLoad, gatherTime } = VALUES.economy;
-  return (harvesterLoad / secondsToTicks(gatherTime)) * factor(state, 'supplyHack', side);
+  const perTick = harvesterLoad / secondsToTicks(gatherTime);
+  return perTick * boost(state, 'supplyHack', 'strongerSupplyHack', side);
 }
 
 /** The water one pump adds per second with all the fuel it needs. */
@@ -115,5 +149,22 @@ export function fuelProducedBy(state: WithBonuses, type: BuildingType, side: Sid
 
 /** How many ticks a building takes to rise. */
 export function constructionTicksOf(state: WithBonuses, type: BuildingType, side: Side): number {
-  return secondsToTicks(VALUES.buildings[type].buildTime / factor(state, 'gridRerouting', side));
+  const speed = boost(state, 'gridRerouting', 'strongerGridRerouting', side);
+  return secondsToTicks(VALUES.buildings[type].buildTime / speed);
+}
+
+/** What the speed at which a side's buildings make units is multiplied by. */
+export function trainingSpeedOf(state: WithBonuses, side: Side): number {
+  return factor(state, 'fasterTraining', side);
+}
+
+/** How long an overcharge lasts, in seconds. */
+export function overchargeSecondsOf(state: WithBonuses, side: Side): number {
+  return VALUES.overcharge.length * factor(state, 'longerOvercharge', side);
+}
+
+/** The speed of a unit, in tiles per second. */
+export function unitSpeedOf(state: WithBonuses, type: UnitType, side: Side): number {
+  const { speed } = VALUES.units[type];
+  return type === 'harvester' ? speed * factor(state, 'fasterHarvesters', side) : speed;
 }

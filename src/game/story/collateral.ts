@@ -1,3 +1,4 @@
+import { buildingHealthOf } from '../bonuses';
 import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
@@ -48,7 +49,9 @@ const towerTaken: Condition = (state) => towerOf(state)?.faction === 'blue';
 /** The player's tower has less than half its health. Also for the dialogue, until it is repaired. */
 export const towerWeak: Condition = (state) => {
   const tower = towerOf(state);
-  return tower?.faction === 'blue' && tower.health < VALUES.buildings.broadcastTower.health / 2;
+  return (
+    tower?.faction === 'blue' && tower.health < buildingHealthOf(state, tower.type, 'blue') / 2
+  );
 };
 
 /** El Mandato see a camp centre of the player's, which is what is said about it. */

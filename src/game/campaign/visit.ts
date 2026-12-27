@@ -15,7 +15,9 @@ export const HUB_BUILDINGS = [...RESEARCH_BUILDINGS, 'bar'] as const;
 export type HubBuilding = (typeof HUB_BUILDINGS)[number];
 
 export type MiniGame = Extract<Bonus, 'supplyHack' | 'implantTuning' | 'gridRerouting'>;
-export type Research = Exclude<Bonus, MiniGame>;
+/** The boosts of upgraded buildings, which a visit gives in place of the plain ones. */
+type StrongerBoost = 'strongerSupplyHack' | 'strongerImplantTuning' | 'strongerGridRerouting';
+export type Research = Exclude<Bonus, MiniGame | StrongerBoost>;
 export type AdvancedResearch = Extract<
   Research,
   | 'tougherVehicles'
@@ -54,6 +56,15 @@ export const MINI_GAMES: Readonly<Record<MiniGame, ResearchBuilding | null>> = {
   supplyHack: null,
   implantTuning: 'clinic',
   gridRerouting: 'workshop',
+};
+
+/** The building whose upgrade makes the boost of each mini game stronger (AC-HUB-010.3). */
+const STRONGER_BOOSTS: Readonly<
+  Record<MiniGame, { building: ResearchBuilding; boost: StrongerBoost }>
+> = {
+  supplyHack: { building: 'market', boost: 'strongerSupplyHack' },
+  implantTuning: { building: 'clinic', boost: 'strongerImplantTuning' },
+  gridRerouting: { building: 'workshop', boost: 'strongerGridRerouting' },
 };
 
 /** The first visit in which each is open. Visit 1 is the one after mission 1 (AC-HUB-005.1). */
@@ -232,11 +243,20 @@ export function withMissionWon<P extends CampaignProgress>(
   };
 }
 
-/** What the next mission starts with (AC-HUB-006.3, AC-HUB-008.3). */
-export function bonusesOf({ research, visit }: CampaignProgress): readonly Bonus[] {
+/**
+ * What the next mission starts with (AC-HUB-006.3, AC-HUB-008.3). Upgrades and damage change only
+ * when a mission is won, which ends the visit, so a boost is as strong as when it was won.
+ */
+export function bonusesOf(progress: CampaignProgress): readonly Bonus[] {
+  const { research, upgrades, damaged, visit } = progress;
   const bonuses: Bonus[] = [...research];
   if (visit.research) bonuses.push(visit.research);
-  if (visit.miniGame?.won) bonuses.push(visit.miniGame.game);
+  if (visit.miniGame?.won) {
+    const { game } = visit.miniGame;
+    const { building, boost } = STRONGER_BOOSTS[game];
+    const isStronger = upgrades.includes(building) && !damaged.includes(building);
+    bonuses.push(isStronger ? boost : game);
+  }
   return bonuses;
 }
 

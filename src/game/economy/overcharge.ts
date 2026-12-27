@@ -1,3 +1,4 @@
+import { overchargeSecondsOf } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { type Faction, FACTIONS } from '../faction';
@@ -74,7 +75,7 @@ export function startOvercharge(state: MissionState, faction: Faction, buildingI
   if (!bank || bank.type !== 'capacitorBank' || bank.faction !== faction) return;
   if (!bank.finished || bank.health <= 0 || overchargeRefusal(state, bank) !== null) return;
   bank.charge = 0;
-  const endTick = state.tick + secondsToTicks(VALUES.overcharge.length);
+  const endTick = state.tick + secondsToTicks(overchargeSecondsOf(state, faction));
   state.surges[faction] = { kind: 'overcharge', endTick };
 }
 
