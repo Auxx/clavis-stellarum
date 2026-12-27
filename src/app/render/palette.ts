@@ -90,16 +90,16 @@ export const GROUND_INK = {
  */
 export const JUNGLE_INK = {
   /** The thicket from below: the side of it, its floor and three layers of leaves. */
-  side: '#2f1645',
-  floor: '#4a2768',
-  leafDark: '#623789',
-  leaf: '#7f4ca9',
-  leafLight: '#a06bc8',
+  side: '#0b2f3e',
+  floor: '#134558',
+  leafDark: '#1b5d74',
+  leaf: '#277c95',
+  leafLight: '#3f9cb4',
   /** The small plants on open ground. */
-  sprout: '#7a489f',
-  sproutLight: '#a474cc',
+  sprout: '#22738c',
+  sproutLight: '#3c98b0',
   /** The two colours of the glow. */
-  glow: ['#9f5cf5', '#cf5ccf'],
+  glow: ['#1f92ba', '#4a7cf0'],
 } as const;
 
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */
@@ -326,7 +326,7 @@ export const MINIMAP_INK = {
   undiscovered: '#1c1614',
   rock: '#62584f',
   /** Much darker than rock and any ground, but not as dark as what isn't discovered. */
-  thicket: '#33205a',
+  thicket: '#0a3340',
   substrate: '#c8652f',
   ice: '#b5dcee',
   shelter: '#a9804c',

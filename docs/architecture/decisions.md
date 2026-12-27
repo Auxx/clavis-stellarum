@@ -1838,8 +1838,9 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
 - **D-53.21** Thick skin shows as square pale plates, strong muscles as bulging arms or legs, quick legs as legs that reach far out, and fast
   healing as large nodes with a ring. They differ in shape, and two can show together. _(My call.)_
 - **D-53.22** An enemy's gene clinic can be selected to see its reach, as a broadcast tower can (D-42.4). _(My call.)_
-- **D-53.23** Thicket and the plants of the jungle are violet. That is the furthest from the colours of all three factions, and from the
-  green of moss. Indigo, teal and a dark grey green were tried too. _(My call, until Aux has chosen.)_
+- **D-53.23** Thicket and the plants of the jungle are teal, with a glow of cyan and blue (Aux, 2026-12-27, who chose it over indigo, violet and
+  a dark grey green). The glow is darker than in the picture Aux chose from, so that it stays dimmer than every mark (D-53.25). _(The last
+  sentence: my call.)_
 - **D-53.24** The small plants stand in loose groups on open ground, at most one on a tile and with all its leaves inside it. None grows
   within 1.5 tiles of what lies about or of a place that the map lists in `clearings`, for the marks of goals. They are worked out once for
   a map, so nothing starts to grow where a field has run out. None grows right below rock or thicket, which rise over
@@ -1850,7 +1851,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
   cost far more. As it is now, frames on the map of The dark edge took as long with a jungle on it as without: 46 and 49 ms on average in
   6 runs each, a difference smaller than that between runs. That was with an iPhone 13's screen, a CPU slowed down 4 times and no
   graphics card, so only the comparison counts. _(My call.)_
-- **D-53.26** On the minimap, thicket is a dark violet, much darker than rock. _(My call.)_
+- **D-53.26** On the minimap, thicket is a dark teal, much darker than rock. _(My call.)_
 
 ## D-54 Mech and artillery
 
