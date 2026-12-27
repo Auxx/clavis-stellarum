@@ -22,7 +22,7 @@ A small, fast animal with light armour that bites.
   until it attacks.
 - **AC-WLD-002.2** A pack heads for the target the mission gives it, or for the nearest unit if there is
   none. Nippers bite what blocks their way or attacks them.
-- **AC-WLD-002.3** A nipper is faster than every unit except the scout vehicle, so infantry can't run
+- **AC-WLD-002.3** A nipper is faster than every unit except the scout vehicle and the tamed beast, so infantry can't run
   from it.
 - **AC-WLD-002.4** Two squads of rifle infantry beat a pack of 4 without losing a squad. One squad loses
   against it.

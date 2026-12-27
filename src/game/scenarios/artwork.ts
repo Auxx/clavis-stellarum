@@ -75,8 +75,8 @@ interface Cell {
 
 /** Animals and small things have a cell of this size, with the middle of its height in a tile. */
 const SMALL = { width: 5, height: 3 } as const;
-/** How far the units of two factions are apart, in tiles. A chimera is longer than the others. */
-const unitGap = (type: UnitType) => (type === 'chimera' ? 3 : 2);
+/** How far the units of two factions are apart, in tiles: more for a long name or a long unit. */
+const unitGap = (type: UnitType) => (type === 'augmentedTrooper' || type === 'chimera' ? 3 : 2);
 const BUILDING_CELL_WIDTH = 12;
 /** Between the buildings of two factions, in tiles. */
 const BUILDING_GAP = 1;

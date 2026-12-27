@@ -22,7 +22,7 @@ Costs, strengths and speeds are in [values.md](values.md).
 The mech and the artillery are new in 0.6.0. Shinsei's own units are in REQ-UNT-013 to 016.
 
 - **AC-UNT-001.1** All factions use the same units with the same values. The arc bot, new in 0.4.0, is
-  only blue's.
+  only blue's. The augmented trooper, the tamed beast and the chimera, new in 0.6.0, are only green's.
 
 ## REQ-UNT-002 Infantry squads
 
@@ -107,7 +107,7 @@ damage to them (D-33.3).
 - **AC-UNT-008.3** Repairs cost nothing. _(My call.)_
 - **AC-UNT-008.4** Several repair bots on one target repair it faster. A repair bot can't repair
   itself, but another one can.
-- **AC-UNT-008.5** It can't repair infantry, buildings that are still rising, or anything of the enemy's.
+- **AC-UNT-008.5** It can't repair infantry or anything else that is alive, buildings that are still rising, or anything of the enemy's.
 - **AC-UNT-008.6** While it repairs, both the bot and what it repairs show it.
 - **AC-UNT-008.7** _(In 0.3.0 only. Replaced by REQ-UNT-010.)_ It can't hijack buildings.
 
@@ -223,7 +223,7 @@ New in 0.6.0. Green's mid-game unique unit, a native animal that an implant stee
 
 New in 0.6.0. Green's showpiece, a war animal grown in a laboratory.
 
-- **AC-UNT-016.1** A side has at most one at a time (D-8.7).
+- **AC-UNT-016.1** A side has at most one at a time (D-8.7). One that would come while another is alive doesn't come. _(My call.)_
 - **AC-UNT-016.2** It has heavy armour, bites hard and is slow. Three main tanks lose against a chimera without mutations, and five beat it.
   Everyone starts in range at full health.
 - **AC-UNT-016.3** In this version it comes with the mutations that a mission gives it, and earns no more. _(My call.)_
