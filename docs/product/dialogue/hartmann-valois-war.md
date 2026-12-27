@@ -109,7 +109,7 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Anselm Dietz:** Bread. They used to be a baker. They came out here because somebody promised them a garden.
 - **You:** Did they get one?
 - **Anselm Dietz:** They got the arm. It isn't theirs, they said. It's licensed.
-- **Anselm Dietz:** We compared contracts, boss. Mine was the shorter one. I never thought I'd say that.
+- **Anselm Dietz:** We compared contracts, boss. Mine is the shorter one. I never thought I'd say that.
 
 ### Tobiah Penrose, after Hostile takeover
 
