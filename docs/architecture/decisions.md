@@ -1997,4 +1997,4 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
 - **D-56.30** A player who has no water and no pump gets the water for a squad with the rest of what they are given to go on
   (AC-ENC-001.1), and a mobile camp if only deposits without a pump are left and none is in reach. _(My call.)_
 - **D-56.31** Each living unit gets its mutation as it comes out of the barracks, so a clinic that is lost while a raid sets out changes only those
-  who are still inside. _(My call.)_
+  who are still inside. The units that come for a pump and those of the counter-attack have none. _(My call.)_

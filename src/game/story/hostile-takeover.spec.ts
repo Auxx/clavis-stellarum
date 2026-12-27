@@ -45,6 +45,11 @@ const pumpOn = (state: MissionState, { pump }: Deposit) =>
     ({ type, x, y }) => type === 'waterPump' && x === pump.x && y === pump.y,
   ) as Building;
 
+function runUntil(state: MissionState, name: string): void {
+  for (let left = secondsToTicks(120); left > 0 && at(state, name) === null; left--) tick(state);
+  expect(at(state, name), name).not.toBeNull();
+}
+
 /** Expects as many units of each type as a force has. */
 function expectForce(units: Unit[], force: object, what = '') {
   for (const [type, count] of Object.entries(force)) {
@@ -207,7 +212,7 @@ describe('the goals (AC-WAR-002.1)', () => {
     });
   });
 
-  it('is lost when no camp is left, and not after the last goal', () => {
+  it('is lost when no camp is left', () => {
     const state = start();
     tick(state);
     destroy(unitsOf(state, 'blue', 'mobileCamp'));
@@ -363,6 +368,23 @@ describe('the units that come for a pump (AC-WAR-002.6)', () => {
     hijackPump(state, MIDDLE);
     destroy([pumpOn(state, MIDDLE)]);
     run(state, hostileTakeover.takeBackDelay + 5);
+    expect(state.raids.active).toEqual([]);
+  });
+
+  it('do not come for a pump that the player constructed where the hijacked one was', () => {
+    const state = withoutGuards('factory', 'fuelPlant', 'secondPlant', 'refinery');
+    hijackPump(state, WEST);
+    destroy([pumpOn(state, WEST)]);
+    tick(state);
+    const { x, y } = WEST.pump;
+    const centre = placeBuilding(state, 'campCentre', 'blue', x - 3, y + 4, { finished: true });
+    tick(state);
+    state.resources.blue.substrate = 1000;
+    tick(state, [{ type: 'construct', faction: 'blue', buildingType: 'waterPump', x, y }]);
+    run(state, COSTS.waterPump.buildTime * 2);
+    expect(pumpOn(state, WEST)).toMatchObject({ finished: true, campId: centre.id });
+    run(state, hostileTakeover.takeBackDelay);
+    expect(at(state, 'westPumpVisited')).not.toBeNull();
     expect(state.raids.active).toEqual([]);
   });
 
@@ -526,6 +548,59 @@ describe('the counter-attack (AC-WAR-002.9)', () => {
     expect(at(state, 'pumpLost')).toBeNull();
   });
 
+  it('comes for a player who has only a mobile camp, and is not beaten without a fight', () => {
+    const state = allTaken();
+    createUnit(state, 'mobileCamp', 'blue', 20.5, 40.5);
+    destroy(buildingsOfOutpost(state, CAMP_GUARDS));
+    destroy(buildings(state, 'blue'));
+    for (const units of bothWaves(state)) expectForce(units, wave);
+    build(state, 'centre');
+    run(state, 0.2);
+    expect(at(state, 'counterAttackBeaten')).toBeNull();
+  });
+
+  it('ends the raids and the flares once it is beaten, and not before', () => {
+    const state = allTaken();
+    const story = state.story as NonNullable<MissionState['story']>;
+    const { firstRaid, firstFlare } = hostileTakeover;
+    const { radarWarning, warning } = VALUES.flares;
+    /** Has a raid due and then a flare, and tells whether they come. */
+    const haveDue = () => {
+      const due = (time: number) => {
+        story.happened['campDeployed'] = state.tick - secondsToTicks(time) + 1;
+        tick(state);
+      };
+      due(firstRaid);
+      const isRaided = at(state, 'raidSent') === state.tick;
+      due(firstFlare - (radarWarning - warning));
+      return [isRaided, state.flare !== null];
+    };
+    expect(haveDue()).toEqual([true, true]);
+    bothWaves(state);
+    destroy(raiders(state));
+    run(state, 0.2);
+    expect(at(state, 'counterAttackBeaten')).not.toBeNull();
+    state.flare = null;
+    expect(haveDue()).toEqual([false, false]);
+  });
+
+  it('is spoken of when its first wave is seen, and not for a raid of the camp', () => {
+    const state = allTaken();
+    const isSeen = () => {
+      const [one] = raiders(state) as [Unit];
+      createUnit(state, 'scoutVehicle', 'blue', one.x - 3, one.y).health = 1e9;
+      run(state, 0.1);
+      return at(state, 'firstWaveSeen') !== null;
+    };
+    sendExtra(state);
+    expect(isSeen()).toBe(false);
+    destroy(state.units);
+    destroy(buildingsOfOutpost(state, CAMP_GUARDS));
+    runUntil(state, 'firstWaveSetOut');
+    run(state, 1);
+    expect(isSeen()).toBe(true);
+  });
+
   it('needs a camp centre at the end, which a mobile camp can become', () => {
     const state = allTaken();
     createUnit(state, 'mobileCamp', 'blue', 20.5, 40.5);
@@ -548,6 +623,36 @@ describe('the counter-attack (AC-WAR-002.9)', () => {
     story.happened['campDeployed'] = state.tick - secondsToTicks(hostileTakeover.firstRaid) + 1;
     run(state, 3);
   }
+});
+
+describe('what is seen of Shinsei', () => {
+  it('is their clinic, and a unit with a mutation, once each is in sight', () => {
+    const state = withoutGuards();
+    const [clinic] = buildings(state, 'green', 'geneClinic') as [Building];
+    const { x, y } = middleOf(clinic);
+    expect(at(state, 'clinicSeen')).toBeNull();
+    createUnit(state, 'scoutVehicle', 'blue', x, y - 4).health = 1e9;
+    const beast = createUnit(state, 'tamedBeast', 'green', x - 3, y - 4);
+    beast.health = 1e9;
+    run(state, 0.1);
+    expect(at(state, 'clinicSeen')).not.toBeNull();
+    expect(at(state, 'beastSeen')).not.toBeNull();
+    expect(at(state, 'mutantSeen')).toBeNull();
+    beast.living?.mutations.push('thickSkin');
+    run(state, 0.1);
+    expect(at(state, 'mutantSeen')).not.toBeNull();
+  });
+
+  it('is no promise that the raids end with the camp centre once they have ended', () => {
+    const state = withoutGuards();
+    const said = DIALOGUE.hostileTakeover.radio.find(
+      ({ when }) => when === 'shinseiCentreDestroyed',
+    );
+    expect(said?.tooLate?.(state)).toBe(false);
+    destroy(buildings(state, 'green', 'barracks'));
+    tick(state);
+    expect(said?.tooLate?.(state)).toBe(true);
+  });
 });
 
 describe('a player who has nothing left (AC-WAR-001.1)', () => {
@@ -581,6 +686,48 @@ describe('a player who has nothing left (AC-WAR-001.1)', () => {
     const { x, y } = WEST.pump;
     placeBuilding(state, 'campCentre', 'blue', x - 3, y + 6, { finished: true });
     expect(given(state).substrate).toBe(COSTS.waterPump.substrate);
+  });
+
+  it('is not given a mobile camp or a repair bot that is there or paid for already', () => {
+    const state = withoutGuards('fuelPlant', 'refinery', 'factory', 'barracks');
+    createUnit(state, 'rifleInfantry', 'blue', 21.5, 28.5);
+    const [factory] = buildings(state, 'blue', 'vehicleFactory') as [Building];
+    state.resources.blue = { substrate: 1000, water: 1000 };
+    tick(state, [
+      { type: 'enqueue', faction: 'blue', buildingId: factory.id, unitType: 'repairBot' },
+    ]);
+    // Behind enough others that it isn't made while the test waits.
+    factory.production?.queue.unshift(...Array<'mainTank'>(6).fill('mainTank'));
+    expect(given(state)).toEqual({ substrate: 0, water: 0 });
+
+    const camped = withoutGuards('fuelPlant', 'refinery', 'factory', 'barracks');
+    createUnit(camped, 'rifleInfantry', 'blue', 21.5, 28.5);
+    createUnit(camped, 'mobileCamp', 'blue', 21.5, 32.5);
+    destroy(DEPOSITS.map((deposit) => pumpOn(camped, deposit)));
+    tick(camped);
+    expect(given(camped)).toEqual({ substrate: 0, water: 0 });
+  });
+
+  it('is given the third pump while holding two, and nothing while it is rising', () => {
+    const state = withoutGuards('fuelPlant', 'refinery', 'factory');
+    createUnit(state, 'rifleInfantry', 'blue', 21.5, 28.5);
+    replacePump(state, MIDDLE);
+    replacePump(state, EAST);
+    destroy([pumpOn(state, WEST)]);
+    const { x, y } = WEST.pump;
+    placeBuilding(state, 'campCentre', 'blue', x - 3, y + 6, { finished: true });
+    strengthen(buildings(state, 'blue'));
+    expect(given(state).substrate).toBe(COSTS.waterPump.substrate);
+    // So slowly that it isn't finished while the test waits.
+    placeBuilding(state, 'waterPump', 'blue', x, y, { finished: false }).builtTicks = -1e6;
+    expect(given(state).substrate).toBe(0);
+  });
+
+  it('is given the vehicle factory of goal 2', () => {
+    const state = withoutGuards('fuelPlant', 'refinery');
+    createUnit(state, 'repairBot', 'blue', 20.5, 28.5);
+    createUnit(state, 'rifleInfantry', 'blue', 21.5, 28.5);
+    expect(given(state).substrate).toBe(COSTS.vehicleFactory.substrate);
   });
 
   it('is given what it takes to fight in both of the last goals', () => {

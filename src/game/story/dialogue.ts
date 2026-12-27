@@ -4,6 +4,7 @@
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
+import { campSendsUnits } from './hostile-takeover';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
@@ -384,7 +385,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       { when: 'firstPumpHijacked', who: ['penrose', 'seo'], tooLate: happened('pumpsTaken') },
       { when: 'pumpLost', who: ['penrose'], tooLate: happened('pumpsTaken') },
       { when: 'lastBotLost', who: ['penrose'], tooLate: happened('pumpsTaken') },
-      { when: 'shinseiCentreDestroyed', who: ['dietz'] },
+      { when: 'shinseiCentreDestroyed', who: ['dietz'], tooLate: not(campSendsUnits) },
       { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
       { when: 'pumpsTaken', who: ['brandt', 'dietz'], tooLate: happened('counterAttackBeaten') },
       { when: 'firstWaveSeen', who: ['seo'], tooLate: happened('counterAttackBeaten') },

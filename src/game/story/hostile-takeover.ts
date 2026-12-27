@@ -68,7 +68,7 @@ const placesLeft = (state: MissionState) =>
   depositsLeft(state).map((deposit) => placeAt(state, deposit));
 
 /** What Shinsei's living units come from, in their camp. Nobody sets out once it is gone. */
-const campSendsUnits: Condition = (state) =>
+export const campSendsUnits: Condition = (state) =>
   buildingsOfOutpost(state, CAMP_GUARDS).some(({ type }) => type === 'barracks');
 
 const clinicsOf = (state: MissionState) => buildingsOf(state, 'green', 'geneClinic');
@@ -87,9 +87,12 @@ function sendRaid(state: MissionState): void {
   });
 }
 
-/** Sends the units that are to destroy the pump which was hijacked, unless it is gone already. */
+/**
+ * Sends the units that are to destroy the pump which was hijacked, unless it is gone already. One that
+ * the player constructed in its place has a camp that it belongs to (D-56.27).
+ */
 function sendForPump(state: MissionState, deposit: Deposit): void {
-  const [pump] = pumpsOn(state, deposit, 'blue');
+  const pump = pumpsOn(state, deposit, 'blue').find(({ campId }) => campId === undefined);
   if (!pump) return;
   sendRaidFromOutpost(state, {
     number: 1,
