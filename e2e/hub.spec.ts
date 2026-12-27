@@ -362,9 +362,16 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
         const map = card.locator('app-belt-map');
         const picture = await boxOf(map);
         for (const way of await map.locator('.way').all()) {
-          const { y, height } = await boxOf(way);
-          expect(y).toBeGreaterThanOrEqual(picture.y);
-          expect(y + height).toBeLessThanOrEqual(picture.y + picture.height);
+          // Firefox gives a line that is drawn a box larger than what it draws. So the shape without
+          // its line, and half of that on each side.
+          const { top, bottom } = await way.evaluate((el: SVGGraphicsElement) => {
+            const { y, height } = el.getBBox();
+            const half = parseFloat(getComputedStyle(el).strokeWidth) / 2;
+            const { d: scale = 1, f: from = 0 } = el.getScreenCTM() ?? {};
+            return { top: (y - half) * scale + from, bottom: (y + height + half) * scale + from };
+          });
+          expect(top).toBeGreaterThanOrEqual(picture.y);
+          expect(bottom).toBeLessThanOrEqual(picture.y + picture.height);
         }
       }
       await page.getByTestId('choice-cancel').click();
