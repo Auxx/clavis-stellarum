@@ -268,7 +268,7 @@ describe('how far a broadcast tower helps red (AC-BLD-007.2)', () => {
       inks.push(context.strokeStyle);
     };
     const selected = new Set(isSelected ? [tower.id] : []);
-    const fuel = { red: balance, blue: balance };
+    const fuel = { red: balance, blue: balance, green: balance };
     drawTowerReach(context, [tower], selected, fuel, camera, 1);
     return { inks, steps: screen.shapes.map((shape) => shape.steps) };
   }

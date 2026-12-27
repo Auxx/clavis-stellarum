@@ -15,10 +15,10 @@ describe('MissionGoal', () => {
 
   it('tells the goal, and has a button that starts the mission (AC-MIS-001.4)', () => {
     const { root, button, started } = open(
-      "Set up a camp, survive red's raids and destroy its camp centre.",
+      "Set up a camp, survive El Mandato's raids and destroy its camp centre.",
     );
     expect(root.textContent).toContain(
-      "Set up a camp, survive red's raids and destroy its camp centre.",
+      "Set up a camp, survive El Mandato's raids and destroy its camp centre.",
     );
     button()?.click();
     expect(started).toHaveLength(1);

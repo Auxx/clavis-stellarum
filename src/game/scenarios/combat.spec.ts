@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { FACTIONS } from '../faction';
 import { TileKind, tileAt } from '../map/map-data';
 import { createMission } from '../mission';
 import { runTicks } from '../testing/run-ticks';
@@ -22,7 +21,7 @@ describe('the combat scenario', () => {
         .filter((unit) => unit.faction === faction && unit.type !== 'arcBot')
         .map((unit) => unit.type)
         .sort();
-    for (const faction of FACTIONS) {
+    for (const faction of ['blue', 'red'] as const) {
       expect(typesOf(faction)).toEqual(typesOf('blue'));
       expect(new Set(typesOf(faction))).toEqual(
         new Set(['rifleInfantry', 'rocketInfantry', 'mainTank']),

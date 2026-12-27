@@ -145,9 +145,9 @@ describe('drawUnitSprite', () => {
     }
   });
 
-  it('uses all three shades of the faction, and none of the other', () => {
+  it('uses all three shades of the faction, and none of the others', () => {
     for (const faction of FACTIONS) {
-      const other = FACTIONS.find((f) => f !== faction) as (typeof FACTIONS)[number];
+      const others = FACTIONS.filter((f) => f !== faction).flatMap((f) => FACTION_SHADES[f]);
       const used = new Set<string>();
       for (const type of UNIT_TYPES) {
         const soldiers = type.endsWith('Infantry') ? 4 : 0;
@@ -160,7 +160,7 @@ describe('drawUnitSprite', () => {
         }
       }
       for (const shade of FACTION_SHADES[faction]) expect(used).toContain(shade);
-      for (const shade of FACTION_SHADES[other]) expect(used).not.toContain(shade);
+      for (const shade of others) expect(used).not.toContain(shade);
     }
   });
 
@@ -476,7 +476,7 @@ describe('the nipper (AC-WLD-001.4)', () => {
   it('has the mark of an enemy in a colour of its own', () => {
     const { colours } = record(keyOf('nipper', 'body', 'mark', 0, 'wildlife'));
     expect(colours).toContain(MARK_INK.wildlife);
-    expect(new Set(Object.values(MARK_INK)).size).toBe(3);
+    expect(new Set(Object.values(MARK_INK)).size).toBe(4);
   });
 
   it('is lit alike on both sides, because it turns (D-9.3)', () => {

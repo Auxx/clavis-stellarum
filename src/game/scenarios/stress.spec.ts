@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { FACTIONS } from '../faction';
 import { TileKind, tileAt } from '../map/map-data';
 import { distanceToBuilding } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
@@ -30,7 +29,7 @@ describe('the stress scenario (AC-APP-004.1, AC-APP-004.4)', () => {
   it('starts with 80 units, half of each side, on free ground and clear of each other', () => {
     const state = create();
     expect(state.units).toHaveLength(80);
-    for (const faction of FACTIONS) {
+    for (const faction of ['blue', 'red'] as const) {
       expect(count(state, (unit) => unit.faction === faction)).toBe(40);
     }
     for (const unit of state.units) {
@@ -122,7 +121,7 @@ describe('the stress scenario (AC-APP-004.1, AC-APP-004.4)', () => {
         reached.set(id, { north: Math.min(seen.north, y), south: Math.max(seen.south, y) });
       }
     });
-    for (const faction of FACTIONS) {
+    for (const faction of ['blue', 'red'] as const) {
       const farthest = state.units
         .filter((unit) => unit.faction === faction && firstIds.has(unit.id))
         .map(({ id }) => {
@@ -145,7 +144,7 @@ describe('the stress scenario (AC-APP-004.1, AC-APP-004.4)', () => {
 describe('the buildings, harvesters, fog and flare of the stress scenario (AC-APP-004.1)', () => {
   it('gives each side a finished camp with fuel plants, a refinery, a barracks and a gun turret', () => {
     const state = create();
-    for (const faction of FACTIONS) {
+    for (const faction of ['blue', 'red'] as const) {
       expect(buildingsOf(state, faction, 'campCentre')).toHaveLength(1);
       expect(buildingsOf(state, faction, 'fuelPlant').length).toBeGreaterThanOrEqual(2);
       expect(buildingsOf(state, faction, 'substrateRefinery')).toHaveLength(1);
@@ -183,7 +182,7 @@ describe('the buildings, harvesters, fog and flare of the stress scenario (AC-AP
     const state = create();
     const start = state.resources.blue.substrate;
     runScenario(state, STRESS, secondsToTicks(120));
-    for (const faction of FACTIONS) {
+    for (const faction of ['blue', 'red'] as const) {
       expect(state.resources[faction].substrate, faction).toBeGreaterThan(start);
     }
   });

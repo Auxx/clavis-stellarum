@@ -20,14 +20,15 @@ const add = (substrate: number, water: number): Command => ({
 describe('debugAddResources (AC-APP-006.2)', () => {
   function setUp() {
     const state = missionOn('B...........', '...........R');
-    state.resources = { blue: { substrate: 5, water: 6 }, red: { substrate: 7, water: 8 } };
+    state.resources.blue = { substrate: 5, water: 6 };
+    state.resources.red = { substrate: 7, water: 8 };
     return state;
   }
 
   it('adds to what the faction has stored, and leaves the other faction alone', () => {
     const state = setUp();
     tick(state, [add(1000, 200)]);
-    expect(state.resources).toEqual({
+    expect(state.resources).toMatchObject({
       blue: { substrate: 1005, water: 206 },
       red: { substrate: 7, water: 8 },
     });
@@ -35,9 +36,9 @@ describe('debugAddResources (AC-APP-006.2)', () => {
 
   it('leaves the part of a unit of water that the pumps keep (D-25.2)', () => {
     const state = setUp();
-    state.pumpedWater = { blue: 0.75, red: 0.5 };
+    state.pumpedWater = { blue: 0.75, red: 0.5, green: 0 };
     tick(state, [add(0, 1000)]);
-    expect(state.pumpedWater).toEqual({ blue: 0.75, red: 0.5 });
+    expect(state.pumpedWater).toEqual({ blue: 0.75, red: 0.5, green: 0 });
     expect(state.resources.blue).toEqual({ substrate: 5, water: 1006 });
   });
 

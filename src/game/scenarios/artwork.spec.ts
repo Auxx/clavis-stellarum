@@ -18,7 +18,7 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
   const { state, labels } = createArtwork(layout, () => 3);
   const { map, units, buildings } = state;
 
-  it('has every unit and finished building in both colours, and every animal', () => {
+  it('has every unit and finished building in all colours, and every animal', () => {
     const expected = FACTIONS.flatMap((faction) => UNIT_TYPES.map((type) => `${faction} ${type}`));
     const animals = ['wildlife nipper', 'wildlife slab', 'wildlife slab'];
     expect(units.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(

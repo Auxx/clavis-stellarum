@@ -23,7 +23,7 @@ them too, unless tutorial.md says otherwise.
 ## REQ-MIS-002 The enemy
 
 Red follows a simple script in this version. It doesn't harvest, expand or
-rebuild. _(My call.)_
+rebuild. _(My call.)_ What is said here of red holds for any opponent, such as Shinsei (D-53.1).
 
 - **AC-MIS-002.1** Red sends raids at the times and with the units in values.md.
 - **AC-MIS-002.2** Infantry in a raid come from the barracks and tanks from the
@@ -44,7 +44,8 @@ rebuild. _(My call.)_
 
 Both outcomes are _(My call.)_.
 
-- **AC-MIS-003.1** The player wins when red's camp centre is destroyed.
+- **AC-MIS-003.1** The player wins when red's camp centre is destroyed. With several opponents, the last camp
+  centre of all of them has to fall (D-53.10).
 - **AC-MIS-003.2** The player loses when they have neither a camp centre nor a
   mobile camp, counting one that is being built.
 - **AC-MIS-003.3** The mission then stops and shows the result, the time taken,

@@ -1,17 +1,17 @@
 import { orderUnload } from '../economy/harvesting';
-import { FACTIONS } from '../faction';
+import { type Faction, FACTIONS } from '../faction';
 import type { MapDefinition } from '../map/load-map';
+import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isFactionUnit } from '../units/unit';
 import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
-/** The map is 23 x 27 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
-const WIDTH = 23;
+/** The map is 33 x 27 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
+const WIDTH = 33;
 const HEIGHT = 27;
-/** Blue's column starts at this tile, and red's at `RED_COLUMN`. Each group is 8 x 12 tiles. */
-const BLUE_COLUMN = 1;
-const RED_COLUMN = 11;
+/** The tile at which the column of each faction starts. Each group is 8 x 12 tiles. */
+const COLUMNS: Record<Faction, number> = { blue: 1, red: 11, green: 21 };
 /** The finished buildings of a faction are above its rising ones, with a row between. */
 const FINISHED_ROW = 1;
 const RISING_ROW = 14;
@@ -24,7 +24,7 @@ const MAP: MapDefinition = {
     Array.from({ length: WIDTH }, (_, x) => {
       if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1) return '#';
       if (x === START.x && y === START.y) return 'B';
-      if (x === RED_COLUMN + 3 && y === START.y) return 'R';
+      if (x === COLUMNS.red + 3 && y === START.y) return 'R';
       return '.';
     }).join(''),
   ),
@@ -39,8 +39,12 @@ export const CAMP_BUILDINGS = BUILDING_TYPES.filter(
   (type): type is CampBuilding => type !== 'surveyRig' && type !== 'broadcastTower',
 );
 
-/** Where the broadcast towers stand, right of red's groups. */
-const TOWERS = { blue: { x: 20, y: 1 }, red: { x: 20, y: 5 } };
+/** Where the broadcast towers stand, right of all groups. */
+const TOWERS: Record<Faction, TilePosition> = {
+  blue: { x: 30, y: 1 },
+  red: { x: 30, y: 5 },
+  green: { x: 30, y: 9 },
+};
 
 /** Where each type stands in a group, from its top-left tile. The 2 x 2 and 3 x 3 ones leave a gap of one tile. */
 const PLACES: Record<CampBuilding, { x: number; y: number }> = {
@@ -57,7 +61,7 @@ const PLACES: Record<CampBuilding, { x: number; y: number }> = {
 };
 
 /** Where blue's harvester stands: at the upper right of its finished refinery. */
-const HARVESTER = { x: BLUE_COLUMN + 3, y: FINISHED_ROW + 3 };
+const HARVESTER = { x: COLUMNS.blue + 3, y: FINISHED_ROW + 3 };
 
 /**
  * Holds blue's harvester in the middle of unloading at its finished refinery, which shows the
@@ -81,9 +85,9 @@ function keepUnloading(state: MissionState): [] {
 }
 
 /**
- * A development scenario that shows every building type of a camp for both factions, finished
- * and rising, to check how they look (AC-APP-005.2). Blue is in the left column and
- * red in the right one; in each, the finished buildings are above the rising ones,
+ * A development scenario that shows every building type of a camp for every faction, finished
+ * and rising, to check how they look (AC-APP-005.2). Blue is in the left column,
+ * red in the middle and green in the right one; in each, the finished buildings are above the rising ones,
  * which start built to a different share each and finish within their build time, so
  * reload to see them rise again. Blue's finished barracks starts with a full queue, to
  * show the spinner of a busy building, and a harvester of blue's unloads at its finished
@@ -104,8 +108,8 @@ export const BUILDINGS: Scenario = {
     },
   ],
   script: keepUnloading,
-  buildings: FACTIONS.flatMap((faction, column): ScenarioBuilding[] => {
-    const left = column === 0 ? BLUE_COLUMN : RED_COLUMN;
+  buildings: FACTIONS.flatMap((faction): ScenarioBuilding[] => {
+    const left = COLUMNS[faction];
     const tower: ScenarioBuilding = {
       type: 'broadcastTower',
       faction,

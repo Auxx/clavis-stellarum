@@ -1,11 +1,15 @@
 import type { Command } from '../commands';
 import { bringFlareForward } from '../economy/flares';
-import { FACTIONS, type Faction, type Side } from '../faction';
+import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { createUnit, type Point } from '../units/unit';
 import type { BuildingType, UnitType } from '../values';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenario';
 import { TEST_MISSION } from './test-mission';
+
+/** The two that fight here. */
+const OPPONENTS = ['blue', 'red'] as const;
+type Opponent = (typeof OPPONENTS)[number];
 
 /** The columns of a group, from the first to the last. Each is a list of types, one tile apart. */
 type LineUp = readonly (readonly UnitType[])[];
@@ -15,7 +19,7 @@ type LineUp = readonly (readonly UnitType[])[];
  * units of different speeds drift apart, until some are always at one of the ends and the
  * group keeps turning round.
  */
-const MOVERS: Record<Faction, UnitType> = { blue: 'mainTank', red: 'rifleInfantry' };
+const MOVERS: Record<Opponent, UnitType> = { blue: 'mainTank', red: 'rifleInfantry' };
 
 /**
  * How many of a group must have arrived before all of it turns round. With fewer, the
@@ -43,7 +47,7 @@ const IDLE: LineUp = [
  * fighters are in range of each other and of nobody else.
  */
 const PLACES: Record<
-  Faction,
+  Opponent,
   { ends: readonly [Point, Point]; front: Point; towards: 1 | -1; idle: Point }
 > = {
   blue: {
@@ -68,7 +72,7 @@ const PLACES: Record<
 
 /** The units of a group: `columnStep` tiles from one column to the next, `rowStep` down a column. */
 function group(
-  faction: Faction,
+  faction: Opponent,
   lineUp: LineUp,
   from: Point,
   columnStep: number,
@@ -86,13 +90,13 @@ function group(
   );
 }
 
-const movers = FACTIONS.map((faction) => {
+const movers = OPPONENTS.map((faction) => {
   const [north] = PLACES[faction].ends;
   const lineUp = Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => MOVERS[faction]));
   return group(faction, lineUp, { x: north.x - 1, y: north.y - 2 }, 1, 1);
 });
 
-const fighters = FACTIONS.flatMap((faction) => {
+const fighters = OPPONENTS.flatMap((faction) => {
   const { front, towards } = PLACES[faction];
   return group(faction, FIGHTERS, front, -towards, 1, towards > 0 ? 0 : Math.PI);
 });
@@ -103,7 +107,7 @@ const fighters = FACTIONS.flatMap((faction) => {
  * Red's is measured from `R`, north of its idle units, and its refinery is below its field.
  * None is on the way of the moving groups or the fighters.
  */
-const CAMPS: Record<Faction, { from: 'blue' | 'red'; at: [BuildingType, number, number][] }> = {
+const CAMPS: Record<Opponent, { from: 'blue' | 'red'; at: [BuildingType, number, number][] }> = {
   blue: {
     from: 'blue',
     at: [
@@ -130,7 +134,7 @@ const CAMPS: Record<Faction, { from: 'blue' | 'red'; at: [BuildingType, number, 
   },
 };
 
-const buildings: ScenarioBuilding[] = FACTIONS.flatMap((faction) =>
+const buildings: ScenarioBuilding[] = OPPONENTS.flatMap((faction) =>
   CAMPS[faction].at.map(([type, dx, dy]) => ({ type, faction, dx, dy, from: CAMPS[faction].from })),
 );
 
@@ -141,7 +145,7 @@ const units: ScenarioUnit[] = [
   // First, so that the script knows them by their ids, which count up from 1.
   ...movers.flat(),
   ...fighters,
-  ...FACTIONS.flatMap((faction) => group(faction, IDLE, PLACES[faction].idle, 2, 2)),
+  ...OPPONENTS.flatMap((faction) => group(faction, IDLE, PLACES[faction].idle, 2, 2)),
 ];
 
 /**
@@ -152,7 +156,7 @@ function turnMovers(state: MissionState): Command[] {
   const commands: Command[] = [];
   const { blueStart } = state.map;
   let firstId = 1;
-  FACTIONS.forEach((faction, i) => {
+  OPPONENTS.forEach((faction, i) => {
     const size = movers[i]?.length ?? 0;
     const from = firstId;
     firstId += size;

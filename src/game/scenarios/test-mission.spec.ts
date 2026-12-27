@@ -140,6 +140,7 @@ describe('the test mission', () => {
       expect(state.guardGroups).toEqual([
         {
           name: 'camp',
+          faction: 'red',
           ...middleOf(centre as Building),
           alertRange: 10,
           chaseLimit: 15,

@@ -88,6 +88,20 @@ describe('the marks of the minimap', () => {
     expect(triangle?.slice(1, 3)).toEqual([MINIMAP_INK.units.red, 100]);
   });
 
+  it('show each enemy in its own colour (D-53.9)', () => {
+    const state = missionOn(...ROWS);
+    createUnit(state, 'mainTank', 'green', 10, 7);
+    placeBuilding(state, 'fuelPlant', 'green', 20, 3, FINISHED);
+    look(state);
+    rememberBuildings(state);
+    const found = draw(state).marks.map(({ shape, ink }) => [shape, ink]);
+    expect(found).toHaveLength(2);
+    expect(found).toContainEqual(['triangle', MINIMAP_INK.units.green]);
+    expect(found).toContainEqual(['square', MINIMAP_INK.buildings.green]);
+    const { green, ...others } = MINIMAP_INK.units;
+    expect(Object.values(others)).not.toContain(green);
+  });
+
   it("tell an enemy's building from the player's by a dark middle (AC-RAD-002.3)", () => {
     /** The dark squares that lie on a building, and not under it. */
     const holes = (faction: 'blue' | 'red') => {

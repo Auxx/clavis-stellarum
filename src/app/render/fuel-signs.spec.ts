@@ -43,12 +43,13 @@ describe('fuel signs (AC-ECO-004.7)', () => {
 
   /** The types of the buildings that get a sign, for the fuel their faction has. */
   function signed(state: MissionState, shown?: ShownBuilding[]): BuildingType[] {
-    const byFaction = { blue: [], red: [] };
+    const byFaction = { blue: [], red: [], green: [] };
     const all: ShownBuilding[] = [];
     collectShownBuildings(state, 'blue', all, byFaction);
     const fuel = {
       blue: fuelBalance(state, byFaction.blue, 1),
       red: fuelBalance(state, byFaction.red, 1),
+      green: fuelBalance(state, byFaction.green, 1),
     };
     const types: BuildingType[] = [];
     for (const building of shown ?? all) {
@@ -147,7 +148,13 @@ describe('fuel signs (AC-ECO-004.7)', () => {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
     const fuel = { production: 0, need: 20, efficiency: 0 };
-    drawFuelSigns(context, state.buildings, { blue: fuel, red: fuel }, { ...camera, zoom }, 1);
+    drawFuelSigns(
+      context,
+      state.buildings,
+      { blue: fuel, red: fuel, green: fuel },
+      { ...camera, zoom },
+      1,
+    );
     return Number(screen.shapes[0]?.steps[0]?.split(' ')[3]) * 2;
   }
 
@@ -176,7 +183,7 @@ describe('fuel signs (AC-ECO-004.7)', () => {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
     const fuel = { production: 0, need: 20, efficiency: 0 };
-    drawFuelSigns(context, state.buildings, { blue: fuel, red: fuel }, camera, 2);
+    drawFuelSigns(context, state.buildings, { blue: fuel, red: fuel, green: fuel }, camera, 2);
     expect(screen.shapeInks).toEqual([INTERFACE_INK.busyDisc, INTERFACE_INK.noFuelBolt]);
     const [disc, bolt] = screen.shapes;
     // A 2 x 2 building at (24, 24) has its middle 20 pixels right and down of (80, 60).

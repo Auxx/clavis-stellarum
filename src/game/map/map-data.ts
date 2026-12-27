@@ -105,7 +105,7 @@ export interface MapData {
   substrate: number[];
   /** Blue's start (`B`). */
   blueStart: TilePosition;
-  /** Red's camp (`R`), or null on a map without one. */
+  /** The opponent's camp (`R`), red's or another's, or null on a map without one. */
   redStart: TilePosition | null;
   /** Tiles marked `1`, used by raid routes. */
   routeMarkers1: TilePosition[];
@@ -131,9 +131,9 @@ export interface MapData {
   openEdge: boolean;
 }
 
-/** Red's camp, for what is measured from it. Throws on a map without one. */
+/** The opponent's camp, for what is measured from it. Throws on a map without one. */
 export function redStartOf({ name, redStart }: MapData): TilePosition {
-  if (!redStart) throw new Error(`Map "${name}" has no "R", red's camp, to measure from`);
+  if (!redStart) throw new Error(`Map "${name}" has no "R", the opponent's camp, to measure from`);
   return redStart;
 }
 

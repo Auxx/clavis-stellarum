@@ -115,7 +115,7 @@ export class CanvasRenderer implements Renderer {
   /** All buildings to draw, on screen or not. Reused in every frame. */
   private readonly known: ShownBuilding[] = [];
   /** The buildings of each faction, which decide how much fuel it has. Reused too. */
-  private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
+  private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [], green: [] };
   /** The fuel in this frame of the player, and of the others with the fog hidden. Reused too. */
   private readonly fuel = {} as Record<Faction, FuelBalance>;
   /** The selected buildings whose health shows in this frame. Reused too. */

@@ -95,6 +95,7 @@ export const FOG_INK = [43, 32, 25] as const;
 export const FACTION_SHADES = {
   blue: ['#7db8f0', '#3a86d6', '#245c9c'],
   red: ['#ff9c86', '#e2513f', '#a02f27'],
+  green: ['#97f0c4', '#1cb277', '#0b6648'],
 } as const;
 
 /**
@@ -110,6 +111,7 @@ export const SIDE_SHADES = {
 export const MARK_INK = {
   blue: FACTION_SHADES.blue[1],
   red: FACTION_SHADES.red[1],
+  green: FACTION_SHADES.green[1],
   wildlife: '#c79bb8',
 } as const;
 
@@ -169,6 +171,7 @@ export const BUILDING_INK = {
 export const PLANT_LIGHT = {
   blue: ['rgba(206,228,233,0)', 'rgba(206,228,233,1)'],
   red: ['rgba(233,216,200,0)', 'rgba(233,216,200,1)'],
+  green: ['rgba(214,233,220,0)', 'rgba(214,233,220,1)'],
 } as const;
 
 /**
@@ -287,8 +290,8 @@ export const MINIMAP_INK = {
   shelterOnMoss: '#4a3b26',
   /** Round every mark, and the middle of an enemy's building. */
   edge: '#14181f',
-  units: { blue: '#2f86e6', red: '#ff5a45', wildlife: '#e3b6d4' },
-  buildings: { blue: '#2f86e6', red: '#ff5a45' },
+  units: { blue: '#2f86e6', red: '#ff5a45', green: '#1fc98a', wildlife: '#e3b6d4' },
+  buildings: { blue: '#2f86e6', red: '#ff5a45', green: '#1fc98a' },
   /** The frame round what is on the screen, and the dark line under it. */
   view: '#e9e9e9',
   viewUnder: 'rgba(20,24,31,.7)',

@@ -17,7 +17,7 @@ describe('the buildings scenario', () => {
     expect(BUILDINGS.name).toBe('buildings');
   });
 
-  it('has every building type of a camp for both factions, finished and rising, once each', () => {
+  it('has every building type of a camp for every faction, finished and rising, once each', () => {
     const kinds = state.buildings.map(
       (building) => `${building.faction} ${building.type} ${building.finished ? 'done' : 'rising'}`,
     );
@@ -28,7 +28,7 @@ describe('the buildings scenario', () => {
     expect(ofCamps.sort()).toEqual(expected.sort());
   });
 
-  it('has a finished broadcast tower for both factions, both with fuel, and none that is rising', () => {
+  it('has a finished broadcast tower for every faction, all with fuel, and none that is rising', () => {
     const towers = state.buildings.filter(({ type }) => type === 'broadcastTower');
     expect(towers.map(({ faction, finished }) => ({ faction, finished }))).toEqual(
       FACTIONS.map((faction) => ({ faction, finished: true })),

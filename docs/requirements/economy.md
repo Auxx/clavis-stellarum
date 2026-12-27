@@ -75,7 +75,7 @@ less. _(My call.)_
 - **AC-ECO-005.2** The player is warned before each flare, with a countdown. The
   radar makes the warning come earlier (REQ-RAD-004).
 - **AC-ECO-005.3** During a flare, the light on the map changes and fuel
-  production drops for both factions.
+  production drops for every faction.
 - **AC-ECO-005.4** Afterwards, production returns to normal by itself.
 - **AC-ECO-005.5** Flares don't damage buildings. What they do to units is in REQ-ECO-006.
 

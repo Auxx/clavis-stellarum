@@ -9,7 +9,15 @@ import { runTicks } from './testing/run-ticks';
 import { coveredMissionOn, missionOn } from './testing/units';
 import { createUnit, type Unit } from './units/unit';
 import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
-import { canSee, isRevealed, isTileInSight, look, rememberBuildings, uncover } from './vision';
+import {
+  canSee,
+  changeSides,
+  isRevealed,
+  isTileInSight,
+  look,
+  rememberBuildings,
+  uncover,
+} from './vision';
 
 /** 40 by 24 tiles of open ground, with the starts in two corners. */
 const OPEN = [
@@ -395,6 +403,36 @@ describe('remembered buildings (AC-MAP-003.3)', () => {
     expect(remembered(state)).toMatchObject([{ fuel: { efficiency: 0 } }]);
     jump(state, scout, 10.5);
     expect(remembered(state)).toMatchObject([{ fuel: { efficiency: 1 } }]);
+  });
+
+  it('has two enemies remember what they see of each other, and of a third (D-53.1)', () => {
+    const state = setUp();
+    const red = put(state, 'barracks', 'red', 12, 12);
+    const green = put(state, 'barracks', 'green', 16, 12);
+    put(state, 'fuelPlant', 'green', 16, 15);
+    const own = put(state, 'campCentre', 'blue', 14, 8);
+    const known = (faction: Faction) =>
+      state.vision[faction].remembered.map(({ id, fuel }) => [id, fuel.efficiency]);
+    tick(state);
+    // Each with the fuel of its own faction.
+    expect(known('blue')).toEqual([
+      [red.id, 0],
+      [green.id, 1],
+      [green.id + 1, 1],
+    ]);
+    expect(known('green').map(([id]) => id)).toEqual([red.id, own.id]);
+    expect(known('red').map(([id]) => id)).toEqual([green.id, green.id + 1, own.id]);
+  });
+
+  it('notes whose a building is now that one enemy took from another', () => {
+    const state = setUp();
+    createUnit(state, 'harvester', 'green', 10.5, 12.5);
+    const plant = put(state, 'fuelPlant', 'red', 13, 12);
+    tick(state);
+    expect(state.vision.green.remembered).toMatchObject([{ id: plant.id, faction: 'red' }]);
+    changeSides(state, plant, 'blue');
+    tick(state);
+    expect(state.vision.green.remembered).toMatchObject([{ id: plant.id, faction: 'blue' }]);
   });
 
   it("leaves out the faction's own buildings", () => {

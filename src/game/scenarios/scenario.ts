@@ -15,7 +15,7 @@ import { TEST_MISSION } from './test-mission';
 
 /**
  * Where a scenario measures the places of its units and buildings from: the start of
- * blue (`B`) or red's camp (`R`).
+ * blue (`B`) or the opponent's camp (`R`), whichever faction that is.
  */
 export type Anchor = 'blue' | 'red';
 
@@ -28,8 +28,8 @@ export interface ScenarioUnit {
   /** What `dx` and `dy` are measured from. `B` if left out. */
   from?: Anchor;
   /**
-   * The name of the guard group it belongs to, which makes it one of red's guards, with its post
-   * where it starts.
+   * The name of the guard group it belongs to, which makes it one of its guards, with its post
+   * where it starts. It has to be of the group's faction.
    */
   guard?: string;
   /**
@@ -42,12 +42,14 @@ export interface ScenarioUnit {
 }
 
 /**
- * A group of red's guards a scenario starts with. Its middle is a whole number of tiles from `B`,
+ * A group of an opponent's guards a scenario starts with. Its middle is a whole number of tiles from `B`,
  * or from `R` if `from` says so, in the middle of that tile.
  */
 export interface ScenarioGuardGroup {
   /** What `ScenarioUnit.guard` calls it. */
   name: string;
+  /** Whose guards they are. Red's if left out. */
+  faction?: Faction;
   dx: number;
   dy: number;
   /** What `dx` and `dy` are measured from. `B` if left out. */
@@ -80,7 +82,7 @@ export interface ScenarioBuilding {
 }
 
 /**
- * What red's raids head for: the player's finished buildings or units of a type, or of
+ * What an opponent's raids head for: the player's finished buildings or units of a type, or of
  * any type (AC-MIS-002.3).
  */
 export type RaidTarget = { building: BuildingType | 'any' } | { unit: UnitType | 'any' };
@@ -101,13 +103,15 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Leave out for none. */
   buildings?: ScenarioBuilding[];
-  /** The groups of red's guards. Leave out for none. */
+  /** The groups of guards. Leave out for none. */
   guardGroups?: readonly ScenarioGuardGroup[];
   /**
-   * What red's raids head for: whatever matches one of these. Raids only come while the
+   * What the raids that come by a timer head for: whatever matches one of these. Raids only come while the
    * player has such a target (AC-MIS-002.6). Leave out for no raids.
    */
   raidTargets?: readonly RaidTarget[];
+  /** Whose raids those are. They leave its buildings. Red's if left out. */
+  raidFaction?: Faction;
   /**
    * The name of the script in `SCRIPTS` with the mission's goals and how it is lost. Leave out
    * for a mission without a story, which is decided by the camps (REQ-MIS-003). What people say
@@ -146,7 +150,7 @@ export interface Scenario {
   harvestingDrawsPacks?: boolean;
   /**
    * The buildings and units that the player can make (AC-TUT-001.2). Commands for others are
-   * refused, for red too (D-34.12). Leave out for everything there is.
+   * refused, for its opponents too (D-34.12). Leave out for everything there is.
    */
   canMake?: { buildings: readonly ConstructibleType[]; units: readonly UnitType[] };
   /**
