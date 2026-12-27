@@ -1069,7 +1069,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     lost. While there is damage, Penrose speaks of it each time before anything else.
   - **Labels** of all places and buildings have their own spot beside their point, one for low screens and one for the others, so that four
     buildings fit. On a low screen the label of a building is only its name, unless it is damaged. A label may still cover a part of another
-    place's point there, because the label opens the same thing.
+    place's point there, because that place can be opened with its own label.
 
 ## D-33 New units, wildlife and walls
 
