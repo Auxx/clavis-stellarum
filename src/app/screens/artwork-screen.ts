@@ -38,7 +38,7 @@ class StillAim extends TurretAim {
 const NAME_HEIGHT = 30;
 
 /** What has no name in the game yet, because no text for the player mentions it. */
-type NamedHere = Exclude<ArtworkName, UnitType | BuildingType>;
+type NamedHere = Exclude<ArtworkName, UnitType | BuildingType | 'deployedMech'>;
 const NAMED_HERE: Record<NamedHere, TextKey> = {
   calmSlab: 'artwork.names.calmSlab',
   nest: 'artwork.names.nest',

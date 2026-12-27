@@ -15,7 +15,7 @@ import {
 
 describe('weaponOf', () => {
   it('gives each fighting unit its own weapon, and the others none (REQ-UNT-001)', () => {
-    const weapons = ALL_UNIT_TYPES.map((type) => [type, weaponOf(type)]);
+    const weapons = ALL_UNIT_TYPES.map((type) => [type, weaponOf({ type })]);
     expect(Object.fromEntries(weapons)).toEqual({
       rifleInfantry: 'rifleInfantry',
       rocketInfantry: 'rocketInfantry',
@@ -25,6 +25,7 @@ describe('weaponOf', () => {
       scoutVehicle: 'scoutVehicle',
       repairBot: null,
       arcBot: 'arcBot',
+      mech: 'mech',
       augmentedTrooper: 'augmentedTrooper',
       tamedBeast: 'tamedBeast',
       chimera: 'chimera',
@@ -36,7 +37,10 @@ describe('weaponOf', () => {
 
 describe('hasTurret', () => {
   it('is so for main tanks and scout vehicles only (AC-UNT-004.3)', () => {
-    expect(ALL_UNIT_TYPES.filter(hasTurret)).toEqual(['mainTank', 'scoutVehicle']);
+    expect(ALL_UNIT_TYPES.filter((type) => hasTurret({ type }))).toEqual([
+      'mainTank',
+      'scoutVehicle',
+    ]);
   });
 });
 

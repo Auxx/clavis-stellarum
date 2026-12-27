@@ -42,7 +42,7 @@ export function fightOnTheWay(
   unit: Unit,
   minds: (enemy: Unit | Building) => boolean = () => true,
 ): boolean {
-  const weapon = weaponOf(unit.type);
+  const weapon = weaponOf(unit);
   if (weapon === null) return false;
   const { order } = unit;
   const attacked = order?.type === 'attack' ? findTarget(state, index, order.targetId) : undefined;

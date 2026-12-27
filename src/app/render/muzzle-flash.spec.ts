@@ -113,6 +113,34 @@ describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
     }
   });
 
+  it('flashes at both guns of a mech that walks (AC-UNT-011.1)', () => {
+    const mech = unitOf('mech', { hullAngle: 1, prevHullAngle: 1, turretAngle: 2 });
+    const both = flashes([shot('mech', mech.id)], [mech]);
+    expect(both).toHaveLength(2);
+    const { x, y } = MUZZLE.mech;
+    const places = [y, -y].map((aside) => ({
+      x: (11 + x * Math.cos(1) - aside * Math.sin(1) - 10) * 20 + 200,
+      y: (9 + x * Math.sin(1) + aside * Math.cos(1) - 10) * 20 + 150,
+    }));
+    const byX = (a: { x: number }, b: { x: number }) => a.x - b.x;
+    places.sort(byX);
+    both.sort(byX);
+    places.forEach((place, i) => expectAt(both[i], place));
+  });
+
+  it('flashes at the end of the gun of a deployed mech, the way that points', () => {
+    const mech = unitOf('mech', {
+      hullAngle: 1,
+      prevHullAngle: 1,
+      turretAngle: 2,
+      prevTurretAngle: 2,
+      deployed: { readyTick: 0 },
+    });
+    const [flash, ...others] = flashes([shot('deployedMech', mech.id)], [mech]);
+    expect(others).toEqual([]);
+    expectAt(flash, muzzle('deployedMech', 11, 9, 2));
+  });
+
   it('goes with a unit between two ticks', () => {
     const tank = unitOf('mainTank', { prevX: 10, prevTurretAngle: 0, turretAngle: 1 });
     const [flash] = flashes([shot('mainTank', tank.id)], [tank], { alpha: 0.5 });
@@ -126,7 +154,7 @@ describe('drawMuzzleFlashes (AC-APP-005.5)', () => {
   });
 
   it('draws the star of the art set, larger for rockets and tanks than for rifles', () => {
-    const radius = (type: Shooter) => {
+    const radius = (type: Exclude<Shooter, 'deployedMech'>) => {
       const unit = unitOf(type);
       const [flash] = flashes([shot(type, unit.id)], [unit]);
       expect(flash?.points).toBe(16);

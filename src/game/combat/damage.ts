@@ -8,7 +8,7 @@ import { reload, weaponOf } from './weapons';
 export type Armour = 'light' | 'heavy';
 
 /**
- * Infantry, scout vehicles, bots, tamed beasts and nippers are lightly armoured, and other vehicles,
+ * Infantry, scout vehicles, bots, tamed beasts and nippers are lightly armoured, and other vehicles, mechs,
  * chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 016, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
@@ -20,6 +20,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   scoutVehicle: 'light',
   repairBot: 'light',
   arcBot: 'light',
+  mech: 'heavy',
   augmentedTrooper: 'light',
   tamedBeast: 'light',
   chimera: 'heavy',
@@ -37,6 +38,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   scoutVehicle: 'lightVehicle',
   repairBot: 'lightVehicle',
   arcBot: 'lightVehicle',
+  mech: 'heavy',
   augmentedTrooper: 'infantry',
   tamedBeast: 'infantry',
   chimera: 'heavy',
@@ -107,7 +109,7 @@ export function fireAt(
   factor = 1,
 ): boolean {
   const { tick } = state;
-  const weapon = weaponOf(shooter.type);
+  const weapon = weaponOf(shooter);
   if (weapon === null || target.faction === shooter.faction || tick < shooter.nextShotTick) {
     return false;
   }

@@ -10,19 +10,26 @@ import {
   propTiles,
   TileKind,
 } from '../map/map-data';
-import { isCalm } from '../units/unit';
+import { isCalm, type Unit } from '../units/unit';
 import { ALL_UNIT_TYPES, ANIMAL_TYPES, BUILDING_TYPES, UNIT_TYPES } from '../values';
 import { createArtwork } from './artwork';
+
+/** The name below a unit. */
+function nameOf(unit: Unit): string {
+  if (unit.deployed) return 'deployedMech';
+  return isCalm(unit) ? 'calmSlab' : unit.type;
+}
 
 describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)', (layout) => {
   const { state, labels } = createArtwork(layout, () => 3);
   const { map, units, buildings } = state;
 
   it('has every unit and finished building in all colours, and every animal', () => {
+    const mechs = FACTIONS.map((faction) => `${faction} mech`);
     const expected = FACTIONS.flatMap((faction) => UNIT_TYPES.map((type) => `${faction} ${type}`));
     const animals = ['wildlife nipper', 'wildlife slab', 'wildlife slab'];
     expect(units.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
-      [...expected, ...animals].sort(),
+      [...expected, ...mechs, ...animals].sort(),
     );
     expect(new Set(units.map(({ type }) => type))).toEqual(new Set(ALL_UNIT_TYPES));
     expect(buildings.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
@@ -33,6 +40,14 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
 
   it('has a calm slab, and one that stands', () => {
     expect(units.filter(({ type }) => type === 'slab').map(isCalm)).toEqual([true, false]);
+  });
+
+  it('has a mech that walks and one that is deployed, in every colour (AC-UNT-011.8)', () => {
+    const mechs = units.filter(({ type }) => type === 'mech');
+    for (const deployed of [false, true]) {
+      const some = mechs.filter((mech) => (mech.deployed !== undefined) === deployed);
+      expect(some.map(({ faction }) => faction)).toEqual([...FACTIONS]);
+    }
   });
 
   it('has harvesters that are full, and do nothing (AC-APP-009.4)', () => {
@@ -76,6 +91,7 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
         ...UNIT_TYPES,
         ...ANIMAL_TYPES,
         'calmSlab',
+        'deployedMech',
         'nest',
         ...BUILDING_TYPES,
         ...MAP_OBJECT_KINDS,
@@ -84,7 +100,7 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
     );
     expect(new Set(names).size).toBe(names.length);
     const small = [
-      ...units.map((unit) => ({ ...unit, type: isCalm(unit) ? 'calmSlab' : unit.type })),
+      ...units.map((unit) => ({ ...unit, type: nameOf(unit) })),
       ...map.nests.map(({ x, y }) => ({ type: 'nest', x: x + 0.5, y: y + 0.5 })),
       ...map.props.map((prop) => ({ ...prop, type: prop.kind })),
     ];

@@ -38,15 +38,17 @@ export const PRINT_WIDTH = 3.6;
 
 /**
  * What each vehicle leaves, in the art set's units: how far the middles of its tracks or
- * wheels are from its own, and the radius of its scorch mark. Infantry leave nothing.
+ * wheels are from its own, and the radius of its scorch mark. A mech walks, so it only leaves the
+ * latter. Infantry leave nothing.
  */
-const VEHICLES: Partial<Record<UnitType, { side: number; scorch: number }>> = {
+const VEHICLES: Partial<Record<UnitType, { side?: number; scorch: number }>> = {
   mainTank: { side: 6.7, scorch: 11 },
   harvester: { side: 7.7, scorch: 13 },
   mobileCamp: { side: 9.2, scorch: 14 },
   scoutVehicle: { side: 5.6, scorch: 9 },
   repairBot: { side: 4.7, scorch: 9 },
   arcBot: { side: 7.1, scorch: 9 },
+  mech: { scorch: 12 },
 };
 
 /** The dark patches of a scorch mark: x, y and radius, as shares of its own radius. */
@@ -188,7 +190,7 @@ export class GroundMarks {
     let driving = 0;
     for (const unit of state.units) {
       const vehicle = VEHICLES[unit.type];
-      if (!vehicle) continue;
+      if (vehicle?.side === undefined) continue;
       vehicles++;
       const distance = motion.distance(unit.id, 1);
       const before = motion.distance(unit.id, 0);

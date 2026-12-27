@@ -39,8 +39,11 @@ export function separateUnits(state: MissionState, index: UnitIndex): void {
     queryRadius(index.grid, unit.x, unit.y, reach, nearby);
     for (const id of nearby) {
       if (id <= unit.id) continue;
+      const other = index.byId.get(id) as Unit;
+      // A deployed mech never makes way, and others keep off its tile as off a building's.
+      if (unit.deployed || other.deployed) continue;
       firsts.push(unit);
-      seconds.push(index.byId.get(id) as Unit);
+      seconds.push(other);
     }
   }
   for (let pass = 0; pass < PASSES; pass++) {

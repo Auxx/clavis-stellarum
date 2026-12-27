@@ -124,6 +124,18 @@ export interface CampDeployed {
   y: number;
 }
 
+/**
+ * Mechs that were told to deploy can't where they stand (AC-UNT-011.3). Recorded once for an order. The
+ * position is that of the first of them, in tiles.
+ */
+export interface MechsNotDeployed {
+  type: 'mechsNotDeployed';
+  faction: Faction;
+  count: number;
+  x: number;
+  y: number;
+}
+
 /** A capacitor bank became full in this tick (AC-BLD-008.3). The position is that of its middle, in tiles. */
 export interface BankFull {
   type: 'bankFull';
@@ -166,6 +178,7 @@ export type MissionEvent =
   | AttackRefused
   | ConstructionBegan
   | CampDeployed
+  | MechsNotDeployed
   | BankFull
   | BankExploded
   | StoryHappened;

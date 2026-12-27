@@ -111,6 +111,11 @@ export function sawDestroyed(
   );
 }
 
+/** How far a unit sees, in tiles. A mech sees further once it is deployed (AC-UNT-011.5). */
+export function unitVision({ type, deployed }: Pick<Unit, 'type' | 'deployed'>): number {
+  return deployed ? VALUES.mech.deployedVision : VALUES.units[type].vision;
+}
+
 /**
  * How far a building sees now. A broadcast tower sees nothing without fuel or before it is
  * finished (AC-BLD-007.3), and any other sees as far as ever.
@@ -128,14 +133,15 @@ function visionOf(state: MissionState, { type, faction, finished }: Building): n
  */
 export function look(state: MissionState): void {
   let present = 0;
-  for (const { id, type, faction, x, y } of state.units) {
+  for (const unit of state.units) {
+    const { id, faction, x, y } = unit;
     present++;
     const tileX = Math.floor(x);
     const tileY = Math.floor(y);
     const watcher = state.watching[id];
-    if (watcher?.x === tileX && watcher.y === tileY) continue;
+    const vision = unitVision(unit);
+    if (watcher?.x === tileX && watcher.y === tileY && watcher.vision === vision) continue;
     if (watcher) watch(state, watcher, -1);
-    const { vision } = VALUES.units[type];
     const next = { faction, vision, x: tileX, y: tileY, width: 1, height: 1 };
     state.watching[id] = next;
     watch(state, next, 1);

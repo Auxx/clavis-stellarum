@@ -7,6 +7,7 @@ import { createMission, type MissionState, tick } from './mission';
 import { TEST_MISSION } from './scenarios/test-mission';
 import { runTicks } from './testing/run-ticks';
 import { coveredMissionOn, missionOn } from './testing/units';
+import { standDeployed } from './units/mech';
 import { createUnit, type Unit } from './units/unit';
 import { BUILDING_TYPES, UNIT_TYPES, VALUES, WEAPON_TYPES } from './values';
 import {
@@ -308,12 +309,22 @@ describe('canSee (AC-MAP-003.2)', () => {
       for (let degrees = 0; degrees < 360; degrees++) {
         const state = setUp();
         const angle = (degrees * Math.PI) / 180;
-        // The worst corner of the shooter's tile for this direction. A turret is in the middle.
-        const corner = (part: number) => (weapon === 'gunTurret' ? 0.5 : part > 0 ? 0.999 : 0.001);
+        // The worst corner of the shooter's tile for this direction. What can't move is in the middle.
+        const inMiddle = weapon === 'gunTurret' || weapon === 'deployedMech';
+        const corner = (part: number) => (inMiddle ? 0.5 : part > 0 ? 0.999 : 0.001);
         const x = 20 + corner(Math.cos(angle));
         const y = 12 + corner(Math.sin(angle));
         if (weapon === 'gunTurret') put(state, 'gunTurret', 'blue', 20, 12);
-        else createUnit(state, weapon, 'blue', x, y);
+        else {
+          const shooter = createUnit(
+            state,
+            weapon === 'deployedMech' ? 'mech' : weapon,
+            'blue',
+            x,
+            y,
+          );
+          if (weapon === 'deployedMech') standDeployed(state, shooter);
+        }
         const enemy = createUnit(
           state,
           'mainTank',

@@ -13,7 +13,15 @@ import { createAtExit, defaultRally } from './exit';
 /** What each production building makes (REQ-UNT-001). */
 export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
   barracks: ['rifleInfantry', 'rocketInfantry', 'augmentedTrooper', 'tamedBeast'],
-  vehicleFactory: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot', 'arcBot'],
+  vehicleFactory: [
+    'mainTank',
+    'harvester',
+    'mobileCamp',
+    'scoutVehicle',
+    'repairBot',
+    'arcBot',
+    'mech',
+  ],
 };
 
 /** The units that only one faction makes (AC-UNT-001.1). */

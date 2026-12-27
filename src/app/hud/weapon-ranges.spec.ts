@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { placeBuilding } from '../../game/buildings/building';
 import { startingRanges } from '../../game/combat/weapons';
 import { missionOn } from '../../game/testing/units';
+import { standDeployed } from '../../game/units/mech';
 import { createUnit } from '../../game/units/unit';
 import { VALUES, type WeaponType } from '../../game/values';
 import { DebugSettings } from './debug-settings';
@@ -18,6 +19,14 @@ describe('selectedWeapons (AC-APP-006.7)', () => {
     );
     const selected = new Set([turret.id, ...units.map(({ id }) => id)]);
     expect(selectedWeapons(state, selected)).toEqual(['rifleInfantry', 'mainTank', 'gunTurret']);
+  });
+
+  it('tells a mech that walks from one that is deployed', () => {
+    const state = newMission();
+    const mechs = [1.5, 5.5].map((x) => createUnit(state, 'mech', 'blue', x, 1.5));
+    if (mechs[1]) standDeployed(state, mechs[1]);
+    const weapons = mechs.map(({ id }) => selectedWeapons(state, new Set([id])));
+    expect(weapons).toEqual([['mech'], ['deployedMech']]);
   });
 
   it('gives none for what has no weapon, or is not selected', () => {
@@ -196,6 +205,8 @@ describe('WeaponRangesPanel (AC-APP-006.7)', () => {
     'Gun turret: 7',
     'Scout vehicle: 4.5',
     'Arc bot: 5.5',
+    'Mech: 4.5',
+    'Mech, deployed: 7',
     'Augmented trooper: 5',
     'Tamed beast: 1',
     'Chimera: 1.5',

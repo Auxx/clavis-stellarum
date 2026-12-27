@@ -79,7 +79,8 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 The arc bot is new in 0.4.0, and what is below it in 0.6.0. The costs of the augmented trooper and the tamed beast are for the campaign in
 which a player leads Shinsei, as an opponent pays nothing.
 
-A mech takes 4 seconds to deploy.
+A mech takes 4 seconds to deploy. A deployed one sees 8 tiles far, as a gun turret does, or it couldn't see all that its
+gun reaches _(My call.)_.
 
 A repair bot repairs 10 health per second, at a distance of up to 1 tile from the edge of its target.
 Without an order it looks for something to repair within 4 tiles of its place.

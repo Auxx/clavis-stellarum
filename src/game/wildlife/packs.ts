@@ -161,7 +161,7 @@ function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
    * attacked only one that can hurt them. They run past buildings, unless they want one.
    */
   const minds = (enemy: Unit | Building) =>
-    enemy === wanted || (isUnit(enemy) && (!attacker || weaponOf(enemy.type) !== null));
+    enemy === wanted || (isUnit(enemy) && (!attacker || weaponOf(enemy) !== null));
 
   const fighting = nippers.filter((nipper) => fightOnTheWay(state, index, nipper, minds));
   // The others join in, or the pack would split up between who they met and their target.

@@ -43,6 +43,7 @@ describe('armourOf', () => {
       scoutVehicle: 'light',
       repairBot: 'light',
       arcBot: 'light',
+      mech: 'heavy',
       augmentedTrooper: 'light',
       tamedBeast: 'light',
       chimera: 'heavy',
@@ -64,6 +65,7 @@ describe('targetKindOf', () => {
       scoutVehicle: 'lightVehicle',
       repairBot: 'lightVehicle',
       arcBot: 'lightVehicle',
+      mech: 'heavy',
       augmentedTrooper: 'infantry',
       tamedBeast: 'infantry',
       chimera: 'heavy',
@@ -145,7 +147,7 @@ describe('damageBuilding', () => {
   it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
     const full = VALUES.buildings.barracks.health;
     // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, 40 at 50%,
-    // 5.5 at 25%, 15 at 40%, 90 at 100%, 4 at 25%, and 40 at 100%.
+    // 2.5 at 20%, 50 at 100%, 5.5 at 25%, 15 at 40%, 90 at 100%, 4 at 25%, and 40 at 100%.
     const damage = {
       rifleInfantry: 1.5,
       rocketInfantry: 36,
@@ -153,6 +155,8 @@ describe('damageBuilding', () => {
       gunTurret: 0,
       scoutVehicle: 0.42,
       arcBot: 20,
+      mech: 0.5,
+      deployedMech: 50,
       augmentedTrooper: 1.375,
       tamedBeast: 6,
       chimera: 90,

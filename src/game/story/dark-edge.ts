@@ -171,9 +171,7 @@ function needsOf(state: MissionState): Needs | null {
     };
   }
   // Water never runs out, so with a pump and barracks there is always another squad.
-  const canFight = state.units.some(
-    ({ faction, type }) => faction === 'blue' && weaponOf(type) !== null,
-  );
+  const canFight = state.units.some((unit) => unit.faction === 'blue' && weaponOf(unit) !== null);
   if (canFight) return null;
   return {
     buildings: ['fuelPlant', 'substrateRefinery', 'waterPump', 'barracks'],

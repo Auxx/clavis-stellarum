@@ -27,6 +27,7 @@ const NO_DEPLOY = {
   radar: false,
   deploy: 'none',
   deployFits: false,
+  deployMechs: 0,
   needs: {},
   resources: { substrate: 0, water: 0 },
   fuel: { production: 0, need: 0 },
@@ -545,7 +546,15 @@ describe('productionOf', () => {
     });
     const factory = placeBuilding(state, 'vehicleFactory', 'blue', 10, 37, { finished: true });
     expect(productionOf(state, 'blue', new Set([factory.id]), true)).toMatchObject({
-      options: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot', 'arcBot'],
+      options: [
+        'mainTank',
+        'harvester',
+        'mobileCamp',
+        'scoutVehicle',
+        'repairBot',
+        'arcBot',
+        'mech',
+      ],
       settingPoint: true,
     });
   });

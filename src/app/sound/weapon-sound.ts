@@ -12,6 +12,9 @@ export const WEAPON_SOUND: Readonly<Record<WeaponType, SoundName>> = {
   nipper: 'nipper',
   slab: 'slab',
   augmentedTrooper: 'rifleInfantry',
+  // Until they have shots of their own, which plan 0.6.0-07 makes.
+  mech: 'scoutVehicle',
+  deployedMech: 'mainTank',
   // Until they have bites of their own, which plan 0.6.0-07 makes.
   tamedBeast: 'nipper',
   chimera: 'slab',
