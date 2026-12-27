@@ -18,6 +18,10 @@ import { isTileInSight } from '../vision';
 import { hijackedBy, hijackProgress } from './hijack';
 import { createUnit, type Unit } from './unit';
 
+// Every browser and Node have it, but its type is in the DOM types, which game
+// logic leaves out (A-1.3).
+declare function structuredClone<T>(value: T): T;
+
 const TIME = secondsToTicks(VALUES.hijack.time);
 const { reach } = VALUES.repair;
 
@@ -312,7 +316,7 @@ describe('the new owner (AC-UNT-010.5)', () => {
   it("drops red's queue, and pays nobody for it", () => {
     const { state, building, bot } = beside('vehicleFactory');
     building.production = { queue: ['mobileCamp'], progress: 3, rally: { x: 1, y: 1 } };
-    const before = { blue: { ...state.resources.blue }, red: { ...state.resources.red } };
+    const before = structuredClone(state.resources);
     takeOver(state, building, bot);
     expect(building.production).toBeUndefined();
     expect(state.resources).toEqual(before);

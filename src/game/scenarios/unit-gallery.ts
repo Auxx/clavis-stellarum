@@ -1,4 +1,4 @@
-import { FACTIONS } from '../faction';
+import { type Faction, FACTIONS } from '../faction';
 import { UNIT_TYPES } from '../values';
 import type { Scenario, ScenarioUnit } from './scenario';
 import { TEST_MISSION } from './test-mission';
@@ -7,7 +7,17 @@ import { TEST_MISSION } from './test-mission';
 const COLUMNS = 4;
 
 /**
- * A development scenario that shows every unit type of both factions in rows, to
+ * Where each faction's first unit stands, in tiles from `B`, and whether its rows go up or down from
+ * there. Six tiles or more apart, so that they don't all fight at once.
+ */
+const PLACES: Record<Faction, { left: number; first: number; step: number }> = {
+  blue: { left: -COLUMNS, first: -3, step: -3 },
+  red: { left: -COLUMNS, first: 3, step: 3 },
+  green: { left: 0, first: -12, step: -3 },
+};
+
+/**
+ * A development scenario that shows every unit type of every faction in rows, to
  * check how they look (AC-APP-005.2). Start it from the list of `?test`. It
  * isn't part of a player's path.
  */
@@ -15,13 +25,12 @@ export const UNIT_GALLERY: Scenario = {
   name: 'unit-gallery',
   map: TEST_MISSION.map,
   uncovered: true,
-  units: FACTIONS.flatMap((faction, side): ScenarioUnit[] =>
+  units: FACTIONS.flatMap((faction): ScenarioUnit[] =>
     UNIT_TYPES.map((type, i) => ({
       type,
       faction,
-      dx: (i % COLUMNS) * 2 - COLUMNS,
-      // The rows of blue go up from the middle, and those of red down.
-      dy: (side === 0 ? -3 : 3) * (1 + Math.floor(i / COLUMNS)),
+      dx: PLACES[faction].left + (i % COLUMNS) * 2,
+      dy: PLACES[faction].first + PLACES[faction].step * Math.floor(i / COLUMNS),
     })),
   ),
 };

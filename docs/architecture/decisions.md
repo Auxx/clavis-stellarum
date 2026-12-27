@@ -1059,7 +1059,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-33.5** Walls are placed in lines, and can never close an area off completely. _(My call.)_
 - **D-33.6** The scout vehicle, repair bot and wall can be made in the practice battle, although the
   vehicle factory reaches the campaign only in mission 4. _(My call.)_
-- **D-33.7** The game logic has three sides: the two factions and the wildlife. A unit belongs to a side.
+- **D-33.7** The game logic has a side for each faction (three since D-53.1) and one for the wildlife. A unit belongs to a side.
   Only a faction has buildings, resources, fuel and commands. _(My call.)_
 - **D-33.8** Animals that were destroyed count among the enemies destroyed in the result (AC-MIS-003.3).
   _(My call.)_
@@ -1550,7 +1550,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-46.2** It is a screen of its own that draws a mission which never advances, with the game's own renderer. So it
   shows what a mission shows, and nothing on it can fight. _(My call.)_
 - **D-46.3** The real site has it too, as it has the list of missions (D-45.4). _(My call.)_
-- **D-46.4** Both factions' colours are shown for everything, also for what only one of them has in the game, such as
+- **D-46.4** Every faction's colours are shown for everything, also for what only one of them has in the game, such as
   the arc bot. Marks of enemies and missing fuel are left out. _(My call.)_
 
 ## D-47 After playing 0.4.0
@@ -1781,6 +1781,11 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
   for StarCraft's Zerg. _(The collar and light: my call.)_
 - **D-53.8** The jungle is moss with small glowing plants, and thicket is another look of rock. New rules for terrain that slows or hides units
   would touch path finding and vision, and no mission needs them. _(My call.)_
+- **D-53.9** Shinsei's green leans towards blue, away from the yellow green of moss and of the tint of AC-BLD-002.13. It is as
+  bright as the other factions' colours, so that it stands out on moss too. (Aux)
+- **D-53.10** A mission that is decided by camps is won once no opponent has a camp centre. The raids that come by a timer belong to one
+  faction, which the mission names and whose camp is the map's `R`, and all raids head for the player only. Guard groups, those raids and raids from an edge are
+  red's unless something else is said. A guard has to be of its group's faction. _(My call.)_
 
 ## D-54 Mech and artillery
 

@@ -148,7 +148,7 @@ A screen to judge the artwork by eye, for whoever tests the game. Based on D-46.
 - **AC-APP-009.1** The start screen has an "Artwork" button only when the address has the `test`
   parameter (AC-APP-008.1). It opens the screen, and "Back" there returns to the start screen.
 - **AC-APP-009.2** The screen shows a map of open ground with every unit and finished building in the
-  colours of both factions, every animal, a nest, and every large object and prop. The slab is there
+  colours of every faction, every animal, a nest, and every large object and prop. The slab is there
   calm and standing.
 - **AC-APP-009.3** The name of each is below it, at the same size at every zoom.
 - **AC-APP-009.4** Everything stands still. Buildings look as they do with enough fuel, and nothing has

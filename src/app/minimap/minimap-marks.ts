@@ -28,7 +28,7 @@ const HOLE = 0.36;
 export class MinimapMarks {
   /** Reused every time. */
   private readonly known: ShownBuilding[] = [];
-  private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [] };
+  private readonly byFaction: Record<Faction, Building[]> = { blue: [], red: [], green: [] };
 
   constructor(private readonly player: Faction) {}
 

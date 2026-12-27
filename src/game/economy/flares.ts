@@ -97,7 +97,7 @@ export function isFlareOn(state: MissionState): boolean {
 }
 
 /**
- * What fuel production is multiplied by in this tick, for both factions: the share in
+ * What fuel production is multiplied by in this tick, for every faction: the share in
  * VALUES during a flare and 1 outside it, with no step to take it back (AC-ECO-005.3, 005.4).
  */
 export function flareFactor(state: MissionState): number {

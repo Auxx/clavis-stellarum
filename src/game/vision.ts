@@ -58,7 +58,10 @@ export function createVision(
     version: 0,
     remembered: [],
   });
-  return { vision: { blue: vision(), red: vision(), wildlife: vision() }, watching: {} };
+  return {
+    vision: { blue: vision(), red: vision(), green: vision(), wildlife: vision() },
+    watching: {},
+  };
 }
 
 /** Whether a tile is within the vision of any of a side's units and buildings now. */
@@ -231,9 +234,7 @@ export function rememberBuildings(state: MissionState): void {
   for (const viewer of FACTIONS) {
     const vision = state.vision[viewer];
     if (vision.remembered.length > 0) forget(state, viewer, vision);
-    for (const faction of FACTIONS) {
-      if (faction !== viewer) remember(state, viewer, vision, faction);
-    }
+    remember(state, viewer, vision);
   }
 }
 
@@ -246,15 +247,18 @@ function forget(state: MissionState, viewer: Faction, vision: Vision): void {
   );
 }
 
-/** Notes how the buildings of one enemy look that are in sight. */
-function remember(state: MissionState, viewer: Faction, vision: Vision, enemy: Faction): void {
-  let fuel: FuelBalance | undefined;
+/** Notes how the enemy buildings look that are in sight. */
+function remember(state: MissionState, viewer: Faction, vision: Vision): void {
+  // Of each enemy with a building in sight, so that it is worked out once.
+  const fuels: Partial<Record<Faction, FuelBalance>> = {};
   for (const building of state.buildings) {
-    if (building.faction !== enemy || !isPlaceInSight(state, viewer, building)) continue;
-    fuel ??= factionFuel(state, enemy);
+    if (building.faction === viewer || !isPlaceInSight(state, viewer, building)) continue;
     const { id, type, faction, x, y, builtTicks, finished } = building;
+    const fuel = (fuels[faction] ??= factionFuel(state, faction));
     const known = vision.remembered.find((other) => other.id === id);
     if (known) {
+      // Another enemy may have hijacked it.
+      known.faction = faction;
       known.builtTicks = builtTicks;
       known.finished = finished;
       known.fuel = { ...fuel };

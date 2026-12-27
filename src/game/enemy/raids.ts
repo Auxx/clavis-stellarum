@@ -2,6 +2,7 @@ import { type Building, distanceToBuilding, middleOf } from '../buildings/buildi
 import { createAtExit } from '../buildings/exit';
 import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
+import type { Faction } from '../faction';
 import { redStartOf } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
@@ -32,9 +33,11 @@ export interface RaidEntry {
 export interface Raid {
   /** Its own among the raids of the mission, also where two have the same number. */
   key: number;
+  /** Whose raiders they are. */
+  faction: Faction;
   /** Whether it was sent with the debug tools, as an extra raid (D-31.7). */
   byHand: boolean;
-  /** Null for one that leaves red's buildings and heads for what the scenario says. */
+  /** Null for one that leaves any of its faction's buildings and heads for what the scenario says. */
   entry: RaidEntry | null;
   /** Which raid of the mission it is, counting from 1. */
   number: number;
@@ -52,6 +55,8 @@ export interface Raid {
 
 /** The raids of a mission. */
 export interface RaidState {
+  /** Whose raids the timer sends. A script says it of its own. */
+  faction: Faction;
   /** What the raids of this mission head for. */
   targets: RaidTarget[];
   /** The tick on which the next raid starts, or null while the player has no target. */
@@ -64,8 +69,12 @@ export interface RaidState {
   active: Raid[];
 }
 
-export function createRaidState(targets: readonly RaidTarget[] = []): RaidState {
+export function createRaidState(
+  targets: readonly RaidTarget[] = [],
+  faction: Faction = 'red',
+): RaidState {
   return {
+    faction,
     targets: targets.map((target) => ({ ...target })),
     nextTick: null,
     sent: 0,
@@ -184,21 +193,24 @@ const SOURCE: Record<keyof RaidForce, BuildingType> = {
 /** In the order in which they come out. */
 const RAIDER_TYPES = ['rifleInfantry', 'rocketInfantry', 'mainTank', 'scoutVehicle'] as const;
 
-/** Red's camp centre, or where red's camp was if it is gone. */
-export function redCampPoint(state: MissionState): Point {
-  const camp = buildingsOf(state, 'red', 'campCentre')[0];
+/**
+ * The camp centre of whoever the timer sends raids for, or where the camp was if it is
+ * gone: the map's `R`, which is theirs in a mission with such raids.
+ */
+function raidCampPoint(state: MissionState): Point {
+  const camp = buildingsOf(state, state.raids.faction, 'campCentre')[0];
   if (camp) return middleOf(camp);
   const { x, y } = redStartOf(state.map);
   return { x: x + 0.5, y: y + 0.5 };
 }
 
 /**
- * The blue unit or building nearest to red's camp that is a target of the mission's raids,
+ * The blue unit or building nearest to the raiders' camp that is a target of the mission's raids,
  * or null if there is none (AC-MIS-002.3).
  */
 export function nearestRaidTarget(state: MissionState): number | null {
   const { targets } = state.raids;
-  return targets.length === 0 ? null : nearestTarget(state, targets, redCampPoint(state));
+  return targets.length === 0 ? null : nearestTarget(state, targets, raidCampPoint(state));
 }
 
 /**
@@ -245,8 +257,8 @@ function isWantedBuilding(targets: readonly RaidTarget[], type: BuildingType): b
 }
 
 /**
- * Red's raids (REQ-MIS-002). Starts each at its time, lets its units out of red's barracks
- * and vehicle factory at no cost, or in from the edge, and sends them on. Run it every tick, after
+ * The opponents' raids (REQ-MIS-002). Starts each at its time, lets its units out of its faction's
+ * barracks and vehicle factory at no cost, or in from the edge, and sends them on. Run it every tick, after
  * `look` and `attack`.
  */
 export function raid(state: MissionState): void {
@@ -264,7 +276,7 @@ export function raid(state: MissionState): void {
     if (nearestTargetOf(one) === null && !(entry && isStanding(state, one.targetId))) {
       one.waiting = [];
     } else if (!entry) {
-      leaveBuildings(state, one, buildingsOf(state, 'red'), crowded);
+      leaveBuildings(state, one, buildingsOf(state, one.faction), crowded);
     } else if ('edge' in entry.source) {
       comeIn(state, one, entry, entry.source.edge);
     } else {
@@ -301,6 +313,7 @@ function scheduleRaids(state: MissionState, targetId: number | null): void {
 function makeRaid(state: MissionState, index: number, targetId: number, byHand: boolean): void {
   const { units } = raidPlan(index);
   addRaid(state, units, {
+    faction: state.raids.faction,
     byHand,
     entry: null,
     number: index + 1,
@@ -312,7 +325,7 @@ function makeRaid(state: MissionState, index: number, targetId: number, byHand: 
 function addRaid(
   { raids }: MissionState,
   units: RaidForce,
-  raid: Pick<Raid, 'byHand' | 'entry' | 'number' | 'route' | 'targetId'>,
+  raid: Pick<Raid, 'faction' | 'byHand' | 'entry' | 'number' | 'route' | 'targetId'>,
 ): void {
   const waiting = RAIDER_TYPES.flatMap((type) => Array<UnitType>(units[type] ?? 0).fill(type));
   raids.active.push({ key: ++raids.made, ...raid, unitIds: [], waiting, passed: [] });
@@ -333,16 +346,21 @@ export interface ScriptRaid {
 }
 
 /**
- * Sends a raid in from an edge of the map, for a mission without a camp of red (AC-TUT-004.6). Its
+ * Sends a raid in from an edge of the map, for a mission without a camp of the raiders'
+ * (AC-TUT-004.6). It is red's if not said. Its
  * units appear when `raid` runs, where the player doesn't see it if there is such a place. Otherwise it is a raid
  * like any other.
  */
-export function sendRaidFromEdge(state: MissionState, raid: ScriptRaid & { edge: MapEdge }): void {
-  sendScriptRaid(state, raid, { edge: raid.edge });
+export function sendRaidFromEdge(
+  state: MissionState,
+  raid: ScriptRaid & { edge: MapEdge; faction?: Faction },
+): void {
+  sendScriptRaid(state, raid, raid.faction ?? 'red', { edge: raid.edge });
 }
 
 /**
- * Sends a raid out of the barracks and vehicle factory of one outpost, at no cost. They leave when
+ * Sends a raid out of the barracks and vehicle factory of one outpost, at no cost, for whoever
+ * holds it. They leave when
  * `raid` runs, and those whose building is gone never come (AC-MIS-002.2). Throws if there is no
  * guard group of that name.
  */
@@ -351,15 +369,17 @@ export function sendRaidFromOutpost(
   raid: ScriptRaid & { outpost: string },
 ): void {
   const { outpost } = raid;
-  if (!state.guardGroups.some(({ name }) => name === outpost)) {
+  const group = state.guardGroups.find(({ name }) => name === outpost);
+  if (!group) {
     throw new Error(`There is no outpost "${outpost}"`);
   }
-  sendScriptRaid(state, raid, { outpost });
+  sendScriptRaid(state, raid, group.faction, { outpost });
 }
 
 function sendScriptRaid(
   state: MissionState,
   { number, units, at, targets }: ScriptRaid,
+  faction: Faction,
   source: RaidEntry['source'],
 ): void {
   const building = 'builtTicks' in at ? at : null;
@@ -371,7 +391,14 @@ function sendScriptRaid(
     waited: 0,
   };
   const targetId = building ? building.id : nearestTarget(state, targets, place);
-  addRaid(state, units, { byHand: false, entry, number, route: routeOf(number - 1), targetId });
+  addRaid(state, units, {
+    faction,
+    byHand: false,
+    entry,
+    number,
+    route: routeOf(number - 1),
+    targetId,
+  });
 }
 
 /** Lets the units of a raid that still wait in from its edge, as many as find room. */
@@ -381,7 +408,7 @@ function comeIn(state: MissionState, one: Raid, entry: RaidEntry, edge: MapEdge)
     state.units.find(({ id }) => id === one.targetId) ??
     state.buildings.find(({ id }) => id === one.targetId);
   const to = !target ? at : 'hullAngle' in target ? target : middleOf(target);
-  const group: EdgeGroup = { faction: 'red', units: one.waiting, edge, to, waited };
+  const group: EdgeGroup = { faction: one.faction, units: one.waiting, edge, to, waited };
   one.unitIds.push(...enterFromEdge(state, group));
   entry.waited = group.waited;
 }
@@ -405,6 +432,7 @@ export function sendRaid(state: MissionState, number: number): void {
  */
 export function joinRaid(
   state: MissionState,
+  faction: Faction,
   key: number | undefined,
   unitIds: readonly number[],
   targetId: number,
@@ -418,6 +446,7 @@ export function joinRaid(
   const made = ++raids.made;
   raids.active.push({
     key: made,
+    faction,
     byHand: false,
     entry: null,
     number: made,

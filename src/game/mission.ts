@@ -62,9 +62,9 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   resources: Record<Faction, Resources>;
   /** Water each faction has pumped that doesn't make a whole unit yet, from 0 to 1. */
   pumpedWater: Record<Faction, number>;
-  /** The groups of red's guards, and what each is after (AC-ENC-001.6). */
+  /** The groups of guards, whose they are, and what each is after (AC-ENC-001.6). */
   guardGroups: GuardGroup[];
-  /** Red's raids: what they head for, when the next one starts, and those on their way. */
+  /** The raids: what they head for, when the next one starts, and those on their way. */
   raids: RaidState;
   /** The packs of nippers that are still alive (REQ-WLD-002). */
   packs: Pack[];
@@ -123,20 +123,24 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     random: createRandom(seed),
     map,
     blocked: createBlockedGrid(map),
-    resources: { blue: startingResources(), red: startingResources() },
-    pumpedWater: { blue: 0, red: 0 },
+    resources: {
+      blue: startingResources(),
+      red: startingResources(),
+      green: startingResources(),
+    },
+    pumpedWater: { blue: 0, red: 0, green: 0 },
     units: [],
     buildings: [],
     nextId: 1,
     guardGroups: [],
-    raids: createRaidState(scenario.raidTargets),
+    raids: createRaidState(scenario.raidTargets, scenario.raidFaction),
     packs: [],
     harvestPacks: scenario.harvestingDrawsPacks ? createHarvestPacks() : null,
     flare: randomFlares ? firstFlare() : null,
     randomFlares,
     waitingFlares: 0,
     flaresHurtUnits: scenario.flaresHurtUnits ?? false,
-    surges: { blue: null, red: null },
+    surges: { blue: null, red: null, green: null },
     arrivals: [],
     bystanders: [],
     canMake: {
@@ -152,9 +156,10 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     ...createVision(map, scenario.uncovered),
     ...createResultStore(),
   };
-  // Raids are measured from red's camp, so a map without one fails here and not later.
+  // Raids are measured from the opponent's camp, so a map without one fails here and not later.
   if (state.raids.targets.length > 0) redStartOf(map);
-  for (const { name, dx, dy, from, alertRange, chaseLimit } of scenario.guardGroups ?? []) {
+  for (const placed of scenario.guardGroups ?? []) {
+    const { name, faction = 'red', dx, dy, from, alertRange, chaseLimit } = placed;
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
@@ -166,7 +171,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
         `Scenario "${scenario.name}": guards "${name}" give up before they are alert`,
       );
     }
-    state.guardGroups.push({ name, x, y, alertRange, chaseLimit, targetIds: [] });
+    state.guardGroups.push({ name, faction, x, y, alertRange, chaseLimit, targetIds: [] });
   }
   // Units stand in the middle of their tile.
   for (const { type, faction, dx, dy, from, guard, bystander, angle = 0 } of scenario.units) {
@@ -180,6 +185,11 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
       const group = state.guardGroups.find(({ name }) => name === guard);
       if (!group)
         throw new Error(`Scenario "${scenario.name}": there is no guard group "${guard}"`);
+      if (group.faction !== faction) {
+        throw new Error(
+          `Scenario "${scenario.name}": a guard of "${guard}" isn't of its faction, ${group.faction}`,
+        );
+      }
       // It would always be on its way back, and never defend anything.
       if (Math.hypot(x - group.x, y - group.y) > group.chaseLimit) {
         throw new Error(
@@ -226,7 +236,7 @@ const SYSTEMS: readonly System[] = [
   look,
   // After movement, so that ranges are judged from where the units are now.
   attack,
-  // After the shots, so that it sees who damaged red's guards and buildings.
+  // After the shots, so that it sees who damaged guards and their buildings.
   defend,
   // After the shots, so that raiders see who is in range now. Raiders made here move next tick.
   raid,

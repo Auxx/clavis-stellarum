@@ -1,5 +1,5 @@
-/** The factions in this version: Hartmann-Valois (blue) and El Mandato (red). */
-export const FACTIONS = ['blue', 'red'] as const;
+/** The factions: Hartmann-Valois (blue), El Mandato (red) and Shinsei Biotech (green). */
+export const FACTIONS = ['blue', 'red', 'green'] as const;
 export type Faction = (typeof FACTIONS)[number];
 
 /**

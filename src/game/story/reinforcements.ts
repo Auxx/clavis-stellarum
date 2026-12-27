@@ -96,7 +96,7 @@ export function arrive(state: MissionState): void {
 function bringIn(state: MissionState, arrival: Arrival): boolean {
   const placed = enterFromEdge(state, arrival);
   if (arrival.target !== undefined && placed.length > 0) {
-    arrival.raid = joinRaid(state, arrival.raid, placed, arrival.target);
+    arrival.raid = joinRaid(state, arrival.faction, arrival.raid, placed, arrival.target);
   }
   return placed.length > 0;
 }

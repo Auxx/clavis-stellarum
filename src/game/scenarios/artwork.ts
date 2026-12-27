@@ -45,7 +45,7 @@ export interface Artwork {
 }
 
 /** How many tiles are free for the grid from left to right, for a wide and for an upright screen. */
-const GRID_WIDTH = { wide: 48, tall: 20 } as const;
+const GRID_WIDTH = { wide: 56, tall: 24 } as const;
 export type ArtworkLayout = keyof typeof GRID_WIDTH;
 
 /** Free ground round the grid, in tiles. The screen says how much there is at the bottom. */
@@ -73,10 +73,12 @@ interface Cell {
   place(scene: Scene, left: number, top: number): void;
 }
 
-/** Units and small things have a cell of this size, with the middle of its height in a tile. */
+/** Animals and small things have a cell of this size, with the middle of its height in a tile. */
 const SMALL = { width: 5, height: 3 } as const;
-const BUILDING_CELL_WIDTH = 8;
-/** Between the buildings of the two factions, in tiles. */
+/** Room for a unit of each faction, two tiles from one to the next. */
+const UNIT_CELL_WIDTH = FACTIONS.length * 2 + 1;
+const BUILDING_CELL_WIDTH = 12;
+/** Between the buildings of two factions, in tiles. */
 const BUILDING_GAP = 1;
 /** Between a large object and the next cell, in tiles. */
 const OBJECT_GAP = 2;
@@ -84,8 +86,9 @@ const OBJECT_GAP = 2;
 function unitCell(type: UnitType): Cell {
   return {
     name: type,
-    ...SMALL,
-    middle: SMALL.width / 2,
+    width: UNIT_CELL_WIDTH,
+    height: SMALL.height,
+    middle: UNIT_CELL_WIDTH / 2,
     place: ({ units }, left, top) => {
       FACTIONS.forEach((faction, i) => {
         units.push({ type, faction, dx: left + 1 + i * 2, dy: top + 1 });
@@ -115,13 +118,13 @@ const NEST_CELL: Cell = {
 
 function buildingCell(type: BuildingType, rowHeight: number): Cell {
   const { width, height } = VALUES.buildings[type].size;
-  const both = width * 2 + BUILDING_GAP;
-  const start = Math.floor((BUILDING_CELL_WIDTH - both) / 2);
+  const all = FACTIONS.length * (width + BUILDING_GAP) - BUILDING_GAP;
+  const start = Math.floor((BUILDING_CELL_WIDTH - all) / 2);
   return {
     name: type,
     width: BUILDING_CELL_WIDTH,
     height: rowHeight,
-    middle: start + both / 2,
+    middle: start + all / 2,
     place: ({ buildings }, left, top) => {
       FACTIONS.forEach((faction, i) => {
         const dx = left + start + i * (width + BUILDING_GAP);
@@ -189,7 +192,7 @@ function rowsOf(cells: readonly Cell[], gridWidth: number): Cell[][] {
 
 /**
  * Everything that the artwork page shows, in a grid on open ground (REQ-APP-009): every unit and
- * building in the colours of both factions, the animals, and what lies about on the maps.
+ * building in the colours of every faction, the animals, and what lies about on the maps.
  *
  * `roomBelow` says how many tiles of ground to add below the grid, for the last names and what the
  * screen has there, on a map that has the given size without them.
@@ -205,7 +208,9 @@ export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => 
     for (const cell of row) {
       cell.place(scene, left, top + height - cell.height);
       const { name, width, middle } = cell;
-      labels.push({ name, x: left + middle, y: top + height, width });
+      // As far as the nearer side of its cell, both ways.
+      const room = 2 * Math.min(middle, width - middle);
+      labels.push({ name, x: left + middle, y: top + height, width: room });
       left += width;
     }
     top += height + LABEL_ROOM;

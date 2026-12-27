@@ -14,7 +14,7 @@ describe('the unit gallery', () => {
     expect(DEV_SCENARIOS[UNIT_GALLERY.name]).toBe(UNIT_GALLERY);
   });
 
-  it('has every unit type of both factions, once each', () => {
+  it('has every unit type of every faction, once each', () => {
     const pairs = state.units.map((unit) => `${unit.faction} ${unit.type}`).sort();
     const expected = FACTIONS.flatMap((faction) => UNIT_TYPES.map((type) => `${faction} ${type}`));
     expect(pairs).toEqual(expected.sort());

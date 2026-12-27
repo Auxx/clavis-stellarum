@@ -12,6 +12,7 @@ import type { Scenario } from '../../game/scenarios/scenario';
 import { RADAR } from '../../game/scenarios/radar';
 import { STRESS } from '../../game/scenarios/stress';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { FACTIONS } from '../../game/faction';
 import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
 import story from '../../i18n/en/story.json';
 import { SCRIPTS } from '../../game/story/script';
@@ -633,7 +634,7 @@ describe('MissionScreen', () => {
     scenario = UNIT_GALLERY;
     await open();
     resizeTo(400, 800);
-    expect(rendered.at(-1)?.state.units).toHaveLength(2 * UNIT_TYPES.length);
+    expect(rendered.at(-1)?.state.units).toHaveLength(FACTIONS.length * UNIT_TYPES.length);
   });
 
   it('shows the shots of every tick, also when a frame runs several', async () => {
@@ -3349,7 +3350,7 @@ describe('MissionScreen', () => {
     it('opens the mission paused, with the goal, and starts it when closed', async () => {
       const { root, state, settle, find } = await openGoal();
       expect(root.querySelector('app-mission-goal')?.textContent).toContain(
-        "Set up a camp, survive red's raids and destroy its camp centre.",
+        "Set up a camp, survive El Mandato's raids and destroy its camp centre.",
       );
       for (let i = 0; i < 10; i++) settle(1000);
       expect(state.tick).toBe(0);

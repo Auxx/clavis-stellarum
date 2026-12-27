@@ -55,6 +55,7 @@ export class BuildingMotion {
   private readonly work: Record<Faction, Record<WorkingType, Work>> = {
     blue: idle(),
     red: idle(),
+    green: idle(),
   };
 
   /** Call after every tick. */

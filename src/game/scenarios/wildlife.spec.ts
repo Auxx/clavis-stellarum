@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { secondsToTicks } from '../clock';
-import { FACTIONS } from '../faction';
 import { createMission } from '../mission';
 import { runScenario } from '../testing/run-ticks';
 import { isOnFreeTile } from '../testing/units';
@@ -17,7 +16,7 @@ describe('the wildlife scenario', () => {
 
   it('has units of both factions on free tiles, which leave each other alone', () => {
     const state = start();
-    for (const faction of FACTIONS) {
+    for (const faction of ['blue', 'red'] as const) {
       expect(state.units.some((unit) => unit.faction === faction)).toBe(true);
     }
     expect(state.units.every((unit) => isOnFreeTile(state, unit))).toBe(true);

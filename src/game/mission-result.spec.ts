@@ -4,6 +4,7 @@ import { enqueueUnit } from './buildings/production';
 import { placeBuilding } from './buildings/building';
 import { TICK_RATE } from './clock';
 import { announceFlare, bringFlareForward } from './economy/flares';
+import type { Faction } from './faction';
 import { createMission, type MissionState, tick } from './mission';
 import { resultTime } from './mission-result';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenarios/scenario';
@@ -39,7 +40,7 @@ function missionWith(
   return createMission({ scenario, seed: 1 });
 }
 
-const destroy = (state: MissionState, faction: 'blue' | 'red', type = 'campCentre') => {
+const destroy = (state: MissionState, faction: Faction, type = 'campCentre') => {
   const building = state.buildings.find((b) => b.faction === faction && b.type === type);
   if (!building) throw new Error('no building');
   building.health = 0;
@@ -68,6 +69,21 @@ describe('winning (AC-MIS-003.1)', () => {
     const state = missionWith([BLUE_CAMP], []);
     for (let i = 0; i < 5; i++) tick(state);
     expect(state.result).toBeUndefined();
+  });
+
+  it("takes every opponent's last camp centre (D-53.1)", () => {
+    const green: ScenarioBuilding = { ...RED_CAMP, faction: 'green', dx: -10 };
+    const alone = missionWith([BLUE_CAMP], [green]);
+    destroy(alone, 'green');
+    tick(alone);
+    expect(alone.result).toMatchObject({ outcome: 'won' });
+    const both = missionWith([BLUE_CAMP], [RED_CAMP, green]);
+    destroy(both, 'red');
+    tick(both);
+    expect(both.result).toBeUndefined();
+    destroy(both, 'green');
+    tick(both);
+    expect(both.result).toMatchObject({ outcome: 'won' });
   });
 
   it('counts a camp centre that is still rising as one', () => {
@@ -203,7 +219,7 @@ describe('the order of events within a tick', () => {
     expect(state.result).toEqual(decided);
     expect(state.events).toEqual([]);
     expect(state.units.some((unit) => unit.type === 'mobileCamp')).toBe(true);
-    expect(state.destroyed).toEqual({ blue: 0, red: 0, wildlife: 0 });
+    expect(state.destroyed).toEqual({ blue: 0, red: 0, green: 0, wildlife: 0 });
   });
 
   it('judges what is left after destruction, not what was in the way of a shot', () => {
@@ -226,9 +242,9 @@ describe('statistics (AC-MIS-003.3)', () => {
     const theirs = createUnit(state, 'mainTank', 'red', 40, 5);
     for (const unit of [...mine, theirs]) unit.health = 0;
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 2, red: 1, wildlife: 0 });
+    expect(state.destroyed).toEqual({ blue: 2, red: 1, green: 0, wildlife: 0 });
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 2, red: 1, wildlife: 0 });
+    expect(state.destroyed).toEqual({ blue: 2, red: 1, green: 0, wildlife: 0 });
   });
 
   it('counts a unit lost to any cause, such as a harvester or a mobile camp', () => {
@@ -243,7 +259,7 @@ describe('statistics (AC-MIS-003.3)', () => {
     createUnit(state, 'nipper', 'wildlife', 10, 5).health = 0;
     createUnit(state, 'mainTank', 'red', 40, 5).health = 0;
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 0, red: 1, wildlife: 1 });
+    expect(state.destroyed).toEqual({ blue: 0, red: 1, green: 0, wildlife: 1 });
     destroy(state, 'red');
     tick(state);
     expect(state.result).toMatchObject({ unitsLost: 0, enemiesDestroyed: 2 });
@@ -254,7 +270,7 @@ describe('statistics (AC-MIS-003.3)', () => {
     tick(state, [{ type: 'deploy', faction: 'blue', unitIds: [blueCamp(state).id] }]);
     destroy(state, 'red');
     tick(state);
-    expect(state.destroyed).toEqual({ blue: 0, red: 0, wildlife: 0 });
+    expect(state.destroyed).toEqual({ blue: 0, red: 0, green: 0, wildlife: 0 });
   });
 
   it('is in the result, with the time taken', () => {

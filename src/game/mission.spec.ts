@@ -47,6 +47,7 @@ describe('createMission', () => {
     expect(state.resources).toEqual({
       blue: { substrate: VALUES.start.substrate, water: VALUES.start.water },
       red: { substrate: VALUES.start.substrate, water: VALUES.start.water },
+      green: { substrate: VALUES.start.substrate, water: VALUES.start.water },
     });
   });
 
@@ -169,7 +170,7 @@ describe('what a scenario says of its units and buildings', () => {
     expect(state.buildings.map(({ health }) => health)).toEqual([200, 800]);
   });
 
-  it('has groups of guards round a place measured from either camp, each with its own limits', () => {
+  it("has groups of guards round a place measured from either camp, each with its own limits, red's unless they say", () => {
     const map = { name: 'open', rows: ['B....', '....R', '.....'] };
     const limits = { alertRange: 3, chaseLimit: 5 };
     const guard = { type: 'mainTank', faction: 'red', dx: 3, dy: 1 } as const;
@@ -178,17 +179,25 @@ describe('what a scenario says of its units and buildings', () => {
       map,
       guardGroups: [
         { name: 'camp', dx: 0, dy: 1, from: 'red', ...limits },
-        { name: 'outpost', dx: 1, dy: 2, alertRange: 1, chaseLimit: 3 },
+        { name: 'outpost', faction: 'green', dx: 1, dy: 2, alertRange: 1, chaseLimit: 3 },
       ],
       units: [
-        { ...guard, guard: 'outpost' },
+        { ...guard, faction: 'green', guard: 'outpost' },
         { ...guard, dy: 2 },
       ],
     };
     const state = createMission({ scenario, seed: 1 });
     expect(state.guardGroups).toEqual([
-      { name: 'camp', x: 4.5, y: 2.5, ...limits, targetIds: [] },
-      { name: 'outpost', x: 1.5, y: 2.5, alertRange: 1, chaseLimit: 3, targetIds: [] },
+      { name: 'camp', faction: 'red', x: 4.5, y: 2.5, ...limits, targetIds: [] },
+      {
+        name: 'outpost',
+        faction: 'green',
+        x: 1.5,
+        y: 2.5,
+        alertRange: 1,
+        chaseLimit: 3,
+        targetIds: [],
+      },
     ]);
     expect(state.units[0]?.guardPost).toEqual({ x: 3.5, y: 1.5, group: 'outpost' });
     expect(state.units[1]?.guardPost).toBeUndefined();
@@ -215,6 +224,15 @@ describe('what a scenario says of its units and buildings', () => {
       units: [{ type: 'mainTank', faction: 'red', dx: 1, dy: 0, guard: 'outpost' }],
     };
     expect(() => createMission({ scenario, seed: 1 })).toThrow(message);
+  });
+
+  it('fails as it opens with a guard of another faction than its group', () => {
+    const scenario: Scenario = {
+      ...smallScenario(),
+      guardGroups: [{ name: 'outpost', faction: 'green', dx: 0, dy: 0, ...VALUES.guards }],
+      units: [{ type: 'mainTank', faction: 'red', dx: 1, dy: 0, guard: 'outpost' }],
+    };
+    expect(() => createMission({ scenario, seed: 1 })).toThrow(/"small".*"outpost".*green/);
   });
 
   it('fails as it opens with a guard of a group that there is not', () => {

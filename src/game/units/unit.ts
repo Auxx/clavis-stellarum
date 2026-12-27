@@ -68,7 +68,7 @@ export interface HijackOrder {
 /** What a unit has been told to do. */
 export type Order = MoveOrder | AttackOrder | RepairOrder | HijackOrder;
 
-/** Where a guard of red stands when nothing is up, and which group it belongs to. */
+/** Where a guard stands when nothing is up, and which group it belongs to. */
 export interface GuardPost extends Point {
   /** The `name` of its `GuardGroup`. */
   group: string;
@@ -166,7 +166,7 @@ export interface Unit {
    * another unit (AC-UNT-003.6).
    */
   hold: Point;
-  /** For one of red's guards, the place it defends and returns to. Left out for other units. */
+  /** For a guard of an opponent's, the place it defends and returns to. Left out for other units. */
   guardPost?: GuardPost;
   /** The work of a harvester. Made when it first has something to do. */
   harvest?: Harvest;

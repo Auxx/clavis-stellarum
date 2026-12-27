@@ -108,7 +108,7 @@ function keyOf(
 }
 
 describe('drawBuildingSprite', () => {
-  it('draws every building type, for both factions (AC-APP-005.1)', () => {
+  it('draws every building type, for every faction (AC-APP-005.1)', () => {
     for (const type of BUILDING_TYPES) {
       for (const faction of FACTIONS) {
         expect(record(keyOf(type, 'body', faction)).fills, `${faction} ${type}`).toBeGreaterThan(0);
@@ -121,13 +121,13 @@ describe('drawBuildingSprite', () => {
 
   it("draws in the faction's shades, and never in those of another", () => {
     for (const faction of FACTIONS) {
-      const other = FACTIONS.find((f) => f !== faction) ?? 'blue';
+      const others = FACTIONS.filter((f) => f !== faction).flatMap((f) => FACTION_SHADES[f]);
       for (const type of BUILDING_TYPES) {
         const colours = record(keyOf(type, 'body', faction)).colours;
         const [light, mid] = FACTION_SHADES[faction];
         expect(colours, `${faction} ${type}`).toContain(mid);
         expect(colours, `${faction} ${type}`).toContain(light);
-        for (const shade of FACTION_SHADES[other]) expect(colours).not.toContain(shade);
+        for (const shade of others) expect(colours).not.toContain(shade);
       }
       const gun = record(keyOf('gunTurret', 'gun', faction)).colours;
       expect(gun).toContain(FACTION_SHADES[faction][1]);
@@ -200,13 +200,13 @@ describe('a wall (AC-BLD-006.1)', () => {
   });
 
   it.each(FACTIONS)("shows its faction's mid and light shade in every shape, in %s", (faction) => {
-    const other = FACTIONS.find((f) => f !== faction) ?? 'blue';
+    const others = FACTIONS.filter((f) => f !== faction).flatMap((f) => FACTION_SHADES[f]);
     const [light, mid] = FACTION_SHADES[faction];
     for (const joins of SHAPES) {
       const { colours } = bodyOf(joins, faction);
       expect(colours, `joins ${joins}`).toContain(mid);
       expect(colours, `joins ${joins}`).toContain(light);
-      for (const shade of FACTION_SHADES[other]) expect(colours).not.toContain(shade);
+      for (const shade of others) expect(colours).not.toContain(shade);
     }
   });
 
@@ -463,9 +463,9 @@ describe('BuildingSpriteCache', () => {
         sprites.add(sprite);
       }
     }
-    expect(sprites.size).toBe(32);
+    expect(sprites.size).toBe(16 * FACTIONS.length);
     expect(drawn.map(({ key }) => key.joins)).toEqual(
-      Array.from({ length: 16 }, (_, joins) => [joins, joins]).flat(),
+      Array.from({ length: 16 }, (_, joins) => FACTIONS.map(() => joins)).flat(),
     );
     // Without joins, as for every other building, it is the one with none.
     expect(cache.get(100, 'wall', 'blue', 10, 'full', 'body')).toBe(
