@@ -27,10 +27,24 @@ New in 0.5.0 (D-11.7), based on D-48 and D-52.6. The sounds are in [src/sounds](
 - **AC-SND-001.2** A selection plays one sound, however many units are in it: that of the kind there is most of: infantry, vehicles or robots. The repair bot and the arc bot are robots. Selecting a building is silent. _(My call.)_
 - **AC-SND-001.3** Infantry and animals that are lost, and shots that hit them, make no sound of their own yet. _(My call.)_
 - **AC-SND-001.4** Every button of the game, in and outside a mission, plays `button`, unless it gives an order. _(My call.)_
-- **AC-SND-001.5** In implant tuning, each implant has its own tone, `implant1` to `implant4`, which plays when it lights up and when the player presses it. They belong to the interface.
-- **AC-SND-001.6** New in 0.6.0, all in the game group: shots of a walking and a deployed mech, a shot of artillery and its shell landing, a
-  mech that deploys, the bites of a tamed beast and a chimera, an overcharge that starts, a blackout, and a bank that explodes. The
-  mech and the artillery count as a robot and a vehicle when they are selected. Augmented troopers sound like rifle infantry. _(My call.)_
+- **AC-SND-001.5** In implant tuning, each implant has its own tone, `implant1` to `implant6`, which plays when it lights up and when the player presses it. They belong to the interface.
+- **AC-SND-001.6** New in 0.6.0, these sounds play in a mission too. _(My call.)_
+
+  | When                                                                   | File           | Group |
+  | ---------------------------------------------------------------------- | -------------- | ----- |
+  | A walking mech fires                                                   | `mech`         | Game  |
+  | A deployed mech fires                                                  | `deployedMech` | Game  |
+  | Artillery fires                                                        | `artillery`    | Game  |
+  | A shell lands, also where it hits nothing. Those it hits make no `hit` | `shell`        | Game  |
+  | A mech begins to deploy, whoever it belongs to                         | `mechDeploy`   | Game  |
+  | A tamed beast bites                                                    | `tamedBeast`   | Game  |
+  | A chimera bites                                                        | `chimera`      | Game  |
+  | An overcharge of the player's begins                                   | `overcharge`   | Game  |
+  | A blackout of the player's begins                                      | `blackout`     | Game  |
+  | A full capacitor bank explodes, instead of `buildingLost`              | `bankExploded` | Game  |
+
+  The mech and the artillery count as a robot and a vehicle when they are selected. Augmented troopers sound like rifle infantry.
+  An overcharge and a blackout are heard wherever the player looks, as a flare is.
 
 ## REQ-SND-002 Notifications
 

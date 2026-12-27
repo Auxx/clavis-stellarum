@@ -66,12 +66,23 @@ export class BattleSounds {
         break;
       }
       case 'shellLanded':
-        // Until it has a sound of its own, which plan 0.6.0-07 makes. Also where it hits nothing.
-        playAt('hit', { x: event.x, y: event.y });
+        // Also where it hits nothing.
+        playAt('shell', { x: event.x, y: event.y });
         break;
       case 'destroyed':
-        if (event.kind === 'building') playAt('buildingLost', event);
-        else if (isMachine(event.unitType)) playAt('unitLost', event);
+        if (event.kind === 'building') {
+          if (!hasExploded(state, event.id)) playAt('buildingLost', event);
+        } else if (isMachine(event.unitType)) playAt('unitLost', event);
+        break;
+      case 'exploded':
+        playAt('bankExploded', { ...event, buildingType: 'capacitorBank' });
+        break;
+      case 'surgeBegan':
+        // Everywhere, like a flare, because it counts for all of the player's camps.
+        if (event.faction === this.player) this.sounds.play(event.kind);
+        break;
+      case 'mechDeploys':
+        playAt('mechDeploy', event);
         break;
       case 'constructionBegan':
         if (event.faction === this.player) playAt('construction', event);
@@ -116,6 +127,11 @@ export class BattleSounds {
 /** Vehicles and robots, whose hits and end are heard. Infantry and animals are silent (AC-SND-001.3). */
 function isMachine(type: keyof typeof UNIT_KIND): boolean {
   return UNIT_KIND[type] === 'vehicle' || UNIT_KIND[type] === 'robot';
+}
+
+/** Whether a building that is gone was a bank that exploded, which is heard instead of its end. */
+function hasExploded({ events }: MissionState, id: number): boolean {
+  return events.some((event) => event.type === 'exploded' && event.id === id);
 }
 
 /**

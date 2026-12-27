@@ -245,6 +245,22 @@ describe('deploying (AC-UNT-011.2, 011.4)', () => {
     ]);
   });
 
+  it('tells once of each that begins, and of none that cannot (AC-SND-001.6)', () => {
+    const state = missionOn(...OPEN);
+    const mechs = [3.5, 6.5, 9.25].map((x) => add(state, 'mech', x, 5.5));
+    state.map.tiles[tileIndex(state.map, 3, 5)] = TileKind.Substrate;
+    const told = () => state.events.filter(({ type }) => type === 'mechDeploys');
+    tick(state, [deploy(...mechs)]);
+    expect(told()).toEqual([
+      { type: 'mechDeploys', faction: 'blue', x: 6.5, y: 5.5 },
+      { type: 'mechDeploys', faction: 'blue', x: 9.25, y: 5.5 },
+    ]);
+    for (let i = 0; i <= DEPLOY_TICKS; i++) {
+      tick(state, [deploy(...mechs.slice(1))]);
+      expect(told()).toEqual([]);
+    }
+  });
+
   it('works beside mobile camps in the same command, after them', () => {
     const state = missionOn(...OPEN);
     const camp = add(state, 'mobileCamp', 5.5, 5.5);

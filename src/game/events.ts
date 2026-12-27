@@ -141,6 +141,14 @@ export interface CampDeployed {
   y: number;
 }
 
+/** A mech began to deploy in this tick (AC-UNT-011.4). The position is where it stood, in tiles. */
+export interface MechDeploys {
+  type: 'mechDeploys';
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /**
  * Mechs that were told to deploy can't where they stand (AC-UNT-011.3). Recorded once for an order. The
  * position is that of the first of them, in tiles.
@@ -160,6 +168,13 @@ export interface BankFull {
   faction: Faction;
   x: number;
   y: number;
+}
+
+/** An overcharge began in this tick, or the blackout that a flare made of one (AC-BLD-008.4, 008.7). */
+export interface SurgeBegan {
+  type: 'surgeBegan';
+  kind: 'overcharge' | 'blackout';
+  faction: Faction;
 }
 
 /**
@@ -196,7 +211,9 @@ export type MissionEvent =
   | AttackRefused
   | ConstructionBegan
   | CampDeployed
+  | MechDeploys
   | MechsNotDeployed
   | BankFull
+  | SurgeBegan
   | BankExploded
   | StoryHappened;

@@ -197,6 +197,16 @@ describe('starting an overcharge (AC-BLD-008.4, 008.6, 008.8)', () => {
     expect(surgeStatus(state, 'blue')).toEqual({ phase: 'none' });
   });
 
+  it('tells so once, and not when it is refused (AC-SND-001.6)', () => {
+    const [one, other] = [bank(2, 2, 1), bank(5, 2, 1)];
+    const told = () => state.events.filter(({ type }) => type === 'surgeBegan');
+    tick(state, [overcharge(one)]);
+    expect(told()).toEqual([{ type: 'surgeBegan', kind: 'overcharge', faction: 'blue' }]);
+    tick(state, [overcharge(other)]);
+    expect(told()).toEqual([]);
+    expect(eventsOf(LENGTH).filter(({ type }) => type === 'surgeBegan')).toEqual([]);
+  });
+
   it('is refused for a bank that is not full, rises, is gone or is not theirs', () => {
     const low = bank(2, 2, 0.99);
     const full = bank(5, 2, 1);
@@ -364,6 +374,15 @@ describe('a blackout (AC-BLD-008.7)', () => {
     runTicks(state, 1);
     expect(surgeStatus(state, 'blue')).toEqual({ phase: 'blackout', seconds: blackout });
     expect(banks.map(({ charge }) => charge)).toEqual([0, 0, 0]);
+  });
+
+  it('tells so once, in the tick in which the flare starts (AC-SND-001.6)', () => {
+    overchargeBefore(10);
+    expect(eventsOf(8).filter(({ type }) => type === 'surgeBegan')).toEqual([]);
+    tick(state);
+    expect(state.flare?.startTick).toBe(state.tick);
+    expect(state.events).toContainEqual({ type: 'surgeBegan', kind: 'blackout', faction: 'blue' });
+    expect(eventsOf(BLACKOUT + 5).filter(({ type }) => type === 'surgeBegan')).toEqual([]);
   });
 
   it("doesn't come with one that starts a tick later", () => {

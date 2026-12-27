@@ -14,6 +14,8 @@ describe('selectionSound (AC-SND-001.2)', () => {
     ['repairBot', 'selectedRobot'],
     ['arcBot', 'selectedRobot'],
     ['augmentedTrooper', 'selectedInfantry'],
+    ['mech', 'selectedRobot'],
+    ['artillery', 'selectedVehicle'],
   ])('has a %s answer with %s', (type, sound) => {
     expect(selectionSound(units(type))).toBe(sound);
   });

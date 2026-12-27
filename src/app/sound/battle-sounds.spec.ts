@@ -101,6 +101,9 @@ describe('BattleSounds', () => {
       'mainTank',
       'gunTurret',
       'arcBot',
+      'mech',
+      'deployedMech',
+      'artillery',
     ] as const)('plays the sound of a %s for each of its shots', (weapon) => {
       expect(hear([shot(weapon), shot(weapon)])).toEqual([weapon, weapon]);
     });
@@ -112,15 +115,17 @@ describe('BattleSounds', () => {
       'scoutVehicle',
       'repairBot',
       'arcBot',
+      'mech',
+      'artillery',
     ] as const)('plays a hit on a %s, and its end', (type) => {
       const { id } = createUnit(state, type, 'red', 34, 32);
       expect(hear([shot('mainTank', { targetId: id })])).toEqual(['mainTank', 'hit']);
       expect(hear([unitLost(type)])).toEqual(['unitLost']);
     });
 
-    it('plays the hit of a shell when it lands and not when it is fired', () => {
+    it('plays a shell where it lands, whatever it hits, and no hit when it is fired (AC-SND-001.6)', () => {
       const { id } = createUnit(state, 'mainTank', 'red', 34, 32);
-      expect(hear([shot('artillery', { targetId: id })])).toEqual(['mainTank']);
+      expect(hear([shot('artillery', { targetId: id })])).toEqual(['artillery']);
       const landed: MissionEvent = {
         type: 'shellLanded',
         weapon: 'artillery',
@@ -130,11 +135,15 @@ describe('BattleSounds', () => {
         x: 34,
         y: 32,
       };
-      expect(hear([landed])).toEqual(['hit']);
+      expect(hear([landed])).toEqual(['shell']);
+      expect(hear([{ ...landed, hitIds: [] }])).toEqual(['shell']);
+      expect(played[0]?.pan).toBeCloseTo(0.12);
+      // Beyond the edge of the screen.
+      expect(hear([{ ...landed, x: 43 }])).toEqual([]);
       // By the rules of the place, also for a shell of the player's own (AC-SND-003.1).
       state = coveredMissionOn(...OPEN);
       expect(hear([landed])).toEqual([]);
-      expect(hear([landed], { fogHidden: true })).toEqual(['hit']);
+      expect(hear([landed], { fogHidden: true })).toEqual(['shell']);
     });
 
     it('plays a hit on a building, and its end', () => {
@@ -164,9 +173,14 @@ describe('BattleSounds', () => {
       ]);
     });
 
-    it.each(['nipper', 'slab'] as const)('plays the attack of a %s, which is no shot', (weapon) => {
+    it.each([
+      ['nipper', 'wildlife'],
+      ['slab', 'wildlife'],
+      ['tamedBeast', 'green'],
+      ['chimera', 'green'],
+    ] as const)('plays the bite of a %s, which is no shot that hits', (weapon, faction) => {
       const { id } = createUnit(state, 'mainTank', 'blue', 34, 32);
-      expect(hear([shot(weapon, { targetId: id, faction: 'wildlife' })])).toEqual([weapon]);
+      expect(hear([shot(weapon, { targetId: id, faction })])).toEqual([weapon]);
     });
 
     it('plays the rifle for an augmented trooper, whose bullets hit (AC-SND-001.6)', () => {
@@ -175,12 +189,37 @@ describe('BattleSounds', () => {
       expect(hear([fired])).toEqual(['rifleInfantry', 'hit']);
     });
 
-    it.each([
-      ['tamedBeast', 'nipper'],
-      ['chimera', 'slab'],
-    ] as const)('borrows the bite for a %s from a %s', (weapon, sound) => {
-      const { id } = createUnit(state, 'mainTank', 'blue', 34, 32);
-      expect(hear([shot(weapon, { targetId: id, faction: 'green' })])).toEqual([sound]);
+    it('plays a mech that deploys, whoever it belongs to, if the player sees it (AC-SND-001.6)', () => {
+      const deploys = (faction: Faction): MissionEvent[] => [
+        { type: 'mechDeploys', faction, x: 34, y: 32 },
+      ];
+      expect(hear(deploys('blue'))).toEqual(['mechDeploy']);
+      expect(hear(deploys('red'))).toEqual(['mechDeploy']);
+      state = coveredMissionOn(...OPEN);
+      expect(hear(deploys('red'))).toEqual([]);
+      expect(hear(deploys('blue'))).toEqual(['mechDeploy']);
+    });
+
+    it.each(['overcharge', 'blackout'] as const)(
+      "plays an %s of the player's own wherever they look, and no other (AC-SND-001.6)",
+      (kind) => {
+        const began = (faction: Faction): MissionEvent[] => [{ type: 'surgeBegan', kind, faction }];
+        hear(began('blue'), { camera: { ...CAMERA, centre: { x: 5, y: 5 }, zoom: 10 } });
+        expect(played).toEqual([{ name: kind }]);
+        expect(hear(began('red'))).toEqual([]);
+      },
+    );
+
+    it('plays a bank that explodes instead of its end, and the end of what it destroys (AC-SND-001.6)', () => {
+      const bank = { ...buildingLost('blue', 32, 32, 'capacitorBank'), id: 1 } as MissionEvent;
+      const exploded: MissionEvent = { type: 'exploded', id: 1, faction: 'blue', x: 32, y: 32 };
+      expect(hear([exploded, bank])).toEqual(['bankExploded']);
+      expect(hear([exploded, bank, buildingLost('blue')])).toEqual([
+        'bankExploded',
+        'buildingLost',
+      ]);
+      // One that wasn't full just falls.
+      expect(hear([bank])).toEqual(['buildingLost']);
     });
 
     it("plays construction and deploying of the player's own, and not of others", () => {
