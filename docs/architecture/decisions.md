@@ -1657,7 +1657,7 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.18** A warning that is kept up to date is silent when its words change, also when the flare begins, which has a
   sound of its own. _(My call.)_
 - **D-48.19** "Mute all" is heard when it is turned off, and is silent when it is turned on. _(My call.)_
-- **D-48.20** The sounds of 0.6.0 (AC-SND-001.6) are made like the others: from CC0 recordings, with hum and sparks that are
+- **D-48.20** The sounds of 0.6.0 (AC-SND-001.6) were chosen by Aux from three versions of each, on 2026-12-27. They are made like the others: from CC0 recordings, with hum and sparks that are
   generated for blue's bank (D-48.1). Each is about as loud as the present sound that is nearest to it, such as a deployed mech and a
   main tank, and a bank that explodes is as loud as a building that is lost. _(The loudness: my call.)_
 - **D-48.21** A mech that deploys is heard whoever it belongs to, if the player sees it, because it is about to become a danger. A
