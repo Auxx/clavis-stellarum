@@ -447,4 +447,27 @@ The balance is rounded up to a multiple of 5, with its own line if that changes 
 | Early termination, for each unit lost | 650       | 650       | 650       | 650          | 650           | 650        |
 | **Pay**                               | 1,500     | 5,000     | 7,000     | 14,000       | 14,000        | 14,000     |
 
-The last three missions are new in 0.4.0. Their harder versions have the same charges.
+The last three missions are new in 0.4.0. The harder versions of The hot edge and The dark edge have the same charges.
+
+New in 0.6.0, for mission 6. Every mission also has the charges for air, shade and lost units of the table above:
+
+| Charge                          | Hostile takeover | Run on the bank | Collateral, _harder_ |
+| ------------------------------- | ---------------- | --------------- | -------------------- |
+| Interest                        | 1.4%             | 1.4%            | 1.4%                 |
+| Victory bonus                   | −20,000          | −20,000         | −20,000              |
+| Restructuring of your loan      | 20,000           | 20,000          | 20,000               |
+| Lease of camp centre            | 18,000           | None            | 18,000               |
+| Manager's room                  | 5,200            | 5,200           | 5,200                |
+| Window of the same              | 1,200            | 1,200           | 1,200                |
+| Larger desk                     | 640              | 640             | 640                  |
+| Licence to pump water           | 9,600            | None            | None                 |
+| Legal costs of a takeover       | 3,300            | None            | None                 |
+| Manager's share of city defence | None             | 24,000          | None                 |
+| Doors                           | None             | 1,180           | None                 |
+| Storage of seized tower         | None             | None            | 7,500                |
+| Broadcast licence               | None             | None            | 240                  |
+| **Pay**                         | 21,000           | 21,000          | 21,000               |
+
+The victory bonus has a minus sign because it is a credit among the charges. Pay is written without one, as above, and is taken off too. The
+restructuring takes back the same amount as the bonus. The loan costs more interest from then on.
+Collateral as mission 5 keeps its charges of above, so its two versions differ, unlike those of The hot edge and The dark edge.
