@@ -28,7 +28,8 @@ export type StoryKey =
   | `${StoryMission}.harderBriefing.${number}`
   | `${StoryMission}.goals.${string}`
   | `${StoryMission}.radio.${string}.${number}`
-  | `${StoryMission}.hub.${PersonId}.${number}`;
+  | `${StoryMission}.hub.${PersonId}.${number}`
+  | `damage.${PersonId}.${number}`;
 
 export interface Line {
   who: PersonId;
@@ -252,6 +253,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
       roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
+      vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
     },
   }),
   darkEdge: dialogueOf('darkEdge', {
@@ -283,6 +285,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
       roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
+      vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
     },
   }),
   collateral: dialogueOf('collateral', {
@@ -311,6 +314,12 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
       roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
+      vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
     },
   }),
 };
+
+/** What Penrose says before anything else while a building of the city is damaged (AC-HUB-012.4). */
+export const DAMAGE_TALK: readonly Line[] = (
+  ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'] as const
+).map((who, index) => ({ who, key: `damage.penrose.${index}` }));

@@ -72,8 +72,6 @@ export interface CityBuilding extends Standing {
   readonly h: number;
   /** The point on the building that its marker shows, finished or not. */
   readonly marker: Metres;
-  /** How its label makes way for the others on a low screen, as a class of its marker. */
-  readonly makesWay?: 'aside' | 'above';
   /** What an upgrade adds. */
   readonly part: Box;
   /** Whether the building hides the lower end of that. */
@@ -155,7 +153,6 @@ const clinic: CityBuilding = {
   d: 15,
   h: 23,
   marker: [8, 13, 130],
-  makesWay: 'above',
   part: { x: 1, z: 133, w: 6.6, d: 9, from: 23, to: 29.5 },
   smoke: [9.5, 21, 131],
   draw(brush, text, { ink, glow }) {
@@ -242,7 +239,6 @@ const workshop: CityBuilding = {
   d: 12,
   h: 18,
   marker: [60, 0.5, 140],
-  makesWay: 'aside',
   part: { x: 50.5, z: 146, w: 9.5, d: 6, from: 0, to: 25 },
   partBehind: true,
   smoke: [58.5, 16, 143],
@@ -488,7 +484,6 @@ const bar: CityBuilding = {
   h: 6,
   // High on the roof, so that the buttons of a small screen don't cover it.
   marker: [-33, 6, 99.8],
-  makesWay: 'aside',
   part: { x: -36.5, z: 96, w: 5.6, d: 6.5, from: 6, to: 11 },
   smoke: [-28, 6, 95],
   draw(brush, _text, lights) {

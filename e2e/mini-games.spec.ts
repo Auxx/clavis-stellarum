@@ -75,7 +75,7 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     }) => {
       await page.setViewportSize(size);
       await openWithSeed(page);
-      await setBuildings(page, ['clinic', 'workshop']);
+      await setBuildings(page, { buildings: ['clinic', 'workshop'] });
       await start(page, game);
       const allInSight = async () => {
         const tiles = page.locator('app-game-screen .tiles button');
@@ -163,7 +163,7 @@ test('the board of grid rerouting is covered while the page has no focus (AC-HUB
 }) => {
   await page.setViewportSize(PHONE);
   await openWithSeed(page);
-  await setBuildings(page, ['workshop']);
+  await setBuildings(page, { buildings: ['workshop'] });
   await start(page, 'gridRerouting');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   const cover = page.getByTestId('grid-cover');
@@ -188,7 +188,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   }) => {
     await page.emulateMedia({ reducedMotion });
     await openWithSeed(page);
-    await setBuildings(page, ['workshop']);
+    await setBuildings(page, { buildings: ['workshop'] });
     await start(page, 'gridRerouting');
     const duration = await page
       .locator('app-grid-rerouting g')

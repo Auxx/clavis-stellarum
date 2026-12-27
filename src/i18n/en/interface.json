@@ -462,26 +462,85 @@
       "fasterPumps": {
         "name": "Faster pumps",
         "what": "Water from each pump, per second"
+      },
+      "upgraded": "{{ building }}, upgraded",
+      "tougherVehicles": {
+        "name": "Tougher vehicles",
+        "what": "Health of all vehicles and robots"
+      },
+      "fasterTraining": {
+        "name": "Faster training",
+        "what": "Speed at which all units are made"
+      },
+      "tougherBuildings": {
+        "name": "Tougher buildings",
+        "what": "Health of all buildings except walls"
+      },
+      "longerOvercharge": {
+        "name": "Longer overcharge",
+        "what": "Length of an overcharge, in seconds"
+      },
+      "betterRefining": {
+        "name": "Better refining",
+        "what": "Substrate that you get from each load"
+      },
+      "fasterHarvesters": {
+        "name": "Faster harvesters",
+        "what": "Speed of a harvester, in tiles per second"
       }
     },
     "build": {
       "title": "Build",
       "lead": "Choose one building. It is ready once you have won the next mission.",
+      "leadUpgrades": "Choose one building or upgrade. It is ready once you have won the next mission.",
       "confirm": "Build it",
+      "confirmUpgrade": "Upgrade it",
+      "new": "New building",
+      "upgrade": "Upgrade",
+      "upgradeOf": "{{ building }} upgrade",
       "clinic": {
         "name": "Clinic",
-        "research": "Research for infantry",
-        "more": "Mini game: Implant tuning"
+        "adds": {
+          "first": "Research for infantry",
+          "second": "Mini game: Implant tuning"
+        },
+        "upgrade": {
+          "first": "Advanced research for vehicles and training",
+          "second": "Stronger boost from Implant tuning"
+        }
       },
       "workshop": {
         "name": "Workshop",
-        "research": "Research for turrets and fuel plants",
-        "more": "Mini game: Grid rerouting"
+        "adds": {
+          "first": "Research for turrets and fuel plants",
+          "second": "Mini game: Grid rerouting"
+        },
+        "upgrade": {
+          "first": "Advanced research for buildings and overcharging",
+          "second": "Stronger boost from Grid rerouting"
+        }
       },
       "market": {
         "name": "Market",
-        "research": "Research for harvesters and pumps",
-        "more": "More goods on the square"
+        "adds": {
+          "first": "Research for harvesters and pumps",
+          "second": "More goods on the square"
+        },
+        "upgrade": {
+          "first": "Advanced research for refining and harvesters",
+          "second": "Stronger boost from Supply hack"
+        }
+      },
+      "bar": {
+        "name": "Bar",
+        "adds": {
+          "first": "Somebody to talk to, with news after each mission",
+          "second": "Rumours about what is to come"
+        },
+        "upgrade": {
+          "first": "An informant, who knows what an opponent has",
+          "second": "You hear it before you choose a mission"
+        }
       }
     },
     "game": {
@@ -591,6 +650,17 @@
       "both": "You haven't chosen research or a building in this visit. After you win the mission, the chance is gone.",
       "back": "Back to the city",
       "goOn": "Go on"
+    },
+    "damaged": {
+      "marker": "Damaged",
+      "title": "{{ building }}, damaged",
+      "clinic": "The clinic was hit in an attack on the city. Until it is rebuilt, it offers no research and no Implant tuning.",
+      "workshop": "The workshop was hit in an attack on the city. Until it is rebuilt, it offers no research and no Grid rerouting.",
+      "market": "The market was hit in an attack on the city. Until it is rebuilt, it offers no research.",
+      "bar": "The bar was hit in an attack on the city. Until it is rebuilt, nobody can be visited there.",
+      "keepsResearch": "What you have researched stays.",
+      "keepsUpgrade": "Its upgrade isn't lost, but counts only once the building is rebuilt.",
+      "close": "Back to the city"
     }
   },
   "city": {

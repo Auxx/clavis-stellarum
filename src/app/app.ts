@@ -21,7 +21,6 @@ import { ArtworkScreen } from './screens/artwork-screen';
 import { BriefingScreen } from './screens/briefing-screen';
 import { buildingStatesOf } from './hub/city-buildings';
 import { nextMissionsOf, withDialogue } from './hub/next-mission';
-import { shownBuildings, shownOffers, shownResearch, shownVisit } from './hub/shown';
 import { HubScreen } from './screens/hub-screen';
 import { MissionScreen } from './screens/mission-screen';
 import { PRESS_DELAY_MS } from './screens/result-screen';
@@ -85,11 +84,12 @@ export class App {
   protected readonly next = computed(() => withDialogue(this.campaign.next()));
   /** What the city shows of the buildings that the player chose. */
   protected readonly buildings = computed(() =>
-    buildingStatesOf(shownBuildings(this.campaign.buildings()), this.visit().building),
+    buildingStatesOf(this.campaign.buildings(), this.campaign.visit().building, {
+      upgrades: this.campaign.upgrades(),
+      upgrade: this.campaign.visit().upgrade,
+      damaged: this.campaign.damaged(),
+    }),
   );
-  protected readonly offers = computed(() => shownOffers(this.campaign.offers()));
-  protected readonly visit = computed(() => shownVisit(this.campaign.visit()));
-  protected readonly research = computed(() => shownResearch(this.campaign.research()));
   protected readonly lastWon = computed(() => withDialogue(this.campaign.lastWon()));
   protected readonly briefingSeen = computed(() => {
     const next = this.next();

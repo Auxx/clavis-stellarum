@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
 import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
+import war from '../../../docs/product/dialogue/hartmann-valois-war.md?raw';
 import story from '../../i18n/en/story.json';
 import {
   differences,
@@ -10,7 +11,7 @@ import {
   textsByKey,
 } from '../testing/dialogue-document';
 import { VALUES } from '../values';
-import { briefingOf, DIALOGUE, type Line, roleKeyOf } from './dialogue';
+import { briefingOf, DAMAGE_TALK, DIALOGUE, type Line, roleKeyOf } from './dialogue';
 import { PEOPLE, type PersonId } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
 import { noFlareComing, noFlareUnderWay } from './triggers';
@@ -27,6 +28,7 @@ const OTHER_KEYS = missions.flatMap(({ name, briefing, harderBriefing = [], hub 
   name,
   ...[briefing, harderBriefing, ...Object.values(hub)].flat().map(({ key }) => key),
 ]);
+const DAMAGE_KEYS = DAMAGE_TALK.map(({ key }) => key);
 
 describe('dialogue', () => {
   it('has the missions in the order of the campaign', () => {
@@ -167,14 +169,23 @@ describe('the keys of the text (AC-APP-007.1)', () => {
       ...PLAIN_CHARGES.map((charge) => `charges.${charge}`),
       ...COUNTED_CHARGES.flatMap((charge) => [`charges.${charge}.one`, `charges.${charge}.other`]),
     ];
-    const keys = [...OTHER_KEYS, ...GOAL_KEYS, ...RADIO_KEYS, ...people, ...charges];
+    const keys = [
+      ...OTHER_KEYS,
+      ...DAMAGE_KEYS,
+      ...GOAL_KEYS,
+      ...RADIO_KEYS,
+      ...people,
+      ...charges,
+    ];
 
     expect([...TEXTS.keys()].sort()).toEqual(keys.sort());
   });
 });
 
-/** Everybody in its table of people. The broadcast comes with missions 4 and 5. */
-const IN_THE_TUTORIAL = (Object.keys(PEOPLE) as PersonId[]).filter((who) => who !== 'broadcast');
+/** Everybody in its table of people. The broadcast comes with missions 4 and 5, and Vik with 6. */
+const IN_THE_TUTORIAL = (Object.keys(PEOPLE) as PersonId[]).filter(
+  (who) => who !== 'broadcast' && who !== 'vik',
+);
 
 /** What differs between a text of the document and the dialogue in the game. */
 function compare(text: string, english: object = story): string[] {
@@ -183,6 +194,13 @@ function compare(text: string, english: object = story): string[] {
     gameScript(numbered(tutorial), english, { people: IN_THE_TUTORIAL }),
   );
 }
+
+const ENCIRCLEMENT = [
+  ['The hot edge', DIALOGUE.hotEdge],
+  ['The dark edge', DIALOGUE.darkEdge],
+  ['Collateral', DIALOGUE.collateral],
+] as const;
+const AT_THE_BAR = /, Jonna Vik$/;
 
 /** The same for the document of missions 4 and 5, with what is in the game of them. */
 function compareEncirclement(text: string): string[] {
@@ -202,14 +220,30 @@ function compareEncirclement(text: string): string[] {
   ]);
   return differences(
     document.filter(([part]) => part !== 'People'),
-    gameScript(
-      [
-        ['The hot edge', DIALOGUE.hotEdge],
-        ['The dark edge', DIALOGUE.darkEdge],
-        ['Collateral', DIALOGUE.collateral],
-      ],
-      story,
+    // The bar is in the document of mission 6.
+    gameScript(ENCIRCLEMENT, story).filter(([part]) => !AT_THE_BAR.test(part)),
+  );
+}
+
+/** The same for the document of mission 6: the bar and what is said about damage are in the game. */
+function compareWar(text: string): string[] {
+  const { vik } = story.people;
+  const document = readDocument(text, {
+    known: Object.entries(PEOPLE).map(
+      ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
+    notYet: ['Hostile takeover', 'Run on the bank', 'Collateral, when it comes back', 'mission 6'],
+  });
+  expect(document[0]?.[1]).toContain(`${PEOPLE.vik.name} | ${vik.role} | ${vik.place}`);
+  const damage = DAMAGE_TALK.map(
+    ({ who, key }) => `${PEOPLE[who].name ?? story.people.you.name}: ${TEXTS.get(key)}`,
+  );
+  return differences(
+    document.filter(([part]) => part !== 'People'),
+    [
+      ...gameScript(ENCIRCLEMENT, story).filter(([part]) => AT_THE_BAR.test(part)),
+      ['Damage, Tobiah Penrose', damage],
+    ],
   );
 }
 
@@ -226,6 +260,18 @@ describe('the dialogue and its document (D-32.4)', () => {
 
   it('has the same in the document of missions 4 and 5', () => {
     expect(compareEncirclement(encirclement)).toEqual([]);
+  });
+
+  it('has the same at the bar and about damage in the document of mission 6', () => {
+    expect(compareWar(war)).toEqual([]);
+  });
+
+  it.each([
+    ['the bar', "What's in it?", 'What is it?', /^The hot edge, after it, Jonna Vik, line 2/],
+    ['damage', 'Was anyone hurt?', 'Anyone hurt?', /^Damage, Tobiah Penrose, line 2/],
+  ])('notices a change to %s there', (_, from, to, message) => {
+    expect(war.split(from)).toHaveLength(2);
+    expect(compareWar(war.replace(from, to))).toEqual([expect.stringMatching(message)]);
   });
 
   it.each([

@@ -2,10 +2,15 @@ import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import {
-  RESEARCH_BUILDINGS,
-  type ResearchBuilding,
+  boostsOf,
+  HUB_BUILDINGS,
+  type HubBuilding,
+  NEW_CAMPAIGN,
   NEW_VISIT,
-  type BasicResearch,
+  NO_OFFERS,
+  type Offers,
+  type Research,
+  type Visit,
 } from '../../game/campaign/visit';
 import type { PersonId } from '../../game/story/people';
 import story from '../../i18n/en/story.json';
@@ -13,7 +18,6 @@ import { type BuildingStates, buildingStatesOf, CITY_BUILDINGS } from '../hub/ci
 import { CityView } from '../hub/city-view';
 import { type NextMission, nextMissionsOf } from '../hub/next-mission';
 import { project } from '../hub/perspective';
-import type { ShownOffers, ShownVisit } from '../hub/shown';
 import { SETTLE_MS } from '../hud/settle';
 import { HubScreen } from './hub-screen';
 
@@ -27,10 +31,10 @@ class PlainCity {
 }
 
 const marketMarker = CITY_BUILDINGS.find(({ id }) => id === 'market')?.marker ?? [0, 0, 0];
-const NO_OFFERS: ShownOffers = { research: [], buildings: [], miniGames: [] };
-const ALL_OFFERS: ShownOffers = {
+const ALL_OFFERS: Offers = {
   research: ['flareProtection', 'strongerWalls'],
-  buildings: RESEARCH_BUILDINGS,
+  buildings: HUB_BUILDINGS,
+  upgrades: [],
   miniGames: [],
 };
 
@@ -80,11 +84,15 @@ describe('HubScreen', () => {
       visit = {},
       known = [],
       finished = [],
+      upgrades = [],
+      damaged = [],
     }: {
-      offers?: ShownOffers;
-      visit?: Partial<ShownVisit>;
-      known?: readonly BasicResearch[];
-      finished?: readonly ResearchBuilding[];
+      offers?: Offers;
+      visit?: Partial<Visit>;
+      known?: readonly Research[];
+      finished?: readonly HubBuilding[];
+      upgrades?: readonly HubBuilding[];
+      damaged?: readonly HubBuilding[];
     } = {},
   ) {
     const fixture = TestBed.createComponent(HubScreen);
@@ -95,7 +103,15 @@ describe('HubScreen', () => {
       typeof next === 'string' ? only(next, briefingSeen) : (next ?? []),
     );
     fixture.componentRef.setInput('debt', 411_440);
-    fixture.componentRef.setInput('buildings', buildingStatesOf(finished, visit.building ?? null));
+    fixture.componentRef.setInput(
+      'buildings',
+      buildingStatesOf(finished, visit.building ?? null, {
+        upgrades,
+        upgrade: visit.upgrade ?? null,
+        damaged,
+      }),
+    );
+    fixture.componentRef.setInput('boosts', boostsOf({ ...NEW_CAMPAIGN, upgrades }));
     fixture.componentRef.setInput('read', read);
     fixture.componentRef.setInput('offers', offers);
     fixture.componentRef.setInput('visit', { ...NEW_VISIT, ...visit });
@@ -115,6 +131,7 @@ describe('HubScreen', () => {
     });
     fixture.componentInstance.researchChosen.subscribe((id) => chosen.push(id));
     fixture.componentInstance.buildingChosen.subscribe((id) => chosen.push(id));
+    fixture.componentInstance.upgradeChosen.subscribe((id) => chosen.push(`upgrade ${id}`));
     fixture.componentInstance.warning.subscribe(() => {
       chosen.push('warning');
       fixture.componentRef.setInput('warned', true);
@@ -466,6 +483,94 @@ describe('HubScreen', () => {
     expect(pan.scrollLeft).toBe(420);
   });
 
+  describe('the bar (REQ-HUB-011)', () => {
+    const DONE = { finished: ['bar'] } as const;
+
+    it('has a marker once it is finished, with news until it was heard (AC-HUB-011.2)', () => {
+      const { fixture, find, news, press, text, goOn, chosen } = open(
+        'hotEdge',
+        [HOT, DARK],
+        false,
+        [],
+        DONE,
+      );
+      expect(find('hub-bar')?.textContent).toMatch(/Jonna Vik.*Bar/);
+      expect(news()).toContain('bar');
+      press('hub-bar');
+      expect(text()).toBe(story.hotEdge.hub.vik[0]);
+      goOn(story.hotEdge.hub.vik.length);
+      expect(chosen).toEqual(['vik']);
+      fixture.componentRef.setInput('read', ['vik']);
+      fixture.detectChanges();
+      expect(news()).not.toContain('bar');
+    });
+
+    it('has something new to say after each mission from 4 on', () => {
+      for (const mission of ['hotEdge', 'darkEdge', 'collateral'] as const) {
+        const { press, text } = open(mission, undefined, false, [], DONE);
+        press('hub-bar');
+        expect(text()).toBe(story[mission].hub.vik[0]);
+      }
+    });
+
+    it('is a place under construction before that', () => {
+      const visit = { building: 'bar' } as const;
+      const { find } = open('foundation', [HOT, DARK], false, [], { offers: ALL_OFFERS, visit });
+      expect(find('hub-bar')?.textContent).toMatch(/Under construction.*Bar/);
+    });
+  });
+
+  describe('damage to the city (REQ-HUB-012)', () => {
+    it('is on the marker, which says what was lost and what was not (AC-HUB-012.3, 012.4)', () => {
+      const { find, press, root, news } = open('collateral', undefined, false, [], {
+        finished: HUB_BUILDINGS,
+        upgrades: ['clinic'],
+        damaged: HUB_BUILDINGS,
+      });
+      const said = HUB_BUILDINGS.map((id) => {
+        expect(find(`hub-${id}`)?.textContent).toMatch(/^\s*Damaged/);
+        press(`hub-${id}`);
+        const dialog = root.querySelector('[role="dialog"]')?.textContent ?? '';
+        press('choice-confirm');
+        expect(root.querySelector('[role="dialog"]')).toBeNull();
+        return dialog;
+      });
+      expect(said[0]).toMatch(/Clinic, damaged.*no research and no Implant tuning/);
+      expect(said[0]).toMatch(/researched stays.*upgrade isn't lost/);
+      expect(said[1]).toMatch(/no Grid rerouting/);
+      expect(said[1]).not.toContain('upgrade');
+      expect(said[2]).toMatch(/no research/);
+      expect(said[3]).toMatch(/nobody can be visited/);
+      expect(said[3]).not.toContain('researched');
+      expect(news()).not.toContain('bar');
+    });
+
+    it('is what Penrose tells of first (AC-HUB-012.4)', () => {
+      const { press, text, goOn, chosen } = open('collateral', undefined, false, [], {
+        finished: ['market'],
+        damaged: ['market'],
+      });
+      press('hub-penrose');
+      expect(text()).toBe(story.damage.penrose[0]);
+      goOn(story.damage.penrose.length);
+      expect(text()).toBe(story.collateral.hub.penrose[0]);
+      goOn(story.collateral.hub.penrose.length);
+      expect(chosen).toEqual(['penrose']);
+    });
+  });
+
+  it('offers nothing after the last mission, but people still talk (AC-HUB-005.6)', () => {
+    const { find, root } = open('collateral', undefined, false, [], {
+      finished: ['clinic', 'market', 'bar'],
+      upgrades: ['clinic'],
+    });
+    expect(find('hub-end')?.textContent).toContain('later version');
+    expect(root.querySelector('app-visit-bar')).toBeNull();
+    expect(find('hub-clinic')).toBeNull();
+    expect(find('hub-market')).toBeNull();
+    expect(find('hub-bar')).not.toBeNull();
+  });
+
   describe('what can be chosen in this visit', () => {
     const start = (choices: Parameters<typeof open>[4], briefingSeen = true) =>
       open('firstInstalment', 'foundation', briefingSeen, [], choices);
@@ -511,11 +616,48 @@ describe('HubScreen', () => {
     it('has a marker for a building under construction, which opens build mode (D-5.15)', () => {
       const { find, press, root } = start({ offers: ALL_OFFERS, visit: { building: 'clinic' } });
       expect(find('hub-clinic')?.textContent).toMatch(/Under construction.*Clinic/);
-      const marker = find('hub-clinic')?.parentElement;
-      expect([...(marker?.classList ?? [])]).toEqual(expect.arrayContaining(['building', 'above']));
+      expect(find('hub-clinic')?.parentElement?.classList).toContain('building');
       expect(find('hub-workshop')).toBeNull();
       press('hub-clinic');
       expect(dialog(root)).toBe('Build');
+    });
+
+    it('chooses an upgrade, and asks for one as for a building (AC-HUB-010.1, 005.3)', () => {
+      const offers: Offers = { ...NO_OFFERS, upgrades: ['clinic'] };
+      const { press, chosen, root, fixture } = start({ offers, finished: ['clinic'] });
+      press('hub-start');
+      expect(root.querySelector('#choice-lead')?.textContent).toMatch(/chosen a building in/);
+      press('choice-cancel');
+      press('visit-build');
+      press('build-clinic');
+      press('choice-confirm');
+      expect(chosen).toEqual(['warning', 'upgrade clinic']);
+      fixture.componentRef.setInput('visit', { ...NEW_VISIT, upgrade: 'clinic' });
+      fixture.componentRef.setInput('warned', false);
+      fixture.detectChanges();
+      press('visit-build');
+      expect(root.querySelector('[aria-pressed="true"]')?.textContent).toContain('Clinic');
+      press('choice-cancel');
+      press('hub-start');
+      expect(chosen).toEqual(['warning', 'upgrade clinic', 'started']);
+    });
+
+    it('keeps what a building gives while it is upgraded (AC-HUB-010.2)', () => {
+      const offers: Offers = { ...NO_OFFERS, miniGames: ['implantTuning'], upgrades: ['clinic'] };
+      const { press, root } = start({ offers, finished: ['clinic'], visit: { upgrade: 'clinic' } });
+      press('hub-clinic');
+      expect(dialog(root)).toBe('Implant tuning');
+    });
+
+    it('says the stronger boost of an upgraded building (AC-HUB-010.3)', () => {
+      const offers: Offers = { ...NO_OFFERS, miniGames: ['gridRerouting'] };
+      const { press, find } = start({
+        offers,
+        finished: ['workshop'],
+        upgrades: ['workshop'],
+      });
+      press('hub-workshop');
+      expect(find('game-boost')?.textContent).toContain('35%');
     });
 
     it('has no group of buttons while nothing is open (AC-HUB-005.2)', () => {
@@ -540,7 +682,7 @@ describe('HubScreen', () => {
     ] as const)(
       'has a marker for the finished %s, which opens its mini game (D-5.15)',
       (building, game, name) => {
-        const offers: ShownOffers = { ...NO_OFFERS, miniGames: ['supplyHack', game] };
+        const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack', game] };
         const { press, root, fixture, find } = start({ offers, finished: [building] });
         expect(find(`hub-${building}`)?.querySelector('.person')?.textContent).toBe(name);
         press(`hub-${building}`);
@@ -563,7 +705,7 @@ describe('HubScreen', () => {
     );
 
     it('starts the mini game of this visit, and asks nothing about it (REQ-HUB-008, AC-HUB-005.3)', async () => {
-      const offers: ShownOffers = { ...NO_OFFERS, miniGames: ['supplyHack'] };
+      const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack'] };
       const { press, root, chosen, fixture } = start({ offers });
       press('visit-game');
       expect(dialog(root)).toBe('Supply hack');

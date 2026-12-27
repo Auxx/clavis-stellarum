@@ -7,24 +7,25 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import type { ResearchBuilding } from '../../game/campaign/visit';
+import type { HubBuilding } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { BuildingPicture } from './building-picture';
 import { ChoiceCard } from './choice-card';
 import { ChoiceDialog } from './choice-dialog';
 
-/** Chooses the building of this visit (REQ-HUB-007). */
+/** Chooses what is built in this visit: a new building or an upgrade (REQ-HUB-007, REQ-HUB-010). */
 @Component({
   selector: 'app-build-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BuildingPicture, ChoiceCard, ChoiceDialog],
   template: `
     <app-choice-dialog
+      [class.wide]="cards().length > 3"
       [heading]="texts.text('hub.build.title')"
-      [lead]="texts.text('hub.build.lead')"
+      [lead]="texts.text(upgrades().length > 0 ? 'hub.build.leadUpgrades' : 'hub.build.lead')"
       [note]="texts.text('hub.choice.changeable')"
       [cancel]="texts.text('hub.choice.cancel')"
-      [confirm]="texts.text('hub.build.confirm')"
+      [confirm]="texts.text(upgrading() ? 'hub.build.confirmUpgrade' : 'hub.build.confirm')"
       [ready]="picked() !== null"
       (confirmed)="confirm()"
       (left)="left.emit()"
@@ -36,7 +37,8 @@ import { ChoiceDialog } from './choice-dialog';
             [picked]="picked() === card.id"
             (chosen)="picked.set(card.id)"
           >
-            <app-building-picture [building]="card.id" />
+            <app-building-picture [building]="card.id" [upgraded]="card.isUpgrade" />
+            <span class="kind">{{ card.kind }}</span>
             <b>{{ card.name }}</b>
             @for (gain of card.gains; track gain) {
               <span class="gain">
@@ -51,13 +53,25 @@ import { ChoiceDialog } from './choice-dialog';
   `,
   styleUrl: './choice-cards.css',
   styles: `
+    /* Four cards side by side. */
+    .wide {
+      --width: 62rem;
+    }
+
     .cards {
       --card-padding: 0 0 0.875rem;
     }
 
+    .kind,
     b,
     .gain {
       margin: 0 0.875rem;
+    }
+
+    .kind {
+      margin-bottom: -0.375rem;
+      color: rgb(var(--ui-light) / 80%);
+      font-size: 0.8125rem;
     }
 
     .gain {
@@ -74,21 +88,39 @@ import { ChoiceDialog } from './choice-dialog';
 })
 export class BuildDialog {
   protected readonly texts = inject(Texts);
-  /** What can be chosen, also what was chosen before in this visit. */
-  readonly offered = input.required<readonly ResearchBuilding[]>();
-  /** What was chosen before in this visit. */
-  readonly current = input.required<ResearchBuilding | null>();
-  readonly confirmed = output<ResearchBuilding>();
+  /** The new buildings that can be chosen, also what was chosen before in this visit. */
+  readonly offered = input.required<readonly HubBuilding[]>();
+  /** The same for the finished buildings that can be upgraded. None is in both. */
+  readonly upgrades = input.required<readonly HubBuilding[]>();
+  /** What was chosen before in this visit, new or to be upgraded. */
+  readonly current = input.required<HubBuilding | null>();
+  readonly confirmed = output<HubBuilding>();
   readonly left = output();
 
   protected readonly picked = linkedSignal(() => this.current());
-  protected readonly cards = computed(() =>
-    this.offered().map((id) => ({
+  protected readonly upgrading = computed(() => {
+    const picked = this.picked();
+    return picked !== null && this.upgrades().includes(picked);
+  });
+  protected readonly cards = computed(() => [
+    ...this.offered().map((id) => this.cardOf(id, false)),
+    ...this.upgrades().map((id) => this.cardOf(id, true)),
+  ]);
+
+  /** Says what it is and what it adds (AC-HUB-010.4). */
+  private cardOf(id: HubBuilding, isUpgrade: boolean) {
+    const { texts } = this;
+    const adds = isUpgrade
+      ? (`hub.build.${id}.upgrade` as const)
+      : (`hub.build.${id}.adds` as const);
+    return {
       id,
-      name: this.texts.text(`hub.build.${id}.name`),
-      gains: [this.texts.text(`hub.build.${id}.research`), this.texts.text(`hub.build.${id}.more`)],
-    })),
-  );
+      isUpgrade,
+      kind: texts.text(isUpgrade ? 'hub.build.upgrade' : 'hub.build.new'),
+      name: texts.text(`hub.build.${id}.name`),
+      gains: [texts.text(`${adds}.first`), texts.text(`${adds}.second`)],
+    };
+  }
 
   protected confirm(): void {
     const picked = this.picked();
