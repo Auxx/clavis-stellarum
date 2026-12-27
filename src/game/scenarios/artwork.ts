@@ -75,6 +75,8 @@ interface Cell {
 
 /** Animals and small things have a cell of this size, with the middle of its height in a tile. */
 const SMALL = { width: 5, height: 3 } as const;
+/** What lies about has longer names than the animals, which need more room on a low screen. */
+const PROP = { width: 7, height: 3 } as const;
 /** How far the units of two factions are apart, in tiles: more for a long name or a long unit. */
 const unitGap = (type: UnitType) => (type === 'augmentedTrooper' || type === 'chimera' ? 3 : 2);
 const BUILDING_CELL_WIDTH = 12;
@@ -154,10 +156,10 @@ function objectCell(kind: MapObjectKind): Cell {
 function propCell(kind: MapPropKind): Cell {
   return {
     name: kind,
-    ...SMALL,
-    middle: SMALL.width / 2,
+    ...PROP,
+    middle: PROP.width / 2,
     place: ({ props }, left, top) =>
-      props.push({ kind, x: left + SMALL.width / 2, y: top + SMALL.height / 2, angle: 0 }),
+      props.push({ kind, x: left + PROP.width / 2, y: top + PROP.height / 2, angle: 0 }),
   };
 }
 
