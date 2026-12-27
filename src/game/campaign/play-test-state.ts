@@ -5,15 +5,15 @@
 import type { Scenario } from '../scenarios/scenario';
 import { missionsAfter } from './missions';
 import {
+  type BasicResearch,
   type CampaignProgress,
-  HUB_BUILDINGS,
-  type HubBuilding,
   MINI_GAMES,
   type MiniGame,
   NEW_CAMPAIGN,
   offersOf,
-  type Research,
   RESEARCH,
+  RESEARCH_BUILDINGS,
+  type ResearchBuilding,
   withBuilding,
   withMiniGameStarted,
   withMiniGameWon,
@@ -21,23 +21,23 @@ import {
   withResearch,
 } from './visit';
 
-/** What a player has at the start of the mission. */
+/** What a player has at the start of the mission. The upgrades and advanced research of mission 6 come with plan 0.6.0-13. */
 export interface PlayTestState {
-  readonly research: readonly Research[];
+  readonly research: readonly BasicResearch[];
   /** The finished one. */
-  readonly building: HubBuilding | null;
+  readonly building: ResearchBuilding | null;
   readonly boost: MiniGame | null;
 }
 
 /** What there is to choose from. */
 export interface PlayTestOptions {
-  readonly research: readonly Research[];
-  readonly buildings: readonly HubBuilding[];
+  readonly research: readonly BasicResearch[];
+  readonly buildings: readonly ResearchBuilding[];
   readonly boosts: readonly MiniGame[];
 }
 
 const NOTHING: PlayTestState = { research: [], building: null, boost: null };
-const ALL_RESEARCH = Object.keys(RESEARCH) as Research[];
+const ALL_RESEARCH = Object.keys(RESEARCH) as BasicResearch[];
 const ALL_BOOSTS = Object.keys(MINI_GAMES) as MiniGame[];
 
 /** The visit before the mission, with this chosen. Undefined if no campaign can be like that. */
@@ -49,7 +49,7 @@ export function progressWith(
   const ways = [NEW_CAMPAIGN];
   for (let progress = ways.shift(); progress; progress = ways.shift()) {
     const visit = withResearchOf(progress, state);
-    const offered = missionsAfter(visit.statements.length, visit.turnedDown);
+    const offered = missionsAfter(visit.statements.map(({ mission }) => mission));
     const { story, harder = false } = scenario;
     if (offered.some((other) => other.mission === story && other.harder === harder)) {
       return finished(visit, state);
@@ -68,7 +68,8 @@ export function progressWith(
  * whatever one visit offers, the later ones offer too.
  */
 function withResearchOf(progress: CampaignProgress, { research }: PlayTestState): CampaignProgress {
-  const next = offersOf(progress).research.find((id) => research.includes(id));
+  const offered = offersOf(progress).research;
+  const next = research.find((id) => offered.includes(id));
   return next ? withResearch(progress, next) : progress;
 }
 
@@ -96,7 +97,9 @@ export function playTestOptionsOf(
   const base = { ...NOTHING, building };
   return {
     research: ALL_RESEARCH.filter((id) => isPossible(scenario, { ...base, research: [id] })),
-    buildings: HUB_BUILDINGS.filter((id) => isPossible(scenario, { ...NOTHING, building: id })),
+    buildings: RESEARCH_BUILDINGS.filter((id) =>
+      isPossible(scenario, { ...NOTHING, building: id }),
+    ),
     boosts: ALL_BOOSTS.filter((boost) => isPossible(scenario, { ...base, boost })),
   };
 }
@@ -119,9 +122,9 @@ export function firstStateOf(scenario: Scenario): PlayTestState | undefined {
 export function withPlayTestResearch(
   scenario: Scenario,
   state: PlayTestState,
-  id: Research,
+  id: BasicResearch,
 ): PlayTestState {
-  const without = (gone: Research) => state.research.filter((other) => other !== gone);
+  const without = (gone: BasicResearch) => state.research.filter((other) => other !== gone);
   if (state.research.includes(id)) return { ...state, research: without(id) };
   const ways = [state.research, ...state.research.map(without)];
   const fitting = ways
@@ -133,9 +136,9 @@ export function withPlayTestResearch(
 /** Changes the building, which takes away what belongs to the one before (AC-APP-010.3). */
 export function withPlayTestBuilding(
   { research, boost }: PlayTestState,
-  building: HubBuilding | null,
+  building: ResearchBuilding | null,
 ): PlayTestState {
-  const stays = (needs: HubBuilding | null) => needs === null || needs === building;
+  const stays = (needs: ResearchBuilding | null) => needs === null || needs === building;
   return {
     research: research.filter((id) => stays(RESEARCH[id])),
     building,

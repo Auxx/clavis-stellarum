@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { type Research, RESEARCH } from '../../game/campaign/visit';
+import { type BasicResearch, RESEARCH } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { gainOf, ResearchDialog } from './research-dialog';
 
@@ -20,11 +20,11 @@ describe('gainOf', () => {
 });
 
 describe('ResearchDialog', () => {
-  function open(offered: readonly Research[], current: Research | null = null) {
+  function open(offered: readonly BasicResearch[], current: BasicResearch | null = null) {
     const fixture = TestBed.createComponent(ResearchDialog);
     fixture.componentRef.setInput('offered', offered);
     fixture.componentRef.setInput('current', current);
-    const confirmed: Research[] = [];
+    const confirmed: BasicResearch[] = [];
     fixture.componentInstance.confirmed.subscribe((id) => confirmed.push(id));
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -48,7 +48,7 @@ describe('ResearchDialog', () => {
   });
 
   it('groups them by building once there is one', () => {
-    expect(open(Object.keys(RESEARCH) as Research[]).headings()).toEqual([
+    expect(open(Object.keys(RESEARCH) as BasicResearch[]).headings()).toEqual([
       'General',
       'Clinic',
       'Workshop',

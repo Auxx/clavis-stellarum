@@ -25,6 +25,13 @@ export const BONUSES = [
   'productivePlants',
   'largerLoads',
   'fasterPumps',
+  // Advanced research. What it changes comes with plan 0.6.0-09.
+  'tougherVehicles',
+  'fasterTraining',
+  'tougherBuildings',
+  'longerOvercharge',
+  'betterRefining',
+  'fasterHarvesters',
   // Boosts from the mini games.
   'supplyHack',
   'implantTuning',

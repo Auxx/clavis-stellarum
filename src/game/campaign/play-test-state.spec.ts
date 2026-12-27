@@ -10,11 +10,18 @@ import {
   withPlayTestBuilding,
   withPlayTestResearch,
 } from './play-test-state';
-import { bonusesOf, HUB_BUILDINGS, isPossible, MINI_GAMES, type Research, RESEARCH } from './visit';
+import {
+  type BasicResearch,
+  bonusesOf,
+  isPossible,
+  MINI_GAMES,
+  RESEARCH,
+  RESEARCH_BUILDINGS,
+} from './visit';
 
 const NOTHING: PlayTestState = { research: [], building: null, boost: null };
-const GENERAL: readonly Research[] = ['flareProtection', 'strongerWalls'];
-const ALL_RESEARCH = Object.keys(RESEARCH) as Research[];
+const GENERAL: readonly BasicResearch[] = ['flareProtection', 'strongerWalls'];
+const ALL_RESEARCH = Object.keys(RESEARCH) as BasicResearch[];
 
 const FOURTH = ['hotEdge', 'darkEdge'];
 const FIFTH = ['collateral', 'hotEdge, harder', 'darkEdge, harder'];
@@ -35,7 +42,7 @@ const subsets = <T>(all: readonly T[]): T[][] =>
 
 /** Every state there would be without any rule. */
 const EVERY_STATE: readonly PlayTestState[] = subsets(ALL_RESEARCH).flatMap((research) =>
-  [null, ...HUB_BUILDINGS].flatMap((building) =>
+  [null, ...RESEARCH_BUILDINGS].flatMap((building) =>
     [null, ...(Object.keys(MINI_GAMES) as (keyof typeof MINI_GAMES)[])].map((boost) => ({
       research,
       building,
@@ -83,7 +90,7 @@ describe('what can be chosen for a play test (AC-APP-010.2)', () => {
     ] as const)('is what the building adds: %s', (building, research, boosts) => {
       expect(playTestOptionsOf(mission(name), { ...NOTHING, building })).toEqual({
         research: [...GENERAL, ...research],
-        buildings: HUB_BUILDINGS,
+        buildings: RESEARCH_BUILDINGS,
         boosts,
       });
     });

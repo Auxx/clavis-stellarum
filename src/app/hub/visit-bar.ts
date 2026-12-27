@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import type { Offers, Visit } from '../../game/campaign/visit';
+import type { Visit } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { boostOf } from './mini-games/boost';
+import type { ShownOffers, ShownVisit } from './shown';
 
 /** What the buttons open. */
 export type VisitChoice = 'research' | 'build' | 'game';
@@ -162,8 +163,8 @@ const ICONS: Readonly<Record<VisitChoice, string>> = {
 })
 export class VisitBar {
   protected readonly texts = inject(Texts);
-  readonly offers = input.required<Offers>();
-  readonly visit = input.required<Visit>();
+  readonly offers = input.required<ShownOffers>();
+  readonly visit = input.required<ShownVisit>();
   readonly opened = output<VisitChoice>();
 
   protected readonly buttons = computed(() => {

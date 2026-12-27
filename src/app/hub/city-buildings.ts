@@ -1,4 +1,4 @@
-import { HUB_BUILDINGS, type HubBuilding } from '../../game/campaign/visit';
+import { RESEARCH_BUILDINGS, type ResearchBuilding } from '../../game/campaign/visit';
 import {
   type Box,
   CITY_INK,
@@ -19,14 +19,14 @@ import { project, type Standing } from './perspective';
 
 /** What stands at the place of a building. */
 export type BuildingState = 'empty' | 'underConstruction' | 'finished';
-export type BuildingStates = Readonly<Record<HubBuilding, BuildingState>>;
+export type BuildingStates = Readonly<Record<ResearchBuilding, BuildingState>>;
 
 /** What each place looks like, from the finished buildings and the one chosen in this visit. */
 export function buildingStatesOf(
-  finished: readonly HubBuilding[],
-  chosen: HubBuilding | null,
+  finished: readonly ResearchBuilding[],
+  chosen: ResearchBuilding | null,
 ): BuildingStates {
-  const stateOf = (building: HubBuilding): BuildingState => {
+  const stateOf = (building: ResearchBuilding): BuildingState => {
     if (finished.includes(building)) return 'finished';
     return building === chosen ? 'underConstruction' : 'empty';
   };
@@ -40,10 +40,10 @@ export function buildingStatesOf(
 export const NO_BUILDINGS = buildingStatesOf([], null);
 
 export const sameBuildings = (one: BuildingStates, other: BuildingStates): boolean =>
-  HUB_BUILDINGS.every((id) => one[id] === other[id]);
+  RESEARCH_BUILDINGS.every((id) => one[id] === other[id]);
 
 export interface CityBuilding extends Standing {
-  readonly id: HubBuilding;
+  readonly id: ResearchBuilding;
   readonly d: number;
   readonly h: number;
   /** The point on the building that its marker shows, finished or not. */

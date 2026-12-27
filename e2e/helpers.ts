@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
 import { firstStateOf } from '../src/game/campaign/play-test-state';
-import type { HubBuilding } from '../src/game/campaign/visit';
+import type { ResearchBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
 import { SCENARIOS } from '../src/game/scenarios/scenario';
 import type { StoryMission } from '../src/game/story/dialogue';
@@ -358,8 +358,8 @@ export async function openHub(
  */
 export async function setBuildings(
   page: Page,
-  buildings: readonly HubBuilding[],
-  building: HubBuilding | null = null,
+  buildings: readonly ResearchBuilding[],
+  building: ResearchBuilding | null = null,
 ) {
   await page.evaluate(
     (changes) => {

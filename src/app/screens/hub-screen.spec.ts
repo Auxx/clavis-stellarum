@@ -2,12 +2,10 @@ import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import {
-  HUB_BUILDINGS,
-  type HubBuilding,
+  RESEARCH_BUILDINGS,
+  type ResearchBuilding,
   NEW_VISIT,
-  type Offers,
-  type Research,
-  type Visit,
+  type BasicResearch,
 } from '../../game/campaign/visit';
 import type { PersonId } from '../../game/story/people';
 import story from '../../i18n/en/story.json';
@@ -15,6 +13,7 @@ import { type BuildingStates, buildingStatesOf, CITY_BUILDINGS } from '../hub/ci
 import { CityView } from '../hub/city-view';
 import { type NextMission, nextMissionsOf } from '../hub/next-mission';
 import { project } from '../hub/perspective';
+import type { ShownOffers, ShownVisit } from '../hub/shown';
 import { SETTLE_MS } from '../hud/settle';
 import { HubScreen } from './hub-screen';
 
@@ -28,10 +27,10 @@ class PlainCity {
 }
 
 const marketMarker = CITY_BUILDINGS.find(({ id }) => id === 'market')?.marker ?? [0, 0, 0];
-const NO_OFFERS: Offers = { research: [], buildings: [], miniGames: [] };
-const ALL_OFFERS: Offers = {
+const NO_OFFERS: ShownOffers = { research: [], buildings: [], miniGames: [] };
+const ALL_OFFERS: ShownOffers = {
   research: ['flareProtection', 'strongerWalls'],
-  buildings: HUB_BUILDINGS,
+  buildings: RESEARCH_BUILDINGS,
   miniGames: [],
 };
 
@@ -82,10 +81,10 @@ describe('HubScreen', () => {
       known = [],
       finished = [],
     }: {
-      offers?: Offers;
-      visit?: Partial<Visit>;
-      known?: readonly Research[];
-      finished?: readonly HubBuilding[];
+      offers?: ShownOffers;
+      visit?: Partial<ShownVisit>;
+      known?: readonly BasicResearch[];
+      finished?: readonly ResearchBuilding[];
     } = {},
   ) {
     const fixture = TestBed.createComponent(HubScreen);
@@ -541,7 +540,7 @@ describe('HubScreen', () => {
     ] as const)(
       'has a marker for the finished %s, which opens its mini game (D-5.15)',
       (building, game, name) => {
-        const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack', game] };
+        const offers: ShownOffers = { ...NO_OFFERS, miniGames: ['supplyHack', game] };
         const { press, root, fixture, find } = start({ offers, finished: [building] });
         expect(find(`hub-${building}`)?.querySelector('.person')?.textContent).toBe(name);
         press(`hub-${building}`);
@@ -564,7 +563,7 @@ describe('HubScreen', () => {
     );
 
     it('starts the mini game of this visit, and asks nothing about it (REQ-HUB-008, AC-HUB-005.3)', async () => {
-      const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack'] };
+      const offers: ShownOffers = { ...NO_OFFERS, miniGames: ['supplyHack'] };
       const { press, root, chosen, fixture } = start({ offers });
       press('visit-game');
       expect(dialog(root)).toBe('Supply hack');

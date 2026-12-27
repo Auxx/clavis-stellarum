@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { HUB_BUILDINGS, NEW_VISIT, type Offers, type Visit } from '../../game/campaign/visit';
+import { RESEARCH_BUILDINGS, NEW_VISIT } from '../../game/campaign/visit';
+import type { ShownOffers, ShownVisit } from './shown';
 import { VisitBar } from './visit-bar';
 
-const NOTHING: Offers = { research: [], buildings: [], miniGames: [] };
-const RESEARCH_ONLY: Offers = { ...NOTHING, research: ['flareProtection', 'strongerWalls'] };
+const NOTHING: ShownOffers = { research: [], buildings: [], miniGames: [] };
+const RESEARCH_ONLY: ShownOffers = { ...NOTHING, research: ['flareProtection', 'strongerWalls'] };
 
 describe('VisitBar', () => {
-  function open(offers: Offers, visit: Partial<Visit> = {}) {
+  function open(offers: ShownOffers, visit: Partial<ShownVisit> = {}) {
     const fixture = TestBed.createComponent(VisitBar);
     fixture.componentRef.setInput('offers', offers);
     fixture.componentRef.setInput('visit', { ...NEW_VISIT, ...visit });
@@ -22,14 +23,14 @@ describe('VisitBar', () => {
   it('has a button only for what is open (AC-HUB-005.2)', () => {
     expect(open(NOTHING).buttons()).toEqual([]);
     expect(ids(open(RESEARCH_ONLY).buttons())).toEqual(['visit-research']);
-    const all = open({ ...RESEARCH_ONLY, buildings: HUB_BUILDINGS });
+    const all = open({ ...RESEARCH_ONLY, buildings: RESEARCH_BUILDINGS });
     expect(ids(all.buttons())).toEqual(['visit-research', 'visit-build']);
     all.buttons().forEach((button) => button.click());
     expect(all.opened).toEqual(['research', 'build']);
   });
 
   it('marks what is still to do, and then names what was chosen (AC-HUB-005.2, 005.5)', () => {
-    const offers = { ...RESEARCH_ONLY, buildings: HUB_BUILDINGS };
+    const offers = { ...RESEARCH_ONLY, buildings: RESEARCH_BUILDINGS };
     const [research, build] = open(offers, { building: 'clinic' }).buttons();
     expect(research?.querySelector('.sign')?.textContent).toBe('!');
     expect(research?.querySelector('.spoken')?.textContent).toBe('Research, choose one');
@@ -51,7 +52,7 @@ describe('VisitBar', () => {
     'shows the one attempt at a mini game, and what came of it: %o (AC-HUB-005.2, 008.2)',
     (miniGame, state, spoken, toDo) => {
       // None is offered once one was started.
-      const offers: Offers = { ...NOTHING, miniGames: miniGame ? [] : ['supplyHack'] };
+      const offers: ShownOffers = { ...NOTHING, miniGames: miniGame ? [] : ['supplyHack'] };
       const { buttons, opened } = open(offers, { miniGame });
       expect(ids(buttons())).toEqual(['visit-game']);
       const [game] = buttons();

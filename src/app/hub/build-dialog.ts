@@ -7,7 +7,7 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
-import type { HubBuilding } from '../../game/campaign/visit';
+import type { ResearchBuilding } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { BuildingPicture } from './building-picture';
 import { ChoiceCard } from './choice-card';
@@ -75,10 +75,10 @@ import { ChoiceDialog } from './choice-dialog';
 export class BuildDialog {
   protected readonly texts = inject(Texts);
   /** What can be chosen, also what was chosen before in this visit. */
-  readonly offered = input.required<readonly HubBuilding[]>();
+  readonly offered = input.required<readonly ResearchBuilding[]>();
   /** What was chosen before in this visit. */
-  readonly current = input.required<HubBuilding | null>();
-  readonly confirmed = output<HubBuilding>();
+  readonly current = input.required<ResearchBuilding | null>();
+  readonly confirmed = output<ResearchBuilding>();
   readonly left = output();
 
   protected readonly picked = linkedSignal(() => this.current());

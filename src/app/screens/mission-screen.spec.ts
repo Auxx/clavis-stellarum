@@ -2848,14 +2848,31 @@ describe('MissionScreen', () => {
     it('hands over the bill once, before it shows (AC-SAV-001.1)', async () => {
       const { fixture, root, win } = await openStory(123_450);
       const bills: { oldBalance: number; shown: boolean }[] = [];
-      fixture.componentInstance.won.subscribe(({ oldBalance }) => {
+      fixture.componentInstance.won.subscribe(({ statement, destroyed }) => {
         fixture.detectChanges();
+        const { oldBalance } = statement;
+        expect(destroyed).toEqual([]);
         bills.push({ oldBalance, shown: !!root.querySelector('app-statement-screen') });
       });
       win();
       win();
       expect(bills).toEqual([{ oldBalance: 123_450, shown: false }]);
       expect(root.querySelector('app-statement-screen')).not.toBeNull();
+    });
+
+    it('hands over which hub buildings were destroyed (AC-HUB-012.1)', async () => {
+      const { fixture } = await openStory();
+      const destroyed: (readonly string[])[] = [];
+      fixture.componentInstance.won.subscribe((won) => destroyed.push(won.destroyed));
+      fixture.componentInstance['end']({
+        outcome: 'won',
+        ticks: 1200,
+        flares: 0,
+        unitsLost: 0,
+        enemiesDestroyed: 0,
+        hubBuildingsDestroyed: ['market'],
+      });
+      expect(destroyed).toEqual([['market']]);
     });
 
     it('leaves the mission from the statement', async () => {

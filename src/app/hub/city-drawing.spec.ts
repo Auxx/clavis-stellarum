@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HUB_BUILDINGS } from '../../game/campaign/visit';
+import { RESEARCH_BUILDINGS } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
 import {
@@ -167,7 +167,7 @@ describe('the places of the buildings (AC-HUB-007.2)', () => {
   });
 
   it('look different in each state, on the square and in the shadows behind it', () => {
-    for (const id of HUB_BUILDINGS) {
+    for (const id of RESEARCH_BUILDINGS) {
       for (const layer of ['back', 'square']) {
         const [empty, started, finished] = [
           NO_BUILDINGS,
@@ -182,7 +182,7 @@ describe('the places of the buildings (AC-HUB-007.2)', () => {
   });
 
   it('have boards in front while a building is under construction', () => {
-    for (const id of HUB_BUILDINGS) {
+    for (const id of RESEARCH_BUILDINGS) {
       const boards = painted(BOARD, buildingStatesOf([], id)) - painted(BOARD, NO_BUILDINGS);
       expect(boards, id).toBe(4);
       expect(painted(BOARD, buildingStatesOf([id], null)), id).toBe(painted(BOARD, NO_BUILDINGS));
@@ -210,7 +210,7 @@ describe('the places of the buildings (AC-HUB-007.2)', () => {
   });
 
   it('change nothing in the layers that move', () => {
-    const all = buildingStatesOf(HUB_BUILDINGS, null);
+    const all = buildingStatesOf(RESEARCH_BUILDINGS, null);
     for (const { id } of CITY_LAYERS.filter(({ moves }) => moves)) {
       expect(draw(id, { buildings: all }).steps, id).toEqual(draw(id).steps);
     }

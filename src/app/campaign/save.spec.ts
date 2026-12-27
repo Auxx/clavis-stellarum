@@ -1,10 +1,13 @@
 import { TICK_RATE } from '../../game/clock';
-import { type CampaignMission, turnedDownBy } from '../../game/campaign/missions';
+import { type CampaignMission, turnedDownAfter } from '../../game/campaign/missions';
 import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import { statementOf } from '../../game/story/statement';
 import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
 import afterMission2 from './testing/save-0.3.0-after-mission-2.json';
 import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
+import afterCollateral from './testing/save-0.5.0-after-collateral.json';
+import afterHarderEdge from './testing/save-0.5.0-after-dark-edge-harder.json';
+import afterMission4 from './testing/save-0.5.0-after-mission-4.json';
 import {
   type CampaignSave,
   NEW_SAVE,
@@ -55,10 +58,31 @@ const RICH: CampaignSave = {
   visit: {
     research: 'sharperInfantry',
     building: 'market',
+    upgrade: null,
     miniGame: { game: 'implantTuning', won: true },
   },
   conversationsRead: ['dietz'],
   briefingsSeen: ['collateral', 'hotEdge'],
+  upgrades: [],
+  damaged: [],
+};
+
+/** After mission 6, with an upgrade and with damage from the attack that was turned down. */
+const DAMAGED: CampaignSave = {
+  ...NEW_SAVE,
+  statements: won(
+    'arrivalFee',
+    'firstInstalment',
+    'foundation',
+    'hotEdge',
+    'collateral',
+    'hostileTakeover',
+  ),
+  turnedDown: 'runOnTheBank',
+  research: ['strongerWalls', 'flareProtection', 'fasterTraining'],
+  buildings: ['clinic', 'bar'],
+  upgrades: ['clinic'],
+  damaged: ['clinic'],
 };
 
 describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
@@ -79,6 +103,21 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
     expect(readSave(structuredClone(writeSave(RICH)))).toEqual({ status: 'found', save: RICH });
   });
 
+  it('can be read again with upgrades and damage, and an upgrade in this visit (AC-SAV-001.8)', () => {
+    expect(readSave(structuredClone(writeSave(DAMAGED)))).toEqual({
+      status: 'found',
+      save: DAMAGED,
+    });
+    const upgrading: CampaignSave = {
+      ...RICH,
+      visit: { ...RICH.visit, building: null, upgrade: 'clinic' },
+    };
+    expect(readSave(structuredClone(writeSave(upgrading)))).toEqual({
+      status: 'found',
+      save: upgrading,
+    });
+  });
+
   it('can be read again with every statement there can be', () => {
     const missions = Object.keys(DIALOGUE) as StoryMission[];
     // Every balance is a multiple of 5, and a mission can end in any tick.
@@ -95,7 +134,7 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
           enemiesDestroyed: i,
         });
         const statements = [...won(...before), statement];
-        const turnedDown = turnedDownBy(mission, before.length);
+        const turnedDown = turnedDownAfter([...before, mission]);
         const save: CampaignSave = { ...SAVE, statements, turnedDown };
         expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
       }
@@ -152,6 +191,29 @@ describe('loading (AC-SAV-001.6)', () => {
     },
   );
 
+  // Written by the code of 0.5.0.
+  it.each([
+    ['mission 4', 4, afterMission4],
+    ['Collateral', 5, afterCollateral],
+    ['the harder edge', 5, afterHarderEdge],
+  ])(
+    'reads what 0.5.0 saved after %s, with nothing upgraded or damaged (AC-SAV-001.7, 001.8)',
+    (_, count, old) => {
+      const { version, ...saved } = old;
+      expect(version).toBe(2);
+      expect(saved.statements).toHaveLength(count);
+      expect(readSave(old)).toEqual({
+        status: 'found',
+        save: {
+          ...saved,
+          upgrades: [],
+          damaged: [],
+          visit: { ...saved.visit, upgrade: null },
+        },
+      });
+    },
+  );
+
   it("can't read an old save with a mission out of turn", () => {
     const statements = afterMission2.statements.slice(1);
     expect(readSave({ ...afterMission2, statements })).toEqual({ status: 'unreadable' });
@@ -178,6 +240,11 @@ describe('loading (AC-SAV-001.6)', () => {
     ['nothing about this visit', stored({ visit: undefined })],
     ['a mission out of turn', stored({ statements: won('foundation') })],
     ['more research than the visits allow', stored({ research: ['strongerWalls'] })],
+    ['nothing about upgrades', stored({ upgrades: undefined })],
+    ['nothing about damage', stored({ damaged: undefined })],
+    ['damage to an unknown building', stored({ damaged: ['castle'] })],
+    ['an upgrade before there are buildings', stored({ upgrades: ['clinic'] })],
+    ['damage before there was an attack', stored({ damaged: ['clinic'] })],
     ['a building before one could be chosen', stored({ buildings: ['clinic'] })],
     [
       'a boost before there are mini games',

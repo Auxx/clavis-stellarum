@@ -7,6 +7,7 @@
 import * as z from 'zod';
 import { CAMPAIGN_MISSIONS } from '../../game/campaign/missions';
 import {
+  ADVANCED_RESEARCH,
   HUB_BUILDINGS,
   isPossible,
   MINI_GAMES,
@@ -19,8 +20,11 @@ import {
 import { PEOPLE, type PersonId } from '../../game/story/people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from '../../game/story/statement';
 
-/** Goes up when the shape of the save changes. Version 1 is that of the game's version 0.3.0. */
-export const SAVE_VERSION = 2;
+/**
+ * Goes up when the shape of the save changes. Version 1 is that of the game's version 0.3.0, version 2
+ * that of 0.4.0 and 0.5.0.
+ */
+export const SAVE_VERSION = 3;
 
 const mission = z.enum(CAMPAIGN_MISSIONS);
 const person = z.enum(Object.keys(PEOPLE) as PersonId[]);
@@ -50,7 +54,10 @@ const statement = z
   })
   .readonly();
 
-const research = z.enum(Object.keys(RESEARCH) as Research[]);
+const research = z.enum([
+  ...Object.keys(RESEARCH),
+  ...Object.keys(ADVANCED_RESEARCH),
+] as Research[]);
 const building = z.enum(HUB_BUILDINGS);
 const miniGame = z.enum(Object.keys(MINI_GAMES) as MiniGame[]);
 
@@ -59,23 +66,36 @@ const statements = z.array(statement).min(1).readonly();
 /** The people whose conversations were read since the last mission. */
 const conversationsRead = z.array(person).readonly();
 
+const visit = z.object({
+  research: research.nullable(),
+  building: building.nullable(),
+  upgrade: building.nullable(),
+  miniGame: z.object({ game: miniGame, won: z.boolean() }).readonly().nullable(),
+});
+
 /** The rest is explained at `CampaignProgress`, whose rules it has to follow. */
 const content = z.object({
   statements,
   turnedDown: mission.nullable(),
   research: z.array(research).readonly(),
   buildings: z.array(building).readonly(),
-  visit: z
-    .object({
-      research: research.nullable(),
-      building: building.nullable(),
-      miniGame: z.object({ game: miniGame, won: z.boolean() }).readonly().nullable(),
-    })
-    .readonly(),
+  upgrades: z.array(building).readonly(),
+  damaged: z.array(building).readonly(),
+  visit: visit.readonly(),
   conversationsRead,
   /** The missions whose briefing was seen to the end since the last mission (AC-HUB-003.2). */
   briefingsSeen: z.array(mission).readonly(),
 });
+
+/** What versions 0.4.0 and 0.5.0 wrote. Nothing could be upgraded or damaged (AC-SAV-001.8). */
+const secondVersion = content
+  .omit({ upgrades: true, damaged: true })
+  .extend({ visit: visit.omit({ upgrade: true }).readonly() })
+  .transform(({ visit, ...kept }): CampaignSave => ({
+    ...NEW_SAVE,
+    ...kept,
+    visit: { ...NEW_VISIT, ...visit },
+  }));
 
 /** What version 0.3.0 wrote. It had one mission after another, and nothing to choose. */
 const firstVersion = z
@@ -98,6 +118,7 @@ const VERSIONS: ReadonlyMap<unknown, z.ZodType<CampaignSave>> = new Map<
   z.ZodType<CampaignSave>
 >([
   [1, firstVersion],
+  [2, secondVersion],
   [SAVE_VERSION, content],
 ]);
 

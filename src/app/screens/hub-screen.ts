@@ -16,12 +16,10 @@ import {
 import { DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
 import type { CampaignMission } from '../../game/campaign/missions';
 import {
-  type HubBuilding,
+  type BasicResearch,
   MINI_GAMES,
   type MiniGame,
-  type Offers,
-  type Research,
-  type Visit,
+  type ResearchBuilding,
 } from '../../game/campaign/visit';
 import { type HubPersonId, PEOPLE, type PersonId } from '../../game/story/people';
 import { BuildDialog } from '../hub/build-dialog';
@@ -35,6 +33,7 @@ import type { NextMission } from '../hub/next-mission';
 import { fitCity, project } from '../hub/perspective';
 import { PlaceMarker } from '../hub/place-marker';
 import { ResearchDialog } from '../hub/research-dialog';
+import type { ShownOffers, ShownVisit } from '../hub/shown';
 import { VisitBar, type VisitChoice } from '../hub/visit-bar';
 import { Conversation } from '../story/conversation';
 import { Texts } from '../i18n/texts';
@@ -584,18 +583,18 @@ export class HubScreen {
   /** Whose conversations were read to the end since the last mission. */
   readonly read = input.required<readonly PersonId[]>();
   /** What can be chosen in this visit, and what was (REQ-HUB-005). */
-  readonly offers = input.required<Offers>();
-  readonly visit = input.required<Visit>();
+  readonly offers = input.required<ShownOffers>();
+  readonly visit = input.required<ShownVisit>();
   /** What was researched in the visits before (AC-HUB-006.4). */
-  readonly known = input.required<readonly Research[]>();
+  readonly known = input.required<readonly BasicResearch[]>();
   /** Whether the player was asked in this visit about going on without a choice. */
   readonly warned = input.required<boolean>();
   /** Whether to suggest installing the game (AC-OFF-003.3). */
   readonly installHint = input(false);
   readonly installHintClosed = output();
   /** The player chose the research of this visit, or its building. */
-  readonly researchChosen = output<Research>();
-  readonly buildingChosen = output<HubBuilding>();
+  readonly researchChosen = output<BasicResearch>();
+  readonly buildingChosen = output<ResearchBuilding>();
   /** Uses the one attempt at a mini game, and says once it is saved whether it can begin. */
   readonly startGame = input.required<(game: MiniGame) => Promise<boolean>>();
   readonly gameWon = output();
@@ -678,7 +677,7 @@ export class HubScreen {
       if (!briefs && !lines) return [];
       return [
         {
-          id: person as HubPersonId | HubBuilding,
+          id: person as HubPersonId | ResearchBuilding,
           isBuilding: false,
           makesWay: id === 'airlock' ? ('aside' as const) : undefined,
           at: marker,
@@ -709,7 +708,7 @@ export class HubScreen {
       }
       return [
         {
-          id: id as HubPersonId | HubBuilding,
+          id: id as HubPersonId | ResearchBuilding,
           isBuilding: true,
           makesWay,
           at: marker,
@@ -886,13 +885,13 @@ export class HubScreen {
     this.cover.set(choice === 'game' ? { kind: 'game', wanted: null } : { kind: choice });
   }
 
-  protected research(id: Research): void {
+  protected research(id: BasicResearch): void {
     this.close();
     this.researchChosen.emit(id);
   }
 
   /** Chooses the building, and looks at its place (AC-HUB-007.2). */
-  protected build(id: HubBuilding): void {
+  protected build(id: ResearchBuilding): void {
     this.close();
     this.buildingChosen.emit(id);
     const building = CITY_BUILDINGS.find((other) => other.id === id);
@@ -922,7 +921,7 @@ export class HubScreen {
 }
 
 /** The mini game that a building is there for (D-6.3). */
-function gameOf(building: HubBuilding): MiniGame | undefined {
+function gameOf(building: ResearchBuilding): MiniGame | undefined {
   return (Object.keys(MINI_GAMES) as MiniGame[]).find((game) => MINI_GAMES[game] === building);
 }
 
