@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import type { MiniGame, Visit } from '../../../game/campaign/visit';
+import type { Boost, MiniGame, Visit } from '../../../game/campaign/visit';
 import { VALUES } from '../../../game/values';
 import { Texts } from '../../i18n/texts';
 import { ChoiceCard } from '../choice-card';
@@ -87,6 +87,7 @@ type Stage =
         <app-game-screen
           [game]="now.game"
           [seed]="now.seed"
+          [boost]="boosts()[now.game]"
           (won)="won.emit()"
           (left)="left.emit()"
         />
@@ -165,6 +166,8 @@ export class GameDialog {
   readonly wanted = input.required<MiniGame | null>();
   /** What was played in this visit. */
   readonly played = input.required<Visit['miniGame']>();
+  /** What winning each gives, which an upgraded building makes stronger (AC-HUB-010.3). */
+  readonly boosts = input.required<Readonly<Record<MiniGame, Boost>>>();
   /** Uses the one attempt, and says once it is saved whether the game can begin. */
   readonly start = input.required<(game: MiniGame) => Promise<boolean>>();
   readonly won = output();
@@ -200,7 +203,7 @@ export class GameDialog {
   }
 
   protected boost(game: MiniGame): string {
-    return boostOf(game, this.texts);
+    return boostOf(game, this.boosts()[game], this.texts);
   }
 
   protected rulesOf(game: MiniGame): string {

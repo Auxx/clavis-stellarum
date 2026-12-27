@@ -110,8 +110,8 @@ const RIGHT_AFTER = 'Right after';
 /** What the table of people says of somebody who has no place in the hub. The game doesn't tell the two apart. */
 const NOT_IN_THE_HUB = ['Never shown', 'Only on the radio'];
 
-/** The one remark that a conversation may start with, which nobody says. */
-const REMARK = /^In place of a briefing, /;
+/** The remarks that a conversation may start with, which nobody says. */
+const REMARK = /^In place of a briefing, |^He says this before /;
 
 const personRow = (name: string, role: string, place: string | null) =>
   `${name} | ${role} | ${place ?? 'not in the hub'}`;
@@ -189,7 +189,7 @@ export function gameScript(
 
 /** The part of the document that a line is in. */
 type Place =
-  | { in: 'prose' | 'mission' | 'hub' }
+  | { in: 'prose' | 'mission' | 'hub' | 'bar' }
   | { in: 'people' | 'briefing' | 'conversation' | 'goals' | 'radio'; lines: string[] };
 
 interface ReadOptions {
@@ -215,6 +215,8 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
   let label = '';
   /** Whether the chapter is one of `notYet`. */
   let passing = false;
+  /** Whether the lines being read are a remark on the conversation below them. */
+  let remark = false;
   /** The rows of the table being read, with its heading. */
   let rows = 0;
 
@@ -248,10 +250,13 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
 
     if (line.startsWith('#')) {
       rows = 0;
+      remark = false;
       let match: RegExpExecArray | null;
       if (index === 0 && line.startsWith('# ')) return;
       if (line.startsWith('## ')) {
-        passing = notYet.some((name) => line === `## ${name}` || line === `## Hub after ${name}`);
+        passing = notYet.some((name) =>
+          ['', 'Hub after ', 'Bar after '].some((before) => line === `## ${before}${name}`),
+        );
         place = { in: 'prose' };
       }
       if (passing) return;
@@ -281,8 +286,15 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
       } else if ((match = /^### Radio in (.+)$/.exec(line))) {
         thisMission(match[1]);
         place = { in: 'radio', lines: part(`${label}, radio`) };
+      } else if (line === '## Bar after missions 4 and 5' || line === '## A damaged building') {
+        called = '';
+        place = { in: 'bar' };
+      } else if ((match = /^### (.+), while a building is damaged$/.exec(line))) {
+        place = { in: 'conversation', lines: part(`Damage, ${speaker(match[1] ?? '')}`) };
       } else if ((match = /^### (.+), after (.+)$/.exec(line))) {
-        thisMission(match[2]);
+        // At the bar, the conversations after several missions are in one chapter.
+        if (called) thisMission(match[2]);
+        else label = match[2] ?? '';
         const name = speaker(match[1] ?? '');
         place = { in: 'conversation', lines: part(`${label}, after it, ${name}`) };
       } else if (
@@ -300,6 +312,7 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
 
     switch (place.in) {
       case 'prose':
+      case 'bar':
         return;
       case 'people': {
         // What is said about the table, above or below it.
@@ -313,7 +326,10 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
       }
       case 'briefing':
       case 'conversation': {
-        if (place.in === 'conversation' && place.lines.length === 0 && REMARK.test(line)) return;
+        if (place.in === 'conversation' && place.lines.length === 0) {
+          remark = REMARK.test(line) || (remark && !line.startsWith('- '));
+          if (remark) return;
+        }
         const match = /^- \*\*(.+?):\*\* (.+)$/.exec(line);
         if (!match) fail('not a line that somebody says');
         place.lines.push(spoken(speaker(match?.[1] ?? ''), match?.[2] ?? ''));

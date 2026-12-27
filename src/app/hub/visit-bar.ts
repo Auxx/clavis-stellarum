@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import type { Visit } from '../../game/campaign/visit';
+import type { Boost, MiniGame, Offers, Visit } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { boostOf } from './mini-games/boost';
-import type { ShownOffers, ShownVisit } from './shown';
 
 /** What the buttons open. */
 export type VisitChoice = 'research' | 'build' | 'game';
@@ -163,12 +162,14 @@ const ICONS: Readonly<Record<VisitChoice, string>> = {
 })
 export class VisitBar {
   protected readonly texts = inject(Texts);
-  readonly offers = input.required<ShownOffers>();
-  readonly visit = input.required<ShownVisit>();
+  readonly offers = input.required<Offers>();
+  readonly visit = input.required<Visit>();
+  /** What winning each mini game gives. */
+  readonly boosts = input.required<Readonly<Record<MiniGame, Boost>>>();
   readonly opened = output<VisitChoice>();
 
   protected readonly buttons = computed(() => {
-    const { research, building, miniGame } = this.visit();
+    const { research, miniGame } = this.visit();
     const offers = this.offers();
     const button = (id: VisitChoice, chosen: string | null) => {
       const name = this.texts.text(`hub.visit.${id}`);
@@ -188,19 +189,28 @@ export class VisitBar {
       ...(offers.research.length > 0
         ? [button('research', research && this.texts.text(`hub.research.${research}.name`))]
         : []),
-      ...(offers.buildings.length > 0
-        ? [button('build', building && this.texts.text(`hub.build.${building}.name`))]
+      ...(offers.buildings.length + offers.upgrades.length > 0
+        ? [button('build', this.construction())]
         : []),
       ...(miniGame || offers.miniGames.length > 0 ? [this.gameButton(miniGame)] : []),
     ];
   });
+
+  /** What is under construction, or null. */
+  private construction(): string | null {
+    const { building, upgrade } = this.visit();
+    if (building) return this.texts.text(`hub.build.${building}.name`);
+    if (!upgrade) return null;
+    const name = this.texts.text(`hub.build.${upgrade}.name`);
+    return this.texts.text('hub.build.upgradeOf', { building: name });
+  }
 
   /** It has one attempt in place of a choice (AC-HUB-008.2). */
   private gameButton(played: Visit['miniGame']) {
     const state = played ? (played.won ? 'boostWon' : 'noBoost') : 'oneAttempt';
     let spoken = this.texts.text(played ? 'hub.visit.gameLost' : 'hub.visit.gameOpen');
     if (played?.won) {
-      const boost = boostOf(played.game, this.texts);
+      const boost = boostOf(played.game, this.boosts()[played.game], this.texts);
       spoken = this.texts.text('hub.visit.gameWon', { boost });
     }
     return {

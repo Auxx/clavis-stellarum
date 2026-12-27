@@ -42,6 +42,13 @@ const FACES: Record<Exclude<PersonId, keyof typeof HELMETS | 'broadcast'>, Face>
     brow: { y: -6.4, slope: -0.6, colour: '#2c1c22' },
     mouth: 'M-5 11c3 2 7 2 10-1',
   },
+  vik: {
+    skin: '#e6b795',
+    shade: '#c48d6c',
+    eyes: -2,
+    brow: { y: -8, slope: -0.4, colour: '#77747c' },
+    mouth: 'M-5 11c2 2 6 2 10-1.500',
+  },
 };
 
 /** The main colour of a person's coat, and the one of its shaded side. */
@@ -52,6 +59,7 @@ const COATS: Record<Exclude<PersonId, 'broadcast'>, readonly [string, string]> =
   penrose: ['#c98a45', '#a26b30'],
   dietz: ['#3a86d6', '#245c9c'],
   roux: ['#e9dcc6', '#c8b69b'],
+  vik: ['#7c4a52', '#5c343c'],
 };
 
 /** Roux's curls, as the middle and the radius of each. */
@@ -138,6 +146,15 @@ const CURLS = [
           <path fill="#c9561f" d="M-15 21c10 7 20 7 30 0l3 8c-12 9-24 9-36 0z" />
           <path fill="#a8441a" d="M5 32l9 0 3 24-9 1z" />
         }
+        @case ('vik') {
+          <!-- An open collar, bare arms below rolled-up sleeves, and a cloth over one shoulder. -->
+          <path fill="#c48d6c" d="M-9 25L0 38l9-13z" />
+          <path fill="#94606a" d="M-10 24L0 40l-7 4-9-17zM10 24L0 40l7 4 9-17z" />
+          <path fill="#e6b795" d="M-37 47h11v19h-13zM26 47h11l2 19H26z" />
+          <path fill="#94606a" d="M-38 42h13v6h-13zM25 42h13v6H25z" />
+          <path fill="#e9dcc6" d="M14 26l12 4 2 26H15z" />
+          <path stroke="#7db8f0" stroke-width="2" d="M15 47h12.500M15 51h12.800" />
+        }
       }
 
       @if (helmet(); as helmet) {
@@ -212,6 +229,13 @@ const CURLS = [
               opacity=".4"
               d="M-13 6c3 4 7 3 13 3s10 1 13-3c-2 8-7 13-13 13S-11 14-13 6z"
             />
+          }
+          @case ('vik') {
+            <path
+              fill="#a9a6ae"
+              d="M-18 1c-3-19 4-29 17-29 14 0 22 9 19 29l-3-1c0-7-1-11-4-14-8 1-15-1-19-5-2 5-6 8-7 19z"
+            />
+            <path fill="#c9c6cd" d="M-8-19c4-6 13-8 20-3-6-1-10 0-13 4-3 0-5 0-7-1z" />
           }
           @case ('roux') {
             <path fill="#2c1c22" d="M-16-8c1-11 7-17 16-17s15 6 16 17c-6-7-10-8-16-8s-10 1-16 8z" />

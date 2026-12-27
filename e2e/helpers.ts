@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
 import { TICK_RATE } from '../src/game/clock';
 import { firstStateOf } from '../src/game/campaign/play-test-state';
-import type { ResearchBuilding } from '../src/game/campaign/visit';
+import type { HubBuilding } from '../src/game/campaign/visit';
 import type { MissionResult } from '../src/game/mission-result';
 import { SCENARIOS } from '../src/game/scenarios/scenario';
 import type { StoryMission } from '../src/game/story/dialogue';
@@ -351,18 +351,22 @@ export async function openHub(
   await expect(page.getByTestId('hub-dietz')).toBeVisible();
 }
 
+/** What there is in the city: finished buildings, the one of this visit, upgrades and damage. */
+interface City {
+  buildings: readonly HubBuilding[];
+  building?: HubBuilding | null;
+  upgrades?: readonly HubBuilding[];
+  upgrade?: HubBuilding | null;
+  damaged?: readonly HubBuilding[];
+}
+
 /**
- * Puts finished buildings and one under construction in the city, as winning missions does. A save
- * can't show that yet, because nobody in the hub has anything to say after mission 4. Goes through
- * Angular's tools for debugging, which only a development build has.
+ * Puts buildings in the city, also as no save can have them yet, such as all four or damaged ones.
+ * Goes through Angular's tools for debugging, which only a development build has.
  */
-export async function setBuildings(
-  page: Page,
-  buildings: readonly ResearchBuilding[],
-  building: ResearchBuilding | null = null,
-) {
+export async function setBuildings(page: Page, city: City) {
   await page.evaluate(
-    (changes) => {
+    ({ building = null, upgrade = null, buildings, upgrades = [], damaged = [] }) => {
       const { ng } = window as unknown as {
         ng: {
           getComponent(el: Element | null): {
@@ -376,12 +380,14 @@ export async function setBuildings(
       const app = ng.getComponent(document.querySelector('app-root'));
       app.campaign.progress.update((now) => ({
         ...now,
-        buildings: changes.buildings,
-        visit: { ...now.visit, building: changes.building },
+        buildings,
+        upgrades,
+        damaged,
+        visit: { ...now.visit, building, upgrade },
       }));
       ng.applyChanges(app);
     },
-    { buildings, building },
+    city,
   );
 }
 

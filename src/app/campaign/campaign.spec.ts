@@ -456,6 +456,7 @@ describe('Campaign', () => {
       expect(campaign.visit()).toEqual({ ...afterMission4.visit, upgrade: null });
       expect(campaign.offers().buildings).toEqual(['workshop', 'market', 'bar']);
       expect(campaign.offers().upgrades).toEqual(['clinic']);
+      expect(campaign.boosts().implantTuning).toBe('implantTuning');
       campaign.chooseBuilding('bar');
       await settle();
       expect(stored.data).toMatchObject({ version: 3, visit: { building: 'bar', upgrade: null } });
@@ -500,6 +501,10 @@ describe('Campaign', () => {
         const again = (await resumed(stored.data)).campaign;
         expect(again.damaged()).toEqual(damaged);
         expect(again.upgrades()).toEqual(['clinic']);
+        // The stronger boost of an upgrade, unless it is damaged (AC-HUB-010.3, 012.3).
+        const isDamaged = again.damaged().includes('clinic');
+        const boost = isDamaged ? 'implantTuning' : 'strongerImplantTuning';
+        expect(again.boosts()).toMatchObject({ supplyHack: 'supplyHack', implantTuning: boost });
         expect(again.missions()).toEqual([]);
         expect(again.offers()).toEqual(NO_OFFERS);
         expect(again.visit()).toEqual(NEW_SAVE.visit);

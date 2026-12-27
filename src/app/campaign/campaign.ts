@@ -7,6 +7,7 @@ import {
 } from '../../game/campaign/missions';
 import {
   bonusesOf,
+  boostsOf,
   type HubBuilding,
   type MiniGame,
   NO_OFFERS,
@@ -102,6 +103,8 @@ export class Campaign {
   );
   /** What was done in this visit. */
   readonly visit = computed(() => this.progress().visit);
+  /** What winning each mini game gives now. */
+  readonly boosts = computed(() => boostsOf(this.progress()));
   /** What was researched in the visits before, and the finished buildings. */
   readonly research = computed(() => this.progress().research);
   readonly buildings = computed(() => this.progress().buildings);

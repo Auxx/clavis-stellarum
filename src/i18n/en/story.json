@@ -28,6 +28,10 @@
     "broadcast": {
       "name": "El Mandato broadcast",
       "role": "The voice of a broadcast tower. Never answers what is said"
+    },
+    "vik": {
+      "role": "Runs the bar, and is paying off the counter",
+      "place": "Bar"
     }
   },
   "charges": {
@@ -395,6 +399,14 @@
         "Somebody tells them.",
         "That is a very unscientific way to put it. I have been trying to think of a better one all shift.",
         "I asked for twenty seconds more warning for your people. Dispatch asked what it would cost. I said, \"Nothing.\" That made them suspicious."
+      ],
+      "vik": [
+        "The first drink's on the house. The house is on your account.",
+        "What's in it?",
+        "Water. That's the expensive part.",
+        "I had a convoy driver in. Whichever road they take, El Mandato are already there. They say it's the voice on the ridge. It sees everything.",
+        "A voice that sees?",
+        "That was their third drink. But they've been out there, and I haven't."
       ]
     }
   },
@@ -503,6 +515,14 @@
         "When you turned on the pumps, something moved in them. Away from us. Like a hand from a hot stove.",
         "Did you put that in your report?",
         "I wrote that there is more ice than we thought. It is true, and they stopped reading there."
+      ],
+      "vik": [
+        "Not that seat, if you don't mind. I brought it from the old canteen. It was Ilmari's. Survey team. The tab came with it.",
+        "Who pays it?",
+        "Nobody. I'm not allowed to close it, so it earns interest. It's the best customer I have.",
+        "Somebody from the convoys sat next to it last shift, humming. A tune from El Mandato's tower, up on the ridge. They didn't know they were doing it.",
+        "Did you throw them out?",
+        "They'd left a tip. First one this year. I hummed along."
       ]
     }
   },
@@ -593,7 +613,25 @@
         "When the voice stopped, everything out there stood still for four minutes. And then it started again, all together, a little louder.",
         "What does that mean?",
         "If you talk in a room for years and then stop, people look up. I think something looked up."
+      ],
+      "vik": [
+        "You look like somebody who's been shouted at by a building.",
+        "It's stopped now.",
+        "Give it a shift. They'll have found something for it to sell.",
+        "There's a driver who swears there are lights out east. Small green ones, in a row, about as high as your chest. When the truck stopped, they stopped.",
+        "Animals?",
+        "Animals don't wear lights. That's what I said. The driver ordered another one and moved away from the window."
       ]
     }
+  },
+  "damage": {
+    "penrose": [
+      "You'll have seen the hole in the city. Shinsei's animals did that. Please don't stand near it. You're not insured, and neither is the hole.",
+      "Was anyone hurt?",
+      "Everyone got out. One of them went back in for the light bulbs. I've written them a commendation, on real paper.",
+      "It's no use to you until it's rebuilt. The rent goes on, of course. That's for the ground.",
+      "When will it be rebuilt?",
+      "As soon as somebody signs for it. I've found the form. I'm still working on the somebody."
+    ]
   }
 }

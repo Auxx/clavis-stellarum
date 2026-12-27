@@ -17,6 +17,8 @@ export type HubBuilding = (typeof HUB_BUILDINGS)[number];
 export type MiniGame = Extract<Bonus, 'supplyHack' | 'implantTuning' | 'gridRerouting'>;
 /** The boosts of upgraded buildings, which a visit gives in place of the plain ones. */
 type StrongerBoost = 'strongerSupplyHack' | 'strongerImplantTuning' | 'strongerGridRerouting';
+/** What winning a mini game gives. */
+export type Boost = MiniGame | StrongerBoost;
 export type Research = Exclude<Bonus, MiniGame | StrongerBoost>;
 export type AdvancedResearch = Extract<
   Research,
@@ -243,20 +245,31 @@ export function withMissionWon<P extends CampaignProgress>(
   };
 }
 
+/** The boost that each mini game gives now, by the upgrades that count (AC-HUB-010.3, 012.3). */
+export function boostsOf({
+  upgrades,
+  damaged,
+}: Pick<CampaignProgress, 'upgrades' | 'damaged'>): Readonly<Record<MiniGame, Boost>> {
+  const boostOf = (game: MiniGame): Boost => {
+    const { building, boost } = STRONGER_BOOSTS[game];
+    return upgrades.includes(building) && !damaged.includes(building) ? boost : game;
+  };
+  return {
+    supplyHack: boostOf('supplyHack'),
+    implantTuning: boostOf('implantTuning'),
+    gridRerouting: boostOf('gridRerouting'),
+  };
+}
+
 /**
  * What the next mission starts with (AC-HUB-006.3, AC-HUB-008.3). Upgrades and damage change only
  * when a mission is won, which ends the visit, so a boost is as strong as when it was won.
  */
 export function bonusesOf(progress: CampaignProgress): readonly Bonus[] {
-  const { research, upgrades, damaged, visit } = progress;
+  const { research, visit } = progress;
   const bonuses: Bonus[] = [...research];
   if (visit.research) bonuses.push(visit.research);
-  if (visit.miniGame?.won) {
-    const { game } = visit.miniGame;
-    const { building, boost } = STRONGER_BOOSTS[game];
-    const isStronger = upgrades.includes(building) && !damaged.includes(building);
-    bonuses.push(isStronger ? boost : game);
-  }
+  if (visit.miniGame?.won) bonuses.push(boostsOf(progress)[visit.miniGame.game]);
   return bonuses;
 }
 

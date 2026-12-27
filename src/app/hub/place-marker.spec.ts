@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { LABEL_SPOTS } from './label-spots';
 import { PlaceMarker } from './place-marker';
 
 describe('PlaceMarker', () => {
@@ -9,6 +10,7 @@ describe('PlaceMarker', () => {
       place: 'Survey',
       testId: 'hub-roux',
       news,
+      spots: LABEL_SPOTS.survey,
     })) {
       fixture.componentRef.setInput(name, value);
     }
