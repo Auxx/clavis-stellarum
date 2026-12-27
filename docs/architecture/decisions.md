@@ -1730,4 +1730,4 @@ From the issues Aux wrote on 2026-12-26 for the 0.5.0 milestone.
   Orders, refused orders, the answers of units and implant tuning keep theirs.
 - **D-52.7** Tiks doesn't run in the game. The `sounds` tool plays its sounds once and saves them as files (Aux, 2026-12-27). In the
   game, it would play through a volume and a limiter of its own, and a click couldn't be made as loud as before. Each file is as
-  loud as the one it replaced, because those were balanced against the battle. _(The loudness: my call.)_
+  loud as the one it replaced, within 1 dB, because those were balanced against the battle. _(The loudness: my call.)_

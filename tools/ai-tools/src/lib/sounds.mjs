@@ -29,8 +29,8 @@ export const TIKS_SOUNDS = {
 };
 
 const RATE = 44_100;
-/** Longer than any sound of Tiks. */
-const SECONDS = 1;
+/** Longer than any sound of Tiks in its own themes. */
+const SECONDS = 2;
 /** Below this part of the loudest sample, the start and the end of a sound count as silence. */
 const SILENCE = 0.001;
 /** How far a saved file may be from its loudness, in decibels. */
@@ -57,16 +57,30 @@ export function trim(samples) {
   const heard = (sample) => Math.abs(sample) > limit;
   const start = samples.findIndex(heard);
   if (start < 0) throw new Error('The sound is silent');
-  return samples.slice(start, samples.findLastIndex(heard) + 1);
+  const end = samples.findLastIndex(heard) + 1;
+  return samples.slice(start, end);
 }
 
-/** The sound without silence around it, and as loud as `target`. */
+/**
+ * The recorded sound without silence around it, and as loud as `target`. Throws if it would distort, or
+ * goes on until the recording ends.
+ */
 export function prepare(samples, rate, target) {
+  if (Math.abs(samples.at(-1)) > peak(samples) * SILENCE) {
+    throw new Error('The sound is longer than the recording');
+  }
   const sound = trim(samples);
   const factor = target / loudness(sound, rate);
   if (peak(sound) * factor > 1)
     throw new Error(`The sound would distort at a loudness of ${target}`);
   return sound.map((sample) => sample * factor);
+}
+
+/** Throws if a file called `name` came out too far from the loudness it should have. */
+export function checkLoudness(name, loud, target) {
+  if (Math.abs(20 * Math.log10(loud / target)) > TOLERANCE_DB) {
+    throw new Error(`${name} came out at a loudness of ${loud.toFixed(3)}, not ${target}`);
+  }
 }
 
 /** Runs in the page: what Tiks plays, as samples. */
@@ -176,9 +190,7 @@ export async function makeTiksSounds(root, write) {
       save(prepare(recorded[name], RATE, target), file);
       const saved = read(file);
       const loud = loudness(saved, RATE);
-      if (Math.abs(20 * Math.log10(loud / target)) > TOLERANCE_DB) {
-        throw new Error(`${name} came out at a loudness of ${loud.toFixed(3)}, not ${target}`);
-      }
+      checkLoudness(name, loud, target);
       return {
         file,
         name,

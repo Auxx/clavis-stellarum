@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loudness, prepare, trim } from './sounds.mjs';
+import { checkLoudness, loudness, prepare, trim } from './sounds.mjs';
 
 const RATE = 1000;
 /** Silence, `length` samples at `level`, and silence again. */
@@ -39,6 +39,22 @@ describe('prepare', () => {
   });
 
   it('refuses a loudness that would distort', () => {
-    expect(() => prepare(block(5, 0.1), RATE, 0.5)).toThrow('distort');
+    expect(() => prepare(block(5, 0.1, 5), RATE, 0.5)).toThrow('distort');
+  });
+
+  it('refuses a sound that the recording cuts off', () => {
+    expect(() => prepare(block(100, 0.5), RATE, 0.1)).toThrow('longer');
+  });
+});
+
+describe('checkLoudness', () => {
+  it('lets a file be up to 1 dB louder or quieter', () => {
+    expect(() => checkLoudness('alert', 0.11, 0.1)).not.toThrow();
+    expect(() => checkLoudness('alert', 0.09, 0.1)).not.toThrow();
+  });
+
+  it('refuses one that is farther off', () => {
+    expect(() => checkLoudness('alert', 0.113, 0.1)).toThrow('alert');
+    expect(() => checkLoudness('alert', 0.088, 0.1)).toThrow('alert');
   });
 });
