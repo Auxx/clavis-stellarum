@@ -140,6 +140,17 @@ describe('a patrol on its way (AC-WAR-004.2)', () => {
     }
   });
 
+  it('passes a place that somebody has built on', () => {
+    const state = start();
+    placeBuilding(state, 'campCentre', 'blue', 41, 5, { finished: true });
+    const nexts = new Set<number>();
+    for (let i = 0; i < secondsToTicks(70); i++) {
+      tick(state);
+      nexts.add(groupOf(state).patrol.next);
+    }
+    expect(nexts.size).toBe(WAY.length);
+  });
+
   it('needs a way of two places', () => {
     const [group] = SCENARIO.guardGroups ?? [];
     const short = { ...group, way: [fromStart(18, 6)] } as NonNullable<typeof group>;
@@ -242,6 +253,51 @@ describe('a patrol and a flare (AC-WAR-004.6)', () => {
     const { x } = groupOf(state);
     runTicks(state, secondsToTicks(2));
     expect(groupOf(state).x).toBeGreaterThan(x);
+  });
+
+  it('has everybody right in the shade, wherever it is when the flare is announced', () => {
+    for (let seconds = 0; seconds < 60; seconds += 3) {
+      const state = start();
+      runTicks(state, secondsToTicks(seconds));
+      announceFlare(state);
+      while (!isFlareOn(state)) tick(state);
+      while (isFlareOn(state)) tick(state);
+      for (const { type, health } of guardsOf(state)) {
+        expect(health, `${type}, ${seconds}`).toBe(VALUES.units[type].health);
+      }
+    }
+  });
+
+  it('goes into the shade from a place right beside it', () => {
+    const state = start();
+    runTicks(state, secondsToTicks(6));
+    announceFlare(state);
+    runTicks(state, secondsToTicks(12));
+    const [, rifle] = guardsOf(state) as [Unit, Unit];
+    // It has stopped too early, less than a tile from its place.
+    const { x, y } = rifle.guardPost as Point;
+    rifle.x = rifle.prevX = x;
+    rifle.y = rifle.prevY = y + 0.8;
+    rifle.travel = rifle.order = null;
+    rifle.hold = { x: rifle.x, y: rifle.y };
+    expect(isInShelter(state.map, rifle)).toBe(false);
+    runTicks(state, secondsToTicks(3));
+    expect(isInShelter(state.map, rifle)).toBe(true);
+  });
+
+  it('defends itself on the way back from there, wherever it is attacked from', () => {
+    const state = start();
+    runTicks(state, secondsToTicks(6));
+    announceFlare(state);
+    while (!isFlareOn(state)) tick(state);
+    while (isFlareOn(state)) tick(state);
+    // As if the shade was further from the way.
+    for (const guard of guardsOf(state)) guard.y = guard.prevY += 5;
+    const [, , rocket] = guardsOf(state) as [Unit, Unit, Unit];
+    const shooter = createUnit(state, 'mainTank', 'blue', rocket.x, rocket.y + 4);
+    orderAttack(state, shooter, rocket);
+    runTicks(state, 3);
+    expect(groupOf(state).targetIds).toEqual([shooter.id]);
   });
 
   it('defends itself there', () => {

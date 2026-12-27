@@ -5,8 +5,9 @@ import { orderAttack } from '../combat/attack';
 import { forEachHit } from '../combat/hits';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
-import { objectTiles, TileKind } from '../map/map-data';
+import { isInShelter, objectTiles, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
+import { isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
 import { keepTogether } from '../units/keep-together';
 import { isCalm, type Point, startTravel, type Unit } from '../units/unit';
@@ -58,8 +59,8 @@ export interface Patrol {
   next: number;
   /** Where it goes back to its way first, after it has left it, or null while it is on it. */
   rejoin: Point | null;
-  /** Whether it walks its way, is after an enemy, or is in the shade because of a flare. */
-  doing: 'walking' | 'chasing' | 'sheltering';
+  /** Whether it walks its way, is after an enemy, is in the shade because of a flare, or comes back from there. */
+  doing: 'walking' | 'chasing' | 'sheltering' | 'leavingShade';
   /** For how many ticks in a row some have waited for others. */
   waitedTicks: number;
 }
@@ -95,7 +96,13 @@ export function defend(state: MissionState): void {
       if (distance(guard, group) > group.chaseLimit) goBack(guard);
       else if (targets.length > 0) engage(state, guard, targets);
       else if (guard.order) goBack(guard);
-      else if (!guard.travel && !isAtPost(guard) && state.tick % RETURN_TICKS === 0) goBack(guard);
+      else if (
+        !guard.travel &&
+        state.tick % RETURN_TICKS === 0 &&
+        !isSettled(state, group, guard)
+      ) {
+        setOut(guard);
+      }
     }
   }
 }
@@ -208,14 +215,26 @@ function goBack(guard: Unit): void {
   const { travel, order } = guard;
   if (order?.type === 'move' && travel && travel.x === post.x && travel.y === post.y) return;
   if (!travel && isAtPost(guard) && order === null) return;
+  setOut(guard);
+}
+
+function setOut(guard: Unit): void {
+  const { guardPost: post } = guard;
+  if (!post) return;
   guard.order = { type: 'move', x: post.x, y: post.y };
   startTravel(guard, post.x, post.y);
 }
 
+/** Whether a guard can stay where it is. During a flare that is only in the shade itself, and not beside it. */
+function isSettled({ map }: MissionState, { patrol }: GuardGroup, guard: Unit): boolean {
+  return patrol?.doing === 'sheltering' ? isInShelter(map, guard) : isAtPost(guard);
+}
+
 /**
  * Decides where a patrol is and where each of its guards goes next, which is then its post. After a chase or a
- * flare it goes on with its way at the nearest place. While it is after somebody its middle stays, so
- * that it can't be pulled away bit by bit.
+ * flare it goes on with its way at the nearest place. While it is after somebody its middle stays, and after a
+ * chase it is on the way at once, so that it can't be pulled away bit by bit. In the shade, and on the way
+ * back from there, the middle is where the guards are.
  */
 function leadPatrol(
   state: MissionState,
@@ -250,20 +269,26 @@ function leadPatrol(
     keepTogether(patrol, guards, null, VALUES.patrols);
     return;
   }
-  if (patrol.doing !== 'walking') {
+  if (patrol.doing === 'chasing' || patrol.doing === 'sheltering') {
     const { next, place } = nearestOnWay(patrol.way, middle);
     patrol.next = next;
     patrol.rejoin = place;
-    patrol.doing = 'walking';
+    patrol.doing = patrol.doing === 'sheltering' ? 'leavingShade' : 'walking';
   }
+  // Nobody can get to a place that somebody has built on.
   const hasReached = (place: Point) =>
-    guards.some((guard) => distance(guard, place) <= VALUES.patrols.reached);
+    guards.some((guard) => distance(guard, place) <= VALUES.patrols.reached) ||
+    isBlocked(state.blocked, Math.floor(place.x), Math.floor(place.y));
   if (patrol.rejoin && hasReached(patrol.rejoin)) patrol.rejoin = null;
+  if (!patrol.rejoin) patrol.doing = 'walking';
   if (!patrol.rejoin && hasReached(patrol.way[patrol.next] as Point)) {
     patrol.next = (patrol.next + 1) % patrol.way.length;
   }
   const to = patrol.rejoin ?? (patrol.way[patrol.next] as Point);
-  const { x, y } = patrol.rejoin ?? nearestOnLeg(patrol.way, patrol.next, middle);
+  const { x, y } =
+    patrol.doing === 'leavingShade'
+      ? middle
+      : (patrol.rejoin ?? nearestOnLeg(patrol.way, patrol.next, middle));
   group.x = x;
   group.y = y;
   setPosts(() => to);
