@@ -6,7 +6,7 @@ import type { MissionState } from '../mission';
 import { isCalm, type Point, type Unit } from '../units/unit';
 import { type ShellValues, VALUES, type WeaponType } from '../values';
 import { isSpared } from './choose-target';
-import { targetKindOf } from './damage';
+import { targetKindFor } from './damage';
 import { reportBuildingDamage, reportDamage } from './under-attack';
 import { shellOf } from './weapons';
 
@@ -81,7 +81,7 @@ function land(state: MissionState, shell: Shell): void {
     if (unit.faction === faction || unit.health <= 0) continue;
     if (Math.hypot(unit.x - x, unit.y - y) > radius) continue;
     if (isCalm(unit) && unit.id !== targetId) continue;
-    unit.health = Math.max(0, unit.health - damage * damageMultiplier[targetKindOf(unit.type)]);
+    unit.health = Math.max(0, unit.health - damage * damageMultiplier[targetKindFor(weapon, unit)]);
     hitIds.push(unit.id);
     reportDamage(state, unit);
   }

@@ -10,6 +10,7 @@ import { addGuard, addGuardGroup } from '../testing/guards';
 import { sendPack } from '../wildlife/packs';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
+import { standDeployed } from '../units/mech';
 import { repairedBy } from '../units/repair';
 import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, type UnitType, VALUES, WEAPON_TYPES } from '../values';
@@ -356,6 +357,30 @@ describe('a shell (AC-UNT-012.4)', () => {
     expect(alerts()).toEqual([]);
     untilLanded(state);
     expect(alerts()).toMatchObject([{ kind: 'unit', id: target.id }]);
+  });
+
+  it('does to a deployed mech what it does to a building, and less to one that walks (AC-UNT-012.5)', () => {
+    const state = missionOn(...OPEN);
+    add(state, 'artillery', 5.5);
+    const deployed = add(state, 'mech', 13.5, 5.5, 'red');
+    expect(standDeployed(state, deployed)).toBe(true);
+    const walking = add(state, 'mech', 13.5, 6.5, 'red');
+    const plant = build(state, 'fuelPlant', 13, 3);
+    const event = untilLanded(state);
+    expect(event.hitIds).toEqual(expect.arrayContaining([deployed.id, walking.id, plant.id]));
+    expect(lost(deployed)).toBe(144);
+    expect(VALUES.buildings.fuelPlant.health - plant.health).toBe(144);
+    expect(lost(walking)).toBe(48);
+  });
+
+  it('is fired at a deployed mech rather than at a nearer one that walks (AC-UNT-012.5)', () => {
+    const state = missionOn(...OPEN);
+    const gun = add(state, 'artillery', 5.5);
+    add(state, 'mech', 11.5, 5.5, 'red');
+    const deployed = add(state, 'mech', 14.5, 5.5, 'red');
+    standDeployed(state, deployed);
+    tick(state);
+    expect(gun.targetId).toBe(deployed.id);
   });
 
   it('raises an alert for a building that it hits', () => {

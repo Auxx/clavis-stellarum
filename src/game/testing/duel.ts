@@ -9,6 +9,12 @@ import type { UnitType } from '../values';
 /** Far longer than any real duel takes, so reaching it means neither side can win. */
 const MAX_DUEL_TICKS = secondsToTicks(600);
 
+/** Who fights. A mech walks, unless it is a deployed one. */
+export type Fighter = UnitType | 'deployedMech';
+
+const fighter = (type: Fighter): Pick<ScenarioUnit, 'type' | 'deployed'> =>
+  type === 'deployedMech' ? { type: 'mech', deployed: true } : { type };
+
 /** How many tiles apart the two groups stand: within range of every weapon. */
 const DISTANCE = 2;
 
@@ -23,12 +29,12 @@ export interface DuelResult {
 
 /**
  * Runs a fight between two small groups that stand in range and don't move
- * (AC-UNT-005.2 to 005.4 and 007.2). Who fires at whom is decided by the attack system, as in
+ * (AC-UNT-005.2 to 005.4, 007.2 and 011.7). Who fires at whom is decided by the attack system, as in
  * a mission.
  */
-export function duel(blue: UnitType[], red: UnitType[], seed = 1): DuelResult {
-  const group = (types: UnitType[], faction: Faction, dx: number): ScenarioUnit[] =>
-    types.map((type, dy) => ({ type, faction, dx, dy }));
+export function duel(blue: Fighter[], red: Fighter[], seed = 1): DuelResult {
+  const group = (types: Fighter[], faction: Faction, dx: number): ScenarioUnit[] =>
+    types.map((type, dy) => ({ ...fighter(type), faction, dx, dy }));
   return fight([...group(blue, 'blue', 0), ...group(red, 'red', DISTANCE)], seed);
 }
 

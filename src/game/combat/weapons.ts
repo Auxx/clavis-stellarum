@@ -11,7 +11,7 @@ import {
   type WeaponValues,
 } from '../values';
 
-/** The weapon of each unit, or null for one that can't fight (REQ-UNT-001). */
+/** The weapon of each unit, or null for one that can't fight (REQ-UNT-001). A mech's is for walking. */
 const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   rifleInfantry: 'rifleInfantry',
   rocketInfantry: 'rocketInfantry',
@@ -21,6 +21,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: null,
   arcBot: 'arcBot',
+  mech: 'mech',
   artillery: 'artillery',
   augmentedTrooper: 'augmentedTrooper',
   tamedBeast: 'tamedBeast',
@@ -29,16 +30,17 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   slab: 'slab',
 };
 
-export function weaponOf(type: UnitType): WeaponType | null {
-  return UNIT_WEAPONS[type];
+/** By unit and not by type, because a mech has another weapon once it is deployed (AC-UNT-011.5). */
+export function weaponOf(unit: Pick<Unit, 'type' | 'deployed'>): WeaponType | null {
+  return unit.deployed ? 'deployedMech' : UNIT_WEAPONS[unit.type];
 }
 
-/** The units whose weapon is on a turret. */
-export type TurretedType = 'mainTank' | 'scoutVehicle';
-
-/** Whether a unit's weapon turns apart from its hull, so that it can fire while it moves (AC-UNT-004.3). */
-export function hasTurret(type: UnitType): type is TurretedType {
-  return type === 'mainTank' || type === 'scoutVehicle';
+/**
+ * Whether a unit's weapon turns apart from its hull, so that it can fire while it moves
+ * (AC-UNT-004.3). That of a mech does once it is deployed, and then it doesn't move.
+ */
+export function hasTurret({ type, deployed }: Pick<Unit, 'type' | 'deployed'>): boolean {
+  return type === 'mainTank' || type === 'scoutVehicle' || deployed !== undefined;
 }
 
 /** The weapons that fire something. The others are bites, which show nothing in flight. */

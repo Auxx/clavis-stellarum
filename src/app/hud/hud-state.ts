@@ -113,10 +113,12 @@ export interface HudSnapshot {
   home: Point | undefined;
   /** Whether the player has a finished radar, which gives the minimap (AC-RAD-003.1). */
   radar: boolean;
-  /** Whether a mobile camp is selected to deploy, and whether the player is looking at where. */
+  /** Whether a mobile camp or mechs are selected to deploy, and whether the player is looking at where. */
   deploy: DeployStage;
-  /** Whether the camp centre fits where the mobile camp that is shown stands. */
+  /** Whether the camp centre fits where the mobile camp that is shown stands, or one of the mechs can deploy. */
   deployFits: boolean;
+  /** How many mechs would deploy, or 0 if it is about a mobile camp. */
+  deployMechs: number;
   needs: Needs;
   /** What the player has stored. */
   resources: Resources;
@@ -369,6 +371,7 @@ export class HudState {
   readonly radar = signal(false);
   readonly deploy = signal<DeployStage>('none');
   readonly deployFits = signal(false);
+  readonly deployMechs = signal(0);
   readonly needs = signal<Needs>({}, { equal: same });
   readonly resources = signal<Resources>({ substrate: 0, water: 0 }, { equal: same });
   readonly fuel = signal<FuelLevel>({ production: 0, need: 0 }, { equal: same });
@@ -398,7 +401,7 @@ export class HudState {
   refresh(): void {
     this.waitMs = UPDATE_MS;
     const snapshot = this.read();
-    const { hasSelection, hasUnits, boxNext, home, deploy, deployFits } = snapshot;
+    const { hasSelection, hasUnits, boxNext, home, deploy, deployFits, deployMechs } = snapshot;
     this.hasSelection.set(hasSelection);
     this.hasUnits.set(hasUnits);
     this.boxNext.set(boxNext);
@@ -406,6 +409,7 @@ export class HudState {
     this.radar.set(snapshot.radar);
     this.deploy.set(deploy);
     this.deployFits.set(deployFits);
+    this.deployMechs.set(deployMechs);
     this.needs.set(snapshot.needs);
     // A copy, because the mission changes its own.
     this.resources.set({ ...snapshot.resources });

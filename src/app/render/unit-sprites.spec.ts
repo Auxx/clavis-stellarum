@@ -18,6 +18,9 @@ import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 import {
   ART_SCALE,
   bedPulse,
+  DEPLOY_STEPS,
+  deployStep,
+  mechFrame,
   crystalsShown,
   drawUnitSprite,
   gearFrame,
@@ -110,7 +113,8 @@ function treadStep(type: SpriteKey['type']): number {
 }
 
 const BEASTS = ['tamedBeast', 'chimera'] as const;
-const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type) && !isBeast(type));
+/** What runs on tracks or wheels. A mech walks. */
+const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type) && !isBeast(type) && type !== 'mech');
 const SQUADS = UNIT_TYPES.filter(isSquad);
 
 function isBeast(type: SpriteKey['type']): boolean {
@@ -151,7 +155,7 @@ describe('drawUnitSprite', () => {
   it('draws the shadow as one flat colour, so that overlaps are not darker', () => {
     for (const type of UNIT_TYPES) {
       const soldiers = isSquad(type) ? 4 : 0;
-      for (const part of unitParts(type)) {
+      for (const part of unitParts({ type })) {
         const { colours, fills } = record(keyOf(type, 'shadow', part, soldiers));
         expect(fills).toBeGreaterThan(0);
         expect([...colours]).toEqual([SHADOW_INK]);
@@ -165,7 +169,7 @@ describe('drawUnitSprite', () => {
       const used = new Set<string>();
       for (const type of UNIT_TYPES) {
         const soldiers = isSquad(type) ? 4 : 0;
-        for (const part of unitParts(type)) {
+        for (const part of unitParts({ type })) {
           for (const layer of ['shade', 'body', 'top'] as const) {
             for (const colour of record(keyOf(type, layer, part, soldiers, faction)).colours) {
               used.add(colour);
@@ -192,7 +196,7 @@ describe('drawUnitSprite', () => {
     const [light, , dark] = FACTION_SHADES.blue;
     for (const type of UNIT_TYPES) {
       const soldiers = isSquad(type) ? 1 : 0;
-      for (const part of unitParts(type)) {
+      for (const part of unitParts({ type })) {
         for (const layer of ['shade', 'body', 'top'] as const) {
           for (const { colour, points } of record(keyOf(type, layer, part, soldiers)).shapes) {
             if (colour !== light && colour !== dark) continue;
@@ -204,11 +208,11 @@ describe('drawUnitSprite', () => {
     }
   });
 
-  it('puts the mark of an enemy clear of a vehicle or a beast that faces up or down', () => {
+  it('puts the mark of an enemy clear of a vehicle, a mech or a beast that faces up or down', () => {
     // Layers are moved a little from the unit's place.
     const moved = Math.max(Math.abs(TOP_OFFSET.hull.y), SHADE_OFFSET.hull.y);
     const lowest = Math.max(...record(keyOf('mainTank', 'body', 'mark')).points.map(([, y]) => y));
-    for (const type of [...VEHICLES, ...BEASTS]) {
+    for (const type of [...VEHICLES, ...BEASTS, 'mech'] as const) {
       // The gun of artillery is in its top, and may reach under the mark, as a tank's does.
       const layers = ['shade', 'body', ...(type === 'artillery' ? [] : ['top' as const])] as const;
       const hull = layers.flatMap((layer) => [
@@ -220,10 +224,15 @@ describe('drawUnitSprite', () => {
     }
   });
 
-  it('gives only the tank and the scout vehicle a gun and a turret, as separate sprites', () => {
+  it('gives only the tank, the scout vehicle and a deployed mech a gun and a turret, as separate sprites', () => {
+    expect(unitParts({ type: 'mech', deployed: { readyTick: 0 } })).toEqual([
+      'hull',
+      'gun',
+      'turret',
+    ]);
     for (const type of UNIT_TYPES) {
-      const parts = hasTurret(type) ? ['hull', 'gun', 'turret'] : ['hull'];
-      expect(unitParts(type), type).toEqual(parts);
+      const parts = hasTurret({ type }) ? ['hull', 'gun', 'turret'] : ['hull'];
+      expect(unitParts({ type }), type).toEqual(parts);
     }
   });
 
@@ -251,6 +260,7 @@ describe('drawUnitSprite', () => {
       ['rifleInfantry', 'hull', 1],
       ['rocketInfantry', 'hull', 1],
       ['augmentedTrooper', 'hull', 1],
+      ['mech', 'hull', 0],
     ] as const;
     for (const [type, part, soldiers] of shooters) {
       const { shapes } = record(keyOf(type, 'body', part, soldiers));
@@ -258,9 +268,10 @@ describe('drawUnitSprite', () => {
       const ys = (shape: (typeof shapes)[number]) => shape.points.map(([, y]) => y);
       const front = Math.max(...shapes.flatMap(xs));
       expect(front, type).toBeCloseTo(MUZZLE[type].x);
-      // The middle of what ends there.
-      const end = ys(shapes.find((shape) => xs(shape).includes(front)) ?? expect.fail());
-      expect((Math.min(...end) + Math.max(...end)) / 2, type).toBeCloseTo(MUZZLE[type].y);
+      // The middle of what ends there. A mech has two guns, one on each side.
+      const ends = shapes.filter((shape) => xs(shape).includes(front)).map(ys);
+      const middles = ends.map((end) => (Math.min(...end) + Math.max(...end)) / 2);
+      expect(Math.max(...middles), type).toBeCloseTo(MUZZLE[type].y);
     }
   });
 
@@ -279,7 +290,7 @@ describe('drawUnitSprite', () => {
   it('keeps every sprite within its reach, so that none is cut off', () => {
     for (const type of UNIT_TYPES) {
       const soldiers = isSquad(type) ? 4 : 0;
-      for (const part of [...unitParts(type), 'mark'] as const) {
+      for (const part of [...unitParts({ type }), 'mark'] as const) {
         for (const layer of ['shadow', 'shade', 'body', 'top'] as const) {
           const key = keyOf(type, layer, part, soldiers);
           const reach = UNIT_ART.reach(key);
@@ -709,7 +720,7 @@ describe('the repair bot (REQ-UNT-008)', () => {
   });
 
   it('has no gun, no turret and no muzzle', () => {
-    expect(unitParts('repairBot')).toEqual(['hull']);
+    expect(unitParts({ type: 'repairBot' })).toEqual(['hull']);
     expect('repairBot' in MUZZLE).toBe(false);
     for (const layer of layers) {
       expect(record(keyOf('repairBot', layer)).colours).not.toContain(UNIT_INK.muzzle);
@@ -881,5 +892,76 @@ describe("the pulse of a harvester's bed (AC-APP-005.10)", () => {
     expect(bedPulse(TICK_RATE / 2, 0)).toBeCloseTo(1);
     expect(bedPulse(TICK_RATE, 0)).toBeCloseTo(0);
     expect(bedPulse(TICK_RATE / 4 - 1, 1)).toBeCloseTo(0.5);
+  });
+});
+
+describe('a mech', () => {
+  const STEPS = Array.from({ length: DEPLOY_STEPS + 1 }, (_, step) => step);
+  const LAYERS = ['shadow', 'shade', 'body', 'top'] as const;
+  const PARTS = ['gear', 'hull', 'gun', 'turret'] as const;
+  const draw = (step: number, part: (typeof PARTS)[number], layer: SpriteLayer) =>
+    record(keyOf('mech', layer, part, 0, 'blue', mechFrame(step, part, layer)));
+
+  it('walks on legs that move in every frame, and stand still when it does', () => {
+    const legs = (frame: number) => JSON.stringify(gearOf('mech', frame).points);
+    const frames = Array.from({ length: WALK_FRAMES }, (_, i) => legs(i + 1));
+    expect(new Set(frames).size).toBeGreaterThan(WALK_FRAMES / 2);
+    expect(gearFrame('mech', 1.3, false)).toBe(0);
+    expect(gearFrame('mech', 1.3, true)).toBeGreaterThan(0);
+  });
+
+  it('deploys over the 4 seconds that it takes, and is a turret at the end', () => {
+    const ticks = VALUES.mech.deployTime * TICK_RATE;
+    const deployed = { readyTick: 100 + ticks };
+    expect(deployStep({}, 100)).toBe(0);
+    expect(deployStep({ deployed }, 100)).toBe(1);
+    expect(deployStep({ deployed }, 100 + ticks / 2)).toBe(DEPLOY_STEPS / 2);
+    expect(deployStep({ deployed }, 100 + ticks)).toBe(DEPLOY_STEPS);
+    expect(deployStep({ deployed: { readyTick: 0 } }, 1000)).toBe(DEPLOY_STEPS);
+  });
+
+  it('changes in every step, one part after the other', () => {
+    const looks = STEPS.map((step) =>
+      JSON.stringify(
+        PARTS.map((part) => draw(step, part, part === 'gear' ? 'shade' : 'body').points),
+      ),
+    );
+    expect(new Set(looks).size).toBe(STEPS.length);
+    // Its gun comes out last.
+    expect(draw(DEPLOY_STEPS / 2, 'gun', 'body').fills).toBe(0);
+    expect(draw(DEPLOY_STEPS, 'gun', 'body').fills).toBeGreaterThan(0);
+  });
+
+  it('stands on four spread legs when it is deployed, with one long gun (AC-UNT-011.8)', () => {
+    const feet = draw(DEPLOY_STEPS, 'gear', 'shade').points;
+    const [xs, ys] = [feet.map(([x]) => x), feet.map(([, y]) => y)];
+    for (const side of [xs, ys]) {
+      expect(Math.max(...side)).toBeGreaterThan(0.4);
+      expect(Math.min(...side)).toBeLessThan(-0.4);
+    }
+    const front = (step: number, part: 'hull' | 'gun') =>
+      Math.max(...draw(step, part, 'body').points.map(([x]) => x));
+    expect(front(DEPLOY_STEPS, 'gun')).toBeCloseTo(MUZZLE.deployedMech.x);
+    expect(MUZZLE.deployedMech.x).toBeGreaterThan(1.5 * front(0, 'hull'));
+  });
+
+  it('has nothing in its colours under the turret, which would show once it turns', () => {
+    const { colours } = draw(DEPLOY_STEPS, 'hull', 'body');
+    for (const shade of FACTION_SHADES.blue) expect(colours).not.toContain(shade);
+    expect(draw(DEPLOY_STEPS, 'turret', 'body').colours).toContain(FACTION_SHADES.blue[1]);
+  });
+
+  it('is within its reach in every part and step, so that nothing is cut off', () => {
+    for (const step of STEPS) {
+      for (const part of PARTS) {
+        for (const layer of LAYERS) {
+          const key = keyOf('mech', layer, part, 0, 'blue', mechFrame(step, part, layer));
+          const reach = UNIT_ART.reach(key);
+          for (const point of record(key).points) {
+            for (const place of point) expect(Math.abs(place)).toBeLessThanOrEqual(reach);
+          }
+        }
+      }
+    }
   });
 });

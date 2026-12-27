@@ -52,7 +52,7 @@ describe('the combat scenario', () => {
     for (const unit of state.units) {
       expect(tileAt(state.map, Math.floor(unit.x), Math.floor(unit.y))).toBe(TileKind.Ground);
     }
-    const weapons = state.units.flatMap(({ type }) => weaponOf(type) ?? []);
+    const weapons = state.units.flatMap(({ type }) => weaponOf({ type }) ?? []);
     const longest = Math.max(...weapons.map((weapon) => VALUES.weapons[weapon].range));
     for (const a of state.units.filter((unit) => unit.faction === 'blue')) {
       for (const b of state.units.filter((unit) => unit.faction === 'red')) {

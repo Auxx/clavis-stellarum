@@ -12,6 +12,8 @@ export interface FootprintOverlay {
   tiles: readonly { x: number; y: number; allowed: boolean }[];
   /** Whether the blocked tiles are only left out, as in a line of walls, and don't refuse it all. */
   leavesOut?: boolean;
+  /** Whether each tile is a place of its own, for one mech of several, and gets its own border. */
+  apart?: boolean;
   /** Where the building allows construction, or undefined to leave it out. */
   area: TileRect | undefined;
   /** Where the building that is being placed can go, or undefined to leave it out. */
@@ -30,7 +32,7 @@ const BORDER_RADIUS = 3;
  */
 export function drawFootprintOverlay(
   context: CanvasRenderingContext2D,
-  { tiles, area, ground, leavesOut }: FootprintOverlay,
+  { tiles, area, ground, leavesOut, apart }: FootprintOverlay,
   camera: Camera,
   pixelRatio: number,
 ): void {
@@ -78,20 +80,23 @@ export function drawFootprintOverlay(
   }
   if (tiles.length === 0) return;
   // Just outside the tiles, so that they stand out from the ground, which is tinted too.
-  const { x, y, width, height } = boundingRect(tiles);
-  const out = BORDER_WIDTH / 2;
-  context.beginPath();
-  context.roundRect(
-    left(x) - out,
-    top(y) - out,
-    width * zoom + 2 * out,
-    height * zoom + 2 * out,
-    BORDER_RADIUS,
-  );
-  context.strokeStyle =
-    leavesOut || tiles.every(({ allowed }) => allowed)
-      ? INTERFACE_INK.allowedEdge
-      : INTERFACE_INK.blockedEdge;
-  context.lineWidth = BORDER_WIDTH;
-  context.stroke();
+  const border = ({ x, y, width, height }: TileRect, allowed: boolean) => {
+    const out = BORDER_WIDTH / 2;
+    context.beginPath();
+    context.roundRect(
+      left(x) - out,
+      top(y) - out,
+      width * zoom + 2 * out,
+      height * zoom + 2 * out,
+      BORDER_RADIUS,
+    );
+    context.strokeStyle = allowed ? INTERFACE_INK.allowedEdge : INTERFACE_INK.blockedEdge;
+    context.lineWidth = BORDER_WIDTH;
+    context.stroke();
+  };
+  if (apart) {
+    for (const { x, y, allowed } of tiles) border({ x, y, width: 1, height: 1 }, allowed);
+  } else {
+    border(boundingRect(tiles), leavesOut || tiles.every(({ allowed }) => allowed));
+  }
 }

@@ -43,13 +43,15 @@ const centreTo = { x: 0, y: 0 };
  *
  * To go to a building, whose tiles are blocked, give its tiles as `building` and a tile in
  * it as the target. The path then ends at the first tile found that touches the building,
- * also at a corner. Without it the search would go through every tile there is.
+ * also at a corner. Without it the search would go through every tile there is. With `beside`
+ * it goes on to a tile next to one of its sides, if it can get to one.
  */
 export function findPath(
   grid: BlockedGrid,
   start: TilePosition,
   target: TilePosition,
   building?: TileRect,
+  beside = false,
 ): TilePosition[] {
   if (
     ![start.x, start.y, target.x, target.y].every(Number.isInteger) ||
@@ -60,7 +62,7 @@ export function findPath(
     );
   }
   const startIndex = tileIndex(grid, start.x, start.y);
-  const end = searchPath(grid, startIndex, target, building);
+  const end = searchPath(grid, startIndex, target, building, beside);
   return turningPoints(grid, start, tracePath(grid, startIndex, end));
 }
 
@@ -73,6 +75,7 @@ function searchPath(
   startIndex: number,
   target: TilePosition,
   building?: TileRect,
+  beside = false,
 ): number {
   prepare(grid.width * grid.height);
   clearHeap(open);
@@ -105,7 +108,9 @@ function searchPath(
       bestCost = cost;
     }
     if (distance === 0) break;
-    if (building && !isBlocked(grid, x, y) && touchesRect(building, x, y)) return index;
+    if (building && !isBlocked(grid, x, y) && touchesRect(building, x, y)) {
+      if (!beside || !isAtCorner(building, x, y)) return index;
+    }
 
     // Straight steps come first, because a diagonal one needs both tiles beside it.
     let freeSides = 0;
@@ -134,6 +139,11 @@ function touchesRect(rect: TileRect, x: number, y: number): boolean {
   return (
     x >= rect.x - 1 && x <= rect.x + rect.width && y >= rect.y - 1 && y <= rect.y + rect.height
   );
+}
+
+/** Whether a tile that touches a rectangle does so only at a corner. */
+function isAtCorner(rect: TileRect, x: number, y: number): boolean {
+  return (x < rect.x || x >= rect.x + rect.width) && (y < rect.y || y >= rect.y + rect.height);
 }
 
 /** Opens a free tile next to the tile `from`, unless a way at least as short is known. */

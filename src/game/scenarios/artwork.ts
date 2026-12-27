@@ -23,9 +23,9 @@ import {
 } from '../values';
 import type { ScenarioBuilding, ScenarioUnit } from './scenario';
 
-/** What the artwork page calls what it shows. A slab is there twice, and looks different. */
+/** What the artwork page calls what it shows. A slab and a mech are there twice, and look different. */
 export type ArtworkName =
-  UnitType | BuildingType | MapObjectKind | MapPropKind | 'calmSlab' | 'nest';
+  UnitType | BuildingType | MapObjectKind | MapPropKind | 'calmSlab' | 'nest' | 'deployedMech';
 
 /** The name of something on the artwork page. Positions are in tiles. */
 export interface ArtworkLabel {
@@ -85,18 +85,19 @@ const BUILDING_GAP = 1;
 /** Between a large object and the next cell, in tiles. */
 const OBJECT_GAP = 2;
 
-function unitCell(type: UnitType): Cell {
+function unitCell(type: UnitType, deployed = false): Cell {
   const gap = unitGap(type);
   // From the first unit to the last, with a tile and a half on both sides.
   const width = (FACTIONS.length - 1) * gap + 3;
   return {
-    name: type,
+    name: deployed ? 'deployedMech' : type,
     width,
     height: SMALL.height,
     middle: width / 2,
     place: ({ units }, left, top) => {
       FACTIONS.forEach((faction, i) => {
-        units.push({ type, faction, dx: left + 1 + i * gap, dy: top + 1 });
+        const placed: ScenarioUnit = { type, faction, dx: left + 1 + i * gap, dy: top + 1 };
+        units.push(deployed ? { ...placed, deployed: true } : placed);
       });
     },
   };
@@ -169,7 +170,9 @@ const HIGHEST_BUILDING = Math.max(
 
 /** From top to bottom. Each group starts a new row. Made from all types, so that none is forgotten. */
 const GROUPS: readonly (readonly Cell[])[] = [
-  UNIT_TYPES.map(unitCell),
+  UNIT_TYPES.flatMap((type) =>
+    type === 'mech' ? [unitCell(type), unitCell(type, true)] : [unitCell(type)],
+  ),
   [
     ...ANIMAL_TYPES.flatMap((type) =>
       type === 'slab' ? [animalCell(type, 'calmSlab'), animalCell(type)] : [animalCell(type)],

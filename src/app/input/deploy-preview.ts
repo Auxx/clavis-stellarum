@@ -1,15 +1,17 @@
 import { checkDeploy } from '../../game/buildings/deploy';
 import type { MissionState } from '../../game/mission';
+import { checkMechs } from '../../game/units/mech';
+import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import type { FootprintOverlay } from '../render/footprint-overlay';
 
-/** Where the player is in deploying a mobile camp. */
+/** Where the player is in deploying a mobile camp or mechs. */
 export type DeployStage = 'none' | 'available' | 'previewing';
 
 /** What the player sees before confirming a deployment. */
 export interface DeployPreview {
   overlay: FootprintOverlay;
-  /** Whether the camp centre fits. */
+  /** Whether the camp centre fits, or at least one of the mechs can deploy. */
   fits: boolean;
 }
 
@@ -38,5 +40,15 @@ export function deployPreviewOf(state: MissionState, unitId: number): DeployPrev
   return {
     overlay: { tiles, area: { x: left, y: top, width: right - left, height: bottom - top } },
     fits,
+  };
+}
+
+/** The tile that each mech would take, which may be allowed for some of them only (AC-UNT-011.2, 011.3). */
+export function mechPreviewOf(state: MissionState, mechs: readonly Unit[]): DeployPreview {
+  const places = checkMechs(state, mechs);
+  const tiles = places.map(({ tile: { x, y }, fits }) => ({ x, y, allowed: fits }));
+  return {
+    overlay: { tiles, area: undefined, apart: true },
+    fits: places.some(({ fits }) => fits),
   };
 }

@@ -97,6 +97,8 @@
     "scoutVehicle": "Scout vehicle",
     "repairBot": "Repair bot",
     "arcBot": "Arc bot",
+    "mech": "Mech",
+    "deployedMech": "Mech, deployed",
     "artillery": "Artillery",
     "augmentedTrooper": "Augmented trooper",
     "tamedBeast": "Tamed beast",
@@ -125,6 +127,7 @@
     "scoutVehicle": "scout vehicle",
     "repairBot": "repair bot",
     "arcBot": "arc bot",
+    "mech": "mech",
     "artillery": "artillery",
     "augmentedTrooper": "augmented trooper",
     "tamedBeast": "tamed beast",
@@ -147,6 +150,10 @@
   "notices": {
     "underAttack": "{{ name }} under attack",
     "hijacked": "{{ name }} hijacked",
+    "mechsNotDeployed": {
+      "one": "A mech can't deploy where it stands",
+      "other": "{{ count }} mechs can't deploy where they stand"
+    },
     "attackRefused": "Spare the {{ name }}. Send only repair bots, to hijack it.",
     "noField": "No known substrate left to gather",
     "site": "{{ name }} {{ percent }}%",
@@ -310,6 +317,10 @@
     "deploy": {
       "deploy": "Deploy",
       "deployLabel": "Deploy camp",
+      "deployMechsLabel": {
+        "one": "Deploy mech",
+        "other": "Deploy {{ count }} mechs"
+      },
       "confirm": "Confirm",
       "confirmLabel": "Confirm deploying",
       "cancel": "Cancel",

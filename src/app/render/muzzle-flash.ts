@@ -7,7 +7,7 @@ import { blend, blendAngle } from './interpolate';
 import { ARC_INK, FLASH_INK } from './palette';
 import type { Shot } from './shots';
 import type { TurretAim } from './turret-aim';
-import { ART_SCALE, isSquad, MUZZLE, soldierSlots } from './unit-sprites';
+import { ART_SCALE, isSquad, MUZZLE, scaleOf, soldierSlots } from './unit-sprites';
 
 /** How long a flash shows. */
 const FLASH_MS = 80;
@@ -20,6 +20,8 @@ const RADIUS: Record<FiringWeapon, number> = {
   gunTurret: 5,
   scoutVehicle: 3,
   arcBot: 4,
+  mech: 2.6,
+  deployedMech: 6,
   artillery: 7,
   augmentedTrooper: 2.6,
 };
@@ -62,7 +64,7 @@ export function drawMuzzleFlashes(
     const shot = waiting.get(unit.id);
     if (!shot) continue;
     waiting.delete(unit.id);
-    const angle = hasTurret(unit.type)
+    const angle = hasTurret(unit)
       ? blendAngle(unit.prevTurretAngle, unit.turretAngle, alpha)
       : blendAngle(unit.prevHullAngle, unit.hullAngle, alpha);
     drawFlash(
@@ -92,7 +94,7 @@ export function drawMuzzleFlashes(
 /**
  * Draws the flash of one weapon of a shooter at a place in tiles. A squad's is at its first
  * soldier; with no soldiers, the place is that of the one who holds the weapon, or the middle
- * of a gun turret. `size` makes it larger.
+ * of a gun turret. `size` makes it larger. A walking mech has a second one, on its `other` side.
  */
 function drawFlash(
   context: CanvasRenderingContext2D,
@@ -101,21 +103,26 @@ function drawFlash(
   y: number,
   angle: number,
   soldiers: number,
-  { centre, zoom, viewport }: Camera,
+  camera: Camera,
   pixelRatio: number,
   size = 1,
+  other = false,
 ): void {
+  if (weapon === 'mech' && !other) {
+    drawFlash(context, weapon, x, y, angle, soldiers, camera, pixelRatio, size, true);
+  }
+  const { centre, zoom, viewport } = camera;
   const slot = soldierSlots(soldiers)[0];
   const turret = weapon === 'gunTurret';
   const ahead = (slot?.x ?? 0) + (turret ? TURRET_MUZZLE : MUZZLE[weapon].x);
-  const aside = (slot?.y ?? 0) + (turret ? 0 : MUZZLE[weapon].y);
+  const aside = (slot?.y ?? 0) + (turret ? 0 : MUZZLE[weapon].y * (other ? -1 : 1));
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   // In CSS pixels.
   const screenX = (x + ahead * cos - aside * sin - centre.x) * zoom + viewport.width / 2;
   const screenY = (y + ahead * sin + aside * cos - centre.y) * zoom + viewport.height / 2;
   const radius = RADIUS[weapon] * size;
-  const scale = ART_SCALE[turret ? 'mainTank' : weapon] * zoom;
+  const scale = (turret ? ART_SCALE.mainTank : scaleOf(weapon)) * zoom;
   const reach = radius * scale;
   if (
     screenX + reach < 0 ||

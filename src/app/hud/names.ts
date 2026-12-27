@@ -1,11 +1,11 @@
 import { PEOPLE, type PersonId } from '../../game/story/people';
-import type { BuildingType, UnitType } from '../../game/values';
+import type { BuildingType, UnitType, WeaponType } from '../../game/values';
 import type { TextKey, Texts } from '../i18n/texts';
 
 // The key is put together from the type, so a type without a name in the text fails the build.
 
-/** The key of what a unit or building is called in the interface. */
-export function nameKey(type: UnitType | BuildingType): TextKey {
+/** The key of what a unit, building or weapon is called in the interface. */
+export function nameKey(type: UnitType | BuildingType | WeaponType): TextKey {
   return `names.${type}`;
 }
 

@@ -240,6 +240,15 @@ describe('GroundMarks: scorch marks (AC-APP-005.6)', () => {
     expect(marks.scorches).toHaveLength(1);
   });
 
+  it('is all that a mech leaves, which walks', () => {
+    const { state, marks, step, drive } = setUp();
+    drive(createUnit(state, 'mech', 'blue', 24, 24), 40, 0.05);
+    expect(marks.tyres).toHaveLength(0);
+    state.events = [destroyed('mech')];
+    step();
+    expect(marks.scorches).toHaveLength(1);
+  });
+
   it('is larger for a larger vehicle', () => {
     const radius = (type: UnitType) => {
       const { state, marks, step } = setUp();
@@ -474,6 +483,6 @@ describe('drawGroundMarks', () => {
   });
 
   it('knows every type of unit', () => {
-    expect([...VEHICLES, ...ON_FOOT].sort()).toEqual([...UNIT_TYPES].sort());
+    expect([...VEHICLES, ...ON_FOOT, 'mech'].sort()).toEqual([...UNIT_TYPES].sort());
   });
 });

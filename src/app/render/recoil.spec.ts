@@ -88,6 +88,11 @@ describe('recoilBack', () => {
     expect(recoilBack('scoutVehicle', 1000 / 60)).toBeCloseTo(0.88);
   });
 
+  it('is most for a deployed mech, and nothing for a unit whose gun is no part of its own', () => {
+    expect(recoilBack('mech', 0)).toBe(4);
+    expect(recoilBack('arcBot', 0)).toBe(0);
+  });
+
   it('is nothing without a shot', () => {
     expect(recoilBack('mainTank', undefined)).toBe(0);
   });

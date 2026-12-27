@@ -4,6 +4,7 @@ import { BUILDINGS } from './buildings';
 import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { GOALS, LONG_GOALS } from './goals';
+import { MECHS } from './mechs';
 import { MOVEMENT } from './movement';
 import { OVERCHARGE } from './overcharge';
 import { RADAR } from './radar';
@@ -26,6 +27,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [UNIT_GALLERY.name]: UNIT_GALLERY,
   [COMBAT.name]: COMBAT,
   [COMBAT_SHINSEI.name]: COMBAT_SHINSEI,
+  [MECHS.name]: MECHS,
   [ARTILLERY.name]: ARTILLERY,
   [STRESS.name]: STRESS,
   [RAIDS.name]: RAIDS,

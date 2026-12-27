@@ -3,7 +3,7 @@ import type { DeployStage } from '../input/deploy-preview';
 import { Texts } from '../i18n/texts';
 
 /**
- * The buttons for deploying: one to start while a mobile camp is selected, then confirm and
+ * The buttons for deploying: one to start while a mobile camp or mechs are selected, then confirm and
  * cancel while the player looks at the place. It only shows what it is given and says what
  * was pressed.
  */
@@ -18,7 +18,11 @@ import { Texts } from '../i18n/texts';
           type="button"
           class="button text"
           data-testid="deploy-start"
-          [attr.aria-label]="texts.text('hud.deploy.deployLabel')"
+          [attr.aria-label]="
+            mechs() > 0
+              ? texts.count('hud.deploy.deployMechsLabel', mechs())
+              : texts.text('hud.deploy.deployLabel')
+          "
           (click)="start.emit()"
         >
           {{ texts.text('hud.deploy.deploy') }}
@@ -58,8 +62,10 @@ import { Texts } from '../i18n/texts';
 export class DeployBar {
   protected readonly texts = inject(Texts);
   readonly stage = input.required<DeployStage>();
-  /** Whether the camp centre fits where the mobile camp stands. */
+  /** Whether the camp centre fits where the mobile camp stands, or one of the mechs can deploy. */
   readonly fits = input.required<boolean>();
+  /** How many mechs it is about, or 0 if it is about a mobile camp. */
+  readonly mechs = input(0);
   readonly start = output();
   readonly confirm = output();
   readonly dismiss = output();

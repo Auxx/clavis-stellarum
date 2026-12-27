@@ -1,7 +1,7 @@
 import { placeBuilding } from '../../game/buildings/building';
 import { missionOn } from '../../game/testing/units';
 import { createUnit } from '../../game/units/unit';
-import { deployPreviewOf } from './deploy-preview';
+import { deployPreviewOf, mechPreviewOf } from './deploy-preview';
 
 const OPEN = ['B'.padEnd(40, '.'), ...Array<string>(38).fill('.'.repeat(40)), '.'.repeat(39) + 'R'];
 
@@ -83,5 +83,35 @@ describe('deployPreviewOf', () => {
     const tank = createUnit(state, 'mainTank', 'blue', 5.5, 5.5);
     expect(deployPreviewOf(state, tank.id)).toBeUndefined();
     expect(deployPreviewOf(state, 999)).toBeUndefined();
+  });
+});
+
+describe('mechPreviewOf (AC-UNT-011.2, 011.3)', () => {
+  it('shows the tile of each mech, with a border of its own, and no area', () => {
+    const state = missionOn(...OPEN);
+    const mechs = [20.2, 25.9].map((x) => createUnit(state, 'mech', 'blue', x, 20.5));
+    expect(mechPreviewOf(state, mechs)).toEqual({
+      overlay: {
+        tiles: [
+          { x: 20, y: 20, allowed: true },
+          { x: 25, y: 20, allowed: true },
+        ],
+        area: undefined,
+        apart: true,
+      },
+      fits: true,
+    });
+  });
+
+  it('marks those that cannot, and fits as long as one can', () => {
+    const state = missionOn(
+      ...OPEN.map((row, y) => (y === 20 ? row.slice(0, 20) + 'i'.repeat(19) + '.' : row)),
+    );
+    const onIce = createUnit(state, 'mech', 'blue', 25.5, 20.5);
+    const free = createUnit(state, 'mech', 'blue', 10.5, 20.5);
+    const both = mechPreviewOf(state, [onIce, free]);
+    expect(both.overlay.tiles.map(({ allowed }) => allowed)).toEqual([false, true]);
+    expect(both.fits).toBe(true);
+    expect(mechPreviewOf(state, [onIce]).fits).toBe(false);
   });
 });

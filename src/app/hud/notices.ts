@@ -13,7 +13,7 @@ export const ALERT_MS = 5000;
 
 /**
  * Tells the player what happened to them in the last tick (AC-UNT-006.3, AC-BLD-004.4,
- * AC-ECO-002.4, AC-UNT-010.3, AC-ENC-004.4, AC-BLD-008.3). Call it after every tick, because the mission only holds the events
+ * AC-ECO-002.4, AC-UNT-010.3, AC-UNT-011.3, AC-ENC-004.4, AC-BLD-008.3). Call it after every tick, because the mission only holds the events
  * of the last one.
  */
 export function postEvents(
@@ -50,6 +50,14 @@ export function postEvents(
         lifetimeMs: ALERT_MS,
         // The order has been heard as refused (AC-SND-002.4).
         silent: true,
+      });
+    } else if (event.type === 'mechsNotDeployed' && event.faction === player) {
+      // The latest order counts, as above.
+      notifications.keep('mechsNotDeployed', {
+        urgency: 'warning',
+        text: texts.count('notices.mechsNotDeployed', event.count),
+        place: { x: event.x, y: event.y },
+        lifetimeMs: ALERT_MS,
       });
     } else if (event.type === 'noFieldLeft' && event.faction === player) {
       // Harvesters that work together run out together, and one warning says it for all.

@@ -3,13 +3,13 @@ import type { Building } from '../buildings/building';
 import type { Side } from '../faction';
 import type { Unit } from '../units/unit';
 import { type TargetKind, type UnitType, VALUES, type WeaponType } from '../values';
-import { reload, weaponOf } from './weapons';
+import { reload, shellOf, weaponOf } from './weapons';
 
 export type Armour = 'light' | 'heavy';
 
 /**
- * Infantry, scout vehicles, artillery, bots, tamed beasts and nippers are lightly armoured, and other vehicles,
- * chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 016, REQ-WLD-002, 003).
+ * Infantry, scout vehicles, artillery, bots, tamed beasts and nippers are lightly armoured, and other
+ * vehicles, mechs, chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 016, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
   rifleInfantry: 'light',
@@ -20,6 +20,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   scoutVehicle: 'light',
   repairBot: 'light',
   arcBot: 'light',
+  mech: 'heavy',
   artillery: 'light',
   augmentedTrooper: 'light',
   tamedBeast: 'light',
@@ -38,6 +39,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   scoutVehicle: 'lightVehicle',
   repairBot: 'lightVehicle',
   arcBot: 'lightVehicle',
+  mech: 'heavy',
   artillery: 'lightVehicle',
   augmentedTrooper: 'infantry',
   tamedBeast: 'infantry',
@@ -52,6 +54,17 @@ export function armourOf(type: UnitType): Armour {
 
 export function targetKindOf(type: UnitType): TargetKind {
   return UNIT_TARGET_KIND[type];
+}
+
+/**
+ * What a unit counts as for a weapon: its own kind, but a deployed mech counts as a building for one
+ * that fires shells, from the moment it takes its tile (AC-UNT-012.5).
+ */
+export function targetKindFor(
+  weapon: WeaponType,
+  { type, deployed }: Pick<Unit, 'type' | 'deployed'>,
+): TargetKind {
+  return deployed && shellOf(weapon) ? 'building' : targetKindOf(type);
 }
 
 /**
@@ -76,7 +89,7 @@ export function damageToUnit(
   target: Unit,
 ): number {
   if (target.faction === shooterFaction) return 0;
-  return damagePerShot(state, weapon, shooterFaction, targetKindOf(target.type));
+  return damagePerShot(state, weapon, shooterFaction, targetKindFor(weapon, target));
 }
 
 /**
@@ -109,7 +122,7 @@ export function fireAt(
   factor = 1,
 ): boolean {
   const { tick } = state;
-  const weapon = weaponOf(shooter.type);
+  const weapon = weaponOf(shooter);
   if (weapon === null || target.faction === shooter.faction || tick < shooter.nextShotTick) {
     return false;
   }

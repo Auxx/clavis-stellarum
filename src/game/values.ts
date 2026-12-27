@@ -15,6 +15,7 @@ export const UNIT_TYPES = [
   'scoutVehicle',
   'repairBot',
   'arcBot',
+  'mech',
   'artillery',
   'augmentedTrooper',
   'tamedBeast',
@@ -48,7 +49,10 @@ export const BUILDING_TYPES = [
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
-/** The weapons in values.md. Each one belongs to the unit or building of the same name. */
+/**
+ * The weapons in values.md. Each one belongs to the unit or building of the same name, but a mech has another
+ * one once it is deployed.
+ */
 export const WEAPON_TYPES = [
   'rifleInfantry',
   'rocketInfantry',
@@ -56,6 +60,8 @@ export const WEAPON_TYPES = [
   'gunTurret',
   'scoutVehicle',
   'arcBot',
+  'mech',
+  'deployedMech',
   'artillery',
   'augmentedTrooper',
   'tamedBeast',
@@ -225,6 +231,7 @@ export const VALUES = {
     },
     repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
     arcBot: { substrate: 160, water: 10, buildTime: 18, health: 180, speed: 1.6, vision: 7 },
+    mech: { substrate: 350, water: 0, buildTime: 35, health: 450, speed: 1, vision: 7 },
     artillery: { substrate: 300, water: 15, buildTime: 30, health: 150, speed: 1.2, vision: 5 },
     augmentedTrooper: {
       substrate: 0,
@@ -439,6 +446,18 @@ export const VALUES = {
       range: 5.5,
       damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
     },
+    mech: {
+      damagePerSecond: 10,
+      timeBetweenShots: 0.25,
+      range: 4.5,
+      damageMultiplier: { infantry: 1, lightVehicle: 0.75, heavy: 0.2, building: 0.2 },
+    },
+    deployedMech: {
+      damagePerSecond: 40,
+      timeBetweenShots: 1.25,
+      range: 7,
+      damageMultiplier: { infantry: 0.5, lightVehicle: 1, heavy: 1, building: 1 },
+    },
     artillery: {
       damagePerSecond: 24,
       timeBetweenShots: 4,
@@ -478,6 +497,14 @@ export const VALUES = {
       damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
     },
   } satisfies Record<WeaponType, WeaponValues>,
+
+  /** How a mech turns into a turret (REQ-UNT-011). */
+  mech: {
+    /** How long it takes, in seconds. */
+    deployTime: 4,
+    /** How far a deployed one sees, in tiles: like a gun turret, further than its gun reaches. */
+    deployedVision: 8,
+  },
 
   /** What a repair bot does (REQ-UNT-008). */
   repair: {

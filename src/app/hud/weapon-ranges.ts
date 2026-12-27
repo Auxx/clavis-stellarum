@@ -28,7 +28,7 @@ export function selectedWeapons(
   selected: ReadonlySet<number>,
 ): WeaponType[] {
   const found = new Set<WeaponType | null>();
-  for (const { id, type } of units) if (selected.has(id)) found.add(weaponOf(type));
+  for (const unit of units) if (selected.has(unit.id)) found.add(weaponOf(unit));
   for (const { id, type } of buildings) {
     if (selected.has(id) && type === 'gunTurret') found.add(type);
   }
@@ -37,7 +37,9 @@ export function selectedWeapons(
 
 /** How far the unit or gun turret with a weapon sees. */
 function visionOf(weapon: WeaponType): number {
-  return weapon === 'gunTurret' ? VALUES.buildings[weapon].vision : VALUES.units[weapon].vision;
+  if (weapon === 'gunTurret') return VALUES.buildings[weapon].vision;
+  if (weapon === 'deployedMech') return VALUES.mech.deployedVision;
+  return VALUES.units[weapon].vision;
 }
 
 /** The ranges as text, one line for each weapon, changed or not. */

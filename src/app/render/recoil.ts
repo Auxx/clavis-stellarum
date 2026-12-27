@@ -1,4 +1,3 @@
-import type { TurretedType } from '../../game/combat/weapons';
 import type { MissionEvent } from '../../game/events';
 import type { UnitType } from '../../game/values';
 
@@ -8,7 +7,7 @@ const RECOIL_MS = 500;
  * How far a gun jumps back, in the art set's units. That of a scout vehicle fires again before
  * it has settled, so it only trembles.
  */
-const KICK: Record<TurretedType, number> = { mainTank: 3, scoutVehicle: 1 };
+const KICK: Partial<Record<UnitType, number>> = { mainTank: 3, scoutVehicle: 1, mech: 4 };
 /** The share of the way back that is left after each 1/60 second. */
 const KEPT = 0.88;
 const STEP_MS = 1000 / 60;
@@ -19,8 +18,8 @@ const FRESH = -1;
  * How far a gun is back this long after its shot, in the art set's units. By the time and
  * not by the frame, so that it looks the same at any frame rate.
  */
-export function recoilBack(type: TurretedType, ageMs: number | undefined): number {
-  return ageMs === undefined ? 0 : KICK[type] * KEPT ** (ageMs / STEP_MS);
+export function recoilBack(type: UnitType, ageMs: number | undefined): number {
+  return ageMs === undefined ? 0 : (KICK[type] ?? 0) * KEPT ** (ageMs / STEP_MS);
 }
 
 /**

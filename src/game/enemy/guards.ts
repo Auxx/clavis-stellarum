@@ -55,7 +55,8 @@ export function defend(state: MissionState): void {
     const targets = findTargets(state, group, attackers.get(group.name));
     group.targetIds = targets.map(({ id }) => id);
     for (const guard of own) {
-      if (guard.health <= 0) continue;
+      // A deployed mech stays, and fires at whoever comes in range.
+      if (guard.health <= 0 || guard.deployed) continue;
       if (distance(guard, group) > group.chaseLimit) goBack(guard);
       else if (targets.length > 0) engage(state, guard, targets);
       else if (guard.order) goBack(guard);

@@ -30,6 +30,7 @@ const RADIUS: Record<UnitType, number> = {
   scoutVehicle: 0.75,
   repairBot: 0.7,
   arcBot: 0.75,
+  mech: 1.1,
   artillery: 0.85,
   nipper: 0.4,
   slab: 1.3,

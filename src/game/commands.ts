@@ -14,6 +14,7 @@ import type { Faction } from './faction';
 import type { TilePosition } from './map/map-data';
 import type { MissionState } from './mission';
 import { endLastWords } from './story/script';
+import { deployMechs } from './units/mech';
 import { orderMove } from './units/order-move';
 import { orderHijack } from './units/hijack';
 import { endOwnWork, orderRepair } from './units/repair';
@@ -59,7 +60,10 @@ export type Command =
   | (UnitCommand & { type: 'unload'; buildingId: number })
   /** Drop the order and stay (AC-CTL-002.5). */
   | (UnitCommand & { type: 'stop' })
-  /** Turn mobile camps into camp centres where they fit (AC-BLD-001.3). Other units ignore it. */
+  /**
+   * Turn mobile camps into camp centres where they fit (AC-BLD-001.3), and mechs into turrets (AC-UNT-011.2).
+   * Other units ignore it.
+   */
   | (UnitCommand & { type: 'deploy' })
   /** Start constructing a building with its top-left tile at a place (AC-BLD-002.3). */
   | {
@@ -147,11 +151,11 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     }
     const ids = new Set(command.unitIds);
     // Animals belong to no faction, so no command reaches one (AC-WLD-001.2).
-    const units = state.units
-      .filter(isFactionUnit)
-      .filter(
-        ({ id, faction, health }) => ids.has(id) && faction === command.faction && health > 0,
-      );
+    const units = state.units.filter(isFactionUnit).filter(
+      // A deployed mech takes no more orders (AC-UNT-011.5).
+      ({ id, faction, health, deployed }) =>
+        ids.has(id) && faction === command.faction && health > 0 && !deployed,
+    );
     switch (command.type) {
       case 'move':
         orderMove(
@@ -189,6 +193,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
       case 'deploy':
         // An earlier camp in the list may have moved a later one, or taken its place.
         units.forEach((unit) => unit.type === 'mobileCamp' && deployCamp(state, unit));
+        deployMechs(
+          state,
+          units.filter(({ type }) => type === 'mech'),
+        );
         break;
     }
   }
@@ -224,7 +232,7 @@ function attack(
 ): void {
   // The app may send an order for units that are gone by now.
   if (units.length === 0) return;
-  const armed = units.filter((unit) => weaponOf(unit.type) !== null);
+  const armed = units.filter((unit) => weaponOf(unit) !== null);
   // Units and buildings never share an id.
   const target: Unit | Building | undefined =
     state.units.find(({ id }) => id === targetId) ??

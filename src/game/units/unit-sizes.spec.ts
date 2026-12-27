@@ -10,7 +10,7 @@ const SIDES: readonly (readonly UnitType[])[] = [['tamedBeast', 'chimera'], ANIM
 
 describe('the room a unit takes', () => {
   it.each(BITERS)('lets a %s get near enough to bite any enemy', (biter) => {
-    const weapon = weaponOf(biter);
+    const weapon = weaponOf({ type: biter });
     if (!weapon) throw new Error('no weapon');
     for (const type of ALL_UNIT_TYPES) {
       if (SIDES.some((side) => side.includes(biter) && side.includes(type))) continue;

@@ -32,6 +32,18 @@ describe('DeployBar', () => {
     expect(pressed).toEqual(['start']);
   });
 
+  it('says that it deploys mechs, and how many (AC-UNT-011.2)', () => {
+    const { fixture, button } = open('available');
+    const label = (mechs: number) => {
+      fixture.componentRef.setInput('mechs', mechs);
+      fixture.detectChanges();
+      return button('start')?.getAttribute('aria-label');
+    };
+    expect(label(1)).toBe('Deploy mech');
+    expect(label(3)).toBe('Deploy 3 mechs');
+    expect(button('start')?.textContent.trim()).toBe('Deploy');
+  });
+
   it('has confirm and cancel buttons while previewing, and no deploy button', () => {
     const { button, pressed } = open('previewing');
     expect(button('start')).toBeNull();

@@ -21,7 +21,7 @@ import type { SelectionBox } from '../render/selection-box';
 import { TargetMarks } from '../render/target-marks';
 import type { OrderSound } from '../sound/sound-list';
 import type { MissionIntent } from './camera-input';
-import { type DeployStage, deployPreviewOf } from './deploy-preview';
+import { type DeployStage, deployPreviewOf, mechPreviewOf } from './deploy-preview';
 import { orderForTarget, type OrderTarget } from './order-for-target';
 import { PlacementMode } from './placement-mode';
 import { RallyMode } from './rally-mode';
@@ -35,6 +35,9 @@ import {
   type Selectable,
   Selection,
 } from './selection';
+
+/** Nothing is being deployed. */
+const NOBODY: ReadonlySet<number> = new Set();
 
 /** What the player sees: the frame that was drawn last. */
 type View = Pick<FrameInput, 'camera' | 'state' | 'alpha'>;
@@ -58,10 +61,10 @@ export class MissionInput {
   /** Whether the box that is being drawn began as a line of walls, which may have ended since. */
   private boxPlaces = false;
   private drawnBox: SelectionBox | undefined;
-  /** The mobile camp whose camp centre the player is looking at before confirming, if any. */
-  private deployingId: number | undefined;
-  /** The mobile camp that was last told to deploy, and the tick the mission was at then. */
-  private confirmed: { id: number; tick: number } | undefined;
+  /** The mobile camp, or the mechs, whose place the player is looking at before confirming. */
+  private deployingIds: ReadonlySet<number> = NOBODY;
+  /** Who was last told to deploy, and the tick the mission was at then. */
+  private confirmed: { ids: ReadonlySet<number>; tick: number } | undefined;
   /** What the last tap selected, if anything. */
   private tappedId: number | undefined;
   /** What the last tap gave an order to, instead of selecting it, if anything. */
@@ -161,21 +164,19 @@ export class MissionInput {
       const { remembered } = vision[this.player];
       this.selection.dropMissing(units, buildingsOf(view.state, this.player), remembered);
     }
-    // The preview follows the camp, and ends with it or with its selection.
-    if (this.deployingId !== undefined && this.deployCandidate()?.id !== this.deployingId) {
-      this.deployingId = undefined;
-    }
+    // The preview follows whom it shows, and ends with them or with their selection.
+    if (this.deployingIds.size > 0 && this.deploying().length === 0) this.cancelDeploy();
   }
 
   clearSelection(): void {
     this.selection.clear();
-    this.deployingId = undefined;
+    this.cancelDeploy();
   }
 
   /** Starts placing a building, and says whether it did. Ends what else was being placed. */
   startPlacing(type: ConstructibleType, byTouch: boolean, mouse?: Point): boolean {
     if (!this.placement.start(type, byTouch, mouse)) return false;
-    this.deployingId = undefined;
+    this.cancelDeploy();
     this.drawnBox = undefined;
     this.rally.cancel();
     return true;
@@ -223,42 +224,50 @@ export class MissionInput {
     this.send({ type: 'overcharge', faction: this.player, buildingId });
   }
 
-  /** Whether a mobile camp is selected, and whether the player is looking at where it would go. */
+  /** Whether a mobile camp or mechs are selected, and whether the player is looking at where they would go. */
   deployStage(): DeployStage {
     // Both are about the same place on the screen.
     if (this.placement.active) return 'none';
-    if (this.deployingId !== undefined && this.deployCandidate()?.id === this.deployingId) {
-      return 'previewing';
-    }
-    return this.deployCandidate() ? 'available' : 'none';
+    if (this.deploying().length > 0) return 'previewing';
+    return this.deployCandidates().length > 0 ? 'available' : 'none';
   }
 
-  /** Shows where the selected mobile camp would deploy (AC-BLD-001.1). */
+  /** How many mechs the button and the preview are about, or 0 if they are about a mobile camp. */
+  deployMechs(): number {
+    const shown = this.deploying();
+    const units = shown.length > 0 ? shown : this.deployCandidates();
+    return units.filter(({ type }) => type === 'mech').length;
+  }
+
+  /** Shows where the selected mobile camp or mechs would deploy (AC-BLD-001.1, AC-UNT-011.2). */
   startDeploy(): void {
-    this.deployingId = this.deployCandidate()?.id;
+    this.deployingIds = new Set(this.deployCandidates().map(({ id }) => id));
   }
 
   cancelDeploy(): void {
-    this.deployingId = undefined;
+    this.deployingIds = NOBODY;
   }
 
-  /** Deploys the mobile camp that is shown, if the camp centre fits there (AC-BLD-001.2). */
+  /**
+   * Deploys the mobile camp that is shown, if the camp centre fits there (AC-BLD-001.2), or the mechs, if
+   * one of them can. The mission skips the others and says so (AC-UNT-011.3).
+   */
   confirmDeploy(): void {
-    const id = this.deployingId;
+    const ids = this.deploying().map(({ id }) => id);
     const preview = this.preview();
-    if (id === undefined || !preview) return;
+    if (!preview) return;
     if (!preview.fits) {
       this.onOrder?.('refused');
       return;
     }
-    this.deployingId = undefined;
+    this.cancelDeploy();
     const view = this.view();
-    if (view) this.confirmed = { id, tick: view.state.tick };
-    this.send({ type: 'deploy', faction: this.player, unitIds: [id] });
+    if (view) this.confirmed = { ids: new Set(ids), tick: view.state.tick };
+    this.send({ type: 'deploy', faction: this.player, unitIds: ids });
     this.onOrder?.('move');
   }
 
-  /** Whether the camp centre fits where the shown mobile camp stands. */
+  /** Whether the camp centre fits where the shown mobile camp stands, or one of the shown mechs can deploy. */
   deployFits(): boolean {
     return this.preview()?.fits ?? false;
   }
@@ -270,34 +279,48 @@ export class MissionInput {
 
   private preview() {
     // Every frame asks, so this stays cheap when there is nothing to show.
-    if (this.deployingId === undefined) return undefined;
+    if (this.deployingIds.size === 0) return undefined;
     const view = this.view();
-    if (!view || this.deployStage() !== 'previewing') return undefined;
-    return deployPreviewOf(view.state, this.deployingId as number);
+    if (!view || this.placement.active) return undefined;
+    const units = this.deploying();
+    const [first] = units;
+    if (!first) return undefined;
+    return first.type === 'mech'
+      ? mechPreviewOf(view.state, units)
+      : deployPreviewOf(view.state, first.id);
+  }
+
+  /** Those whose place is shown, as far as they can still deploy. */
+  private deploying(): Unit[] {
+    if (this.deployingIds.size === 0) return [];
+    return this.deployCandidates().filter(({ id }) => this.deployingIds.has(id));
   }
 
   /**
-   * The mobile camp that is shown, or else the first one, among the player's selected
-   * units that are alive. Leaves out one that deploys in the next tick, so that it isn't
-   * offered again in the meantime.
+   * Whom "Deploy" is about, among the player's selected units that are alive: the mobile camp that
+   * is shown, or else the first one, and without one all mechs. Leaves out those that deploy
+   * in the next tick, so that they aren't offered again in the meantime.
    */
-  private deployCandidate(): Unit | undefined {
+  private deployCandidates(): Unit[] {
     const now = this.view()?.state.tick;
-    const camps = this.selectedUnits().filter(
+    const units = this.selectedUnits().filter(
       ({ id, type, faction, health }) =>
-        type === 'mobileCamp' &&
+        (type === 'mobileCamp' || type === 'mech') &&
         faction === this.player &&
         health > 0 &&
-        !(id === this.confirmed?.id && now === this.confirmed.tick),
+        !(this.confirmed?.ids.has(id) && now === this.confirmed.tick),
     );
-    return camps.find(({ id }) => id === this.deployingId) ?? camps[0];
+    const camps = units.filter(({ type }) => type === 'mobileCamp');
+    const camp = camps.find(({ id }) => this.deployingIds.has(id)) ?? camps[0];
+    return camp ? [camp] : units;
   }
 
-  /** Makes the selected units drop their order (AC-CTL-002.5). */
+  /** Whether a unit is selected that takes orders. */
   hasUnits(): boolean {
     return this.selectedUnits().length > 0;
   }
 
+  /** Makes the selected units drop their order (AC-CTL-002.5). */
   stop(): void {
     const units = this.selectedUnits();
     if (units.length === 0) return;
@@ -489,9 +512,10 @@ export class MissionInput {
     return view && pickAt(selectablesOf(view, this.player), this.player, view.camera, screen);
   }
 
+  /** The selected units that take orders. A deployed mech takes none, as a building (AC-UNT-011.5). */
   private selectedUnits(): Unit[] {
     const ids = this.selection.ids();
-    return this.view()?.state.units.filter(({ id }) => ids.has(id)) ?? [];
+    return this.view()?.state.units.filter(({ id, deployed }) => ids.has(id) && !deployed) ?? [];
   }
 }
 

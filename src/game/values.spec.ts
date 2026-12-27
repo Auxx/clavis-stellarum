@@ -21,6 +21,7 @@ describe('value types', () => {
       'scoutVehicle',
       'repairBot',
       'arcBot',
+      'mech',
       'artillery',
       'augmentedTrooper',
       'tamedBeast',
@@ -49,7 +50,7 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the twelve weapons in values.md', () => {
+  it('lists exactly the fourteen weapons in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -57,6 +58,8 @@ describe('value types', () => {
       'gunTurret',
       'scoutVehicle',
       'arcBot',
+      'mech',
+      'deployedMech',
       'artillery',
       'augmentedTrooper',
       'tamedBeast',
@@ -161,6 +164,15 @@ describe('value tables', () => {
       speed: 1.6,
       vision: 7,
     });
+    expect(VALUES.units.mech).toEqual({
+      substrate: 350,
+      water: 0,
+      buildTime: 35,
+      health: 450,
+      speed: 1,
+      vision: 7,
+    });
+    expect(VALUES.mech).toEqual({ deployTime: 4, deployedVision: 8 });
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
   });
 
@@ -297,6 +309,18 @@ describe('value tables', () => {
         burst: { shots: 3, rechargeTime: 6 },
         range: 5.5,
         damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
+      },
+      mech: {
+        damagePerSecond: 10,
+        timeBetweenShots: 0.25,
+        range: 4.5,
+        damageMultiplier: { infantry: 1, lightVehicle: 0.75, heavy: 0.2, building: 0.2 },
+      },
+      deployedMech: {
+        damagePerSecond: 40,
+        timeBetweenShots: 1.25,
+        range: 7,
+        damageMultiplier: { infantry: 0.5, lightVehicle: 1, heavy: 1, building: 1 },
       },
       artillery: {
         damagePerSecond: 24,

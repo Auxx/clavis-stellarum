@@ -3,11 +3,11 @@ import { placeBuilding } from '../buildings/building';
 import { tick } from '../mission';
 import { createUnit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
-import { duel, duelAround } from './duel';
+import { duel, duelAround, type Fighter } from './duel';
 import { missionOn } from './units';
 
 /** Whether the first group beats the second, whichever faction each of them plays. */
-function beats(first: UnitType[], second: UnitType[], seed = 1): boolean {
+function beats(first: Fighter[], second: Fighter[], seed = 1): boolean {
   const asBlue = duel(first, second, seed).winner === 'blue';
   const asRed = duel(second, first, seed).winner === 'red';
   expect(asRed).toBe(asBlue);
@@ -75,6 +75,18 @@ describe('matchups', () => {
     const { health } = VALUES.buildings.gunTurret;
     expect(turret.health).toBeLessThan(health);
     expect(turret.health).toBeGreaterThanOrEqual(0.75 * health);
+  });
+
+  it('has one mech that walks beat two squads of rifle infantry, and lose to two of rocket infantry (AC-UNT-011.7)', () => {
+    expect(beats(['mech'], ['rifleInfantry', 'rifleInfantry'])).toBe(true);
+    expect(beats(['rocketInfantry', 'rocketInfantry'], ['mech'])).toBe(true);
+  });
+
+  it('has one deployed mech beat one main tank or two squads of rocket infantry, but not three (AC-UNT-011.7)', () => {
+    const rockets = (count: number) => Array<Fighter>(count).fill('rocketInfantry');
+    expect(beats(['deployedMech'], ['mainTank'])).toBe(true);
+    expect(beats(['deployedMech'], rockets(2))).toBe(true);
+    expect(beats(rockets(3), ['deployedMech'])).toBe(true);
   });
 
   it('has a chimera beat three main tanks, but not five (AC-UNT-016.2)', () => {

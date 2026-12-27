@@ -1,6 +1,5 @@
 import { flareLight } from '../../game/economy/flares';
 import { factionFuel, type FuelBalance } from '../../game/economy/fuel';
-import { hasTurret } from '../../game/combat/weapons';
 import type { Building } from '../../game/buildings/building';
 import { type Faction, FACTIONS } from '../../game/faction';
 import { isCalm, soldiersShown, type Unit } from '../../game/units/unit';
@@ -72,6 +71,8 @@ import {
 } from './terrain-cache';
 import {
   ART_SCALE,
+  deployStep,
+  mechFrame,
   bedPulse,
   GEAR_TYPE,
   gearFrame,
@@ -520,6 +521,7 @@ export class CanvasRenderer implements Renderer {
       // How far a slab has stood up, which its hull has a frame for.
       const rise = riseStep(unit, state.tick);
       const isRising = unit.type === 'slab' && rise < RISE_STEPS;
+      const deployed = deployStep(unit, state.tick);
       const sprite =
         part === 'gear'
           ? this.sprites.get(
@@ -532,7 +534,9 @@ export class CanvasRenderer implements Renderer {
               layer,
               isRising
                 ? risingLegs(rise)
-                : gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
+                : deployed > 0
+                  ? mechFrame(deployed, part, layer)
+                  : gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
             )
           : this.sprites.get(
               level,
@@ -541,7 +545,7 @@ export class CanvasRenderer implements Renderer {
               soldiers,
               part,
               layer,
-              part === 'hull' ? hullFrame(state, unit, layer) : rise,
+              part === 'hull' ? hullFrame(state, unit, layer) : mechFrame(deployed, part, layer),
             );
       // The shadow and the light have fixed directions on the screen, so only the
       // sprite turns, and its place is moved by an offset that does not.
@@ -553,7 +557,7 @@ export class CanvasRenderer implements Renderer {
       // Along its angle, a gun that has just fired is back, and the body of an animal that has
       // just attacked is forward, over its legs. A calm slab is a boulder, which doesn't move.
       let along = 0;
-      if (part === 'gun' && hasTurret(unit.type)) {
+      if (part === 'gun') {
         along = -recoilBack(unit.type, recoil.ageOf(unit.id));
       } else if (part === 'hull' && !isCalm(unit)) {
         along = lungeForward(unit.type, recoil.ageOf(unit.id));
@@ -584,7 +588,7 @@ export class CanvasRenderer implements Renderer {
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
       place(unit, 'gear', 'shade', x, y);
-      for (const part of unitParts(unit.type)) {
+      for (const part of unitParts(unit)) {
         if (part === 'gun') {
           // These fall on the hull, so they can't be drawn with the shadows on the ground.
           // That of the turret is drawn here too, so that it doesn't lie over the gun.

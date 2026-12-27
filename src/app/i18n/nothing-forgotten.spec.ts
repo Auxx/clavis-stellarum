@@ -250,6 +250,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       const site = { id: 1, type: 'wall', percent: 5, cancellable: true };
       expect(show(CancelSite, { site }).found()).toEqual([]);
       expect(show(DeployBar, { stage: 'available', fits: true }).found()).toEqual([]);
+      expect(show(DeployBar, { stage: 'available', fits: true, mechs: 2 }).found()).toEqual([]);
       expect(show(DeployBar, { stage: 'previewing', fits: false }).found()).toEqual([]);
     });
 
@@ -311,6 +312,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           { type: 'noFieldLeft', id: 2, ...at },
           { type: 'hijacked', id: 3, buildingType: 'barracks', ...at },
           { type: 'bankFull', id: 5, ...at },
+          { type: 'mechsNotDeployed', count: 2, ...at },
           { type: 'attackRefused', id: 4, buildingType: 'broadcastTower', ...at },
         ],
         'blue',

@@ -2,6 +2,7 @@ import { helpingTowers, towerDamageFactor } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { MissionState } from '../mission';
+import { isDeploying } from '../units/mech';
 import { turnTowards } from '../units/movement';
 import { orderMove } from '../units/order-move';
 import {
@@ -62,10 +63,10 @@ function pointOf(target: Unit | Building): Point {
   return isUnit(target) ? target : middleOf(target);
 }
 
-/** Orders a unit with a weapon to attack, in place of what it did before. */
+/** Orders a unit with a weapon to attack, in place of what it did before. A deployed mech ignores it. */
 export function orderAttack(state: MissionState, unit: Unit, target: Unit | Building): void {
-  const weapon = weaponOf(unit.type);
-  if (weapon === null) return;
+  const weapon = weaponOf(unit);
+  if (weapon === null || unit.deployed) return;
   pursue(state, unit, giveAttackOrder(unit, target.id, null), target, weapon);
 }
 
@@ -79,7 +80,7 @@ export function orderAttackRemembered(
   targetId: number,
   { type, x, y }: Pick<Building, 'type' | 'x' | 'y'>,
 ): void {
-  if (weaponOf(unit.type) === null) return;
+  if (weaponOf(unit) === null || unit.deployed) return;
   const order = giveAttackOrder(unit, targetId, { type, x, y });
   if (waitsToSee(state, unit, { type, x, y })) return;
   headFor(state, unit, order, middleOf({ type, x, y }), true);
@@ -112,7 +113,7 @@ export function attack(state: MissionState): void {
     const target = unit.health > 0 ? aim(state, index, unit) : undefined;
     unit.targetId = target?.id ?? null;
     if (!target) {
-      const weapon = weaponOf(unit.type);
+      const weapon = weaponOf(unit);
       if (weapon !== null) endBurst(unit, weapon, state.tick);
       continue;
     }
@@ -157,8 +158,9 @@ function moveToWhereGone(state: MissionState, index: UnitIndex): void {
 
 /** The enemy in range that a unit fires at now, if any. */
 function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building | undefined {
-  const weapon = weaponOf(unit.type);
-  if (weapon === null) return undefined;
+  const weapon = weaponOf(unit);
+  // A mech can't fire while it deploys (AC-UNT-011.4).
+  if (weapon === null || isDeploying(unit, state.tick)) return undefined;
   const { order } = unit;
   if (order?.type === 'attack') {
     const target = findTarget(state, index, order.targetId);
@@ -173,7 +175,7 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
     }
   }
   // Whoever has no turret has to stop to fire (AC-UNT-004.3).
-  if (isUnderway(unit) && !hasTurret(unit.type)) return undefined;
+  if (isUnderway(unit) && !hasTurret(unit)) return undefined;
   // It stays with its target until the weapon is loaded again, or to the end of a burst, and
   // then chooses anew.
   const current = unit.targetId === null ? undefined : findTarget(state, index, unit.targetId);
@@ -244,7 +246,7 @@ function waitsToSee(
   unit: Unit,
   place: Pick<Building, 'type' | 'x' | 'y'>,
 ): boolean {
-  const weapon = weaponOf(unit.type);
+  const weapon = weaponOf(unit);
   if (weapon === null || !shellOf(weapon)) return false;
   return distanceToBuilding(place, unit) <= rangeOf(state, weapon);
 }
@@ -294,7 +296,7 @@ export function isWithin(from: Point, to: Unit | Building, distance: number): bo
 function face(unit: Unit, target: Point): void {
   const direction = Math.atan2(target.y - unit.y, target.x - unit.x);
   const turn = TURN_RATE[unit.type] / TICK_RATE;
-  if (hasTurret(unit.type)) {
+  if (hasTurret(unit)) {
     unit.turretAngle = turnTowards(unit.turretAngle, direction, turn);
   } else if (!unit.travel) {
     unit.hullAngle = turnTowards(unit.hullAngle, direction, turn);
@@ -307,7 +309,7 @@ function face(unit: Unit, target: Point): void {
  * the interface.
  */
 function shoot(state: MissionState, shooter: Unit, target: Unit | Building, factor: number): void {
-  const weapon = weaponOf(shooter.type);
+  const weapon = weaponOf(shooter);
   if (weapon === null) return;
   const shell = shellOf(weapon);
   if (shell) {

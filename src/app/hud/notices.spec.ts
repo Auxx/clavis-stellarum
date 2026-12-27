@@ -137,6 +137,28 @@ describe('postEvents', () => {
     ]);
   });
 
+  it('warns once how many mechs could not deploy, with the place (AC-UNT-011.3)', () => {
+    const notifications = new Notifications();
+    const skipped = (count: number, faction: Faction = 'blue'): MissionEvent => ({
+      type: 'mechsNotDeployed',
+      faction,
+      count,
+      x: 3,
+      y: 2,
+    });
+    postEvents(notifications, [skipped(1, 'red')], 'blue', texts);
+    expect(notifications.current()).toEqual([]);
+    postEvents(notifications, [skipped(1)], 'blue', texts);
+    postEvents(notifications, [skipped(2)], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      {
+        urgency: 'warning',
+        text: "2 mechs can't deploy where they stand",
+        place: { x: 3, y: 2 },
+      },
+    ]);
+  });
+
   it('warns once that there is no field left, while that is shown (AC-ECO-002.4)', () => {
     const notifications = new Notifications();
     postEvents(notifications, [noField(1, 'red'), noField(3), noField(4)], 'blue', texts);
