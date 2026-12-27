@@ -84,15 +84,17 @@ describe('fuel signs (AC-ECO-004.7)', () => {
     ]);
   });
 
-  it('marks a turret and a broadcast tower below half the need', () => {
+  it('marks a turret, a broadcast tower and a gene clinic below half the need', () => {
     const state = fresh();
     add(state, 'fuelPlant');
     add(state, 'vehicleFactory', { count: 5 });
     add(state, 'gunTurret');
     add(state, 'broadcastTower');
-    // 100 of 240.
+    add(state, 'geneClinic');
+    // 100 of 270.
     expect(signed(state)).toContain('gunTurret');
     expect(signed(state)).toContain('broadcastTower');
+    expect(signed(state)).toContain('geneClinic');
   });
 
   it('marks all that needs fuel with none at all, and nothing that needs none', () => {
@@ -104,6 +106,7 @@ describe('fuel signs (AC-ECO-004.7)', () => {
       'vehicleFactory',
       'gunTurret',
       'broadcastTower',
+      'geneClinic',
     ] as const;
     for (const type of [...need, 'campCentre', 'wall'] as const) add(state, type);
     expect(signed(state).sort()).toEqual([...need].sort());

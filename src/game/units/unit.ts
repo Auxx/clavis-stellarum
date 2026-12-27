@@ -1,8 +1,9 @@
-import { unitHealthOf, type WithBonuses } from '../bonuses';
+import { fullHealthOf, unitHealthOf, type WithBonuses } from '../bonuses';
 import type { Building } from '../buildings/building';
 import type { Harvest } from '../economy/harvesting';
 import { type Faction, isFaction, type Side } from '../faction';
-import type { UnitType } from '../values';
+import type { Mutation, UnitType } from '../values';
+import { isAlive } from './unit-traits';
 
 /** Go to a place, in tiles. */
 export interface MoveOrder {
@@ -92,6 +93,22 @@ export interface Grazing {
   unseenTicks: number;
   /** The tick in which it last stopped or started being calm, or null if it always has been. For the interface. */
   changedTick: number | null;
+}
+
+/** What a living unit of Shinsei's has healed, lost and mutated (REQ-UNT-013). Plain data. */
+export interface Living {
+  /** At most two, and never one twice. */
+  mutations: Mutation[];
+  /** How many it has earned and waits for a gene clinic to give it. */
+  earned: number;
+  /** The health it has lost since it last earned one. */
+  lostHealth: number;
+  /** Its health after the last tick, so that a drop since then, from anything, is a hit. */
+  lastHealth: number;
+  /** The last tick in which it was hit or fired, or null if it never was. */
+  foughtTick: number | null;
+  /** Whether it got health back in the last tick. For the interface. */
+  healing: boolean;
 }
 
 /** A position on the map in tiles. Fractional, unlike a `TilePosition`. */
@@ -184,6 +201,8 @@ export interface Unit {
   deployed?: { readyTick: number };
   /** For a nipper that attacks nobody any more, and whom nobody attacks (AC-WLD-005.3). */
   calm?: true;
+  /** For what is alive of Shinsei's (AC-UNT-013.1). Left out for other units. */
+  living?: Living;
 }
 
 /** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */
@@ -253,6 +272,16 @@ export function createUnit<Owner extends Side>(
       changedTick: null,
     };
   }
+  if (faction === 'green' && isAlive(type)) {
+    unit.living = {
+      mutations: [],
+      earned: 0,
+      lostHealth: 0,
+      lastHealth: unit.health,
+      foughtTick: null,
+      healing: false,
+    };
+  }
   state.units.push(unit);
   return unit;
 }
@@ -296,6 +325,6 @@ export function isUnderway(unit: Unit): boolean {
 
 /** The soldiers a squad shows (AC-UNT-002.2): 4 at full health, 1 below a quarter. */
 export function soldiersShown(state: WithBonuses, unit: Unit): number {
-  const share = unit.health / unitHealthOf(state, unit.type, unit.faction);
+  const share = unit.health / fullHealthOf(state, unit);
   return Math.min(4, Math.max(1, Math.ceil(share * 4)));
 }

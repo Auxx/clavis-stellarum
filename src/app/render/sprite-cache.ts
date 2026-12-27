@@ -1,5 +1,5 @@
 import { type Side, SIDES } from '../../game/faction';
-import { ALL_UNIT_TYPES, type UnitType } from '../../game/values';
+import { ALL_UNIT_TYPES, MUTATIONS, type UnitType } from '../../game/values';
 import type { CanvasFactory } from './terrain-cache';
 
 /**
@@ -26,6 +26,8 @@ export interface SpriteKey {
   layer: SpriteLayer;
   /** The frame of an animation. 0 for a part that has none. */
   frame: number;
+  /** The mutations it shows, as `mutationBits` numbers them. 0 for none. */
+  mutations: number;
 }
 
 export interface SpriteArt {
@@ -50,11 +52,12 @@ export function levelFor(scale: number): number {
 const PARTS: readonly SpritePart[] = ['gear', 'hull', 'gun', 'turret', 'mark'];
 const LAYERS: readonly SpriteLayer[] = ['shadow', 'shade', 'body', 'glow', 'top'];
 const MAX_SOLDIERS = 4;
+const MUTATION_SETS = 2 ** MUTATIONS.length;
 
 /**
  * Draws each sprite once per zoom level and reuses it (A-1.12). Sprites point
  * right and are rotated when drawn, so there is one for each unit type, side,
- * number of soldiers, part, layer and frame, and not one for each angle. Changing the
+ * number of soldiers, part, layer, frame and set of mutations, and not one for each angle. Changing the
  * level drops them all.
  */
 export class SpriteCache {
@@ -68,6 +71,7 @@ export class SpriteCache {
     part: 'hull',
     layer: 'body',
     frame: 0,
+    mutations: 0,
   };
 
   constructor(
@@ -84,6 +88,7 @@ export class SpriteCache {
     part: SpritePart,
     layer: SpriteLayer,
     frame = 0,
+    mutations = 0,
   ): HTMLCanvasElement {
     if (level !== this.level) {
       this.clear();
@@ -92,17 +97,19 @@ export class SpriteCache {
     // Numbers as keys, because a string made for each lookup would be garbage.
     // The frame comes first, so that there is no highest one.
     const index =
-      ((((frame * ALL_UNIT_TYPES.length + ALL_UNIT_TYPES.indexOf(type)) * SIDES.length +
+      (((((frame * ALL_UNIT_TYPES.length + ALL_UNIT_TYPES.indexOf(type)) * SIDES.length +
         SIDES.indexOf(faction)) *
         (MAX_SOLDIERS + 1) +
         soldiers) *
         PARTS.length +
         PARTS.indexOf(part)) *
         LAYERS.length +
-      LAYERS.indexOf(layer);
+        LAYERS.indexOf(layer)) *
+        MUTATION_SETS +
+      mutations;
     let canvas = this.sprites.get(index);
     if (!canvas) {
-      canvas = this.draw(type, faction, soldiers, part, layer, frame);
+      canvas = this.draw(type, faction, soldiers, part, layer, frame, mutations);
       this.sprites.set(index, canvas);
     }
     return canvas;
@@ -115,6 +122,7 @@ export class SpriteCache {
     part: SpritePart,
     layer: SpriteLayer,
     frame: number,
+    mutations: number,
   ): HTMLCanvasElement {
     const key = this.key;
     key.type = type;
@@ -123,6 +131,7 @@ export class SpriteCache {
     key.part = part;
     key.layer = layer;
     key.frame = frame;
+    key.mutations = mutations;
     const size = Math.max(Math.ceil(2 * this.art.reach(key) * this.level), 1);
     const canvas = this.canvasFactory(size, size);
     // Not through `get2d`: that context has no transparency.

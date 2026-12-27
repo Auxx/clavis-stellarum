@@ -95,7 +95,7 @@ export function damageToUnit(
 /**
  * Takes the damage of one shot off a building's health: none from the building's own
  * faction (AC-UNT-004.5). At zero health it is removed at the end of the tick. The damage is
- * multiplied by `factor`, which a broadcast tower raises (AC-BLD-007.2).
+ * multiplied by `factor`, which a broadcast tower (AC-BLD-007.2) or strong muscles raise.
  */
 export function damageBuilding(
   state: WithBonuses,

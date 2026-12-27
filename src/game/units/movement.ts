@@ -1,4 +1,4 @@
-import { unitSpeedOf } from '../bonuses';
+import { speedOf } from '../bonuses';
 import { footprintOf } from '../buildings/building';
 import { TICK_RATE } from '../clock';
 import type { TileRect } from '../map/map-checks';
@@ -239,7 +239,7 @@ function follow(
   const dx = point.x - unit.x;
   const dy = point.y - unit.y;
   const distance = Math.hypot(dx, dy);
-  const step = unitSpeedOf(state, unit.type, unit.faction) / TICK_RATE;
+  const step = speedOf(state, unit) / TICK_RATE;
   const isLast = travel.next === path.length - 1;
   let isFacing = true;
 

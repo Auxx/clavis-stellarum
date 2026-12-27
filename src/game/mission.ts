@@ -1,4 +1,4 @@
-import { type Bonus, constructionTicksOf } from './bonuses';
+import { type Bonus, constructionTicksOf, fullHealthOf } from './bonuses';
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { riseBuildings } from './buildings/construction';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availability';
@@ -39,6 +39,7 @@ import { createRandom, type RandomState } from './random';
 import type { Scenario } from './scenarios/scenario';
 import { arrive, type Arrival } from './story/reinforcements';
 import { advanceStory, startStory, type StoryState } from './story/script';
+import { live, mutate } from './units/living';
 import { moveUnits } from './units/movement';
 import { standDeployed } from './units/mech';
 import { hijack } from './units/hijack';
@@ -190,6 +191,8 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     bystander,
     deployed,
     angle = 0,
+    mutations,
+    health,
   } of scenario.units) {
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
@@ -224,6 +227,12 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     }
     unit.hullAngle = unit.prevHullAngle = angle;
     unit.turretAngle = unit.prevTurretAngle = angle;
+    for (const mutation of mutations ?? []) mutate(state, unit, mutation);
+    if (health !== undefined) {
+      unit.health = fullHealthOf(state, unit) * health;
+      // It starts that way, which is no loss that counts.
+      if (unit.living) unit.living.lastHealth = unit.health;
+    }
   }
   for (const placed of scenario.buildings ?? []) {
     const { type, faction, dx, dy, from, built, health, charge, queue } = placed;
@@ -286,6 +295,9 @@ const SYSTEMS: readonly System[] = [
   hurtUnitsInTheOpen,
   // After all other damage, which decides which banks fall.
   explodeBanks,
+  // After all that does damage, so that it sees every hit of the tick, and before what is gone
+  // is removed, so that nobody who fell heals.
+  live,
   // After all that does damage, so that a unit or building that falls in this tick isn't saved,
   // and before what is destroyed is removed.
   repair,

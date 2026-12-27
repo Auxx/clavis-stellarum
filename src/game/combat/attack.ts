@@ -1,3 +1,4 @@
+import { damageFactorOf } from '../bonuses';
 import { helpingTowers, towerDamageFactor } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
@@ -125,7 +126,8 @@ export function attack(state: MissionState): void {
   const towers = shooters.length > 0 ? helpingTowers(state) : [];
   for (let i = 0; i < shooters.length; i++) {
     const shooter = shooters[i] as Unit;
-    const factor = towerDamageFactor(towers, shooter);
+    // For shells and shots, at units and buildings alike.
+    const factor = towerDamageFactor(towers, shooter) * damageFactorOf(shooter);
     shoot(state, shooter, targets[i] as Unit | Building, factor);
   }
   for (const shot of turretShots) fireTurret(state, shot);
@@ -323,6 +325,7 @@ function shoot(state: MissionState, shooter: Unit, target: Unit | Building, fact
     damageBuilding(state, weapon, shooter.faction, target, factor);
     reload(shooter, weapon, state.tick);
   }
+  if (shooter.living) shooter.living.foughtTick = state.tick;
   const { x, y } = pointOf(target);
   state.events.push({
     type: 'fired',

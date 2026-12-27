@@ -7,7 +7,7 @@ import { objectTiles, tileIndex, TileKind } from '../../game/map/map-data';
 import { createMission, type MissionState, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { Faction } from '../../game/faction';
-import { createUnit, startTravel, type Unit } from '../../game/units/unit';
+import { createUnit, type Living, startTravel, type Unit } from '../../game/units/unit';
 import { type BuildingType, UNIT_TYPES, VALUES, type UnitType } from '../../game/values';
 import { BuildingMotion } from './building-motion';
 import {
@@ -42,6 +42,7 @@ import {
   ART_SCALE,
   gearFrame,
   MARK_HEIGHT,
+  mutationBits,
   SHADE_OFFSET,
   SHADOW_OFFSET,
   TOP_OFFSET,
@@ -49,6 +50,7 @@ import {
   TREAD_FRAMES,
   RISE_STEPS,
   risingLegs,
+  UNIT_MARGIN,
 } from './unit-sprites';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
@@ -2956,5 +2958,102 @@ describe('CanvasRenderer buildings at work (AC-APP-005.11, 005.12)', () => {
     expect(hidden.lights).toHaveLength(1);
     work();
     expect(drawn({ fogHidden: true }).waves).not.toEqual(hidden.waves);
+  });
+});
+
+describe('CanvasRenderer mutated units (AC-UNT-013.6)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  it('draws each with the sprites of its mutations, and others with the plain ones', () => {
+    const mission = noUnits();
+    mission.buildings = [];
+    const beast = createUnit(mission, 'tamedBeast', 'green', 24.5, 24.5);
+    beast.living?.mutations.push('quickLegs', 'thickSkin');
+    createUnit(mission, 'mainTank', 'blue', 22.5, 24.5);
+    const drawn: SpriteKey[] = [];
+    const renderer = new CanvasRenderer(fakeCanvas().canvas, fakeCanvasFactory, () => undefined, {
+      draw: (_, key) => drawn.push({ ...key }),
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      shots: [],
+      explosions: [],
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      aim: new TurretAim(),
+      box: undefined,
+      selected: new Set<number>(),
+    });
+    const bitsOf = (type: UnitType, part: SpriteKey['part']) =>
+      new Set(
+        drawn.filter((key) => key.type === type && key.part === part).map((key) => key.mutations),
+      );
+    const bits = new Set([mutationBits(beast)]);
+    expect(bitsOf('tamedBeast', 'hull')).toEqual(bits);
+    // The legs show only what changes them.
+    expect(bitsOf('tamedBeast', 'gear')).toEqual(
+      new Set([
+        mutationBits({ living: { ...(beast.living as Living), mutations: ['quickLegs'] } }),
+      ]),
+    );
+    expect(bitsOf('tamedBeast', 'mark')).toEqual(new Set([0]));
+    expect(bitsOf('mainTank', 'hull')).toEqual(new Set([0]));
+  });
+
+  /** What is drawn of one tamed beast by a renderer of its own. */
+  function drawBeast(
+    change: (beast: Unit) => void,
+    { x = 24.5, covered = false, fogHidden = false } = {},
+  ) {
+    const mission = createMission({ scenario: { ...TEST_MISSION, uncovered: !covered }, seed: 1 });
+    mission.units = [];
+    mission.buildings = [];
+    const beast = createUnit(mission, 'tamedBeast', 'green', x, 24.5);
+    change(beast);
+    const screen = fakeCanvas();
+    const parts: SpriteKey['part'][] = [];
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: (_, key) => parts.push(key.part),
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      shots: [],
+      explosions: [],
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      aim: new TurretAim(),
+      box: undefined,
+      selected: new Set<number>(),
+      fogHidden,
+    });
+    return { parts, signs: screen.shapeInks.filter((ink) => ink === INTERFACE_INK.healing).length };
+  }
+  const heal = ({ living }: Unit) => {
+    if (living) living.healing = true;
+  };
+
+  it('shows the sign of healing over an enemy in sight only (AC-UNT-013.2)', () => {
+    expect(drawBeast(heal).signs).toBe(1);
+    expect(drawBeast(() => undefined).signs).toBe(0);
+    expect(drawBeast(heal, { covered: true }).signs).toBe(0);
+    expect(drawBeast(heal, { covered: true, fogHidden: true }).signs).toBe(1);
+  });
+
+  it('draws one just off the screen whose longer legs reach in', () => {
+    // The right edge is x = 28.
+    const x = 28 + UNIT_MARGIN.tamedBeast + 0.2;
+    expect(drawBeast(() => undefined, { x }).parts).toEqual([]);
+    const long = drawBeast(({ living }) => living?.mutations.push('quickLegs'), { x });
+    expect(long.parts).toContain('gear');
   });
 });

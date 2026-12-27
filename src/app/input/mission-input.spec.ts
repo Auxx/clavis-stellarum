@@ -1289,6 +1289,34 @@ describe('MissionInput', () => {
       });
     });
 
+    describe("and green's gene clinic (AC-BLD-009.5)", () => {
+      const middle = { x: 26, y: 28 };
+      const addClinic = () => {
+        if (!frame) throw new Error('no frame');
+        const clinic = placeBuilding(frame.state, 'geneClinic', 'green', 25, 27, {
+          finished: true,
+        });
+        rememberBuildings(frame.state);
+        return clinic;
+      };
+
+      it.each(['touch', 'mouse', 'pen'])('selects it by a tap with %s', (pointerType) => {
+        const clinic = addClinic();
+        tap(middle, pointerType);
+        expect(selected()).toEqual([clinic.id]);
+        expect(sent).toEqual([]);
+      });
+
+      it('attacks it by a tap with units selected, but selects it with the left mouse button', () => {
+        const clinic = addClinic();
+        tap(tank);
+        tap(middle);
+        expect(sent).toMatchObject([{ type: 'attack', targetId: clinic.id }]);
+        tap(middle, 'mouse');
+        expect(selected()).toEqual([clinic.id]);
+      });
+    });
+
     it('keeps a building selected until it is gone', () => {
       const barracks = add('blue', 25, 27);
       tap({ x: 26, y: 28 });

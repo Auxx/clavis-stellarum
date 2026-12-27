@@ -1,6 +1,7 @@
 import { type Building, placeBuilding } from '../../game/buildings/building';
 import { createMission } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
+import { mutate } from '../../game/units/living';
 import { createUnit, type Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
 import type { Camera } from './camera';
@@ -305,5 +306,24 @@ describe('health bars with research (REQ-HUB-006)', () => {
   it("are as before for red's", () => {
     expect(shareOf('rifleInfantry', 'red', 60)).toBeCloseTo(0.5);
     expect(shareOf('wall', 'red', 150)).toBeCloseTo(0.5);
+  });
+});
+
+describe('the health bar of a unit with thick skin (AC-UNT-013.7)', () => {
+  it('shows the share of the health it can have now', () => {
+    const mission = createMission({ scenario: TEST_MISSION, seed: 1 });
+    const beast = createUnit(mission, 'tamedBeast', 'green', 24, 24);
+    mutate(mission, beast, 'thickSkin');
+    const { health } = beast;
+    const share = () => {
+      const { canvas, rects } = fakeCanvas();
+      const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+      const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+      drawHealthBars(context, mission, [beast], new Set([beast.id]), camera, 0, 1);
+      return (rects[1]?.width ?? 0) / (rects[0]?.width ?? 1);
+    };
+    expect(share()).toBe(1);
+    beast.health = health / 2;
+    expect(share()).toBeCloseTo(0.5);
   });
 });

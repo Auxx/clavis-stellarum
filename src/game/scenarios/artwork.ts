@@ -79,7 +79,8 @@ const SMALL = { width: 5, height: 3 } as const;
 const PROP = { width: 7, height: 3 } as const;
 /** How far the units of two factions are apart, in tiles: more for a long name or a long unit. */
 const unitGap = (type: UnitType) => (type === 'augmentedTrooper' || type === 'chimera' ? 3 : 2);
-const BUILDING_CELL_WIDTH = 12;
+/** Room for the widest building of each faction with the gaps, and narrow enough for five in a row. */
+const BUILDING_CELL_WIDTH = 11;
 /** Between the buildings of two factions, in tiles. */
 const BUILDING_GAP = 1;
 /** Between a large object and the next cell, in tiles. */
