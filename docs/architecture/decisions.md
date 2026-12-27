@@ -1568,6 +1568,10 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-45.6** In that dialog the building comes first, because it changes the research and boosts below it. What isn't
   possible beside a new choice makes way for it, rather than being greyed out: the other research of mission 3, or
   the research and boost of the building before. _(My call.)_
+- **D-45.7** The dialog of mission 6 offers the bar beside the clinic, workshop and market, because what stands in the
+  city is what an attack on it goes for (D-56.3). It offers no upgrade of the bar, which changes nothing in a mission.
+  Missions 3 to 5 don't offer the bar. A building that is pressed again is taken away, as research is. To make way,
+  an upgrade goes before a building, and of two buildings the one that was chosen first. _(My call.)_
 
 ## D-46 Artwork screen
 

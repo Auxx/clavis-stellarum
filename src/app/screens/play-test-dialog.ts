@@ -10,10 +10,13 @@ import {
 import {
   type PlayTestState,
   playTestOptionsOf,
+  withoutPlayTestBuildings,
   withPlayTestBoost,
   withPlayTestBuilding,
   withPlayTestResearch,
+  withPlayTestUpgrade,
 } from '../../game/campaign/play-test-state';
+import { boostsOf } from '../../game/campaign/visit';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { ChoiceCard } from '../hub/choice-card';
 import { ChoiceDialog } from '../hub/choice-dialog';
@@ -123,14 +126,29 @@ export class PlayTestDialog {
     const all: { id: string; name: string; none: Card; cards: Card[] }[] = [
       {
         id: 'building',
-        name: texts.text('playTest.building'),
-        none: this.none('building', !state.building, withPlayTestBuilding(state, null)),
-        cards: options.buildings.map((id) => ({
-          testId: `play-test-${id}`,
-          name: texts.text(`hub.build.${id}.name`),
-          picked: state.building === id,
-          next: withPlayTestBuilding(state, id),
-        })),
+        // Only where there is room for two can one be upgraded.
+        name: texts.text(options.upgrades.length > 0 ? 'playTest.buildings' : 'playTest.building'),
+        none: this.none(
+          'building',
+          state.buildings.length === 0,
+          withoutPlayTestBuildings(scenario, state),
+        ),
+        cards: [
+          ...options.buildings.map((id) => ({
+            testId: `play-test-${id}`,
+            name: texts.text(`hub.build.${id}.name`),
+            picked: state.buildings.includes(id),
+            next: withPlayTestBuilding(scenario, state, id),
+          })),
+          ...options.upgrades.map((id) => ({
+            testId: `play-test-upgrade-${id}`,
+            name: texts.text('hub.build.upgradeOf', {
+              building: texts.text(`hub.build.${id}.name`),
+            }),
+            picked: state.upgrades.includes(id),
+            next: withPlayTestUpgrade(scenario, state, id),
+          })),
+        ],
       },
       {
         id: 'research',
@@ -152,7 +170,10 @@ export class PlayTestDialog {
         cards: options.boosts.map((id) => ({
           testId: `play-test-${id}`,
           name: texts.text(`hub.game.${id}.name`),
-          what: texts.text(`playTest.boosts.${id}`, { amount: boostAmountOf(id, texts) }),
+          // An upgrade makes it stronger.
+          what: texts.text(`playTest.boosts.${id}`, {
+            amount: boostAmountOf(boostsOf({ ...state, damaged: [] })[id], texts),
+          }),
           picked: state.boost === id,
           next: withPlayTestBoost(state, id),
         })),

@@ -29,7 +29,9 @@ import type { MissionResult } from '../../game/mission-result';
 import { neighbours } from '../../game/puzzles/board';
 import { createImplantTuning } from '../../game/puzzles/implant-tuning';
 import { createSupplyHack, trapsAround } from '../../game/puzzles/supply-hack';
+import { firstStateOf } from '../../game/campaign/play-test-state';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
+import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { PEOPLE, type PersonId } from '../../game/story/people';
@@ -75,6 +77,7 @@ import { ArtworkScreen } from '../screens/artwork-screen';
 import { BriefingScreen } from '../screens/briefing-screen';
 import { HubScreen } from '../screens/hub-screen';
 import { MissionScreen, RENDERER_FACTORY } from '../screens/mission-screen';
+import { PlayTestDialog } from '../screens/play-test-dialog';
 import { PlayTestList, playTestTitle } from '../screens/play-test-list';
 import { ResultScreen } from '../screens/result-screen';
 import { StartScreen } from '../screens/start-screen';
@@ -559,6 +562,16 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         list.press(`play-test-${building}`);
         expect(found()).toEqual([]);
       }
+    });
+
+    it('the dialog of a play test of mission 6', () => {
+      const scenario = { ...(SCENARIOS['collateral'] as Scenario), story: 'runOnTheBank' };
+      const first = firstStateOf(scenario);
+      // The heading is given to it, and the list makes it of a mission's name.
+      const dialog = show(PlayTestDialog, { scenario, first, heading: '' });
+      expect(dialog.found()).toEqual([]);
+      dialog.press('play-test-upgrade-clinic');
+      expect(dialog.found()).toEqual([]);
     });
 
     it('the artwork', () => {
