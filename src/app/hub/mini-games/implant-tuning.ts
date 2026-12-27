@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import type { PuzzleSize } from '../../../game/campaign/visit';
 import {
   createImplantTuning,
   type ImplantTuning,
@@ -26,9 +27,12 @@ const SHAPES = [
   { name: 'square', icon: 'M4 4h16v16H4z' },
   { name: 'circle', icon: 'M12 2a10 10 0 1 0 .01 0z' },
   { name: 'cross', icon: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z' },
+  // Only in the medium size.
+  { name: 'bars', icon: 'M2 5h20v5H2zM2 14h20v5H2z' },
+  { name: 'bolt', icon: 'M13 1L4 14h6l-1 9 10-13h-7z' },
 ] as const;
 
-/** Each implant has a tone of its own, in the same order (AC-SND-001.5). The last two are for the medium size. */
+/** Each implant has a tone of its own, in the same order (AC-SND-001.5). */
 const TONES = ['implant1', 'implant2', 'implant3', 'implant4', 'implant5', 'implant6'] as const;
 
 /** In milliseconds: how long a pulse is lit, and from one pulse to the next. */
@@ -58,7 +62,7 @@ const ANSWER = { good: 220, bad: 600 } as const;
       </span>
     </div>
     <div class="board">
-      <div class="tiles" [style.--columns]="tuning().width">
+      <div class="tiles" [style.--columns]="tuning().width" [style.--rows]="tuning().height">
         @for (implant of implants(); track $index) {
           <!-- Not disabled while the signal is shown, or the keyboard would lose its place. -->
           <button
@@ -82,7 +86,7 @@ const ANSWER = { good: 220, bad: 600 } as const;
     .tiles {
       gap: 12px;
       grid-template-columns: repeat(var(--columns), 1fr);
-      width: min(var(--full), var(--room), 18.75rem);
+      width: min(var(--full), var(--room) * var(--columns) / var(--rows), 18.75rem);
     }
 
     .tiles button {
@@ -120,11 +124,14 @@ export class ImplantTuningGame implements OnInit {
   private readonly texts = inject(Texts);
   private readonly sounds = inject(Sounds);
   readonly seed = input.required<number>();
+  readonly size = input.required<PuzzleSize>();
   /** Whether it was won. */
   readonly finished = output<boolean>();
 
   /** The taps change it, and are counted so that what is shown follows. */
-  private readonly puzzle = computed(() => createImplantTuning(this.seed()));
+  private readonly puzzle = computed(() =>
+    createImplantTuning(this.seed(), VALUES.puzzles.implantTuning.sizes[this.size()]),
+  );
   private readonly taps = signal(0);
   protected readonly tuning = computed<ImplantTuning>(
     () => {

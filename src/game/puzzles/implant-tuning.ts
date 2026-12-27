@@ -30,7 +30,7 @@ export interface ImplantTuning extends ImplantTuningSize {
 /** A new puzzle. The same seed makes the same one. */
 export function createImplantTuning(
   seed: number,
-  size: ImplantTuningSize = VALUES.puzzles.implantTuning.size,
+  size: ImplantTuningSize = VALUES.puzzles.implantTuning.sizes.small,
 ): ImplantTuning {
   const { width, height, pulses, rounds } = size;
   const random = createRandom(seed);

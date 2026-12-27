@@ -18,7 +18,7 @@
   position: relative;
   /* The width there is, and the height beside the title, the information and the buttons. */
   --full: 100%;
-  --room: calc(100svh - 21rem - var(--safe-top) - var(--safe-bottom));
+  --room: calc(100svh - var(--around, 21rem) - var(--safe-top) - var(--safe-bottom));
 }
 
 .tiles {

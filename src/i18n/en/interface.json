@@ -607,11 +607,14 @@
         "triangle": "Triangle",
         "square": "Square",
         "circle": "Circle",
-        "cross": "Cross"
+        "cross": "Cross",
+        "bars": "Two bars",
+        "bolt": "Lightning bolt"
       },
       "gridRerouting": {
         "name": "Grid rerouting",
         "how": "Turn the tiles so that power flows from the reactor to all {{ systems }} systems. A flare hits in {{ seconds }} seconds.",
+        "howBurnt": "Burnt-out tiles can’t be turned.",
         "boost": "Buildings are constructed {{ amount }} faster in the next mission.",
         "lost": "The flare hit first",
         "powered": "{{ powered }} of {{ systems }} powered",
@@ -624,9 +627,11 @@
         "on": "{{ name }}, lines {{ ways }}, powered",
         "off": "{{ name }}, lines {{ ways }}, no power",
         "line": "tile",
+        "burnt": "burnt-out tile",
         "radar": "radar",
         "turret": "turret",
         "waterPump": "water pump",
+        "barracks": "barracks",
         "up": "up",
         "right": "right",
         "down": "down",

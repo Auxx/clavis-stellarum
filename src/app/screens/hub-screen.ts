@@ -21,6 +21,7 @@ import {
   MINI_GAMES,
   type MiniGame,
   type Offers,
+  puzzleSizeOf,
   type Research,
   type Visit,
 } from '../../game/campaign/visit';
@@ -316,6 +317,7 @@ type Cover =
           [wanted]="open.wanted"
           [played]="visit().miniGame"
           [boosts]="boosts()"
+          [size]="puzzleSize()"
           [start]="startGame()"
           (won)="gameWon.emit()"
           (left)="close()"
@@ -663,6 +665,7 @@ export class HubScreen {
       : '';
   });
   protected readonly cover = signal<Cover | undefined>(undefined);
+  protected readonly puzzleSize = computed(() => puzzleSizeOf(this.won().length));
   /** Whether there is a mini game to play, or one that was played. */
   private readonly hasGame = computed(
     () => this.offers().miniGames.length > 0 || this.visit().miniGame !== null,

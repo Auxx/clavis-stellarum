@@ -202,7 +202,7 @@ function draw(random: RandomState, size: SupplyHackSize): SupplyHack {
 /** A new puzzle. The same seed makes the same one. */
 export function createSupplyHack(
   seed: number,
-  size: SupplyHackSize = VALUES.puzzles.supplyHack.size,
+  size: SupplyHackSize = VALUES.puzzles.supplyHack.sizes.small,
 ): SupplyHack {
   const random = createRandom(seed);
   for (;;) {

@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import type { PuzzleSize } from '../../../game/campaign/visit';
 import {
   createSupplyHack,
   isInReach,
@@ -42,7 +43,7 @@ const ICONS: Readonly<Partial<Record<Look, string>>> = {
         }
       </span>
     </div>
-    <div class="board">
+    <div class="board" [class.tall]="size() === 'medium'">
       <div class="tiles" [style.--columns]="hack().width" [style.--rows]="hack().height">
         <svg class="path" [attr.viewBox]="viewBox()" preserveAspectRatio="none" aria-hidden="true">
           <path [attr.d]="path()" />
@@ -85,6 +86,15 @@ const ICONS: Readonly<Partial<Record<Look, string>>> = {
       gap: 6px;
       grid-template-columns: repeat(var(--columns), 1fr);
       width: min(var(--full), var(--room) * var(--columns) / var(--rows), 21.25rem);
+    }
+
+    /* Seven rows of nodes to press fit on a small phone only with less around them. */
+    .tall {
+      --around: 18rem;
+    }
+
+    .tall .tiles {
+      gap: 3px;
     }
 
     .path {
@@ -145,11 +155,14 @@ const ICONS: Readonly<Partial<Record<Look, string>>> = {
 export class SupplyHackGame {
   protected readonly texts = inject(Texts);
   readonly seed = input.required<number>();
+  readonly size = input.required<PuzzleSize>();
   /** Whether it was won. */
   readonly finished = output<boolean>();
 
   /** The moves change it, and are counted so that what is shown follows. */
-  private readonly puzzle = computed(() => createSupplyHack(this.seed()));
+  private readonly puzzle = computed(() =>
+    createSupplyHack(this.seed(), VALUES.puzzles.supplyHack.sizes[this.size()]),
+  );
   private readonly moves = signal(0);
   protected readonly hack = computed<SupplyHack>(
     () => {

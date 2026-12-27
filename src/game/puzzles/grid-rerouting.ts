@@ -208,7 +208,7 @@ function draw(random: RandomState, size: GridReroutingSize): GridRerouting | nul
 /** A new puzzle. The same seed makes the same one. */
 export function createGridRerouting(
   seed: number,
-  size: GridReroutingSize = VALUES.puzzles.gridRerouting.size,
+  size: GridReroutingSize = VALUES.puzzles.gridRerouting.sizes.small,
 ): GridRerouting {
   const random = createRandom(seed);
   for (;;) {

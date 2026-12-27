@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
+import type { PuzzleSize } from '../../../game/campaign/visit';
 import { createSupplyHack, isInReach, trapsAround } from '../../../game/puzzles/supply-hack';
 import { SupplyHackGame } from './supply-hack';
 
 const SEED = 7;
 
 describe('SupplyHackGame', () => {
-  function open() {
+  function open(size: PuzzleSize = 'small') {
     const fixture = TestBed.createComponent(SupplyHackGame);
     fixture.componentRef.setInput('seed', SEED);
+    fixture.componentRef.setInput('size', size);
     const ended: boolean[] = [];
     fixture.componentInstance.finished.subscribe((won) => ended.push(won));
     fixture.detectChanges();
@@ -53,6 +55,12 @@ describe('SupplyHackGame', () => {
       if (trap !== undefined) hit++;
     }
   }
+
+  it('has 6 × 7 nodes in the medium size, each with its place (AC-HUB-008.5)', () => {
+    const { root, labelOf } = open('medium');
+    expect(root.querySelectorAll('.tiles button')).toHaveLength(42);
+    expect(labelOf(41)).toMatch(/^Row 7, column 6: /);
+  });
 
   it('tells what each node is by its label (AC-HUB-005.5)', () => {
     const { labelOf, node } = open();

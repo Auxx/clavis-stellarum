@@ -13,7 +13,8 @@ import {
 // The game is type-checked without the DOM types, which declare it.
 declare function structuredClone<T>(value: T): T;
 
-const SIZE = VALUES.puzzles.supplyHack.size;
+const SIZE = VALUES.puzzles.supplyHack.sizes.small;
+const MEDIUM = VALUES.puzzles.supplyHack.sizes.medium;
 const nodesOf = (hack: SupplyHack) => hack.traps.map((_, node) => node);
 
 /** The nodes that touch a node, diagonals included. */
@@ -134,6 +135,17 @@ describe('createSupplyHack', () => {
       }
       expect(solveByDeduction(hack), `seed ${seed}`).toBeGreaterThanOrEqual(SIZE.deductions);
       expect(trapsHit(hack)).toBe(0);
+    }
+  });
+
+  it('makes 200 medium puzzles that can all be solved, with no trap at the start', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const hack = createSupplyHack(seed, MEDIUM);
+      expect([hack.width, hack.height]).toEqual([MEDIUM.width, MEDIUM.height]);
+      expect(hack.traps.filter(Boolean)).toHaveLength(MEDIUM.traps);
+      expect(trapsAround(hack, hack.start)).toBe(0);
+      expect(hack.traps[hack.goal]).toBe(false);
+      expect(solveByDeduction(hack), `seed ${seed}`).toBeGreaterThanOrEqual(MEDIUM.deductions);
     }
   });
 

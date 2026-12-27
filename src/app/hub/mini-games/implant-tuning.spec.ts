@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import type { PuzzleSize } from '../../../game/campaign/visit';
 import { createImplantTuning } from '../../../game/puzzles/implant-tuning';
+import { VALUES } from '../../../game/values';
 import { isHeardButton } from '../../sound/button-sounds';
 import type { SoundName } from '../../sound/sound-list';
 import { Sounds } from '../../sound/sounds';
@@ -14,9 +16,10 @@ describe('ImplantTuningGame', () => {
 
   const { signal } = createImplantTuning(SEED);
 
-  function open() {
+  function open(size: PuzzleSize = 'small') {
     const fixture = TestBed.createComponent(ImplantTuningGame);
     fixture.componentRef.setInput('seed', SEED);
+    fixture.componentRef.setInput('size', size);
     const ended: boolean[] = [];
     fixture.componentInstance.finished.subscribe((won) => ended.push(won));
     fixture.detectChanges();
@@ -100,6 +103,39 @@ describe('ImplantTuningGame', () => {
     expect(spoken()).toBe(`Signal: ${names.join(', ')}`);
     tap(signal[0] ?? 0);
     expect(spoken()).toBe('');
+  });
+
+  describe('the medium size (AC-HUB-008.5)', () => {
+    const medium = createImplantTuning(SEED, VALUES.puzzles.implantTuning.sizes.medium);
+    const all = [...NAMES, 'Two bars', 'Lightning bolt'];
+
+    it('has six implants, each with a name and a shape of its own (AC-HUB-005.5)', () => {
+      const { pads } = open('medium');
+      expect(pads().map((pad) => pad.getAttribute('aria-label'))).toEqual(all);
+      const shapes = pads().map((pad) => pad.querySelector('path')?.getAttribute('d'));
+      expect(new Set(shapes).size).toBe(6);
+    });
+
+    it('is won after three rounds, with four pulses in the first', () => {
+      const { tap, watch, ended } = open('medium');
+      for (const length of [4, 5, 6]) {
+        expect(watch()).toEqual(medium.signal.slice(0, length));
+        medium.signal.slice(0, length).forEach(tap);
+      }
+      expect(ended).toEqual([true]);
+    });
+
+    it('plays a tone of its own for each of the two new implants (AC-SND-001.5)', () => {
+      const played: SoundName[] = [];
+      vi.spyOn(TestBed.inject(Sounds), 'play').mockImplementation((name) => void played.push(name));
+      const { tap, watch } = open('medium');
+      for (const length of [4, 5, 6]) {
+        watch();
+        medium.signal.slice(0, length).forEach(tap);
+      }
+      expect(medium.signal.some((implant) => implant > 3)).toBe(true);
+      expect(new Set(played)).toEqual(new Set(medium.signal.map((at) => `implant${at + 1}`)));
+    });
   });
 
   it('plays no button sound for an implant, which has a tone of its own (AC-SND-001.4)', () => {

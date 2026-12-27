@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createImplantTuning, type ImplantTuning, roundSignal, tapImplant } from './implant-tuning';
+import { VALUES } from '../values';
 
 // The game is type-checked without the DOM types, which declare it.
 declare function structuredClone<T>(value: T): T;
@@ -29,6 +30,22 @@ describe('createImplantTuning', () => {
     const tuning = createImplantTuning(1, { width: 3, height: 3, pulses: 5, rounds: 3 });
     expect(tuning.signal).toHaveLength(7);
     expect(roundSignal(tuning)).toHaveLength(5);
+  });
+
+  it('makes 200 medium puzzles that can all be won by repeating the signal', () => {
+    const size = VALUES.puzzles.implantTuning.sizes.medium;
+    const used = new Set<number>();
+    for (let seed = 0; seed < 200; seed++) {
+      const tuning = createImplantTuning(seed, size);
+      expect(tuning.signal).toHaveLength(size.pulses + size.rounds - 1);
+      tuning.signal.forEach((implant, place) => {
+        expect(implant).not.toBe(tuning.signal[place - 1]);
+        used.add(implant);
+      });
+      while (tuning.outcome === 'playing') repeatRound(tuning);
+      expect(tuning.outcome, `seed ${seed}`).toBe('won');
+    }
+    expect([...used].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it('never pulses the same implant twice in a row', () => {

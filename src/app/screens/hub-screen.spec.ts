@@ -752,6 +752,23 @@ describe('HubScreen', () => {
     });
 
     it.each([
+      [4, 30],
+      [5, 42],
+    ])(
+      'plays the size for the visit after %i missions won (AC-HUB-008.5)',
+      async (missions, nodes) => {
+        const offers: Offers = { ...NO_OFFERS, miniGames: ['supplyHack'] };
+        const { press, root, fixture } = start({ offers });
+        fixture.componentRef.setInput('won', new Array<StoryMission>(missions).fill('arrivalFee'));
+        press('visit-game');
+        press('choice-confirm');
+        await Promise.resolve();
+        fixture.detectChanges();
+        expect(root.querySelectorAll('app-supply-hack .tiles button')).toHaveLength(nodes);
+      },
+    );
+
+    it.each([
       [{}, /chosen research or a building/],
       [{ building: 'clinic' }, /chosen research in/],
       [{ research: 'strongerWalls' }, /chosen a building in/],

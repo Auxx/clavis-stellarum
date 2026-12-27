@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { boostsOf, type MiniGame, NEW_CAMPAIGN, type Visit } from '../../../game/campaign/visit';
+import {
+  boostsOf,
+  type MiniGame,
+  NEW_CAMPAIGN,
+  type PuzzleSize,
+  type Visit,
+} from '../../../game/campaign/visit';
 import { GameDialog } from './game-dialog';
 
 const ALL: readonly MiniGame[] = ['supplyHack', 'implantTuning', 'gridRerouting'];
@@ -11,10 +17,12 @@ describe('GameDialog', () => {
       wanted = null,
       played = null,
       boosts = boostsOf(NEW_CAMPAIGN),
+      size = 'small',
     }: {
       wanted?: MiniGame | null;
       played?: Visit['miniGame'];
       boosts?: ReturnType<typeof boostsOf>;
+      size?: PuzzleSize;
     } = {},
   ) {
     const fixture = TestBed.createComponent(GameDialog);
@@ -25,6 +33,7 @@ describe('GameDialog', () => {
       wanted,
       played,
       boosts,
+      size,
       start: (game: MiniGame) => {
         started.push(game);
         // As the campaign does: the attempt is used before it is saved.
@@ -80,6 +89,25 @@ describe('GameDialog', () => {
     expect(find('game-boost')?.textContent).toBe(boost);
     expect(text()).toContain('You have one attempt');
     expect(started).toEqual([]);
+  });
+
+  it.each([
+    ['supplyHack', /Trap number 3 raises/],
+    ['implantTuning', /the 3 rounds.*number 3/],
+    ['gridRerouting', /all 4 systems.*in 75 seconds.*Burnt-out tiles can’t be turned/],
+  ] as const)('explains the medium size of %s (AC-HUB-008.5)', (game, how) => {
+    expect(open([game], { size: 'medium' }).text()).toMatch(how);
+  });
+
+  it('says nothing about burnt-out tiles before the small grid rerouting', () => {
+    expect(open(['gridRerouting']).text()).not.toContain('Burnt');
+  });
+
+  it('plays the size that it was given', async () => {
+    const { root, press, saved } = open(['supplyHack'], { size: 'medium' });
+    press('choice-confirm');
+    await saved(true);
+    expect(root.querySelectorAll('app-supply-hack .tiles button')).toHaveLength(42);
   });
 
   it('offers a choice only where more than one is open (AC-HUB-008.2)', () => {
