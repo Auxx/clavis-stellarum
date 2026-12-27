@@ -514,7 +514,7 @@ export class CanvasRenderer implements Renderer {
           ? this.sprites.get(
               level,
               GEAR_TYPE[unit.type],
-              // It has only neutral colours, so both factions share one.
+              // It has only neutral colours, so all factions share one.
               'blue',
               soldiers,
               part,

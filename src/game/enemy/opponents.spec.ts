@@ -7,6 +7,7 @@ import { createMission, type MissionState, tick } from '../mission';
 import { addGuard, addGuardGroup } from '../testing/guards';
 import { ROWS } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
+import { type Garrison, heldBy } from '../scenarios/encirclement';
 import { sendFromEdge } from '../story/reinforcements';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
@@ -123,6 +124,22 @@ describe("guards of any faction's (AC-MIS-002.5, D-53.1)", () => {
   });
 });
 
+describe('a place that an opponent holds', () => {
+  it('has its buildings, guards and group of the faction that is asked for, or red', () => {
+    const garrison: Garrison = {
+      name: 'pump',
+      middle: { x: 10, y: 5 },
+      range: LIMITS,
+      buildings: [['waterPump', 9, 4]],
+      guards: [['mainTank', 12, 5]],
+    };
+    const whose = (held: ReturnType<typeof heldBy>) =>
+      [...held.units, ...held.buildings, ...held.guardGroups].map(({ faction }) => faction);
+    expect(whose(heldBy([garrison], { x: 1, y: 1 }, 'green'))).toEqual(Array(3).fill('green'));
+    expect(whose(heldBy([garrison], { x: 1, y: 1 }))).toEqual(Array(3).fill('red'));
+  });
+});
+
 describe("raids of any faction's (REQ-MIS-002, D-53.1)", () => {
   it('come in from the edge', () => {
     const state = start();
@@ -178,6 +195,19 @@ describe("raids of any faction's (REQ-MIS-002, D-53.1)", () => {
     expect(state.raids.active).toMatchObject([{ faction: 'green' }]);
     expect(of(state, 'green').length).toBeGreaterThan(0);
     expect(of(state, 'red')).toEqual([]);
+  });
+
+  it('head by the timer for the target nearest to the camp of that faction (AC-MIS-002.3)', () => {
+    const state = start({ raidFaction: 'green' });
+    // Red's camp is in the north, and green's in the south.
+    placeBuilding(state, 'campCentre', 'red', 28, 2, FINISHED);
+    placeBuilding(state, 'campCentre', 'green', 28, 19, FINISHED);
+    placeBuilding(state, 'barracks', 'green', 33, 19, FINISHED);
+    placeBuilding(state, 'fuelPlant', 'blue', 5, 2, FINISHED);
+    const south = placeBuilding(state, 'fuelPlant', 'blue', 5, 20, FINISHED);
+    state.raids.nextTick = 1;
+    tick(state);
+    expect(state.raids.active).toMatchObject([{ targetId: south.id }]);
   });
 
   it('are made of units with a target that arrive at the edge', () => {

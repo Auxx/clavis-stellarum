@@ -193,7 +193,10 @@ const SOURCE: Record<keyof RaidForce, BuildingType> = {
 /** In the order in which they come out. */
 const RAIDER_TYPES = ['rifleInfantry', 'rocketInfantry', 'mainTank', 'scoutVehicle'] as const;
 
-/** The camp centre of whoever the timer sends raids for, or where the camp was if it is gone. */
+/**
+ * The camp centre of whoever the timer sends raids for, or where the camp was if it is
+ * gone: the map's `R`, which is theirs in a mission with such raids.
+ */
 function raidCampPoint(state: MissionState): Point {
   const camp = buildingsOf(state, state.raids.faction, 'campCentre')[0];
   if (camp) return middleOf(camp);

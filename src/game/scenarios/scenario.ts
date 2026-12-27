@@ -110,7 +110,7 @@ export interface Scenario {
    * player has such a target (AC-MIS-002.6). Leave out for no raids.
    */
   raidTargets?: readonly RaidTarget[];
-  /** Whose raids those are. They leave its buildings. Red's if left out. */
+  /** Whose raids those are. They leave its buildings, and `R` is its camp. Red's if left out. */
   raidFaction?: Faction;
   /**
    * The name of the script in `SCRIPTS` with the mission's goals and how it is lost. Leave out

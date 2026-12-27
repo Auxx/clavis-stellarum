@@ -21,7 +21,7 @@ Costs, strengths and speeds are in [values.md](values.md).
 
 The mech and the artillery are new in 0.6.0. Shinsei's own units are in REQ-UNT-013 to 016.
 
-- **AC-UNT-001.1** Both factions use the same units with the same values. The arc bot, new in 0.4.0, is
+- **AC-UNT-001.1** All factions use the same units with the same values. The arc bot, new in 0.4.0, is
   only blue's.
 
 ## REQ-UNT-002 Infantry squads

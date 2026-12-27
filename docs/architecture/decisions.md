@@ -1783,7 +1783,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
 - **D-53.9** Shinsei's green leans towards blue, away from the yellow green of moss and of the tint of AC-BLD-002.13. It is as
   bright as the other factions' colours, so that it stands out on moss too. _(My call.)_
 - **D-53.10** A mission that is decided by camps is won once no opponent has a camp centre. The raids that come by a timer belong to one
-  faction, which the mission names, and all raids head for the player only. Guard groups, those raids and raids from an edge are
+  faction, which the mission names and whose camp is the map's `R`, and all raids head for the player only. Guard groups, those raids and raids from an edge are
   red's unless something else is said. A guard has to be of its group's faction. _(My call.)_
 
 ## D-54 Mech and artillery
