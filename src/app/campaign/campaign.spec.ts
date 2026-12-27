@@ -501,6 +501,10 @@ describe('Campaign', () => {
         const again = (await resumed(stored.data)).campaign;
         expect(again.damaged()).toEqual(damaged);
         expect(again.upgrades()).toEqual(['clinic']);
+        // The stronger boost of an upgrade, unless it is damaged (AC-HUB-010.3, 012.3).
+        const isDamaged = again.damaged().includes('clinic');
+        const boost = isDamaged ? 'implantTuning' : 'strongerImplantTuning';
+        expect(again.boosts()).toMatchObject({ supplyHack: 'supplyHack', implantTuning: boost });
         expect(again.missions()).toEqual([]);
         expect(again.offers()).toEqual(NO_OFFERS);
         expect(again.visit()).toEqual(NEW_SAVE.visit);
@@ -512,20 +516,6 @@ describe('Campaign', () => {
     const { campaign } = await visit({ data: writeSave(AFTER_THIRD) }, ALL);
     campaign.resume();
     expect(campaign.offers().buildings).toEqual(HUB_BUILDINGS);
-  });
-
-  it('has the stronger boost of an upgraded building, unless it is damaged (AC-HUB-010.3, 012.3)', async () => {
-    const boostsWith = async (damaged: string[]) => {
-      const save = { ...afterMission4, upgrades: ['clinic'], damaged };
-      const { campaign } = await visit({ data: save }, WITH_SIXTH);
-      campaign.resume();
-      return campaign.boosts();
-    };
-    expect(await boostsWith([])).toMatchObject({
-      supplyHack: 'supplyHack',
-      implantTuning: 'strongerImplantTuning',
-    });
-    expect(await boostsWith(['clinic'])).toMatchObject({ implantTuning: 'implantTuning' });
   });
 
   describe('a visit (REQ-HUB-005 to 009)', () => {
