@@ -124,8 +124,19 @@ export function gearBits(bits: number): number {
   return bits & (STRONG_MUSCLES | QUICK_LEGS);
 }
 
-/** How much farther the sprites of a mutated unit reach than others, in tiles. */
-export const MUTATED_REACH = 0.7;
+/**
+ * How much farther the sprites of a part reach with these mutations, in tiles. Only longer legs need
+ * much, and all that isn't needed takes memory in every sprite.
+ */
+function mutatedReach(part: SpriteKey['part'], bits: number): number {
+  if (part === 'gear') return bits & QUICK_LEGS ? 0.7 : bits ? 0.05 : 0;
+  return bits & QUICK_LEGS ? 0.25 : 0;
+}
+
+/** How much farther a unit with these mutations shows from its centre than others, in tiles. */
+export function mutatedMargin(bits: number): number {
+  return bits & QUICK_LEGS ? 0.5 : 0;
+}
 
 /** How far a unit's own sprite reaches from its centre, in tiles. */
 const UNIT_REACH: Record<UnitType, number> = {
@@ -1551,6 +1562,6 @@ export const UNIT_ART: SpriteArt = {
     if (part === 'mark') return MARK_REACH;
     if (part === 'turret') return type === 'mech' ? MECH_TURRET_REACH : TURRET_REACH;
     const reach = part === 'gear' ? GEAR_REACH[type] : UNIT_REACH[type];
-    return mutations ? reach + MUTATED_REACH : reach;
+    return reach + mutatedReach(part, mutations);
   },
 };

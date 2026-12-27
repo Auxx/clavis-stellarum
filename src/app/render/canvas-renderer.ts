@@ -81,7 +81,7 @@ import {
   isBedPulsing,
   isSquad,
   MARK_HEIGHT,
-  MUTATED_REACH,
+  mutatedMargin,
   mutationBits,
   RISE_STEPS,
   hullFrame,
@@ -499,8 +499,8 @@ export class CanvasRenderer implements Renderer {
     const collect = (unit: Unit): void => {
       if (!fogHidden && !canSee(state, this.playerFaction, unit)) return;
       // A unit just off the screen still shows if its sprite or shadow reaches in.
-      // Longer legs and plates reach farther.
-      const margin = UNIT_MARGIN[unit.type] + (mutationBits(unit) ? MUTATED_REACH : 0);
+      // Longer legs reach farther.
+      const margin = UNIT_MARGIN[unit.type] + mutatedMargin(mutationBits(unit));
       const x = blend(unit.prevX, unit.x, alpha);
       const y = blend(unit.prevY, unit.y, alpha);
       if (

@@ -10,7 +10,7 @@ import { missionOn } from '../testing/units';
 import { type Mutation, MUTATIONS, type UnitType, VALUES } from '../values';
 import { live, mutate } from './living';
 import { orderMove } from './order-move';
-import { createUnit, type Unit } from './unit';
+import { createUnit, soldiersShown, type Unit } from './unit';
 
 // Every browser and Node have it, but its type is in the DOM types, which game
 // logic leaves out (A-1.3).
@@ -165,6 +165,20 @@ describe('healing (AC-UNT-013.2)', () => {
     expect(beast.health).toBe(health);
     runTicks(state, 3 * SECOND);
     expect(beast.health).toBeGreaterThan(health);
+  });
+
+  it('sees a shot in the very tick in which it lands', () => {
+    const beast = add('tamedBeast');
+    hurt(beast, 90);
+    // The next tick would be the one in which it has got away.
+    runTicks(state, REST);
+    const { health } = beast;
+    // Its first shot is in that tick.
+    add('rifleInfantry', 'blue', 14.5, 10.5);
+    tick(state);
+    expect(beast.health).toBeLessThan(health);
+    expect(beast.living?.healing).toBe(false);
+    expect(beast.living?.earned).toBe(0);
   });
 
   it('waits for 5 seconds after its own last shot too', () => {
@@ -455,6 +469,15 @@ describe('what a mutation changes', () => {
     survive(unit, 0);
     runTicks(state, 200 * SECOND);
     expect(unit.health).toBeCloseTo(224, 6);
+  });
+
+  it('shows the soldiers of a squad by the health it can have now (AC-UNT-002.2)', () => {
+    const squad = add('augmentedTrooper');
+    mutate(state, squad, 'thickSkin');
+    expect(soldiersShown(state, squad)).toBe(4);
+    // More than the 100 of a squad without it, but less than three quarters of 140.
+    squad.health = 101;
+    expect(soldiersShown(state, squad)).toBe(3);
   });
 
   it('is no loss of health that counts for the next mutation', () => {

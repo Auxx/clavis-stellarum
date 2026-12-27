@@ -50,6 +50,7 @@ import {
   TREAD_FRAMES,
   RISE_STEPS,
   risingLegs,
+  UNIT_MARGIN,
 } from './unit-sprites';
 import { fakeCanvas, fakeCanvasFactory } from './testing/fake-canvas';
 
@@ -3002,5 +3003,57 @@ describe('CanvasRenderer mutated units (AC-UNT-013.6)', () => {
     );
     expect(bitsOf('tamedBeast', 'mark')).toEqual(new Set([0]));
     expect(bitsOf('mainTank', 'hull')).toEqual(new Set([0]));
+  });
+
+  /** What is drawn of one tamed beast by a renderer of its own. */
+  function drawBeast(
+    change: (beast: Unit) => void,
+    { x = 24.5, covered = false, fogHidden = false } = {},
+  ) {
+    const mission = createMission({ scenario: { ...TEST_MISSION, uncovered: !covered }, seed: 1 });
+    mission.units = [];
+    mission.buildings = [];
+    const beast = createUnit(mission, 'tamedBeast', 'green', x, 24.5);
+    change(beast);
+    const screen = fakeCanvas();
+    const parts: SpriteKey['part'][] = [];
+    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, {
+      draw: (_, key) => parts.push(key.part),
+      reach: () => 0.5,
+    });
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      shots: [],
+      explosions: [],
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      aim: new TurretAim(),
+      box: undefined,
+      selected: new Set<number>(),
+      fogHidden,
+    });
+    return { parts, signs: screen.shapeInks.filter((ink) => ink === INTERFACE_INK.healing).length };
+  }
+  const heal = ({ living }: Unit) => {
+    if (living) living.healing = true;
+  };
+
+  it('shows the sign of healing over an enemy in sight only (AC-UNT-013.2)', () => {
+    expect(drawBeast(heal).signs).toBe(1);
+    expect(drawBeast(() => undefined).signs).toBe(0);
+    expect(drawBeast(heal, { covered: true }).signs).toBe(0);
+    expect(drawBeast(heal, { covered: true, fogHidden: true }).signs).toBe(1);
+  });
+
+  it('draws one just off the screen whose longer legs reach in', () => {
+    // The right edge is x = 28.
+    const x = 28 + UNIT_MARGIN.tamedBeast + 0.2;
+    expect(drawBeast(() => undefined, { x }).parts).toEqual([]);
+    const long = drawBeast(({ living }) => living?.mutations.push('quickLegs'), { x });
+    expect(long.parts).toContain('gear');
   });
 });
