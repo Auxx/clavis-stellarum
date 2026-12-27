@@ -213,6 +213,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - A longer overcharge doesn't make a blackout longer.
   - With better refining, the player gets whole units while a harvester unloads, and the exact rest at the end. One that is sent
     away halfway can cost them less than one unit.
+  - A hijacked building keeps the health it has (AC-UNT-010.3). With tougher buildings its full health is higher from then on, so it
+    looks a little damaged and can be repaired up to that.
   - The field, the load on the harvester and the packs that harvesting draws all go by what was gathered.
 
 ## D-6 Mini games
