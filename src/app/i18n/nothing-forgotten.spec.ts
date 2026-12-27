@@ -581,8 +581,10 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       screen.fixture.detectChanges();
       expect(screen.root.querySelectorAll('span').length).toBeGreaterThan(0);
       expect(screen.found()).toEqual([]);
-      screen.press('artwork-ground');
-      expect(screen.found()).toEqual([]);
+      for (let ground = 0; ground < 2; ground++) {
+        screen.press('artwork-ground');
+        expect(screen.found()).toEqual([]);
+      }
     });
 
     it('the briefing and a conversation', () => {

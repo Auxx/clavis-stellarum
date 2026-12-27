@@ -77,10 +77,12 @@
   "artwork": {
     "back": "Back",
     "showMoss": "Show moss",
+    "showJungle": "Show jungle",
     "showSand": "Show sand",
     "names": {
       "calmSlab": "Slab, calm",
       "nest": "Nest",
+      "thicket": "Thicket",
       "overhang": "Rock overhang",
       "wreck": "Wreck",
       "beacon": "Beacon",

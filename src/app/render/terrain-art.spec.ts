@@ -1,7 +1,7 @@
 import { loadMap } from '../../game/map/load-map';
 import { MAP_OBJECT_KINDS, objectTiles, TileKind } from '../../game/map/map-data';
 import type { Point } from './camera';
-import { GROUND_INK, PALETTE } from './palette';
+import { GROUND_INK, JUNGLE_INK, PALETTE } from './palette';
 import { drawTerrain, OBJECT_SHADES } from './terrain-art';
 
 /** Points along the curve that is drawn for a loop, which bends towards each corner. */
@@ -55,7 +55,7 @@ describe('drawing an object', () => {
     kind: 'overhang' | 'wreck',
     minX: number,
     maxX: number,
-    dark = false,
+    looks: { dark?: boolean; jungle?: boolean } = {},
   ) {
     // jsdom has no Path2D or canvas. Any call on these does nothing.
     const ignore = () => undefined;
@@ -66,7 +66,7 @@ describe('drawing an object', () => {
     const inks: string[] = [];
     const state: Record<string, unknown> = { fill: () => inks.push(String(state['fillStyle'])) };
     const context = new Proxy(state, { get: (target, key) => target[String(key)] ?? ignore });
-    const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 1 }], dark }, 0);
+    const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 1 }], ...looks }, 0);
     drawTerrain(context as unknown as CanvasRenderingContext2D, map, {
       minX,
       minY: 0,
@@ -83,13 +83,26 @@ describe('drawing an object', () => {
   it('is on moss near the dark side, and on sand elsewhere (AC-ENC-003.2)', () => {
     const { sand, moss } = GROUND_INK;
     const light = inksOf(OVERHANG, 'overhang', 0, 39);
-    const dark = inksOf(OVERHANG, 'overhang', 0, 39, true);
+    const dark = inksOf(OVERHANG, 'overhang', 0, 39, { dark: true });
     for (const part of ['duneLight', 'duneDark', 'grainLight', 'stone'] as const) {
       expect(light).toContain(sand[part]);
       expect(light).not.toContain(moss[part]);
       expect(dark).toContain(moss[part]);
       expect(dark).not.toContain(sand[part]);
     }
+  });
+
+  it('has small plants in a jungle only, and thicket under the rock (AC-MAP-005.1, 005.2)', () => {
+    const wooded = [...OVERHANG, row('tttt####')];
+    const moss = inksOf(wooded, 'overhang', 0, 39, { dark: true });
+    const jungle = inksOf(wooded, 'overhang', 0, 39, { jungle: true });
+    const { sprout, leaf } = JUNGLE_INK;
+    expect([moss.includes(sprout), jungle.includes(sprout)]).toEqual([false, true]);
+    for (const inks of [moss, jungle]) {
+      expect(inks).toContain(leaf);
+      expect(inks.indexOf(leaf)).toBeLessThan(inks.indexOf(PALETTE.rock));
+    }
+    expect(inksOf(OVERHANG, 'overhang', 0, 39, { jungle: true })).not.toContain(leaf);
   });
 
   it.each([

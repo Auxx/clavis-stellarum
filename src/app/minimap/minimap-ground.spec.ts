@@ -13,6 +13,13 @@ describe('the ground of the minimap (AC-RAD-002.1, AC-RAD-002.2)', () => {
     `${'.'.repeat(39)}R`,
   ];
 
+  /** How light a colour is, from 0 to 255. */
+  const light = (ink: string) =>
+    [0.2126, 0.7152, 0.0722].reduce(
+      (sum, part, i) => sum + part * parseInt(ink.slice(1 + 2 * i, 3 + 2 * i), 16),
+      0,
+    );
+
   function setUp(state = missionOn(...ROWS)) {
     const made: FakeCanvas[] = [];
     const ground = new MinimapGround((width, height) => {
@@ -62,19 +69,24 @@ describe('the ground of the minimap (AC-RAD-002.1, AC-RAD-002.2)', () => {
   });
 
   it('tells the kinds of ground apart by how light they are, on sand and on moss', () => {
-    const light = (ink: string) =>
-      [0.2126, 0.7152, 0.0722].reduce(
-        (sum, part, i) => sum + part * parseInt(ink.slice(1 + 2 * i, 3 + 2 * i), 16),
-        0,
-      );
     for (const dark of [false, true]) {
       const { state, ground, inkAt } = setUp();
       state.map.dark = dark;
       state.map.tiles[tileIndex(state.map, 5, 0)] = TileKind.Shelter;
+      state.map.tiles[tileIndex(state.map, 6, 0)] = TileKind.Thicket;
       ground.update(state);
-      const kinds = [0, 1, 2, 3, 5].map((x) => light(inkAt(x))).sort((a, b) => a - b);
+      const inks = [MINIMAP_INK.undiscovered, ...[0, 1, 2, 3, 5, 6].map((x) => inkAt(x))];
+      const kinds = inks.map(light).sort((a, b) => a - b);
       kinds.slice(1).forEach((one, i) => expect(one - (kinds[i] ?? 0)).toBeGreaterThan(12));
     }
+  });
+
+  it('shows thicket, much darker than rock (AC-MAP-005.4)', () => {
+    const { state, ground, inkAt } = setUp();
+    state.map.tiles[tileIndex(state.map, 5, 0)] = TileKind.Thicket;
+    ground.update(state);
+    expect(inkAt(5)).toBe(MINIMAP_INK.thicket);
+    expect(light(MINIMAP_INK.rock) - light(MINIMAP_INK.thicket)).toBeGreaterThan(40);
   });
 
   it('shows open ground where a field has run out', () => {

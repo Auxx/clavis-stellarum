@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boxOf, PHONE_SIZES, pictureOf } from './helpers';
 
-test('Artwork shows everything with its name, on two kinds of ground, and leads back (REQ-APP-009)', async ({
+test('Artwork shows everything with its name, on three kinds of ground, and leads back (REQ-APP-009)', async ({
   page,
 }) => {
   await page.goto('/');
@@ -13,8 +13,12 @@ test('Artwork shows everything with its name, on two kinds of ground, and leads 
   await expect(page.getByText('Rifle infantry')).toBeInViewport();
   const sand = await pictureOf(page);
   await page.getByTestId('artwork-ground').click();
+  await expect(page.getByTestId('artwork-ground')).toHaveText('Show jungle');
+  const moss = await pictureOf(page);
+  expect(moss).not.toBe(sand);
+  await page.getByTestId('artwork-ground').click();
   await expect(page.getByTestId('artwork-ground')).toHaveText('Show sand');
-  expect(await pictureOf(page)).not.toBe(sand);
+  expect(await pictureOf(page)).not.toBe(moss);
   await page.getByTestId('artwork-back').click();
   await expect(page.getByTestId('artwork')).toBeVisible();
 });
