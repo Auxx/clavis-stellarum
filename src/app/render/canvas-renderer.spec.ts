@@ -2271,6 +2271,77 @@ describe('CanvasRenderer busy signs (AC-BLD-005.1)', () => {
   });
 });
 
+describe('CanvasRenderer overcharging (REQ-BLD-008)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+  const SEEN = { finished: true };
+
+  /** The inks of a frame, with buildings that the player sees at first. */
+  function inks(set: (mission: MissionState) => void, later?: (mission: MissionState) => void) {
+    const mission = noUnits();
+    mission.buildings = [];
+    set(mission);
+    rememberBuildings(mission);
+    later?.(mission);
+    const screen = fakeCanvas();
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    const draw = (fogHidden: boolean) =>
+      renderer.render({
+        camera,
+        state: mission,
+        alpha: 0,
+        marks: [],
+        box: undefined,
+        selected: new Set(),
+        motion: new UnitMotion(),
+        recoil: new Recoil(),
+        aim: new TurretAim(),
+        shots: [],
+        explosions: [],
+        fogHidden,
+      });
+    draw(false);
+    const usual = [...screen.rectInks, ...screen.shapeInks];
+    screen.rectInks.length = screen.shapeInks.length = 0;
+    draw(true);
+    return { usual, fogHidden: [...screen.rectInks, ...screen.shapeInks] };
+  }
+
+  const bank = (faction: Faction, share: number) => (mission: MissionState) => {
+    const building = placeBuilding(mission, 'capacitorBank', faction, 24, 24, SEEN);
+    building.charge = share * VALUES.overcharge.capacity;
+  };
+
+  it('shows what a bank holds on it (AC-BLD-008.3)', () => {
+    expect(inks(bank('blue', 0.5)).usual).toContain(BUILDING_INK.charge);
+    expect(inks(bank('blue', 0)).usual).not.toContain(BUILDING_INK.charge);
+  });
+
+  it("doesn't tell how full an enemy's bank is, unless the fog is hidden", () => {
+    const { usual, fogHidden } = inks(bank('red', 0.5));
+    expect(usual).not.toContain(BUILDING_INK.charge);
+    expect(fogHidden).toContain(BUILDING_INK.charge);
+  });
+
+  it('marks what an overcharge helps while it lasts', () => {
+    const barracks = (mission: MissionState) =>
+      void placeBuilding(mission, 'barracks', 'blue', 24, 24, SEEN);
+    expect(inks(barracks).usual).not.toContain(INTERFACE_INK.overcharge);
+    const { usual } = inks(barracks, (mission) => {
+      mission.surges.blue = { kind: 'overcharge', endTick: mission.tick + 1 };
+    });
+    expect(usual).toContain(INTERFACE_INK.overcharge);
+  });
+});
+
 describe('CanvasRenderer fuel signs (AC-ECO-004.7)', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 

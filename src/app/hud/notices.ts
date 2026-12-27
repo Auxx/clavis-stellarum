@@ -22,6 +22,7 @@ export function postEvents(
   player: Faction,
   texts: Texts,
 ): void {
+  let toldOfBank = false;
   for (const event of events) {
     if (event.type === 'underAttack' && event.faction === player) {
       const type = event.kind === 'unit' ? event.unitType : event.buildingType;
@@ -60,8 +61,10 @@ export function postEvents(
         lifetimeMs: ALERT_MS,
       });
     } else if (event.type === 'bankFull' && event.faction === player) {
-      // Banks that fill together are full together.
-      if (notifications.has('bankFull')) continue;
+      // One notice says it for banks that fill together. A later one takes its place.
+      if (toldOfBank) continue;
+      toldOfBank = true;
+      notifications.keep('bankFull', undefined);
       notifications.keep('bankFull', {
         urgency: 'info',
         text: texts.text('notices.bankFull'),

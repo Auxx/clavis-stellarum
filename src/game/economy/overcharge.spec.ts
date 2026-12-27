@@ -15,6 +15,7 @@ import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { announceFlare, flareStatus } from './flares';
 import { factionFuel } from './fuel';
+import { orderUnload } from './harvesting';
 import { isFull, overchargeRefusal, surgeStatus } from './overcharge';
 
 const { capacity, length, blackout, explosion, productionFactor, turretDamageFactor } =
@@ -319,9 +320,21 @@ describe('what an overcharge does (AC-BLD-008.5)', () => {
     );
   });
 
-  it('changes nothing for a turret without one, nor for one of the other side', () => {
+  it('changes nothing for a turret without one', () => {
     const perShot = VALUES.weapons.gunTurret.damagePerSecond * 0.8;
     expect(turretDamage('blue', false)).toBeCloseTo(perShot);
+  });
+
+  it('marks the shots it makes stronger, for their flash', () => {
+    turretDamage('blue', true);
+    expect(state.events).toContainEqual(
+      expect.objectContaining({ type: 'fired', overcharged: true }),
+    );
+    state = missionOn(...OPEN);
+    turretDamage('blue', false);
+    const shot = state.events.find(({ type }) => type === 'fired');
+    expect(shot).toBeDefined();
+    expect(shot).not.toHaveProperty('overcharged');
   });
 
   it("doesn't help the turrets of the other side", () => {
@@ -394,6 +407,25 @@ describe('a blackout (AC-BLD-008.7)', () => {
     expect(banks[0]?.charge).toBeGreaterThan(0);
   });
 
+  it('stops unloading at a refinery (AC-ECO-004.3)', () => {
+    overchargeBefore(10);
+    const refinery = add('substrateRefinery', 20, 10);
+    const harvester = createUnit(state, 'harvester', 'blue', 22, 12.8);
+    orderUnload(state, harvester, refinery.id);
+    if (!harvester.harvest) throw new Error('no harvest');
+    harvester.harvest.load = VALUES.economy.harvesterLoad;
+    const { substrate } = state.resources.blue;
+    // Still arriving, or with a part of it unloaded, when the blackout starts.
+    runTicks(state, 9);
+    const before = state.resources.blue.substrate;
+    runTicks(state, BLACKOUT - 1);
+    expect(surgeStatus(state, 'blue').phase).toBe('blackout');
+    expect(harvester.harvest.phase).toBe('unloading');
+    expect(state.resources.blue.substrate).toBe(before);
+    runTicks(state, secondsToTicks(8));
+    expect(state.resources.blue.substrate).toBe(substrate + VALUES.economy.harvesterLoad);
+  });
+
   it('stops the radar, also when the flare is over before it', () => {
     overchargeBefore(10);
     expect(radarWorks(state, 'blue')).toBe(true);
@@ -451,6 +483,18 @@ describe('a bank that is destroyed (AC-BLD-008.9)', () => {
     });
     runTicks(state, 1);
     expect(lost(own, 600)).toBe(damage);
+  });
+
+  it('explodes in the tick in which a shot destroys it', () => {
+    const one = bank(10, 10, 1);
+    one.health = 1;
+    const own = add('fuelPlant', 10, 13);
+    const tank = createUnit(state, 'mainTank', 'red', 16, 11);
+    tick(state, [{ type: 'attack', faction: 'red', unitIds: [tank.id], targetId: one.id }]);
+    for (let i = 0; i < 100 && state.buildings.includes(one); i++) tick(state);
+    expect(state.events.map(({ type }) => type)).toContain('fired');
+    expect(state.events.map(({ type }) => type)).toContain('exploded');
+    expect(lost(own, 600)).toBe(explosion.damage);
   });
 
   it('just falls when it is not full', () => {

@@ -78,6 +78,11 @@ describe('postEvents', () => {
     expect(notifications.current()).toMatchObject([
       { urgency: 'info', text: 'Capacitor bank full', place: { x: 6, y: 7 } },
     ]);
+    // Another one a little later is news, and "Show" leads to it.
+    postEvents(notifications, [{ ...full(4, 'blue'), x: 20 } as MissionEvent], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      { text: 'Capacitor bank full', place: { x: 20, y: 7 } },
+    ]);
   });
 
   it('alerts the player to attacks on their own units and buildings, with the place (AC-UNT-006.3, AC-BLD-004.4)', () => {
