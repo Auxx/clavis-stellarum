@@ -114,6 +114,16 @@ describe('the state of a play test (REQ-APP-010)', () => {
     expect(picked.map(({ bonuses }) => bonuses)).toEqual([[]]);
   });
 
+  it('says which hub buildings were chosen for Run on the bank (AC-WAR-003.9)', () => {
+    const { press, picked } = open();
+    press('play-runOnTheBank');
+    press('play-test-clinic');
+    press('play-test-market');
+    press('choice-confirm');
+    press('play-test-mission');
+    expect(picked.map(({ hubBuildings }) => hubBuildings)).toEqual([['clinic', 'market'], []]);
+  });
+
   it('offers more with a building, which goes with it', () => {
     const { root, press, cards, pressed, headings } = open();
     press('play-collateral');

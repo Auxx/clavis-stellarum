@@ -65,6 +65,18 @@ describe('StatementScreen', () => {
     expect(text('statement-sum')).toBe('You owe | 405,810');
   });
 
+  it('marks the pay, and not a bonus that is taken off too', () => {
+    const lines: StatementLine[] = [
+      { charge: 'victoryBonus', amount: -20_000 },
+      { charge: 'pay', amount: -21_000 },
+    ];
+    const { root } = open({ ...BILL, mission: 'runOnTheBank', lines });
+    const marked = [...root.querySelectorAll('[data-testid="statement-line"]')].map((line) =>
+      line.classList.contains('pay'),
+    );
+    expect(marked).toEqual([false, true]);
+  });
+
   it.each<[StatementLine, string]>([
     [{ charge: 'interest', amount: 1 }, 'Interest'],
     [{ charge: 'passage', amount: 1 }, 'Passage to Proxima b, one way'],

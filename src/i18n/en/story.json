@@ -3,7 +3,8 @@
     "you": {
       "name": "You",
       "role": "Account 7741, recon squad leader",
-      "promotedRole": "Account 7741, camp manager"
+      "promotedRole": "Account 7741, camp manager",
+      "fieldRole": "Account 7741, field manager"
     },
     "brandt": {
       "role": "Dispatcher",
@@ -29,6 +30,9 @@
       "name": "El Mandato broadcast",
       "role": "The voice of a broadcast tower. Never answers what is said"
     },
+    "seo": {
+      "role": "Customer relations, Shinsei Biotech"
+    },
     "vik": {
       "role": "Runs the bar, and is paying off the counter",
       "place": "Bar"
@@ -42,10 +46,15 @@
     "surveyRecorder": "Lease of survey recorder",
     "rocketTransport": "Transport of two rocket squads",
     "surveyRig": "Wear of survey rig",
+    "victoryBonus": "Victory bonus",
+    "restructuring": "Restructuring of your loan",
     "campCentre": "Lease of camp centre",
     "twoCampCentres": "Lease of two camp centres",
     "managerRoom": "Manager's room",
     "roomWindow": "Window of the same",
+    "largerDesk": "Larger desk",
+    "cityDefence": "Manager's share of city defence",
+    "doors": "Doors",
     "waterLicence": "Licence to pump water",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
@@ -621,6 +630,119 @@
         "There's a driver who swears there are lights out east. Small green ones, in a row, about as high as your chest. When the truck stopped, they stopped.",
         "Animals?",
         "Animals don't wear lights. That's what I said. The driver ordered another one and moved away from the window."
+      ]
+    }
+  },
+  "runOnTheBank": {
+    "name": "Run on the bank",
+    "briefing": [
+      "Account 7741. You have been promoted to field manager. Your pay rises by half.",
+      "And the room?",
+      "The room stays as it is. The desk is larger, and the rent is larger.",
+      "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
+      "Restructured how?",
+      "It is longer now.",
+      "Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, and they breed animals. The animals are on their way to this city.",
+      "They are fast, and one of them is enough for a squad of infantry. Turrets and tanks stop them. You have four minutes to put both in the way.",
+      "What do they want?",
+      "Anything you have built in the city, and then the Dispatch tower. If the tower falls, the city is lost, and all the accounts with it.",
+      "My debt would be gone?",
+      "No. There is a copy."
+    ],
+    "goals": {
+      "cityPrepared": "Prepare the city for the attack",
+      "cityHeld": "Hold the city"
+    },
+    "radio": {
+      "missionStarted": [
+        "Four minutes, Manager. The Dispatch tower must stand. Everything else is replaceable.",
+        "They'll come from the east and the south, boss. We need turrets on both sides.",
+        "Ready early? You can start the attack yourself. Unused minutes aren't refunded."
+      ],
+      "factoryBuilt": [
+        "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
+        "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
+        "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
+        "Never overcharge when a flare is due. If one starts, every building goes dark."
+      ],
+      "cityPrepared": [
+        "First wave, from the east. Close the doors. Doors are billed individually.",
+        "Hello, neighbours! Shinsei have brought you some animals. Please do not feed them."
+      ],
+      "beastSeen": [
+        "They've got collars on, with little lights! Keep the squads behind the turrets!"
+      ],
+      "secondWaveSetOut": ["Second wave, from the south. They have infantry with them."],
+      "healingSeen": [
+        "Look at that, they're healing! Finish them off, boss! Don't let them walk away!"
+      ],
+      "thirdWaveSetOut": [
+        "Third wave, from the east. They have brought a tank. Send it back in pieces."
+      ],
+      "fourthWaveSetOut": [
+        "Fourth wave, from the east and the south at once. Do not leave either side empty."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way. Infantry into the shade. It will burn their animals as well."
+      ],
+      "fifthWaveSetOut": [
+        "The last wave, from the east. It is coming for the Dispatch tower. I am in the tower."
+      ],
+      "chimeraSeen": [
+        "What is that? That's a house with teeth! Everything on the big one, boss! Everything!",
+        "That did not grow here. Somebody made it. It heals when you stop, so do not stop."
+      ],
+      "hubBuildingLost": [
+        "A city building's down! Everyone got out. It's no use to you now until it's rebuilt."
+      ],
+      "campCentreLost": [
+        "The camp centre's gone, but the city isn't. We go on for as long as the tower stands."
+      ],
+      "towerWeak": [
+        "The tower is losing walls. Send a repair bot, Manager. I can hear them on the stairs."
+      ],
+      "cityHeld": [
+        "That's all of them. The city's still here, boss. So's the kettle. I checked.",
+        "Thank you for taking part in our field trial! Your results will help us to improve.",
+        "Well done, Manager. The city is open again. Use the doors that are left."
+      ],
+      "towerDestroyed": [
+        "This is a recording. Dispatch is closed. Your balance has not been affected."
+      ]
+    },
+    "hub": {
+      "dietz": [
+        "The new ones stood in front of that door for the whole attack. Nobody told them to.",
+        "What's behind it?",
+        "Bunks, and a kettle. I said, \"Fall back, it's only a door.\" They said they'd just got it warm in there.",
+        "Then they asked me if it counts as overtime.",
+        "Does it?",
+        "I asked Dispatch. It doesn't. They were at home."
+      ],
+      "penrose": [
+        "The claims are in! Eleven windows, four doors and a vending machine. Only the vending machine was insured.",
+        "Is that all of it?",
+        "All that has a form. The people are all there. I counted them twice, and then again, because I liked how it came out.",
+        "The defence of the city has been shared out among everyone who lives in it. You get the manager's share.",
+        "I was the one defending it.",
+        "And it says so on the bill. \"With thanks.\" I've never seen them print that before. It was extra."
+      ],
+      "roux": [
+        "I left the instruments on during the attack. Yes, I know. I should have been in the cellar.",
+        "What did they record?",
+        "Each time one of those beasts died, the ground went quiet. For one second, all along the belt. Then it went on.",
+        "Like on the survey team's recorder.",
+        "Yes. Shinsei took those animals, and put collars and numbers on them. And still, something counted every one.",
+        "You said it was geology.",
+        "I have stopped saying that."
+      ],
+      "vik": [
+        "Eleven people in my cellar, for the whole attack. Nobody ordered. I've had to put it down as a private party.",
+        "How were they?",
+        "Scared. Then somebody asked what everyone would pack, if they could leave. It got quite cheerful. Two of them weren't joking.",
+        "Leave for where?",
+        "East. It's not only animals that Shinsei send. There are leaflets. \"Settle with us, and start at zero.\"",
+        "I burned them. Most of them."
       ]
     }
   },

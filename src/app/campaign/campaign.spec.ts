@@ -479,7 +479,7 @@ describe('Campaign', () => {
       expect(miniGames).toEqual(['supplyHack', 'implantTuning']);
     });
 
-    it('offers nothing after mission 5 while mission 6 is not in the game (AC-HUB-005.6)', async () => {
+    it('offers nothing after mission 5 if no mission 6 is in the game (AC-HUB-005.6)', async () => {
       const { campaign, stored } = await resumed(afterCollateral, ALL);
       expect(campaign.missions()).toEqual([]);
       expect(campaign.offers()).toEqual(NO_OFFERS);
@@ -626,6 +626,22 @@ describe('Campaign', () => {
       again.leaveMission();
       again.startMission();
       expect(again.place()).toMatchObject({ bonuses: [] });
+    });
+
+    it('starts a mission with the hub buildings that are finished (AC-WAR-003.4)', async () => {
+      const { campaign } = await afterThird();
+      campaign.chooseBuilding('market');
+      campaign.startMission('hotEdge');
+      // It is finished after the next mission.
+      expect(campaign.place()).toMatchObject({ hubBuildings: [] });
+      campaign.won(laterBill('hotEdge'), []);
+      campaign.leaveMission();
+      campaign.startMission();
+      expect(campaign.place()).toMatchObject({ hubBuildings: ['market'] });
+      campaign.practise(TEST_MISSION);
+      expect(campaign.place()).toMatchObject({ hubBuildings: [] });
+      campaign.practise(TEST_MISSION, [], ['bar']);
+      expect(campaign.place()).toMatchObject({ hubBuildings: ['bar'] });
     });
 
     it("starts a mission with all research, this visit's too (AC-HUB-006.3)", async () => {

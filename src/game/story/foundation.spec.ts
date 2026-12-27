@@ -11,7 +11,7 @@ import { SCENARIOS } from '../scenarios/scenario';
 import { countOf } from '../testing/raid-setup';
 import { runTicks } from '../testing/run-ticks';
 import { createUnit, isCalm, type Unit } from '../units/unit';
-import { type BuildingType, VALUES } from '../values';
+import { type BuildingType, CITY_BUILDING_TYPES, type CityBuildingType, VALUES } from '../values';
 import { DIALOGUE } from './dialogue';
 
 const { foundation, buildings: COSTS } = VALUES;
@@ -75,6 +75,9 @@ function runUntil(state: MissionState, name: string, seconds: number): void {
   }
   expect(at(state, name), name).not.toBeNull();
 }
+
+const isOfCity = (type: BuildingType): type is CityBuildingType =>
+  CITY_BUILDING_TYPES.some((one) => one === type);
 
 describe('the start of mission 3 (REQ-TUT-004)', () => {
   it('can be opened by its name', () => {
@@ -578,7 +581,8 @@ describe('playing mission 3 with orders', () => {
         next !== 'campCentre' &&
         next !== 'surveyRig' &&
         next !== 'broadcastTower' &&
-        next !== 'geneClinic'
+        next !== 'geneClinic' &&
+        !isOfCity(next)
       ) {
         const taken = state.buildings.filter(({ type }) => type === next).map(({ x, y }) => [x, y]);
         const place = PLACES[next]?.find(([x, y]) => !taken.some((t) => t[0] === x && t[1] === y));

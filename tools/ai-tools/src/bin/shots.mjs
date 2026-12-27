@@ -21,6 +21,7 @@ path, such as / for the start screen.
                     key:<key>         press a key, such as Escape
                     at:<x>,<y>        click a place, as parts of the width and height: at:0.5,0.5
                     wait:<ms>         wait
+  --choose <card> Press a card in the dialog before a mission, such as clinic. Can be repeated.
   --gif <seconds> Film that long instead, as a GIF. Needs ffmpeg.
   --debug         Open it with the debug tools.
   --url <url>     Where the game is. http://localhost:4200 by default.
@@ -31,6 +32,7 @@ with 1 if the page reports an error.`,
       options: {
         size: { type: 'string', multiple: true },
         step: { type: 'string', multiple: true },
+        choose: { type: 'string', multiple: true },
         gif: { type: 'string' },
         debug: { type: 'boolean' },
         url: { type: 'string', default: 'http://localhost:4200' },

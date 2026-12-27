@@ -25,6 +25,7 @@ describe('people', () => {
       name: 'You',
       role: 'Account 7741, recon squad leader',
       promotedRole: 'Account 7741, camp manager',
+      fieldRole: 'Account 7741, field manager',
     });
   });
 });

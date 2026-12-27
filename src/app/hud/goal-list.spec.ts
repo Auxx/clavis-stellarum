@@ -24,10 +24,12 @@ describe('GoalList (REQ-STO-003)', () => {
     const root = fixture.nativeElement as HTMLElement;
     const chosen: Point[] = [];
     fixture.componentInstance.show.subscribe((place) => chosen.push(place));
+    const ended: string[] = [];
+    fixture.componentInstance.countdownEnded.subscribe((id) => ended.push(id));
     const rows = () => [...root.querySelectorAll<HTMLElement>('[data-testid="goal"]')];
     const said = () =>
       [...root.querySelectorAll('[aria-live] p')].map(({ textContent }) => textContent.trim());
-    return { set, root, chosen, rows, said };
+    return { set, root, chosen, ended, rows, said };
   }
   const textOf = (element?: Element) => element?.textContent.replace(/\s+/g, ' ').trim();
 
@@ -69,6 +71,22 @@ describe('GoalList (REQ-STO-003)', () => {
     const { rows, chosen } = open([view('a'), view('b', { place: { x: 3, y: 4 } })]);
     rows()[1]?.click();
     expect(chosen).toEqual([{ x: 3, y: 4 }]);
+  });
+
+  it('has a button for a countdown that the player can end, and for no other (AC-WAR-003.2)', () => {
+    const { root, ended, chosen, set } = open([
+      view('a', { amount: '3:05', canEnd: true }),
+      view('b', { amount: '1:00' }),
+    ]);
+    const buttons = () => [...root.querySelectorAll<HTMLElement>('[data-testid="goal-end"]')];
+    expect(buttons().map(textOf)).toEqual(['Start now']);
+    // A real button, so that it can be pressed by keyboard.
+    expect(buttons()[0]?.tagName).toBe('BUTTON');
+    buttons()[0]?.click();
+    expect(ended).toEqual(['a']);
+    expect(chosen).toEqual([]);
+    set([view('a', { done: true })]);
+    expect(buttons()).toEqual([]);
   });
 
   it('does nothing for a goal without a place, which is no button', () => {

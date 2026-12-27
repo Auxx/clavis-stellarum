@@ -54,6 +54,16 @@ import { Texts } from '../i18n/texts';
                 <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ goal }" />
               </div>
             }
+            @if (goal.canEnd) {
+              <button
+                type="button"
+                class="button end"
+                data-testid="goal-end"
+                (click)="countdownEnded.emit(goal.id)"
+              >
+                {{ texts.text('hud.goalList.endCountdown') }}
+              </button>
+            }
           </li>
         }
       </ul>
@@ -116,6 +126,18 @@ import { Texts } from '../i18n/texts';
       text-shadow: var(--ui-outline);
       user-select: none;
       -webkit-touch-callout: none;
+      pointer-events: auto;
+    }
+
+    li:has(.end) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 0.5rem;
+    }
+
+    .end {
+      min-height: 44px;
       pointer-events: auto;
     }
 
@@ -186,6 +208,14 @@ import { Texts } from '../i18n/texts';
 
       li {
         border-top: 1px solid rgb(var(--ui-light) / 12%);
+      }
+
+      li:has(.end) {
+        flex-wrap: nowrap;
+      }
+
+      .end {
+        flex: none;
       }
 
       .goal {
@@ -260,4 +290,6 @@ export class GoalList {
   readonly shown = input.required<readonly GoalView[]>();
   /** The place to move the camera to, in tiles. */
   readonly show = output<Point>();
+  /** The player ends the countdown of the goal with this id. */
+  readonly countdownEnded = output<string>();
 }

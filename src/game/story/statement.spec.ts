@@ -120,6 +120,30 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     ]);
     expect(statement.newBalance).toBe(457_680);
   });
+
+  it('bills Run on the bank, with a bonus that the restructuring takes back', () => {
+    const statement = statementOf(
+      'runOnTheBank',
+      431_165,
+      won(12.5 * 60, { flares: 2, unitsLost: 3 }),
+    );
+    expect(linesOf(statement)).toEqual([
+      ['interest', 6_036],
+      ['victoryBonus', -20_000],
+      ['restructuring', 20_000],
+      ['managerRoom', 5_200],
+      ['roomWindow', 1_200],
+      ['largerDesk', 640],
+      ['cityDefence', 24_000],
+      ['doors', 1_180],
+      ['air', 13, 910],
+      ['shade', 2, 300],
+      ['termination', 3, 1_950],
+      ['rounding', 4],
+      ['pay', -21_000],
+    ]);
+    expect(statement.newBalance).toBe(451_585);
+  });
 });
 
 describe('the charges that depend on the mission (AC-STO-004.2)', () => {

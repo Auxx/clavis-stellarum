@@ -6,6 +6,7 @@
 import { campInSight, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
+import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
 import {
   any,
   type Condition,
@@ -19,7 +20,13 @@ import {
 
 /** The missions with dialogue, which are those of the campaign that are in the game. */
 export type StoryMission =
-  'arrivalFee' | 'firstInstalment' | 'foundation' | 'hotEdge' | 'darkEdge' | 'collateral';
+  | 'arrivalFee'
+  | 'firstInstalment'
+  | 'foundation'
+  | 'hotEdge'
+  | 'darkEdge'
+  | 'collateral'
+  | 'runOnTheBank';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -117,15 +124,17 @@ const BEFORE_PROMOTION: readonly string[] = [
   'foundation',
 ] satisfies StoryMission[];
 
-/** The key of what somebody is when they say a line. The player is promoted on the way (D-32.15). */
+/** Those that are only ever mission 6 or later, after the promotion that their briefings tell of. */
+const AS_FIELD_MANAGER: readonly string[] = ['runOnTheBank'] satisfies StoryMission[];
+
+/** The key of what somebody is when they say a line. The player is promoted on the way (D-32.15, D-32.16). */
 export function roleKeyOf({
   who,
   key,
-}: Line): `people.${PersonId}.role` | 'people.you.promotedRole' {
+}: Line): `people.${PersonId}.role` | 'people.you.promotedRole' | 'people.you.fieldRole' {
   const [mission = ''] = key.split('.');
-  return who === 'you' && !BEFORE_PROMOTION.includes(mission)
-    ? 'people.you.promotedRole'
-    : `people.${who}.role`;
+  if (who !== 'you' || BEFORE_PROMOTION.includes(mission)) return `people.${who}.role`;
+  return AS_FIELD_MANAGER.includes(mission) ? 'people.you.fieldRole' : 'people.you.promotedRole';
 }
 
 /** What is said before a mission, or before its harder version. */
@@ -315,6 +324,60 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
       roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
       vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
+    },
+  }),
+  runOnTheBank: dialogueOf('runOnTheBank', {
+    briefing: [
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+      'brandt',
+      'you',
+      'brandt',
+      'you',
+      'brandt',
+    ],
+    goals: ['cityPrepared', 'cityHeld'],
+    radio: [
+      // Or it would hold up the news of the first wave when the player ends the countdown early.
+      {
+        when: 'missionStarted',
+        who: ['brandt', 'dietz', 'penrose'],
+        tooLate: happened('cityPrepared'),
+      },
+      { when: 'factoryBuilt', who: ['penrose', 'dietz', 'penrose', 'brandt'] },
+      { when: 'cityPrepared', who: ['brandt', 'seo'] },
+      { when: 'beastSeen', who: ['dietz'], tooLate: happened('cityHeld') },
+      { when: 'secondWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
+      { when: 'healingSeen', who: ['dietz'], tooLate: happened('cityHeld') },
+      { when: 'thirdWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
+      { when: 'fourthWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'fifthWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
+      { when: 'chimeraSeen', who: ['dietz', 'roux'], tooLate: happened('cityHeld') },
+      { when: 'hubBuildingLost', who: ['penrose'] },
+      {
+        when: 'campCentreLost',
+        who: ['penrose'],
+        tooLate: any(campCentreStands, happened('cityHeld')),
+      },
+      {
+        when: 'towerWeak',
+        who: ['brandt'],
+        tooLate: any(not(dispatchTowerWeak), happened('cityHeld')),
+      },
+      { when: 'cityHeld', who: ['dietz', 'seo', 'brandt'] },
+      { when: 'towerDestroyed', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'dietz', 'you', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'you', 'roux', 'you', 'roux'],
+      vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
   }),
 };

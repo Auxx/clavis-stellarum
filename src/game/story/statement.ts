@@ -16,10 +16,15 @@ export const PLAIN_CHARGES = [
   'surveyRecorder',
   'rocketTransport',
   'surveyRig',
+  'victoryBonus',
+  'restructuring',
   'campCentre',
   'twoCampCentres',
   'managerRoom',
   'roomWindow',
+  'largerDesk',
+  'cityDefence',
+  'doors',
   'waterLicence',
   'towerStorage',
   'broadcastLicence',
@@ -29,7 +34,7 @@ export const PLAIN_CHARGES = [
 /** The same for a line that also says how many: minutes of air, flares in the shade, units lost. */
 export const COUNTED_CHARGES = ['air', 'shade', 'termination'] as const;
 
-/** One charge, or the pay, which is taken off and so has an amount below 0. */
+/** One charge, or what is taken off, the pay or a bonus, which has an amount below 0. */
 export type StatementLine =
   | { charge: (typeof PLAIN_CHARGES)[number]; amount: number }
   | { charge: (typeof COUNTED_CHARGES)[number]; count: number; amount: number };

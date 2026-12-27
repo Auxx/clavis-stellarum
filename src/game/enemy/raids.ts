@@ -25,6 +25,8 @@ export interface RaidEntry {
    */
   at: Point;
   targets: RaidTarget[];
+  /** What it takes once none of the targets is left. */
+  lastTargets: RaidTarget[];
   /** The ticks in which none of its units found a place at the edge. */
   waited: number;
 }
@@ -277,7 +279,10 @@ export function raid(state: MissionState): void {
   const campTargetId = nearestRaidTarget(state);
   scheduleRaids(state, campTargetId);
   const nearestTargetOf = ({ entry }: Raid) =>
-    entry ? nearestTarget(state, entry.targets, entry.at) : campTargetId;
+    entry
+      ? (nearestTarget(state, entry.targets, entry.at) ??
+        nearestTarget(state, entry.lastTargets, entry.at))
+      : campTargetId;
   const crowded = new Set<string>();
   for (const one of raids.active) {
     const { entry, waiting } = one;
@@ -354,6 +359,17 @@ export interface ScriptRaid {
   at: Point | Building;
   /** What it takes once that has fallen: the nearest to the place, or to where the building stood. */
   targets: readonly RaidTarget[];
+  /** What it takes once none of those is left, the nearest first too. Leave out for nothing. */
+  lastTargets?: readonly RaidTarget[];
+}
+
+/** The share of a force that comes from one of several edges. The first gets what can't be split. */
+export function shareOf(units: RaidForce, index: number, edges: number): RaidForce {
+  const shares = Object.entries(units).map(([type, count]) => [
+    type,
+    Math.ceil((count - index) / edges),
+  ]);
+  return Object.fromEntries(shares) as RaidForce;
 }
 
 /**
@@ -389,7 +405,7 @@ export function sendRaidFromOutpost(
 
 function sendScriptRaid(
   state: MissionState,
-  { number, units, at, targets }: ScriptRaid,
+  { number, units, at, targets, lastTargets = [] }: ScriptRaid,
   faction: Faction,
   source: RaidEntry['source'],
 ): void {
@@ -399,9 +415,12 @@ function sendScriptRaid(
     source,
     at: place,
     targets: targets.map((target) => ({ ...target })),
+    lastTargets: lastTargets.map((target) => ({ ...target })),
     waited: 0,
   };
-  const targetId = building ? building.id : nearestTarget(state, targets, place);
+  const targetId = building
+    ? building.id
+    : (nearestTarget(state, targets, place) ?? nearestTarget(state, lastTargets, place));
   addRaid(state, units, {
     faction,
     byHand: false,

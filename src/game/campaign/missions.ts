@@ -1,6 +1,6 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2, D-56.1). */
 
-/** The missions of the campaign. Those of mission 6 aren't in the game yet, and have no dialogue. */
+/** The missions of the campaign. Those that aren't in the game yet have no dialogue. */
 export const CAMPAIGN_MISSIONS = [
   'arrivalFee',
   'firstInstalment',

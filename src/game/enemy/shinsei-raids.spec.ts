@@ -175,3 +175,41 @@ describe('a second chimera of a side (AC-UNT-016.1, D-8.7)', () => {
     expect(start([chimera, { ...second, faction: 'red' }]).units).toHaveLength(2);
   });
 });
+
+describe('a raid with last targets (AC-WAR-003.6)', () => {
+  it('goes on to what is nearest to the building that fell last, and at the end to a last target', () => {
+    const state = missionOn(...ROWS);
+    const place = (type: 'clinic' | 'market' | 'bar' | 'dispatchTower' | 'workshop', x: number) => {
+      const building = placeBuilding(state, type, 'blue', x, 11, FINISHED);
+      building.health = 1e6;
+      return building;
+    };
+    // From the clinic, the workshop is nearer than the bar. From the market, the bar is.
+    const clinic = place('clinic', 14);
+    const market = place('market', 17);
+    const bar = place('bar', 21);
+    const workshop = place('workshop', 9);
+    const tower = place('dispatchTower', 2);
+    const cityTypes = ['clinic', 'market', 'bar', 'workshop'] as const;
+    sendRaidFromEdge(state, {
+      number: 1,
+      units: { ...NOBODY, tamedBeast: 1 },
+      edge: 'east',
+      faction: 'green',
+      at: clinic,
+      targets: cityTypes.map((building) => ({ building })),
+      lastTargets: [{ building: 'dispatchTower' }],
+    });
+    for (const { entry } of state.raids.active) if (entry) entry.waited = 1e6;
+    tick(state);
+    for (const unit of greens(state)) unit.health = 1e6;
+    const order = [];
+    for (const target of [clinic, market, bar, workshop]) {
+      order.push(state.raids.active[0]?.targetId);
+      target.health = 0;
+      runTicks(state, 2);
+    }
+    order.push(state.raids.active[0]?.targetId);
+    expect(order).toEqual([clinic, market, bar, workshop, tower].map(({ id }) => id));
+  });
+});

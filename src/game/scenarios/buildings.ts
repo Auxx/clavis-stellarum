@@ -4,7 +4,14 @@ import type { MapDefinition } from '../map/load-map';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { isFactionUnit } from '../units/unit';
-import { BUILDING_TYPES, type BuildingType, type UnitType, VALUES } from '../values';
+import {
+  BUILDING_TYPES,
+  type BuildingType,
+  CITY_BUILDING_TYPES,
+  type CityBuildingType,
+  type UnitType,
+  VALUES,
+} from '../values';
 import type { Scenario, ScenarioBuilding } from './scenario';
 
 /** The map is 33 x 27 tiles of ground inside a wall of rock, with `B` and `R` in the gaps between groups. */
@@ -31,14 +38,22 @@ const MAP: MapDefinition = {
 };
 
 /**
- * The survey rig, the broadcast tower and the gene clinic are left out, because they are no part
- * of a camp. Only mission 2 has a rig, the towers have a place of their own, and the clinic is in
- * the `mutations` scenario.
+ * The survey rig, the broadcast tower, the gene clinic and what stands in the central city are left
+ * out, because they are no part of a camp. Only mission 2 has a rig, the towers have a place of their
+ * own, the clinic is in the `mutations` scenario, and the city is only in Run on the bank.
  */
-type CampBuilding = Exclude<BuildingType, 'surveyRig' | 'broadcastTower' | 'geneClinic'>;
+type CampBuilding = Exclude<
+  BuildingType,
+  'surveyRig' | 'broadcastTower' | 'geneClinic' | CityBuildingType
+>;
+const NOT_IN_A_CAMP: readonly BuildingType[] = [
+  'surveyRig',
+  'broadcastTower',
+  'geneClinic',
+  ...CITY_BUILDING_TYPES,
+];
 export const CAMP_BUILDINGS = BUILDING_TYPES.filter(
-  (type): type is CampBuilding =>
-    type !== 'surveyRig' && type !== 'broadcastTower' && type !== 'geneClinic',
+  (type): type is CampBuilding => !NOT_IN_A_CAMP.includes(type),
 );
 
 /** Where the broadcast towers stand, right of all groups. */

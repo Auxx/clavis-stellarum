@@ -4,7 +4,14 @@ import { TICK_RATE } from '../../game/clock';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
-import { BEAST_INK, BUILDING_INK, FACTION_SHADES, PLANT_LIGHT, SHADOW_INK } from './palette';
+import {
+  BEAST_INK,
+  BUILDING_INK,
+  CITY_ROOF,
+  FACTION_SHADES,
+  PLANT_LIGHT,
+  SHADOW_INK,
+} from './palette';
 import type { CanvasFactory } from './terrain-cache';
 import { drawMark, MARK_REACH } from './unit-sprites';
 
@@ -122,6 +129,11 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   surveyRig: 0.1,
   broadcastTower: 0.38,
   geneClinic: 0.2,
+  dispatchTower: 0.6,
+  clinic: 0.3,
+  workshop: 0.24,
+  market: 0.18,
+  bar: 0.14,
 };
 
 /**
@@ -535,6 +547,139 @@ function drawGeneClinic(g: Painter, [light, mid, dark]: Shades): void {
   g.light(0.62, 0.66);
 }
 
+/**
+ * The Dispatch tower, as the hub shows it: a steel tower with the board of the debts at its foot, and a
+ * wider control room on top, in blue with windows all round, that carries the mast.
+ */
+function drawDispatchTower(g: Painter, [light, mid, dark]: Shades): void {
+  g.box(-1.1, -0.5, 2.2, 1.72, 0.14, 0.1, CITY_ROOF.steel, INK.side);
+  // The board, and the door under it.
+  g.rect(-0.8, 0.86, 1.6, 0.34, 0.04, INK.dark);
+  for (const [x, w] of [
+    [-0.7, 0.34],
+    [-0.28, 0.5],
+    [0.3, 0.38],
+  ] as const) {
+    g.rect(x, 0.98, w, 0.1, 0.03, g.lamp);
+  }
+  // The control room.
+  g.box(-1.3, -1.36, 2.6, 1.86, 0.26, 0.24, mid, dark);
+  g.rect(-1.16, 0.53, 2.32, 0.15, 0.05, INK.window);
+  for (let x = -0.78; x < 1; x += 0.39) g.rect(x - 0.02, 0.53, 0.04, 0.15, 0, dark);
+  g.rect(-1.08, -1.14, 2.16, 1.42, 0.16, dark);
+  g.rect(-1, -1.06, 2, 1.26, 0.12, light);
+  g.rect(-0.9, -0.96, 1.8, 1.06, 0.08, mid);
+  // The mast, on a round foot, with its arms, and what else is on the roof.
+  g.disc(0, -0.43, 0.4, dark);
+  g.disc(0, -0.46, 0.34, INK.pale);
+  g.poly(INK.dark, [-0.05, -0.42], [0.05, -0.42], [0.03, -1.3], [-0.03, -1.3]);
+  for (const [y, half] of [
+    [-0.72, 0.2],
+    [-0.96, 0.14],
+  ] as const) {
+    g.rect(-half, y, half * 2, 0.05, 0.02, INK.dark);
+  }
+  g.disc(0, -1.3, 0.08, g.lamp);
+  g.box(0.5, -0.36, 0.3, 0.3, 0.06, 0.04, INK.roof);
+  g.box(-0.8, -0.8, 0.26, 0.4, 0.06, 0.04, INK.roof);
+}
+
+/** The clinic: a bright, high block with a line of a heartbeat on its sign, and glass on the roof. */
+function drawClinic(g: Painter, [light, mid]: Shades): void {
+  g.box(-0.78, -0.86, 1.56, 1.42, 0.3, 0.08, CITY_ROOF.pale, INK.pad);
+  for (let x = -0.68; x < 0.6; x += 0.34) g.rect(x, 0.64, 0.24, 0.12, 0.02, CITY_ROOF.cool);
+  // The laboratory, with a tank that shines through the glass.
+  g.box(-0.62, -0.72, 0.76, 0.6, 0.08, 0.05, CITY_ROOF.cool, INK.side);
+  g.rect(-0.27, -0.72, 0.05, 0.6, 0, INK.pale);
+  g.rect(-0.62, -0.45, 0.76, 0.05, 0, INK.pale);
+  g.disc(0.48, -0.46, 0.2, INK.side);
+  g.disc(0.46, -0.5, 0.19, INK.roof);
+  g.rect(-0.78, -0.02, 1.56, 0.08, 0, mid);
+  g.rect(-0.66, 0.1, 1.32, 0.36, 0.05, INK.dark);
+  g.poly(
+    light,
+    ...ribbon(0.03, [
+      [-0.58, 0.29],
+      [-0.28, 0.29],
+      [-0.17, 0.15],
+      [-0.02, 0.42],
+      [0.1, 0.22],
+      [0.18, 0.29],
+      [0.58, 0.29],
+    ]),
+  );
+}
+
+/** The workshop: a brick hall with a saw-tooth roof, a chimney and an open gate. */
+function drawWorkshop(g: Painter, [light, mid]: Shades): void {
+  g.box(-0.9, -0.7, 1.8, 1.28, 0.24, 0.05, CITY_ROOF.brick, CITY_ROOF.brickDark);
+  // Each tooth has glass on one side and tiles on the other.
+  for (const x of [-0.9, -0.3, 0.3]) {
+    g.rect(x + 0.03, -0.66, 0.2, 1.2, 0.02, INK.window);
+    g.rect(x + 0.23, -0.66, 0.07, 1.2, 0, CITY_ROOF.brickLight);
+    for (const y of [-0.28, 0.12]) g.rect(x + 0.03, y, 0.2, 0.05, 0, CITY_ROOF.brickDark);
+  }
+  g.rect(-0.9, 0.44, 1.8, 0.16, 0, mid);
+  g.rect(-0.9, 0.44, 1.8, 0.05, 0, light);
+  g.rect(-0.62, 0.6, 0.78, 0.24, 0.02, INK.dark);
+  g.rect(-0.54, 0.66, 0.62, 0.18, 0, g.lamp);
+  g.disc(0.64, -0.62, 0.23, CITY_ROOF.brickDark);
+  g.disc(0.62, -0.68, 0.22, CITY_ROOF.brickLight);
+  g.disc(0.62, -0.68, 0.13, INK.dark);
+}
+
+/** The market: a long round roof of striped cloth, and stalls with goods in front of it. */
+function drawMarket(g: Painter, [light, mid]: Shades): void {
+  g.rect(-0.92, -0.62, 1.84, 1.12, 0.12, INK.side);
+  const strips = 8;
+  for (let strip = 0; strip < strips; strip++) {
+    const x = -0.92 + (strip * 1.84) / strips;
+    g.rect(x, -0.74, 1.84 / strips, 1.1, 0, strip % 2 ? CITY_ROOF.cloth : CITY_ROOF.clothOrange);
+  }
+  // The round roof is lighter along its ridge.
+  g.flat(-0.92, -0.42, 1.84, 0.16, 0, 'rgba(255,246,222,.4)');
+  g.flat(-0.92, 0.12, 1.84, 0.24, 0, 'rgba(74,37,48,.28)');
+  g.rect(-0.92, 0.36, 1.84, 0.12, 0, mid);
+  g.rect(-0.92, 0.36, 1.84, 0.04, 0, light);
+  const goods = [INK.load, INK.window, INK.hazard, light] as const;
+  goods.forEach((colour, index) => {
+    const x = -0.86 + index * 0.45;
+    g.box(x, 0.58, 0.36, 0.22, 0.07, 0.03, CITY_ROOF.wood, INK.side);
+    for (const dx of [0.09, 0.18, 0.27]) g.disc(x + dx, 0.68, 0.055, colour);
+  });
+}
+
+/** The bar: a low house with warm light, a mug on its roof, and tables on the terrace. */
+function drawBar(g: Painter, [light, mid]: Shades): void {
+  g.box(-0.88, -0.8, 1.76, 1.08, 0.12, 0.08, CITY_ROOF.plum, INK.dark);
+  g.rect(-0.8, -0.72, 1.6, 0.92, 0.05, CITY_ROOF.plumLight);
+  g.rect(-0.88, 0.2, 1.76, 0.16, 0.03, CITY_ROOF.awning);
+  g.rect(-0.88, 0.2, 1.76, 0.07, 0.02, mid);
+  g.rect(-0.88, 0.2, 1.76, 0.03, 0.01, light);
+  // The mug, seen from the front as in the hub: its handle, the beer and the foam.
+  g.rect(0.16, -0.4, 0.3, 0.38, 0.1, INK.hazard);
+  g.rect(0.2, -0.31, 0.17, 0.2, 0.06, CITY_ROOF.plumLight);
+  g.rect(-0.3, -0.5, 0.54, 0.58, 0.07, INK.hazard);
+  g.rect(-0.24, -0.38, 0.42, 0.42, 0.04, INK.load);
+  for (const x of [-0.24, -0.03, 0.18]) g.disc(x, -0.5, 0.14, INK.roof);
+  g.box(-0.76, -0.62, 0.28, 0.3, 0.05, 0.04, CITY_ROOF.steel);
+  for (const [x, y] of [
+    [-0.6, 0.66],
+    [0.02, 0.72],
+    [0.62, 0.64],
+  ] as const) {
+    g.disc(x, y, 0.17, CITY_ROOF.wood);
+    g.disc(x, y, 0.06, g.lamp);
+  }
+}
+
+/** The outline of a line with corners, so thick to each side of it, up and down. */
+function ribbon(half: number, line: readonly [number, number][]): [number, number][] {
+  const upper = line.map(([x, y]): [number, number] => [x, y - half]);
+  const lower = line.map(([x, y]): [number, number] => [x, y + half]);
+  return [...upper, ...lower.reverse()];
+}
+
 /** The dish of a radar from above, looking right, round the point that it turns on. */
 function drawDish(g: Painter, [light, mid]: Shades): void {
   g.ellipse(0, 0, 0.3, 0.7, INK.side);
@@ -843,6 +988,21 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'geneClinic':
       drawGeneClinic(g, shades);
+      break;
+    case 'dispatchTower':
+      drawDispatchTower(g, shades);
+      break;
+    case 'clinic':
+      drawClinic(g, shades);
+      break;
+    case 'workshop':
+      drawWorkshop(g, shades);
+      break;
+    case 'market':
+      drawMarket(g, shades);
+      break;
+    case 'bar':
+      drawBar(g, shades);
       break;
   }
 }

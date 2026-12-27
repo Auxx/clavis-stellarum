@@ -122,8 +122,9 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
     const missions = Object.keys(DIALOGUE) as StoryMission[];
     // Every balance is a multiple of 5, and a mission can end in any tick.
     for (const [index, mission] of missions.entries()) {
-      // Only one of the two edges comes before Collateral.
+      // Only one of the two edges comes before Collateral, which comes before a mission 6.
       const before = missions.slice(0, index).slice(0, 4);
+      if (mission === 'runOnTheBank') before.push('collateral');
       const balance = mission === 'arrivalFee' ? 96_400 : 410_650;
       for (let i = 0; i < 200; i++) {
         const statement = statementOf(mission, balance + 5 * i, {

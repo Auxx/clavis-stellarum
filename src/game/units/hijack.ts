@@ -4,7 +4,7 @@ import { headFor } from '../combat/attack';
 import { dropTargets } from '../combat/destruction';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
-import { type BuildingType, VALUES } from '../values';
+import { type BuildingType, CITY_BUILDING_TYPES, VALUES } from '../values';
 import { canSee, changeSides, isPlaceInSight } from '../vision';
 import { orderMove } from './order-move';
 import { endOwnWork, face } from './repair';
@@ -20,8 +20,8 @@ import {
 const { reach } = VALUES.repair;
 const HIJACK_TICKS = secondsToTicks(VALUES.hijack.time);
 
-/** What can't be hijacked, even when it is finished (AC-UNT-010.4). */
-const NEVER: readonly BuildingType[] = ['campCentre', 'wall', 'surveyRig'];
+/** What can't be hijacked, even when it is finished (AC-UNT-010.4, AC-WAR-003.4). */
+const NEVER: readonly BuildingType[] = ['campCentre', 'wall', 'surveyRig', ...CITY_BUILDING_TYPES];
 
 /**
  * Whether a building is of a kind and in a state that a repair bot can take over, whoever owns it.

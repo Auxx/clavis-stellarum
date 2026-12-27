@@ -393,7 +393,7 @@ New in 0.6.0, and first guesses until the missions can be played.
 | Hostile takeover: from the camp centre to the first flare's announcement without a radar, seconds | 240                  |
 | Hostile takeover: from one flare to the next, seconds                                             | 210                  |
 | Run on the bank: time to prepare, seconds                                                         | 240                  |
-| Run on the bank: from the start of the attack to each wave, seconds                               | 0, 80, 170, 260, 370 |
+| Run on the bank: from the start of the attack to each wave, seconds                               | 0, 90, 190, 290, 420 |
 | Run on the bank: from the start to the first flare's announcement without a radar, seconds        | 330                  |
 | Run on the bank: from one flare to the next, seconds                                              | 240                  |
 | Collateral, _harder:_ a patrol notices and chases within, from where it is on its way, tiles      | 6 and 9              |
@@ -411,7 +411,7 @@ New in 0.6.0, and first guesses until the missions can be played.
 | Run on the bank: wave 2, from the south     | 2                  | None            | 4            | None       | None    | None        |
 | Run on the bank: wave 3, from the east      | 1                  | 1               | 5            | 1          | None    | None        |
 | Run on the bank: wave 4, from both          | 2                  | 2               | 6            | None       | None    | None        |
-| Run on the bank: wave 5, from the east      | 2                  | None            | 4            | 1          | 1       | None        |
+| Run on the bank: wave 5, from the east      | 3                  | 1               | 6            | 2          | 1       | None        |
 
 The chimera of Run on the bank has the mutations thick skin and fast healing.
 

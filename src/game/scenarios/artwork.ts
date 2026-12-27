@@ -18,6 +18,8 @@ import {
   ANIMAL_TYPES,
   BUILDING_TYPES,
   type BuildingType,
+  CITY_BUILDING_TYPES,
+  type CityBuildingType,
   type Size,
   UNIT_TYPES,
   type UnitType,
@@ -91,6 +93,14 @@ const PROP = { width: 7, height: 3 } as const;
 const unitGap = (type: UnitType) => (type === 'augmentedTrooper' || type === 'chimera' ? 3 : 2);
 /** Room for the widest building of each faction with the gaps, and narrow enough for five in a row. */
 const BUILDING_CELL_WIDTH = 11;
+/** Room for one building and its name. Together they fit beside the animals. */
+const CITY_CELL_WIDTH: Record<CityBuildingType, number> = {
+  dispatchTower: 7,
+  clinic: 6,
+  workshop: 8,
+  market: 6,
+  bar: 6,
+};
 /** Between the buildings of two factions, in tiles. */
 const BUILDING_GAP = 1;
 /** Between a large object and the next cell, in tiles. */
@@ -164,6 +174,22 @@ function buildingCell(type: BuildingType, rowHeight: number): Cell {
   };
 }
 
+/** A building of the central city, which only the player has. */
+function cityCell(type: CityBuildingType, rowHeight: number): Cell {
+  const { width, height } = VALUES.buildings[type].size;
+  const cellWidth = CITY_CELL_WIDTH[type];
+  const start = Math.floor((cellWidth - width) / 2);
+  return {
+    name: type,
+    width: cellWidth,
+    height: rowHeight,
+    middle: start + width / 2,
+    place: ({ buildings }, left, top) => {
+      buildings.push({ type, faction: 'blue', dx: left + start, dy: top + rowHeight - height });
+    },
+  };
+}
+
 function objectCell(kind: MapObjectKind): Cell {
   const tiles = objectTiles({ kind, x: 0, y: 0 });
   const width = Math.max(...tiles.map(({ x }) => x)) + 1;
@@ -187,6 +213,8 @@ function propCell(kind: MapPropKind): Cell {
   };
 }
 
+const isOfCity = (type: BuildingType) => CITY_BUILDING_TYPES.some((one) => one === type);
+
 const HIGHEST_BUILDING = Math.max(
   ...BUILDING_TYPES.map((type) => VALUES.buildings[type].size.height),
 );
@@ -201,8 +229,12 @@ const GROUPS: readonly (readonly Cell[])[] = [
       type === 'slab' ? [animalCell(type, 'calmSlab'), animalCell(type)] : [animalCell(type)],
     ),
     NEST_CELL,
+    // In one colour too.
+    ...CITY_BUILDING_TYPES.map((type) => cityCell(type, HIGHEST_BUILDING)),
   ],
-  BUILDING_TYPES.map((type) => buildingCell(type, HIGHEST_BUILDING)),
+  BUILDING_TYPES.filter((type) => !isOfCity(type)).map((type) =>
+    buildingCell(type, HIGHEST_BUILDING),
+  ),
   [...MAP_OBJECT_KINDS.map(objectCell), THICKET_CELL, ...MAP_PROP_KINDS.map(propCell)],
 ];
 
@@ -223,7 +255,7 @@ function rowsOf(cells: readonly Cell[], gridWidth: number): Cell[][] {
 
 /**
  * Everything that the artwork page shows, in a grid on open ground (REQ-APP-009): every unit and
- * building in the colours of every faction, the animals, and what lies about on the maps.
+ * building in the colours of every faction that has it, the animals, and what lies about on the maps.
  *
  * `roomBelow` says how many tiles of ground to add below the grid, for the last names and what the
  * screen has there, on a map that has the given size without them.
