@@ -127,6 +127,9 @@ describe('BattleSounds', () => {
     it.each([
       ['rifleInfantry', 'red'],
       ['rocketInfantry', 'red'],
+      ['augmentedTrooper', 'green'],
+      ['tamedBeast', 'green'],
+      ['chimera', 'green'],
       ['nipper', 'wildlife'],
       ['slab', 'wildlife'],
     ] as const)('plays nothing for a %s that is hit or lost', (type, side) => {
@@ -145,6 +148,20 @@ describe('BattleSounds', () => {
     it.each(['nipper', 'slab'] as const)('plays the attack of a %s, which is no shot', (weapon) => {
       const { id } = createUnit(state, 'mainTank', 'blue', 34, 32);
       expect(hear([shot(weapon, { targetId: id, faction: 'wildlife' })])).toEqual([weapon]);
+    });
+
+    it('plays the rifle for an augmented trooper, whose bullets hit (AC-SND-001.6)', () => {
+      const { id } = createUnit(state, 'mainTank', 'blue', 34, 32);
+      const fired = shot('augmentedTrooper', { targetId: id, faction: 'green' });
+      expect(hear([fired])).toEqual(['rifleInfantry', 'hit']);
+    });
+
+    it.each([
+      ['tamedBeast', 'nipper'],
+      ['chimera', 'slab'],
+    ] as const)('borrows the bite for a %s from a %s', (weapon, sound) => {
+      const { id } = createUnit(state, 'mainTank', 'blue', 34, 32);
+      expect(hear([shot(weapon, { targetId: id, faction: 'green' })])).toEqual([sound]);
     });
 
     it("plays construction and deploying of the player's own, and not of others", () => {

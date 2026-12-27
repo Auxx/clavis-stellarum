@@ -5,8 +5,10 @@ import { type MissionState, tick } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
-import { type UnitType, VALUES } from '../values';
+import { type Faction, FACTIONS } from '../faction';
+import { BUILDING_TYPES, type UnitType, VALUES } from '../values';
 import { type Building, placeBuilding } from './building';
+import { unitsMadeIn } from './production';
 import { buildingAt } from './queries';
 
 const WIDE = Array.from({ length: 24 }, (_, y) =>
@@ -92,6 +94,34 @@ describe('queueing (AC-BLD-003.2, 003.3)', () => {
       'scoutVehicle',
       'repairBot',
     ]);
+  });
+
+  it("lets only Shinsei's barracks make its troopers and beasts (REQ-UNT-014, 015)", () => {
+    const made = (faction: Faction) => {
+      const state = missionOn(...WIDE);
+      return BUILDING_TYPES.flatMap((type) => unitsMadeIn(state, faction, type));
+    };
+    const shared = ['rifleInfantry', 'rocketInfantry'];
+    const state = missionOn(...WIDE);
+    expect(unitsMadeIn(state, 'green', 'barracks')).toEqual([
+      ...shared,
+      'augmentedTrooper',
+      'tamedBeast',
+    ]);
+    for (const faction of ['blue', 'red'] as const) {
+      expect(unitsMadeIn(state, faction, 'barracks'), faction).toEqual(shared);
+      expect(made(faction), faction).not.toContain('augmentedTrooper');
+      expect(made(faction), faction).not.toContain('tamedBeast');
+    }
+    // Only a mission brings a chimera in this version.
+    for (const faction of FACTIONS) expect(made(faction), faction).not.toContain('chimera');
+  });
+
+  it("refuses an order for a unit of Shinsei's to a barracks of blue's", () => {
+    const { state, barracks } = setUp();
+    tick(state, [enqueue(barracks, 'augmentedTrooper'), enqueue(barracks, 'tamedBeast')]);
+    expect(queueOf(barracks)).toEqual([]);
+    expect(waterOf(state)).toBe(VALUES.start.water);
   });
 
   it('makes a scout vehicle for 80 substrate and 15 water in 12 seconds (REQ-UNT-007)', () => {

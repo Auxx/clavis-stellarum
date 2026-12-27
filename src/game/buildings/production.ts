@@ -11,12 +11,16 @@ import { createAtExit, defaultRally } from './exit';
 
 /** What each production building makes (REQ-UNT-001). */
 export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
-  barracks: ['rifleInfantry', 'rocketInfantry'],
+  barracks: ['rifleInfantry', 'rocketInfantry', 'augmentedTrooper', 'tamedBeast'],
   vehicleFactory: ['mainTank', 'harvester', 'mobileCamp', 'scoutVehicle', 'repairBot', 'arcBot'],
 };
 
 /** The units that only one faction makes (AC-UNT-001.1). */
-const UNIQUE_UNITS: Partial<Record<UnitType, Faction>> = { arcBot: 'blue' };
+const UNIQUE_UNITS: Partial<Record<UnitType, Faction>> = {
+  arcBot: 'blue',
+  augmentedTrooper: 'green',
+  tamedBeast: 'green',
+};
 
 /**
  * The units that a building of a faction makes in this mission, which may not offer all of

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { VALUES } from '../../game/values';
 import { SOUND_NAMES, SOUNDS, type SoundEntry } from './sound-list';
+import { WEAPON_SOUND } from './weapon-sound';
 
 /** The rows of the table in `sound.md`: the names of the files, and the group. */
 function rowsOfTheRequirements() {
@@ -38,8 +38,16 @@ describe('SOUNDS', () => {
     expect(inGroup('interface')).toEqual(['move', 'attack', 'refused', 'button', ...implants]);
   });
 
-  it('has a sound for every weapon', () => {
-    for (const weapon of Object.keys(VALUES.weapons)) expect(SOUND_NAMES).toContain(weapon);
+  it('has a sound for every weapon, and an own one for each that does not borrow it', () => {
+    const borrows = ['augmentedTrooper', 'tamedBeast', 'chimera'];
+    for (const [weapon, sound] of Object.entries(WEAPON_SOUND)) {
+      expect(SOUND_NAMES).toContain(sound);
+      expect(sound === weapon, weapon).toBe(!borrows.includes(weapon));
+    }
+  });
+
+  it('has the rifle for an augmented trooper (AC-SND-001.6)', () => {
+    expect(WEAPON_SOUND.augmentedTrooper).toBe('rifleInfantry');
   });
 
   it('varies shots, hits, bites and explosions, and nothing else (AC-SND-003.3)', () => {

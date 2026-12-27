@@ -23,6 +23,9 @@ export const RING_RADIUS: Record<UnitType, number> = {
   arcBot: 0.75,
   nipper: 0.5,
   slab: 0.9,
+  augmentedTrooper: 0.65,
+  tamedBeast: 0.7,
+  chimera: 1.3,
 };
 /** Sizes in CSS pixels, so that a bar is as easy to read at every zoom. */
 const BAR_MIN_WIDTH = 20;

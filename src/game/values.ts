@@ -15,6 +15,9 @@ export const UNIT_TYPES = [
   'scoutVehicle',
   'repairBot',
   'arcBot',
+  'augmentedTrooper',
+  'tamedBeast',
+  'chimera',
 ] as const;
 
 /** The animals (REQ-WLD-002, 003). They follow the same rules as units, but nobody can make them. */
@@ -52,6 +55,9 @@ export const WEAPON_TYPES = [
   'gunTurret',
   'scoutVehicle',
   'arcBot',
+  'augmentedTrooper',
+  'tamedBeast',
+  'chimera',
   'nipper',
   'slab',
 ] as const;
@@ -65,7 +71,7 @@ export interface Size {
 
 /** How many units of each kind one raid sends. */
 export type RaidForce = Record<'rifleInfantry' | 'rocketInfantry' | 'mainTank', number> &
-  Partial<Record<'scoutVehicle', number>>;
+  Partial<Record<'scoutVehicle' | 'augmentedTrooper' | 'tamedBeast' | 'chimera', number>>;
 
 /** A part of a raid that comes at its own time, in seconds. */
 interface Wave {
@@ -201,6 +207,17 @@ export const VALUES = {
     },
     repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
     arcBot: { substrate: 160, water: 10, buildTime: 18, health: 180, speed: 1.6, vision: 7 },
+    augmentedTrooper: {
+      substrate: 0,
+      water: 55,
+      buildTime: 12,
+      health: 100,
+      speed: 1.6,
+      vision: 7,
+    },
+    tamedBeast: { substrate: 0, water: 60, buildTime: 14, health: 160, speed: 2.8, vision: 6 },
+    // Only a mission brings one, so it has no cost and no time.
+    chimera: { substrate: 0, water: 0, buildTime: 0, health: 1400, speed: 1.3, vision: 7 },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
     slab: { substrate: 0, water: 0, buildTime: 0, health: 400, speed: 0.7, vision: 4 },
@@ -402,6 +419,24 @@ export const VALUES = {
       burst: { shots: 3, rechargeTime: 6 },
       range: 5.5,
       damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
+    },
+    augmentedTrooper: {
+      damagePerSecond: 11,
+      timeBetweenShots: 0.5,
+      range: 5,
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.25, building: 0.25 },
+    },
+    tamedBeast: {
+      damagePerSecond: 30,
+      timeBetweenShots: 0.5,
+      range: 1,
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.3, building: 0.4 },
+    },
+    chimera: {
+      damagePerSecond: 90,
+      timeBetweenShots: 1,
+      range: 1.5,
+      damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 1, building: 1 },
     },
     nipper: {
       damagePerSecond: 8,

@@ -6,6 +6,7 @@ import {
   burstOf,
   hasTurret,
   isCharged,
+  isFiringWeapon,
   rangeOf,
   startingRanges,
   ticksBetweenShots,
@@ -24,6 +25,9 @@ describe('weaponOf', () => {
       scoutVehicle: 'scoutVehicle',
       repairBot: null,
       arcBot: 'arcBot',
+      augmentedTrooper: 'augmentedTrooper',
+      tamedBeast: 'tamedBeast',
+      chimera: 'chimera',
       nipper: 'nipper',
       slab: 'slab',
     });
@@ -33,6 +37,13 @@ describe('weaponOf', () => {
 describe('hasTurret', () => {
   it('is so for main tanks and scout vehicles only (AC-UNT-004.3)', () => {
     expect(ALL_UNIT_TYPES.filter(hasTurret)).toEqual(['mainTank', 'scoutVehicle']);
+  });
+});
+
+describe('isFiringWeapon', () => {
+  it('is so for every weapon but the bites', () => {
+    const bites = WEAPON_TYPES.filter((weapon) => !isFiringWeapon(weapon));
+    expect(bites).toEqual(['tamedBeast', 'chimera', 'nipper', 'slab']);
   });
 });
 

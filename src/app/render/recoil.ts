@@ -31,6 +31,8 @@ export function recoilBack(type: TurretedType, ageMs: number | undefined): numbe
 const LUNGE: Partial<Record<UnitType, { far: number; peakMs: number; backMs: number }>> = {
   nipper: { far: 3, peakMs: 80, backMs: 250 },
   slab: { far: 5, peakMs: 150, backMs: RECOIL_MS },
+  tamedBeast: { far: 4, peakMs: 80, backMs: 300 },
+  chimera: { far: 5, peakMs: 130, backMs: RECOIL_MS },
 };
 
 /** The farthest that a unit's body gets forward, in the art set's units. */

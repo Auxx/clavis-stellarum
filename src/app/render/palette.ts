@@ -138,6 +138,17 @@ export const UNIT_INK = {
   markUnder: '#33241a',
 } as const;
 
+/**
+ * What Shinsei grows and steers (D-53.7): hides of slate, unlike the plum of wildlife and the
+ * shades of any faction, and the light of implants.
+ */
+export const BEAST_INK = {
+  dark: '#30363e',
+  hide: '#56606b',
+  light: '#8e9aa6',
+  implant: '#dcfff0',
+} as const;
+
 /** The neutral parts of buildings, from the art set. */
 export const BUILDING_INK = {
   padEdge: '#b9b1a3',

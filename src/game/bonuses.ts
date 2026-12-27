@@ -55,7 +55,7 @@ function factor(state: WithBonuses, bonus: Bonus, side: Side): number {
 }
 
 function isInfantry(type: UnitType | WeaponType): boolean {
-  return type === 'rifleInfantry' || type === 'rocketInfantry';
+  return type === 'rifleInfantry' || type === 'rocketInfantry' || type === 'augmentedTrooper';
 }
 
 /** The full health of a unit. */

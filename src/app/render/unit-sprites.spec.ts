@@ -5,7 +5,15 @@ import { TICK_RATE } from '../../game/clock';
 import type { Harvest, HarvestPhase } from '../../game/economy/harvesting';
 import type { Travel } from '../../game/units/unit';
 import { UNIT_TYPES, VALUES } from '../../game/values';
-import { FACTION_SHADES, MARK_INK, PALETTE, SHADOW_INK, SIDE_SHADES, UNIT_INK } from './palette';
+import {
+  BEAST_INK,
+  FACTION_SHADES,
+  MARK_INK,
+  PALETTE,
+  SHADOW_INK,
+  SIDE_SHADES,
+  UNIT_INK,
+} from './palette';
 import type { SpriteKey, SpriteLayer, SpritePart } from './sprite-cache';
 import {
   ART_SCALE,
@@ -101,7 +109,13 @@ function treadStep(type: SpriteKey['type']): number {
   return before - after;
 }
 
-const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type));
+const BEASTS = ['tamedBeast', 'chimera'] as const;
+const VEHICLES = UNIT_TYPES.filter((type) => !isSquad(type) && !isBeast(type));
+const SQUADS = UNIT_TYPES.filter(isSquad);
+
+function isBeast(type: SpriteKey['type']): boolean {
+  return BEASTS.some((beast) => beast === type);
+}
 const TURRETED = ['mainTank', 'scoutVehicle'] as const;
 
 describe('soldierSlots', () => {
@@ -116,7 +130,7 @@ describe('soldierSlots', () => {
 
 describe('drawUnitSprite', () => {
   it('draws as many soldiers as the squad shows (AC-UNT-002.2)', () => {
-    for (const type of ['rifleInfantry', 'rocketInfantry'] as const) {
+    for (const type of SQUADS) {
       const [one, two, three, four] = [1, 2, 3, 4].map(
         (soldiers) => record(keyOf(type, 'body', 'hull', soldiers)).fills,
       ) as [number, number, number, number];
@@ -136,7 +150,7 @@ describe('drawUnitSprite', () => {
 
   it('draws the shadow as one flat colour, so that overlaps are not darker', () => {
     for (const type of UNIT_TYPES) {
-      const soldiers = type.endsWith('Infantry') ? 4 : 0;
+      const soldiers = isSquad(type) ? 4 : 0;
       for (const part of unitParts(type)) {
         const { colours, fills } = record(keyOf(type, 'shadow', part, soldiers));
         expect(fills).toBeGreaterThan(0);
@@ -150,7 +164,7 @@ describe('drawUnitSprite', () => {
       const others = FACTIONS.filter((f) => f !== faction).flatMap((f) => FACTION_SHADES[f]);
       const used = new Set<string>();
       for (const type of UNIT_TYPES) {
-        const soldiers = type.endsWith('Infantry') ? 4 : 0;
+        const soldiers = isSquad(type) ? 4 : 0;
         for (const part of unitParts(type)) {
           for (const layer of ['shade', 'body', 'top'] as const) {
             for (const colour of record(keyOf(type, layer, part, soldiers, faction)).colours) {
@@ -177,7 +191,7 @@ describe('drawUnitSprite', () => {
   it('puts no light or shade on one side only, because it would turn with the unit (D-9.3)', () => {
     const [light, , dark] = FACTION_SHADES.blue;
     for (const type of UNIT_TYPES) {
-      const soldiers = type.endsWith('Infantry') ? 1 : 0;
+      const soldiers = isSquad(type) ? 1 : 0;
       for (const part of unitParts(type)) {
         for (const layer of ['shade', 'body', 'top'] as const) {
           for (const { colour, points } of record(keyOf(type, layer, part, soldiers)).shapes) {
@@ -190,11 +204,11 @@ describe('drawUnitSprite', () => {
     }
   });
 
-  it('puts the mark of an enemy clear of a vehicle that faces up or down', () => {
+  it('puts the mark of an enemy clear of a vehicle or a beast that faces up or down', () => {
     // Layers are moved a little from the unit's place.
     const moved = Math.max(Math.abs(TOP_OFFSET.hull.y), SHADE_OFFSET.hull.y);
     const lowest = Math.max(...record(keyOf('mainTank', 'body', 'mark')).points.map(([, y]) => y));
-    for (const type of VEHICLES) {
+    for (const type of [...VEHICLES, ...BEASTS]) {
       const hull = (['shade', 'body', 'top'] as const).flatMap((layer) => [
         ...record(keyOf(type, layer)).points,
         ...gearOf(type, 0).points,
@@ -234,6 +248,7 @@ describe('drawUnitSprite', () => {
       ['scoutVehicle', 'gun', 0],
       ['rifleInfantry', 'hull', 1],
       ['rocketInfantry', 'hull', 1],
+      ['augmentedTrooper', 'hull', 1],
     ] as const;
     for (const [type, part, soldiers] of shooters) {
       const { shapes } = record(keyOf(type, 'body', part, soldiers));
@@ -255,7 +270,7 @@ describe('drawUnitSprite', () => {
 
   it('keeps every sprite within its reach, so that none is cut off', () => {
     for (const type of UNIT_TYPES) {
-      const soldiers = type.endsWith('Infantry') ? 4 : 0;
+      const soldiers = isSquad(type) ? 4 : 0;
       for (const part of [...unitParts(type), 'mark'] as const) {
         for (const layer of ['shadow', 'shade', 'body', 'top'] as const) {
           const key = keyOf(type, layer, part, soldiers);
@@ -341,7 +356,7 @@ describe('gearFrame (AC-APP-005.4)', () => {
   });
 
   it('walks a squad through all frames of a step, and none of them is standing', () => {
-    for (const type of ['rifleInfantry', 'rocketInfantry'] as const) {
+    for (const type of SQUADS) {
       const walk = Array.from({ length: 200 }, (_, i) => gearFrame(type, (i - 100) * 0.01, true));
       expect(new Set(walk).size).toBe(WALK_FRAMES);
       const standing = gearFrame(type, 0.7, false);
@@ -598,6 +613,77 @@ describe('the slab (AC-WLD-003.2, 003.3)', () => {
     for (let frame = 0; frame <= risingLegs(RISE_STEPS); frame++) {
       inside(keyOf('slab', 'shade', 'gear', 0, 'wildlife', frame));
     }
+  });
+});
+
+describe('the augmented trooper (REQ-UNT-014)', () => {
+  it('has implants that glow, in more places than a head', () => {
+    const { shapes } = record(keyOf('augmentedTrooper', 'top', 'hull', 1, 'green'));
+    expect(shapes.filter(({ colour }) => colour === BEAST_INK.implant)).toHaveLength(3);
+    const rifle = record(keyOf('rifleInfantry', 'top', 'hull', 1, 'green'));
+    expect(rifle.colours).not.toContain(BEAST_INK.implant);
+  });
+
+  it('is broader than other soldiers, so that it differs in shape too', () => {
+    const [trooper, rifle, rocket] = (
+      ['augmentedTrooper', 'rifleInfantry', 'rocketInfantry'] as const
+    ).map((type) =>
+      Math.max(...record(keyOf(type, 'shade', 'hull', 1)).points.map(([, y]) => y)),
+    ) as [number, number, number];
+    expect(trooper).toBeGreaterThan(1.2 * Math.max(rifle, rocket));
+  });
+});
+
+describe('the beasts of Shinsei (AC-UNT-015.4, 016.4)', () => {
+  const layers = ['shade', 'body', 'top'] as const;
+  const sizeOf = (type: SpriteKey['type'], faction: SpriteKey['faction']) => {
+    const soldiers = isSquad(type) ? 4 : 0;
+    // The slab on its feet, when it is largest.
+    const step = type === 'slab' ? RISE_STEPS : 0;
+    const points = [
+      ...layers.flatMap(
+        (layer) => record(keyOf(type, layer, 'hull', soldiers, faction, step)).points,
+      ),
+      ...gearOf(type, 0, soldiers).points,
+    ];
+    const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+    return span(points.map(([x]) => x)) * span(points.map(([, y]) => y));
+  };
+
+  it.each(BEASTS)('gives a %s its faction, a number, a light and no plum of wildlife', (type) => {
+    for (const faction of FACTIONS) {
+      const used = layers.flatMap((layer) => [
+        ...record(keyOf(type, layer, 'hull', 0, faction)).colours,
+      ]);
+      for (const shade of FACTION_SHADES[faction]) expect(used).toContain(shade);
+      for (const shade of SIDE_SHADES.wildlife) expect(used).not.toContain(shade);
+      expect(used).not.toContain(PALETTE.crystal);
+      expect(used).toContain(BEAST_INK.implant);
+      // The plate and the strokes of its number.
+      expect(used).toContain(UNIT_INK.light);
+      expect(used).toContain(UNIT_INK.markUnder);
+    }
+  });
+
+  it.each(BEASTS)('has a %s walk on legs that move in every frame, and stand still', (type) => {
+    const walk = Array.from({ length: 200 }, (_, i) => gearFrame(type, i * 0.02, true));
+    expect(new Set(walk).size).toBe(WALK_FRAMES);
+    expect(gearFrame(type, 0.7, false)).toBe(0);
+    for (let frame = 1; frame < WALK_FRAMES; frame++) {
+      expect(gearOf(type, frame).points).not.toEqual(gearOf(type, frame + 1).points);
+    }
+  });
+
+  it('makes a tamed beast larger than a nipper and smaller than a slab', () => {
+    expect(sizeOf('tamedBeast', 'green')).toBeGreaterThan(1.3 * sizeOf('nipper', 'wildlife'));
+    expect(sizeOf('tamedBeast', 'green')).toBeLessThan(0.5 * sizeOf('slab', 'wildlife'));
+  });
+
+  it('makes a chimera by far the largest unit', () => {
+    const others = UNIT_TYPES.filter((type) => type !== 'chimera');
+    const largest = Math.max(...others.map((type) => sizeOf(type, 'green')));
+    expect(sizeOf('chimera', 'green')).toBeGreaterThan(2 * largest);
+    expect(sizeOf('chimera', 'green')).toBeGreaterThan(1.3 * sizeOf('slab', 'wildlife'));
   });
 });
 

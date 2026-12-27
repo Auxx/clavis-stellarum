@@ -29,6 +29,9 @@ const RADIUS: Record<UnitType, number> = {
   arcBot: 0.75,
   nipper: 0.4,
   slab: 1.3,
+  augmentedTrooper: 0.6,
+  tamedBeast: 0.65,
+  chimera: 1.7,
 };
 
 /** As far as it does damage, from the middle of the bank (AC-BLD-008.9). */

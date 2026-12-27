@@ -6,6 +6,7 @@ import { runTicks } from '../testing/run-ticks';
 import { isOnFreeTile, runUntilStill } from '../testing/units';
 import { flareStatus } from '../economy/flares';
 import { secondsToTicks } from '../clock';
+import { isShowpiece } from '../units/unit-traits';
 import { UNIT_TYPES } from '../values';
 import { DEV_SCENARIOS } from './dev-scenarios';
 import { SHELTER } from './shelter';
@@ -27,7 +28,9 @@ describe('the shelter scenario', () => {
     const typesWhere = (inside: boolean) =>
       state.units.filter((unit) => isInShelter(state.map, unit) === inside).map(({ type }) => type);
     expect(typesWhere(true).sort()).toEqual([...UNIT_TYPES].sort());
-    expect(typesWhere(false).sort()).toEqual([...UNIT_TYPES].sort());
+    // A side can have only one showpiece.
+    const several = UNIT_TYPES.filter((type) => !isShowpiece(type));
+    expect(typesWhere(false).sort()).toEqual(several.sort());
     expect(state.units.every((unit) => isOnFreeTile(state, unit))).toBe(true);
   });
 

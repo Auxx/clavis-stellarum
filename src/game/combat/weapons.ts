@@ -20,6 +20,9 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: null,
   arcBot: 'arcBot',
+  augmentedTrooper: 'augmentedTrooper',
+  tamedBeast: 'tamedBeast',
+  chimera: 'chimera',
   nipper: 'nipper',
   slab: 'slab',
 };
@@ -37,10 +40,13 @@ export function hasTurret(type: UnitType): type is TurretedType {
 }
 
 /** The weapons that fire something. The others are bites, which show nothing in flight. */
-export type FiringWeapon = Exclude<WeaponType, 'nipper' | 'slab'>;
+export type FiringWeapon = Exclude<WeaponType, Bite>;
+type Bite = 'tamedBeast' | 'chimera' | 'nipper' | 'slab';
+
+const BITES: readonly WeaponType[] = ['tamedBeast', 'chimera', 'nipper', 'slab'] satisfies Bite[];
 
 export function isFiringWeapon(weapon: WeaponType): weapon is FiringWeapon {
-  return weapon !== 'nipper' && weapon !== 'slab';
+  return !BITES.includes(weapon);
 }
 
 /** How far each weapon reaches, in tiles. */

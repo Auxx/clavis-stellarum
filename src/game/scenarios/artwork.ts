@@ -75,8 +75,8 @@ interface Cell {
 
 /** Animals and small things have a cell of this size, with the middle of its height in a tile. */
 const SMALL = { width: 5, height: 3 } as const;
-/** Room for a unit of each faction, two tiles from one to the next. */
-const UNIT_CELL_WIDTH = FACTIONS.length * 2 + 1;
+/** How far the units of two factions are apart, in tiles. A chimera is longer than the others. */
+const unitGap = (type: UnitType) => (type === 'chimera' ? 3 : 2);
 const BUILDING_CELL_WIDTH = 12;
 /** Between the buildings of two factions, in tiles. */
 const BUILDING_GAP = 1;
@@ -84,14 +84,17 @@ const BUILDING_GAP = 1;
 const OBJECT_GAP = 2;
 
 function unitCell(type: UnitType): Cell {
+  const gap = unitGap(type);
+  // From the first unit to the last, with a tile and a half on both sides.
+  const width = (FACTIONS.length - 1) * gap + 3;
   return {
     name: type,
-    width: UNIT_CELL_WIDTH,
+    width,
     height: SMALL.height,
-    middle: UNIT_CELL_WIDTH / 2,
+    middle: width / 2,
     place: ({ units }, left, top) => {
       FACTIONS.forEach((faction, i) => {
-        units.push({ type, faction, dx: left + 1 + i * 2, dy: top + 1 });
+        units.push({ type, faction, dx: left + 1 + i * gap, dy: top + 1 });
       });
     },
   };

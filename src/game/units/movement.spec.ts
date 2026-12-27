@@ -10,6 +10,7 @@ import { runTicks } from '../testing/run-ticks';
 import { deepestOverlap, isOnFreeTile, missionOn, runUntilStill } from '../testing/units';
 import { UNIT_TYPES, VALUES } from '../values';
 import { orderMove } from './order-move';
+import { clearanceOf } from './rock-clearance';
 import { createUnit, type Unit } from './unit';
 import { TURN_RATE } from './unit-sizes';
 
@@ -249,16 +250,17 @@ describe('steering (AC-UNT-003.7)', () => {
     for (const type of UNIT_TYPES) {
       // It stands against the rock and faces it at a slant. The way leads along the rock.
       const state = missionOn('B........', '#########', '.........', '.........', '........R');
-      const unit = createUnit(state, type, 'blue', 2.5, 2.4);
+      const y = 2 + clearanceOf({ type });
+      const unit = createUnit(state, type, 'blue', 2.5, y);
       unit.hullAngle = -0.9;
       stopHarvesting(unit);
-      orderMove(state, [unit.id], 7.5, 2.4);
+      orderMove(state, [unit.id], 7.5, y);
       tick(state);
       while (unit.hullAngle < 0) {
-        expect(unit, type).toMatchObject({ x: 2.5, y: 2.4 });
+        expect(unit, type).toMatchObject({ x: 2.5, y });
         tick(state);
       }
-      expectToDrive(state, unit, 7.5, 2.4);
+      expectToDrive(state, unit, 7.5, y);
     }
   });
 
@@ -319,8 +321,10 @@ describe('steering (AC-UNT-003.7)', () => {
   });
 
   it('does not turn back when it looks for a new path on the way', () => {
-    const random = createRandom(23);
     for (const type of UNIT_TYPES) {
+      // The same routes for every type. About one route in sixty has two ways that are as
+      // short, between which any type may change its mind.
+      const random = createRandom(23);
       for (let round = 0; round < 12; round++) {
         const state = createMission({
           scenario: { ...TEST_MISSION, units: [], buildings: [] },
@@ -576,6 +580,31 @@ describe('narrow gaps', () => {
       expect(unit.x).toBeGreaterThan(15);
       expect(distanceTo(unit, place.x, place.y), `unit ${unit.id}`).toBeLessThan(2.5);
     });
+  });
+
+  it('gets a chimera through a gap two tiles wide among others, and through one of one tile', () => {
+    for (const gap of [['.', '.'], ['.']]) {
+      const wall = '..............#...............';
+      const open = '..............................';
+      const state = missionOn(
+        'B.............#...............',
+        ...Array<string>(6).fill(wall),
+        ...gap.map(() => open),
+        ...Array<string>(6).fill(wall),
+      );
+      const chimera = createUnit(state, 'chimera', 'green', 5.5, 7.5);
+      const beasts = [2.5, 11.5].map((y) => createUnit(state, 'tamedBeast', 'green', 5.5, y));
+      const units = [chimera, ...beasts];
+      orderMove(
+        state,
+        units.map(({ id }) => id),
+        24.5,
+        7.5,
+      );
+      runUntilStill(state, secondsToTicks(40));
+      for (const { type, x } of units) expect(x, `${type}, ${gap.length}`).toBeGreaterThan(20);
+      expect(deepestOverlap(units)).toBeLessThan(TOUCHING);
+    }
   });
 
   it('lets two units into a lane one tile wide that get to its corner together', () => {

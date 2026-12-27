@@ -25,7 +25,13 @@ const VEHICLES = [
   'repairBot',
   'arcBot',
 ] as const;
-const INFANTRY = ['rifleInfantry', 'rocketInfantry'] as const;
+const ON_FOOT = [
+  'rifleInfantry',
+  'rocketInfantry',
+  'augmentedTrooper',
+  'tamedBeast',
+  'chimera',
+] as const;
 
 /** A mission without units, in which everything is in sight unless it is covered. */
 function setUp({ covered = false } = {}) {
@@ -112,9 +118,9 @@ describe('GroundMarks: tyre marks (AC-APP-005.6)', () => {
     expect(side('repairBot')).toBeCloseTo(4.7 * 0.05);
   });
 
-  it('adds none for infantry, or for a vehicle that stands and is nudged', () => {
+  it('adds none for infantry and beasts, or for a vehicle that stands and is nudged', () => {
     const { state, marks, drive } = setUp();
-    for (const type of INFANTRY) drive(createUnit(state, type, 'blue', 24, 24), 40, 0.07);
+    for (const type of ON_FOOT) drive(createUnit(state, type, 'blue', 24, 24), 40, 0.07);
     drive(createUnit(state, 'mainTank', 'blue', 30, 24), 200, 0.002);
     expect(marks.tyres).toHaveLength(0);
   });
@@ -210,10 +216,10 @@ describe('GroundMarks: how long tyre marks last', () => {
 });
 
 describe('GroundMarks: scorch marks (AC-APP-005.6)', () => {
-  it('adds one where a vehicle was destroyed, and none for infantry or a building', () => {
+  it('adds one where a vehicle was destroyed, and none for infantry, a beast or a building', () => {
     const { state, marks, step } = setUp();
     state.events = [
-      ...INFANTRY.map((type) => destroyed(type)),
+      ...ON_FOOT.map((type) => destroyed(type)),
       { ...destroyed('mainTank'), kind: 'building', buildingType: 'barracks', faction: 'red' },
       destroyed('mainTank', 20, 21),
     ];
@@ -467,6 +473,6 @@ describe('drawGroundMarks', () => {
   });
 
   it('knows every type of unit', () => {
-    expect([...VEHICLES, ...INFANTRY].sort()).toEqual([...UNIT_TYPES].sort());
+    expect([...VEHICLES, ...ON_FOOT].sort()).toEqual([...UNIT_TYPES].sort());
   });
 });

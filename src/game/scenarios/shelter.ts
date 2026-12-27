@@ -9,9 +9,9 @@ const MAP: MapDefinition = {
   rows: [
     '################',
     '#..............#',
-    '#...####.......#',
-    '#...####h......#',
-    '#....hhhh......#',
+    '#...####..####.#',
+    '#...####h.####h#',
+    '#....hhhh..hhhh#',
     '#..............#',
     '#..............#',
     '#......B.......#',
@@ -26,6 +26,7 @@ const MAP: MapDefinition = {
   ],
   objects: [
     { kind: 'overhang', x: 4, y: 2 },
+    { kind: 'overhang', x: 10, y: 2 },
     { kind: 'wreck', x: 4, y: 10 },
   ],
 };
@@ -33,7 +34,10 @@ const MAP: MapDefinition = {
 /** Seconds until the flare, which leaves 5 before it is announced. */
 const FLARE_AT = 25;
 
-/** Where each unit stands, in tiles from `B`: each type once in the shade and once in the open. */
+/**
+ * Where each unit stands, in tiles from `B`: each type once in the shade and once in the
+ * open. A side has only one chimera, so that stands in the shade.
+ */
 const UNITS: [UnitType, number, number][] = [
   ['rifleInfantry', -2, -3],
   ['mainTank', 0, -3],
@@ -43,6 +47,9 @@ const UNITS: [UnitType, number, number][] = [
   ['harvester', 0, 5],
   ['mobileCamp', 2, 5],
   ['arcBot', -1, 5],
+  ['augmentedTrooper', 1, -3],
+  ['tamedBeast', 7, -3],
+  ['chimera', 5, -3],
 
   ['rifleInfantry', -2, -1],
   ['mainTank', 0, -1],
@@ -52,10 +59,12 @@ const UNITS: [UnitType, number, number][] = [
   ['harvester', 0, 1],
   ['mobileCamp', 2, 1],
   ['arcBot', -1, 1],
+  ['augmentedTrooper', 3, -1],
+  ['tamedBeast', -4, 0],
 ];
 
 /**
- * A development scenario with a rock overhang and a wreck, and units inside and outside
+ * A development scenario with two rock overhangs and a wreck, and units inside and outside
  * their shade, to check that those inside stay easy to see (AC-MAP-004.3). A flare soon
  * comes and hurts light units in the open (REQ-ECO-006), to try out the warning and the
  * marks. Start it from the list of `?test`. It isn't part of a player's path.

@@ -580,7 +580,7 @@ describe('what a pack stops for (AC-WLD-002.2)', () => {
     runUntil(state, () => target.health < 1e6, 40);
   });
 
-  it.each(UNIT_TYPES.filter((type) => type !== 'scoutVehicle'))(
+  it.each(UNIT_TYPES.filter((type) => type !== 'scoutVehicle' && type !== 'tamedBeast'))(
     'catches a %s that runs from it (AC-WLD-002.3)',
     (type) => {
       const state = missionOn(...OPEN);
