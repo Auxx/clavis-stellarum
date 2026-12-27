@@ -86,6 +86,9 @@ describe('value tables', () => {
       supplyHack: 1.25,
       implantTuning: 1.1,
       gridRerouting: 1.25,
+      strongerSupplyHack: 1.35,
+      strongerImplantTuning: 1.15,
+      strongerGridRerouting: 1.35,
     });
   });
 

@@ -36,7 +36,10 @@ const BUILDINGS: [BuildingType, Faction, number, number, built?: number][] = [
   ['campCentre', 'blue', 1, 15],
   // Rising, to see how fast it does.
   ['vehicleFactory', 'blue', 9, 14, 0.1],
+  ['barracks', 'blue', 4, 15],
+  ['capacitorBank', 'blue', 1, 18],
   ['fuelPlant', 'blue', 1, 20],
+  ['fuelPlant', 'blue', 10, 20],
   ['waterPump', 'blue', 4, 20],
   ['substrateRefinery', 'blue', 7, 20],
 ];
@@ -57,9 +60,10 @@ const from = (x: number, y: number) => ({ dx: x - START.x, dy: y - START.y });
 
 /**
  * A development scenario with all research and boosts (REQ-HUB-006, REQ-HUB-008): a camp
- * with a wall, a building that rises, a pump, a plant, a gun turret and a harvester at
- * work, and some infantry and a tank. Red's infantry and wall, far off, have none, to
- * compare with. A flare soon hurts the infantry of both. Start it from the list of `?test`.
+ * with a wall, a building that rises, a pump, two plants, a gun turret and a harvester at
+ * work, a barracks that trains, a full capacitor bank to overcharge, and some infantry and a
+ * tank. Red's infantry and wall, far off, have none, to compare with. A flare soon hurts the
+ * infantry of both. Start it from the list of `?test`.
  * It isn't part of a player's path.
  */
 export const BONUSES_SCENARIO: Scenario = {
@@ -77,6 +81,8 @@ export const BONUSES_SCENARIO: Scenario = {
     faction,
     ...from(x, y),
     ...(built === undefined ? {} : { built }),
+    ...(type === 'barracks' ? { queue: ['rifleInfantry'] } : {}),
+    ...(type === 'capacitorBank' ? { charge: 1 } : {}),
   })),
   units: UNITS.map(([type, faction, x, y]) => ({ type, faction, ...from(x, y) })),
 };

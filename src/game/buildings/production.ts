@@ -1,3 +1,4 @@
+import { trainingSpeedOf } from '../bonuses';
 import { secondsToTicks } from '../clock';
 import { factionFuel } from '../economy/fuel';
 import { overchargedSpeed } from '../economy/overcharge';
@@ -132,7 +133,9 @@ export function produceUnits(state: MissionState): void {
     let speed = efficiency.get(building.faction);
     if (speed === undefined) {
       speed =
-        factionFuel(state, building.faction).efficiency * overchargedSpeed(state, building.faction);
+        factionFuel(state, building.faction).efficiency *
+        overchargedSpeed(state, building.faction) *
+        trainingSpeedOf(state, building.faction);
       efficiency.set(building.faction, speed);
     }
     const needed = secondsToTicks(VALUES.units[next].buildTime);

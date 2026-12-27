@@ -1,3 +1,4 @@
+import { unitSpeedOf } from '../bonuses';
 import { footprintOf } from '../buildings/building';
 import { TICK_RATE } from '../clock';
 import type { TileRect } from '../map/map-checks';
@@ -6,7 +7,6 @@ import type { MissionState } from '../mission';
 import { hasRoomToWalk } from '../path/clear-walk';
 import { findPath } from '../path/find-path';
 import { queryRadius } from '../spatial-grid';
-import { VALUES } from '../values';
 import { clearanceOf, isTooNearRock, keepOffRock } from './rock-clearance';
 import { separateUnits } from './separation';
 import {
@@ -228,7 +228,7 @@ function follow(
   const dx = point.x - unit.x;
   const dy = point.y - unit.y;
   const distance = Math.hypot(dx, dy);
-  const step = VALUES.units[unit.type].speed / TICK_RATE;
+  const step = unitSpeedOf(state, unit.type, unit.faction) / TICK_RATE;
   const isLast = travel.next === path.length - 1;
   let isFacing = true;
 
