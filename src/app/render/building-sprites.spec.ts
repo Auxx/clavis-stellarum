@@ -637,7 +637,7 @@ describe('a building that gets too little fuel (AC-ECO-004.5)', () => {
     }
   });
 
-  it.each(['gunTurret', 'broadcastTower'] as const)(
+  it.each(['gunTurret', 'broadcastTower', 'geneClinic'] as const)(
     'keeps a %s normal until it stops working, which is below half the need',
     (type) => {
       const factories = (count: number) =>

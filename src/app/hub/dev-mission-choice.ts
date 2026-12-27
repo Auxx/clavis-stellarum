@@ -63,6 +63,7 @@ const STAND_INS: Readonly<Partial<Record<CampaignMission, Scenario>>> = {
       ...many(3, 'waterPump' as const),
       'barracks',
       'vehicleFactory',
+      'geneClinic',
       ...many(4, 'gunTurret' as const),
     ],
     {

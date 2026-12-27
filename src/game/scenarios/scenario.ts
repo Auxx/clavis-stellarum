@@ -4,7 +4,7 @@ import type { Command } from '../commands';
 import type { Faction, Side } from '../faction';
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
-import type { BuildingType, RaidForce, UnitType } from '../values';
+import type { BuildingType, Mutation, RaidForce, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
 import { COLLATERAL } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
@@ -41,6 +41,10 @@ export interface ScenarioUnit {
   deployed?: true;
   /** Which way it faces, as `Unit` angles are given. Right if not said. */
   angle?: number;
+  /** For a living unit of Shinsei's, the mutations it starts with (AC-UNT-016.3). */
+  mutations?: readonly Mutation[];
+  /** The share of its full health that it starts with, above 0. All of it if left out. */
+  health?: number;
 }
 
 /**

@@ -7,7 +7,7 @@ import type { Unit } from '../../game/units/unit';
 import { type BuildingType, type UnitType, VALUES } from '../../game/values';
 import { type Camera, MAX_ZOOM } from './camera';
 import { INTERFACE_INK, RANGE_INK } from './palette';
-import { drawRangeOutlines, drawTowerReach } from './range-outlines';
+import { drawRangeOutlines, drawSupportReach } from './range-outlines';
 import { fakeCanvas } from './testing/fake-canvas';
 
 // The middle of the screen is tile (24, 24), 20 pixels to a tile.
@@ -278,7 +278,7 @@ describe('how far a broadcast tower helps red (AC-BLD-007.2)', () => {
     };
     const selected = new Set(isSelected ? [tower.id] : []);
     const fuel = { red: balance, blue: balance, green: balance };
-    drawTowerReach(context, [tower], selected, fuel, camera, 1);
+    drawSupportReach(context, [tower], selected, fuel, camera, 1);
     return { inks, steps: screen.shapes.map((shape) => shape.steps) };
   }
 
@@ -309,5 +309,28 @@ describe('how far a broadcast tower helps red (AC-BLD-007.2)', () => {
 
   it('is shown while just half of the need is covered', () => {
     expect(reachOf({ production: 10 }).steps).toHaveLength(2);
+  });
+
+  describe("and green's gene clinic its living units (AC-BLD-009.5)", () => {
+    const clinic = { type: 'geneClinic', faction: 'green' } as const;
+
+    it('as the footprint grown by the reach', () => {
+      const grown = VALUES.geneClinic.reach * 20;
+      const outline = [
+        `roundRect ${100 - grown} ${40 - grown} ${40 + grown * 2} ${40 + grown * 2} ${grown}`,
+      ];
+      const { inks, steps } = reachOf(clinic);
+      expect(inks).toEqual([INTERFACE_INK.under, INTERFACE_INK.clinicReach]);
+      expect(steps).toEqual([outline, outline]);
+    });
+
+    it.each([
+      ['a hijacked clinic (AC-BLD-009.4)', { faction: 'blue' }],
+      ['a clinic without fuel (AC-BLD-009.3)', { production: 9 }],
+      ['a clinic that is rising', { finished: false }],
+      ['a clinic that is not selected', { isSelected: false }],
+    ] as const)('but not of %s', (_, options) => {
+      expect(reachOf({ ...clinic, ...options }).steps).toEqual([]);
+    });
   });
 });

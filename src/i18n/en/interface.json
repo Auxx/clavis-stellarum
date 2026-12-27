@@ -116,7 +116,8 @@
     "gunTurret": "Gun turret",
     "wall": "Wall",
     "surveyRig": "Survey rig",
-    "broadcastTower": "Broadcast tower"
+    "broadcastTower": "Broadcast tower",
+    "geneClinic": "Gene clinic"
   },
   "namesInSentence": {
     "rifleInfantry": "rifle infantry",
@@ -145,7 +146,8 @@
     "gunTurret": "gun turret",
     "wall": "wall",
     "surveyRig": "survey rig",
-    "broadcastTower": "broadcast tower"
+    "broadcastTower": "broadcast tower",
+    "geneClinic": "gene clinic"
   },
   "notices": {
     "underAttack": "{{ name }} under attack",

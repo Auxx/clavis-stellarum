@@ -55,8 +55,23 @@ describe('SpriteCache', () => {
         part: 'turret',
         layer: 'top',
         frame: 0,
+        mutations: 0,
       }),
     );
+  });
+
+  it('draws one for each set of mutations', () => {
+    const { cache, drawn } = setUp();
+    const sprites = [0, 1, 2, 3, 0, 1].map((mutations) =>
+      cache.get(100, 'tamedBeast', 'green', 0, 'hull', 'body', 0, mutations),
+    );
+    expect(new Set(sprites).size).toBe(4);
+    expect(drawn.map(({ key }) => key.mutations)).toEqual([0, 1, 2, 3]);
+    expect(cache.get(100, 'tamedBeast', 'green', 0, 'hull', 'body')).toBe(sprites[0]);
+    // Nor do they get in the way of frames or layers.
+    cache.get(100, 'tamedBeast', 'green', 0, 'hull', 'top', 0, 1);
+    cache.get(100, 'tamedBeast', 'green', 0, 'hull', 'body', 1, 0);
+    expect(drawn).toHaveLength(6);
   });
 
   it('draws each frame once per zoom level, and what has no frames once', () => {

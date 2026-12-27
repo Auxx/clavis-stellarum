@@ -3,13 +3,18 @@
  * value is for a side, and nothing else knows which bonuses there are. Whatever reads such a
  * value of a side asks here, not `VALUES`. Without a bonus, it is exactly the value there.
  *
+ * What a mutation changes of a single unit is asked here too (REQ-UNT-013). Whoever has a unit at
+ * hand asks for that unit, and not for its type and side.
+ *
  * Nothing here allocates, because the renderer asks in every frame.
  */
 import { secondsToTicks, TICK_RATE } from './clock';
 import type { Side } from './faction';
+import type { Unit } from './units/unit';
 import { isInfantry } from './units/unit-traits';
 import {
   type BuildingType,
+  type Mutation,
   type UnitType,
   VALUES,
   type WeaponType,
@@ -169,4 +174,35 @@ export function overchargeSecondsOf(state: WithBonuses, side: Side): number {
 export function unitSpeedOf(state: WithBonuses, type: UnitType, side: Side): number {
   const { speed } = VALUES.units[type];
   return type === 'harvester' ? speed * factor(state, 'fasterHarvesters', side) : speed;
+}
+
+/** What a mutation multiplies a value of a unit by: 1 if it doesn't have it. */
+function mutationFactor({ living }: Pick<Unit, 'living'>, mutation: Mutation): number {
+  return living?.mutations.includes(mutation) ? VALUES.mutations[mutation] : 1;
+}
+
+/** The full health of this unit, with its mutations. */
+export function fullHealthOf(
+  state: WithBonuses,
+  unit: Pick<Unit, 'type' | 'faction' | 'living'>,
+): number {
+  return unitHealthOf(state, unit.type, unit.faction) * mutationFactor(unit, 'thickSkin');
+}
+
+/** The speed of this unit, in tiles per second, with its mutations. */
+export function speedOf(
+  state: WithBonuses,
+  unit: Pick<Unit, 'type' | 'faction' | 'living'>,
+): number {
+  return unitSpeedOf(state, unit.type, unit.faction) * mutationFactor(unit, 'quickLegs');
+}
+
+/** What the damage of this unit's weapon is multiplied by for its mutations. */
+export function damageFactorOf(unit: Pick<Unit, 'living'>): number {
+  return mutationFactor(unit, 'strongMuscles');
+}
+
+/** What the health this unit gets back is multiplied by for its mutations. */
+export function healingFactorOf(unit: Pick<Unit, 'living'>): number {
+  return mutationFactor(unit, 'fastHealing');
 }

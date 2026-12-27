@@ -1,5 +1,6 @@
 import { helpsUnits } from '../../game/buildings/broadcast-tower';
 import type { Building } from '../../game/buildings/building';
+import { helpsLiving } from '../../game/buildings/gene-clinic';
 import { shortestRangeOf, type WeaponRanges, weaponOf } from '../../game/combat/weapons';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import type { Faction } from '../../game/faction';
@@ -80,11 +81,13 @@ export function drawRangeOutlines(
 }
 
 /**
- * Outlines how far a selected broadcast tower of red helps red's units (AC-BLD-007.2), as far as the
- * player knows. There is none without fuel, or once the tower is the player's, because then it
- * helps nobody (AC-BLD-007.3, 007.4). `fuel` is what each faction has now. Leaves the transform changed.
+ * Outlines how far a selected broadcast tower of red helps red's units (AC-BLD-007.2), and a
+ * selected gene clinic of green's its living units (AC-BLD-009.5), as far as the player knows. There
+ * is none without fuel, or once the building was hijacked, because then it helps nobody
+ * (AC-BLD-007.3, 007.4, 009.3, 009.4). `fuel` is what each faction has now. Leaves the transform
+ * changed.
  */
-export function drawTowerReach(
+export function drawSupportReach(
   context: CanvasRenderingContext2D,
   buildings: readonly ShownBuilding[],
   selected: ReadonlySet<number>,
@@ -94,10 +97,13 @@ export function drawTowerReach(
 ): void {
   if (selected.size === 0) return;
   for (const building of buildings) {
-    if (!selected.has(building.id) || !building.finished || !helpsUnits(building)) continue;
+    if (!selected.has(building.id) || !building.finished) continue;
+    const isTower = helpsUnits(building);
+    if (!isTower && !helpsLiving(building)) continue;
+    // Both work by the rule for gun turrets.
     if (!turretsActive(shownFuel(building, fuel[building.faction]))) continue;
     const { width, height } = VALUES.buildings[building.type].size;
-    const reach = VALUES.broadcastTower.range * zoom;
+    const reach = (isTower ? VALUES.broadcastTower.range : VALUES.geneClinic.reach) * zoom;
     const left = (building.x - centre.x) * zoom + viewport.width / 2 - reach;
     const top = (building.y - centre.y) * zoom + viewport.height / 2 - reach;
     const across = width * zoom + reach * 2;
@@ -110,7 +116,7 @@ export function drawTowerReach(
     context.strokeStyle = INTERFACE_INK.under;
     context.lineWidth = 4;
     context.stroke();
-    context.strokeStyle = INTERFACE_INK.towerReach;
+    context.strokeStyle = isTower ? INTERFACE_INK.towerReach : INTERFACE_INK.clinicReach;
     context.lineWidth = 2;
     context.stroke();
   }

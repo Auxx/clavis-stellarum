@@ -5,7 +5,7 @@ import type { Side } from '../../game/faction';
 import { isCalm, type Unit } from '../../game/units/unit';
 import { DEPLOY_TICKS } from '../../game/units/mech';
 import { isInfantry } from '../../game/units/unit-traits';
-import type { UnitType } from '../../game/values';
+import { MUTATIONS, type Mutation, type UnitType } from '../../game/values';
 import {
   ARC_INK,
   BEAST_INK,
@@ -96,6 +96,46 @@ function isBeast(type: UnitType): boolean {
 /** Whether the unit walks, and so stands with its legs still when it stops. */
 function hasLegs(type: UnitType): boolean {
   return isSquad(type) || isBeast(type) || type === 'mech' || type === 'nipper' || type === 'slab';
+}
+
+/** A mutation's bit in the number of a set of them. */
+function bitOf(mutation: Mutation): number {
+  return 1 << MUTATIONS.indexOf(mutation);
+}
+
+/**
+ * The mutations of a unit as one number, the same whatever order it got them in. It is what tells
+ * their sprites apart. Allocates nothing, because the renderer asks for every unit in every frame.
+ */
+export function mutationBits({ living }: Pick<Unit, 'living'>): number {
+  if (!living) return 0;
+  let bits = 0;
+  for (const mutation of living.mutations) bits |= bitOf(mutation);
+  return bits;
+}
+
+const THICK_SKIN = bitOf('thickSkin');
+const STRONG_MUSCLES = bitOf('strongMuscles');
+const QUICK_LEGS = bitOf('quickLegs');
+const FAST_HEALING = bitOf('fastHealing');
+
+/** Those of a set of mutations that change how the legs look, so that there are fewer sprites. */
+export function gearBits(bits: number): number {
+  return bits & (STRONG_MUSCLES | QUICK_LEGS);
+}
+
+/**
+ * How much farther the sprites of a part reach with these mutations, in tiles. Only longer legs need
+ * much, and all that isn't needed takes memory in every sprite.
+ */
+function mutatedReach(part: SpriteKey['part'], bits: number): number {
+  if (part === 'gear') return bits & QUICK_LEGS ? 0.7 : bits ? 0.05 : 0;
+  return bits & QUICK_LEGS ? 0.25 : 0;
+}
+
+/** How much farther a unit with these mutations shows from its centre than others, in tiles. */
+export function mutatedMargin(bits: number): number {
+  return bits & QUICK_LEGS ? 0.5 : 0;
 }
 
 /** How far a unit's own sprite reaches from its centre, in tiles. */
@@ -460,12 +500,25 @@ function tread(
   }
 }
 
-/** The two feet of a soldier, together in frame 0. `ahead` is a share of two steps. */
-function drawLegs(g: Brush, frame: number, ahead: number): void {
+/**
+ * The two feet of a soldier, together in frame 0. `ahead` is a share of two steps. Quick legs
+ * reach out far behind, and strong muscles make them thick.
+ */
+function drawLegs(g: Brush, frame: number, ahead: number, mutations: number): void {
   const share = (frame - 1) / WALK_FRAMES + ahead;
   const swing = frame === 0 ? 0 : Math.sin(share * Math.PI * 2) * LEG_SWING;
-  g.rect('shade', -1.4 + swing, -2.6, 3.4, 2, 0.9, INK.dark);
-  g.rect('shade', -1.4 - swing, 0.6, 3.4, 2, 0.9, INK.dark);
+  const thick = (mutations & STRONG_MUSCLES) !== 0;
+  if (mutations & QUICK_LEGS) {
+    for (const side of [-1, 1]) {
+      const foot: [number, number] = [-8.4 + swing * side * -1, side * 4];
+      g.line('shade', INK.dark, thick ? 3 : 1.7, [-0.4, side * 1.6], foot);
+      g.rect('shade', foot[0] - 1.6, foot[1] - 1.2, 3.4, 2.4, 1, INK.dark);
+    }
+    return;
+  }
+  const height = thick ? 3 : 2;
+  g.rect('shade', -1.4 + swing, -0.6 - height, 3.4, height, 0.9, INK.dark);
+  g.rect('shade', -1.4 - swing, 0.6, 3.4, height, 0.9, INK.dark);
 }
 
 /**
@@ -631,36 +684,43 @@ const CHIMERA_SWING = 2.4;
  * The four long legs of a tamed beast. Those across from each other step together, as with a
  * dog that trots.
  */
-function drawBeastLegs(g: Brush, frame: number): void {
+function drawBeastLegs(g: Brush, frame: number, mutations: number): void {
   const step = ((frame - 1) / WALK_FRAMES) * Math.PI * 2;
+  const thick = (mutations & STRONG_MUSCLES) !== 0;
+  const long = (mutations & QUICK_LEGS) !== 0;
   for (const side of [-1, 1]) {
     for (const x of [3.6, -4.6]) {
       const swing = frame === 0 ? 0 : Math.sin(step + (x * side > 0 ? 0 : Math.PI)) * BEAST_SWING;
-      const foot: [number, number] = [x + 0.8 + swing, side * 6.4];
+      // Long ones reach out far behind and in front, as of one that leaps.
+      const end = long ? (x > 0 ? 13.6 : -16) : x + 0.8;
+      const foot: [number, number] = [end + swing, side * (long ? 7.6 : 6.4)];
       g.line(
         'shade',
         BEAST_INK.dark,
-        1.9,
+        thick ? 3.8 : 1.9,
         [x, side * 1.8],
-        [x - 0.6 + swing * 0.4, side * 4],
+        [long ? (x + end) / 2 - 2 : x - 0.6 + swing * 0.4, side * (long ? 6.6 : 4)],
         foot,
       );
-      g.oval('shade', foot[0] + 0.6, foot[1], 1.6, 1, BEAST_INK.dark);
+      g.oval('shade', foot[0] + 0.6, foot[1], thick ? 2.8 : 1.6, thick ? 2 : 1, BEAST_INK.dark);
     }
   }
 }
 
 /** The four thick legs of a chimera, with claws. The front ones are the larger. */
-function drawChimeraLegs(g: Brush, frame: number): void {
+function drawChimeraLegs(g: Brush, frame: number, mutations: number): void {
   const step = ((frame - 1) / WALK_FRAMES) * Math.PI * 2;
+  const thick = (mutations & STRONG_MUSCLES) !== 0;
+  const long = (mutations & QUICK_LEGS) !== 0;
   for (const side of [-1, 1]) {
     for (const [x, y, size] of [
-      [6.6, 14, 3.8],
-      [-10, 11, 3],
+      [6.6, long ? 17 : 14, thick ? 5 : 3.8],
+      [-10, long ? 14 : 11, thick ? 4.2 : 3],
     ] as const) {
       const swing = frame === 0 ? 0 : Math.sin(step + (x * side > 0 ? 0 : Math.PI)) * CHIMERA_SWING;
-      const foot = x + 1 + swing;
-      g.line('shade', BEAST_INK.dark, size * 1.6, [x, side * 4], [foot, side * y]);
+      const reach = long ? (x > 0 ? 9 : -13) : 0;
+      const foot = x + 1 + reach + swing;
+      g.line('shade', BEAST_INK.dark, size * (thick ? 2.2 : 1.6), [x, side * 4], [foot, side * y]);
       for (const spread of [-0.6, 0, 0.6]) {
         const [tip, across] = [foot + size * 1.7, side * y + spread * size * 1.4];
         const base = side * y + spread * size;
@@ -707,7 +767,13 @@ function drawMechLegs(g: Brush, frame: number): void {
 const COIL = { x: -0.6 };
 
 /** What moves under a unit: its tracks, wheels or legs. */
-function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): void {
+function drawGear(
+  g: Brush,
+  type: UnitType,
+  soldiers: number,
+  frame: number,
+  mutations: number,
+): void {
   const lap = GEAR_LAP[type];
   switch (type) {
     case 'mainTank':
@@ -747,16 +813,16 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
       drawSlabLegs(g, frame);
       break;
     case 'tamedBeast':
-      drawBeastLegs(g, frame);
+      drawBeastLegs(g, frame, mutations);
       break;
     case 'chimera':
-      drawChimeraLegs(g, frame);
+      drawChimeraLegs(g, frame, mutations);
       break;
     case 'rifleInfantry':
     case 'rocketInfantry':
     case 'augmentedTrooper':
       soldierSlots(soldiers).forEach((slot, i) => {
-        drawLegs(g.at(slot.x, slot.y), frame, i * OUT_OF_STEP);
+        drawLegs(g.at(slot.x, slot.y), frame, i * OUT_OF_STEP, mutations);
       });
       break;
   }
@@ -1285,6 +1351,79 @@ function drawChimera(g: Brush, shades: Shades): void {
   g.disc('top', 11.2, 0, 1.7, BEAST_INK.implant);
 }
 
+/** A node of an implant that glows, as a ring with a dot, for fast healing. */
+function node(g: Brush, x: number, y: number, radius: number): void {
+  g.disc('top', x, y, radius * 1.25, INK.markUnder);
+  g.disc('top', x, y, radius, BEAST_INK.implant);
+  g.disc('top', x, y, radius * 0.55, INK.markUnder);
+  g.disc('top', x, y, radius * 0.25, BEAST_INK.implant);
+}
+
+/** A plate of armour with a dark edge, for thick skin. */
+function armour(g: Brush, x: number, y: number, width: number, height: number, edge: number): void {
+  g.rect('body', x, y, width, height, edge * 2, INK.markUnder);
+  g.rect('top', x + edge, y + edge, width - edge * 2, height - edge * 2, edge, INK.light);
+}
+
+/**
+ * What a soldier's mutations show on the body: square plates on the shoulders, arms as thick as
+ * legs with large fists, and a node on the back.
+ */
+function drawSoldierMutations(g: Brush, mutations: number): void {
+  if (mutations & STRONG_MUSCLES) {
+    for (const side of [-1, 1]) {
+      g.line('body', INK.markUnder, 3.4, [0, side * 3.4], [2.6, side * 5.2], [5.4, side * 3.6]);
+      g.line('body', INK.skin, 2.2, [0, side * 3.4], [2.6, side * 5.2], [5.4, side * 3.6]);
+      g.disc('body', 5.6, side * 3.4, 1.9, INK.skin);
+    }
+  }
+  if (mutations & THICK_SKIN) {
+    for (const side of [-1, 1]) armour(g, -3, side * 5 - 2.2, 5, 4.4, 0.7);
+  }
+  if (mutations & FAST_HEALING) node(g, -3.4, 0, 2.3);
+}
+
+/** The same for a tamed beast: plates on its flanks, bulging muscles and nodes on its haunches. */
+function drawBeastMutations(g: Brush, mutations: number): void {
+  if (mutations & STRONG_MUSCLES) {
+    for (const side of [-1, 1]) {
+      for (const x of [-4.6, 3]) {
+        g.oval('shade', x, side * 3.4, 3.6, 2.7, BEAST_INK.dark);
+        g.oval('body', x, side * 3.2, 3.1, 2.2, BEAST_INK.light);
+      }
+    }
+  }
+  if (mutations & THICK_SKIN) {
+    for (const side of [-1, 1]) {
+      for (const x of [-9, 0.2]) armour(g, x, side * 6 - 2.8, 7, 5.6, 0.9);
+    }
+  }
+  if (mutations & FAST_HEALING) {
+    node(g, -7.6, 0, 2.7);
+    node(g, 8.4, 0, 1.6);
+  }
+}
+
+/** The same for a chimera, all of it larger. */
+function drawChimeraMutations(g: Brush, mutations: number): void {
+  if (mutations & STRONG_MUSCLES) {
+    for (const side of [-1, 1]) {
+      g.oval('shade', 7, side * 11.6, 6.4, 4.6, BEAST_INK.dark);
+      g.oval('body', 7, side * 11.2, 5.6, 3.9, BEAST_INK.light);
+    }
+  }
+  if (mutations & THICK_SKIN) {
+    for (const side of [-1, 1]) {
+      armour(g, -1, side * 14 - 5, 12, 10, 1.6);
+      armour(g, -17, side * 11.5 - 4.5, 10, 9, 1.6);
+    }
+  }
+  if (mutations & FAST_HEALING) {
+    node(g, -11, 0, 3.8);
+    for (const side of [-1, 1]) node(g, 3, side * 7.4, 2.8);
+  }
+}
+
 type Shades = (typeof SIDE_SHADES)[Side];
 
 /** Tiles per unit of the art set for what has a weapon. */
@@ -1340,7 +1479,7 @@ function shadowLegs(type: UnitType, frame: number): number {
 
 /** Draws one sprite of a unit. The context is in tiles, centred on the unit. */
 export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey): void {
-  const { type, faction, part, layer } = key;
+  const { type, faction, part, layer, mutations } = key;
   if (part === 'mark') {
     if (layer === 'body') drawMark(context, faction);
     return;
@@ -1348,11 +1487,11 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
   const shades = SIDE_SHADES[faction];
   const brush = new Brush(context, layer, ART_SCALE[type]);
   if (part === 'gear') {
-    drawGear(brush, type, key.soldiers, key.frame);
+    drawGear(brush, type, key.soldiers, key.frame, mutations);
     return;
   }
   if (part === 'hull' && layer === 'shadow') {
-    drawGear(brush, type, key.soldiers, shadowLegs(type, key.frame));
+    drawGear(brush, type, key.soldiers, shadowLegs(type, key.frame), mutations);
   }
   switch (type) {
     case 'mainTank':
@@ -1384,9 +1523,11 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       break;
     case 'tamedBeast':
       drawTamedBeast(brush, shades);
+      drawBeastMutations(brush, mutations);
       break;
     case 'chimera':
       drawChimera(brush, shades);
+      drawChimeraMutations(brush, mutations);
       break;
     case 'slab':
       drawSlab(brush, shades, key.frame);
@@ -1400,20 +1541,27 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
     case 'rifleInfantry':
     case 'rocketInfantry':
       for (const slot of soldierSlots(key.soldiers)) {
-        drawSoldier(brush.at(slot.x, slot.y), shades, type === 'rocketInfantry');
+        const g = brush.at(slot.x, slot.y);
+        drawSoldier(g, shades, type === 'rocketInfantry');
+        drawSoldierMutations(g, mutations);
       }
       break;
     case 'augmentedTrooper':
-      for (const { x, y } of soldierSlots(key.soldiers)) drawTrooper(brush.at(x, y), shades);
+      for (const { x, y } of soldierSlots(key.soldiers)) {
+        const g = brush.at(x, y);
+        drawTrooper(g, shades);
+        drawSoldierMutations(g, mutations);
+      }
       break;
   }
 }
 
 export const UNIT_ART: SpriteArt = {
   draw: drawUnitSprite,
-  reach: ({ type, part }) => {
+  reach: ({ type, part, mutations }) => {
     if (part === 'mark') return MARK_REACH;
     if (part === 'turret') return type === 'mech' ? MECH_TURRET_REACH : TURRET_REACH;
-    return part === 'gear' ? GEAR_REACH[type] : UNIT_REACH[type];
+    const reach = part === 'gear' ? GEAR_REACH[type] : UNIT_REACH[type];
+    return reach + mutatedReach(part, mutations);
   },
 };

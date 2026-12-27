@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { tick } from '../mission';
+import { mutate } from '../units/living';
 import { createUnit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
 import { duel, duelAround, type Fighter } from './duel';
@@ -54,6 +55,19 @@ describe('matchups', () => {
   it('has one squad of rifle infantry beat one of augmented troopers (AC-UNT-014.3)', () => {
     expect(beats(['rifleInfantry'], ['augmentedTrooper'])).toBe(true);
   });
+
+  it.each(['thickSkin', 'strongMuscles'] as const)(
+    'has one squad of augmented troopers with %s beat one of rifle infantry (AC-UNT-014.3)',
+    (mutation) => {
+      const state = missionOn('B.......', ...Array<string>(6).fill('........'), '.......R');
+      const trooper = createUnit(state, 'augmentedTrooper', 'green', 2.5, 3.5);
+      const rifles = createUnit(state, 'rifleInfantry', 'blue', 4.5, 3.5);
+      mutate(state, trooper, mutation);
+      while (trooper.health > 0 && rifles.health > 0) tick(state);
+      expect(rifles.health).toBe(0);
+      expect(trooper.health).toBeGreaterThan(0);
+    },
+  );
 
   it.each(['rifleInfantry', 'rocketInfantry', 'augmentedTrooper', 'scoutVehicle'] as const)(
     'has one tamed beast beat a %s that it is beside (AC-UNT-015.2)',

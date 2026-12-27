@@ -573,7 +573,13 @@ describe('playing mission 3 with orders', () => {
           state.buildings.filter((building) => building.type === type).length <
           order.slice(0, i + 1).filter((other) => other === type).length,
       );
-      if (next && next !== 'campCentre' && next !== 'surveyRig' && next !== 'broadcastTower') {
+      if (
+        next &&
+        next !== 'campCentre' &&
+        next !== 'surveyRig' &&
+        next !== 'broadcastTower' &&
+        next !== 'geneClinic'
+      ) {
         const taken = state.buildings.filter(({ type }) => type === next).map(({ x, y }) => [x, y]);
         const place = PLACES[next]?.find(([x, y]) => !taken.some((t) => t[0] === x && t[1] === y));
         if (place) {

@@ -1,4 +1,4 @@
-import { buildingHealthOf, unitHealthOf, type WithBonuses } from '../../game/bonuses';
+import { buildingHealthOf, fullHealthOf, type WithBonuses } from '../../game/bonuses';
 import { type Building, footprintOf, middleOf } from '../../game/buildings/building';
 import type { Unit } from '../../game/units/unit';
 import { UNIT_RADIUS } from '../../game/units/unit-sizes';
@@ -123,10 +123,7 @@ function drawUnitBar(
   const width = unitBarWidth(unit.type, zoom);
   const left = (x - centre.x) * zoom + viewport.width / 2 - width / 2;
   const top = (y - centre.y) * zoom + viewport.height / 2 - unitBarRise(unit.type, zoom);
-  const share = Math.min(
-    Math.max(unit.health / unitHealthOf(state, unit.type, unit.faction), 0),
-    1,
-  );
+  const share = Math.min(Math.max(unit.health / fullHealthOf(state, unit), 0), 1);
   context.fillStyle = INTERFACE_INK.under;
   context.fillRect(left, top, width, BAR_HEIGHT);
   context.fillStyle = healthInk(share);

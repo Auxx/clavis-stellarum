@@ -496,7 +496,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-13.11** A left click where there is no unit or building clears the selection, as
   in other real-time strategy games (AC-CTL-001.6). That includes rock, fields and the
   space outside the map. A click on an enemy leaves the selection as it is, except on a broadcast
-  tower (D-42.4), and so does an empty box. By touch, a tap on such a place clears a selected building, but is an
+  tower (D-42.4) or a gene clinic (D-53.22), and so does an empty box. By touch, a tap on such a place clears a selected building, but is an
   order to selected units. _(All but the first sentence: my call.)_
 - **D-13.12** A tap or right click outside the map, which shows when zoomed out, gives
   no order. One on rock sends the units as near as they can get. _(My call.)_
@@ -1496,7 +1496,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   Two towers don't add up. Gun turrets are no units, so a tower doesn't help them. _(My call.)_
 - **D-42.3** A tower that falls still helps all who fire in the same tick, so that the order of the shots
   doesn't matter. _(My call.)_
-- **D-42.4** It is the only thing of an enemy that the player can select, to see how far it helps red. A left click
+- **D-42.4** It and the gene clinic (D-53.22) are the only things of an enemy that the player can select, to see how far they help. A left click
   selects it, also with units selected. By touch, a tap does only while no units are selected, because otherwise it
   is an order to attack or hijack it. _(My call.)_
 - **D-42.5** The line shows what the player knows, so out of sight it is as the tower was last seen, and its health
@@ -1826,6 +1826,17 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
   _(My call.)_
 - **D-53.16** A tamed beast without an order stays where it is, as every unit does, even when a slab bites it from 1.5 tiles away and it
   can only bite from 1. Guards, raiders and beasts with an order go nearer. _(My call.)_
+- **D-53.17** Any loss of health is a hit that stops healing and counts for a mutation, also from a flare or a capacitor bank that
+  explodes. A mission that starts a unit wounded doesn't count as one. _(My call.)_
+- **D-53.18** A unit earns one mutation at most each time it gets out of a fight, however much it lost, and then counts from nothing again.
+  It can have two waiting for a clinic, which count towards its limit of two, and gets both at once there. It gets them during a fight
+  too. _(My call.)_
+- **D-53.19** Several clinics don't add up, as broadcast towers don't. Fast healing doubles what a clinic adds too. _(My call.)_
+- **D-53.20** A plus on a dark disc beside the place of the health bar says that a unit is healing. It doesn't move, and is as large at every
+  zoom. _(My call.)_
+- **D-53.21** Thick skin shows as square pale plates, strong muscles as bulging arms or legs, quick legs as legs that reach far out, and fast
+  healing as large nodes with a ring. They differ in shape, and two can show together. _(My call.)_
+- **D-53.22** An enemy's gene clinic can be selected to see its reach, as a broadcast tower can (D-42.4). _(My call.)_
 
 ## D-54 Mech and artillery
 

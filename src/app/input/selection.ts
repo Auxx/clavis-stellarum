@@ -94,11 +94,11 @@ export function closestAt<T extends Selectable>(
 }
 
 /**
- * Whether a tap may select something of an enemy: only a broadcast tower, to see how far it helps
- * (AC-BLD-007.2).
+ * Whether a tap may select something of an enemy: only a broadcast tower or a gene clinic, to see
+ * how far it helps (AC-BLD-007.2, 009.5).
  */
 export function isSelectableOfEnemy({ kind, type }: Pick<Selectable, 'kind' | 'type'>): boolean {
-  return kind === 'building' && type === 'broadcastTower';
+  return kind === 'building' && (type === 'broadcastTower' || type === 'geneClinic');
 }
 
 /**
@@ -148,8 +148,8 @@ export function selectSameType<T extends Selectable>(
 }
 
 /**
- * The ids of the selected units, or of the selected building, which may be a broadcast tower of an
- * enemy. It belongs to the interface and isn't part of the mission state.
+ * The ids of the selected units, or of the selected building, which may be a broadcast tower or a
+ * gene clinic of an enemy. It belongs to the interface and isn't part of the mission state.
  */
 export class Selection {
   private readonly current = signal<ReadonlySet<number>>(new Set());
