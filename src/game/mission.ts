@@ -7,7 +7,7 @@ import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
 import { attack } from './combat/attack';
 import { landShells, type Shell } from './combat/shells';
-import { defend, type GuardGroup } from './enemy/guards';
+import { createPatrol, defend, type GuardGroup } from './enemy/guards';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
 import { startingRanges, type WeaponRanges } from './combat/weapons';
@@ -175,7 +175,7 @@ export function createMission({
   // Raids are measured from the opponent's camp, so a map without one fails here and not later.
   if (state.raids.targets.length > 0) redStartOf(map);
   for (const placed of scenario.guardGroups ?? []) {
-    const { name, faction = 'red', dx, dy, from, alertRange, chaseLimit } = placed;
+    const { name, faction = 'red', dx, dy, from, alertRange, chaseLimit, way } = placed;
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
     const x = origin.x + dx + 0.5;
     const y = origin.y + dy + 0.5;
@@ -187,7 +187,24 @@ export function createMission({
         `Scenario "${scenario.name}": guards "${name}" give up before they are alert`,
       );
     }
-    state.guardGroups.push({ name, faction, x, y, alertRange, chaseLimit, targetIds: [] });
+    if (way && way.length < 2) {
+      throw new Error(`Scenario "${scenario.name}": the way of "${name}" needs two places`);
+    }
+    state.guardGroups.push({
+      name,
+      faction,
+      x,
+      y,
+      alertRange,
+      chaseLimit,
+      targetIds: [],
+      ...(way && {
+        patrol: createPatrol(
+          way.map((place) => ({ x: origin.x + place.dx + 0.5, y: origin.y + place.dy + 0.5 })),
+          { x, y },
+        ),
+      }),
+    });
   }
   // Units stand in the middle of their tile.
   for (const {

@@ -8,12 +8,14 @@ import { CAMP_MARK, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
 import type { MissionState } from '../mission';
 import { hijackedBy } from '../units/hijack';
+import type { Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
 import { advances, type Needs } from './advance';
 import { noCampLeft } from './camps';
 import type { MapEdge } from './reinforcements';
 import type { MissionScript } from './script';
+import { garrisonSeen, guardsOf } from './garrison';
 import { timedFlares } from './timed-flares';
 import {
   after,
@@ -28,11 +30,23 @@ import {
   unitSeen,
 } from './triggers';
 
-const { firstRaid, raidInterval, raid, firstFlare, flareInterval, hold, waveTimes, wave } =
-  VALUES.collateral;
+const {
+  firstRaid,
+  raidInterval,
+  raid,
+  harderRaid,
+  firstFlare,
+  flareInterval,
+  hold,
+  waveTimes,
+  wave,
+  harderWave,
+} = VALUES.collateral;
 
 /** The guard group of El Mandato, by the name that the scenario gives it. */
 export const TOWER_GUARDS = 'tower';
+/** Those of the two patrols, which only the harder version has (AC-WAR-004.2). */
+export const PATROLS: readonly string[] = ['southPatrol', 'northPatrol'];
 
 /** The middle of the tower, wherever the goals point at it. */
 const TOWER_MIDDLE = middleOf({ type: 'broadcastTower', ...TOWER });
@@ -89,12 +103,27 @@ const guardLostAtTower: Condition = (state) => {
   );
 };
 
+/** Nobody is left of the patrols. Also for the dialogue. */
+export const patrolsGone: Condition = (state) => guardsOf(state, PATROLS).length === 0;
+
+const isStandingMech = ({ type, deployed }: Unit) => type === 'mech' && deployed !== undefined;
+
+/** One of the mechs that El Mandato had at the ways in was destroyed in this tick. */
+const standingMechLost: Condition = (state) =>
+  state.events.some(
+    (event) =>
+      event.type === 'destroyed' &&
+      event.kind === 'unit' &&
+      event.faction === 'red' &&
+      event.unitType === 'mech',
+  );
+
 /** Sends a raid to the camp. It is on the way for the building nearest to the camp centre. */
 function sendCampRaid(state: MissionState): void {
   const [camp] = buildingsOf(state, 'blue', 'campCentre');
   sendRaidFromEdge(state, {
     number: turnOf(state, 'campDeployed', firstRaid, raidInterval) + 1,
-    units: raid,
+    units: state.harder ? harderRaid : raid,
     edge: 'north',
     at: camp ? middleOf(camp) : CAMP_MARK,
     targets: [{ building: 'any' }],
@@ -109,7 +138,7 @@ function sendWave(state: MissionState, index: number): void {
   edges.forEach((edge, i) =>
     sendRaidFromEdge(state, {
       number: index + 1,
-      units: shareOf(wave, i, edges.length),
+      units: shareOf(state.harder ? harderWave : wave, i, edges.length),
       edge,
       at: tower,
       targets: [{ building: 'any' }],
@@ -160,7 +189,11 @@ function needsOf(state: MissionState): Needs | null {
   };
 }
 
-/** Collateral, which is mission 5 (REQ-ENC-004). What is said is in `DIALOGUE`. */
+/**
+ * Collateral, which is mission 5 (REQ-ENC-004) or, harder, mission 6 (REQ-WAR-004). What is said is in
+ * `DIALOGUE`. Both versions follow this script. What only the harder one has is asked of the state,
+ * as in The hot edge (D-41.8).
+ */
 export const COLLATERAL_SCRIPT: MissionScript = {
   goals: [
     [{ id: 'campDeployed', place: () => CAMP_MARK, done: buildingFinished('campCentre') }],
@@ -180,6 +213,14 @@ export const COLLATERAL_SCRIPT: MissionScript = {
       then: sendCampRaid,
     },
     { name: 'firstRaidSetOut', when: happened('raidSent') },
+    // What can be made there for the first time, which the normal version doesn't have.
+    { name: 'newMeansOffered', when: (state) => state.harder && happened('factoryBuilt')(state) },
+    { name: 'patrolSeen', when: garrisonSeen(PATROLS) },
+    {
+      name: 'mechSeen',
+      when: unitSeen((unit) => unit.faction === 'red' && isStandingMech(unit)),
+    },
+    { name: 'mechDestroyed', when: standingMechLost },
 
     ...timedFlares({
       since: 'campDeployed',

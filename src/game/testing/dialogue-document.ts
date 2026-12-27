@@ -102,6 +102,12 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'Goal 4 is done': 'towerHeld',
     'The tower is destroyed': 'towerDestroyed',
   },
+  'Collateral, when it comes back': {
+    'The vehicle factory is finished': 'newMeansOffered',
+    'A patrol is seen': 'patrolSeen',
+    'A deployed mech is seen': 'mechSeen',
+    'The first deployed mech is destroyed': 'mechDestroyed',
+  },
   'Run on the bank': {
     'The vehicle factory is finished': 'factoryBuilt',
     'Goal 1 is done': 'cityPrepared',
@@ -228,6 +234,8 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
   let called = '';
   /** The same at the start of the name of a part. */
   let label = '';
+  /** Which of `OWN_WHEN_NAMES` counts, if not those of the mission's name. */
+  let times = '';
   /** Whether the chapter is one of `notYet`. */
   let passing = false;
   /** Whether the lines being read are a remark on the conversation below them. */
@@ -273,6 +281,7 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
           ['', 'Hub after ', 'Bar after '].some((before) => line === `## ${before}${name}`),
         );
         place = { in: 'prose' };
+        times = '';
       }
       if (passing) return;
       if (line === '## Writing rules' || line === '## How it fits together') {
@@ -298,9 +307,9 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
       } else if ((match = /^### Goals of (.+)$/.exec(line))) {
         thisMission(match[1]);
         place = { in: 'goals', lines: part(`${label}, goals`) };
-      } else if ((match = /^### Radio in (.+)$/.exec(line))) {
+      } else if ((match = /^### Radio in (.+?)(, when it comes back)?$/.exec(line))) {
         thisMission(match[1]);
-        place = { in: 'radio', lines: part(`${label}, radio`) };
+        place = { in: 'radio', lines: part(`${label}, ${match[2] ? 'harder radio' : 'radio'}`) };
       } else if (
         /^## Bar after mission(s 4 and 5| 6)$/.test(line) ||
         line === '## A damaged building'
@@ -319,6 +328,11 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         else label = match[2] ?? '';
         const name = speaker(match[1] ?? '');
         place = { in: 'conversation', lines: part(`${label}, after it, ${name}`) };
+      } else if ((match = /^## (.+), when it comes back$/.exec(line))) {
+        // Only what is new in the harder version of a mission of another document.
+        called = label = match[1] ?? '';
+        times = `${label}, when it comes back`;
+        place = { in: 'mission' };
       } else if (
         (match = /^## (.+)$/.exec(line)) &&
         Object.hasOwn(OWN_WHEN_NAMES, match[1] ?? '')
@@ -364,12 +378,16 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         return;
       }
       case 'radio': {
+        // What is said above the table about a mission that comes back.
+        if (times && rows === 0 && !line.startsWith('|')) return;
         const row = cells(['When', 'Who', 'Message']);
         if (!row) return;
         const [when = '', who = '', message = ''] = row;
         const after = when === RIGHT_AFTER;
         if (after && place.lines.length === 0) fail('there is nothing for this to come after');
-        const name = after ? RIGHT_AFTER : (OWN_WHEN_NAMES[label]?.[when] ?? WHEN_NAMES[when]);
+        const name = after
+          ? RIGHT_AFTER
+          : (OWN_WHEN_NAMES[times || label]?.[when] ?? WHEN_NAMES[when]);
         if (!name) fail(`no name for the time "${when}"`);
         place.lines.push(radioRow(name ?? '', speaker(who), message));
         return;

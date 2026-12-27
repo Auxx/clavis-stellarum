@@ -1960,7 +1960,7 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
 - **D-56.13** `?choice` opens a development page with both choices of mission 6, with and without the informant, with stand-ins for its
   missions. Like `?conversation=` (D-32.7), it isn't on the real site. It goes once the missions are in the game. _(My call.)_
 - **D-56.14** Since plan 0.6.0-18, Run on the bank is offered after Collateral, alone until Hostile takeover is in the game. Whoever turned
-  Collateral down still has no mission 6, because neither of their two is in the game yet.
+  Collateral down is offered the harder Collateral alone in the same way, since plan 0.6.0-19.
 - **D-56.15** In Run on the bank, each wave starts with another hub building, in the order in which the hub lists them, and the halves of
   the fourth wave take one each. So one wave doesn't undo the repairs of the last, and the player has more than one place to defend. "The
   next one nearest to it" (AC-WAR-003.6) is measured from the building that fell. _(My call.)_
@@ -1976,3 +1976,14 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   starts. _(My call.)_
 - **D-56.20** The waves of Run on the bank come a little further apart than first planned, and the last has more units beside the chimera,
   because a script that knows the mission won too fast for AC-WAR-001.3 and hardly lost anything to the last wave. _(My call.)_
+- **D-56.21** The two patrols of the harder Collateral each walk a ring: one over the ridge and round the rocks south-east of it, the other round
+  the rocks north of it. The ways are straight from place to place. A patrol keeps together as a pack does. After a chase it goes on
+  at the point of its way that is nearest, not where it left it. _(My call.)_
+- **D-56.22** A patrol waits for a flare in the shade, each guard at a place of its own, the nearest by foot. Without it, flares alone would
+  kill the infantry before the player meets them. A patrol that is waiting still goes after whoever comes near. _(My call.)_
+- **D-56.23** The tower has a second fuel plant in the harder Collateral, because one can't feed it and five turrets in a flare. So
+  the player has to destroy both to darken the turrets, instead of one. _(My call.)_
+- **D-56.24** The statement of the harder Collateral is that of mission 6, since it can only be played then. The harder versions of the edges
+  keep the charges of the normal ones.
+- **D-56.25** In the briefing of the harder Collateral, and in the hub after mission 6, the player's role is field manager. What people say in the
+  hub after Collateral is the same whether it was mission 5 or 6. _(My call.)_

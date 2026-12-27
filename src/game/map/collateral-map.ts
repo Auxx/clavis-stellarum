@@ -20,6 +20,33 @@ export const SOUTH_WAY = { x: 64, y: 38 };
 export const EAST_WAY = { x: 80, y: 24 };
 
 /**
+ * The ways of the patrols of the harder version (AC-WAR-004.2), each in a ring from place to place in
+ * straight lines over open ground. One goes over the ridge and round the rocks south-east of it, the
+ * other round the rocks north of it.
+ */
+export const SOUTH_PATROL_WAY = [
+  { x: 90, y: 27 },
+  { x: 80, y: 24 },
+  { x: 66, y: 26 },
+  { x: 64, y: 34 },
+  { x: 64, y: 43 },
+  { x: 81, y: 43 },
+  { x: 91, y: 38 },
+] as const;
+export const NORTH_PATROL_WAY = [
+  { x: 80, y: 6 },
+  { x: 90, y: 11 },
+  { x: 90, y: 18 },
+  { x: 80, y: 18 },
+  { x: 78, y: 12 },
+  { x: 73, y: 12 },
+  { x: 65, y: 12 },
+  { x: 50, y: 11 },
+  { x: 48, y: 6 },
+  { x: 62, y: 6 },
+] as const;
+
+/**
  * The hand-made map of Collateral (REQ-ENC-004), 104 x 56 tiles. The characters are explained by
  * `TERRAIN` in `load-map.ts`. The hot side is to the north.
  *

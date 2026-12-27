@@ -397,6 +397,10 @@ New in 0.6.0, and first guesses until the missions can be played.
 | Run on the bank: from the start to the first flare's announcement without a radar, seconds        | 330                  |
 | Run on the bank: from one flare to the next, seconds                                              | 240                  |
 | Collateral, _harder:_ a patrol notices and chases within, from where it is on its way, tiles      | 6 and 9              |
+| Collateral, _harder:_ guards of a patrol wait for one that is behind by more than, tiles          | 2.5                  |
+| Collateral, _harder:_ the longest they wait, seconds                                              | 10                   |
+| Collateral, _harder:_ a patrol has reached a place of its way within, tiles                       | 1.5                  |
+| Collateral, _harder:_ fuel plants at the tower                                                    | 2                    |
 
 | Shinsei's units                             | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
 | ------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |

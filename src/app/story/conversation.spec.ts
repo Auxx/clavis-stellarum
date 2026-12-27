@@ -71,6 +71,10 @@ describe('Conversation', () => {
     fixture.detectChanges();
     press(next());
     expect(speaker()).toContain('Account 7741, camp manager');
+    // Collateral is mission 5 or 6, and what is said after it is the same (D-56.25).
+    fixture.componentRef.setInput('sixthWon', true);
+    fixture.detectChanges();
+    expect(speaker()).toContain('Account 7741, field manager');
   });
 
   it('goes on only once for a key that is held down (AC-STO-005.1)', () => {

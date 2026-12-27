@@ -3,7 +3,7 @@
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
-import { campInSight, towerSilent, towerWeak } from './collateral';
+import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
@@ -127,14 +127,21 @@ const BEFORE_PROMOTION: readonly string[] = [
 /** Those that are only ever mission 6 or later, after the promotion that their briefings tell of. */
 const AS_FIELD_MANAGER: readonly string[] = ['runOnTheBank'] satisfies StoryMission[];
 
-/** The key of what somebody is when they say a line. The player is promoted on the way (D-32.15, D-32.16). */
-export function roleKeyOf({
-  who,
-  key,
-}: Line): `people.${PersonId}.role` | 'people.you.promotedRole' | 'people.you.fieldRole' {
-  const [mission = ''] = key.split('.');
+/**
+ * The key of what somebody is when they say a line. The player is promoted on the way (D-32.15, D-32.16).
+ * What is said after Collateral is the same after mission 5 and 6, so for that it has to be told whether
+ * mission 6 is won.
+ */
+export function roleKeyOf(
+  { who, key }: Line,
+  { sixthWon = false }: { sixthWon?: boolean } = {},
+): `people.${PersonId}.role` | 'people.you.promotedRole' | 'people.you.fieldRole' {
+  const [mission = '', part] = key.split('.');
   if (who !== 'you' || BEFORE_PROMOTION.includes(mission)) return `people.${who}.role`;
-  return AS_FIELD_MANAGER.includes(mission) ? 'people.you.fieldRole' : 'people.you.promotedRole';
+  // Collateral only comes back as mission 6.
+  const isSixth =
+    AS_FIELD_MANAGER.includes(mission) || (mission === 'collateral' && part === 'harderBriefing');
+  return sixthWon || isSixth ? 'people.you.fieldRole' : 'people.you.promotedRole';
 }
 
 /** What is said before a mission, or before its harder version. */
@@ -299,12 +306,30 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
   }),
   collateral: dialogueOf('collateral', {
     briefing: ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    harderBriefing: [
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+      'brandt',
+      'you',
+      'brandt',
+      'you',
+      'brandt',
+    ],
     goals: ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
     radio: [
       { when: 'missionStarted', who: ['brandt', 'broadcast'] },
       { when: 'campDeployed', who: ['dietz'], tooLate: not(campInSight) },
       { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('towerHijacked') },
       { when: 'factoryBuilt', who: ['penrose'], tooLate: happened('towerHijacked') },
+      { when: 'newMeansOffered', who: ['penrose', 'dietz', 'penrose', 'brandt'] },
+      { when: 'patrolSeen', who: ['dietz'], tooLate: patrolsGone },
+      { when: 'mechSeen', who: ['dietz'], tooLate: happened('mechDestroyed') },
+      { when: 'mechDestroyed', who: ['mandato'], tooLate: happened('towerHeld') },
       { when: 'towerSeen', who: ['dietz', 'broadcast'], tooLate: happened('towerHijacked') },
       { when: 'guardLostAtTower', who: ['dietz'], tooLate: towerSilent },
       { when: 'lastBotLost', who: ['penrose'], tooLate: happened('towerHijacked') },

@@ -7,6 +7,7 @@ import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
 import { RUN_ON_THE_BANK } from '../../game/scenarios/run-on-the-bank';
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
+import { COLLATERAL, COLLATERAL_HARDER } from '../../game/scenarios/collateral';
 import { FIRST_INSTALMENT } from '../../game/scenarios/first-instalment';
 import { GOALS } from '../../game/scenarios/goals';
 import type { Scenario } from '../../game/scenarios/scenario';
@@ -2809,9 +2810,12 @@ describe('MissionScreen', () => {
 
   describe('the end of a story mission (REQ-STO-004)', () => {
     /** Opens mission 1, at the balance that is given, with what ends it at once. */
-    async function openStory(balance: number = VALUES.statements.openingBalance) {
+    async function openStory(
+      balance: number = VALUES.statements.openingBalance,
+      scenario: Scenario = ARRIVAL_FEE,
+    ) {
       const fixture = TestBed.createComponent(MissionScreen);
-      fixture.componentRef.setInput('scenario', ARRIVAL_FEE);
+      fixture.componentRef.setInput('scenario', scenario);
       fixture.componentRef.setInput('balance', balance);
       await fixture.whenStable();
       fixture.detectChanges();
@@ -2852,6 +2856,22 @@ describe('MissionScreen', () => {
       expect(text('statement-old')).toContain('96,400');
       expect(root.querySelector('.interface-layer')?.hasAttribute('inert')).toBe(true);
       expect(root.querySelector('[data-testid="pause-toggle"]')).toBeNull();
+    });
+
+    it('has the statement of mission 6 after the harder Collateral (REQ-WAR-004)', async () => {
+      const paid = async (scenario: Scenario) => {
+        const { fixture, win } = await openStory(431_165, scenario);
+        let pay = 0;
+        fixture.componentInstance.won.subscribe(
+          ({ statement }) =>
+            (pay = statement.lines.find(({ charge }) => charge === 'pay')?.amount ?? 0),
+        );
+        win();
+        return pay;
+      };
+      const { missions, harderMissions } = VALUES.statements;
+      expect(await paid(COLLATERAL)).toBe(-missions.collateral.pay);
+      expect(await paid(COLLATERAL_HARDER)).toBe(-harderMissions.collateral.pay);
     });
 
     it('does not pause with Escape, and keeps the statement (AC-MIS-004.5)', async () => {

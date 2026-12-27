@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DAMAGE_TALK, DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
-import type { CampaignMission } from '../../game/campaign/missions';
+import { type CampaignMission, isFieldManager } from '../../game/campaign/missions';
 import {
   type Boost,
   type HubBuilding,
@@ -269,6 +269,7 @@ type Cover =
         <app-conversation
           [lines]="open.lines"
           [action]="texts.text('hub.done')"
+          [sixthWon]="sixthWon()"
           (finished)="heard(open.person)"
           (left)="close()"
         />
@@ -800,6 +801,9 @@ export class HubScreen {
     const above = this.texts.text('hub.visit.research');
     return { above, name, news: false, opens: { kind: 'research' } };
   }
+
+  /** Whether mission 6 is won, so that the player speaks in their new role. */
+  protected readonly sixthWon = computed(() => isFieldManager(this.won()));
 
   /** What somebody has to say now, if anything. Penrose tells of damage first (AC-HUB-012.4). */
   private linesOf(person: HubPersonId): readonly Line[] | undefined {

@@ -55,15 +55,20 @@ export interface Statement {
   enemiesDestroyed: number;
 }
 
-/** The statement of a mission that was won, from the balance before it (AC-STO-004.1, 004.2). */
+/**
+ * The statement of a mission that was won, from the balance before it (AC-STO-004.1, 004.2). `harder` is
+ * whether it was its harder version, which can have other charges.
+ */
 export function statementOf(
   mission: StoryMission,
   oldBalance: number,
   result: MissionResult,
+  harder = false,
 ): Statement {
-  const { airPerMinute, shadePerFlare, terminationPerUnit, roundUpTo, missions } =
+  const { airPerMinute, shadePerFlare, terminationPerUnit, roundUpTo, missions, harderMissions } =
     VALUES.statements;
-  const { interest, charges, pay } = missions[mission];
+  const { interest, charges, pay } =
+    harder && mission === 'collateral' ? harderMissions.collateral : missions[mission];
   const lines: StatementLine[] = [];
   const charge = (line: StatementLine) => {
     // What there was none of has no line.
