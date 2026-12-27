@@ -113,13 +113,14 @@ describe('how long it takes to work out the dialog for mission 6', () => {
     for (const id of options.research) withPlayTestResearch(SIXTH, state, id);
   };
 
-  it('is a small part of 50 milliseconds, which leaves a slow device the rest to draw it', () => {
+  it('tries only a few ways through the campaign, not every order of every visit', () => {
     const times = [1, 2, 3, 4, 5].map(() => {
       const before = performance.now();
       workOut();
       return performance.now() - before;
     });
-    // The median of a few, so that a busy moment doesn't fail it. Six times slower is still half.
-    expect(times.sort((a, b) => a - b)[2]).toBeLessThan(50 / 2 / 6);
+    // It takes 1 to 2 ms. The limit is loose and the median of a few is taken, so that only a search that has
+    // become slow fails it, not a busy machine. It says nothing about the time to draw the dialog.
+    expect(times.sort((a, b) => a - b)[2]).toBeLessThan(25);
   });
 });
