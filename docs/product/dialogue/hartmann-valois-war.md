@@ -318,7 +318,7 @@ city or was somewhere else.
 
 In place of a briefing, because 0.6.0 has no seventh mission. It fits any of the three.
 
-- **Ilse Brandt:** The board has declared war on Shinsei Biotech, the other company on this planet. The declaration is dated to last month, so that everything up to now is covered.
+- **Ilse Brandt:** The board has declared war on Shinsei Biotech, the bio-engineering firm on this planet. The declaration is backdated to last month, so that everything up to now is covered.
 - **You:** What changes for me?
 - **Ilse Brandt:** The form. There is a separate one for wartime. It is longer, and the rates are not.
 - **Ilse Brandt:** El Mandato will be watching us both, and waiting. Your next contract is in the east. I will call you when it is ready to sign.
