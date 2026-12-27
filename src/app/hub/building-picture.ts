@@ -8,13 +8,13 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import type { ResearchBuilding } from '../../game/campaign/visit';
+import type { HubBuilding } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
 import { CITY_BUILDINGS, drawBuildingPicture } from './city-buildings';
 import { cityTextOf } from './city-text';
 
-/** A picture of a building of the city, finished. As wide as there is room. */
+/** A picture of a building of the city, finished or upgraded. As wide as there is room. */
 @Component({
   selector: 'app-building-picture',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +40,9 @@ import { cityTextOf } from './city-text';
   `,
 })
 export class BuildingPicture {
-  readonly building = input.required<ResearchBuilding>();
+  readonly building = input.required<HubBuilding>();
+  /** Whether to show it with what its upgrade adds. */
+  readonly upgraded = input(false);
 
   private readonly texts = inject(Texts);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -67,6 +69,7 @@ export class BuildingPicture {
     canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) return;
-    drawBuildingPicture(new CityBrush(context), building, cityTextOf(this.texts), width, height);
+    const brush = new CityBrush(context);
+    drawBuildingPicture(brush, building, this.upgraded(), cityTextOf(this.texts), width, height);
   }
 }

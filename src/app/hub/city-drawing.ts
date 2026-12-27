@@ -1,4 +1,4 @@
-import type { ResearchBuilding } from '../../game/campaign/visit';
+import type { HubBuilding } from '../../game/campaign/visit';
 import { createRandom, nextFloat, nextInt } from '../../game/random';
 import {
   type Box,
@@ -19,7 +19,7 @@ import {
   CITY_BUILDINGS,
   drawBuilding,
   drawBuildingGround,
-  shadeOf,
+  shadesOf,
 } from './city-buildings';
 import { CITY_PLACES } from './city-places';
 import type { CityText } from './city-text';
@@ -54,6 +54,8 @@ export interface CityLayer {
   /** The part of the picture that it covers. */
   readonly area: Area;
   readonly moves: boolean;
+  /** Whether there is anything to draw in it. If it is left out, there always is. */
+  isNeeded?(buildings: BuildingStates): boolean;
   /** Draws it. What is outside `seen` may be left out. */
   draw(brush: CityBrush, moment: CityMoment, seen: Area): void;
 }
@@ -299,10 +301,9 @@ function drawShadows(brush: CityBrush, buildings: BuildingStates): void {
   const solids = [
     ...TOWERS.filter(({ z }) => z < 200).map(boxOf),
     ...CITY_PLACES.map((place) => place.solid ?? boxOf(place)),
-    ...CITY_BUILDINGS.flatMap((building) => {
-      const shade = shadeOf(building, buildings[building.id]);
-      return shade ? [boxOf({ ...shade, h: shade.to })] : [];
-    }),
+    ...CITY_BUILDINGS.flatMap((building) =>
+      shadesOf(building, buildings[building.id]).map((shade) => boxOf({ ...shade, h: shade.to })),
+    ),
     plant,
     PARKED_SCOUT.solid,
   ];
@@ -503,9 +504,9 @@ function drawVignette({ context }: CityBrush): void {
 
 /** Draws a thing only while the place of a building is empty, because the building takes its place. */
 const until =
-  (id: ResearchBuilding, draw: (brush: CityBrush) => void) =>
+  (id: HubBuilding, draw: (brush: CityBrush) => void) =>
   (brush: CityBrush, { buildings }: CityMoment) => {
-    if (buildings[id] === 'empty') draw(brush);
+    if (buildings[id].stage === 'empty') draw(brush);
   };
 
 /** What stands on the square, from far to near. */
@@ -525,20 +526,18 @@ const ON_SQUARE = [
       place.draw(brush, moment);
     },
   })),
-  ...CITY_BUILDINGS.map((building, index) => ({
+  ...CITY_BUILDINGS.map((building) => ({
     x: building.x,
     z: building.z,
     w: building.w,
-    draw: (brush: CityBrush, { buildings, text }: CityMoment) => {
-      brush.seed(200 + index);
-      drawBuilding(brush, building, buildings[building.id], text);
-    },
+    draw: (brush: CityBrush, { buildings, text }: CityMoment) =>
+      drawBuilding(brush, building, buildings[building.id], text),
   })),
   ...STALLS.map((stall) => {
     const draw = (brush: CityBrush) => drawStall(brush, stall);
     const [x, z] = stall;
-    // Those on the right stand where the market goes.
-    return { x, z, w: STALL_WIDTH, draw: x > 0 ? until('market', draw) : draw };
+    // Those on the right stand where the market goes, and those on the left where the bar goes.
+    return { x, z, w: STALL_WIDTH, draw: until(x > 0 ? 'market' : 'bar', draw) };
   }),
   { x: -45, z: 116, w: 6.4, draw: (brush: CityBrush) => drawCrates(brush, CRATES_LEFT) },
   {
@@ -598,32 +597,72 @@ function drawFan(brush: CityBrush, seconds: number): void {
   context.restore();
 }
 
+/** Something that rises in puffs and gets thinner. Lengths are in metres. */
+interface Plume {
+  readonly colour: string;
+  readonly strength: number;
+  readonly drift: number;
+  readonly rise: number;
+  /** The size of a puff when it comes out, and how much it grows. */
+  readonly reach: readonly [from: number, growth: number];
+  readonly puffs: number;
+}
+const STEAM_PLUME: Plume = {
+  colour: '#f0c8a8',
+  strength: 0.42,
+  drift: 7,
+  rise: 15,
+  reach: [2, 6],
+  puffs: 5,
+};
+/** The smoke of a damaged building. It goes up more steeply, not to cover what is beside it. */
+const SMOKE_PLUME: Plume = {
+  colour: '#2e1c26',
+  strength: 0.85,
+  drift: 4,
+  rise: 14,
+  reach: [2, 3.6],
+  puffs: 9,
+};
+
 /** Where steam comes out, and how far each is ahead of the others. */
 const STEAM = {
-  left: [[-90, 42, 170, 0]],
-  right: [[66, 38, 170, 0.7]],
+  left: [-90, 42, 170, 0],
+  right: [66, 38, 170, 0.7],
 } as const;
-const PUFFS = 5;
 
-function drawSteam(
+function drawPlume(
   { context }: CityBrush,
-  outlets: readonly (readonly [number, number, number, number])[],
+  [x, y, z]: Metres,
+  { colour, strength, drift, rise, reach: [from, growth], puffs }: Plume,
   seconds: number,
+  ahead = 0,
 ): void {
-  for (const [x, y, z, ahead] of outlets) {
-    for (let puff = 0; puff < PUFFS; puff++) {
-      const age = (seconds * 0.16 + puff / PUFFS + ahead) % 1;
-      const at = project(x + age * 7, y + age * 15, z);
-      const reach = (2 + age * 6) * at.scale;
-      const cloud = context.createRadialGradient(at.x, at.y, 0, at.x, at.y, reach);
-      cloud.addColorStop(0, '#f0c8a8');
-      cloud.addColorStop(1, '#f0c8a800');
-      context.globalAlpha = 0.42 * Math.sin(age * Math.PI);
-      context.fillStyle = cloud;
-      context.fillRect(at.x - reach, at.y - reach, 2 * reach, 2 * reach);
-    }
+  for (let puff = 0; puff < puffs; puff++) {
+    const age = (seconds * 0.16 + puff / puffs + ahead) % 1;
+    const at = project(x + age * drift, y + age * rise, z);
+    const reach = (from + age * growth) * at.scale;
+    const cloud = context.createRadialGradient(at.x, at.y, 0, at.x, at.y, reach);
+    cloud.addColorStop(0, colour);
+    cloud.addColorStop(1, `${colour}00`);
+    context.globalAlpha = strength * Math.sin(age * Math.PI);
+    context.fillStyle = cloud;
+    context.fillRect(at.x - reach, at.y - reach, 2 * reach, 2 * reach);
   }
   context.globalAlpha = 1;
+}
+
+/** The part of the picture that a plume from here can reach. */
+function plumeArea([x, y, z]: Metres, { drift, rise, reach: [from, growth] }: Plume): Area {
+  const [first, last] = [project(x, y, z), project(x + drift, y + rise, z)];
+  // A puff grows on its way up, so none is larger than the last one.
+  const large = (from + growth) * last.scale;
+  return {
+    left: Math.max(Math.min(first.x, last.x) - large, WHOLE.left),
+    top: Math.max(last.y - large, WHOLE.top),
+    right: Math.min(Math.max(first.x, last.x) + large, WHOLE.right),
+    bottom: Math.min(first.y + large, WHOLE.bottom),
+  };
 }
 
 /** The part of the picture round some points in metres, with room for what reaches over them. */
@@ -639,19 +678,24 @@ function areaRound(points: readonly Metres[], room: number): Area {
   };
 }
 
-const steamLayer = (id: keyof typeof STEAM): CityLayer => ({
-  id: `steam-${id}`,
-  // The last puff is 7 metres to the right, 15 metres up and 8 metres wide.
-  area: areaRound(
-    STEAM[id].flatMap(([x, y, z]): Metres[] => [
-      [x - 8, y - 3, z],
-      [x + 15, y + 23, z],
-    ]),
-    4,
-  ),
+const steamLayer = (id: keyof typeof STEAM): CityLayer => {
+  const [x, y, z, ahead] = STEAM[id];
+  return {
+    id: `steam-${id}`,
+    area: plumeArea([x, y, z], STEAM_PLUME),
+    moves: true,
+    draw: (brush, { seconds }) => drawPlume(brush, [x, y, z], STEAM_PLUME, seconds, ahead),
+  };
+};
+
+/** The smoke over the damaged buildings, which stands still like all else for less motion. */
+const smokeLayers = CITY_BUILDINGS.map(({ id, smoke }): CityLayer => ({
+  id: `smoke-${id}`,
+  area: plumeArea(smoke, SMOKE_PLUME),
   moves: true,
-  draw: (brush, { seconds }) => drawSteam(brush, STEAM[id], seconds),
-});
+  isNeeded: (buildings) => buildings[id].damaged,
+  draw: (brush, { seconds }) => drawPlume(brush, smoke, SMOKE_PLUME, seconds),
+}));
 
 const windowLayers = FAILING_AT.map((at, index): CityLayer => {
   const [x, y, z] = at;
@@ -757,4 +801,5 @@ export const CITY_LAYERS: readonly CityLayer[] = [
   fan,
   steamLayer('left'),
   steamLayer('right'),
+  ...smokeLayers,
 ];

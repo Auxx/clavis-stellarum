@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { RESEARCH_BUILDINGS } from '../../game/campaign/visit';
+import { HUB_BUILDINGS } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
 import {
@@ -12,7 +12,7 @@ import { type Area, CITY_LAYERS, isWindowLit } from './city-drawing';
 import { FIRST_SECOND } from './city-view';
 import { CITY_PLACES } from './city-places';
 import { cityTextOf } from './city-text';
-import { CITY_HEIGHT, CITY_MAX_WIDTH, CITY_MIN_WIDTH, project } from './perspective';
+import { CITY_HEIGHT, CITY_MAX_WIDTH, CITY_MIN_WIDTH, fitCity, project } from './perspective';
 import { recordingContext, type Step } from './testing/recording-context';
 
 const WHOLE: Area = {
@@ -44,12 +44,15 @@ function draw(
   return recording;
 }
 
+/** Every building is there, and damaged, so that every layer has something to draw. */
+const DAMAGED = buildingStatesOf(HUB_BUILDINGS, null, { damaged: HUB_BUILDINGS });
+
 describe('the drawing of the city', () => {
   it('is the same every time', () => {
     for (const { id } of CITY_LAYERS) {
-      const first = draw(id).steps;
+      const first = draw(id, { buildings: DAMAGED }).steps;
       expect(first.length, id).toBeGreaterThan(5);
-      expect(draw(id).steps, id).toEqual(first);
+      expect(draw(id, { buildings: DAMAGED }).steps, id).toEqual(first);
     }
   });
 
@@ -66,7 +69,8 @@ describe('the drawing of the city', () => {
 
   it('moves only what has a layer of its own (AC-HUB-001.7)', () => {
     for (const { id, moves } of CITY_LAYERS.filter((layer) => !layer.id.startsWith('window'))) {
-      const [now, later] = [draw(id, { seconds: 25 }), draw(id, { seconds: 26 })];
+      const [now, later] = [25, 26].map((seconds) => draw(id, { seconds, buildings: DAMAGED }));
+      if (!now || !later) throw new Error('no drawing');
       if (moves) expect(later.steps, id).not.toEqual(now.steps);
       else expect(later.steps, id).toEqual(now.steps);
     }
@@ -75,12 +79,12 @@ describe('the drawing of the city', () => {
   it('keeps what moves inside its small layer', () => {
     // The fan is clipped to its opening, and the strings of lamps go on outside it.
     // So are the windows, for the haze over them.
-    for (const { id, area, moves } of CITY_LAYERS.filter(({ id }) => /tram|steam/.test(id))) {
+    for (const { id, area, moves } of CITY_LAYERS.filter(({ id }) => /tram|steam|smoke/.test(id))) {
       if (!moves) continue;
       const height = area.bottom - area.top;
       expect(height, id).toBeLessThan(CITY_HEIGHT / 4);
       for (let seconds = 0; seconds < 60; seconds += 0.9) {
-        const beyond = draw(id, { seconds })
+        const beyond = draw(id, { seconds, buildings: DAMAGED })
           .steps.filter(({ name }) => PAINTING.includes(name))
           .map(({ values }: Step) => values as number[])
           .filter(([, y = 0, , h = 0]) => y < area.top - 0.5 || y + h > area.bottom + 0.5);
@@ -167,7 +171,7 @@ describe('the places of the buildings (AC-HUB-007.2)', () => {
   });
 
   it('look different in each state, on the square and in the shadows behind it', () => {
-    for (const id of RESEARCH_BUILDINGS) {
+    for (const id of HUB_BUILDINGS) {
       for (const layer of ['back', 'square']) {
         const [empty, started, finished] = [
           NO_BUILDINGS,
@@ -182,7 +186,7 @@ describe('the places of the buildings (AC-HUB-007.2)', () => {
   });
 
   it('have boards in front while a building is under construction', () => {
-    for (const id of RESEARCH_BUILDINGS) {
+    for (const id of HUB_BUILDINGS) {
       const boards = painted(BOARD, buildingStatesOf([], id)) - painted(BOARD, NO_BUILDINGS);
       expect(boards, id).toBe(4);
       expect(painted(BOARD, buildingStatesOf([id], null)), id).toBe(painted(BOARD, NO_BUILDINGS));
@@ -209,10 +213,137 @@ describe('the places of the buildings (AC-HUB-007.2)', () => {
     expect(ribs(buildingStatesOf(['clinic'], null))).toBe(15);
   });
 
+  it('has stalls on the left until the bar is chosen (AC-HUB-011.1)', () => {
+    // The awning of one of those stalls and of one on the right, which stay for the other buildings.
+    const awnings = (buildings: BuildingStates) => painted('#f0c08a', buildings);
+    const right = buildingStatesOf([], 'market');
+    expect(awnings(buildingStatesOf(['clinic', 'workshop'], null))).toBe(awnings(NO_BUILDINGS));
+    expect(awnings(right)).toBeGreaterThan(0);
+    for (const bar of [
+      buildingStatesOf(['market'], 'bar'),
+      buildingStatesOf(['bar', 'market'], null),
+    ]) {
+      expect(awnings(bar)).toBe(0);
+    }
+  });
+
   it('change nothing in the layers that move', () => {
-    const all = buildingStatesOf(RESEARCH_BUILDINGS, null);
+    const all = buildingStatesOf(HUB_BUILDINGS, null);
     for (const { id } of CITY_LAYERS.filter(({ moves }) => moves)) {
       expect(draw(id, { buildings: all }).steps, id).toEqual(draw(id).steps);
+    }
+  });
+});
+
+describe('upgrades (AC-HUB-010.5)', () => {
+  const drawn = (buildings: BuildingStates, layer = 'square') => draw(layer, { buildings });
+
+  it('are seen on the building itself, first with scaffolding and then finished', () => {
+    for (const id of HUB_BUILDINGS) {
+      const plain = buildingStatesOf([id], null);
+      const upgrading = buildingStatesOf([id], null, { upgrade: id });
+      const upgraded = buildingStatesOf([id], null, { upgrades: [id] });
+      const looks = [plain, upgrading, upgraded].map((states) => drawn(states));
+      expect(new Set(looks.map(({ steps }) => JSON.stringify(steps))).size, id).toBe(3);
+      // The building stands there all the time (AC-HUB-010.2).
+      for (const { texts } of looks) expect(texts(), id).toEqual(looks[0]?.texts());
+      // The new part throws a shadow, too.
+      expect(drawn(upgraded, 'back').steps, id).not.toEqual(drawn(plain, 'back').steps);
+    }
+  });
+
+  it('change nothing on the other buildings', () => {
+    const plain = buildingStatesOf(HUB_BUILDINGS, null);
+    for (const id of HUB_BUILDINGS) {
+      const upgraded = drawn(buildingStatesOf(HUB_BUILDINGS, null, { upgrades: [id] })).steps;
+      const before = drawn(plain).steps;
+      // Something was added in one place, and all that was drawn before it and after it is as it was.
+      const as = (steps: Step[]) => steps.map((step) => JSON.stringify(step));
+      const [old, now] = [as(before), as(upgraded)];
+      const start = old.findIndex((step, index) => step !== now[index]);
+      const added = now.length - old.length;
+      expect(added, id).toBeGreaterThan(0);
+      expect(now.slice(start + added), id).toEqual(old.slice(start));
+    }
+  });
+});
+
+describe('damage (AC-HUB-012.4)', () => {
+  it('changes the building, and puts out its lights', () => {
+    /** How much light is drawn on the square: every glow is added to what is there. */
+    const lights = (buildings: BuildingStates) =>
+      draw('square', { buildings }).steps.filter(
+        ({ name, values }) => name === 'globalCompositeOperation' && values[0] === 'lighter',
+      ).length;
+    const none = lights(NO_BUILDINGS);
+    for (const id of HUB_BUILDINGS) {
+      for (const upgrades of [[], [id]]) {
+        const whole = buildingStatesOf([id], null, { upgrades });
+        const damaged = buildingStatesOf([id], null, { upgrades, damaged: [id] });
+        expect(lights(damaged), id).toBeLessThan(lights(whole));
+        // Stalls that made way for it had lights, so there can be fewer than before it was there.
+        expect(lights(damaged), id).toBeLessThanOrEqual(none);
+      }
+    }
+  });
+
+  it('still shows the upgrade, which is not lost (AC-HUB-012.3)', () => {
+    for (const id of HUB_BUILDINGS) {
+      const [plain, upgraded] = [[], [id]].map((upgrades) =>
+        draw('square', { buildings: buildingStatesOf([id], null, { upgrades, damaged: [id] }) }),
+      );
+      expect(upgraded?.steps, id).not.toEqual(plain?.steps);
+    }
+  });
+
+  it('breaks a part of the building, and leaves pieces in front', () => {
+    // The colour of the edge of a hole. Nothing else on the square has it.
+    const edges = (buildings: BuildingStates) =>
+      draw('square', { buildings }).steps.filter(
+        ({ name, values }) => name === 'strokeStyle' && values[0] === '#b98568',
+      ).length;
+    expect(edges(buildingStatesOf(HUB_BUILDINGS, null))).toBe(0);
+    for (const id of HUB_BUILDINGS) {
+      expect(edges(buildingStatesOf([id], null, { damaged: [id] })), id).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([
+    ['clinic', ['#dffaf5', '#8fe8e0'], ['#b5f5ec']],
+    ['workshop', ['#ffcf80', '#ffae57'], []],
+    ['market', ['#ffc777'], []],
+    ['bar', ['#f2a04a', '#e8872e', '#fff3d6'], ['#ff8f6a']],
+  ] as const)('leaves the windows and the sign of the %s dark', (id, lit, litAdded) => {
+    /** How often the building adds a colour to the square. */
+    const added = (colour: string, damaged: boolean) => {
+      const count = (buildings: BuildingStates) =>
+        draw('square', { buildings }).steps.filter(
+          ({ name, values }) => name === 'fillStyle' && values[0] === colour,
+        ).length;
+      const changes = { upgrades: [id], damaged: damaged ? [id] : [] };
+      return count(buildingStatesOf([id], null, changes)) - count(NO_BUILDINGS);
+    };
+    for (const colour of [...lit, ...litAdded]) {
+      expect(added(colour, false), colour).toBeGreaterThan(0);
+      expect(added(colour, true), colour).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('has one mug on the bar, whole or damaged', () => {
+    const foam = (damaged: boolean, colour: string) =>
+      draw('square', {
+        buildings: buildingStatesOf(['bar'], null, { damaged: damaged ? ['bar'] : [] }),
+      }).steps.filter(({ name, values }) => name === 'fillStyle' && values[0] === colour).length;
+    expect(foam(false, '#fff3d6')).toBe(3);
+    expect(foam(true, '#b09c94')).toBe(3);
+  });
+
+  it('has smoke over the damaged building alone, which moves in a layer of its own', () => {
+    for (const id of HUB_BUILDINGS) {
+      const damaged = buildingStatesOf(HUB_BUILDINGS, null, { damaged: [id] });
+      const smoke = CITY_LAYERS.filter((layer) => layer.isNeeded?.(damaged));
+      expect(smoke.map((layer) => layer.id)).toEqual([`smoke-${id}`]);
+      expect(smoke[0]?.moves).toBe(true);
     }
   });
 });
@@ -230,5 +361,20 @@ describe('the places', () => {
       // On a screen 360 pixels high, the buttons at the bottom take this much of the city.
       expect(y, id).toBeLessThan(CITY_HEIGHT - 165);
     }
+  });
+  it('have points that are apart from each other on the lowest screen (AC-HUB-011.1)', () => {
+    // 360 pixels high, of which the bar at the top takes about 50.
+    const { scale } = fitCity(640, 310);
+    const points = [...CITY_PLACES, ...CITY_BUILDINGS].map(({ id, marker }) => ({
+      id,
+      ...project(...marker),
+    }));
+    points.forEach((one, index) => {
+      for (const other of points.slice(index + 1)) {
+        // Each is a circle of 22 pixels with a ring of 3 round it.
+        const apart = Math.hypot(one.x - other.x, one.y - other.y) * scale;
+        expect(apart, `${one.id} and ${other.id}`).toBeGreaterThan(28);
+      }
+    });
   });
 });

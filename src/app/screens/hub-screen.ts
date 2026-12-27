@@ -694,12 +694,14 @@ export class HubScreen {
   /** The buildings whose marker leads somewhere (AC-HUB-007.2, D-5.15). */
   private readonly sites = computed(() =>
     CITY_BUILDINGS.flatMap(({ id, marker, makesWay }) => {
-      const state = this.buildings()[id];
-      const finished = state === 'finished';
+      const { stage } = this.buildings()[id];
+      // The hub has nothing for the bar yet (plan 0.6.0-12).
+      if (stage === 'empty' || id === 'bar') return [];
+      const finished = stage !== 'underConstruction';
       const { research, buildings } = this.offers();
       const game = finished ? gameOf(id) : undefined;
       const leads = game ? this.hasGame() : (finished ? research : buildings).length > 0;
-      if (state === 'empty' || !leads) return [];
+      if (!leads) return [];
       let above = this.texts.text(finished ? 'hub.visit.research' : 'hub.underConstruction');
       let opens: Cover = { kind: finished ? 'research' : 'build' };
       if (game) {
