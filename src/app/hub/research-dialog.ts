@@ -17,14 +17,14 @@ import {
   waterPerPumpOf,
   type WithBonuses,
 } from '../../game/bonuses';
-import { type HubBuilding, type Research, RESEARCH } from '../../game/campaign/visit';
+import { type ResearchBuilding, type BasicResearch, RESEARCH } from '../../game/campaign/visit';
 import { VALUES } from '../../game/values';
 import { Texts } from '../i18n/texts';
 import { ChoiceCard } from './choice-card';
 import { ChoiceDialog } from './choice-dialog';
 
 /** What each research changes, as the game itself has it. */
-const VALUE_OF: Readonly<Record<Research, (state: WithBonuses) => number>> = {
+const VALUE_OF: Readonly<Record<BasicResearch, (state: WithBonuses) => number>> = {
   flareProtection: (state) => flareDamageOf(state, 'blue'),
   strongerWalls: (state) => buildingHealthOf(state, 'wall', 'blue'),
   tougherInfantry: (state) => unitHealthOf(state, 'rifleInfantry', 'blue'),
@@ -36,10 +36,10 @@ const VALUE_OF: Readonly<Record<Research, (state: WithBonuses) => number>> = {
   fasterPumps: (state) => waterPerPumpOf(state, 'blue'),
 };
 /** Those that differ between types of infantry, so that only a share of them says it for all. */
-const AS_SHARE: ReadonlySet<Research> = new Set(['tougherInfantry', 'sharperInfantry']);
+const AS_SHARE: ReadonlySet<BasicResearch> = new Set(['tougherInfantry', 'sharperInfantry']);
 
 /** The value that a research changes, without it and with it, as text (AC-HUB-006.1). */
-export function gainOf(research: Research, texts: Texts): { from: string; to: string } {
+export function gainOf(research: BasicResearch, texts: Texts): { from: string; to: string } {
   const from = VALUE_OF[research]({ bonuses: [] });
   const to = VALUE_OF[research]({ bonuses: [research] });
   return AS_SHARE.has(research)
@@ -47,7 +47,7 @@ export function gainOf(research: Research, texts: Texts): { from: string; to: st
     : { from: texts.number(from), to: texts.number(to) };
 }
 
-const ICONS: Readonly<Record<Research, string>> = {
+const ICONS: Readonly<Record<BasicResearch, string>> = {
   flareProtection:
     'M12 8a4 4 0 1 0 .01 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5',
   strongerWalls: 'M3 6h18v12H3zM3 12h18M9 6v6M15 6v6M12 12v6M6 12v6M18 12v6',
@@ -171,10 +171,10 @@ const ICONS: Readonly<Record<Research, string>> = {
 export class ResearchDialog {
   protected readonly texts = inject(Texts);
   /** What can be chosen, also what was chosen before in this visit (AC-HUB-006.2). */
-  readonly offered = input.required<readonly Research[]>();
+  readonly offered = input.required<readonly BasicResearch[]>();
   /** What was chosen before in this visit. */
-  readonly current = input.required<Research | null>();
-  readonly confirmed = output<Research>();
+  readonly current = input.required<BasicResearch | null>();
+  readonly confirmed = output<BasicResearch>();
   readonly left = output();
 
   protected readonly picked = linkedSignal(() => this.current());
@@ -208,7 +208,7 @@ export class ResearchDialog {
     if (picked) this.confirmed.emit(picked);
   }
 
-  private nameOf(building: HubBuilding | null): string {
+  private nameOf(building: ResearchBuilding | null): string {
     return this.texts.text(building ? `hub.build.${building}.name` : 'hub.research.general');
   }
 }

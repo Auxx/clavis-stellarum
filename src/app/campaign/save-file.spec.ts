@@ -27,10 +27,13 @@ const RICH: CampaignSave = {
   visit: {
     research: 'sharperInfantry',
     building: 'market',
+    upgrade: null,
     miniGame: { game: 'implantTuning', won: true },
   },
   conversationsRead: ['dietz'],
   briefingsSeen: ['collateral', 'hotEdge'],
+  upgrades: [],
+  damaged: [],
 };
 
 const fileOf = (text: string) => new File([text], 'save.json', { type: 'application/json' });

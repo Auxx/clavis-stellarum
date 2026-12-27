@@ -25,6 +25,7 @@ import { nextRaids, raidsOnTheWay } from '../../game/enemy/raids';
 import { createMission } from '../../game/mission';
 import type { MissionResult } from '../../game/mission-result';
 import { DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
+import type { HubBuilding } from '../../game/campaign/visit';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { type UnitType, WEAPON_TYPES, type WeaponType } from '../../game/values';
 import type { Scenario } from '../../game/scenarios/scenario';
@@ -158,6 +159,12 @@ const EMPTY_HUD: HudSnapshot = {
   constructing: undefined,
   goals: [],
 };
+
+/** What winning a story mission leads to: its bill, and the hub buildings that were destroyed in it. */
+export interface WonMission {
+  statement: Statement;
+  destroyed: readonly HubBuilding[];
+}
 
 /** The canvas fills the window; the interface layer sits on top of it. */
 @Component({
@@ -558,7 +565,7 @@ export class MissionScreen {
   /** Whether the settings cover the screen. The mission takes no key then (AC-SET-001.2). */
   readonly covered = input(false);
   /** A story mission was won, with its bill. Sent before the bill is shown (AC-SAV-001.1). */
-  readonly won = output<Statement>();
+  readonly won = output<WonMission>();
   protected readonly paused = signal(false);
   /** The radio messages sent so far in this run of the mission, for the pause menu. */
   private readonly sent = signal<readonly SentMessage[]>([]);
@@ -685,7 +692,7 @@ export class MissionScreen {
     const mission = this.storyMission();
     if (mission && result.outcome === 'won') {
       const statement = statementOf(mission, this.balance(), result);
-      this.won.emit(statement);
+      this.won.emit({ statement, destroyed: result.hubBuildingsDestroyed ?? [] });
       this.statement.set(statement);
     }
     this.result.set(result);

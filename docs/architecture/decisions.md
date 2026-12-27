@@ -1325,7 +1325,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-36.6** _(Replaced.)_ There was a page at `?save` to try saving, until the campaign saved by
   itself.
 - **D-36.7** Which missions come next isn't saved by itself either. It follows from the missions that were
-  won and the one that was turned down. _(My call.)_
+  won and the one that was turned down. _(My call.)_ Since 0.6.0 it follows from the missions that were won alone, in their order, because
+  that says what was offered each time. The one that was turned down is still saved, and checked against them.
 - **D-36.8** A save also has to follow the rules of the campaign: missions in an order in which they can be
   played, and no more research, buildings and mini games than the visits so far allow. Any other can't
   be read. What was chosen after mission 5 is let through, though 0.4.0 offers nothing there, because
@@ -1831,3 +1832,8 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   call.)_
 - **D-56.6** The new units and the capacitor bank come with mission 6, whichever mission it is, so the harder Collateral has them too, as the
   campaign outline says ("units unlock by mission number").
+- **D-56.7** A building that is being upgraded can be damaged in mission 6. The upgrade is finished all the same, and counts once the building
+  is rebuilt (AC-HUB-012.3). A damaged building can't be upgraded before that. _(My call.)_
+- **D-56.8** Until the hub can show the bar, upgrades and advanced research (plan 0.6.0-12), it leaves them out, although the rules and the
+  save have them. So nobody meets a choice without a picture or a text. While the missions of mission 6 aren't in the game, nothing is
+  offered after mission 5, as before. _(My call.)_

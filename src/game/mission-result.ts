@@ -1,5 +1,6 @@
 import { buildingsOf, hasCamp } from './buildings/queries';
 import { TICK_RATE } from './clock';
+import type { HubBuilding } from './campaign/visit';
 import type { Side } from './faction';
 import type { MissionState } from './mission';
 import { storyOutcome } from './story/script';
@@ -18,6 +19,11 @@ export interface MissionResult {
   unitsLost: number;
   /** Units of red and animals that were destroyed. */
   enemiesDestroyed: number;
+  /**
+   * The player's hub buildings that were destroyed (AC-HUB-012.1). Left out by a mission without any,
+   * which is every one but Run on the bank.
+   */
+  hubBuildingsDestroyed?: readonly HubBuilding[];
 }
 
 /** Which of the two conditions can end the mission. A condition the mission never had can't come true. */

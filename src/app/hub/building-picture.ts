@@ -8,7 +8,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import type { HubBuilding } from '../../game/campaign/visit';
+import type { ResearchBuilding } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
 import { CITY_BUILDINGS, drawBuildingPicture } from './city-buildings';
@@ -40,7 +40,7 @@ import { cityTextOf } from './city-text';
   `,
 })
 export class BuildingPicture {
-  readonly building = input.required<HubBuilding>();
+  readonly building = input.required<ResearchBuilding>();
 
   private readonly texts = inject(Texts);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
