@@ -8,6 +8,7 @@ import {
   passTime,
   rotateTile,
 } from './grid-rerouting';
+import { VALUES } from '../values';
 
 // The game is type-checked without the DOM types, which declare it.
 declare function structuredClone<T>(value: T): T;
@@ -123,6 +124,21 @@ describe('createGridRerouting', () => {
       solve(grid);
       expect(grid.outcome, `seed ${seed}`).toBe('won');
       expect(grid.systems.every((system) => connectedTiles(grid)[system])).toBe(true);
+    }
+  });
+
+  it('makes 200 medium puzzles that can all be solved, with their burnt-out tiles as they are', () => {
+    const size = VALUES.puzzles.gridRerouting.sizes.medium;
+    for (let seed = 0; seed < 200; seed++) {
+      const grid = createGridRerouting(seed, size);
+      expect(grid.lines).toHaveLength(size.width * size.height);
+      expect(grid.systems).toHaveLength(size.systems);
+      expect(grid.burnt).toHaveLength(size.burnt);
+      expect(grid.systems.some((system) => connectedTiles(grid)[system])).toBe(false);
+      // The burnt-out tiles can't turn, so they already are as the solution has them.
+      for (const tile of grid.burnt) expect(grid.turns[tile]).toBe(0);
+      solve(grid);
+      expect(grid.outcome, `seed ${seed}`).toBe('won');
     }
   });
 

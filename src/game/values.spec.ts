@@ -237,6 +237,23 @@ describe('value tables', () => {
     });
   });
 
+  it('has a small and a medium size of each puzzle, the medium one from mission 6 (AC-HUB-008.5)', () => {
+    const { supplyHack, implantTuning, gridRerouting, mediumFromMission } = VALUES.puzzles;
+    expect(mediumFromMission).toBe(6);
+    expect(supplyHack.sizes).toEqual({
+      small: { width: 5, height: 6, traps: 7, deductions: 2 },
+      medium: { width: 6, height: 7, traps: 11, deductions: 3 },
+    });
+    expect(implantTuning.sizes).toEqual({
+      small: { width: 2, height: 2, pulses: 3, rounds: 3 },
+      medium: { width: 3, height: 2, pulses: 4, rounds: 3 },
+    });
+    expect(gridRerouting.sizes).toEqual({
+      small: { width: 4, height: 5, systems: 3, burnt: 0, time: 60 },
+      medium: { width: 5, height: 6, systems: 4, burnt: 2, time: 75 },
+    });
+  });
+
   it('has building values, with a refinery of size 3 × 2', () => {
     expect(VALUES.buildings.substrateRefinery).toEqual({
       substrate: 300,

@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { Boost, MiniGame } from '../../../game/campaign/visit';
+import { By } from '@angular/platform-browser';
+import type { Boost, MiniGame, PuzzleSize } from '../../../game/campaign/visit';
 import { SETTLE_MS } from '../../hud/settle';
 import { GameScreen } from './game-screen';
 import { GridReroutingGame } from './grid-rerouting';
@@ -17,6 +18,7 @@ import { SupplyHackGame } from './supply-hack';
 })
 class PlainGame {
   readonly seed = input.required<number>();
+  readonly size = input.required<PuzzleSize>();
   readonly finished = output<boolean>();
 }
 
@@ -28,11 +30,12 @@ describe('GameScreen', () => {
     });
   });
 
-  function open(game: MiniGame = 'supplyHack', boost: Boost = game) {
+  function open(game: MiniGame = 'supplyHack', boost: Boost = game, size: PuzzleSize = 'small') {
     const fixture = TestBed.createComponent(GameScreen);
     fixture.componentRef.setInput('game', game);
     fixture.componentRef.setInput('seed', 1);
     fixture.componentRef.setInput('boost', boost);
+    fixture.componentRef.setInput('size', size);
     const heard: string[] = [];
     fixture.componentInstance.won.subscribe(() => heard.push('won'));
     fixture.componentInstance.left.subscribe(() => heard.push('left'));
@@ -50,8 +53,17 @@ describe('GameScreen', () => {
       fixture.detectChanges();
     };
     const result = () => find('game-result')?.textContent.replace(/\s+/g, ' ').trim();
-    return { root, find, press, escape, result, heard };
+    return { fixture, root, find, press, escape, result, heard };
   }
+
+  it.each(['supplyHack', 'implantTuning', 'gridRerouting'] as const)(
+    'gives %s its size (AC-HUB-008.5)',
+    (game) => {
+      const { fixture } = open(game, game, 'medium');
+      const played = fixture.debugElement.query(By.directive(PlainGame));
+      expect((played.componentInstance as PlainGame).size()).toBe('medium');
+    },
+  );
 
   it('names the stronger boost of an upgraded building (AC-HUB-010.3)', () => {
     const { press, result } = open('supplyHack', 'strongerSupplyHack');

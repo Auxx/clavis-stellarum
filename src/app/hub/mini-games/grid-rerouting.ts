@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { PuzzleSize } from '../../../game/campaign/visit';
 import {
   canRotate,
   connectedTiles,
@@ -22,6 +23,7 @@ import {
   passTime,
   rotateTile,
 } from '../../../game/puzzles/grid-rerouting';
+import { VALUES } from '../../../game/values';
 import { Texts } from '../../i18n/texts';
 import { moveOverTiles } from './tile-keys';
 
@@ -29,11 +31,17 @@ import { moveOverTiles } from './tile-keys';
 const ARMS = ['M50 50V-10', 'M50 50H110', 'M50 50V110', 'M50 50H-10'];
 const WAYS = ['up', 'right', 'down', 'left'] as const;
 const REACTOR = 'M56 22L32 54h16l-6 26 26-34H52z';
+/** Soot in the corners of a burnt-out tile, where no line runs, and the cracks in from them. */
+const SCORCH =
+  'M0 0H38L31 9 34 17 22 19 20 31 11 27 0 36zM100 100H58L67 90 63 83 77 81 79 67 89 73 100 62z';
+const CRACKS =
+  'M0 8l13 7 3 11 10 3 2 9M16 26l-9 7M100 14l-12 5-2 9-13 4M86 28l5 9M6 100l7-13 10-2 3-12M94 96l-11-9 1-8-10-8';
 /** What stands on the tiles that need power. */
 const SYSTEMS = [
   { name: 'radar', icon: 'M34 34a24 24 0 0 0 32 32zM56 36l10-10 8 8-10 10z' },
   { name: 'turret', icon: 'M34 46h20v24H34zM46 50h32v10H46zM28 70h32v6H28z' },
   { name: 'waterPump', icon: 'M50 24c12 16 18 24 18 32a18 18 0 0 1-36 0c0-8 6-16 18-32z' },
+  { name: 'barracks', icon: 'M26 50l24-20 24 20v24H58V58H42v16H26z' },
 ] as const;
 
 /** How often the time is counted, in milliseconds. */
@@ -74,6 +82,7 @@ const LONGEST_COUNT = 1;
             type="button"
             [class.on]="tile.on"
             [class.empty]="tile.empty"
+            [class.burnt]="tile.burnt"
             [disabled]="covered() || over()"
             [attr.aria-disabled]="!tile.turns"
             [attr.data-testid]="'tile-' + $index"
@@ -82,6 +91,10 @@ const LONGEST_COUNT = 1;
           >
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <g [style.transform]="tile.transform"><path class="lines" [attr.d]="tile.lines" /></g>
+              @if (tile.burnt) {
+                <path class="scorch" [attr.d]="scorch" />
+                <path class="cracks" [attr.d]="cracks" />
+              }
               @if (tile.icon) {
                 @if (tile.isReactor) {
                   <circle class="node" cx="50" cy="50" r="36" />
@@ -152,6 +165,23 @@ const LONGEST_COUNT = 1;
       stroke-width: 20;
     }
 
+    /* Burnt out: cracked, and not only darker. Its line looks like any other, as the way has to fit it. */
+    .tiles .burnt {
+      background: #1c1410;
+      box-shadow: inset 0 0 0 2px #6e5445;
+    }
+
+    .scorch {
+      fill: #4a2c1f;
+    }
+
+    .cracks {
+      fill: none;
+      stroke: #b08f7a;
+      stroke-width: 3;
+      stroke-linejoin: round;
+    }
+
     .node {
       fill: #7d8898;
     }
@@ -214,14 +244,20 @@ const LONGEST_COUNT = 1;
 export class GridReroutingGame implements OnInit {
   protected readonly texts = inject(Texts);
   readonly seed = input.required<number>();
+  readonly size = input.required<PuzzleSize>();
   /** Whether it was won. */
   readonly finished = output<boolean>();
+
+  protected readonly scorch = SCORCH;
+  protected readonly cracks = CRACKS;
 
   private readonly injector = inject(Injector);
   private readonly resume = viewChild<ElementRef<HTMLElement>>('resume');
 
   /** The turns change it, and are counted so that what is shown follows. */
-  private readonly puzzle = computed(() => createGridRerouting(this.seed()));
+  private readonly puzzle = computed(() =>
+    createGridRerouting(this.seed(), VALUES.puzzles.gridRerouting.sizes[this.size()]),
+  );
   private readonly turns = signal(0);
   protected readonly grid = computed<GridRerouting>(
     () => {
@@ -250,6 +286,7 @@ export class GridReroutingGame implements OnInit {
         on: connected[tile],
         empty: lines === 0,
         turns: canRotate(grid, tile),
+        burnt: grid.burnt.includes(tile),
         icon: isReactor ? REACTOR : system?.icon,
         lines: ARMS.filter((_, way) => (lines >> way) & 1).join(''),
         transform: `rotate(${(grid.turns[tile] ?? 0) * 90}deg)`,
@@ -344,7 +381,8 @@ export class GridReroutingGame implements OnInit {
       ),
     );
     if (tile === grid.reactor) return this.texts.text('hub.game.gridRerouting.reactor', { ways });
-    const system = SYSTEMS[grid.systems.indexOf(tile)]?.name ?? 'line';
+    const system =
+      SYSTEMS[grid.systems.indexOf(tile)]?.name ?? (grid.burnt.includes(tile) ? 'burnt' : 'line');
     const name = this.texts.text(`hub.game.gridRerouting.${system}`);
     return this.texts.text(`hub.game.gridRerouting.${on ? 'on' : 'off'}`, { name, ways });
   }

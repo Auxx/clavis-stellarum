@@ -17,6 +17,7 @@ import {
   HUB_BUILDINGS,
   MINI_GAMES,
   type MiniGame,
+  type PuzzleSize,
   NEW_CAMPAIGN,
   NEW_VISIT,
   NO_OFFERS,
@@ -833,21 +834,24 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       hub.press('visit-game');
       expect(hub.found()).toEqual([]);
       hub.press('choice-cancel');
-      for (const game of Object.keys(MINI_GAMES)) {
-        const inputs = {
-          offered: [game],
-          wanted: null,
-          played: null,
-          boosts: BOOSTS,
-          start: () => undefined,
-        };
-        expect(show(GameDialog, inputs).found()).toEqual([]);
-        for (const won of [true, false]) {
-          const played = { game, won };
-          const later = show(GameDialog, { ...inputs, offered: [], played });
-          expect(later.found()).toEqual([]);
-          hub.set('visit', { ...NEW_VISIT, miniGame: played });
-          expect(hub.found()).toEqual([]);
+      for (const size of ['small', 'medium']) {
+        for (const game of Object.keys(MINI_GAMES)) {
+          const inputs = {
+            offered: [game],
+            size,
+            wanted: null,
+            played: null,
+            boosts: BOOSTS,
+            start: () => undefined,
+          };
+          expect(show(GameDialog, inputs).found()).toEqual([]);
+          for (const won of [true, false]) {
+            const played = { game, won };
+            const later = show(GameDialog, { ...inputs, offered: [], played });
+            expect(later.found()).toEqual([]);
+            hub.set('visit', { ...NEW_VISIT, miniGame: played });
+            expect(hub.found()).toEqual([]);
+          }
         }
       }
     });
@@ -856,8 +860,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       beforeEach(() => vi.useFakeTimers());
       afterEach(() => vi.useRealTimers());
 
-      const play = (game: MiniGame, seed = 1) => {
-        const screen = show(GameScreen, { game, seed, boost: game });
+      const play = (game: MiniGame, seed = 1, size: PuzzleSize = 'small') => {
+        const screen = show(GameScreen, { game, seed, boost: game, size });
         const wait = (ms: number) => {
           vi.advanceTimersByTime(ms);
           screen.fixture.detectChanges();
@@ -872,16 +876,16 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         return { ...screen, wait, tiles, tap };
       };
 
-      it('supply hack', () => {
+      it.each(['small', 'medium'] as const)('supply hack, %s', (size) => {
         // One in which the store is in reach before it opens, as no node without a number touches it.
         const seed = Array.from({ length: 50 }, (_, at) => at).find((at) => {
-          const hack = createSupplyHack(at);
+          const hack = createSupplyHack(at, VALUES.puzzles.supplyHack.sizes[size]);
           const around = neighbours(hack.width, hack.height, hack.goal, true);
           return around.every((node) => hack.traps[node] || trapsAround(hack, node) > 0);
         });
-        const { traps, goal } = createSupplyHack(seed ?? 0);
+        const { traps, goal } = createSupplyHack(seed ?? 0, VALUES.puzzles.supplyHack.sizes[size]);
         for (const wins of [true, false]) {
-          const { press, tap, tiles, found, root } = play('supplyHack', seed);
+          const { press, tap, tiles, found, root } = play('supplyHack', seed, size);
           press('game-give-up');
           expect(found()).toEqual([]);
           press('game-stay');
@@ -902,28 +906,35 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         }
       });
 
-      it('implant tuning', () => {
-        const { signal } = createImplantTuning(1);
-        const { tap, wait, root, found } = play('implantTuning');
+      it.each(['small', 'medium'] as const)('implant tuning, %s', (size) => {
+        const { signal, width, height } = createImplantTuning(
+          1,
+          VALUES.puzzles.implantTuning.sizes[size],
+        );
+        const { tap, wait, root, found } = play('implantTuning', 1, size);
         wait(10_000);
         expect(found()).toEqual([]);
         for (let mistake = 0; mistake < 3; mistake++) {
-          tap(((signal[0] ?? 0) + 1) % 4);
+          tap(((signal[0] ?? 0) + 1) % (width * height));
           wait(10_000);
         }
         expect(root.querySelector('.end')).not.toBeNull();
         expect(found()).toEqual([]);
       });
 
-      it('grid rerouting', () => {
-        const { press, wait, tiles, tap, root, found } = play('gridRerouting');
+      it.each(['small', 'medium'] as const)('grid rerouting, %s', async (size) => {
+        const { press, wait, tiles, tap, root, found } = play('gridRerouting', 1, size);
         window.dispatchEvent(new Event('blur'));
         wait(0);
         expect(found()).toEqual([]);
         press('grid-continue');
         // Every way that a tile can be turned.
-        for (let turn = 0; turn < 4; turn++) tiles().forEach((_, tile) => tap(tile));
-        wait(61_000);
+        for (let turn = 0; turn < 4; turn++) {
+          tiles().forEach((_, tile) => tap(tile));
+          // Angular takes too many presses in one go for a loop.
+          await Promise.resolve();
+        }
+        wait(76_000);
         expect(root.querySelector('.end')).not.toBeNull();
         expect(found()).toEqual([]);
       });

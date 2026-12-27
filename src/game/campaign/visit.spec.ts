@@ -15,6 +15,7 @@ import {
   NEW_VISIT,
   NO_OFFERS,
   offersOf,
+  puzzleSizeOf,
   RESEARCH,
   RESEARCH_BUILDINGS,
   withBuilding,
@@ -533,5 +534,16 @@ describe('the informant', () => {
     const fifth = win(chosen, 'collateral');
     expect(hasInformant(fifth)).toBe(true);
     expect(hasInformant(win(fifth, 'hostileTakeover'))).toBe(false);
+  });
+});
+
+describe('puzzleSizeOf', () => {
+  it.each([
+    [0, 'small'],
+    [4, 'small'],
+    [5, 'medium'],
+    [6, 'medium'],
+  ] as const)('gives the size after %i missions won (AC-HUB-008.5)', (won, size) => {
+    expect(puzzleSizeOf(won)).toBe(size);
   });
 });

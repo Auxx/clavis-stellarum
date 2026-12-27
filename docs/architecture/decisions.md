@@ -231,6 +231,13 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-6.6** Implant tuning is a memory game. An earlier version with dials was
   rejected: it is a less common kind of puzzle and got complex too fast to feel
   like a quick break.
+- **D-6.7** How the medium puzzles look _(My call.)_:
+  - The two more implants are two bars and a lightning bolt. The diamond and the hexagon of the prototype are too close to the
+    square and the circle.
+  - Burnt-out tiles are cracked and sooty in their corners, so they can be told without colour. Their lines look like any other,
+    because the way has to fit them.
+  - The medium supply hack has smaller gaps, and on an upright phone less room around it, so that its nodes are still 44 pixels
+    wide on the smallest phone. The small one stays as it was.
 
 ## D-7 Resources and camps
 

@@ -2,7 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 import type { CampaignSave } from '../src/app/campaign/save';
 import type { MiniGame } from '../src/game/campaign/visit';
 import { createSupplyHack, isInReach, openNode } from '../src/game/puzzles/supply-hack';
-import { AFTER_MISSION_3, boxOf, openHub, PHONE_SIZES, setBuildings } from './helpers';
+import {
+  AFTER_COLLATERAL,
+  AFTER_MISSION_3,
+  boxOf,
+  openHub,
+  PHONE_SIZES,
+  setBuildings,
+} from './helpers';
 
 const PHONE = { width: 360, height: 640 };
 /** What `Math.random` gives in these tests, and the seed that the hub makes of it. */
@@ -66,95 +73,104 @@ test('closing the page during a game uses the attempt (AC-HUB-008.4)', async ({ 
   await expect(page.getByTestId('visit-game')).toContainText('No boost');
 });
 
-const TILES = { supplyHack: 30, implantTuning: 4, gridRerouting: 20 };
+/** The save from before a mission with each size of the puzzles, and the tiles of each game. */
+const SIZES = {
+  small: { save: AFTER_MISSION_3, tiles: { supplyHack: 30, implantTuning: 4, gridRerouting: 20 } },
+  medium: {
+    save: AFTER_COLLATERAL,
+    tiles: { supplyHack: 42, implantTuning: 6, gridRerouting: 30 },
+  },
+};
 
 for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
-  for (const game of Object.keys(TILES) as MiniGame[]) {
-    test(`all of ${game} is in sight at ${size.width} × ${size.height}, with tiles to press (AC-HUB-005.5, 008.1)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(size);
-      await openWithSeed(page);
-      await setBuildings(page, { buildings: ['clinic', 'workshop'] });
-      await start(page, game);
-      const allInSight = async () => {
-        const tiles = page.locator('app-game-screen .tiles button');
-        await expect(tiles).toHaveCount(TILES[game]);
-        const boxes = await tiles.evaluateAll((all) =>
-          all.map((el) => {
-            const { left, top, right, bottom } = el.getBoundingClientRect();
-            return { left, top, right, bottom };
-          }),
-        );
-        for (const box of boxes) {
-          expect(box.right - box.left).toBeGreaterThanOrEqual(44);
-          expect(box.bottom - box.top).toBeGreaterThanOrEqual(44);
-          expect(box.left).toBeGreaterThanOrEqual(0);
-          expect(box.right).toBeLessThanOrEqual(size.width);
-        }
-        const board = {
-          left: Math.min(...boxes.map(({ left }) => left)),
-          top: Math.min(...boxes.map(({ top }) => top)),
-          right: Math.max(...boxes.map(({ right }) => right)),
-          bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-        };
-        expect(board.top).toBeGreaterThanOrEqual(0);
-        expect(board.bottom).toBeLessThanOrEqual(size.height);
-        // What came of it isn't cut off by the buttons.
-        const end = page.locator('app-game-screen .end');
-        if ((await end.count()) > 0) {
-          const { y, height } = await boxOf(end);
-          const footer = await boxOf(page.locator('app-game-screen footer'));
-          expect(y + height).toBeLessThanOrEqual(footer.y);
-        }
-        // Nothing lies on the board or outside the screen.
-        const rest = 'h2, .info, .tools, .end, footer .button, footer p';
-        for (const part of await page.locator('app-game-screen').locator(rest).all()) {
-          const { x, y, width, height } = await boxOf(part);
-          expect(x).toBeGreaterThanOrEqual(0);
-          expect(x + width).toBeLessThanOrEqual(size.width);
-          expect(y).toBeGreaterThanOrEqual(0);
-          expect(y + height).toBeLessThanOrEqual(size.height);
-          const apart =
-            x >= board.right ||
-            x + width <= board.left ||
-            y >= board.bottom ||
-            y + height <= board.top;
-          expect(apart, await part.innerText()).toBe(true);
-        }
-      };
-      await allInSight();
-      await page.getByTestId('game-give-up').click();
-      // It moves the board up.
-      await expect(page.getByTestId('game-stay')).toBeVisible();
-      await allInSight();
-      await page.getByTestId('game-stay').click();
-      // The end, without playing to it. Only a development build has these tools.
-      await page.evaluate(() => {
-        interface Hack {
-          hack(): { outcome: string };
-          moves: { update(change: (moves: number) => number): void };
-        }
-        const { ng } = window as unknown as {
-          ng: {
-            getComponent(el: Element | null): { end(won: boolean): void };
-            applyChanges(component: object): void;
+  for (const [puzzle, { save, tiles: counts }] of Object.entries(SIZES)) {
+    for (const game of Object.keys(counts) as MiniGame[]) {
+      test(`all of ${puzzle} ${game} is in sight at ${size.width} × ${size.height}, with tiles to press (AC-HUB-005.5, 008.1, 008.5)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        await openWithSeed(page, save);
+        await setBuildings(page, { buildings: ['clinic', 'workshop'] });
+        await start(page, game);
+        const allInSight = async () => {
+          const tiles = page.locator('app-game-screen .tiles button');
+          await expect(tiles).toHaveCount(counts[game]);
+          const boxes = await tiles.evaluateAll((all) =>
+            all.map((el) => {
+              const { left, top, right, bottom } = el.getBoundingClientRect();
+              return { left, top, right, bottom };
+            }),
+          );
+          for (const box of boxes) {
+            expect(box.right - box.left).toBeGreaterThanOrEqual(44);
+            expect(box.bottom - box.top).toBeGreaterThanOrEqual(44);
+            expect(box.left).toBeGreaterThanOrEqual(0);
+            expect(box.right).toBeLessThanOrEqual(size.width);
+          }
+          const board = {
+            left: Math.min(...boxes.map(({ left }) => left)),
+            top: Math.min(...boxes.map(({ top }) => top)),
+            right: Math.max(...boxes.map(({ right }) => right)),
+            bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
           };
+          expect(board.top).toBeGreaterThanOrEqual(0);
+          expect(board.bottom).toBeLessThanOrEqual(size.height);
+          // What came of it isn't cut off by the buttons.
+          const end = page.locator('app-game-screen .end');
+          if ((await end.count()) > 0) {
+            const { y, height } = await boxOf(end);
+            const footer = await boxOf(page.locator('app-game-screen footer'));
+            expect(y + height).toBeLessThanOrEqual(footer.y);
+          }
+          // Nothing lies on the board or outside the screen.
+          const rest = 'h2, .info, .tools, .end, footer .button, footer p';
+          for (const part of await page.locator('app-game-screen').locator(rest).all()) {
+            const { x, y, width, height } = await boxOf(part);
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(x + width).toBeLessThanOrEqual(size.width);
+            expect(y).toBeGreaterThanOrEqual(0);
+            expect(y + height).toBeLessThanOrEqual(size.height);
+            const apart =
+              x >= board.right ||
+              x + width <= board.left ||
+              y >= board.bottom ||
+              y + height <= board.top;
+            expect(apart, await part.innerText()).toBe(true);
+          }
         };
-        // The button to mark traps goes at the end.
-        const element = document.querySelector('app-supply-hack');
-        if (element) {
-          const game = ng.getComponent(element) as unknown as Hack;
-          game.hack().outcome = 'won';
-          game.moves.update((moves) => moves + 1);
-        }
-        const screen = ng.getComponent(document.querySelector('app-game-screen'));
-        screen.end(true);
-        ng.applyChanges(screen);
+        await allInSight();
+        await page.getByTestId('game-give-up').click();
+        // It moves the board up.
+        await expect(page.getByTestId('game-stay')).toBeVisible();
+        await allInSight();
+        await page.getByTestId('game-stay').click();
+        // The end, without playing to it. Only a development build has these tools.
+        await page.evaluate(() => {
+          interface Hack {
+            hack(): { outcome: string };
+            moves: { update(change: (moves: number) => number): void };
+          }
+          const { ng } = window as unknown as {
+            ng: {
+              getComponent(el: Element | null): { end(won: boolean): void };
+              applyChanges(component: object): void;
+            };
+          };
+          // The button to mark traps goes at the end.
+          const element = document.querySelector('app-supply-hack');
+          if (element) {
+            const game = ng.getComponent(element) as unknown as Hack;
+            game.hack().outcome = 'won';
+            game.moves.update((moves) => moves + 1);
+          }
+          const screen = ng.getComponent(document.querySelector('app-game-screen'));
+          screen.end(true);
+          ng.applyChanges(screen);
+        });
+        await expect(page.getByTestId('game-close')).toBeVisible();
+        await allInSight();
       });
-      await expect(page.getByTestId('game-close')).toBeVisible();
-      await allInSight();
-    });
+    }
   }
 }
 

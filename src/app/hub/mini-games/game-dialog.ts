@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import type { Boost, MiniGame, Visit } from '../../../game/campaign/visit';
+import type { Boost, MiniGame, PuzzleSize, Visit } from '../../../game/campaign/visit';
 import { VALUES } from '../../../game/values';
 import { Texts } from '../../i18n/texts';
 import { ChoiceCard } from '../choice-card';
@@ -78,6 +78,9 @@ type Stage =
           (left)="leaveRules(now.starting)"
         >
           <p>{{ rulesOf(now.game) }}</p>
+          @if (now.game === 'gridRerouting' && burnt()) {
+            <p>{{ texts.text('hub.game.gridRerouting.howBurnt') }}</p>
+          }
           <h3>{{ texts.text('hub.game.ifYouWin') }}</h3>
           <p data-testid="game-boost">{{ boost(now.game) }}</p>
           <p class="attempt">{{ texts.text('hub.game.oneAttempt') }}</p>
@@ -87,6 +90,7 @@ type Stage =
         <app-game-screen
           [game]="now.game"
           [seed]="now.seed"
+          [size]="size()"
           [boost]="boosts()[now.game]"
           (won)="won.emit()"
           (left)="left.emit()"
@@ -168,6 +172,8 @@ export class GameDialog {
   readonly played = input.required<Visit['miniGame']>();
   /** What winning each gives, which an upgraded building makes stronger (AC-HUB-010.3). */
   readonly boosts = input.required<Readonly<Record<MiniGame, Boost>>>();
+  /** How large the puzzle of this visit is (AC-HUB-008.5). */
+  readonly size = input.required<PuzzleSize>();
   /** Uses the one attempt, and says once it is saved whether the game can begin. */
   readonly start = input.required<(game: MiniGame) => Promise<boolean>>();
   readonly won = output();
@@ -198,6 +204,11 @@ export class GameDialog {
     })),
   );
 
+  /** Whether the grid of this visit has burnt-out tiles. */
+  protected readonly burnt = computed(
+    () => VALUES.puzzles.gridRerouting.sizes[this.size()].burnt > 0,
+  );
+
   protected nameOf(game: MiniGame) {
     return `hub.game.${game}.name` as const;
   }
@@ -216,13 +227,13 @@ export class GameDialog {
         });
       case 'implantTuning':
         return this.texts.text('hub.game.implantTuning.how', {
-          rounds: number(implantTuning.size.rounds),
+          rounds: number(implantTuning.sizes[this.size()].rounds),
           mistakes: number(implantTuning.mistakesToLose),
         });
       case 'gridRerouting':
         return this.texts.text('hub.game.gridRerouting.how', {
-          systems: number(gridRerouting.size.systems),
-          seconds: number(gridRerouting.size.time),
+          systems: number(gridRerouting.sizes[this.size()].systems),
+          seconds: number(gridRerouting.sizes[this.size()].time),
         });
     }
   }

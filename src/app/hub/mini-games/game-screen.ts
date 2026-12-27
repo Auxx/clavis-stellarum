@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Boost, MiniGame } from '../../../game/campaign/visit';
+import type { Boost, MiniGame, PuzzleSize } from '../../../game/campaign/visit';
 import { pressedTooSoon } from '../../hud/settle';
 import { Texts } from '../../i18n/texts';
 import { modalKeys } from '../../modal';
@@ -40,13 +40,13 @@ const CROSS = 'M6 6l12 12M18 6 6 18';
       <div class="body">
         @switch (game()) {
           @case ('supplyHack') {
-            <app-supply-hack [seed]="seed()" (finished)="end($event)" />
+            <app-supply-hack [seed]="seed()" [size]="size()" (finished)="end($event)" />
           }
           @case ('implantTuning') {
-            <app-implant-tuning [seed]="seed()" (finished)="end($event)" />
+            <app-implant-tuning [seed]="seed()" [size]="size()" (finished)="end($event)" />
           }
           @case ('gridRerouting') {
-            <app-grid-rerouting [seed]="seed()" (finished)="end($event)" />
+            <app-grid-rerouting [seed]="seed()" [size]="size()" (finished)="end($event)" />
           }
         }
         <!-- Always there, so that a screen reader notices what comes into it. -->
@@ -106,6 +106,7 @@ export class GameScreen {
   readonly game = input.required<MiniGame>();
   /** The same seed makes the same puzzle. */
   readonly seed = input.required<number>();
+  readonly size = input.required<PuzzleSize>();
   /** What winning it gives. */
   readonly boost = input.required<Boost>();
   /** It is won, while what came of it is still to be read. */

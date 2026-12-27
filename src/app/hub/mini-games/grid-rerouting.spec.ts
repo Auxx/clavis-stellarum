@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import type { PuzzleSize } from '../../../game/campaign/visit';
 import { createGridRerouting } from '../../../game/puzzles/grid-rerouting';
+import { VALUES } from '../../../game/values';
 import { GridReroutingGame } from './grid-rerouting';
 
 const SEED = 5;
@@ -19,9 +21,10 @@ describe('GridReroutingGame', () => {
 
   const puzzle = createGridRerouting(SEED);
 
-  function open() {
+  function open(size: PuzzleSize = 'small') {
     const fixture = TestBed.createComponent(GridReroutingGame);
     fixture.componentRef.setInput('seed', SEED);
+    fixture.componentRef.setInput('size', size);
     const ended: boolean[] = [];
     fixture.componentInstance.finished.subscribe((won) => ended.push(won));
     const root = fixture.nativeElement as HTMLElement;
@@ -140,5 +143,64 @@ describe('GridReroutingGame', () => {
     expect(label()).toContain('lines up, down');
     press(`tile-${tile}`);
     expect(label()).toContain('lines right, left');
+  });
+
+  describe('the medium size (AC-HUB-008.5)', () => {
+    const medium = createGridRerouting(SEED, VALUES.puzzles.gridRerouting.sizes.medium);
+    const burnt = medium.burnt[0] ?? -1;
+
+    it('has 5 × 6 tiles, 4 systems and 75 seconds', () => {
+      const { root, find, seconds } = open('medium');
+      expect(root.querySelectorAll('.tiles button')).toHaveLength(30);
+      expect(find('grid-powered')?.textContent).toBe('0 of 4 powered');
+      expect(seconds()).toBe('75 s');
+      const names = medium.systems.map(
+        (tile) => find(`tile-${tile}`)?.getAttribute('aria-label')?.split(': ')[1]?.split(',')[0],
+      );
+      expect(names).toEqual(['radar', 'turret', 'water pump', 'barracks']);
+    });
+
+    it('says which tiles are burnt out, which show it and cannot be turned', () => {
+      const { find, press, root } = open('medium');
+      const tile = () => find(`tile-${burnt}`);
+      expect(tile()?.getAttribute('aria-label')).toMatch(
+        /: burnt-out tile, lines .*(powered|no power)$/,
+      );
+      expect(tile()?.classList.contains('burnt')).toBe(true);
+      // A shape, and not only another colour.
+      expect(tile()?.querySelector('.cracks')).not.toBeNull();
+      expect(root.querySelectorAll('.tiles .burnt')).toHaveLength(2);
+      expect(root.querySelectorAll('.tiles .cracks')).toHaveLength(2);
+      // It is in the way of the keyboard like any other.
+      expect(tile()?.disabled).toBe(false);
+      expect(tile()?.getAttribute('aria-disabled')).toBe('true');
+      const before = tile()?.getAttribute('aria-label');
+      press(`tile-${burnt}`);
+      expect(tile()?.getAttribute('aria-label')).toBe(before);
+    });
+
+    it('passes over a burnt-out tile with the arrow keys like any other', () => {
+      const { find } = open('medium');
+      const left = burnt % medium.width > 0;
+      const from = find(`tile-${left ? burnt - 1 : burnt + 1}`);
+      const [there, back] = left ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+      const arrow = (key: string) =>
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        );
+      from?.focus();
+      arrow(there);
+      expect(document.activeElement).toBe(find(`tile-${burnt}`));
+      arrow(back);
+      expect(document.activeElement).toBe(from);
+    });
+
+    it('is won by turning the other tiles', () => {
+      const { press, ended } = open('medium');
+      medium.turns.forEach((turns, tile) => {
+        for (let turn = turns; turn % 4 !== 0 && ended.length === 0; turn++) press(`tile-${tile}`);
+      });
+      expect(ended).toEqual([true]);
+    });
   });
 });

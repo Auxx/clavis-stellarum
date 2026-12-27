@@ -4,6 +4,7 @@
  * as it is and gives it back changed, or as it was if the change isn't allowed.
  */
 import type { Bonus } from '../bonuses';
+import { VALUES } from '../values';
 import { type CampaignMission, missionsAfter, turnedDownAfter } from './missions';
 
 /** The buildings that give research, and advanced research once they are upgraded (AC-HUB-010.3). */
@@ -13,6 +14,15 @@ export type ResearchBuilding = (typeof RESEARCH_BUILDINGS)[number];
 /** The buildings that the player can add to the city (AC-HUB-007.1, AC-HUB-011.1). */
 export const HUB_BUILDINGS = [...RESEARCH_BUILDINGS, 'bar'] as const;
 export type HubBuilding = (typeof HUB_BUILDINGS)[number];
+
+/** How large the puzzles of the mini games are. */
+export type PuzzleSize = 'small' | 'medium';
+
+/** The size of the puzzles in the visit after so many missions were won (AC-HUB-008.5). */
+export function puzzleSizeOf(won: number): PuzzleSize {
+  // The visit is before the mission after those that were won.
+  return won + 1 >= VALUES.puzzles.mediumFromMission ? 'medium' : 'small';
+}
 
 export type MiniGame = Extract<Bonus, 'supplyHack' | 'implantTuning' | 'gridRerouting'>;
 /** The boosts of upgraded buildings, which a visit gives in place of the plain ones. */
