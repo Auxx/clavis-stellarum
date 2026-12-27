@@ -39,7 +39,7 @@ describe('SOUNDS', () => {
   });
 
   it('has a sound for every weapon, and an own one for each that does not borrow it', () => {
-    const borrows = ['augmentedTrooper', 'tamedBeast', 'chimera'];
+    const borrows = ['artillery', 'augmentedTrooper', 'tamedBeast', 'chimera'];
     for (const [weapon, sound] of Object.entries(WEAPON_SOUND)) {
       expect(SOUND_NAMES).toContain(sound);
       expect(sound === weapon, weapon).toBe(!borrows.includes(weapon));

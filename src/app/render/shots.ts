@@ -1,4 +1,4 @@
-import { type FiringWeapon, isFiringWeapon } from '../../game/combat/weapons';
+import { type FiringWeapon, isFiringWeapon, shellOf } from '../../game/combat/weapons';
 import type { MissionEvent, ShotFired } from '../../game/events';
 import type { Camera } from './camera';
 import { ARC_INK, SHOT_INK } from './palette';
@@ -24,7 +24,7 @@ interface Look {
   trail: boolean;
 }
 
-const LOOKS: Record<Exclude<FiringWeapon, 'arcBot'>, Look> = {
+const LOOKS: Record<Exclude<FiringWeapon, 'arcBot' | 'artillery'>, Look> = {
   rifleInfantry: { ms: 100, length: 0.7, width: 1.5, trail: false },
   augmentedTrooper: { ms: 100, length: 0.7, width: 1.5, trail: false },
   rocketInfantry: { ms: 300, length: 0.4, width: 3.5, trail: true },
@@ -54,8 +54,12 @@ const ARC_BENDS = [
   [-0.26, -0.1, 0.2, -0.22, 0.18],
 ] as const;
 
+/** For a shell, which `drawShells` shows, this is only how long its flash can. */
+const SHELL_MS = 100;
+
 /** How long a weapon's shot shows. */
 function timeOf(weapon: FiringWeapon): number {
+  if (weapon === 'artillery') return SHELL_MS;
   return weapon === 'arcBot' ? ARC.ms : LOOKS[weapon].ms;
 }
 
@@ -71,10 +75,18 @@ export class Shots {
   /** Always the same list, so that a frame can hold on to it. */
   readonly current: readonly Shot[] = this.shots;
 
-  /** Call after every tick, because the mission only holds the events of the last one. */
-  record(events: readonly MissionEvent[]): void {
+  /**
+   * Call after every tick, because the mission only holds the events of the last one. `seesPlace`
+   * says whether the player sees a place, which decides about a shell by where it will land. One
+   * that they don't see would tell of a fight far from everything of theirs.
+   */
+  record(
+    events: readonly MissionEvent[],
+    seesPlace: (x: number, y: number) => boolean = () => true,
+  ): void {
     for (const event of events) {
       if (event.type !== 'fired' || !isVisible(event)) continue;
+      if (shellOf(event.weapon) && !seesPlace(event.toX, event.toY)) continue;
       this.shots.push({ event, ageMs: 0 });
       this.fresh++;
     }
@@ -112,6 +124,7 @@ export function drawShots(
   const halfWidth = viewport.width / 2;
   const halfHeight = viewport.height / 2;
   for (const { event, ageMs } of shots) {
+    if (event.weapon === 'artillery') continue;
     const fromX = (event.fromX - centre.x) * zoom + halfWidth;
     const fromY = (event.fromY - centre.y) * zoom + halfHeight;
     const toX = (event.toX - centre.x) * zoom + halfWidth;

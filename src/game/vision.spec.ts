@@ -302,8 +302,10 @@ describe('canSee (AC-MAP-003.2)', () => {
     expect(canSee(state, 'blue', factory)).toBe(false);
   });
 
-  it('never ends short of the range of a weapon, wherever in their tiles the two stand', () => {
+  it('never ends short of the range of a weapon but that of artillery, wherever in their tiles the two stand', () => {
     for (const weapon of WEAPON_TYPES) {
+      // It fires at what others see (D-54.2).
+      if (weapon === 'artillery') continue;
       const { range } = VALUES.weapons[weapon];
       for (let degrees = 0; degrees < 360; degrees++) {
         const state = setUp();

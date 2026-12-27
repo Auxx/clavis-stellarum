@@ -73,8 +73,8 @@ The game follows the vector art style in D-9 and the
 - **AC-APP-005.4** Units are animated while they move: soldiers walk, and tracks and
   wheels turn at the speed of the vehicle. Units that stand still don't move their
   legs, tracks or wheels.
-- **AC-APP-005.5** Firing shows on the unit that fires: its weapon flashes, and a
-  tank's gun recoils.
+- **AC-APP-005.5** Firing shows on the unit that fires: its weapon flashes, a
+  tank's gun recoils, and artillery is thrown back.
 - **AC-APP-005.6** Vehicles leave tyre marks on the ground, and destroyed vehicles leave
   scorch marks. Both fade, and neither tells where an enemy is that the player hasn't
   seen. A tyre mark stays unchanged for the first 75% of its life, and fades in the last 25%.
@@ -101,7 +101,7 @@ tests the game, not for players. Based on D-31.
 - **AC-APP-006.2** Two buttons add 1,000 substrate and 1,000 water to what the player has.
 - **AC-APP-006.3** A toggle outlines how far everything that is selected sees, in green, and
   how far its weapon reaches, in red. The red outline is drawn 2 pixels smaller at every zoom,
-  so that both show when the ranges are the same.
+  so that both show when the ranges are the same. A second red outline shows how near artillery can fire.
 - **AC-APP-006.4** A toggle hides the fog and shows everything on the map. It changes only what
   is drawn: units, raids and orders behave as they do with the fog.
 - **AC-APP-006.5** A list shows the raids on their way and the next ones, with their units,

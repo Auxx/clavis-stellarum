@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { weaponOf } from '../combat/weapons';
 import { TileKind, tileAt } from '../map/map-data';
 import { createMission, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
@@ -51,7 +52,8 @@ describe('the combat scenario', () => {
     for (const unit of state.units) {
       expect(tileAt(state.map, Math.floor(unit.x), Math.floor(unit.y))).toBe(TileKind.Ground);
     }
-    const longest = Math.max(...Object.values(VALUES.weapons).map((weapon) => weapon.range));
+    const weapons = state.units.flatMap(({ type }) => weaponOf(type) ?? []);
+    const longest = Math.max(...weapons.map((weapon) => VALUES.weapons[weapon].range));
     for (const a of state.units.filter((unit) => unit.faction === 'blue')) {
       for (const b of state.units.filter((unit) => unit.faction === 'red')) {
         const apart = Math.hypot(a.x - b.x, a.y - b.y);

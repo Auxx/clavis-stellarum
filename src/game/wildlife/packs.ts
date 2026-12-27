@@ -2,6 +2,7 @@ import { type Building, middleOf } from '../buildings/building';
 import { isClear } from '../buildings/exit';
 import { secondsToTicks } from '../clock';
 import { findStanding, fightOnTheWay, goForTarget, goTo } from '../combat/fight-on-the-way';
+import { forEachHit } from '../combat/hits';
 import { weaponOf } from '../combat/weapons';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
@@ -128,7 +129,7 @@ export function hunt(state: MissionState): void {
   for (const pack of state.packs) huntTogether(state, index, pack);
 }
 
-/** Notes who fired at each pack in this tick. A pack stays with the first until it lets go. */
+/** Notes who hit each pack in this tick. A pack stays with the first until it lets go. */
 function noticeAttackers(state: MissionState, index: UnitIndex): void {
   const grudge = secondsToTicks(VALUES.packs.grudge);
   for (const pack of state.packs) {
@@ -137,14 +138,13 @@ function noticeAttackers(state: MissionState, index: UnitIndex): void {
     const isOver = state.tick - attacker.tick > grudge;
     if (isOver || !findStanding(state, index, attacker.id)) pack.attacker = null;
   }
-  for (const event of state.events) {
-    if (event.type !== 'fired' || event.faction === 'wildlife') continue;
-    const { shooterId, targetId } = event;
+  forEachHit(state.events, (targetId, shooterId, side) => {
+    if (side === 'wildlife') return;
     const pack = state.packs.find(({ unitIds }) => unitIds.includes(targetId));
-    if (!pack || !findStanding(state, index, shooterId)) continue;
+    if (!pack || !findStanding(state, index, shooterId)) return;
     pack.attacker ??= { id: shooterId, tick: state.tick };
     if (pack.attacker.id === shooterId) pack.attacker.tick = state.tick;
-  }
+  });
 }
 
 function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {

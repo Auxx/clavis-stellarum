@@ -12,6 +12,7 @@ export const UNIT_KIND: Readonly<Record<UnitType, UnitKind>> = {
   scoutVehicle: 'vehicle',
   repairBot: 'robot',
   arcBot: 'robot',
+  artillery: 'vehicle',
   nipper: 'animal',
   slab: 'animal',
   augmentedTrooper: 'infantry',

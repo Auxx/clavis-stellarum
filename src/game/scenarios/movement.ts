@@ -34,6 +34,7 @@ const UNITS: [UnitType, number, number][] = [
   ['scoutVehicle', -2, -3],
   ['repairBot', -2, -2],
   ['arcBot', 0, -1.5],
+  ['artillery', 7, -4],
   ['augmentedTrooper', 0, 4],
   ['tamedBeast', -2, 2],
   ['chimera', 3, 5],

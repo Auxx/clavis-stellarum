@@ -5,6 +5,7 @@ import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availab
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
 import { attack } from './combat/attack';
+import { landShells, type Shell } from './combat/shells';
 import { defend, type GuardGroup } from './enemy/guards';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
@@ -84,6 +85,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   flaresHurtUnits: boolean;
   /** The overcharge or blackout of each faction, or null (REQ-BLD-008). How full a bank is, it holds itself. */
   surges: Record<Faction, Surge | null>;
+  /** The shells in the air, also those of units that are gone (AC-UNT-012.4). */
+  shells: Shell[];
   /** The units that are still to come in from an edge of the map (AC-TUT-001.6). */
   arrivals: Arrival[];
   /**
@@ -142,6 +145,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     waitingFlares: 0,
     flaresHurtUnits: scenario.flaresHurtUnits ?? false,
     surges: { blue: null, red: null, green: null },
+    shells: [],
     arrivals: [],
     bystanders: [],
     canMake: {
@@ -240,6 +244,9 @@ const SYSTEMS: readonly System[] = [
   look,
   // After movement, so that ranges are judged from where the units are now.
   attack,
+  // Right after the shots, so that whoever it hits still fires in this tick, and so that all that
+  // looks at who was hit sees it too.
+  landShells,
   // After the shots, so that it sees who damaged guards and their buildings.
   defend,
   // After the shots, so that raiders see who is in range now. Raiders made here move next tick.

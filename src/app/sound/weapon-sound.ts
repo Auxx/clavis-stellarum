@@ -9,6 +9,8 @@ export const WEAPON_SOUND: Readonly<Record<WeaponType, SoundName>> = {
   scoutVehicle: 'scoutVehicle',
   arcBot: 'arcBot',
   gunTurret: 'gunTurret',
+  // Until it has a shot of its own, which plan 0.6.0-07 makes.
+  artillery: 'mainTank',
   nipper: 'nipper',
   slab: 'slab',
   augmentedTrooper: 'rifleInfantry',

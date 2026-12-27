@@ -105,6 +105,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   scoutVehicle: 0.65,
   repairBot: 0.8,
   arcBot: 0.75,
+  artillery: 1.1,
   nipper: 0.45,
   slab: 1.4,
   augmentedTrooper: 0.9,
@@ -122,6 +123,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   scoutVehicle: 0.5,
   repairBot: 0.45,
   arcBot: 0.6,
+  artillery: 0.5,
   nipper: 0.45,
   slab: 0.95,
   augmentedTrooper: 0.65,
@@ -142,6 +144,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: 'repairBot',
   arcBot: 'arcBot',
+  artillery: 'artillery',
   nipper: 'nipper',
   slab: 'slab',
   augmentedTrooper: 'rifleInfantry',
@@ -163,6 +166,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   scoutVehicle: 0.9,
   repairBot: 1.05,
   arcBot: 1,
+  artillery: 1.1,
   nipper: 0.65,
   slab: 1.35,
   augmentedTrooper: 0.8,
@@ -181,6 +185,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   scoutVehicle: 0.05,
   repairBot: 0.05,
   arcBot: 0.05,
+  artillery: 0.05,
   nipper: 0.05,
   // Smaller, so that its head doesn't cover what it bites.
   slab: 0.042,
@@ -245,6 +250,7 @@ const MUZZLE_ART = {
   mainTank: { x: 16.4, y: 0 },
   scoutVehicle: { x: 8.8, y: 0 },
   arcBot: { x: 11.6, y: 0 },
+  artillery: { x: 20, y: 0 },
   augmentedTrooper: { x: 7.8, y: 1.8 },
 } as const;
 
@@ -389,6 +395,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   scoutVehicle: 5.5,
   repairBot: 3,
   arcBot: 3,
+  artillery: 3,
   nipper: 10,
   slab: 18,
   augmentedTrooper: (Math.PI * 2) / 0.9,
@@ -646,6 +653,11 @@ function drawGear(g: Brush, type: UnitType, soldiers: number, frame: number): vo
     case 'arcBot':
       for (const y of [-9, 5.2]) tread(g, -6.6, y, 12.4, 3.8, lap, frame);
       break;
+    case 'artillery':
+      for (const x of [-7.4, 0.6]) {
+        for (const y of [-7.4, 4]) tread(g, x, y, 5.4, 3.4, lap, frame);
+      }
+      break;
     case 'nipper':
       drawNipperLegs(g, frame);
       break;
@@ -804,6 +816,30 @@ function drawArcBot(g: Brush, layer: SpriteLayer, shades: Shades, frame: number)
     g.disc('top', COIL.x, 0, 3.6, INK.stone);
     g.disc('top', COIL.x, 0, 2.6, INK.markUnder);
   }
+}
+
+/**
+ * Artillery: a short open chassis on four wheels under a very long gun, which has a shield at its
+ * front and a brake at its muzzle, and two legs that spread behind it. The gun turns with the
+ * whole vehicle, and the legs tell the two ends apart from afar.
+ */
+function drawArtillery(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  for (const side of [-1, 1]) {
+    g.line('shade', INK.stone, 2.2, [-4, side * 2.4], [-13, side * 7.4]);
+    g.rect('shade', -14.8, side * 7.6 - 2, 2.6, 4, 0.8, INK.dark);
+  }
+  g.rect('shade', -8.4, -4.4, 14.6, 8.8, [2, 3, 3, 2], dark);
+  g.rect('body', -8.4, -4.4, 14.6, 8.8, [2, 3, 3, 2], mid);
+  // The shells that wait beside the breech.
+  for (const y of [-2.9, 2.9]) {
+    for (const x of [-6.6, -4.4]) g.disc('body', x, y, 0.9, INK.amber);
+  }
+  g.rect('top', 2.6, -5.4, 2.2, 10.8, 1, light);
+  g.rect('top', -7.4, -1.9, 6, 3.8, 1, INK.dark);
+  const end = MUZZLE_ART.artillery.x;
+  g.rect('top', -3, -1.2, end - 2, 2.4, 0.6, INK.stone);
+  g.rect('top', end - 3.6, -2, 3.6, 4, 0.9, INK.muzzle);
 }
 
 /** The harvester, with as many crystals in its bed as the frame says. */
@@ -1195,6 +1231,9 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       break;
     case 'arcBot':
       drawArcBot(brush, layer, shades, key.frame);
+      break;
+    case 'artillery':
+      drawArtillery(brush, shades);
       break;
     case 'nipper':
       drawNipper(brush, shades);

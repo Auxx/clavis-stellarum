@@ -85,6 +85,7 @@ import { GOAL_PULSE_MS } from '../render/goal-marks';
 import { GroundMarks } from '../render/ground-marks';
 import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
+import { isShellShown } from '../render/shells';
 import { Shots } from '../render/shots';
 import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
@@ -1012,10 +1013,11 @@ export class MissionScreen {
       this.minimap()?.draw(frame, rings, elapsedMs);
     };
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
-      shots.record(state.events);
+      const fogHidden = this.debugSettings.hideFog();
+      shots.record(state.events, (x, y) => isShellShown(state, this.player, { x, y }, fogHidden));
       recoil.record(state.events);
-      explosions.record(state, this.player, this.debugSettings.hideFog());
-      battleSounds.record(state, frame?.camera, this.debugSettings.hideFog());
+      explosions.record(state, this.player, fogHidden);
+      battleSounds.record(state, frame?.camera, fogHidden);
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) {
         motion.record(state.units);

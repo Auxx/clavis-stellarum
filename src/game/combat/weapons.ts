@@ -3,6 +3,7 @@ import type { MissionState } from '../mission';
 import type { Unit } from '../units/unit';
 import {
   type Burst,
+  type ShellValues,
   type UnitType,
   VALUES,
   WEAPON_TYPES,
@@ -20,6 +21,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   scoutVehicle: 'scoutVehicle',
   repairBot: null,
   arcBot: 'arcBot',
+  artillery: 'artillery',
   augmentedTrooper: 'augmentedTrooper',
   tamedBeast: 'tamedBeast',
   chimera: 'chimera',
@@ -64,6 +66,18 @@ export function startingRanges(): WeaponRanges {
  */
 export function rangeOf(state: MissionState, weapon: WeaponType): number {
   return state.ranges[weapon];
+}
+
+/** How near a target may be. 0 for a weapon that fires at whoever is beside it (AC-UNT-012.2). */
+export function shortestRangeOf(weapon: WeaponType): number {
+  const values: WeaponValues = VALUES.weapons[weapon];
+  return values.shortestRange ?? 0;
+}
+
+/** How the shells of a weapon fly and land, or null for one that hits at once. */
+export function shellOf(weapon: WeaponType): ShellValues | null {
+  const values: WeaponValues = VALUES.weapons[weapon];
+  return values.shell ?? null;
 }
 
 /** How long a weapon takes to fire again, or in a burst, to fire the next shot of it. */

@@ -24,7 +24,8 @@ export function recoilBack(type: TurretedType, ageMs: number | undefined): numbe
 }
 
 /**
- * How an animal snaps forward as it attacks (D-9.21): how far, in the art set's units, and
+ * How an animal snaps forward as it attacks (D-9.21), and how artillery, whose gun is fixed to it, is
+ * thrown back by its shot: how far forward, in the art set's units, and
  * after how long it is farthest and back. The heavy slab and chimera are the slower ones. Each must
  * be back by the time the attack is forgotten, and before it can attack again.
  */
@@ -33,16 +34,17 @@ const LUNGE: Partial<Record<UnitType, { far: number; peakMs: number; backMs: num
   slab: { far: 5, peakMs: 150, backMs: RECOIL_MS },
   tamedBeast: { far: 4, peakMs: 80, backMs: 300 },
   chimera: { far: 5, peakMs: 130, backMs: RECOIL_MS },
+  artillery: { far: -3, peakMs: 50, backMs: RECOIL_MS },
 };
 
-/** The farthest that a unit's body gets forward, in the art set's units. */
+/** The farthest that a unit's body gets forward or back, in the art set's units. */
 export function lungeReach(type: UnitType): number {
-  return LUNGE[type]?.far ?? 0;
+  return Math.abs(LUNGE[type]?.far ?? 0);
 }
 
 /**
- * How far an animal is forward this long after its attack, in the art set's units: 0 for
- * other units. It goes out fast and slows down, and starts back slowly.
+ * How far a unit's body is forward this long after its attack, in the art set's units, less than 0
+ * for one that is thrown back: 0 for most units. It goes out fast and slows down, and starts back slowly.
  */
 export function lungeForward(type: UnitType, ageMs: number | undefined): number {
   const lunge = LUNGE[type];

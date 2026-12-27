@@ -1,6 +1,6 @@
 import { helpsUnits } from '../../game/buildings/broadcast-tower';
 import type { Building } from '../../game/buildings/building';
-import { type WeaponRanges, weaponOf } from '../../game/combat/weapons';
+import { shortestRangeOf, type WeaponRanges, weaponOf } from '../../game/combat/weapons';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import type { Faction } from '../../game/faction';
 import type { Unit } from '../../game/units/unit';
@@ -17,7 +17,7 @@ const REACH_INSET = 2;
 
 /**
  * Outlines how far each selected unit and building sees, in green, and reaches, in red
- * (AC-APP-006.3). The lines have no dark line under them, which would fill the gap between
+ * (AC-APP-006.3), with a second red line for how near artillery can fire. The lines have no dark line under them, which would fill the gap between
  * the two. Nothing is allocated for each unit, because this runs in every frame. Leaves the
  * transform changed.
  */
@@ -44,6 +44,8 @@ export function drawRangeOutlines(
     const weapon = weaponOf(unit.type);
     if (weapon === null) continue;
     strokeCircle(context, viewport, x, y, reachOf(ranges[weapon], zoom), RANGE_INK.reach);
+    const shortest = shortestRangeOf(weapon) * zoom;
+    if (shortest > 0) strokeCircle(context, viewport, x, y, shortest, RANGE_INK.reach);
   }
   for (const building of buildings) {
     if (!selected.has(building.id)) continue;

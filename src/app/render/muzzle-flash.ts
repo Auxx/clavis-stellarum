@@ -20,6 +20,7 @@ const RADIUS: Record<FiringWeapon, number> = {
   gunTurret: 5,
   scoutVehicle: 3,
   arcBot: 4,
+  artillery: 7,
   augmentedTrooper: 2.6,
 };
 

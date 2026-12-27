@@ -8,7 +8,7 @@ import { reload, weaponOf } from './weapons';
 export type Armour = 'light' | 'heavy';
 
 /**
- * Infantry, scout vehicles, bots, tamed beasts and nippers are lightly armoured, and other vehicles,
+ * Infantry, scout vehicles, artillery, bots, tamed beasts and nippers are lightly armoured, and other vehicles,
  * chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 016, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
@@ -20,6 +20,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   scoutVehicle: 'light',
   repairBot: 'light',
   arcBot: 'light',
+  artillery: 'light',
   augmentedTrooper: 'light',
   tamedBeast: 'light',
   chimera: 'heavy',
@@ -37,6 +38,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   scoutVehicle: 'lightVehicle',
   repairBot: 'lightVehicle',
   arcBot: 'lightVehicle',
+  artillery: 'lightVehicle',
   augmentedTrooper: 'infantry',
   tamedBeast: 'infantry',
   chimera: 'heavy',

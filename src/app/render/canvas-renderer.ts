@@ -56,6 +56,7 @@ import {
   drawHealthBars,
   drawSelectionRings,
 } from './selection-marks';
+import { drawShells } from './shells';
 import { drawShots } from './shots';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
@@ -199,6 +200,16 @@ export class CanvasRenderer implements Renderer {
         this.pixelRatio,
       );
     }
+    // Over the fog like other shots, but only where the player sees the place where one will land.
+    drawShells(
+      context,
+      state,
+      this.playerFaction,
+      camera,
+      frame.alpha,
+      this.pixelRatio,
+      frame.fogHidden,
+    );
     drawExplosions(context, frame.explosions, camera, this.pixelRatio);
     drawShots(context, shots, camera, this.pixelRatio);
     // With the shots, so that a flash shows whenever its shot does.

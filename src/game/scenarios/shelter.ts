@@ -50,6 +50,7 @@ const UNITS: [UnitType, number, number][] = [
   ['augmentedTrooper', 1, -3],
   ['tamedBeast', 7, -3],
   ['chimera', 5, -3],
+  ['artillery', 7, -4],
 
   ['rifleInfantry', -2, -1],
   ['mainTank', 0, -1],
@@ -61,6 +62,7 @@ const UNITS: [UnitType, number, number][] = [
   ['arcBot', -1, 1],
   ['augmentedTrooper', 3, -1],
   ['tamedBeast', -4, 0],
+  ['artillery', 5, 1],
 ];
 
 /**

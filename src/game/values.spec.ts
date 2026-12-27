@@ -11,7 +11,7 @@ import {
 } from './values';
 
 describe('value types', () => {
-  it('lists exactly the eleven unit types there are so far in values.md', () => {
+  it('lists exactly the twelve unit types there are so far in values.md', () => {
     expect(UNIT_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -21,6 +21,7 @@ describe('value types', () => {
       'scoutVehicle',
       'repairBot',
       'arcBot',
+      'artillery',
       'augmentedTrooper',
       'tamedBeast',
       'chimera',
@@ -48,7 +49,7 @@ describe('value types', () => {
     ]);
   });
 
-  it('lists exactly the eleven weapons in values.md', () => {
+  it('lists exactly the twelve weapons in values.md', () => {
     expect(WEAPON_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -56,6 +57,7 @@ describe('value types', () => {
       'gunTurret',
       'scoutVehicle',
       'arcBot',
+      'artillery',
       'augmentedTrooper',
       'tamedBeast',
       'chimera',
@@ -160,6 +162,17 @@ describe('value tables', () => {
       vision: 7,
     });
     expect(VALUES.units.mobileCamp.substrate).toBe(500);
+  });
+
+  it('has the values of artillery (REQ-UNT-012)', () => {
+    expect(VALUES.units.artillery).toEqual({
+      substrate: 300,
+      water: 15,
+      buildTime: 30,
+      health: 150,
+      speed: 1.2,
+      vision: 5,
+    });
   });
 
   it("has the values of Shinsei's own units (REQ-UNT-014 to 016)", () => {
@@ -284,6 +297,14 @@ describe('value tables', () => {
         burst: { shots: 3, rechargeTime: 6 },
         range: 5.5,
         damageMultiplier: { infantry: 1, lightVehicle: 1, heavy: 0.75, building: 0.5 },
+      },
+      artillery: {
+        damagePerSecond: 24,
+        timeBetweenShots: 4,
+        range: 10,
+        shortestRange: 3,
+        shell: { flightTime: 1, radius: 1.25 },
+        damageMultiplier: { infantry: 0.75, lightVehicle: 0.75, heavy: 0.5, building: 1.5 },
       },
       augmentedTrooper: {
         damagePerSecond: 11,
@@ -535,11 +556,12 @@ describe('value consistency', () => {
     expect(cost).toBe(VALUES.start.substrate);
   });
 
-  it('keeps every damage multiplier between 0 and 1', () => {
+  it('keeps every damage multiplier between 0 and 1, but for artillery against buildings', () => {
     for (const weapon of WEAPON_TYPES) {
-      for (const multiplier of Object.values(VALUES.weapons[weapon].damageMultiplier)) {
+      for (const [kind, multiplier] of Object.entries(VALUES.weapons[weapon].damageMultiplier)) {
         expect(multiplier).toBeGreaterThanOrEqual(0);
-        expect(multiplier).toBeLessThanOrEqual(1);
+        const most = weapon === 'artillery' && kind === 'building' ? 1.5 : 1;
+        expect(multiplier).toBeLessThanOrEqual(most);
       }
     }
   });

@@ -1,14 +1,15 @@
-import type { BankExploded, UnitDestroyed } from '../../game/events';
+import { shellOf } from '../../game/combat/weapons';
+import type { BankExploded, ShellLanded, UnitDestroyed } from '../../game/events';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import { type UnitType, VALUES } from '../../game/values';
-import { sawDestroyed } from '../../game/vision';
+import { isTileInSight, sawDestroyed } from '../../game/vision';
 import type { Camera } from './camera';
 import { EXPLOSION_INK } from './palette';
 
 /** An explosion that is being shown. */
 export interface Explosion {
-  readonly event: UnitDestroyed | BankExploded;
+  readonly event: UnitDestroyed | BankExploded | ShellLanded;
   /** Mission time since the first frame that showed it. */
   readonly ageMs: number;
 }
@@ -16,6 +17,8 @@ export interface Explosion {
 const EXPLOSION_MS = 500;
 /** That of a capacitor bank, which is much larger. */
 const BANK_EXPLOSION_MS = 900;
+/** That of a shell where it lands, which reaches as far as it does damage. */
+const SHELL_EXPLOSION_MS = 600;
 
 /** How far each unit's explosion reaches, in tiles. */
 const RADIUS: Record<UnitType, number> = {
@@ -27,6 +30,7 @@ const RADIUS: Record<UnitType, number> = {
   scoutVehicle: 0.75,
   repairBot: 0.7,
   arcBot: 0.75,
+  artillery: 0.85,
   nipper: 0.4,
   slab: 1.3,
   augmentedTrooper: 0.6,
@@ -39,7 +43,20 @@ const BANK_RADIUS =
   VALUES.buildings.capacitorBank.size.width / 2 + VALUES.overcharge.explosion.reach;
 
 function lifeOf({ event }: Explosion): number {
+  if (event.type === 'shellLanded') return SHELL_EXPLOSION_MS;
   return event.type === 'exploded' ? BANK_EXPLOSION_MS : EXPLOSION_MS;
+}
+
+/** How far an explosion reaches, in tiles. */
+function radiusOf(event: Explosion['event']): number {
+  if (event.type === 'shellLanded') return shellOf(event.weapon)?.radius ?? 0;
+  return event.type === 'exploded' ? BANK_RADIUS : RADIUS[event.unitType];
+}
+
+/** Whether the player sees it: where a shell lands, and else as `sawDestroyed` says. */
+function isSeen(state: MissionState, player: Faction, event: Explosion['event']): boolean {
+  if (event.type !== 'shellLanded') return sawDestroyed(state, player, event);
+  return isTileInSight(state, player, Math.floor(event.x), Math.floor(event.y));
 }
 
 /**
@@ -61,9 +78,11 @@ export class Explosions {
   record(state: MissionState, player: Faction, fogHidden = false): void {
     for (const event of state.events) {
       const explodes =
-        event.type === 'exploded' || (event.type === 'destroyed' && event.kind === 'unit');
+        event.type === 'exploded' ||
+        event.type === 'shellLanded' ||
+        (event.type === 'destroyed' && event.kind === 'unit');
       if (!explodes) continue;
-      if (!fogHidden && !sawDestroyed(state, player, event)) continue;
+      if (!fogHidden && !isSeen(state, player, event)) continue;
       this.explosions.push({ event, ageMs: 0 });
       this.fresh++;
     }
@@ -98,7 +117,7 @@ export function drawExplosions(
     const { event, ageMs } = explosion;
     const x = (event.x - centre.x) * zoom + viewport.width / 2;
     const y = (event.y - centre.y) * zoom + viewport.height / 2;
-    const full = (event.type === 'exploded' ? BANK_RADIUS : RADIUS[event.unitType]) * zoom;
+    const full = radiusOf(event) * zoom;
     if (x + full < 0 || x - full > viewport.width || y + full < 0 || y - full > viewport.height) {
       continue;
     }

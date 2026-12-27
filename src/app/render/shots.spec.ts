@@ -63,6 +63,22 @@ describe('Shots', () => {
     expect(shots.current.map(({ event }) => event.weapon)).toEqual(['rifleInfantry']);
   });
 
+  it('keeps that of artillery for its flash only while the player sees where the shell will land', () => {
+    const shots = new Shots();
+    const seen: number[][] = [];
+    const sees = (x: number, y: number) => seen.push([x, y]) > 1;
+    shots.record([fired('artillery'), fired('artillery'), fired()], sees);
+    // Asked about shells alone, and about the place where they land.
+    expect(seen).toEqual([
+      [12, 10],
+      [12, 10],
+    ]);
+    expect(shots.current.map(({ event }) => event.weapon)).toEqual(['artillery', 'rifleInfantry']);
+    // The shell itself is drawn by `drawShells`.
+    shots.update(0);
+    expect(lines(shots)).toHaveLength(1);
+  });
+
   it('keeps the shots of several ticks that ran in one frame', () => {
     const shots = new Shots();
     shots.record([fired()]);

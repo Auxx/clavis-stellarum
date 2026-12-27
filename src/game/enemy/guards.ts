@@ -2,6 +2,7 @@ import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
+import { forEachHit } from '../combat/hits';
 import { TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
@@ -95,19 +96,17 @@ function groupOf(groups: readonly GuardGroup[], building: Building): GuardGroup 
 function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string, number[]> {
   const attackers = new Map<string, number[]>();
   if (state.guardGroups.length === 0) return attackers;
-  for (const event of state.events) {
-    if (event.type !== 'fired') continue;
-    const { targetId, shooterId } = event;
+  forEachHit(state.events, (targetId, shooterId) => {
     let name = guards.find(({ id }) => id === targetId)?.guardPost?.group;
     if (name === undefined) {
       const hit = state.buildings.find(({ id }) => id === targetId);
       if (hit) name = groupOf(state.guardGroups, hit)?.name;
     }
-    if (name === undefined) continue;
+    if (name === undefined) return;
     const shooters = attackers.get(name);
     if (shooters) shooters.push(shooterId);
     else attackers.set(name, [shooterId]);
-  }
+  });
   return attackers;
 }
 
