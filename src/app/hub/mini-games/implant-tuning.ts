@@ -28,8 +28,8 @@ const SHAPES = [
   { name: 'cross', icon: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z' },
 ] as const;
 
-/** Each implant has a tone of its own, in the same order (AC-SND-001.5). */
-const TONES = ['implant1', 'implant2', 'implant3', 'implant4'] as const;
+/** Each implant has a tone of its own, in the same order (AC-SND-001.5). The last two are for the medium size. */
+const TONES = ['implant1', 'implant2', 'implant3', 'implant4', 'implant5', 'implant6'] as const;
 
 /** In milliseconds: how long a pulse is lit, and from one pulse to the next. */
 const LIT = 480;

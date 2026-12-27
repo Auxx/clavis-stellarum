@@ -1657,6 +1657,14 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.18** A warning that is kept up to date is silent when its words change, also when the flare begins, which has a
   sound of its own. _(My call.)_
 - **D-48.19** "Mute all" is heard when it is turned off, and is silent when it is turned on. _(My call.)_
+- **D-48.20** The sounds of 0.6.0 (AC-SND-001.6) were chosen by Aux from three versions of each, on 2026-12-27. They are made like the others: from CC0 recordings, with hum and sparks that are
+  generated for blue's bank (D-48.1). Each is about as loud as the present sound that is nearest to it, such as a deployed mech and a
+  main tank, and a bank that explodes is as loud as a building that is lost. _(The loudness: my call.)_
+- **D-48.21** A mech that deploys is heard whoever it belongs to, if the player sees it, because it is about to become a danger. A
+  mobile camp is only heard if it is the player's. _(My call.)_
+- **D-48.22** An overcharge and a blackout are heard everywhere, because they count for all camps. A blackout sounds together with the flare
+  that causes it. A bank that explodes is heard instead of the end of a building, not on top of it. _(My call.)_
+- **D-48.23** `implant5` and `implant6` go on with the scale of the first four, G, B flat, C and E flat, with an F and a G. _(My call.)_
 
 ## D-49 Settings
 
@@ -1825,7 +1833,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
   error. A chimera can't come out of a building in this version, so a raid can only have one that comes from an edge. _(My call.)_
 - **D-53.13** Nothing that is alive can be repaired by a repair bot, a chimera included, although it has heavy armour. It heals instead. _(My call.)_
 - **D-53.14** The hides of Shinsei's animals are slate, unlike the plum of wildlife, and implants glow in a pale mint. The light of a collar is large
-  enough to be seen at every zoom. Until plan 0.6.0-07 makes their bites, a tamed beast sounds like a nipper and a chimera like a slab.
+  enough to be seen at every zoom. Their bites have sounds of their own (D-48.20).
   _(My call.)_
 - **D-53.15** A tamed beast snaps forward by 0.2 tiles within 0.3 seconds as it bites, and a chimera by 0.375 tiles within half a second (D-9.21).
   _(My call.)_
@@ -1883,8 +1891,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
 - **D-54.9** A mech walks on two long feet under broad shoulders with a gun on each side. To deploy it spreads four legs to the corners of
   its tile, draws its shoulders in to a square turret and then puts out one long gun, over the 4 seconds. The artwork screen
   shows both, and the play test "mechs" has them beside a gun turret and an arc bot. _(My call.)_
-- **D-54.10** Until it has sounds of its own (plan 0.6.0-07), a walking mech sounds like a scout vehicle when it fires and a deployed one like a
-  main tank. _(My call.)_
+- **D-54.10** A walking and a deployed mech sound different when they fire (D-48.20), as they are two weapons. _(My call.)_
 - **D-54.11** Artillery that is told to attack a building that nobody sees now goes until it has the place in range, and waits there for
   somebody to see it. By the rule for other units (D-27.4) it would drive on into the reach of what it was sent to
   destroy. Meanwhile it fires at others that are seen. Once somebody sees that the
@@ -1902,8 +1909,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
   and so does the flash of an enemy's artillery. _(My call.)_
 - **D-54.16** Artillery is a short chassis on four wheels under a gun longer than a tank's, with two legs spread behind it. The gun turns
   with the vehicle, and a shot throws all of it back. The play test "artillery" has two of them beside a main tank. _(My call.)_
-- **D-54.17** Until it has sounds of its own (plan 0.6.0-07), artillery sounds like a main tank when it fires, and a shell that lands like a
-  hit. _(My call.)_
+- **D-54.17** A shell that lands has one sound (D-48.20), whatever and however many it hits, and no `hit` for each of them. _(My call.)_
 - **D-54.18** A mech counts as deployed for a shell from the moment it takes its tile, also while it still deploys. Artillery picks its own
   target by that too, so it fires at a deployed mech before one that walks. _(My call.)_
 

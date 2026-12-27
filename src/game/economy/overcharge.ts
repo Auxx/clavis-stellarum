@@ -69,6 +69,11 @@ export function overchargeRefusal(state: MissionState, bank: Building): Overchar
   return isFull(bank) ? null : 'not full';
 }
 
+function begin(state: MissionState, faction: Faction, surge: Surge): void {
+  state.surges[faction] = surge;
+  state.events.push({ type: 'surgeBegan', kind: surge.kind, faction });
+}
+
 /** Empties a full bank to overcharge all buildings of its faction. Ignored if it can't. */
 export function startOvercharge(state: MissionState, faction: Faction, buildingId: number): void {
   const bank = state.buildings.find(({ id }) => id === buildingId);
@@ -76,7 +81,7 @@ export function startOvercharge(state: MissionState, faction: Faction, buildingI
   if (!bank.finished || bank.health <= 0 || overchargeRefusal(state, bank) !== null) return;
   bank.charge = 0;
   const endTick = state.tick + secondsToTicks(overchargeSecondsOf(state, faction));
-  state.surges[faction] = { kind: 'overcharge', endTick };
+  begin(state, faction, { kind: 'overcharge', endTick });
 }
 
 function banksOf(state: MissionState, faction: Faction): Building[] {
@@ -124,7 +129,7 @@ export function advanceOvercharges(state: MissionState): void {
     if (surge && state.tick >= surge.endTick) state.surges[faction] = null;
     if (isOvercharged(state, faction) && isFlareOn(state)) {
       const endTick = state.tick + secondsToTicks(VALUES.overcharge.blackout);
-      state.surges[faction] = { kind: 'blackout', endTick };
+      begin(state, faction, { kind: 'blackout', endTick });
       for (const bank of banksOf(state, faction)) bank.charge = 0;
     }
     fill(state, faction);

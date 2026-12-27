@@ -23,9 +23,9 @@ describe('SOUNDS', () => {
     for (const name of SOUND_NAMES) expect(SOUNDS[name].file).toMatch(new RegExp(`\\b${name}\\b`));
   });
 
-  it('has what the requirements name, in its group (AC-SND-001.1)', () => {
+  it('has what the requirements name, in its group (AC-SND-001.1, 001.6)', () => {
     const rows = rowsOfTheRequirements();
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(23);
     for (const { names, group } of rows) {
       for (const name of names) expect([name, list[name ?? '']?.group]).toEqual([name, group]);
     }
@@ -34,27 +34,21 @@ describe('SOUNDS', () => {
   it('has the sounds outside the table, in their groups (AC-SND-001.4, 001.5, REQ-SND-002)', () => {
     const inGroup = (group: string) => SOUND_NAMES.filter((name) => SOUNDS[name].group === group);
     expect(inGroup('notifications')).toEqual(['alert', 'warning', 'radio']);
-    const implants = ['implant1', 'implant2', 'implant3', 'implant4'];
+    const implants = [1, 2, 3, 4, 5, 6].map((n) => `implant${n}`);
     expect(inGroup('interface')).toEqual(['move', 'attack', 'refused', 'button', ...implants]);
   });
 
-  it('has a sound for every weapon, and an own one for each that does not borrow it', () => {
-    const borrows = [
-      'mech',
-      'deployedMech',
-      'artillery',
-      'augmentedTrooper',
-      'tamedBeast',
-      'chimera',
-    ];
+  it('has a sound for every weapon, and an own one for each but the augmented trooper (AC-SND-001.6)', () => {
     for (const [weapon, sound] of Object.entries(WEAPON_SOUND)) {
       expect(SOUND_NAMES).toContain(sound);
-      expect(sound === weapon, weapon).toBe(!borrows.includes(weapon));
+      expect(sound === weapon, weapon).toBe(weapon !== 'augmentedTrooper');
     }
   });
 
-  it('has the rifle for an augmented trooper (AC-SND-001.6)', () => {
-    expect(WEAPON_SOUND.augmentedTrooper).toBe('rifleInfantry');
+  it('has explosions take the place of shots, and nothing else (AC-SND-003.4)', () => {
+    const ofKind = (kind: string) => SOUND_NAMES.filter((name) => list[name]?.kind === kind);
+    expect(ofKind('explosion')).toEqual(['unitLost', 'buildingLost', 'shell', 'bankExploded']);
+    expect(ofKind('shot')).toEqual(expect.arrayContaining(['mech', 'deployedMech', 'artillery']));
   });
 
   it('varies shots, hits, bites and explosions, and nothing else (AC-SND-003.3)', () => {
@@ -68,6 +62,9 @@ describe('SOUNDS', () => {
       'selectedInfantry',
       'selectedVehicle',
       'selectedRobot',
+      'mechDeploy',
+      'overcharge',
+      'blackout',
     ]);
     const varied = SOUND_NAMES.filter((name) => list[name]?.varies);
     expect(varied.every((name) => SOUNDS[name].group === 'game')).toBe(true);

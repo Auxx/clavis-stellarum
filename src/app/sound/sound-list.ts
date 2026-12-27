@@ -1,10 +1,15 @@
 import alert from '../../sounds/alert.mp3';
 import arcBot from '../../sounds/arcBot.mp3';
+import artillery from '../../sounds/artillery.mp3';
 import attack from '../../sounds/attack.mp3';
+import bankExploded from '../../sounds/bankExploded.mp3';
+import blackout from '../../sounds/blackout.mp3';
 import buildingLost from '../../sounds/buildingLost.mp3';
 import button from '../../sounds/button.mp3';
+import chimera from '../../sounds/chimera.mp3';
 import construction from '../../sounds/construction.mp3';
 import deploy from '../../sounds/deploy.mp3';
+import deployedMech from '../../sounds/deployedMech.mp3';
 import flare from '../../sounds/flare.mp3';
 import gunTurret from '../../sounds/gunTurret.mp3';
 import hit from '../../sounds/hit.mp3';
@@ -12,9 +17,14 @@ import implant1 from '../../sounds/implant1.mp3';
 import implant2 from '../../sounds/implant2.mp3';
 import implant3 from '../../sounds/implant3.mp3';
 import implant4 from '../../sounds/implant4.mp3';
+import implant5 from '../../sounds/implant5.mp3';
+import implant6 from '../../sounds/implant6.mp3';
 import mainTank from '../../sounds/mainTank.mp3';
+import mech from '../../sounds/mech.mp3';
+import mechDeploy from '../../sounds/mechDeploy.mp3';
 import move from '../../sounds/move.mp3';
 import nipper from '../../sounds/nipper.mp3';
+import overcharge from '../../sounds/overcharge.mp3';
 import radio from '../../sounds/radio.mp3';
 import refused from '../../sounds/refused.mp3';
 import rifleInfantry from '../../sounds/rifleInfantry.mp3';
@@ -23,7 +33,9 @@ import scoutVehicle from '../../sounds/scoutVehicle.mp3';
 import selectedInfantry from '../../sounds/selectedInfantry.mp3';
 import selectedRobot from '../../sounds/selectedRobot.mp3';
 import selectedVehicle from '../../sounds/selectedVehicle.mp3';
+import shell from '../../sounds/shell.mp3';
 import slab from '../../sounds/slab.mp3';
+import tamedBeast from '../../sounds/tamedBeast.mp3';
 import unitLost from '../../sounds/unitLost.mp3';
 import warning from '../../sounds/warning.mp3';
 
@@ -54,17 +66,27 @@ export const SOUNDS = {
   mainTank: shot(mainTank),
   gunTurret: shot(gunTurret),
   arcBot: shot(arcBot),
+  mech: shot(mech),
+  deployedMech: shot(deployedMech),
+  artillery: shot(artillery),
   hit: { file: hit, group: 'game', varies: true },
   unitLost: explosion(unitLost),
   buildingLost: explosion(buildingLost),
+  shell: explosion(shell),
+  bankExploded: explosion(bankExploded),
   nipper: { file: nipper, group: 'game', varies: true },
   slab: { file: slab, group: 'game', varies: true },
+  tamedBeast: { file: tamedBeast, group: 'game', varies: true },
+  chimera: { file: chimera, group: 'game', varies: true },
   construction: { file: construction, group: 'game' },
   deploy: { file: deploy, group: 'game' },
   flare: { file: flare, group: 'game' },
   selectedInfantry: { file: selectedInfantry, group: 'game' },
   selectedVehicle: { file: selectedVehicle, group: 'game' },
   selectedRobot: { file: selectedRobot, group: 'game' },
+  mechDeploy: { file: mechDeploy, group: 'game' },
+  overcharge: { file: overcharge, group: 'game' },
+  blackout: { file: blackout, group: 'game' },
   move: { file: move, group: 'interface' },
   attack: { file: attack, group: 'interface' },
   refused: { file: refused, group: 'interface' },
@@ -73,6 +95,8 @@ export const SOUNDS = {
   implant2: { file: implant2, group: 'interface' },
   implant3: { file: implant3, group: 'interface' },
   implant4: { file: implant4, group: 'interface' },
+  implant5: { file: implant5, group: 'interface' },
+  implant6: { file: implant6, group: 'interface' },
   alert: { file: alert, group: 'notifications' },
   warning: { file: warning, group: 'notifications' },
   radio: { file: radio, group: 'notifications' },
