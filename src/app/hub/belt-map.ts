@@ -1,11 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { ChoiceMission } from '../../game/campaign/missions';
 
-/** Where each mission leads in the map: the way it takes, and the place that it is about. */
-const WAYS: Readonly<Record<ChoiceMission, { path: string; end: { x: number; y: number } }>> = {
+interface Way {
+  path: string;
+  /** The place that the mission is about, which the player holds once it is won. */
+  end?: { x: number; y: number };
+  /** The head of an arrow, for a way that ends at the player's city. */
+  head?: string;
+}
+
+/** Where each mission leads in the map. */
+const WAYS: Readonly<Record<ChoiceMission, Way>> = {
   hotEdge: { path: 'M52 82C84 34 140 34 214 48', end: { x: 214, y: 48 } },
   darkEdge: { path: 'M52 100C84 150 140 146 214 132', end: { x: 214, y: 132 } },
   collateral: { path: 'M62 90H112', end: { x: 118, y: 90 } },
+  // Past El Mandato, into the jungle.
+  hostileTakeover: { path: 'M52 100C84 156 210 156 268 116', end: { x: 276, y: 110 } },
+  // Shinsei come to the city.
+  runOnTheBank: { path: 'M262 118C210 156 100 156 66 114', head: 'M64 127 62 109 79 116' },
 };
 /** The player's city, in the west of the belt. */
 const CITY = { x: 40, y: 91, size: 13 };
@@ -21,7 +33,8 @@ function houseAt({ x, y, size }: typeof CITY): string {
 /**
  * A small map of the belt for the card of a mission (D-5.15): the hot side at the top, the dark side
  * at the bottom and El Mandato in the middle, with the way that the mission takes and the land that
- * the player holds from those won before. It is only a picture, and the card says the rest.
+ * the player holds from those won before. Shinsei's jungle is in the east once they are in the war.
+ * It is only a picture, and the card says the rest.
  */
 @Component({
   selector: 'app-belt-map',
@@ -51,6 +64,17 @@ function houseAt({ x, y, size }: typeof CITY): string {
         d="M118 62l44-18 50 12 14 34-16 34-48 12-42-16-10-30z"
       />
       <path fill="#33191c" d="M158 76h26v24h-26zM150 86h8v14h-8zM184 82h9v18h-9z" />
+      @if (war()) {
+        <g data-shinsei>
+          <path
+            class="outlined"
+            fill="#1a7d57"
+            opacity="0.9"
+            d="M262 74l30-14 40 6v84l-46-4-32-16-6-30z"
+          />
+          <path fill="#0b3f2d" d="M288 82h14v18h-14zM304 90h12v10h-12zM290 124h18v10h-18z" />
+        </g>
+      }
       <!-- The broadcast tower, on the edge of their land. -->
       <circle class="outlined" cx="118" cy="90" r="5" fill="#e9e9e9" />
       @for (place of held(); track place.id) {
@@ -60,7 +84,12 @@ function houseAt({ x, y, size }: typeof CITY): string {
         </g>
       }
       <path class="way" stroke-dasharray="1 9" [attr.d]="way().path" />
-      <circle class="way" r="10" [attr.cx]="way().end.x" [attr.cy]="way().end.y" />
+      @if (way().end; as end) {
+        <circle class="way" r="10" [attr.cx]="end.x" [attr.cy]="end.y" />
+      }
+      @if (way().head; as head) {
+        <path class="way head" [attr.d]="head" />
+      }
     </svg>
   `,
   styles: `
@@ -88,6 +117,10 @@ function houseAt({ x, y, size }: typeof CITY): string {
       stroke-linecap: round;
     }
 
+    .head {
+      stroke-linejoin: round;
+    }
+
     @media (max-width: 35rem), (max-height: 30rem) {
       :host {
         aspect-ratio: 2.75;
@@ -100,12 +133,17 @@ export class BeltMap {
   readonly mission = input.required<ChoiceMission>();
   /** The missions of a choice that were won before, whose land the player holds. */
   readonly won = input.required<readonly ChoiceMission[]>();
+  /** Whether Shinsei are in the war. */
+  readonly war = input(false);
 
   protected readonly way = computed(() => WAYS[this.mission()]);
   protected readonly held = computed(() =>
     [
       { id: 'city', ...CITY },
-      ...this.won().map((mission) => ({ id: mission, ...WAYS[mission].end, size: CAMP })),
+      ...this.won().flatMap((mission) => {
+        const { end } = WAYS[mission];
+        return end ? [{ id: mission, ...end, size: CAMP }] : [];
+      }),
     ].map((place) => ({ ...place, house: houseAt(place) })),
   );
 }

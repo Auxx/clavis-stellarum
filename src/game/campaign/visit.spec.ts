@@ -5,6 +5,7 @@ import {
   ADVANCED_RESEARCH,
   type CampaignProgress,
   bonusesOf,
+  hasInformant,
   HUB_BUILDINGS,
   type HubBuilding,
   isPossible,
@@ -520,5 +521,17 @@ describe('a campaign that is possible', () => {
     ['a building after the last mission', { ...sixth, visit: visit({ building: 'clinic' }) }],
   ])('is not one with %s', (_, progress) => {
     expect(isPossible(progress)).toBe(false);
+  });
+});
+
+describe('the informant', () => {
+  it('is there once the bar is upgraded, unless it is damaged (AC-HUB-011.4, 012.3)', () => {
+    const inFourth = win(withBuilding(visitAfter(3), 'bar'), 'hotEdge');
+    expect(hasInformant(inFourth)).toBe(false);
+    const chosen = withUpgrade(inFourth, 'bar');
+    expect(hasInformant(chosen)).toBe(false);
+    const fifth = win(chosen, 'collateral');
+    expect(hasInformant(fifth)).toBe(true);
+    expect(hasInformant(win(fifth, 'hostileTakeover'))).toBe(false);
   });
 });

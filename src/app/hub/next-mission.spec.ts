@@ -1,3 +1,5 @@
+import { forcesOf } from '../../game/campaign/forces';
+import { COLLATERAL } from '../../game/scenarios/collateral';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { nextMissionsOf, withDialogue } from './next-mission';
 
@@ -11,6 +13,18 @@ describe('nextMissionsOf', () => {
     expect(nextMissionsOf([{ ...hotEdge, harder: true }], ['hotEdge'])).toEqual([
       { mission: 'hotEdge', harder: true, name, briefing: harderBriefing, seen: true },
     ]);
+  });
+});
+
+describe('what the informant knows', () => {
+  it('is asked for the version on offer (AC-HUB-011.4)', () => {
+    const forces = forcesOf({ ...COLLATERAL, sends: {} });
+    const offered = [
+      { mission: 'hotEdge', harder: true },
+      { mission: 'collateral', harder: false },
+    ] as const;
+    const missions = nextMissionsOf(offered, [], ({ harder }) => (harder ? undefined : forces));
+    expect(missions.map((mission) => mission.forces)).toEqual([undefined, forces]);
   });
 });
 

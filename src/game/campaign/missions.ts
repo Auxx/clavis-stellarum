@@ -13,18 +13,17 @@ export const CAMPAIGN_MISSIONS = [
 ] as const;
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
-/**
- * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). Those of
- * mission 6 get theirs with plan 0.6.0-14.
- */
+/** The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). */
 export type ChoiceMission = Exclude<
   CampaignMission,
-  'arrivalFee' | 'firstInstalment' | 'foundation' | 'hostileTakeover' | 'runOnTheBank'
+  'arrivalFee' | 'firstInstalment' | 'foundation'
 >;
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
   darkEdge: true,
   collateral: true,
+  hostileTakeover: true,
+  runOnTheBank: true,
 };
 
 export function isChoiceMission(mission: CampaignMission): mission is ChoiceMission {
@@ -51,6 +50,14 @@ const NEW_MISSIONS: readonly CampaignMission[] = [
 const CHOICE = 2;
 /** How many missions a player wins until the campaign ends, for now. */
 const LAST_MISSION = 6;
+
+/** The number of the mission with which the war with Shinsei Biotech begins, whichever it is. */
+const FIRST_OF_WAR = 6;
+
+/** Whether the next mission is one in which Shinsei are in the war. */
+export function isAtWar(won: readonly CampaignMission[]): boolean {
+  return won.length + 1 >= FIRST_OF_WAR;
+}
 
 /** Where a campaign is after some missions. */
 interface Standing {

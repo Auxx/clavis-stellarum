@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { forcesOf } from '../game/campaign/forces';
+import { COLLATERAL } from '../game/scenarios/collateral';
 import { DIALOGUE } from '../game/story/dialogue';
 import { App } from './app';
 import { Campaign } from './campaign/campaign';
@@ -224,6 +226,22 @@ describe('App', () => {
       }
       expect(played).toEqual(DIALOGUE.darkEdge.briefing.map(() => 'button'));
     });
+  });
+
+  it('shows on the cards of the missions what the informant tells of them (AC-HUB-011.4)', async () => {
+    storage.read = () => Promise.resolve(afterMission3);
+    const forces = forcesOf({ ...COLLATERAL, sends: {} });
+    vi.spyOn(TestBed.inject(Campaign), 'forcesIn').mockImplementation(({ mission }) =>
+      mission === 'darkEdge' ? forces : undefined,
+    );
+    const { fixture, el } = await open();
+    for (const id of ['continue', 'hub-next']) {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+      await fixture.whenStable();
+    }
+    const listOn = (id: string) => el.querySelector(`[data-testid="${id}"] app-informant-list`);
+    expect(listOn('mission-darkEdge')?.textContent).toContain('broadcast tower');
+    expect(listOn('mission-hotEdge')).toBeNull();
   });
 
   it('gives a play test what was chosen for it, also after a restart (AC-APP-010.5)', async () => {

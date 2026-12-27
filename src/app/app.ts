@@ -78,7 +78,9 @@ export class App {
   });
   /** What the hub offers to go on with: one mission, or a choice of them (REQ-HUB-009). */
   protected readonly nextMissions = computed(() =>
-    nextMissionsOf(this.campaign.missions(), this.campaign.briefingsSeen()),
+    nextMissionsOf(this.campaign.missions(), this.campaign.briefingsSeen(), (offered) =>
+      this.campaign.forcesIn(offered),
+    ),
   );
   /** The mission of the briefing before the hub is open, which is mission 1. */
   protected readonly next = computed(() => withDialogue(this.campaign.next()));
