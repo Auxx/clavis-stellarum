@@ -10,9 +10,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
 ## Missions
 
 - Is there a skirmish mode as well as the campaigns?
-- What are the goals of missions 6 and later? Those of missions 1 to 3 are in
-  [tutorial.md](../requirements/tutorial.md), and those of 4 and 5 in
-  [encirclement.md](../requirements/encirclement.md).
+- What are the goals of missions 7 and later? Those of missions 1 to 3 are in
+  [tutorial.md](../requirements/tutorial.md), those of 4 and 5 in
+  [encirclement.md](../requirements/encirclement.md), and those of 6 in [war.md](../requirements/war.md).
 
 ## Radio messages
 
@@ -41,6 +41,14 @@ and the question is removed. Suggestions waiting for a yes or no are in
   kept moving, and some stayed out of range. Groups of up to 60 settled. It hasn't been tried since.
 - Is it fair that nippers which crowd round a harvester can hold it in place until they are gone or it
   is lost? Seen in mission 3.
+
+- How should the ranges of today's units change? Aux wants to play more first. The new units of 0.6.0 are measured against
+  the ranges of now (D-54.5), so they have to be checked again when those change.
+
+## Hub
+
+- When does the debt office come? It was meant for 0.6.0 (D-11.7), but its research is for the sunlance, which comes in mission
+  10 (D-5.23).
 
 ## Walls
 

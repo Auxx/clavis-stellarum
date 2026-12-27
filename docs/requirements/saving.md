@@ -22,6 +22,8 @@ Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) comes in 0.5.0 with 
 - **AC-SAV-001.6** The save has a version number and is checked when it is loaded (A-1.20). One that
   can't be read is never deleted without asking: the player is told, and can start a new campaign.
 - **AC-SAV-001.7** A save from an older version of the game can be continued in a newer one.
+- **AC-SAV-001.8** From 0.6.0 on, the save also holds which buildings are upgraded or damaged. A save of 0.5.0 after mission 5
+  goes on in the visit that it was left in, with everything that visit offers.
 
 ## REQ-SAV-002 Start screen
 

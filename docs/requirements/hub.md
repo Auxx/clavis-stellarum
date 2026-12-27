@@ -3,7 +3,7 @@
 > Status: **Draft**
 
 The central city, based on D-5 and D-11.4. REQ-HUB-001 to 004 are its first version in 0.3.0, and
-REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
+REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0.6.0 (D-11.9). The
 [prototype](../../prototypes/tutorial/) shows how it looks and works, and
 [another](../../prototypes/hub/) shows the same for these (D-5.15).
 
@@ -62,6 +62,7 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
   | Mission 2   | Yes      | No         | None                                                  |
   | Mission 3   | Yes      | Yes        | Supply hack                                           |
   | Mission 4   | Yes      | Yes        | Supply hack, and that of a building which is finished |
+  | Mission 5   | Yes      | Yes        | The same                                              |
 
 - **AC-HUB-005.2** The hub shows what can still be done in this visit. What isn't open yet isn't
   mentioned.
@@ -70,7 +71,7 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
 - **AC-HUB-005.4** Research and the building can be changed until the next mission is won, also after
   losing it (D-5.14).
 - **AC-HUB-005.5** All of it is usable as in AC-HUB-001.3, and nothing depends on colour or sound alone.
-- **AC-HUB-005.6** After mission 5 the hub offers no research, building or mini game while there is no next
+- **AC-HUB-005.6** After the last mission there is, which is mission 5 until 0.6.0 and then mission 6, the hub offers no research, building or mini game while there is no next
   mission. The visit is still open in the save, so that a later version can go on from it. _(My
   call.)_
 
@@ -95,8 +96,8 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
   shown there under construction, and finished after the next mission is won.
 - **AC-HUB-007.3** What a building adds is there once it is finished: its research, and for the clinic and
   the workshop their mini games.
-- **AC-HUB-007.4** Buildings can't be removed, damaged or upgraded in 0.4.0.
-- **AC-HUB-007.5** The bar and the debt office aren't mentioned.
+- **AC-HUB-007.4** _(Until 0.6.0. Replaced by REQ-HUB-010 and 012.)_ Buildings can't be removed, damaged or upgraded in 0.4.0.
+- **AC-HUB-007.5** _(Until 0.6.0 for the bar, see REQ-HUB-011.)_ The bar and the debt office aren't mentioned.
 
 ## REQ-HUB-008 Mini games
 
@@ -108,7 +109,8 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
   mission is lost and played again, and is gone once the mission is won. Losing costs nothing.
 - **AC-HUB-008.4** The attempt counts from its start, also if the player leaves or closes the page. Leaving
   asks for confirmation. _(My call.)_
-- **AC-HUB-008.5** All puzzles in 0.4.0 have the small size. _(My call.)_
+- **AC-HUB-008.5** All puzzles in 0.4.0 have the small size. From 0.6.0 on, those before mission 6 and later have the medium
+  size. _(My call.)_
 - **AC-HUB-008.6** A boost and research for the same thing work together.
 - **AC-HUB-008.7** The time in grid rerouting doesn't run while the page is hidden or has lost the focus, and
   the board is covered then. _(My call.)_
@@ -121,3 +123,50 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). The
   and the one that was turned down, which is now harder and says so (D-4.2).
 - **AC-HUB-009.3** The choice counts once the mission is won. After losing or leaving one, the player can
   take the other. _(My call.)_
+- **AC-HUB-009.4** For mission 6, new in 0.6.0, they depend on mission 5 (D-56.1):
+
+  | Played as mission 5                   | Offered for mission 6                                 |
+  | ------------------------------------- | ----------------------------------------------------- |
+  | Collateral                            | Hostile takeover and Run on the bank                  |
+  | The hot edge or The dark edge, harder | Collateral, which is now harder, and Hostile takeover |
+
+## REQ-HUB-010 Upgrades
+
+New in 0.6.0, based on D-5.7 and D-5.21.
+
+- **AC-HUB-010.1** Build mode also offers to upgrade a finished building, once each. It uses the one build of the visit, and is finished
+  after the next mission is won, like a new building.
+- **AC-HUB-010.2** While a building is being upgraded, everything it already gives goes on.
+- **AC-HUB-010.3** An upgraded clinic, workshop or market offers two more options of advanced research, and makes the boost of its
+  mini game stronger: the clinic that of implant tuning, the workshop that of grid rerouting, and the market that of supply hack. The numbers
+  are in [values.md](values.md).
+- **AC-HUB-010.4** Each card in build mode says whether it is a new building or an upgrade, and what it adds.
+- **AC-HUB-010.5** The city shows an upgrade under construction, and a finished one, on the building itself.
+
+## REQ-HUB-011 Bar
+
+New in 0.6.0, based on D-5.7 and D-5.22.
+
+- **AC-HUB-011.1** Build mode offers the bar from the visit after mission 3 on, also in a campaign that began in an earlier version. It
+  has its own place in the city.
+- **AC-HUB-011.2** A finished bar has a marker. It opens a conversation with somebody who works there, new after every mission, with a
+  rumour about a mission that is on offer or about what is to come.
+- **AC-HUB-011.3** It gives no research and no mini game, and its card says so by saying what it does give.
+- **AC-HUB-011.4** Upgraded, it has an informant: the cards of the missions on offer also list the opponent's forces and what else to
+  expect there, before the player chooses.
+- **AC-HUB-011.5** Nothing that the player needs is only told at the bar (AC-HUB-002.3).
+
+## REQ-HUB-012 Damage to the city
+
+New in 0.6.0, based on D-5.9 and D-56.4.
+
+- **AC-HUB-012.1** A hub building that is destroyed in Run on the bank is damaged afterwards, although the mission was won.
+- **AC-HUB-012.2** If the player wins another mission while Run on the bank was on offer, the city holds without them, and the
+  building that was finished first is damaged. Without a finished building, nothing is.
+- **AC-HUB-012.3** A damaged building gives nothing: its research isn't offered, its mini game can't be played, and nobody can be visited
+  in it. Research that was done stays. An upgrade isn't lost, but counts only again
+  once the building is rebuilt.
+- **AC-HUB-012.4** The city shows the damage, its marker says "Damaged", and somebody in the hub talks about it. Nobody is killed
+  (D-5.9).
+- **AC-HUB-012.5** Rebuilding belongs to 0.7.0, because after mission 6 there is no next mission yet (AC-HUB-005.6). The save already
+  holds what is damaged.
