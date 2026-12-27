@@ -27,6 +27,12 @@ export const ENCIRCLEMENT_CAN_MAKE = {
   ],
 } as const satisfies Scenario['canMake'];
 
+/** The same in the missions of mission 6, with what is new in them (AC-WAR-001.2). */
+export const WAR_CAN_MAKE = {
+  buildings: [...ENCIRCLEMENT_CAN_MAKE.buildings, 'capacitorBank'],
+  units: [...ENCIRCLEMENT_CAN_MAKE.units, 'mech', 'artillery'],
+} as const satisfies Scenario['canMake'];
+
 /** A place that an opponent holds. All places are tiles of the map, and a building's is its top-left one. */
 export interface Garrison {
   name: string;

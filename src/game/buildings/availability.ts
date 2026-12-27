@@ -1,16 +1,16 @@
 import type { Faction } from '../faction';
-import type { BuildingType } from '../values';
+import type { BuildingType, CityBuildingType } from '../values';
 import { type Building } from './building';
 import { buildingsOf } from './queries';
 
 /**
  * What can be constructed. The camp centre comes from deploying a mobile camp instead. The survey
- * rig (AC-TUT-003.8), red's broadcast tower (REQ-BLD-007) and green's gene clinic (REQ-BLD-009) are
- * there from the start.
+ * rig (AC-TUT-003.8), red's broadcast tower (REQ-BLD-007), green's gene clinic (REQ-BLD-009) and what
+ * stands in the central city (AC-WAR-003.4) are there from the start.
  */
 export type ConstructibleType = Exclude<
   BuildingType,
-  'campCentre' | 'surveyRig' | 'broadcastTower' | 'geneClinic'
+  'campCentre' | 'surveyRig' | 'broadcastTower' | 'geneClinic' | CityBuildingType
 >;
 
 /** The finished building each one needs first (AC-BLD-002.2). */

@@ -4,12 +4,15 @@
  * Their roles and places in the hub are in the language's files, under `people`.
  */
 
-/** The protagonist, the four people of D-32.1, the officer of the El Mandato patrol, the voice of their towers, and who runs the bar. */
+/**
+ * The protagonist, the four people of D-32.1, the officer of the El Mandato patrol, the voice of their
+ * towers, who speaks for Shinsei, and who runs the bar.
+ */
 export type PersonId =
-  'you' | 'brandt' | 'penrose' | 'dietz' | 'roux' | 'mandato' | 'broadcast' | 'vik';
+  'you' | 'brandt' | 'penrose' | 'dietz' | 'roux' | 'mandato' | 'broadcast' | 'seo' | 'vik';
 
 /** Those who can be talked to in the hub. */
-export type HubPersonId = Exclude<PersonId, 'you' | 'mandato' | 'broadcast'>;
+export type HubPersonId = Exclude<PersonId, 'you' | 'mandato' | 'broadcast' | 'seo'>;
 
 export interface Person {
   /**
@@ -28,6 +31,7 @@ export const PEOPLE = {
   roux: { name: 'Dr Amélie Roux', inHub: true },
   mandato: { name: null, inHub: false },
   broadcast: { name: null, inHub: false },
+  seo: { name: 'Mina Seo', inHub: false },
   vik: { name: 'Jonna Vik', inHub: true },
 } as const satisfies Readonly<
   Record<HubPersonId, Person & { inHub: true }> &

@@ -3,12 +3,12 @@ import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
 import { weaponOf } from '../combat/weapons';
-import { type Raid, sendRaidFromEdge } from '../enemy/raids';
+import { type Raid, sendRaidFromEdge, shareOf } from '../enemy/raids';
 import { CAMP_MARK, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
 import type { MissionState } from '../mission';
 import { hijackedBy } from '../units/hijack';
-import { type RaidForce, VALUES } from '../values';
+import { VALUES } from '../values';
 import { canSee } from '../vision';
 import { advances, type Needs } from './advance';
 import { noCampLeft } from './camps';
@@ -99,16 +99,6 @@ function sendCampRaid(state: MissionState): void {
     at: camp ? middleOf(camp) : CAMP_MARK,
     targets: [{ building: 'any' }],
   });
-}
-
-/** The share of a wave that comes from one of several edges. The first gets what can't be split. */
-function shareOf(units: RaidForce, index: number, edges: number): RaidForce {
-  const share = (count: number) => Math.ceil((count - index) / edges);
-  return {
-    rifleInfantry: share(units.rifleInfantry),
-    rocketInfantry: share(units.rocketInfantry),
-    mainTank: share(units.mainTank),
-  };
 }
 
 /** Sends a wave to break the tower, which goes on to whatever is nearest if it ever falls. */

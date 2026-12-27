@@ -42,6 +42,13 @@ const FACES: Record<Exclude<PersonId, keyof typeof HELMETS | 'broadcast'>, Face>
     brow: { y: -6.4, slope: -0.6, colour: '#2c1c22' },
     mouth: 'M-5 11c3 2 7 2 10-1',
   },
+  seo: {
+    skin: '#f0c8a4',
+    shade: '#d3a07a',
+    eyes: -2,
+    brow: { y: -7.6, slope: -0.4, colour: '#2a2228' },
+    mouth: 'M-6 10c3 4 9 4 12 0',
+  },
   vik: {
     skin: '#e6b795',
     shade: '#c48d6c',
@@ -59,7 +66,15 @@ const COATS: Record<Exclude<PersonId, 'broadcast'>, readonly [string, string]> =
   penrose: ['#c98a45', '#a26b30'],
   dietz: ['#3a86d6', '#245c9c'],
   roux: ['#e9dcc6', '#c8b69b'],
+  seo: ['#f4f1ea', '#d5d0c4'],
   vik: ['#7c4a52', '#5c343c'],
+};
+
+/** What is behind those who aren't of Hartmann-Valois, in the colour of their faction. */
+const BACKGROUNDS: Partial<Record<PersonId, string>> = {
+  mandato: '#6e2925',
+  broadcast: '#6e2925',
+  seo: '#1d5a44',
 };
 
 /** Roux's curls, as the middle and the radius of each. */
@@ -85,7 +100,7 @@ const CURLS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg viewBox="-42 -38 84 84" role="img" [attr.aria-label]="name()">
-      <!-- Red for El Mandato and grey for everybody else (AC-STO-002.9). -->
+      <!-- Red for El Mandato, green for Shinsei and grey for everybody else (AC-STO-002.9). -->
       <rect
         class="background"
         x="-42"
@@ -93,7 +108,7 @@ const CURLS = [
         width="84"
         height="84"
         rx="7"
-        [attr.fill]="who() === 'mandato' || who() === 'broadcast' ? '#6e2925' : '#4b515c'"
+        [attr.fill]="background()"
       />
 
       <!-- The upper body, below a head at (0, 0). -->
@@ -146,6 +161,13 @@ const CURLS = [
           <path fill="#c9561f" d="M-15 21c10 7 20 7 30 0l3 8c-12 9-24 9-36 0z" />
           <path fill="#a8441a" d="M5 32l9 0 3 24-9 1z" />
         }
+        @case ('seo') {
+          <!-- A high collar, closed to the neck, with a leaf on it. -->
+          <path fill="#fbf9f4" d="M-14 21c9 6 19 6 28 0l3 11c-11 6-23 6-34 0z" />
+          <path fill="#d5d0c4" d="M0 25h2v41H0z" />
+          <path fill="#1cb277" d="M13 50c-1-8 5-12 13-12 0 8-5 13-13 12z" />
+          <path stroke="#0b6648" stroke-width="1.4" d="M12 52l9-9" />
+        }
         @case ('vik') {
           <!-- An open collar, bare arms below rolled-up sleeves, and a cloth over one shoulder. -->
           <path fill="#c48d6c" d="M-9 25L0 38l9-13z" />
@@ -183,6 +205,9 @@ const CURLS = [
         @switch (who()) {
           @case ('brandt') {
             <path fill="#8f8a94" d="M-21 14C-25-14-17-30 0-30s25 16 21 44l-7 1V-8h-28v23z" />
+          }
+          @case ('seo') {
+            <path fill="#2a2228" d="M-20 17c-4-31 4-46 20-46s24 15 20 46l-9 2V-8h-22v27z" />
           }
           @case ('roux') {
             <g fill="#2c1c22">
@@ -229,6 +254,13 @@ const CURLS = [
               opacity=".4"
               d="M-13 6c3 4 7 3 13 3s10 1 13-3c-2 8-7 13-13 13S-11 14-13 6z"
             />
+          }
+          @case ('seo') {
+            <path
+              fill="#2a2228"
+              d="M-18 2c-3-20 5-30 18-30s21 10 18 30c-3-9-6-14-10-18-6 3-14 3-19 1-3 4-6 9-7 17z"
+            />
+            <path fill="#4c4250" d="M-9-19c4-5 12-7 18-3-6 0-11 1-15 4z" />
           }
           @case ('vik') {
             <path
@@ -292,6 +324,12 @@ const CURLS = [
           stroke-width="2"
           stroke-linecap="round"
         />
+        @if (who() === 'seo') {
+          <!-- A headset that is hardly there. -->
+          <circle cx="-18" cy="1" r="3" fill="#97f0c4" />
+          <path d="M-18 4c1 6 5 8 9 8" fill="none" stroke="#e9e4d8" stroke-width="1.6" />
+          <circle cx="-8.5" cy="12" r="1.6" fill="#97f0c4" />
+        }
         @if (who() === 'brandt') {
           <!-- The headset. -->
           <path
@@ -324,6 +362,7 @@ export class Portrait {
   readonly who = input.required<PersonId>();
 
   protected readonly curls = CURLS;
+  protected readonly background = computed(() => BACKGROUNDS[this.who()] ?? '#4b515c');
   protected readonly name = computed(() => personName(this.who(), this.texts));
   protected readonly coat = computed(() => {
     const who = this.who();

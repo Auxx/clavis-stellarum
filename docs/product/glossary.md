@@ -48,6 +48,7 @@ rather than alphabetically.
 | Term              | Meaning                                                                                                          | Avoid              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
 | Central city      | A faction's main settlement, and the target its opponents try to destroy                                         | Capital, main base |
+| Dispatch tower    | The tower in the player's central city that Brandt works in. Run on the bank is lost with it                     |                    |
 | Hub               | The screen that shows the player's central city between missions                                                 | Lobby, menu        |
 | Visit             | One stay in the hub between two missions                                                                         | Turn               |
 | Hub building      | A building placed in the central city, as opposed to a mission building                                          |                    |

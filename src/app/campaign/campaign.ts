@@ -14,6 +14,7 @@ import {
   NO_OFFERS,
   offersOf,
   type Research,
+  standingBuildingsOf,
   withBuilding,
   withMiniGameStarted,
   withMiniGameWon,
@@ -49,6 +50,8 @@ export interface PlayedMission {
    * development scenario, which may have its own.
    */
   bonuses: readonly Bonus[] | undefined;
+  /** The player's hub buildings that stand, which are on the map of a mission in the city (AC-WAR-003.4). */
+  hubBuildings: readonly HubBuilding[];
   /** Outside the campaign, where nothing changes the save (AC-SAV-002.4). */
   practice: boolean;
 }
@@ -166,12 +169,23 @@ export class Campaign {
   }
 
   /**
-   * Plays a scenario outside the campaign, at once (REQ-APP-008), with the research and boost that
-   * were chosen for it (AC-APP-010.5).
+   * Plays a scenario outside the campaign, at once (REQ-APP-008), with the research, boost and hub
+   * buildings that were chosen for it (AC-APP-010.5, AC-WAR-003.9).
    */
-  practise(scenario: Scenario, bonuses?: readonly Bonus[]): void {
+  practise(
+    scenario: Scenario,
+    bonuses?: readonly Bonus[],
+    hubBuildings: readonly HubBuilding[] = [],
+  ): void {
     const balance = VALUES.statements.openingBalance;
-    this.current.set({ at: 'mission', scenario, balance, bonuses, practice: true });
+    this.current.set({
+      at: 'mission',
+      scenario,
+      balance,
+      bonuses,
+      hubBuildings,
+      practice: true,
+    });
   }
 
   /** Leads to the page that shows all artwork (REQ-APP-009). `toStart` leads back. */
@@ -194,6 +208,7 @@ export class Campaign {
       scenario,
       balance: this.balance(),
       bonuses: bonusesOf(progress),
+      hubBuildings: standingBuildingsOf(progress),
       practice: false,
     });
   }

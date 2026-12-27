@@ -367,6 +367,25 @@ test('Collateral opens with its first goal (AC-ENC-004.1)', async ({ page }) => 
   await expect(goals(page)).toContainText('Deploy the camp, and spare the tower');
 });
 
+for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
+  test(`Run on the bank opens with a countdown that a key ends at ${size.width} × ${size.height} (AC-WAR-003.2)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await startMission(page, 'runOnTheBank');
+    await expectReadable(page, 1);
+    await expect(goals(page)).toContainText(/Prepare the city for the attack\s*[34]:\d\d/);
+    const button = page.getByRole('button', { name: 'Start now' });
+    const box = await boxOf(button);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    await button.press('Enter');
+    await expect(goals(page).last()).toContainText(/Hold the city\s*0\/5/);
+    await expect(button).toHaveCount(0);
+  });
+}
+
 /** The middle of the first goal on the screen. */
 async function middleOf(page: Page) {
   const box = await boxOf(goals(page).first());

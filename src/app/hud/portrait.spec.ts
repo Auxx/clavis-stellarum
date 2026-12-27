@@ -7,6 +7,7 @@ import { Portrait } from './portrait';
 const EVERYBODY = Object.keys(PEOPLE) as PersonId[];
 const CLOSED: PersonId[] = ['you', 'mandato'];
 const OF_MANDATO: PersonId[] = ['mandato', 'broadcast'];
+const OF_SHINSEI: PersonId[] = ['seo'];
 
 describe('Portrait', () => {
   function draw(who: PersonId) {
@@ -65,7 +66,13 @@ describe('Portrait', () => {
     expect(red).toBeGreaterThan(2 * blue);
   });
 
-  it.each(EVERYBODY.filter((who) => !OF_MANDATO.includes(who)))(
+  it.each(OF_SHINSEI)('puts green behind %s, who is from Shinsei Biotech (AC-STO-002.9)', (who) => {
+    const { red, green, blue } = background(draw(who).svg);
+    expect(green).toBeGreaterThan(2 * red);
+    expect(green).toBeGreaterThan(1.2 * blue);
+  });
+
+  it.each(EVERYBODY.filter((who) => ![...OF_MANDATO, ...OF_SHINSEI].includes(who)))(
     'puts grey behind %s (AC-STO-002.9)',
     (who) => {
       const { red, green, blue } = background(draw(who).svg);

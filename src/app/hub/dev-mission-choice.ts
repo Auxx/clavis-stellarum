@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Injectable, signal } from '@angular
 import { type Forces, forcesOf } from '../../game/campaign/forces';
 import { type CampaignMission, missionsAfter } from '../../game/campaign/missions';
 import { COLLATERAL } from '../../game/scenarios/collateral';
+import { RUN_ON_THE_BANK } from '../../game/scenarios/run-on-the-bank';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from '../../game/scenarios/scenario';
 import type { StoryKey } from '../../game/story/dialogue';
 import type { BuildingType, RaidForce, UnitType } from '../../game/values';
@@ -15,7 +16,6 @@ export const asksForChoice = (search: string): boolean => new URLSearchParams(se
 /** The names of the missions that have no dialogue yet. */
 const NAMES: Readonly<Record<string, string>> = {
   'hostileTakeover.name': 'Hostile takeover',
-  'runOnTheBank.name': 'Run on the bank',
 };
 
 @Injectable()
@@ -80,18 +80,7 @@ const STAND_INS: Readonly<Partial<Record<CampaignMission, Scenario>>> = {
       },
     },
   ),
-  runOnTheBank: standIn('green', [], [], {
-    flaresHurtUnits: true,
-    sends: {
-      waves: [
-        { ...NONE, tamedBeast: 4 },
-        { ...NONE, augmentedTrooper: 2, tamedBeast: 4 },
-        { ...NONE, augmentedTrooper: 1, rocketInfantry: 1, tamedBeast: 5, mainTank: 1 },
-        { ...NONE, augmentedTrooper: 2, rocketInfantry: 2, tamedBeast: 6 },
-        { ...NONE, augmentedTrooper: 2, tamedBeast: 4, mainTank: 1, chimera: 1 },
-      ],
-    },
-  }),
+  runOnTheBank: RUN_ON_THE_BANK,
   collateral: standIn(
     'red',
     [

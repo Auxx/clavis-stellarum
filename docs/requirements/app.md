@@ -149,7 +149,8 @@ A screen to judge the artwork by eye, for whoever tests the game. Based on D-46.
   parameter (AC-APP-008.1). It opens the screen, and "Back" there returns to the start screen.
 - **AC-APP-009.2** The screen shows a map of open ground with every unit and finished building in the
   colours of every faction, every animal, a nest, thicket, and every large object and prop. The slab is there
-  calm and standing.
+  calm and standing. The buildings of the central city are there in blue only,
+  because only the player has them.
 - **AC-APP-009.3** The name of each is below it, at the same size at every zoom.
 - **AC-APP-009.4** Everything stands still. Buildings look as they do with enough fuel, and nothing has
   the mark of an enemy.

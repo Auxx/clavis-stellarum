@@ -1,3 +1,5 @@
+import { HUB_BUILDINGS, type HubBuilding } from '../campaign/visit';
+import type { MissionEvent } from '../events';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { Point, Unit } from '../units/unit';
@@ -44,6 +46,12 @@ export function hasCamp(state: WithCamps, faction: Faction): boolean {
     ({ faction: owner, finished, health, production }) =>
       owner === faction && finished && health > 0 && production?.queue[0] === 'mobileCamp',
   );
+}
+
+/** The hub building that an event says was destroyed, if it is one. */
+export function destroyedHubBuilding(event: MissionEvent): HubBuilding | undefined {
+  if (event.type !== 'destroyed' || event.kind !== 'building') return undefined;
+  return HUB_BUILDINGS.find((building) => building === event.buildingType);
 }
 
 /**

@@ -1,5 +1,7 @@
 import { forcesOf } from '../../game/campaign/forces';
+import { missionsAfter } from '../../game/campaign/missions';
 import { COLLATERAL } from '../../game/scenarios/collateral';
+import { SCENARIOS } from '../../game/scenarios/scenario';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { nextMissionsOf, withDialogue } from './next-mission';
 
@@ -13,6 +15,16 @@ describe('nextMissionsOf', () => {
     expect(nextMissionsOf([{ ...hotEdge, harder: true }], ['hotEdge'])).toEqual([
       { mission: 'hotEdge', harder: true, name, briefing: harderBriefing, seen: true },
     ]);
+  });
+});
+
+describe('mission 6 (D-56.14)', () => {
+  it('is Run on the bank alone after Collateral, until Hostile takeover is in the game', () => {
+    const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'collateral'] as const;
+    const next = nextMissionsOf(missionsAfter(won));
+    expect(next.map(({ mission }) => mission)).toEqual(['runOnTheBank']);
+    const inGame = Object.values(SCENARIOS).map(({ story }) => story);
+    expect(inGame).toContain('runOnTheBank');
   });
 });
 

@@ -97,6 +97,8 @@ export interface GoalView {
   done: boolean;
   /** Its count, such as 1/2, or its countdown, such as 1:05. */
   amount: string | undefined;
+  /** Whether the player can end its countdown now (AC-WAR-003.2). Left out if not. */
+  canEnd?: true;
   /** In tiles. */
   place: Point | undefined;
 }
@@ -315,13 +317,14 @@ export function goalsOf(
   { story }: Pick<MissionState, 'story'>,
   texts: Readonly<Record<string, string>>,
 ): GoalView[] {
-  return (story?.goals ?? []).map(({ id, done, count, ticksLeft, place }) => {
+  return (story?.goals ?? []).map(({ id, done, count, ticksLeft, canEnd, place }) => {
     const left = ticksLeft === null ? undefined : countdown(ticksLeft);
     return {
       id,
       text: texts[id] ?? id,
       done,
       amount: count ? `${count.now}/${count.needed}` : left,
+      ...(canEnd && !done && { canEnd }),
       // A copy, because the mission changes its own.
       place: place ? { x: place.x, y: place.y } : undefined,
     };
@@ -345,6 +348,7 @@ const sameGoals: ValueEqualityFn<readonly GoalView[]> = (a, b) =>
       goal.text === other.text &&
       goal.done === other.done &&
       goal.amount === other.amount &&
+      goal.canEnd === other.canEnd &&
       same(goal.place, other.place)
     );
   });

@@ -30,9 +30,22 @@ export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
 export type UnitType = (typeof ALL_UNIT_TYPES)[number];
 
 /**
- * The buildings a camp can hold in this version (REQ-BLD-002), and three that nobody can make: the
- * survey rig of mission 2 (AC-TUT-003.8), red's broadcast tower (REQ-BLD-007) and green's gene
- * clinic (REQ-BLD-009).
+ * What stands in the central city in Run on the bank (AC-WAR-003.4): the Dispatch tower, and the hub
+ * buildings of the player, which have the names of `HUB_BUILDINGS`.
+ */
+export const CITY_BUILDING_TYPES = [
+  'dispatchTower',
+  'clinic',
+  'workshop',
+  'market',
+  'bar',
+] as const;
+export type CityBuildingType = (typeof CITY_BUILDING_TYPES)[number];
+
+/**
+ * The buildings a camp can hold in this version (REQ-BLD-002), and those that nobody can make: the
+ * survey rig of mission 2 (AC-TUT-003.8), red's broadcast tower (REQ-BLD-007), green's gene
+ * clinic (REQ-BLD-009) and those of the central city.
  */
 export const BUILDING_TYPES = [
   'campCentre',
@@ -48,6 +61,7 @@ export const BUILDING_TYPES = [
   'surveyRig',
   'broadcastTower',
   'geneClinic',
+  ...CITY_BUILDING_TYPES,
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
@@ -88,7 +102,7 @@ export type RaidForce = Record<'rifleInfantry' | 'rocketInfantry' | 'mainTank', 
   Partial<Record<'scoutVehicle' | 'augmentedTrooper' | 'tamedBeast' | 'chimera', number>>;
 
 /** A part of a raid that comes at its own time, in seconds. */
-interface Wave {
+export interface Wave {
   time: number;
   units: RaidForce;
 }
@@ -148,6 +162,20 @@ export interface Burst {
 /** The values of one weapon, which fires at a steady rate or in bursts. */
 export type WeaponValues = AnyWeaponValues &
   ({ damagePerSecond: number } | { damagePerShot: number; burst: Burst });
+
+/** For the raids that have none of these. */
+const NO_FORCE = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 } satisfies RaidForce;
+
+/** A building of the central city that the player has added there (REQ-HUB-007). They are all alike. */
+const HUB_BUILDING: BuildingValues = {
+  substrate: 0,
+  buildTime: 0,
+  health: 900,
+  fuelProduced: 0,
+  fuelNeeded: 0,
+  size: { width: 2, height: 2 },
+  vision: 4,
+};
 
 /** The starting values. Read them from here, never from literals in game logic. */
 export const VALUES = {
@@ -376,6 +404,20 @@ export const VALUES = {
       size: { width: 2, height: 2 },
       vision: 5,
     },
+    // Nor any of the central city.
+    dispatchTower: {
+      substrate: 0,
+      buildTime: 0,
+      health: 2500,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 3, height: 3 },
+      vision: 10,
+    },
+    clinic: HUB_BUILDING,
+    workshop: HUB_BUILDING,
+    market: HUB_BUILDING,
+    bar: HUB_BUILDING,
   } satisfies Record<BuildingType, BuildingValues>,
 
   /** Blue's capacitor banks and what they are for (REQ-BLD-008). Times are in seconds. */
@@ -647,6 +689,20 @@ export const VALUES = {
         },
         pay: 14_000,
       },
+      runOnTheBank: {
+        interest: 0.014,
+        charges: {
+          // A credit among the charges, which the restructuring takes back.
+          victoryBonus: -20_000,
+          restructuring: 20_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          cityDefence: 24_000,
+          doors: 1_180,
+        },
+        pay: 21_000,
+      },
     },
   },
 
@@ -803,7 +859,48 @@ export const VALUES = {
     guards: { alertRange: 10, chaseLimit: 14 },
   },
 
-  /** What missions 4 and 5 share (REQ-ENC-001). */
+  /** Run on the bank, a mission 6 (REQ-WAR-003). Times are in seconds. */
+  runOnTheBank: {
+    start: { substrate: 1200, water: 250 },
+    /** How long the player has to prepare, unless they start the attack themselves. */
+    prepare: 240,
+    /** The waves, at times from the start of the attack. */
+    waves: [
+      { time: 0, units: { ...NO_FORCE, tamedBeast: 4 } },
+      { time: 90, units: { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 4 } },
+      {
+        time: 190,
+        units: {
+          ...NO_FORCE,
+          augmentedTrooper: 1,
+          rocketInfantry: 1,
+          tamedBeast: 5,
+          mainTank: 1,
+        },
+      },
+      {
+        time: 290,
+        units: { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 2, tamedBeast: 6 },
+      },
+      {
+        time: 420,
+        units: {
+          ...NO_FORCE,
+          augmentedTrooper: 3,
+          rocketInfantry: 1,
+          tamedBeast: 6,
+          mainTank: 2,
+          chimera: 1,
+        },
+      },
+    ] satisfies Wave[] as Wave[],
+    chimeraMutations: ['thickSkin', 'fastHealing'] satisfies Mutation[] as Mutation[],
+    /** Without a radar, the first flare is announced this long after the start, and then one at every interval. */
+    firstFlare: 330,
+    flareInterval: 240,
+  },
+
+  /** What missions 4 to 6 share (REQ-ENC-001, REQ-WAR-001). */
   encirclement: {
     /** How long the player can't go on for want of substrate or water before they are given some. */
     advance: 60,

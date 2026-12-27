@@ -24,8 +24,8 @@ export type GoalRule = {
     | { done: Condition }
     /** Done once the player has the number needed. */
     | { count: (state: MissionState) => number; needed: number }
-    /** Done this many seconds after it came up. */
-    | { seconds: number }
+    /** Done this many seconds after it came up, or when the player ends the countdown if they can. */
+    | { seconds: number; canEnd?: true }
   );
 
 /** A goal of the player, as far as it has got. Plain data (A-1.13). */
@@ -37,6 +37,8 @@ export interface Goal {
   count: { now: number; needed: number } | null;
   /** How long its countdown still runs. Null for a goal without one. */
   ticksLeft: number | null;
+  /** Whether the player can end the countdown (AC-WAR-003.2). Left out if not. */
+  canEnd?: true;
   /** In tiles. */
   place: Point | null;
   /** Further places that would do as well. None for most goals. */
@@ -64,6 +66,7 @@ export function bringUpGoals(state: MissionState, story: GoalStore, steps: GoalS
       done: false,
       count: null,
       ticksLeft: 'seconds' in rule ? secondsToTicks(rule.seconds) : null,
+      ...('canEnd' in rule && { canEnd: true }),
       place: null,
       otherPlaces: [],
     };
@@ -81,6 +84,12 @@ function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
   const place = rule.place?.(state);
   goal.place = place ? { x: place.x, y: place.y } : null;
   if (rule.otherPlaces) goal.otherPlaces = rule.otherPlaces(state).map(({ x, y }) => ({ x, y }));
+}
+
+/** Ends the countdown of a goal, which is then done in this tick. Ignored where the player can't. */
+export function endCountdown({ story }: { story: GoalStore | null }, id: string): void {
+  const goal = story?.goals.find((one) => one.id === id);
+  if (goal?.canEnd && !goal.done) goal.ticksLeft = 0;
 }
 
 function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
