@@ -56,6 +56,7 @@
     "cityDefence": "Manager's share of city defence",
     "doors": "Doors",
     "waterLicence": "Licence to pump water",
+    "takeoverCosts": "Legal costs of a takeover",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
     "air": {
@@ -659,6 +660,131 @@
         "There's a driver who swears there are lights out east. Small green ones, in a row, about as high as your chest. When the truck stopped, they stopped.",
         "Animals?",
         "Animals don't wear lights. That's what I said. The driver ordered another one and moved away from the window."
+      ]
+    }
+  },
+  "hostileTakeover": {
+    "name": "Hostile takeover",
+    "briefing": [
+      "Account 7741. You have been promoted to field manager. Your pay rises by half.",
+      "And the room?",
+      "The room stays as it is. The desk is larger, and the rent is larger.",
+      "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
+      "Restructured how?",
+      "It is longer now.",
+      "Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, in the jungle, and they have three water pumps there.",
+      "Deploy a camp and build a vehicle factory. Then take over the pumps with repair bots. Your people will not fire at them. The board does not buy scrap.",
+      "Do Shinsei know that they're selling?",
+      "The repair bot will inform them.",
+      "Their soldiers heal when you leave them alone, so do not leave them alone. Near their gene clinic, they come back stronger than they were."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "factoryBuilt": "Build a vehicle factory",
+      "pumpsTaken": "Take over the three water pumps",
+      "counterAttackBeaten": "Beat Shinsei's counter-attack"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. Shinsei's pumps are east of you, the weakest one nearest.",
+        "Welcome to Shinsei Biotech! You are standing on a product. Please mind the leaves."
+      ],
+      "campDeployed": ["Everything here glows, boss. I keep thinking somebody's left a light on."],
+      "firstPackSeen": ["Nippers, going for the harvester! Nice to see something I know."],
+      "factoryBuilt": [
+        "That factory makes repair bots. Each pump uses one up, so you'll need three in all.",
+        "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
+        "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
+        "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
+        "Never overcharge when a flare is due. If one starts, every building goes dark."
+      ],
+      "firstRaidSetOut": [
+        "A raid has left Shinsei's camp for yours. There will be more, for as long as it stands."
+      ],
+      "beastSeen": [
+        "Big animal, with a light on its collar! It's fast! Get a tank in front of the squads!",
+        "There is a number on its side. Somebody gave it an account."
+      ],
+      "healingSeen": [
+        "Look at that, they're healing! Finish them off, boss! Don't let them walk away!"
+      ],
+      "clinicSeen": [
+        "That is their gene clinic. It heals them, and it changes them. It needs fuel to do so."
+      ],
+      "mutantSeen": [
+        "These have been changed since the last ones. It is the gene clinic that does it."
+      ],
+      "clinicLost": [
+        "Our clinic is closed until further notice. We apologise to all our patients."
+      ],
+      "firstPumpHijacked": [
+        "First pump's ours, and so is the water. They'll want both back.",
+        "Thank you for choosing a Shinsei pump! Somebody will visit you shortly to remove it."
+      ],
+      "pumpLost": [
+        "We've lost a pump. A new one on that ice counts too, if there's a camp centre near."
+      ],
+      "lastBotLost": [
+        "That was the last repair bot. A vehicle factory can make another. Bring your own pen."
+      ],
+      "shinseiCentreDestroyed": [
+        "Their camp centre's down! Clear out the rest, and there'll be no more raids from here."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way. It can't burn you in the jungle. Your fuel will still drop."
+      ],
+      "pumpsTaken": [
+        "Three pumps, all ours. Shinsei are sending two groups from the east to discuss it.",
+        "We've got about a minute. Everyone back to the camp, boss. Forget the pumps."
+      ],
+      "firstWaveSeen": ["You have tried our water. Now we would like you to meet our staff."],
+      "secondWaveSetOut": [
+        "The second group is coming from the east. Beat it, and the pumps stay ours."
+      ],
+      "campCentreLost": [
+        "The camp centre's gone! Deploy another one, or there's nobody here to own the pumps."
+      ],
+      "counterAttackBeaten": [
+        "That's both groups, and we've still got a camp. They nearly healed faster than we shot.",
+        "The plants beside the pumps lean away from them now. I measured it twice.",
+        "Well done, Manager. The takeover is complete. Shinsei will receive our invoice."
+      ],
+      "missionLost": [
+        "The camp is lost. Shinsei have offered to buy what is left. The board has accepted."
+      ]
+    },
+    "hub": {
+      "dietz": [
+        "I sat with one of theirs, after. Shot through the arm. It closed up while we were talking.",
+        "What did you talk about?",
+        "Bread. They used to be a baker. They came out here because somebody promised them a garden.",
+        "Did they get one?",
+        "They got the arm. It isn't theirs, they said. It's licensed.",
+        "We compared contracts, boss. Mine is the shorter one. I never thought I'd say that."
+      ],
+      "penrose": [
+        "Three water pumps, foreign, with a manual in four languages. On the last page there's a survey.",
+        "What does it ask?",
+        "\"How satisfied are you with your pump?\" I put down \"very\". I've never held it, but I liked being asked.",
+        "They sent me a plant.",
+        "The company we're at war with sent you a plant?",
+        "It's on the high shelf, under \"Miscellaneous\". It turns round when somebody comes in. I haven't found the form for that."
+      ],
+      "roux": [
+        "Somebody left a collar on my desk, with the implant still attached. I won't ask who. Thank you.",
+        "What does it do?",
+        "It tells the animal to go, to stop and to bite. It is so loud that the animal can hear nothing else.",
+        "What else is there to hear?",
+        "I don't know. But the wild animals here never attack each other. I have not seen it once. These, they attack.",
+        "And there was crust growing round the implant, from every side. The way you would feel for a splinter."
+      ],
+      "vik": [
+        "Two people I've served since the old canteen haven't been in. Both owe more than you do.",
+        "Has something happened to them?",
+        "They washed their glasses before they left. Nobody washes up here. That's how I knew.",
+        "Knew what?",
+        "They'd been asking about the jungle. Somebody told them that the company out there asks what you can do, and not what you owe.",
+        "I'm keeping a table free for them. If Dispatch asks, it's broken."
       ]
     }
   },

@@ -12,6 +12,7 @@ import { COLLATERAL, COLLATERAL_HARDER } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
+import { HOSTILE_TAKEOVER } from './hostile-takeover';
 import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
 import { RUN_ON_THE_BANK } from './run-on-the-bank';
 import { TEST_MISSION } from './test-mission';
@@ -188,6 +189,8 @@ export interface Scenario {
   sends?: {
     /** What each raid sends. Leave out for no raids. */
     readonly raid?: RaidForce;
+    /** Who comes for each building that the player hijacks. Leave out for nobody. */
+    readonly takeBack?: RaidForce;
     /** The waves that end the mission, each with what it sends. Leave out for none. */
     readonly waves?: readonly RaidForce[];
   };
@@ -219,5 +222,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   [DARK_EDGE_HARDER.name]: DARK_EDGE_HARDER,
   [COLLATERAL.name]: COLLATERAL,
   [COLLATERAL_HARDER.name]: COLLATERAL_HARDER,
+  [HOSTILE_TAKEOVER.name]: HOSTILE_TAKEOVER,
   [RUN_ON_THE_BANK.name]: RUN_ON_THE_BANK,
 };

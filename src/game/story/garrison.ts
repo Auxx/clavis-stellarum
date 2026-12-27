@@ -5,11 +5,11 @@ import type { Unit } from '../units/unit';
 import { canSee } from '../vision';
 import type { Condition } from './triggers';
 
-/** The guards that are left of some of El Mandato's groups. */
+/** The guards that are left of some of the opponents' groups. */
 export const guardsOf = ({ units }: MissionState, groups: readonly string[]): Unit[] =>
   units.filter(({ guardPost }) => guardPost && groups.includes(guardPost.group));
 
-/** The guards and buildings that are left of some of El Mandato's groups. */
+/** The guards and buildings that are left of some of the opponents' groups. */
 export const garrisonOf = (state: MissionState, groups: readonly string[]): (Unit | Building)[] => [
   ...guardsOf(state, groups),
   ...groups.flatMap((name) => buildingsOfOutpost(state, name)),

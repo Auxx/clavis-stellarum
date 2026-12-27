@@ -221,7 +221,7 @@ describe('what can be chosen for a play test (AC-APP-010.2)', () => {
     ];
     for (const scenario of others) expect(firstStateOf(scenario)).toBeUndefined();
     const withChoice = Object.values(SCENARIOS).filter((scenario) => firstStateOf(scenario));
-    expect(withChoice).toHaveLength(FROM_THIRD.length + 2);
+    expect(withChoice).toHaveLength(FROM_THIRD.length + 3);
   });
 });
 

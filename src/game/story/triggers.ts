@@ -156,6 +156,35 @@ export function buildingFinished(type: BuildingType, count = 1): Condition {
     buildingsOf(state, PLAYER, type).filter(({ finished }) => finished).length >= count;
 }
 
+/** A building of a faction was destroyed in this tick. */
+export const buildingLost =
+  (faction: Faction, type: BuildingType): Condition =>
+  (state) =>
+    state.events.some(
+      (event) =>
+        event.type === 'destroyed' &&
+        event.kind === 'building' &&
+        event.faction === faction &&
+        event.buildingType === type,
+    );
+
+export const repairBots = ({ units }: MissionState): Unit[] =>
+  units.filter(({ faction, type }) => faction === PLAYER && type === 'repairBot');
+
+/** The player's last repair bot was destroyed in this tick, which one that takes over a building isn't. */
+export function lastBotLost(state: MissionState): boolean {
+  return (
+    repairBots(state).length === 0 &&
+    state.events.some(
+      (event) =>
+        event.type === 'destroyed' &&
+        event.kind === 'unit' &&
+        event.faction === PLAYER &&
+        event.unitType === 'repairBot',
+    )
+  );
+}
+
 /** The player sees a unit that isn't theirs, any or one of those that are wanted. */
 export function unitSeen(wanted: (unit: Unit) => boolean = () => true): Condition {
   return (state) =>

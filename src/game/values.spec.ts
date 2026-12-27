@@ -509,6 +509,20 @@ describe('statements of account', () => {
           },
           pay: 14_000,
         },
+        hostileTakeover: {
+          interest: 0.014,
+          charges: {
+            victoryBonus: -20_000,
+            restructuring: 20_000,
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            waterLicence: 9_600,
+            takeoverCosts: 3_300,
+          },
+          pay: 21_000,
+        },
         runOnTheBank: {
           interest: 0.014,
           charges: {
@@ -577,6 +591,33 @@ describe('the values of Run on the bank', () => {
       [3, 1, 6, 2, 1],
     ]);
     expect(chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
+  });
+});
+
+describe('the values of Hostile takeover (values.md)', () => {
+  const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+  const { hostileTakeover } = VALUES;
+
+  it('has the start and the times', () => {
+    const { start, firstRaid, raidInterval, takeBackDelay, waveTimes } = hostileTakeover;
+    expect(start).toEqual({ substrate: 1200, water: 250 });
+    expect([firstRaid, raidInterval, takeBackDelay]).toEqual([240, 180, 40]);
+    expect(waveTimes).toEqual([60, 130]);
+    expect([hostileTakeover.firstFlare, hostileTakeover.flareInterval]).toEqual([240, 210]);
+    expect(hostileTakeover.mutatedFrom).toBe(3);
+  });
+
+  it('has who is sent, and when', () => {
+    const { raid, takeBack, wave } = hostileTakeover;
+    expect(raid).toEqual({ ...none, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2 });
+    expect(takeBack).toEqual({ ...none, augmentedTrooper: 1, tamedBeast: 2 });
+    expect(wave).toEqual({
+      ...none,
+      augmentedTrooper: 3,
+      rocketInfantry: 2,
+      tamedBeast: 3,
+      mainTank: 1,
+    });
   });
 });
 

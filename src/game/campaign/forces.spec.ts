@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
+import { HOSTILE_TAKEOVER } from '../scenarios/hostile-takeover';
 import { type Scenario, SCENARIOS } from '../scenarios/scenario';
 import { forcesOf } from './forces';
 
@@ -38,6 +39,7 @@ describe('forcesOf', () => {
         { type: 'gunTurret', count: 2 },
       ],
       raid: [],
+      takeBack: [],
       waves: { count: 0, units: [] },
       animals: [],
       packs: false,
@@ -118,6 +120,7 @@ describe('forcesOf', () => {
         { type: 'mainTank', count: 1 },
         { type: 'scoutVehicle', count: 1 },
       ],
+      takeBack: [],
       waves: {
         count: 3,
         units: [
@@ -132,6 +135,47 @@ describe('forcesOf', () => {
     });
   });
 
+  it('has everything of Hostile takeover that is in values.md (REQ-WAR-002)', () => {
+    expect(forcesOf(HOSTILE_TAKEOVER)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'mainTank', count: 3 },
+        { type: 'augmentedTrooper', count: 10 },
+        { type: 'tamedBeast', count: 6 },
+      ],
+      buildings: [
+        { type: 'campCentre', count: 1 },
+        { type: 'fuelPlant', count: 3 },
+        { type: 'waterPump', count: 3 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'gunTurret', count: 4 },
+        { type: 'geneClinic', count: 1 },
+      ],
+      raid: [
+        { type: 'rocketInfantry', count: 1 },
+        { type: 'augmentedTrooper', count: 2 },
+        { type: 'tamedBeast', count: 2 },
+      ],
+      takeBack: [
+        { type: 'augmentedTrooper', count: 1 },
+        { type: 'tamedBeast', count: 2 },
+      ],
+      waves: {
+        count: 2,
+        units: [
+          { type: 'rocketInfantry', count: 4 },
+          { type: 'mainTank', count: 2 },
+          { type: 'augmentedTrooper', count: 6 },
+          { type: 'tamedBeast', count: 6 },
+        ],
+      },
+      animals: [],
+      packs: true,
+      flares: 'cutFuel',
+    });
+  });
+
   it('knows each mission 6 that is in the game, the first with an informant', () => {
     const sixth = Object.values(SCENARIOS).filter(
       ({ story, harder }) =>
@@ -139,6 +183,7 @@ describe('forcesOf', () => {
         story === 'runOnTheBank' ||
         (story === 'collateral' && harder),
     );
+    expect(sixth).toHaveLength(3);
     expect(sixth.filter((scenario) => !forcesOf(scenario))).toEqual([]);
   });
 });

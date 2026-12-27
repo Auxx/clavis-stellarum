@@ -1950,10 +1950,9 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
 - **D-56.7** A building that is being upgraded can be damaged in mission 6. The upgrade is finished all the same, and counts once the building
   is rebuilt (AC-HUB-012.3). A damaged building can't be upgraded before that. _(My call.)_
 - **D-56.8** _(Replaced.)_ The hub left out the bar, upgrades and advanced research until it could show them, which it does since plan
-  0.6.0-12. While the missions of mission 6 aren't in the game, nothing is offered after mission 5, as before.
-  _(My call.)_
+  0.6.0-12.
 - **D-56.9** The informant's list on a card has the opponent's units and buildings at the start, what one raid sends, what all waves
-  send together, the wildlife, and whether flares hurt units. It stands below what every player sees on the card. A deployed mech
+  send together, what comes for each hijacked pump, the wildlife, and whether flares hurt units. It stands below what every player sees on the card. A deployed mech
   counts apart from one that walks. Mutations aren't in it: they are for the mission to show. _(My call.)_
 - **D-56.10** Those numbers come from the scenario, and what comes later from its `sends`, which takes them from the same values as the
   script. A mission without `sends` shows no list, because one without its raids would mislead. A test asks for `sends`
@@ -1963,10 +1962,10 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   Mandato on the dark side to it, and the arrow of Run on the bank comes the same way to the player's city. _(My call.)_
 - **D-56.12** The card of Run on the bank says that the building finished first will be damaged if the player goes elsewhere, by
   AC-HUB-012.2. Without a finished building it says nothing of that. _(My call.)_
-- **D-56.13** `?choice` opens a development page with both choices of mission 6, with and without the informant, with stand-ins for its
-  missions. Like `?conversation=` (D-32.7), it isn't on the real site. It goes once the missions are in the game. _(My call.)_
-- **D-56.14** Since plan 0.6.0-18, Run on the bank is offered after Collateral, alone until Hostile takeover is in the game. Whoever turned
-  Collateral down is offered the harder Collateral alone in the same way, since plan 0.6.0-19.
+- **D-56.13** _(Replaced.)_ Until all missions of mission 6 were in the game, `?choice` opened a development page with both of its choices.
+  Plan 0.6.0-17 removed it.
+- **D-56.14** _(Replaced.)_ Run on the bank and the harder Collateral were each offered alone until Hostile takeover was in the game, which it
+  is since plan 0.6.0-17. Every choice of mission 6 is complete now.
 - **D-56.15** In Run on the bank, each wave starts with another hub building, in the order in which the hub lists them, and the halves of
   the fourth wave take one each. So one wave doesn't undo the repairs of the last, and the player has more than one place to defend. "The
   next one nearest to it" (AC-WAR-003.6) is measured from the building that fell. _(My call.)_
@@ -1993,3 +1992,15 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   keep the charges of the normal ones.
 - **D-56.25** In the briefing of the harder Collateral, and in the hub after mission 6, the player's role is field manager. What people say in the
   hub after Collateral is the same whether it was mission 5 or 6. _(My call.)_
+- **D-56.26** In Hostile takeover, the units that come for a hijacked pump come out of the barracks in Shinsei's camp, as the raids do. A player
+  who destroys the barracks early is left in peace until the counter-attack. _(My call.)_
+- **D-56.27** Nobody comes for a pump that the player constructed, because what Shinsei want back is their property. Raids can still reach it.
+  _(My call.)_
+- **D-56.28** The raids go on during the counter-attack while the camp stands, but the last goal counts only the two waves. So a raid that is
+  still on its way never delays the end. _(My call.)_
+- **D-56.29** No ice is in reach of a camp at the mark of the first goal, so the first water comes from the west pump, whose guards the units of the
+  start can beat. The largest field is there instead. Each deposit has room for another camp near it, to replace a pump that is lost. _(My call.)_
+- **D-56.30** A player who has no water and no pump gets the water for a squad with the rest of what they are given to go on
+  (AC-ENC-001.1), and a mobile camp if only deposits without a pump are left and none is in reach. _(My call.)_
+- **D-56.31** Each living unit gets its mutation as it comes out of the barracks, so a clinic that is lost while a raid sets out changes only those
+  who are still inside. The units that come for a pump and those of the counter-attack have none. _(My call.)_

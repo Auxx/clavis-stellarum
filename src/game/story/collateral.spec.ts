@@ -273,7 +273,7 @@ describe('the tower that has to be spared (AC-ENC-004.4)', () => {
 
   it('is an ordinary building in the other missions', () => {
     for (const { map, spares } of Object.values(SCENARIOS)) {
-      if (map !== COLLATERAL.map) expect(spares).toBeUndefined();
+      if (map !== COLLATERAL.map) expect(spares ?? []).not.toContain('broadcastTower');
     }
   });
 });

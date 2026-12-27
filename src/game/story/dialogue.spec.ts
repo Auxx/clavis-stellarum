@@ -46,6 +46,7 @@ describe('dialogue', () => {
       'hotEdge',
       'darkEdge',
       'collateral',
+      'hostileTakeover',
       'runOnTheBank',
     ]);
   });
@@ -70,10 +71,14 @@ describe('dialogue', () => {
   });
 
   it('has the player promoted again in mission 6 (D-32.16)', () => {
-    const { briefing, hub } = DIALOGUE.runOnTheBank;
-    const { harderBriefing = [] } = DIALOGUE.collateral;
+    const { hostileTakeover, runOnTheBank, collateral } = DIALOGUE;
+    const { harderBriefing = [] } = collateral;
     expect(harderBriefing.length).toBeGreaterThan(0);
-    for (const lines of [briefing, hub.roux ?? [], harderBriefing]) {
+    const only = [hostileTakeover, runOnTheBank].flatMap(({ briefing, hub }) => [
+      briefing,
+      hub.roux ?? [],
+    ]);
+    for (const lines of [...only, harderBriefing]) {
       const own = lines.filter(({ who }) => who === 'you');
       expect([...new Set(own.map((line) => roleKeyOf(line)))]).toEqual(['people.you.fieldRole']);
     }
@@ -119,6 +124,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['missionLost'],
       ['towerDestroyed', 'campLost'],
+      ['missionLost'],
       ['towerDestroyed'],
     ]);
   });
@@ -135,6 +141,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       [],
       ['firstFlareAnnounced'],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -147,6 +154,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
       [],
@@ -173,6 +181,7 @@ describe('dialogue', () => {
       ],
       ['campDeployed', 'iceCleared', 'pumpsBuilt', 'outpostDestroyed'],
       ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
+      ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
       ['cityPrepared', 'cityHeld'],
     ]);
   });
@@ -269,7 +278,7 @@ function compareWar(text: string): string[] {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    notYet: ['Hostile takeover', 'Hub after mission 6'],
+    notYet: ['Hub after mission 6'],
   });
   expect(document[0]?.[1]).toContain(`${PEOPLE.vik.name} | ${vik.role} | ${vik.place}`);
   expect(document[0]?.[1]).toContain(`${PEOPLE.seo.name} | ${seo.role} | not in the hub`);
@@ -284,7 +293,13 @@ function compareWar(text: string): string[] {
         ? [['Collateral, harder radio', lines] as [string, string[]]]
         : [],
   );
-  const ofSixth = gameScript([['Run on the bank', DIALOGUE.runOnTheBank]], story);
+  const ofSixth = gameScript(
+    [
+      ['Hostile takeover', DIALOGUE.hostileTakeover],
+      ['Run on the bank', DIALOGUE.runOnTheBank],
+    ],
+    story,
+  );
   return differences(
     document.filter(([part]) => part !== 'People'),
     [

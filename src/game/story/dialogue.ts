@@ -4,6 +4,7 @@
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
+import { campSendsUnits } from './hostile-takeover';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
@@ -26,6 +27,7 @@ export type StoryMission =
   | 'hotEdge'
   | 'darkEdge'
   | 'collateral'
+  | 'hostileTakeover'
   | 'runOnTheBank';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
@@ -125,7 +127,10 @@ const BEFORE_PROMOTION: readonly string[] = [
 ] satisfies StoryMission[];
 
 /** Those that are only ever mission 6 or later, after the promotion that their briefings tell of. */
-const AS_FIELD_MANAGER: readonly string[] = ['runOnTheBank'] satisfies StoryMission[];
+const AS_FIELD_MANAGER: readonly string[] = [
+  'hostileTakeover',
+  'runOnTheBank',
+] satisfies StoryMission[];
 
 /**
  * The key of what somebody is when they say a line. The player is promoted on the way (D-32.15, D-32.16).
@@ -349,6 +354,55 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
       roux: ['roux', 'you', 'roux', 'roux', 'you', 'roux'],
       vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
+    },
+  }),
+  hostileTakeover: dialogueOf('hostileTakeover', {
+    briefing: [
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+      'brandt',
+      'you',
+      'brandt',
+      'brandt',
+    ],
+    goals: ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'seo'] },
+      { when: 'campDeployed', who: ['dietz'] },
+      { when: 'firstPackSeen', who: ['dietz'], tooLate: noPackLeft },
+      { when: 'factoryBuilt', who: ['penrose', 'penrose', 'dietz', 'penrose', 'brandt'] },
+      { when: 'firstRaidSetOut', who: ['brandt'] },
+      { when: 'beastSeen', who: ['dietz', 'roux'], tooLate: happened('counterAttackBeaten') },
+      { when: 'healingSeen', who: ['dietz'], tooLate: happened('counterAttackBeaten') },
+      { when: 'clinicSeen', who: ['roux'], tooLate: happened('clinicLost') },
+      { when: 'mutantSeen', who: ['roux'], tooLate: happened('clinicLost') },
+      { when: 'clinicLost', who: ['seo'] },
+      { when: 'firstPumpHijacked', who: ['penrose', 'seo'], tooLate: happened('pumpsTaken') },
+      { when: 'pumpLost', who: ['penrose'], tooLate: happened('pumpsTaken') },
+      { when: 'lastBotLost', who: ['penrose'], tooLate: happened('pumpsTaken') },
+      { when: 'shinseiCentreDestroyed', who: ['dietz'], tooLate: not(campSendsUnits) },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'pumpsTaken', who: ['brandt', 'dietz'], tooLate: happened('counterAttackBeaten') },
+      { when: 'firstWaveSeen', who: ['seo'], tooLate: happened('counterAttackBeaten') },
+      { when: 'secondWaveSetOut', who: ['brandt'], tooLate: happened('counterAttackBeaten') },
+      {
+        when: 'campCentreLost',
+        who: ['penrose'],
+        tooLate: any(campCentreStands, happened('counterAttackBeaten')),
+      },
+      { when: 'counterAttackBeaten', who: ['dietz', 'roux', 'brandt'] },
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
+      vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
   }),
   runOnTheBank: dialogueOf('runOnTheBank', {

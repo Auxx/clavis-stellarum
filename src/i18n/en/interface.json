@@ -678,6 +678,7 @@
       "units": "Units there",
       "buildings": "Buildings",
       "raid": "Each raid",
+      "takeBack": "For each hijacked pump",
       "waves": {
         "one": "{{ count }} wave",
         "other": "All {{ count }} waves"

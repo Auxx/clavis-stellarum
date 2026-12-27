@@ -116,6 +116,7 @@ describe('MissionDialog', () => {
       units: [{ type: 'tamedBeast', count: 6 }],
       buildings: [],
       raid: [],
+      takeBack: [],
       waves: { count: 0, units: [] },
       animals: [],
       packs: false,

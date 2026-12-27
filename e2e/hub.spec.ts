@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  AFTER_BOTH_EDGES,
+  AFTER_COLLATERAL,
   AFTER_MISSION_1,
   AFTER_MISSION_2,
   AFTER_MISSION_3,
@@ -331,12 +333,12 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     page,
   }) => {
     await page.setViewportSize(size);
-    await page.goto('/?choice');
-    for (const [way, missions] of [
-      ['collateral', ['hostileTakeover', 'runOnTheBank']],
-      ['edges', ['hostileTakeover', 'collateral']],
+    for (const [save, missions] of [
+      [AFTER_COLLATERAL, ['hostileTakeover', 'runOnTheBank']],
+      [AFTER_BOTH_EDGES, ['hostileTakeover', 'collateral']],
     ] as const) {
-      await page.getByTestId(`open-${way}-informant`).click();
+      await openHub(page, save);
+      await page.getByTestId('hub-next').click();
       const body = page.getByTestId('choice-body');
       const frame = await boxOf(body);
       const confirm = page.getByTestId('choice-confirm');
@@ -374,7 +376,6 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
           expect(bottom).toBeLessThanOrEqual(picture.y + picture.height);
         }
       }
-      await page.getByTestId('choice-cancel').click();
     }
   });
 }

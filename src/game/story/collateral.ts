@@ -2,7 +2,6 @@ import { buildingHealthOf } from '../bonuses';
 import { towersWork } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
-import { weaponOf } from '../combat/weapons';
 import { type Raid, sendRaidFromEdge, shareOf } from '../enemy/raids';
 import { CAMP_MARK, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
@@ -11,7 +10,7 @@ import { hijackedBy } from '../units/hijack';
 import type { Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
-import { advances, type Needs } from './advance';
+import { advances, isPaid, type Needs, needsToFight } from './advance';
 import { noCampLeft } from './camps';
 import type { MapEdge } from './reinforcements';
 import type { MissionScript } from './script';
@@ -25,7 +24,9 @@ import {
   type Condition,
   every,
   happened,
+  lastBotLost,
   not,
+  repairBots,
   turnOf,
   unitSeen,
 } from './triggers';
@@ -72,23 +73,9 @@ export const towerWeak: Condition = (state) => {
 export const campInSight: Condition = (state) =>
   buildingsOf(state, 'blue', 'campCentre').some((centre) => canSee(state, 'red', centre));
 
-const repairBots = ({ units }: MissionState) =>
-  units.filter(({ faction, type }) => faction === 'blue' && type === 'repairBot');
-
 /** The tower helps nobody: it is hijacked, gone or without fuel. Also for the dialogue. */
 export const towerSilent: Condition = (state) =>
   towerOf(state)?.faction !== 'red' || !towersWork(state, 'red');
-
-/** The last repair bot was destroyed in this tick, which one that takes over a building isn't. */
-const lastBotLost: Condition = (state) =>
-  repairBots(state).length === 0 &&
-  state.events.some(
-    (event) =>
-      event.type === 'destroyed' &&
-      event.kind === 'unit' &&
-      event.faction === 'blue' &&
-      event.unitType === 'repairBot',
-  );
 
 /** A unit of El Mandato was destroyed in this tick where their tower helped it (AC-BLD-007.2). */
 const guardLostAtTower: Condition = (state) => {
@@ -166,27 +153,14 @@ function needsOf(state: MissionState): Needs | null {
   const hasFactory = happened('factoryBuilt')(state);
   const needsBot = !towerTaken(state) && repairBots(state).length === 0;
   if (hasFactory && towerTaken(state)) return null;
-  const isPaid = (...units: string[]) =>
-    buildingsOf(state, 'blue').some(({ production }) =>
-      production?.queue.some((unit) => units.includes(unit)),
-    );
   if (needsBot || !hasFactory) {
     return {
       buildings: ['fuelPlant', 'substrateRefinery', 'vehicleFactory'],
-      unit: needsBot && !isPaid('repairBot') ? 'repairBot' : null,
+      unit: needsBot && !isPaid(state, 'repairBot') ? 'repairBot' : null,
     };
   }
-  // The bot doesn't get past the guards alone. Water never runs out, so with a pump and barracks
-  // there is always another squad.
-  // A deployed mech can't go where it is needed.
-  const canFight = state.units.some(
-    (unit) => unit.faction === 'blue' && weaponOf(unit) !== null && !unit.deployed,
-  );
-  if (canFight) return null;
-  return {
-    buildings: ['fuelPlant', 'substrateRefinery', 'waterPump', 'barracks'],
-    unit: isPaid('rifleInfantry', 'rocketInfantry') ? null : 'rocketInfantry',
-  };
+  // The bot doesn't get past the guards alone.
+  return needsToFight(state);
 }
 
 /**

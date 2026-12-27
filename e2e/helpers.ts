@@ -261,7 +261,7 @@ export async function emptyQueue(page: Page) {
   }
 }
 
-/** The bills of the first four missions, from the balance that a campaign opens with. */
+/** The bills of the first missions, from the balance that a campaign opens with. */
 const FIRST_BILL = billOf('arrivalFee', VALUES.statements.openingBalance);
 const SECOND_BILL = billOf('firstInstalment', FIRST_BILL.newBalance);
 const THIRD_BILL = billOf('foundation', SECOND_BILL.newBalance);
@@ -289,6 +289,17 @@ export const AFTER_MISSION_4: CampaignSave = {
   ...NEW_SAVE,
   statements: [...AFTER_MISSION_3.statements, FOURTH_BILL],
   turnedDown: 'darkEdge',
+};
+/** Mission 6 with an informant: beside Run on the bank, and beside the harder Collateral. */
+const WITH_INFORMANT = { ...NEW_SAVE, buildings: ['bar'], upgrades: ['bar'] } as const;
+export const AFTER_COLLATERAL: CampaignSave = {
+  ...WITH_INFORMANT,
+  statements: [...AFTER_MISSION_4.statements, billOf('collateral', FOURTH_BILL.newBalance)],
+};
+export const AFTER_BOTH_EDGES: CampaignSave = {
+  ...WITH_INFORMANT,
+  statements: [...AFTER_MISSION_4.statements, billOf('darkEdge', FOURTH_BILL.newBalance)],
+  turnedDown: 'collateral',
 };
 
 /**

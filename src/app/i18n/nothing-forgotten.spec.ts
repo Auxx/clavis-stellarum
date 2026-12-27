@@ -678,6 +678,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         units: amounts,
         buildings: [{ type: 'wall', count: 1 }],
         raid: amounts,
+        takeBack: amounts,
         waves: { count: 2, units: amounts },
         animals: [{ type: 'slab', count: 1 }],
         packs: true,
