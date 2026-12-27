@@ -512,6 +512,33 @@ describe('Campaign', () => {
     });
   });
 
+  it('has the informant tell of the version on offer, once the bar is upgraded (AC-HUB-011.4)', async () => {
+    const wave = { rifleInfantry: 1, rocketInfantry: 0, mainTank: 0 };
+    const scenarios = WITH_SIXTH.map((scenario) => ({
+      ...scenario,
+      sends: scenario.harder ? { waves: [wave] } : {},
+    }));
+    const { campaign } = await visit({ data: writeSave(AFTER_THIRD) }, scenarios);
+    campaign.resume();
+    /** How many waves the informant tells of in each mission on offer, by its name. */
+    const told = () =>
+      Object.fromEntries(
+        campaign
+          .missions()
+          .map((offered) => [offered.mission, campaign.forcesIn(offered)?.waves.count]),
+      );
+    const win = (mission: CampaignMission) => {
+      campaign.startMission(mission);
+      campaign.won(laterBill(mission), []);
+    };
+    campaign.chooseBuilding('bar');
+    win('hotEdge');
+    campaign.chooseUpgrade('bar');
+    expect(told()).toEqual({ collateral: undefined, darkEdge: undefined });
+    win('darkEdge');
+    expect(told()).toEqual({ hostileTakeover: 0, collateral: 1 });
+  });
+
   it('offers the bar after mission 3 (AC-HUB-011.1)', async () => {
     const { campaign } = await visit({ data: writeSave(AFTER_THIRD) }, ALL);
     campaign.resume();

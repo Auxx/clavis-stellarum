@@ -620,6 +620,7 @@
     "missions": {
       "title": "Choose the next mission",
       "lead": "Two ways around El Mandato. The one you turn down comes back once, harder.",
+      "leadWar": "Shinsei Biotech are in the war now. The mission you turn down comes back once, harder.",
       "leadAgain": "One of these is the mission you turned down.",
       "back": "Back",
       "briefing": "Hear the briefing",
@@ -638,8 +639,39 @@
       "collateral": {
         "goal": "Hijack a broadcast tower with a repair bot, and hold it.",
         "enemy": "Strong guards",
+        "flares": "Some flares",
+        "harder": "Harder now: El Mandato patrol the ridge, have mechs at the tower, and send more units."
+      },
+      "hostileTakeover": {
+        "goal": "Set up a camp in the jungle, and take over Shinsei Biotech's water pumps.",
+        "enemy": "A large camp in the east",
+        "wildlife": "Some wildlife",
         "flares": "Some flares"
+      },
+      "runOnTheBank": {
+        "goal": "Defend the central city from Shinsei Biotech's tamed beasts.",
+        "enemy": "Attacks from two sides",
+        "flares": "Some flares",
+        "cost": "If you go elsewhere, the city holds without you, but the building you finished first will be damaged."
       }
+    },
+    "informant": {
+      "title": "From the informant",
+      "amount": "{{ count }}\u00a0×\u00a0{{ name }}",
+      "deployedMech": "deployed mech",
+      "units": "Units there",
+      "buildings": "Buildings",
+      "raid": "Each raid",
+      "waves": {
+        "one": "{{ count }} wave",
+        "other": "{{ count }} waves, in all"
+      },
+      "wildlife": "Wildlife",
+      "packs": "packs of nippers that come for harvesters",
+      "noWildlife": "none",
+      "flares": "Flares",
+      "hurtUnits": "hurt units in the open",
+      "cutFuel": "only cut fuel production"
     },
     "without": {
       "title": "Start without everything?",

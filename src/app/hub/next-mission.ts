@@ -1,3 +1,4 @@
+import type { Forces } from '../../game/campaign/forces';
 import type { CampaignMission, OfferedMission } from '../../game/campaign/missions';
 import {
   briefingOf,
@@ -15,6 +16,8 @@ export interface NextMission extends OfferedMission {
   briefing: readonly Line[];
   /** Whether the player has heard that to the end, and can start without it (AC-HUB-003.2). */
   seen: boolean;
+  /** What the informant knows of it. Left out without one (AC-HUB-011.4). */
+  forces?: Forces | undefined;
 }
 
 /** The mission, if it has dialogue. Only those that aren't in the game yet have none. */
@@ -26,8 +29,10 @@ export function withDialogue(mission: CampaignMission | undefined): StoryMission
 export function nextMissionsOf(
   offered: readonly OfferedMission[],
   briefingsSeen: readonly CampaignMission[] = [],
+  forcesIn: (offered: OfferedMission) => Forces | undefined = () => undefined,
 ): readonly NextMission[] {
-  return offered.flatMap(({ mission, harder }) => {
+  return offered.flatMap((one) => {
+    const { mission, harder } = one;
     const story = withDialogue(mission);
     if (!story) return [];
     return {
@@ -36,6 +41,7 @@ export function nextMissionsOf(
       name: DIALOGUE[story].name,
       briefing: briefingOf(story, harder),
       seen: briefingsSeen.includes(mission),
+      forces: forcesIn(one),
     };
   });
 }

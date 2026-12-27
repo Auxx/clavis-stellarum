@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type CampaignMission, missionsAfter, turnedDownAfter } from './missions';
+import { type CampaignMission, isAtWar, missionsAfter, turnedDownAfter } from './missions';
 
 const first = (mission: CampaignMission) => ({ mission, harder: false });
 const harder = (mission: CampaignMission) => ({ mission, harder: true });
@@ -110,5 +110,14 @@ describe('the mission that is turned down (D-4.2)', () => {
     [['darkEdge', 'hostileTakeover'], null],
   ])('is right after missions 5 and 6, %j', (won, turnedDown) => {
     expect(comesBackAfter('hotEdge', ...won)).toBe(turnedDown);
+  });
+});
+
+describe('the war with Shinsei', () => {
+  it('begins with mission 6, whichever that is', () => {
+    const fifth = [...TUTORIAL, 'hotEdge', 'collateral'] as const;
+    expect(isAtWar(fifth.slice(0, 4))).toBe(false);
+    expect(isAtWar(fifth)).toBe(true);
+    expect(isAtWar([...fifth, 'runOnTheBank'])).toBe(true);
   });
 });

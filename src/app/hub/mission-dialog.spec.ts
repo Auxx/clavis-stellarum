@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import type { CampaignMission } from '../../game/campaign/missions';
+import type { Forces } from '../../game/campaign/forces';
+import { type CampaignMission, missionsAfter } from '../../game/campaign/missions';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { MissionDialog } from './mission-dialog';
 import type { NextMission } from './next-mission';
@@ -67,6 +68,56 @@ describe('MissionDialog', () => {
       ...(find('mission-collateral')?.querySelectorAll<SVGElement>('[data-held]') ?? []),
     ];
     expect(held.map((place) => place.dataset['held'])).toEqual(['city', 'hotEdge']);
+  });
+
+  describe('for mission 6 (AC-HUB-009.4)', () => {
+    const TUTORIAL = ['arrivalFee', 'firstInstalment', 'foundation'] as const;
+    const openAfter = (...choices: CampaignMission[]) => {
+      const won = [...TUTORIAL, ...choices];
+      const offered = missionsAfter(won).map(({ mission, harder }) => offer(mission, { harder }));
+      return open(offered, null, won);
+    };
+    const hasShinsei = (card: Element | null) => card?.querySelector('[data-shinsei]') !== null;
+
+    it('has Hostile takeover and Run on the bank after Collateral, and what the second costs', () => {
+      const { root, find, lead } = openAfter('hotEdge', 'collateral');
+      const [takeover, bank] = [find('mission-hostileTakeover'), find('mission-runOnTheBank')];
+      expect(takeover?.textContent).toContain("take over Shinsei Biotech's water pumps");
+      expect(bank?.textContent).toContain('Defend the central city');
+      expect(bank?.textContent).toContain('the building you finished first will be damaged');
+      expect(root.querySelectorAll('[data-testid="mission-cost"]')).toHaveLength(1);
+      expect(lead()).toContain('Shinsei Biotech are in the war now');
+      expect(hasShinsei(takeover)).toBe(true);
+      expect(hasShinsei(bank)).toBe(true);
+    });
+
+    it('has Hostile takeover and the harder Collateral after both edges', () => {
+      const { root, find, lead } = openAfter('hotEdge', 'darkEdge');
+      expect(root.querySelectorAll('app-choice-card')).toHaveLength(2);
+      expect(find('mission-hostileTakeover')).not.toBeNull();
+      expect(find('mission-collateral')?.textContent).toContain('Harder now: El Mandato patrol');
+      expect(lead()).toContain('the mission you turned down');
+    });
+
+    it('is the first with Shinsei on the map', () => {
+      expect(hasShinsei(openAfter('hotEdge').find('mission-collateral'))).toBe(false);
+    });
+  });
+
+  it('lists what the informant knows on the card of its mission, if there is one (AC-HUB-011.4)', () => {
+    const forces: Forces = {
+      units: [{ type: 'tamedBeast', count: 6 }],
+      buildings: [],
+      raid: [],
+      waves: { count: 0, units: [] },
+      animals: [],
+      packs: false,
+      flares: 'cutFuel',
+    };
+    const { find } = open([offer('hostileTakeover', { forces }), offer('runOnTheBank')]);
+    const listOn = (id: string) => find(id)?.querySelector('app-informant-list');
+    expect(listOn('mission-hostileTakeover')?.textContent).toContain('tamed beast');
+    expect(listOn('mission-runOnTheBank')).toBeNull();
   });
 
   it('leads to the briefing of the picked one, once one is picked', () => {

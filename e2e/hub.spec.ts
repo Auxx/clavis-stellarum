@@ -326,6 +326,52 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
   });
 }
 
+for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
+  test(`the choice of mission 6 can be read and made, with the informant, at ${size.width} × ${size.height} (AC-HUB-011.4, AC-HUB-001.3)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto('/?choice');
+    for (const [way, missions] of [
+      ['collateral', ['hostileTakeover', 'runOnTheBank']],
+      ['edges', ['hostileTakeover', 'collateral']],
+    ] as const) {
+      await page.getByTestId(`open-${way}-informant`).click();
+      const body = page.getByTestId('choice-body');
+      const frame = await boxOf(body);
+      const confirm = page.getByTestId('choice-confirm');
+      const button = await boxOf(confirm);
+      expect(button.y + button.height).toBeLessThanOrEqual(size.height);
+      for (const mission of missions) {
+        const card = page.getByTestId(`mission-${mission}`);
+        // Each part of the card can be brought into view, and none is cut off at its side.
+        for (const part of await card.locator('b, .goal, .expect, .notable, [data-row]').all()) {
+          await part.evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+          const { x, y, width, height } = await boxOf(part);
+          expect(x).toBeGreaterThanOrEqual(frame.x);
+          expect(x + width).toBeLessThanOrEqual(frame.x + frame.width);
+          expect(y).toBeGreaterThanOrEqual(frame.y - 1);
+          expect(y + height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+          expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
+        // Picked where its text ends, without going back to the top.
+        await card.locator('[data-row]').last().click();
+        await expect(card).toHaveAttribute('aria-pressed', 'true');
+        await expect(confirm).toBeEnabled();
+        // The way in its map is all there, on phones too, where the map is flatter.
+        const map = card.locator('app-belt-map');
+        const picture = await boxOf(map);
+        for (const way of await map.locator('.way').all()) {
+          const { y, height } = await boxOf(way);
+          expect(y).toBeGreaterThanOrEqual(picture.y);
+          expect(y + height).toBeLessThanOrEqual(picture.y + picture.height);
+        }
+      }
+      await page.getByTestId('choice-cancel').click();
+    }
+  });
+}
+
 test('a mission is picked and started with the keyboard alone (REQ-HUB-009, AC-HUB-005.5)', async ({
   page,
   isMobile,

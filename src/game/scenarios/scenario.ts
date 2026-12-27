@@ -4,7 +4,7 @@ import type { Command } from '../commands';
 import type { Faction, Side } from '../faction';
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
-import type { BuildingType, UnitType } from '../values';
+import type { BuildingType, RaidForce, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
 import { COLLATERAL } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
@@ -160,6 +160,17 @@ export interface Scenario {
    * (AC-ENC-004.4). Leave out for none.
    */
   spares?: readonly BuildingType[];
+  /**
+   * What the opponent sends while the mission is played, for the informant, who can't know it from
+   * the script (AC-HUB-011.4). Take the numbers from `VALUES`, as the script does. Leave out for a
+   * mission that no informant tells of.
+   */
+  sends?: {
+    /** What each raid sends. Leave out for no raids. */
+    readonly raid?: RaidForce;
+    /** The waves that end the mission, each with what it sends. Leave out for none. */
+    readonly waves?: readonly RaidForce[];
+  };
   /**
    * Research and boosts for a development scenario, for a mission that is given none.
    */

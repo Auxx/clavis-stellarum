@@ -7,6 +7,7 @@ import {
 } from '../../game/campaign/missions';
 import {
   bonusesOf,
+  hasInformant,
   boostsOf,
   type HubBuilding,
   type MiniGame,
@@ -21,6 +22,7 @@ import {
   withUpgrade,
 } from '../../game/campaign/visit';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
+import { type Forces, forcesOf } from '../../game/campaign/forces';
 import type { PersonId } from '../../game/story/people';
 import { VALUES } from '../../game/values';
 import { type CampaignSave, type LoadedSave, NEW_SAVE, type SavedStatement } from './save';
@@ -271,6 +273,12 @@ export class Campaign {
     if (place.at !== 'mission') return;
     if (place.practice) this.toStart();
     else this.current.set({ at: this.lastWon() ? 'hub' : 'briefing' });
+  }
+
+  /** What the informant tells of a mission on offer, if there is one (AC-HUB-011.4). */
+  forcesIn(offered: OfferedMission): Forces | undefined {
+    const scenario = hasInformant(this.progress()) && this.scenarioOf(offered);
+    return scenario ? forcesOf(scenario) : undefined;
   }
 
   private playable({ statements }: CampaignSave): readonly OfferedMission[] {
