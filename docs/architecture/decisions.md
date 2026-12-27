@@ -1786,7 +1786,6 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
 - **D-53.10** A mission that is decided by camps is won once no opponent has a camp centre. The raids that come by a timer belong to one
   faction, which the mission names and whose camp is the map's `R`, and all raids head for the player only. Guard groups, those raids and raids from an edge are
   red's unless something else is said. A guard has to be of its group's faction. _(My call.)_
-
 - **D-53.11** An augmented trooper takes the room of any squad. A tamed beast is a little smaller than a vehicle (a radius of 0.34 tiles), so
   that it can bite whatever stands beside it. A chimera is the largest unit (0.68), and still goes through a gap of one tile, because
   no unit stays farther from rock than half a tile. _(My call.)_
@@ -1796,6 +1795,10 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
 - **D-53.14** The hides of Shinsei's animals are slate, unlike the plum of wildlife, and implants glow in a pale mint. The light of a collar is large
   enough to be seen at every zoom. Until plan 0.6.0-07 makes their bites, a tamed beast sounds like a nipper and a chimera like a slab.
   _(My call.)_
+- **D-53.15** A tamed beast snaps forward by 0.2 tiles within 0.3 seconds as it bites, and a chimera by 0.375 tiles within half a second (D-9.21).
+  _(My call.)_
+- **D-53.16** A tamed beast without an order stays where it is, as every unit does, even when a slab bites it from 1.5 tiles away and it
+  can only bite from 1. Guards, raiders and beasts with an order go nearer. _(My call.)_
 
 ## D-54 Mech and artillery
 

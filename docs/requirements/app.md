@@ -78,8 +78,8 @@ The game follows the vector art style in D-9 and the
 - **AC-APP-005.6** Vehicles leave tyre marks on the ground, and destroyed vehicles leave
   scorch marks. Both fade, and neither tells where an enemy is that the player hasn't
   seen. A tyre mark stays unchanged for the first 75% of its life, and fades in the last 25%.
-- **AC-APP-005.7** A nipper that bites and a slab that hits snap forward, so that they can be told
-  from animals that only stand there.
+- **AC-APP-005.7** A nipper that bites and a slab that hits snap forward, and so do a tamed beast and a
+  chimera that bite, so that they can be told from animals that only stand there.
 - **AC-APP-005.8** The gun of a gun turret turns to what the turret fires at.
 - **AC-APP-005.9** The crystals in the bed of a harvester show its load: none when it is empty, one more for
   each full sixth, and six when it is full.

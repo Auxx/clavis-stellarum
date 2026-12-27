@@ -472,9 +472,10 @@ export function joinRaid(
 
 /**
  * Puts the units of a raid that are still inside on the exit of the one of `from` that makes
- * them. Those whose building is gone never come (AC-MIS-002.2), and neither does one that no building makes. A unit whose exit is
- * crowded comes in a later tick. `crowded` collects the buildings that had no free exit for a
- * type in this tick, in any raid, so that a long queue doesn't search the same exits again.
+ * them. Those whose building is gone never come (AC-MIS-002.2), and neither does one that no
+ * building makes. A unit whose exit is crowded comes in a later tick. `crowded` collects the
+ * buildings that had no free exit for a type in this tick, in any raid, so that a long queue
+ * doesn't search the same exits again.
  */
 function leaveBuildings(
   state: MissionState,

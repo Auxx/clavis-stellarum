@@ -1,7 +1,12 @@
 import { targetKindOf } from '../combat/damage';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
-import type { UnitType } from '../values';
+import type { UnitType, WeaponType } from '../values';
+
+/** Whether it is a squad of soldiers, or the weapon of one. */
+export function isInfantry(type: UnitType | WeaponType): boolean {
+  return type === 'rifleInfantry' || type === 'rocketInfantry' || type === 'augmentedTrooper';
+}
 
 /** Whether it is a living thing, or a squad of people, and not a machine. */
 export function isAlive(type: UnitType): boolean {

@@ -3,6 +3,7 @@ import { TICK_RATE } from '../../game/clock';
 import { hasTurret, isCharged } from '../../game/combat/weapons';
 import type { Side } from '../../game/faction';
 import { isCalm, type Unit } from '../../game/units/unit';
+import { isInfantry } from '../../game/units/unit-traits';
 import type { UnitType } from '../../game/values';
 import {
   ARC_INK,
@@ -81,7 +82,7 @@ const TURRETED_PARTS = ['hull', 'gun', 'turret'] as const;
 
 /** Whether the unit is a squad of soldiers, whose number shown varies. */
 export function isSquad(type: UnitType): boolean {
-  return type === 'rifleInfantry' || type === 'rocketInfantry' || type === 'augmentedTrooper';
+  return isInfantry(type);
 }
 
 /** Whether the unit is an animal that Shinsei steers or grew. It isn't wildlife. */

@@ -7,6 +7,7 @@
  */
 import { secondsToTicks, TICK_RATE } from './clock';
 import type { Side } from './faction';
+import { isInfantry } from './units/unit-traits';
 import {
   type BuildingType,
   type UnitType,
@@ -52,10 +53,6 @@ const FACTORS: Record<Bonus, number> = VALUES.bonuses;
 /** What a bonus multiplies a value of a side by: 1 if the side doesn't have it. */
 function factor(state: WithBonuses, bonus: Bonus, side: Side): number {
   return side === PLAYER && state.bonuses.includes(bonus) ? FACTORS[bonus] : 1;
-}
-
-function isInfantry(type: UnitType | WeaponType): boolean {
-  return type === 'rifleInfantry' || type === 'rocketInfantry' || type === 'augmentedTrooper';
 }
 
 /** The full health of a unit. */
