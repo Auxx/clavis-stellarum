@@ -16,6 +16,7 @@ import { coveredMissionOn, missionOn } from '../testing/units';
 import { type BuildingType, type UnitType, VALUES } from '../values';
 import { isTileInSight } from '../vision';
 import { hijackedBy, hijackProgress } from './hijack';
+import { isRepairable } from './repair';
 import { createUnit, type Unit } from './unit';
 
 // Every browser and Node have it, but its type is in the DOM types, which game
@@ -78,6 +79,22 @@ function takeOver(state: MissionState, building: Building, bot: Unit): void {
 describe('the values of hijacking', () => {
   it('are those in values.md', () => {
     expect(VALUES.hijack).toEqual({ time: 6 });
+  });
+});
+
+describe('a building that is taken over with tougher buildings', () => {
+  it('keeps the health it has, and can be repaired up to what the player gets (D-5.25)', () => {
+    const { state, building, bot } = beside();
+    state.bonuses = ['tougherBuildings'];
+    const { health } = VALUES.buildings.barracks;
+    expect(isRepairable(state, building)).toBe(false);
+    takeOver(state, building, bot);
+    expect(building.health).toBe(health);
+    expect(isRepairable(state, building)).toBe(true);
+    const other = add(state, 'repairBot', 5.4, 5.5);
+    tick(state, [order('repair', building.id, other)]);
+    for (let i = 0; i < 2000 && other.order; i++) tick(state);
+    expect(building.health).toBeCloseTo(health * 1.2, 8);
   });
 });
 

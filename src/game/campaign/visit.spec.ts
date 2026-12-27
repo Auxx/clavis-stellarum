@@ -8,6 +8,7 @@ import {
   HUB_BUILDINGS,
   type HubBuilding,
   isPossible,
+  type MiniGame,
   MINI_GAMES,
   NEW_CAMPAIGN,
   NEW_VISIT,
@@ -108,11 +109,13 @@ describe('what is open in a visit (AC-HUB-005.1)', () => {
     expect(withResearch(progress, 'strongerWalls')).toBe(progress);
   });
 
-  it('knows every bonus there is, as research or from a mini game', () => {
+  it('knows every bonus there is, as research or from a mini game, plain or stronger', () => {
+    const games = Object.keys(MINI_GAMES);
     expect([
       ...Object.keys(RESEARCH),
       ...Object.keys(ADVANCED_RESEARCH),
-      ...Object.keys(MINI_GAMES),
+      ...games,
+      ...games.map((game) => `stronger${game.charAt(0).toUpperCase()}${game.slice(1)}`),
     ]).toEqual(BONUSES);
   });
 });
@@ -292,6 +295,37 @@ describe('the mini game of a visit (AC-HUB-008.3, 008.4)', () => {
     const next = win(won, 'hotEdge');
     expect(bonusesOf(next)).toEqual([]);
     expect(offersOf(next).miniGames).toEqual(['supplyHack']);
+  });
+
+  describe('with an upgraded building (AC-HUB-010.3)', () => {
+    const boostOf = (progress: CampaignProgress, game: MiniGame) =>
+      bonusesOf(withMiniGameWon(withMiniGameStarted(progress, game)));
+
+    it.each([
+      ['clinic', 'implantTuning', 'strongerImplantTuning'],
+      ['workshop', 'gridRerouting', 'strongerGridRerouting'],
+      ['market', 'supplyHack', 'strongerSupplyHack'],
+    ] as const)('of the %s, %s gives %s instead', (building, game, stronger) => {
+      const built = win(withBuilding(visitAfter(3), building), 'hotEdge');
+      expect(boostOf(built, game)).toEqual([game]);
+      const upgrading = withUpgrade(built, building);
+      // It isn't finished until the next mission is won (AC-HUB-010.2).
+      expect(boostOf(upgrading, game)).toEqual([game]);
+      const upgraded = win(upgrading, 'collateral');
+      expect(boostOf(upgraded, game)).toEqual([stronger]);
+      expect(bonusesOf(withMiniGameStarted(upgraded, game))).toEqual([]);
+    });
+
+    it('is as before in the games of other buildings, and while that building is damaged', () => {
+      const built = win(withBuilding(visitAfter(3), 'market'), 'hotEdge');
+      const withClinic = win(withBuilding(built, 'clinic'), 'collateral');
+      const upgraded = { ...withClinic, upgrades: ['market'] as const };
+      expect(boostOf(upgraded, 'implantTuning')).toEqual(['implantTuning']);
+      expect(boostOf(upgraded, 'supplyHack')).toEqual(['strongerSupplyHack']);
+      // Supply hack needs no building, so it can still be played, as without the market.
+      const damaged = { ...upgraded, damaged: ['market'] as const };
+      expect(boostOf(damaged, 'supplyHack')).toEqual(['supplyHack']);
+    });
   });
 
   it("can't be won without having started", () => {

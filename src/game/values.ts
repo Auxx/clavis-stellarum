@@ -136,7 +136,8 @@ export const VALUES = {
 
   /**
    * What each research and boost multiplies the value it changes by (REQ-HUB-006, REQ-HUB-008).
-   * The one of grid rerouting divides the time to construct.
+   * Those of grid rerouting divide the time to construct, and that of faster training the time
+   * to make a unit. A stronger boost is that of an upgraded building, in place of the plain one.
    */
   bonuses: {
     flareProtection: 0.5,
@@ -156,6 +157,9 @@ export const VALUES = {
     supplyHack: 1.25,
     implantTuning: 1.1,
     gridRerouting: 1.25,
+    strongerSupplyHack: 1.35,
+    strongerImplantTuning: 1.15,
+    strongerGridRerouting: 1.35,
   },
 
   /**
