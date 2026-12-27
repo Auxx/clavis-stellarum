@@ -84,6 +84,24 @@ export const GROUND_INK = {
   },
 } as const;
 
+/**
+ * The plants of a jungle (AC-MAP-005.1, AC-MAP-005.2). Their leaves are drawn on the ground, so they are
+ * lighter here than they are seen, as `GROUND_INK.moss` is. The glow lies over the dusk, as it is.
+ */
+export const JUNGLE_INK = {
+  /** The thicket from below: the side of it, its floor and three layers of leaves. */
+  side: '#2f1645',
+  floor: '#4a2768',
+  leafDark: '#623789',
+  leaf: '#7f4ca9',
+  leafLight: '#a06bc8',
+  /** The small plants on open ground. */
+  sprout: '#7a489f',
+  sproutLight: '#b07fd6',
+  /** The two colours of the glow. */
+  glow: ['#b478ff', '#e07be0'],
+} as const;
+
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */
 export const FOG_INK = [43, 32, 25] as const;
 
@@ -307,6 +325,8 @@ export const MINIMAP_INK = {
   /** What the player hasn't discovered. */
   undiscovered: '#1c1614',
   rock: '#62584f',
+  /** Much darker than rock and any ground, but not as dark as what isn't discovered. */
+  thicket: '#33205a',
   substrate: '#c8652f',
   ice: '#b5dcee',
   shelter: '#a9804c',

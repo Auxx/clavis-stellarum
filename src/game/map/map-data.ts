@@ -1,4 +1,4 @@
-/** The terrain of one tile. Only rock blocks movement. */
+/** The terrain of one tile. Only rock and thicket block movement: see `isBlockingTerrain`. */
 export const TileKind = {
   Ground: 0,
   Rock: 1,
@@ -8,6 +8,8 @@ export const TileKind = {
   Shelter: 4,
   /** Where packs of nippers come from (REQ-WLD-004). */
   Nest: 5,
+  /** Plants that stand too close to pass. In the game it is rock with another look (AC-MAP-005.2). */
+  Thicket: 6,
 } as const;
 export type TileKind = (typeof TileKind)[keyof typeof TileKind];
 
@@ -124,6 +126,10 @@ export interface MapData {
   tracks: { x: number; y: number }[][];
   /** Whether the light is weaker than on other maps, because it is near the dark side (AC-ENC-003.2). */
   dark: boolean;
+  /** Whether small glowing plants grow on the open ground, which is only for looks (AC-MAP-005.1). */
+  jungle: boolean;
+  /** Places round which none of those plants grow, such as where a goal has its mark, in tiles. */
+  clearings: { x: number; y: number }[];
   /**
    * Draws the ground up to the edge of the map, without the rock that is otherwise around it. Only
    * for looks: nothing can leave the map.
@@ -153,9 +159,14 @@ export function tileAt(map: MapData, x: number, y: number): TileKind {
   return (inBounds(map, x, y) ? map.tiles[tileIndex(map, x, y)] : undefined) ?? TileKind.Rock;
 }
 
+/** Whether nothing can cross terrain of this kind, or be built on it. */
+export function isBlockingTerrain(kind: TileKind): boolean {
+  return kind === TileKind.Rock || kind === TileKind.Thicket;
+}
+
 /** Whether the terrain lets units move. Buildings and props are not considered. */
 export function isPassableTerrain(map: MapData, x: number, y: number): boolean {
-  return tileAt(map, x, y) !== TileKind.Rock;
+  return !isBlockingTerrain(tileAt(map, x, y));
 }
 
 /** Whether a point is in shelter, such as the place of a unit: whether its tile is (AC-MAP-004.3). */

@@ -1573,7 +1573,8 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 
 - **D-46.1** With `?test` in the address, "Artwork" on the start screen opens a screen that shows all units, buildings,
   wildlife and things on the ground in a grid, each with its name below it. Everything stands still, only finished
-  buildings are shown, and a button switches the ground between sand and moss (Aux, 2026-12-26, REQ-APP-009).
+  buildings are shown, and a button switches the ground between sand and moss (Aux, 2026-12-26, REQ-APP-009). Since 0.6.0 it goes on
+  to a jungle, and thicket is in the grid.
 - **D-46.2** It is a screen of its own that draws a mission which never advances, with the game's own renderer. So it
   shows what a mission shows, and nothing on it can fight. _(My call.)_
 - **D-46.3** The real site has it too, as it has the list of missions (D-45.4). _(My call.)_
@@ -1837,6 +1838,17 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
 - **D-53.21** Thick skin shows as square pale plates, strong muscles as bulging arms or legs, quick legs as legs that reach far out, and fast
   healing as large nodes with a ring. They differ in shape, and two can show together. _(My call.)_
 - **D-53.22** An enemy's gene clinic can be selected to see its reach, as a broadcast tower can (D-42.4). _(My call.)_
+- **D-53.23** Thicket and the plants of the jungle are violet. That is the furthest from the colours of all three factions, and from the
+  green of moss. Indigo, teal and a dark grey green were tried too. _(My call, until Aux has chosen.)_
+- **D-53.24** The small plants stand in loose groups on open ground, at most one on a tile and with all its leaves inside it. None grows
+  within 1.5 tiles of what lies about or of a place that the map lists in `clearings`, for the marks of goals. They are worked out once for
+  a map, so nothing starts to grow where a field has run out. Thicket glows on every map, small plants only grow in a jungle. _(My call.)_
+- **D-53.25** The glow is drawn apart from the terrain, which is cached, as one small picture for each plant, stronger and fainter over 7
+  seconds and not in step. It follows the time of the mission, so a pause stops it. Two layers over the whole screen were tried first, and
+  cost far more. As it is now, frames on the map of The dark edge took as long with a jungle on it as without: 46 and 49 ms on average in
+  6 runs each, a difference smaller than that between runs. That was with an iPhone 13's screen, a CPU slowed down 4 times and no
+  graphics card, so only the comparison counts. _(My call.)_
+- **D-53.26** On the minimap, thicket is a dark violet, much darker than rock. _(My call.)_
 
 ## D-54 Mech and artillery
 

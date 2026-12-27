@@ -75,6 +75,7 @@ tested by the first playable slice (D-11.1).
   (D-34.15). They aren't in the text grid. Units go round the tiles that a thing blocks, as they do
   round rock, but the terrain under it stays what it is. Loading fails if one of those tiles is
   rock, off the map or blocked by another thing.
+  The character `t` is thicket, which blocks as rock does (AC-MAP-005.2).
 - **A-1.22** The debug overlay can tune weapon ranges while playing
   (AC-APP-006.7). It is our own Angular component, without a library such as
   Tweakpane. _(The last sentence: my call.)_

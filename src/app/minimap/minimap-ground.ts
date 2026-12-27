@@ -12,6 +12,7 @@ const ROCK = 2;
 const SUBSTRATE = 3;
 const ICE = 4;
 const SHELTER = 5;
+const THICKET = 6;
 /** Not drawn yet. */
 const NOTHING = 255;
 
@@ -72,6 +73,8 @@ function lookOf({ tiles, substrate }: MapData, index: number): number {
       return ICE;
     case TileKind.Shelter:
       return SHELTER;
+    case TileKind.Thicket:
+      return THICKET;
     default:
       return GROUND;
   }
@@ -79,8 +82,8 @@ function lookOf({ tiles, substrate }: MapData, index: number): number {
 
 /** The red, green and blue of what a pixel can show, in the order of its index. */
 function coloursOf(ground: string, substrate: string, shelter: string): readonly number[][] {
-  const { undiscovered, rock, ice } = MINIMAP_INK;
-  return [undiscovered, ground, rock, substrate, ice, shelter].map((ink) =>
+  const { undiscovered, rock, ice, thicket } = MINIMAP_INK;
+  return [undiscovered, ground, rock, substrate, ice, shelter, thicket].map((ink) =>
     [1, 3, 5].map((from) => parseInt(ink.slice(from, from + 2), 16)),
   );
 }

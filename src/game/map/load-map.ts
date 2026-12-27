@@ -37,6 +37,9 @@ export const mapDefinitionSchema = z.object({
     .default([]),
   tracks: z.array(z.array(z.object({ x: z.number(), y: z.number() })).min(2)).default([]),
   dark: z.boolean().default(false),
+  /** A jungle is always near the dark side, so its map is dark too. */
+  jungle: z.boolean().default(false),
+  clearings: z.array(z.object({ x: z.number(), y: z.number() })).default([]),
   openEdge: z.boolean().default(false),
 });
 export type MapDefinition = z.input<typeof mapDefinitionSchema>;
@@ -44,6 +47,7 @@ export type MapDefinition = z.input<typeof mapDefinitionSchema>;
 const TERRAIN: Record<string, TileKind> = {
   '.': TileKind.Ground,
   '#': TileKind.Rock,
+  t: TileKind.Thicket,
   s: TileKind.Substrate,
   i: TileKind.Ice,
   h: TileKind.Shelter,
@@ -62,7 +66,7 @@ const OBJECT_CHARS: Partial<Record<TileKind, string>> = {
 
 /** Checks a map definition and turns it into `MapData`. Throws with row and column on a mistake. */
 export function loadMap(definition: unknown, substratePerTile: number): MapData {
-  const { name, rows, objects, props, tracks, dark, openEdge } =
+  const { name, rows, objects, props, tracks, dark, jungle, clearings, openEdge } =
     mapDefinitionSchema.parse(definition);
   const width = rows[0]?.length ?? 0;
   if (width === 0) {
@@ -126,7 +130,9 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     objects,
     props,
     tracks,
-    dark,
+    dark: dark || jungle,
+    jungle,
+    clearings,
     openEdge,
   };
   checkProps(map, props);

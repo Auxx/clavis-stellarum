@@ -12,7 +12,16 @@ import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
 import { FACTION_SHADES, GROUND_INK, PALETTE } from './palette';
 import { drawProp, drawTracks, PROP_REACH } from './prop-art';
-import { traceOutlines } from './terrain-outline';
+import { drawPlants, drawThicket } from './jungle-art';
+import {
+  addPolygon,
+  addSmoothLoop,
+  areaWhere,
+  chance,
+  fill,
+  forEachTile,
+  stroke,
+} from './terrain-shapes';
 
 type Context = CanvasRenderingContext2D;
 type GroundInk = (typeof GROUND_INK)[keyof typeof GROUND_INK];
@@ -24,9 +33,6 @@ export const REACH = 2;
 const DUNE_TILES = 4;
 /** How far a dune can reach, in squares of `DUNE_TILES`. */
 const DUNE_REACH = 2;
-
-/** How far the corners of an outline are moved at random, in tiles. */
-const WOBBLE = 0.14;
 
 /** How far rocks rise above the ground, in tiles. */
 const ROCK_HEIGHT = 0.2;
@@ -56,9 +62,12 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   drawIce(context, map, around);
   drawStones(context, map, around, ink);
   drawTracks(context, map.tracks, range);
+  drawPlants(context, map, around);
   for (const { x, y } of map.nests) {
     if (x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1) drawNest(context, x, y);
   }
+  // Under the rock, whose shadow falls on it.
+  drawThicket(context, map, around);
   // An object draws its own rock, so it isn't drawn as part of a cliff too.
   const objects = objectsNear(map, range);
   const ofObjects = new Set(objects.flatMap(objectTiles).map(({ x, y }) => tileIndex(map, x, y)));
@@ -86,100 +95,9 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   }
 }
 
-/** A number in [0, 1) that is always the same for a place. `salt` gives independent ones. */
-function chance(x: number, y: number, salt: number): number {
-  // Mixed after each part: adding them up first would repeat along straight lines.
-  let h = 0;
-  for (const part of [x, y, salt]) {
-    h = Math.imul(h ^ part, 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    h ^= h >>> 16;
-  }
-  return (h >>> 0) / 0x100000000;
-}
-
-function forEachTile(range: TileRange, draw: (x: number, y: number) => void): void {
-  for (let y = range.minY; y <= range.maxY; y++) {
-    for (let x = range.minX; x <= range.maxX; x++) {
-      draw(x, y);
-    }
-  }
-}
-
-/** Adds a closed curve that bends towards each point and passes between them. */
-function addSmoothLoop(path: Path2D, points: readonly Point[]): void {
-  const first = points[0];
-  const last = points.at(-1);
-  if (!first || !last) return;
-  path.moveTo((last.x + first.x) / 2, (last.y + first.y) / 2);
-  points.forEach((point, i) => {
-    const next = points[i + 1] ?? first;
-    path.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
-  });
-  path.closePath();
-}
-
-/** Adds a polygon around (x, y). `corners` holds x and y in turn, for a size of 1. */
-function addPolygon(
-  path: Path2D,
-  x: number,
-  y: number,
-  size: number,
-  corners: readonly number[],
-): void {
-  for (let i = 0; i < corners.length; i += 2) {
-    path[i === 0 ? 'moveTo' : 'lineTo'](
-      x + (corners[i] ?? 0) * size,
-      y + (corners[i + 1] ?? 0) * size,
-    );
-  }
-  path.closePath();
-}
-
-/**
- * The area covered by one kind of terrain, with a natural-looking edge. `inset`
- * makes it smaller on every side, in tiles.
- */
+/** The area covered by one kind of terrain, as `areaWhere` gives it. */
 function areaOf(map: MapData, kind: TileKind, range: TileRange, inset = 0): Path2D {
   return areaWhere((x, y) => tileAt(map, x, y) === kind, range, inset);
-}
-
-/** The same for the tiles that `isKind` accepts. */
-function areaWhere(
-  isKind: (x: number, y: number) => boolean,
-  range: TileRange,
-  inset: number,
-): Path2D {
-  const path = new Path2D();
-  for (const loop of traceOutlines(isKind, range)) {
-    const points = loop.map(({ x, y }) => {
-      const upperLeft = Number(isKind(x - 1, y - 1));
-      const upperRight = Number(isKind(x, y - 1));
-      const lowerLeft = Number(isKind(x - 1, y));
-      const lowerRight = Number(isKind(x, y));
-      const inwardX = Math.sign(upperRight + lowerRight - upperLeft - lowerLeft);
-      const inwardY = Math.sign(lowerLeft + lowerRight - upperLeft - upperRight);
-      return {
-        x: x + (chance(x, y, 1) - 0.5) * 2 * WOBBLE + inwardX * inset,
-        y: y + (chance(x, y, 2) - 0.5) * 2 * WOBBLE + inwardY * inset,
-      };
-    });
-    addSmoothLoop(path, points);
-  }
-  return path;
-}
-
-function fill(context: Context, path: Path2D, colour: string, dx = 0, dy = 0): void {
-  context.translate(dx, dy);
-  context.fillStyle = colour;
-  context.fill(path);
-  context.translate(-dx, -dy);
-}
-
-function stroke(context: Context, path: Path2D, colour: string, width: number): void {
-  context.lineWidth = width;
-  context.strokeStyle = colour;
-  context.stroke(path);
 }
 
 function drawDunes(context: Context, range: TileRange, ink: GroundInk): void {
