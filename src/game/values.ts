@@ -704,6 +704,23 @@ export const VALUES = {
         pay: 21_000,
       },
     },
+    /** Those of a mission whose harder version has others, because it is another mission's number. */
+    harderMissions: {
+      collateral: {
+        interest: 0.014,
+        charges: {
+          victoryBonus: -20_000,
+          restructuring: 20_000,
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          towerStorage: 7_500,
+          broadcastLicence: 240,
+        },
+        pay: 21_000,
+      },
+    },
   },
 
   /** Mission 1 of the tutorial (REQ-TUT-002). Distances are in tiles, times in seconds. */
@@ -855,6 +872,20 @@ export const VALUES = {
     waveTimes: [30, 100, 170],
     /** What each of those sends. */
     wave: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 } satisfies RaidForce as RaidForce,
+    /** The same two in the harder version (AC-WAR-004.3). */
+    harderRaid: {
+      rifleInfantry: 2,
+      rocketInfantry: 1,
+      mainTank: 1,
+      scoutVehicle: 1,
+    } satisfies RaidForce as RaidForce,
+    harderWave: {
+      rifleInfantry: 3,
+      rocketInfantry: 2,
+      mainTank: 2,
+    } satisfies RaidForce as RaidForce,
+    /** How far its patrols notice an enemy and chase it, from where they are on their way. */
+    patrol: { alertRange: 6, chaseLimit: 9 },
     /** How far the guards of the tower notice an enemy and chase it, from the middle of the ridge. */
     guards: { alertRange: 10, chaseLimit: 14 },
   },
@@ -912,6 +943,9 @@ export const VALUES = {
     /** They give up a chase of a unit that gets this far from it. Beyond the alert range. */
     chaseLimit: 15,
   },
+
+  /** Guards that walk a way (AC-WAR-004.2). The same three as for packs below. */
+  patrols: { spread: 2.5, reached: 1.5, patience: 10 },
 
   packs: {
     /** How many nippers come together (AC-WLD-002.1). */

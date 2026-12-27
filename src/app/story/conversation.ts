@@ -218,13 +218,16 @@ export class Conversation {
   readonly lines = input.required<readonly Line[]>();
   /** What the button says on the last line, such as "Start mission" or "Done". */
   readonly action = input.required<string>();
+  /** Whether mission 6 is won, which changes what the player is (D-32.16). */
+  readonly sixthWon = input(false);
   /** It was read to the end, and the last button was pressed. */
   readonly finished = output();
   /** It was left before that. */
   readonly left = output();
 
   protected readonly name = (who: PersonId) => personName(who, this.texts);
-  protected readonly role = (line: Line) => this.texts.text(roleKeyOf(line));
+  protected readonly role = (line: Line) =>
+    this.texts.text(roleKeyOf(line, { sixthWon: this.sixthWon() }));
   /** Which line is shown. The first again when the lines change (AC-STO-005.2). */
   protected readonly index = linkedSignal<readonly Line[], number>({
     source: () => this.lines(),

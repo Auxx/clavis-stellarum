@@ -86,3 +86,5 @@ It is offered as mission 6 to a player who turned Collateral down (AC-HUB-009.4)
 - **AC-WAR-004.3** The raids at the camp and the waves at the tower are larger, as in values.md.
 - **AC-WAR-004.4** The player starts with the same units, and can make what AC-WAR-001.2 says.
 - **AC-WAR-004.5** El Mandato's artillery isn't in it, because it would end the mission from out of reach. _(My call.)_
+- **AC-WAR-004.6** When a flare is announced, a patrol goes to the nearest shade and waits there until the flare is over. Then it goes on with its
+  way. _(My call.)_

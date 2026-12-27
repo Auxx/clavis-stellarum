@@ -1,6 +1,6 @@
 import { forcesOf } from '../../game/campaign/forces';
 import { missionsAfter } from '../../game/campaign/missions';
-import { COLLATERAL } from '../../game/scenarios/collateral';
+import { COLLATERAL, COLLATERAL_HARDER } from '../../game/scenarios/collateral';
 import { SCENARIOS } from '../../game/scenarios/scenario';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { nextMissionsOf, withDialogue } from './next-mission';
@@ -25,6 +25,20 @@ describe('mission 6 (D-56.14)', () => {
     expect(next.map(({ mission }) => mission)).toEqual(['runOnTheBank']);
     const inGame = Object.values(SCENARIOS).map(({ story }) => story);
     expect(inGame).toContain('runOnTheBank');
+  });
+});
+
+describe('Collateral as mission 6 (AC-HUB-009.4)', () => {
+  it('is offered with its own briefing to whoever turned it down, alone until Hostile takeover is in the game', () => {
+    const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'darkEdge'] as const;
+    const next = nextMissionsOf(missionsAfter(won));
+    const { harderBriefing } = DIALOGUE.collateral;
+    expect(next).toMatchObject([
+      { mission: 'collateral', harder: true, briefing: harderBriefing, seen: false },
+    ]);
+    const { name, harder } = COLLATERAL_HARDER;
+    expect(harder).toBe(true);
+    expect(SCENARIOS[name]).toBe(COLLATERAL_HARDER);
   });
 });
 

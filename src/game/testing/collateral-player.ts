@@ -4,7 +4,7 @@ import type { Command } from '../commands';
 import { CAMP_MARK, RIDGE, TOWER } from '../map/collateral-map';
 import { distance } from '../map/map-checks';
 import { createMission, type MissionState, tick } from '../mission';
-import { COLLATERAL } from '../scenarios/collateral';
+import type { Scenario } from '../scenarios/scenario';
 import type { Point, Unit } from '../units/unit';
 import type { UnitType } from '../values';
 import { canSee } from '../vision';
@@ -38,10 +38,11 @@ const TOWER_MIDDLE = middleOf({ type: 'broadcastTower', ...TOWER });
  * many ticks.
  */
 export function playCollateral(
+  scenario: Scenario,
   { tanks, ticks }: { tanks: number; ticks: number },
   afterTick: (state: MissionState) => void = () => undefined,
 ): MissionState {
-  const state = createMission({ scenario: COLLATERAL, seed: 1 });
+  const state = createMission({ scenario, seed: 1 });
   const own = (...types: UnitType[]): Unit[] =>
     state.units.filter(({ faction, type }) => faction === FACTION && types.includes(type));
   const order = (units: readonly Unit[]) =>

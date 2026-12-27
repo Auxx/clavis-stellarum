@@ -460,6 +460,9 @@ describe('missions 4 and 5', () => {
       hold: 240,
       waveTimes: [30, 100, 170],
       wave: { rifleInfantry: 2, rocketInfantry: 2, mainTank: 1 },
+      harderRaid: { rifleInfantry: 2, rocketInfantry: 1, mainTank: 1, scoutVehicle: 1 },
+      harderWave: { rifleInfantry: 3, rocketInfantry: 2, mainTank: 2 },
+      patrol: { alertRange: 6, chaseLimit: 9 },
       guards: { alertRange: 10, chaseLimit: 14 },
     });
   });
@@ -516,6 +519,22 @@ describe('statements of account', () => {
             largerDesk: 640,
             cityDefence: 24_000,
             doors: 1_180,
+          },
+          pay: 21_000,
+        },
+      },
+      harderMissions: {
+        collateral: {
+          interest: 0.014,
+          charges: {
+            victoryBonus: -20_000,
+            restructuring: 20_000,
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            towerStorage: 7_500,
+            broadcastLicence: 240,
           },
           pay: 21_000,
         },

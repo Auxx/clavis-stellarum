@@ -698,7 +698,7 @@ export class MissionScreen {
   private end(result: MissionResult): void {
     const mission = this.storyMission();
     if (mission && result.outcome === 'won') {
-      const statement = statementOf(mission, this.balance(), result);
+      const statement = statementOf(mission, this.balance(), result, this.scenario().harder);
       this.won.emit({ statement, destroyed: result.hubBuildingsDestroyed ?? [] });
       this.statement.set(statement);
     }

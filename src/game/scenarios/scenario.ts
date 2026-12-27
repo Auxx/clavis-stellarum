@@ -8,7 +8,7 @@ import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, Mutation, RaidForce, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
-import { COLLATERAL } from './collateral';
+import { COLLATERAL, COLLATERAL_HARDER } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
@@ -67,6 +67,12 @@ export interface ScenarioGuardGroup {
   alertRange: number;
   /** How far from the middle its guards chase, in tiles. Beyond the alert range. */
   chaseLimit: number;
+  /**
+   * Makes it a patrol: the places that its guards walk to, one after another and round again, measured as the
+   * middle is. The middle is then only where it starts, and moves with it. Leave a straight way from each
+   * to the next. Leave out for guards that stay at their posts.
+   */
+  way?: readonly { dx: number; dy: number }[];
 }
 
 /**
@@ -212,5 +218,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   [DARK_EDGE.name]: DARK_EDGE,
   [DARK_EDGE_HARDER.name]: DARK_EDGE_HARDER,
   [COLLATERAL.name]: COLLATERAL,
+  [COLLATERAL_HARDER.name]: COLLATERAL_HARDER,
   [RUN_ON_THE_BANK.name]: RUN_ON_THE_BANK,
 };

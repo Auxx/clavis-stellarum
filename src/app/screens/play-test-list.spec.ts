@@ -44,6 +44,7 @@ describe('PlayTestList', () => {
         'The hot edge',
         'The hot edge, harder',
         'Collateral',
+        'Collateral, harder',
         'Unit gallery',
       ]),
     );

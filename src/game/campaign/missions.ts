@@ -59,6 +59,10 @@ export function isAtWar(won: readonly CampaignMission[]): boolean {
   return won.length + 1 >= FIRST_OF_WAR;
 }
 
+/** Whether the first of those is won, before which the player became a field manager (D-32.16). */
+export const isFieldManager = (won: readonly CampaignMission[]): boolean =>
+  won.length >= FIRST_OF_WAR;
+
 /** Where a campaign is after some missions. */
 interface Standing {
   readonly offered: readonly OfferedMission[];

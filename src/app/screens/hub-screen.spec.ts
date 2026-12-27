@@ -230,6 +230,24 @@ describe('HubScreen', () => {
     expect(chosen).toEqual(['started']);
   });
 
+  it('calls the player a field manager after Collateral only if it was mission 6 (D-56.25)', () => {
+    const { fixture, press, root } = open('collateral', undefined);
+    const own = DIALOGUE.collateral.hub.roux?.findIndex(({ who }) => who === 'you') ?? -1;
+    expect(own).toBeGreaterThanOrEqual(0);
+    const edges = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge'] as const;
+    for (const [won, role] of [
+      [[...edges, 'collateral'], 'camp manager'],
+      [[...edges, 'darkEdge', 'collateral'], 'field manager'],
+    ] as const) {
+      fixture.componentRef.setInput('won', won);
+      fixture.detectChanges();
+      press('hub-roux');
+      for (let i = 0; i < own; i++) press('conversation-next');
+      expect(root.querySelector('app-conversation')?.textContent).toContain(role);
+      press('conversation-leave');
+    }
+  });
+
   it('starts the mission at once for a player who has seen the briefing (AC-HUB-003.2)', () => {
     const { press, chosen } = open('arrivalFee', 'firstInstalment', true);
     press('hub-start');

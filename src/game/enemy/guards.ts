@@ -3,10 +3,14 @@ import { buildingsOf } from '../buildings/queries';
 import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
 import { forEachHit } from '../combat/hits';
-import { TICK_RATE } from '../clock';
+import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
+import { objectTiles, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
+import { findPath } from '../path/find-path';
+import { keepTogether } from '../units/keep-together';
 import { isCalm, type Point, startTravel, type Unit } from '../units/unit';
+import { VALUES } from '../values';
 import { canSee } from '../vision';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
@@ -20,6 +24,9 @@ const REAIM = 1;
  * on the post, and a search for a path every tick would keep other units waiting.
  */
 const RETURN_TICKS = TICK_RATE;
+
+/** How far a place in the shade has to be from others for a patrol to go there, in tiles. */
+const SHADE_ROOM = 0.9;
 
 /** The guards of one opponent round one place, and what they are after. Plain data (A-1.13). */
 export interface GuardGroup extends Point {
@@ -36,6 +43,25 @@ export interface GuardGroup extends Point {
    * its buildings or guards, until they are destroyed or get away.
    */
   targetIds: number[];
+  /**
+   * For guards that walk a way instead of standing at posts (AC-WAR-004.2). The middle of the group is then
+   * where they are on it, and the post of each is where it goes next. Left out for other guards.
+   */
+  patrol?: Patrol;
+}
+
+/** The way of a patrol, and how far it has got. Plain data (A-1.13). */
+export interface Patrol {
+  /** The places it walks to, one after another, and from the last to the first again. At least two. */
+  way: Point[];
+  /** Which of them it goes to now. */
+  next: number;
+  /** Where it goes back to its way first, after it has left it, or null while it is on it. */
+  rejoin: Point | null;
+  /** Whether it walks its way, is after an enemy, or is in the shade because of a flare. */
+  doing: 'walking' | 'chasing' | 'sheltering';
+  /** For how many ticks in a row some have waited for others. */
+  waitedTicks: number;
 }
 
 /**
@@ -43,7 +69,8 @@ export interface GuardGroup extends Point {
  * camp centre there. They attack an enemy unit that comes near its middle and that their faction
  * sees, and one that damages a guard or building of the group, and go back to their posts when none
  * is left. If their faction can't see it, they go to where it is. They give up a chase beyond a limit from the
- * middle, so that they can't be pulled across the map. Only units with a post are guards. Must
+ * middle, so that they can't be pulled across the map. A patrol does the same from where it is on its
+ * way, and then goes on with it (AC-WAR-004.2). Only units with a post are guards. Must
  * run after `attack`, which records who fired at whom.
  */
 export function defend(state: MissionState): void {
@@ -54,6 +81,14 @@ export function defend(state: MissionState): void {
     const own = guards.filter(({ guardPost }) => guardPost?.group === group.name);
     const targets = findTargets(state, group, attackers.get(group.name));
     group.targetIds = targets.map(({ id }) => id);
+    if (group.patrol) {
+      leadPatrol(
+        state,
+        group,
+        group.patrol,
+        own.filter(({ health }) => health > 0),
+      );
+    }
     for (const guard of own) {
       // A deployed mech stays, and fires at whoever comes in range.
       if (guard.health <= 0 || guard.deployed) continue;
@@ -83,7 +118,8 @@ function groupOf(groups: readonly GuardGroup[], building: Building): GuardGroup 
   let nearest: GuardGroup | undefined;
   let nearestDistance = Infinity;
   for (const group of groups) {
-    if (group.faction !== building.faction) continue;
+    // A patrol only passes by.
+    if (group.faction !== building.faction || group.patrol) continue;
     const apart = distance(middle, group);
     if (apart <= group.chaseLimit && apart < nearestDistance) {
       nearest = group;
@@ -174,6 +210,162 @@ function goBack(guard: Unit): void {
   if (!travel && isAtPost(guard) && order === null) return;
   guard.order = { type: 'move', x: post.x, y: post.y };
   startTravel(guard, post.x, post.y);
+}
+
+/**
+ * Decides where a patrol is and where each of its guards goes next, which is then its post. After a chase or a
+ * flare it goes on with its way at the nearest place. While it is after somebody its middle stays, so
+ * that it can't be pulled away bit by bit.
+ */
+function leadPatrol(
+  state: MissionState,
+  group: GuardGroup,
+  patrol: Patrol,
+  guards: readonly Unit[],
+): void {
+  if (guards.length === 0) return;
+  const setPosts = (postOf: (index: number) => Point) =>
+    guards.forEach(({ guardPost }, index) => {
+      if (!guardPost) return;
+      const { x, y } = postOf(index);
+      guardPost.x = x;
+      guardPost.y = y;
+    });
+  if (group.targetIds.length > 0) {
+    if (patrol.doing !== 'chasing') setPosts(() => group);
+    patrol.doing = 'chasing';
+    keepTogether(patrol, guards, null, VALUES.patrols);
+    return;
+  }
+  const middle = middleOfAll(guards);
+  if (isFlareNear(state)) {
+    if (patrol.doing !== 'sheltering') {
+      const shade = shadeNear(state, middle, guards);
+      if (shade.length > 0) setPosts((index) => shade[index] as Point);
+    }
+    patrol.doing = 'sheltering';
+    group.x = middle.x;
+    group.y = middle.y;
+    // Everybody runs for it.
+    keepTogether(patrol, guards, null, VALUES.patrols);
+    return;
+  }
+  if (patrol.doing !== 'walking') {
+    const { next, place } = nearestOnWay(patrol.way, middle);
+    patrol.next = next;
+    patrol.rejoin = place;
+    patrol.doing = 'walking';
+  }
+  const hasReached = (place: Point) =>
+    guards.some((guard) => distance(guard, place) <= VALUES.patrols.reached);
+  if (patrol.rejoin && hasReached(patrol.rejoin)) patrol.rejoin = null;
+  if (!patrol.rejoin && hasReached(patrol.way[patrol.next] as Point)) {
+    patrol.next = (patrol.next + 1) % patrol.way.length;
+  }
+  const to = patrol.rejoin ?? (patrol.way[patrol.next] as Point);
+  const { x, y } = patrol.rejoin ?? nearestOnLeg(patrol.way, patrol.next, middle);
+  group.x = x;
+  group.y = y;
+  setPosts(() => to);
+  keepTogether(patrol, guards, to, VALUES.patrols);
+}
+
+/** A patrol that begins its way at the place on it that is nearest to where it starts. */
+export function createPatrol(way: Point[], start: Point): Patrol {
+  const { next } = nearestOnWay(way, start);
+  return { way, next, rejoin: null, doing: 'walking', waitedTicks: 0 };
+}
+
+/** Whether a flare that hurts units is under way, or so near that everybody is told of it. */
+function isFlareNear({ flaresHurtUnits, flare, tick }: MissionState): boolean {
+  if (!flaresHurtUnits || !flare) return false;
+  return tick >= flare.startTick - secondsToTicks(VALUES.flares.warning) && tick < flare.endTick;
+}
+
+/**
+ * Places in the shade of the shelter that is the shortest walk away, one for each of some guards. It has
+ * to have room beside whoever stands there already. None if there is no such shelter.
+ */
+function shadeNear(state: MissionState, from: Point, guards: readonly Unit[]): Point[] {
+  const { map, blocked, units } = state;
+  const others = units.filter((unit) => unit.health > 0 && !guards.includes(unit));
+  const shelters = map.objects
+    .map((object) =>
+      objectTiles(object)
+        .filter(({ kind }) => kind === TileKind.Shelter)
+        .map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }))
+        .filter((place) => others.every((other) => distance(other, place) >= SHADE_ROOM)),
+    )
+    .filter((places) => places.length >= guards.length)
+    .map((places) => ({
+      places,
+      apart: Math.min(...places.map((place) => distance(place, from))),
+    }))
+    .sort((a, b) => a.apart - b.apart);
+  let shade: Point[] = [];
+  let shortest = Infinity;
+  for (const { places, apart } of shelters) {
+    // No walk is shorter than the straight line.
+    if (apart >= shortest) break;
+    const walk = walkTo(blocked, from, places[0] as Point);
+    if (walk >= shortest) continue;
+    shade = places;
+    shortest = walk;
+  }
+  return shade;
+}
+
+/** How far it is to walk to a place, in tiles. Infinity if it can't be reached. */
+function walkTo(blocked: MissionState['blocked'], from: Point, to: Point): number {
+  const goal = tileOf(to);
+  let at = tileOf(from);
+  if (at.x === goal.x && at.y === goal.y) return 0;
+  const path = findPath(blocked, at, goal);
+  const end = path.at(-1);
+  if (end?.x !== goal.x || end.y !== goal.y) return Infinity;
+  let walk = 0;
+  for (const next of path) {
+    walk += distance(at, next);
+    at = next;
+  }
+  return walk;
+}
+
+const tileOf = ({ x, y }: Point) => ({ x: Math.floor(x), y: Math.floor(y) });
+
+/** The place on a way that is nearest to a point, and which place of the way comes after it. */
+function nearestOnWay(way: readonly Point[], from: Point): { next: number; place: Point } {
+  let next = 0;
+  let place = nearestOnLeg(way, 0, from);
+  for (let leg = 1; leg < way.length; leg++) {
+    const other = nearestOnLeg(way, leg, from);
+    if (distance(other, from) >= distance(place, from)) continue;
+    next = leg;
+    place = other;
+  }
+  return { next, place };
+}
+
+/** The same on the straight line that leads to one of the places of the way. */
+function nearestOnLeg(way: readonly Point[], next: number, from: Point): Point {
+  const end = way[next] as Point;
+  const start = way.at(next - 1) as Point;
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length = dx * dx + dy * dy;
+  if (length === 0) return { x: end.x, y: end.y };
+  const along = ((from.x - start.x) * dx + (from.y - start.y) * dy) / length;
+  const share = Math.min(1, Math.max(0, along));
+  return { x: start.x + share * dx, y: start.y + share * dy };
+}
+
+function middleOfAll(units: readonly Unit[]): Point {
+  const sum = { x: 0, y: 0 };
+  for (const { x, y } of units) {
+    sum.x += x;
+    sum.y += y;
+  }
+  return { x: sum.x / units.length, y: sum.y / units.length };
 }
 
 function isAtPost(guard: Unit): boolean {
