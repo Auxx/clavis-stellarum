@@ -48,7 +48,7 @@ import type { LabelSpot, LabelSpots } from './label-spots';
       }
 
       /* There is no room for two lines on every building. A screen reader still reads both. */
-      :host(.building:not(.damaged)) .person {
+      :host(.building:not(.both-lines)) .person {
         display: none;
       }
     }

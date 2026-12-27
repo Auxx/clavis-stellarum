@@ -456,6 +456,7 @@ describe('Campaign', () => {
       expect(campaign.visit()).toEqual({ ...afterMission4.visit, upgrade: null });
       expect(campaign.offers().buildings).toEqual(['workshop', 'market', 'bar']);
       expect(campaign.offers().upgrades).toEqual(['clinic']);
+      expect(campaign.boosts().implantTuning).toBe('implantTuning');
       campaign.chooseBuilding('bar');
       await settle();
       expect(stored.data).toMatchObject({ version: 3, visit: { building: 'bar', upgrade: null } });
@@ -511,6 +512,20 @@ describe('Campaign', () => {
     const { campaign } = await visit({ data: writeSave(AFTER_THIRD) }, ALL);
     campaign.resume();
     expect(campaign.offers().buildings).toEqual(HUB_BUILDINGS);
+  });
+
+  it('has the stronger boost of an upgraded building, unless it is damaged (AC-HUB-010.3, 012.3)', async () => {
+    const boostsWith = async (damaged: string[]) => {
+      const save = { ...afterMission4, upgrades: ['clinic'], damaged };
+      const { campaign } = await visit({ data: save }, WITH_SIXTH);
+      campaign.resume();
+      return campaign.boosts();
+    };
+    expect(await boostsWith([])).toMatchObject({
+      supplyHack: 'supplyHack',
+      implantTuning: 'strongerImplantTuning',
+    });
+    expect(await boostsWith(['clinic'])).toMatchObject({ implantTuning: 'implantTuning' });
   });
 
   describe('a visit (REQ-HUB-005 to 009)', () => {

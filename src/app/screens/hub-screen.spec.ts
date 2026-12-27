@@ -111,7 +111,7 @@ describe('HubScreen', () => {
         damaged,
       }),
     );
-    fixture.componentRef.setInput('boosts', boostsOf(NEW_CAMPAIGN));
+    fixture.componentRef.setInput('boosts', boostsOf({ ...NEW_CAMPAIGN, upgrades }));
     fixture.componentRef.setInput('read', read);
     fixture.componentRef.setInput('offers', offers);
     fixture.componentRef.setInput('visit', { ...NEW_VISIT, ...visit });
@@ -647,6 +647,17 @@ describe('HubScreen', () => {
       const { press, root } = start({ offers, finished: ['clinic'], visit: { upgrade: 'clinic' } });
       press('hub-clinic');
       expect(dialog(root)).toBe('Implant tuning');
+    });
+
+    it('says the stronger boost of an upgraded building (AC-HUB-010.3)', () => {
+      const offers: Offers = { ...NO_OFFERS, miniGames: ['gridRerouting'] };
+      const { press, find } = start({
+        offers,
+        finished: ['workshop'],
+        upgrades: ['workshop'],
+      });
+      press('hub-workshop');
+      expect(find('game-boost')?.textContent).toContain('35%');
     });
 
     it('has no group of buttons while nothing is open (AC-HUB-005.2)', () => {

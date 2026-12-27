@@ -161,7 +161,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     "Under construction" or the name of the mini game, because two lines don't fit between Stores and
     Survey. A screen reader still reads both.
   - The markers are at slightly different points, so that no label covers another, or the "!" of another,
-    with any two of the three buildings.
+    with any two of the three buildings. Since 0.6.0 there is room for all four (D-32.18).
 - **D-5.18** Where research and build mode differ from the prototype, or it left something open _(My
   call.)_:
   - Whoever starts without research or a building is asked before the briefing, as in the prototype, or
@@ -1068,7 +1068,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - **A damaged building** keeps its marker, which says "Damaged" in place of what it offers. It opens a text with what is gone and what isn't
     lost. While there is damage, Penrose speaks of it each time before anything else.
   - **Labels** of all places and buildings have their own spot beside their point, one for low screens and one for the others, so that four
-    buildings fit. On a low screen the label of a building is only its name, unless it is damaged. A label may still cover a part of another
+    buildings fit. On a low screen the label of a building is only its name, except where somebody can be talked to or it is damaged. A label may still cover a part of another
     place's point there, because that place can be opened with its own label.
 
 ## D-33 New units, wildlife and walls
@@ -1893,4 +1893,5 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
 - **D-56.7** A building that is being upgraded can be damaged in mission 6. The upgrade is finished all the same, and counts once the building
   is rebuilt (AC-HUB-012.3). A damaged building can't be upgraded before that. _(My call.)_
 - **D-56.8** _(Replaced.)_ The hub left out the bar, upgrades and advanced research until it could show them, which it does since plan
-  0.6.0-12. While the missions of mission 6 aren't in the game, nothing is offered after mission 5, as before. _(My call.)_
+  0.6.0-12. While the missions of mission 6 aren't in the game, nothing is offered after mission 5, as before.
+  The bar's upgrade can be chosen already, but it gives nothing until the informant is there (plan 0.6.0-14). _(My call.)_

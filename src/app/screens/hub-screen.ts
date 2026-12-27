@@ -180,7 +180,7 @@ type Cover =
             @for (marker of markers(); track marker.id) {
               <app-place-marker
                 [class.building]="marker.isBuilding"
-                [class.damaged]="marker.isDamaged"
+                [class.both-lines]="marker.bothLines"
                 [spots]="marker.spots"
                 [style.left.px]="marker.x"
                 [style.top.px]="marker.y"
@@ -726,7 +726,7 @@ export class HubScreen {
         {
           id: person as HubPersonId | HubBuilding,
           isBuilding: false,
-          isDamaged: false,
+          bothLines: true,
           spots: LABEL_SPOTS[id],
           at: marker,
           above: PEOPLE[person].name,
@@ -748,7 +748,8 @@ export class HubScreen {
         {
           id: id as HubPersonId | HubBuilding,
           isBuilding: true,
-          isDamaged: this.buildings()[id].damaged,
+          // Damage, and who there is to talk to (AC-HUB-012.4, 002.4).
+          bothLines: ['damage', 'talk'].includes(marked.opens?.kind ?? ''),
           spots: LABEL_SPOTS[id],
           at: marker,
           ...marked,

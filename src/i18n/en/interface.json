@@ -530,7 +530,7 @@
       "bar": {
         "name": "Bar",
         "adds": {
-          "first": "Somebody new to talk to after each mission",
+          "first": "Somebody to talk to, with news after each mission",
           "second": "Rumours about what is to come"
         },
         "upgrade": {

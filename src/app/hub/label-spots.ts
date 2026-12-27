@@ -28,7 +28,7 @@ export const LABEL_SPOTS: Readonly<Record<PlaceId | HubBuilding, LabelSpots>> = 
   // Out of the way of the bar.
   airlock: { high: HIGH, low: { right: -27, up: 20, anchor: 1 } },
   // Over the bar and the clinic.
-  stores: { high: HIGH, low: { right: 11, up: 94, anchor: 0.5 } },
+  stores: { high: HIGH, low: { right: 11, up: 106, anchor: 0.5 } },
   dispatch: { high: HIGH, low: LOW },
   survey: { high: HIGH, low: LOW },
   // Between Stores and the workshop.
@@ -36,6 +36,6 @@ export const LABEL_SPOTS: Readonly<Record<PlaceId | HubBuilding, LabelSpots>> = 
   workshop: { high: HIGH, low: { right: 11, up: 20, anchor: 1 } },
   // To the right, clear of the point of the workshop. On a low screen that is beside its own point.
   market: { high: { right: 20, up: 42, anchor: 0 }, low: { right: 20, up: -2, anchor: 0 } },
-  // Under Airlock 4, clear of the point of Stores.
-  bar: { high: { right: 20, up: 32, anchor: 1 }, low: { right: 11, up: 20, anchor: 1 } },
+  // Under Airlock 4, clear of the point of Stores. On a low screen it is to the right of both.
+  bar: { high: { right: 20, up: 32, anchor: 1 }, low: { right: 36, up: -12, anchor: 0 } },
 };

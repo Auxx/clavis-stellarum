@@ -119,7 +119,8 @@ for (const size of [
   { width: 360, height: 640 },
   { width: 640, height: 360 },
   { width: 915, height: 412 },
-  // Just too high for the labels of a low screen, where the places are closest.
+  // Just low enough for the labels of a low screen, and just too high for them.
+  { width: 1000, height: 600 },
   { width: 1000, height: 612 },
   { width: 600, height: 609 },
   { width: 1440, height: 900 },
@@ -183,6 +184,8 @@ for (const size of [
       // The sign of news on another label stays in sight (AC-HUB-002.2).
       const hasBar = !('damaged' in city) && city.buildings.includes('bar');
       expect(signs).toHaveLength(hasBar ? 5 : 4);
+      // Whoever can be talked to is named at every size (AC-HUB-002.4).
+      if (hasBar) await expect(page.getByTestId('hub-bar').locator('.person')).toBeVisible();
       for (const point of points) {
         for (const sign of signs) {
           const apart = Math.hypot(point.x - sign.x, point.y - sign.y);
