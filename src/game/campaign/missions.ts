@@ -17,7 +17,10 @@ export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
  * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). Those of
  * mission 6 get theirs with plan 0.6.0-14.
  */
-export type ChoiceMission = 'hotEdge' | 'darkEdge' | 'collateral';
+export type ChoiceMission = Exclude<
+  CampaignMission,
+  'arrivalFee' | 'firstInstalment' | 'foundation' | 'hostileTakeover' | 'runOnTheBank'
+>;
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
   darkEdge: true,
@@ -61,15 +64,18 @@ interface Standing {
  * Undefined if one of the missions wasn't on offer when it was won.
  */
 function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
-  let isNew = 0;
+  let newSoFar = 0;
   /** What was turned down, and then as many new ones as are needed to make a choice. */
   const offer = (number: number, turnedDown: CampaignMission | null): OfferedMission[] => {
     if (number > LAST_MISSION) return [];
     const lesson = TUTORIAL[number - 1];
     if (lesson) return [{ mission: lesson, harder: false }];
-    const from = isNew;
-    isNew += turnedDown ? CHOICE - 1 : CHOICE;
-    const offered = NEW_MISSIONS.slice(from, isNew).map((mission) => ({ mission, harder: false }));
+    const from = newSoFar;
+    newSoFar += turnedDown ? CHOICE - 1 : CHOICE;
+    const offered = NEW_MISSIONS.slice(from, newSoFar).map((mission) => ({
+      mission,
+      harder: false,
+    }));
     return turnedDown ? [...offered, { mission: turnedDown, harder: true }] : offered;
   };
 

@@ -239,7 +239,7 @@ export class Campaign {
   }
 
   /** The mission that is played was won. These hub buildings were destroyed in it (AC-HUB-012.1). */
-  won(statement: SavedStatement, destroyed: readonly HubBuilding[] = []): void {
+  won(statement: SavedStatement, destroyed: readonly HubBuilding[]): void {
     const place = this.current();
     if (place.at !== 'mission' || place.practice) return;
     const progress = this.progress();

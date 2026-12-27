@@ -129,7 +129,7 @@ describe('Campaign', () => {
       go: (campaign) => {
         campaign.startNew();
         campaign.startMission();
-        campaign.won(FIRST_BILL);
+        campaign.won(FIRST_BILL, []);
       },
     },
     'the hub': { save: AFTER_FIRST, go: (campaign) => campaign.resume() },
@@ -145,7 +145,7 @@ describe('Campaign', () => {
       go: (campaign) => {
         campaign.resume();
         campaign.startMission();
-        campaign.won(SECOND_BILL);
+        campaign.won(SECOND_BILL, []);
       },
     },
     'the statement of mission 3': {
@@ -153,7 +153,7 @@ describe('Campaign', () => {
       go: (campaign) => {
         campaign.resume();
         campaign.startMission();
-        campaign.won(THIRD_BILL);
+        campaign.won(THIRD_BILL, []);
       },
     },
     'the hub after mission 3': { save: AFTER_THIRD, go: (campaign) => campaign.resume() },
@@ -218,7 +218,7 @@ describe('Campaign', () => {
       expect(where()).toBe(TUTORIAL[index]?.name);
       expect(campaign.place()).toMatchObject({ balance });
       const bill = billOf(mission, balance);
-      campaign.won(bill);
+      campaign.won(bill, []);
       balance = bill.newBalance;
       campaign.leaveMission();
       expect(campaign.lastWon()).toBe(mission);
@@ -269,7 +269,7 @@ describe('Campaign', () => {
       campaign.startMission();
       await settle();
       expect(stored.data).toBeUndefined();
-      campaign.won(FIRST_BILL);
+      campaign.won(FIRST_BILL, []);
       await settle();
       expect(stored.data).toEqual(writeSave({ ...AFTER_FIRST, conversationsRead: [] }));
     });
@@ -279,7 +279,7 @@ describe('Campaign', () => {
       const { campaign } = await visit(stored, ALL);
       campaign.resume();
       campaign.startMission();
-      campaign.won(SECOND_BILL);
+      campaign.won(SECOND_BILL, []);
       await settle();
       expect(stored.data).toEqual(writeSave(AFTER_SECOND));
     });
@@ -288,15 +288,15 @@ describe('Campaign', () => {
       const { campaign } = await visit({ data: undefined }, ALL);
       const keep = vi.spyOn(TestBed.inject(SaveStore), 'keepForGood').mockResolvedValue();
       campaign.practise(TEST_MISSION);
-      campaign.won(FIRST_BILL);
+      campaign.won(FIRST_BILL, []);
       campaign.startNew();
       campaign.startMission();
       expect(keep).not.toHaveBeenCalled();
-      campaign.won(FIRST_BILL);
+      campaign.won(FIRST_BILL, []);
       expect(keep).toHaveBeenCalledTimes(1);
       campaign.leaveMission();
       campaign.startMission();
-      campaign.won(SECOND_BILL);
+      campaign.won(SECOND_BILL, []);
       expect(keep).toHaveBeenCalledTimes(1);
     });
 
@@ -324,7 +324,7 @@ describe('Campaign', () => {
       expect(campaign.saved()).toEqual({ status: 'found', save: AFTER_THIRD });
       campaign.startNew();
       campaign.startMission();
-      campaign.won(FIRST_BILL);
+      campaign.won(FIRST_BILL, []);
       await settle();
       expect(stored.data).toEqual(writeSave({ ...AFTER_FIRST, conversationsRead: [] }));
     });
@@ -336,7 +336,7 @@ describe('Campaign', () => {
       // A story mission that is played for development too.
       campaign.practise(ARRIVAL_FEE, ['strongerWalls']);
       expect(campaign.place()).toMatchObject({ bonuses: ['strongerWalls'], practice: true });
-      campaign.won(FIRST_BILL);
+      campaign.won(FIRST_BILL, []);
       campaign.leaveMission();
       await settle();
       expect(stored.data).toBe(old);
@@ -434,7 +434,7 @@ describe('Campaign', () => {
       // Nothing is written until the game saves anyway.
       expect(stored.data).toBe(old);
       campaign.startMission();
-      campaign.won(laterBill(campaign.next() ?? 'arrivalFee'));
+      campaign.won(laterBill(campaign.next() ?? 'arrivalFee'), []);
       await settle();
       const again = (await visit(stored, ALL)).campaign;
       again.resume();
@@ -489,8 +489,8 @@ describe('Campaign', () => {
     it('saves what mission 6 damaged, and offers nothing after it (AC-HUB-012.1, 005.6)', async () => {
       for (const [mission, destroyed, damaged] of [
         ['runOnTheBank', ['market'], ['market']],
-        ['runOnTheBank', undefined, []],
-        ['hostileTakeover', undefined, ['clinic']],
+        ['runOnTheBank', [], []],
+        ['hostileTakeover', [], ['clinic']],
       ] as const) {
         const { campaign, stored } = await resumed(afterCollateral);
         campaign.chooseUpgrade('clinic');
@@ -540,7 +540,7 @@ describe('Campaign', () => {
       expect(again.visit()).toMatchObject({ research: 'flareProtection', building: 'market' });
       expect(again.research()).toEqual([]);
       again.startMission('hotEdge');
-      again.won(laterBill('hotEdge'));
+      again.won(laterBill('hotEdge'), []);
       again = (await open()).campaign;
       expect(again.research()).toEqual(['flareProtection']);
       expect(again.buildings()).toEqual(['market']);
@@ -557,7 +557,7 @@ describe('Campaign', () => {
       // Not again after a lost mission, but in the next visit, and in a new campaign.
       expect(campaign.warned()).toBe(true);
       campaign.startMission();
-      campaign.won(THIRD_BILL);
+      campaign.won(THIRD_BILL, []);
       expect(campaign.warned()).toBe(false);
       campaign.warn();
       campaign.startNew();
@@ -590,7 +590,7 @@ describe('Campaign', () => {
       again.leaveMission();
       again.startMission('darkEdge');
       expect(again.place()).toMatchObject({ bonuses: ['supplyHack'] });
-      again.won(laterBill('darkEdge'));
+      again.won(laterBill('darkEdge'), []);
       again.leaveMission();
       again.startMission();
       expect(again.place()).toMatchObject({ bonuses: [] });
@@ -602,7 +602,7 @@ describe('Campaign', () => {
       campaign.chooseResearch('strongerWalls');
       campaign.startMission();
       expect(campaign.place()).toMatchObject({ bonuses: ['strongerWalls'] });
-      campaign.won(THIRD_BILL);
+      campaign.won(THIRD_BILL, []);
       campaign.leaveMission();
       campaign.chooseResearch('flareProtection');
       campaign.startMission();
@@ -624,7 +624,7 @@ describe('Campaign', () => {
         const { campaign, open, where } = await afterThird();
         campaign.startMission(mission);
         expect(where()).toBe(name);
-        campaign.won(laterBill(mission));
+        campaign.won(laterBill(mission), []);
         const { campaign: again, where: whereNow } = await open();
         expect(again.wonMissions()).toEqual([
           'arrivalFee',
@@ -640,7 +640,7 @@ describe('Campaign', () => {
         expect(whereNow()).toBe('hub');
         again.startMission(other);
         expect(whereNow()).toBe(harderName);
-        again.won(laterBill(other));
+        again.won(laterBill(other), []);
         again.leaveMission();
         // The story goes on in a later version (AC-HUB-005.6).
         expect(again.missions()).toEqual([]);
@@ -680,7 +680,7 @@ describe('Campaign', () => {
       const end = await visit(stored, [ARRIVAL_FEE]);
       end.campaign.startNew();
       end.campaign.startMission();
-      end.campaign.won(FIRST_BILL);
+      end.campaign.won(FIRST_BILL, []);
       end.campaign.leaveMission();
       await settle();
       return { stored, end };
