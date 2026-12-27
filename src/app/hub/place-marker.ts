@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Texts } from '../i18n/texts';
+import type { LabelSpot, LabelSpots } from './label-spots';
 
 /**
  * Marks a place in the city where the player can talk to somebody, or a building that they added: a
@@ -10,6 +11,7 @@ import { Texts } from '../i18n/texts';
 @Component({
   selector: 'app-place-marker',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style]': 'variables()' },
   template: `
     <button type="button" class="button" [attr.data-testid]="testId()" (click)="chosen.emit()">
       <span class="line" aria-hidden="true"></span>
@@ -25,13 +27,11 @@ import { Texts } from '../i18n/texts';
   `,
   styles: `
     :host {
-      /* From the point to the middle of the label's lower edge. */
-      --right: 20px;
-      --up: 50px;
-      --line: 54px;
-      --lean: 22deg;
-      /* The part of the label that is to the left of that. */
-      --anchor: 50%;
+      --right: var(--high-right);
+      --up: var(--high-up);
+      --line: var(--high-line);
+      --lean: var(--high-lean);
+      --anchor: var(--high-anchor);
       position: absolute;
       width: 0;
       height: 0;
@@ -40,28 +40,15 @@ import { Texts } from '../i18n/texts';
     /* On a low screen the city is small, and its places are close to each other. */
     @media (max-height: 38rem) {
       :host {
-        --right: 11px;
-        --up: 20px;
-        --line: 23px;
-        --lean: 29deg;
-      }
-
-      /* The label makes way for the one on its right. */
-      :host(.aside) {
-        --anchor: 100%;
-      }
-
-      /* And this one goes over the others, as far from its point as on a high screen. */
-      :host(.above) {
-        --right: 20px;
-        --up: 50px;
-        --line: 54px;
-        --lean: 22deg;
-        --anchor: 0%;
+        --right: var(--low-right);
+        --up: var(--low-up);
+        --line: var(--low-line);
+        --lean: var(--low-lean);
+        --anchor: var(--low-anchor);
       }
 
       /* There is no room for two lines on every building. A screen reader still reads both. */
-      :host(.building) .person {
+      :host(.building:not(.damaged)) .person {
         display: none;
       }
     }
@@ -151,19 +138,36 @@ import { Texts } from '../i18n/texts';
   `,
 })
 export class PlaceMarker {
-  /** Who is there. For a building, that it is under construction or what it leads to. */
+  /** Who is there. For a building, that it is under construction or damaged, or what it leads to. */
   readonly person = input.required<string>();
   readonly place = input.required<string>();
   /** Whether the person has something to say that the player hasn't heard (AC-HUB-002.2). */
   readonly news = input.required<boolean>();
   readonly testId = input.required<string>();
+  /** Where its label lies. */
+  readonly spots = input.required<LabelSpots>();
   readonly chosen = output();
 
   private readonly texts = inject(Texts);
+  protected readonly variables = computed(() => ({
+    ...variablesOf('high', this.spots().high),
+    ...variablesOf('low', this.spots().low),
+  }));
   protected readonly spoken = computed(() =>
     this.texts.text(this.news() ? 'hub.markerNews' : 'hub.marker', {
       person: this.person(),
       place: this.place(),
     }),
   );
+}
+
+/** The place of the label for the styles, and the line that joins it to the point. */
+function variablesOf(screen: keyof LabelSpots, { right, up, anchor }: LabelSpot) {
+  return {
+    [`--${screen}-right`]: `${right}px`,
+    [`--${screen}-up`]: `${up}px`,
+    [`--${screen}-line`]: `${Math.round(Math.hypot(right, up))}px`,
+    [`--${screen}-lean`]: `${Math.round((Math.atan2(right, up) * 180) / Math.PI)}deg`,
+    [`--${screen}-anchor`]: `${anchor * 100}%`,
+  };
 }

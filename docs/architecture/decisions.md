@@ -1060,6 +1060,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     hall behind the workshop, an upper floor on the market, and on the bar a room with half-closed shutters and a dish that listens.
   - **Damage** puts out all lights of the building, its sign included. A part is broken, pieces lie in front, and dark smoke rises. The upgrade
     can still be seen, because it isn't lost (AC-HUB-012.3). For players who ask for less motion the smoke stands still.
+- **D-32.18** How the player uses the bar, upgrades and damage in the hub: _(My call.)_
+  - **Build mode** shows new buildings first and then upgrades, as cards of one kind that say "New building" or "Upgrade". The picture of an
+    upgrade shows the building with it. The button under "Build" names the choice, such as "Clinic upgrade".
+  - **Advanced research** has a group of its own under that of its building, such as "Clinic, upgraded". It says how much better it gets as a
+    share, 100% → 115%, where it changes many units or buildings at once.
+  - **A damaged building** keeps its marker, which says "Damaged" in place of what it offers. It opens a text with what is gone and what isn't
+    lost. While there is damage, Penrose speaks of it each time before anything else.
+  - **Labels** of all places and buildings have their own spot beside their point, one for low screens and one for the others, so that four
+    buildings fit. On a low screen the label of a building is only its name, unless it is damaged. A label may still cover a part of another
+    place's point there, because the label opens the same thing.
 
 ## D-33 New units, wildlife and walls
 
@@ -1882,6 +1892,5 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   campaign outline says ("units unlock by mission number").
 - **D-56.7** A building that is being upgraded can be damaged in mission 6. The upgrade is finished all the same, and counts once the building
   is rebuilt (AC-HUB-012.3). A damaged building can't be upgraded before that. _(My call.)_
-- **D-56.8** Until the hub can show the bar, upgrades and advanced research (plan 0.6.0-12), it leaves them out, although the rules and the
-  save have them. So nobody meets a choice without a picture or a text. While the missions of mission 6 aren't in the game, nothing is
-  offered after mission 5, as before. _(My call.)_
+- **D-56.8** _(Replaced.)_ The hub left out the bar, upgrades and advanced research until it could show them, which it does since plan
+  0.6.0-12. While the missions of mission 6 aren't in the game, nothing is offered after mission 5, as before. _(My call.)_

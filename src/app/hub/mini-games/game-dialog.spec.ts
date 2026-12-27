@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { MiniGame, Visit } from '../../../game/campaign/visit';
+import { boostsOf, type MiniGame, NEW_CAMPAIGN, type Visit } from '../../../game/campaign/visit';
 import { GameDialog } from './game-dialog';
 
 const ALL: readonly MiniGame[] = ['supplyHack', 'implantTuning', 'gridRerouting'];
@@ -7,7 +7,15 @@ const ALL: readonly MiniGame[] = ['supplyHack', 'implantTuning', 'gridRerouting'
 describe('GameDialog', () => {
   function open(
     offered: readonly MiniGame[],
-    { wanted = null, played = null }: { wanted?: MiniGame | null; played?: Visit['miniGame'] } = {},
+    {
+      wanted = null,
+      played = null,
+      boosts = boostsOf(NEW_CAMPAIGN),
+    }: {
+      wanted?: MiniGame | null;
+      played?: Visit['miniGame'];
+      boosts?: ReturnType<typeof boostsOf>;
+    } = {},
   ) {
     const fixture = TestBed.createComponent(GameDialog);
     const started: MiniGame[] = [];
@@ -16,6 +24,7 @@ describe('GameDialog', () => {
       offered,
       wanted,
       played,
+      boosts,
       start: (game: MiniGame) => {
         started.push(game);
         // As the campaign does: the attempt is used before it is saved.
@@ -43,6 +52,15 @@ describe('GameDialog', () => {
     };
     return { root, find, press, title, text, saved, started, heard };
   }
+
+  it('says the stronger boost of an upgraded building before and after (AC-HUB-010.3)', () => {
+    const boosts = boostsOf({ upgrades: ['workshop'], damaged: [] });
+    expect(open(['gridRerouting'], { boosts }).find('game-boost')?.textContent).toContain('35%');
+    const played = { game: 'gridRerouting', won: true } as const;
+    expect(open([], { played, boosts }).text()).toContain('35% faster');
+    // The others stay as they are.
+    expect(open(['supplyHack'], { boosts }).find('game-boost')?.textContent).toContain('25%');
+  });
 
   it.each([
     ['supplyHack', /Trap number 3 raises/, 'Harvesters gather 25% faster in the next mission.'],

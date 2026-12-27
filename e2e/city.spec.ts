@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { CampaignSave } from '../src/app/campaign/save';
-import { RESEARCH_BUILDINGS } from '../src/game/campaign/visit';
-import { AFTER_MISSION_3, openHub, PHONE_SIZES, setBuildings } from './helpers';
+import { HUB_BUILDINGS } from '../src/game/campaign/visit';
+import { AFTER_MISSION_3, AFTER_MISSION_4, openHub, PHONE_SIZES, setBuildings } from './helpers';
 
 const SIZES = [
   ...PHONE_SIZES,
@@ -97,21 +97,23 @@ test('the building of this visit is shown under construction, and then finished 
   await openCity(page, { ...AFTER_MISSION_3, visit });
   const started = await layer(page, 'square');
   expect(started).not.toBe(empty);
-  await setBuildings(page, ['market']);
+  await setBuildings(page, { buildings: ['market'] });
   await expect.poll(() => layer(page, 'square')).not.toBe(started);
   expect(await layer(page, 'square')).not.toBe(empty);
 });
 
-/** Every two buildings, both finished or either of them still under construction. */
-const PAIRS = RESEARCH_BUILDINGS.flatMap((one, index) =>
-  RESEARCH_BUILDINGS.slice(index + 1).flatMap((other) =>
-    [null, one, other].map((started) => ({
-      pair: [one, other],
-      started,
-      finished: [one, other].filter((id) => id !== started),
-    })),
-  ),
-);
+/**
+ * All four buildings: finished, each of them still under construction, and damaged. With fewer of
+ * them there is only more room.
+ */
+const CITIES = [
+  { buildings: HUB_BUILDINGS },
+  { buildings: HUB_BUILDINGS, damaged: HUB_BUILDINGS },
+  ...HUB_BUILDINGS.map((building) => ({
+    buildings: HUB_BUILDINGS.filter((id) => id !== building),
+    building,
+  })),
+];
 
 for (const size of [
   { width: 360, height: 640 },
@@ -122,16 +124,16 @@ for (const size of [
   { width: 600, height: 609 },
   { width: 1440, height: 900 },
 ]) {
-  test(`there is room for the labels of two buildings at ${size.width} × ${size.height} (AC-HUB-002.5)`, async ({
+  test(`there is room for the labels of four buildings at ${size.width} × ${size.height} (AC-HUB-002.5)`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
     // With research from before, which takes a line of its own on a narrow screen.
-    await openHub(page, { ...AFTER_MISSION_3, research: ['strongerWalls'] });
-    for (const { pair, started, finished } of PAIRS) {
-      await setBuildings(page, finished, started);
-      for (const id of pair) await expect(page.getByTestId(`hub-${id}`)).toHaveCount(1);
-      const { boxes, signs, points, bar, controls } = await page.evaluate((pair) => {
+    await openHub(page, { ...AFTER_MISSION_4, research: ['strongerWalls'] });
+    for (const city of CITIES) {
+      await setBuildings(page, city);
+      for (const id of HUB_BUILDINGS) await expect(page.getByTestId(`hub-${id}`)).toHaveCount(1);
+      const { boxes, signs, points, bar, controls } = await page.evaluate((ids) => {
         const boxOf = (selector: string) => {
           const element = document.querySelector(`app-hub-screen ${selector}`);
           if (!element) throw new Error(`no ${selector}`);
@@ -152,14 +154,14 @@ for (const size of [
         return {
           boxes: all,
           signs: [...document.querySelectorAll('app-place-marker .sign')].map(circle),
-          points: pair.map((id) =>
+          points: ids.map((id) =>
             circle(document.querySelector(`[data-testid="hub-${id}"] .point`)),
           ),
           bar: boxOf('.bar').bottom,
           controls: Math.min(boxOf('app-visit-bar').top, boxOf('.go').top),
         };
-      }, pair);
-      expect(boxes).toHaveLength(6);
+      }, HUB_BUILDINGS);
+      expect(boxes).toHaveLength(8);
       const covered = boxes.flatMap((box, index) =>
         boxes
           .slice(index + 1)
@@ -172,14 +174,15 @@ for (const size of [
           )
           .map((other) => [box, other]),
       );
-      const which = JSON.stringify({ started, finished });
+      const which = JSON.stringify(city);
       expect.soft(covered, which).toEqual([]);
       for (const box of boxes) {
         expect.soft(box.top, which).toBeGreaterThanOrEqual(bar);
         expect.soft(box.bottom, which).toBeLessThanOrEqual(controls);
       }
       // The sign of news on another label stays in sight (AC-HUB-002.2).
-      expect(signs).toHaveLength(4);
+      const hasBar = !('damaged' in city) && city.buildings.includes('bar');
+      expect(signs).toHaveLength(hasBar ? 5 : 4);
       for (const point of points) {
         for (const sign of signs) {
           const apart = Math.hypot(point.x - sign.x, point.y - sign.y);

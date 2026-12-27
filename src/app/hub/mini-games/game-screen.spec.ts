@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { MiniGame } from '../../../game/campaign/visit';
+import type { Boost, MiniGame } from '../../../game/campaign/visit';
 import { SETTLE_MS } from '../../hud/settle';
 import { GameScreen } from './game-screen';
 import { GridReroutingGame } from './grid-rerouting';
@@ -28,10 +28,11 @@ describe('GameScreen', () => {
     });
   });
 
-  function open(game: MiniGame = 'supplyHack') {
+  function open(game: MiniGame = 'supplyHack', boost: Boost = game) {
     const fixture = TestBed.createComponent(GameScreen);
     fixture.componentRef.setInput('game', game);
     fixture.componentRef.setInput('seed', 1);
+    fixture.componentRef.setInput('boost', boost);
     const heard: string[] = [];
     fixture.componentInstance.won.subscribe(() => heard.push('won'));
     fixture.componentInstance.left.subscribe(() => heard.push('left'));
@@ -51,6 +52,12 @@ describe('GameScreen', () => {
     const result = () => find('game-result')?.textContent.replace(/\s+/g, ' ').trim();
     return { root, find, press, escape, result, heard };
   }
+
+  it('names the stronger boost of an upgraded building (AC-HUB-010.3)', () => {
+    const { press, result } = open('supplyHack', 'strongerSupplyHack');
+    press('win');
+    expect(result()).toContain('35% faster');
+  });
 
   it.each([
     ['supplyHack', 'Harvesters gather 25% faster in the next mission.', 'Alarm raised'],

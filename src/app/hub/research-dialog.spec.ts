@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { type BasicResearch, RESEARCH } from '../../game/campaign/visit';
+import { ADVANCED_RESEARCH, RESEARCH, type Research } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { gainOf, ResearchDialog } from './research-dialog';
 
@@ -14,17 +14,23 @@ describe('gainOf', () => {
     ['productivePlants', '100', '120'],
     ['largerLoads', '100', '130'],
     ['fasterPumps', '1', '1.25'],
+    ['tougherVehicles', '100%', '115%'],
+    ['fasterTraining', '100%', '125%'],
+    ['tougherBuildings', '100%', '120%'],
+    ['longerOvercharge', '25', '35'],
+    ['betterRefining', '100%', '115%'],
+    ['fasterHarvesters', '1.5', '1.8'],
   ] as const)('says what %s changes', (research, from, to) => {
     expect(gainOf(research, TestBed.inject(Texts))).toEqual({ from, to });
   });
 });
 
 describe('ResearchDialog', () => {
-  function open(offered: readonly BasicResearch[], current: BasicResearch | null = null) {
+  function open(offered: readonly Research[], current: Research | null = null) {
     const fixture = TestBed.createComponent(ResearchDialog);
     fixture.componentRef.setInput('offered', offered);
     fixture.componentRef.setInput('current', current);
-    const confirmed: BasicResearch[] = [];
+    const confirmed: Research[] = [];
     fixture.componentInstance.confirmed.subscribe((id) => confirmed.push(id));
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -48,13 +54,30 @@ describe('ResearchDialog', () => {
   });
 
   it('groups them by building once there is one', () => {
-    expect(open(Object.keys(RESEARCH) as BasicResearch[]).headings()).toEqual([
+    expect(open(Object.keys(RESEARCH) as Research[]).headings()).toEqual([
       'General',
       'Clinic',
       'Workshop',
       'Market',
     ]);
     expect(open(['largerLoads']).headings()).toEqual(['Market']);
+  });
+
+  it('puts advanced research after that of its building, and names the upgrade (AC-HUB-010.3)', () => {
+    const all = [...Object.keys(RESEARCH), ...Object.keys(ADVANCED_RESEARCH)] as Research[];
+    const { headings, cards } = open(all);
+    expect(headings()).toEqual([
+      'General',
+      'Clinic',
+      'Clinic, upgraded',
+      'Workshop',
+      'Workshop, upgraded',
+      'Market',
+      'Market, upgraded',
+    ]);
+    expect(cards()).toHaveLength(14);
+    expect(cards()[4]?.dataset['testid']).toBe('research-tougherVehicles');
+    expect(open(['betterRefining']).headings()).toEqual(['Market, upgraded']);
   });
 
   it('opens with what was chosen before, and gives what is picked at the end (AC-HUB-005.4)', () => {

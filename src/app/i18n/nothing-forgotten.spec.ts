@@ -11,11 +11,16 @@ import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/test
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
 import {
-  RESEARCH_BUILDINGS,
+  ADVANCED_RESEARCH,
+  boostsOf,
+  HUB_BUILDINGS,
   MINI_GAMES,
   type MiniGame,
+  NEW_CAMPAIGN,
   NEW_VISIT,
+  NO_OFFERS,
   RESEARCH,
+  RESEARCH_BUILDINGS,
 } from '../../game/campaign/visit';
 import { bringFlareForward } from '../../game/economy/flares';
 import { createMission } from '../../game/mission';
@@ -125,7 +130,7 @@ const FIRST_INSTALMENT = {
   briefing: DIALOGUE.firstInstalment.briefing,
   seen: false,
 } as const;
-const NO_OFFERS = { research: [], buildings: [], miniGames: [] };
+const BOOSTS = boostsOf(NEW_CAMPAIGN);
 const LINE = { who: 'brandt', key: 'arrivalFee.briefing.0' } as const;
 /** What the HUD is given of the story, which is text already. Only once the texts are marked. */
 const goalText = () => TestBed.inject(Texts).text('arrivalFee.goals.beaconReached');
@@ -609,6 +614,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         read: [],
         offers: NO_OFFERS,
         visit: NEW_VISIT,
+        boosts: BOOSTS,
         known: [],
         warned: false,
         startGame: () => Promise.resolve(true),
@@ -661,6 +667,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         read: [],
         offers: NO_OFFERS,
         visit: NEW_VISIT,
+        boosts: BOOSTS,
         known: [],
         warned: false,
         startGame: () => Promise.resolve(true),
@@ -670,8 +677,9 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
 
     it('what can be chosen in the hub', () => {
       const offers = {
-        research: Object.keys(RESEARCH),
-        buildings: RESEARCH_BUILDINGS,
+        research: [...Object.keys(RESEARCH), ...Object.keys(ADVANCED_RESEARCH)],
+        buildings: HUB_BUILDINGS,
+        upgrades: [],
         miniGames: [],
       };
       const hub = show(HubScreen, {
@@ -683,6 +691,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         read: [],
         offers,
         visit: NEW_VISIT,
+        boosts: BOOSTS,
         known: Object.keys(RESEARCH),
         warned: false,
         startGame: () => Promise.resolve(true),
@@ -694,6 +703,14 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         expect(hub.found()).toEqual([]);
         hub.press('choice-cancel');
       }
+      hub.set('offers', { ...offers, buildings: [], upgrades: HUB_BUILDINGS });
+      hub.press('visit-build');
+      hub.press('build-bar');
+      expect(hub.found()).toEqual([]);
+      hub.press('choice-cancel');
+      hub.set('visit', { ...NEW_VISIT, upgrade: 'bar' });
+      expect(hub.found()).toEqual([]);
+      hub.set('visit', NEW_VISIT);
       const [research, building] = ['strongerWalls', 'clinic'];
       for (const visit of [
         { ...NEW_VISIT, research },
@@ -711,6 +728,37 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       }
     });
 
+    it('the bar, and damage to the city', () => {
+      const hub = show(HubScreen, {
+        last: 'hotEdge',
+        won: ['hotEdge'],
+        next: [FIRST_INSTALMENT],
+        debt: 411_440,
+        buildings: buildingStatesOf(['bar'], null),
+        read: [],
+        offers: NO_OFFERS,
+        visit: NEW_VISIT,
+        boosts: BOOSTS,
+        known: [],
+        warned: false,
+        startGame: () => Promise.resolve(true),
+      });
+      expect(hub.found()).toEqual([]);
+      hub.press('hub-bar');
+      expect(hub.found()).toEqual([]);
+      hub.press('conversation-leave');
+      const damaged = HUB_BUILDINGS;
+      hub.set('buildings', buildingStatesOf(damaged, null, { upgrades: damaged, damaged }));
+      expect(hub.found()).toEqual([]);
+      for (const building of HUB_BUILDINGS) {
+        hub.press(`hub-${building}`);
+        expect(hub.found()).toEqual([]);
+        hub.press('choice-confirm');
+      }
+      hub.press('hub-penrose');
+      expect(hub.found()).toEqual([]);
+    });
+
     it('the mini games before and after they are played', () => {
       const offers = { ...NO_OFFERS, miniGames: Object.keys(MINI_GAMES) };
       const hub = show(HubScreen, {
@@ -722,6 +770,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         read: [],
         offers,
         visit: NEW_VISIT,
+        boosts: BOOSTS,
         known: [],
         warned: false,
         startGame: () => Promise.resolve(true),
@@ -731,7 +780,13 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       expect(hub.found()).toEqual([]);
       hub.press('choice-cancel');
       for (const game of Object.keys(MINI_GAMES)) {
-        const inputs = { offered: [game], wanted: null, played: null, start: () => undefined };
+        const inputs = {
+          offered: [game],
+          wanted: null,
+          played: null,
+          boosts: BOOSTS,
+          start: () => undefined,
+        };
         expect(show(GameDialog, inputs).found()).toEqual([]);
         for (const won of [true, false]) {
           const played = { game, won };
@@ -748,7 +803,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       afterEach(() => vi.useRealTimers());
 
       const play = (game: MiniGame, seed = 1) => {
-        const screen = show(GameScreen, { game, seed });
+        const screen = show(GameScreen, { game, seed, boost: game });
         const wait = (ms: number) => {
           vi.advanceTimersByTime(ms);
           screen.fixture.detectChanges();
@@ -917,7 +972,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     if (hasSkipped(task.file.tasks)) skip('some tests of this file were left out');
     // A name for every type of unit and building, which the build sees to. What is said in the
     // missions, which a test of the dialogue compares with the English file.
-    const elsewhere = new Set(['names', 'namesInSentence', ...Object.keys(DIALOGUE)]);
+    const elsewhere = new Set(['names', 'namesInSentence', 'damage', ...Object.keys(DIALOGUE)]);
     const unused = keysOf(english).filter(
       (key) => !asked.has(key) && !elsewhere.has(key.split('.')[0] ?? ''),
     );

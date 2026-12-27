@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { MiniGame } from '../../../game/campaign/visit';
+import type { Boost, MiniGame } from '../../../game/campaign/visit';
 import { pressedTooSoon } from '../../hud/settle';
 import { Texts } from '../../i18n/texts';
 import { modalKeys } from '../../modal';
@@ -106,6 +106,8 @@ export class GameScreen {
   readonly game = input.required<MiniGame>();
   /** The same seed makes the same puzzle. */
   readonly seed = input.required<number>();
+  /** What winning it gives. */
+  readonly boost = input.required<Boost>();
   /** It is won, while what came of it is still to be read. */
   readonly won = output();
   /** The player goes back to the city, after the end or by giving up. */
@@ -132,7 +134,7 @@ export class GameScreen {
       won,
       icon: won ? TICK : CROSS,
       title: this.texts.text(won ? 'hub.game.won' : `hub.game.${game}.lost`),
-      text: won ? boostOf(game, this.texts) : this.texts.text('hub.game.lost'),
+      text: won ? boostOf(game, this.boost(), this.texts) : this.texts.text('hub.game.lost'),
     };
   });
 

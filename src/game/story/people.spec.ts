@@ -3,18 +3,19 @@ import story from '../../i18n/en/story.json';
 import { PEOPLE } from './people';
 
 describe('people', () => {
-  it('puts the four of the story in their places in the hub (AC-HUB-002.4)', () => {
+  it('puts those of the story in their places in the hub (AC-HUB-002.4)', () => {
     const inHub = Object.entries(PEOPLE).flatMap(([id, person]) => (person.inHub ? [id] : []));
     const places = Object.entries(story.people).flatMap(([id, texts]) =>
       'place' in texts ? [[id, texts.place]] : [],
     );
 
-    expect(inHub).toEqual(['brandt', 'penrose', 'dietz', 'roux']);
+    expect(inHub).toEqual(['brandt', 'penrose', 'dietz', 'roux', 'vik']);
     expect(places).toEqual([
       ['brandt', 'Dispatch'],
       ['penrose', 'Stores'],
       ['dietz', 'Airlock 4'],
       ['roux', 'Survey'],
+      ['vik', 'Bar'],
     ]);
   });
 

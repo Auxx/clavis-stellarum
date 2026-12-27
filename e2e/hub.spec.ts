@@ -215,7 +215,7 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     await openHub(page, AFTER_MISSION_3);
     for (const [choice, last] of [
       ['research', 'research-strongerWalls'],
-      ['build', 'build-market'],
+      ['build', 'build-bar'],
     ] as const) {
       await page.getByTestId(`visit-${choice}`).click();
       const seen = async (id: string) => {
@@ -236,6 +236,28 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     }
   });
 }
+
+test('an upgrade is chosen, and the bar is visited (REQ-HUB-010, 011)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(PHONE);
+  await openHub(page, { ...AFTER_MISSION_4, buildings: ['bar'] });
+  const build = page.getByTestId('visit-build');
+  await build.click();
+  // Three new buildings and an upgrade, the last of which is reached by scrolling.
+  await expect(page.locator('app-choice-card')).toHaveCount(4);
+  await page.getByTestId('build-bar').click();
+  await page.getByTestId('choice-confirm').click();
+  await expect(build).toContainText('Bar upgrade');
+  await expect.poll(() => inView(page, 'bar')).toBe(true);
+
+  await page.getByTestId('hub-bar').click();
+  await expect(page.getByTestId('conversation-speaker')).toContainText('Jonna Vik');
+  await readToTheEnd(page);
+  await page.reload();
+  await page.getByTestId('continue').click();
+  await expect(build).toContainText('Bar upgrade');
+  await expect(newsOf(page, 'bar')).toHaveCount(0);
+});
 
 for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
   test(`both missions of a choice can be reached at ${size.width} × ${size.height} (AC-HUB-009.1, AC-HUB-001.3)`, async ({
