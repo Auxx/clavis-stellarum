@@ -664,7 +664,7 @@
       "raid": "Each raid",
       "waves": {
         "one": "{{ count }} wave",
-        "other": "{{ count }} waves, in all"
+        "other": "All {{ count }} waves"
       },
       "wildlife": "Wildlife",
       "packs": "packs of nippers that come for harvesters",

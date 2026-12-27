@@ -42,7 +42,7 @@ describe('InformantList', () => {
       'Units there: 2 × main tank, 1 × deployed mech',
       'Buildings: 5 × gun turret',
       'Each raid: 2 × rifle infantry',
-      '3 waves, in all: 13 × tamed beast',
+      'All 3 waves: 13 × tamed beast',
       'Wildlife: 2 × slab, packs of nippers that come for harvesters',
       'Flares: hurt units in the open',
     ]);
