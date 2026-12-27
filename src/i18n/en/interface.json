@@ -62,6 +62,7 @@
   "playTest": {
     "lead": "Choose what the player has in this mission.",
     "building": "Finished building",
+    "buildings": "Finished buildings",
     "research": "Research",
     "boost": "Boost",
     "boosts": {
