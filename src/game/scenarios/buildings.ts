@@ -31,12 +31,14 @@ const MAP: MapDefinition = {
 };
 
 /**
- * The survey rig and the broadcast tower are left out, because they are no part of a camp. Only
- * mission 2 has a rig, and the towers have a place of their own.
+ * The survey rig, the broadcast tower and the gene clinic are left out, because they are no part
+ * of a camp. Only mission 2 has a rig, the towers have a place of their own, and the clinic is in
+ * the `mutations` scenario.
  */
-type CampBuilding = Exclude<BuildingType, 'surveyRig' | 'broadcastTower'>;
+type CampBuilding = Exclude<BuildingType, 'surveyRig' | 'broadcastTower' | 'geneClinic'>;
 export const CAMP_BUILDINGS = BUILDING_TYPES.filter(
-  (type): type is CampBuilding => type !== 'surveyRig' && type !== 'broadcastTower',
+  (type): type is CampBuilding =>
+    type !== 'surveyRig' && type !== 'broadcastTower' && type !== 'geneClinic',
 );
 
 /** Where the broadcast towers stand, right of all groups. */

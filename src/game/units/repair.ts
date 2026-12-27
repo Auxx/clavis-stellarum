@@ -1,4 +1,4 @@
-import { buildingHealthOf, unitHealthOf, type WithBonuses } from '../bonuses';
+import { buildingHealthOf, fullHealthOf, type WithBonuses } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { TICK_RATE, secondsToTicks } from '../clock';
 import { findTarget, headFor, isWithin } from '../combat/attack';
@@ -63,7 +63,7 @@ const probe: Point = { x: 0, y: 0 };
 /** The most health a unit or building has. */
 function fullHealth(state: WithBonuses, target: Unit | Building): number {
   return isUnit(target)
-    ? unitHealthOf(state, target.type, target.faction)
+    ? fullHealthOf(state, target)
     : buildingHealthOf(state, target.type, target.faction);
 }
 

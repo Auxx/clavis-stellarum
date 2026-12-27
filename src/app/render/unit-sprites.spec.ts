@@ -4,7 +4,7 @@ import { harvesterLoadOf } from '../../game/bonuses';
 import { TICK_RATE } from '../../game/clock';
 import type { Harvest, HarvestPhase } from '../../game/economy/harvesting';
 import type { Travel } from '../../game/units/unit';
-import { UNIT_TYPES, VALUES } from '../../game/values';
+import { type Mutation, MUTATIONS, UNIT_TYPES, VALUES } from '../../game/values';
 import {
   BEAST_INK,
   FACTION_SHADES,
@@ -32,6 +32,7 @@ import {
   isSquad,
   LOAD_CRYSTALS,
   MARK_HEIGHT,
+  mutationBits,
   MUZZLE,
   SHADE_OFFSET,
   soldierSlots,
@@ -86,7 +87,7 @@ function keyOf(
   faction: SpriteKey['faction'] = 'blue',
   frame = 0,
 ): SpriteKey {
-  return { type, faction, soldiers, part, layer, frame };
+  return { type, faction, soldiers, part, layer, frame, mutations: 0 };
 }
 
 /** The gear of a unit in a frame. */
@@ -965,3 +966,123 @@ describe('a mech', () => {
     }
   });
 });
+
+describe('mutated units (AC-UNT-013.6)', () => {
+  const LIVING = [
+    'rifleInfantry',
+    'rocketInfantry',
+    'augmentedTrooper',
+    'tamedBeast',
+    'chimera',
+  ] as const;
+
+  /** The outlines of everything a unit of green's is drawn with, standing. Colours don't count. */
+  function outlines(type: SpriteKey['type'], ...mutations: Mutation[]): string[] {
+    const bits = mutationBits({ living: living(mutations) });
+    const soldiers = isSquad(type) ? 1 : 0;
+    return (
+      [
+        ['gear', 'shade'],
+        ['hull', 'shade'],
+        ['hull', 'body'],
+        ['hull', 'top'],
+      ] as const
+    ).flatMap(([part, layer]) =>
+      record({ ...keyOf(type, layer, part, soldiers, 'green'), mutations: bits }).shapes.map(
+        ({ points }) =>
+          points.map(([x, y]) => `${Math.round(x * 500)} ${Math.round(y * 500)}`).join(),
+      ),
+    );
+  }
+
+  /** How far to the back, the front and the sides anything of it reaches, in tiles. */
+  function extent(type: SpriteKey['type'], ...mutations: Mutation[]) {
+    const points = outlines(type, ...mutations).flatMap((shape) =>
+      shape.split(',').map((point) => point.split(' ').map((n) => Number(n) / 500)),
+    );
+    const xs = points.map(([x = 0]) => x);
+    return {
+      length: Math.max(...xs) - Math.min(...xs),
+      half: Math.max(...points.map(([, y = 0]) => Math.abs(y))),
+    };
+  }
+
+  it.each(LIVING)('gives a %s another shape for each mutation', (type) => {
+    const looks = [[], ...MUTATIONS.map((mutation) => [mutation])].map((mutations) =>
+      outlines(type, ...mutations).join('|'),
+    );
+    expect(new Set(looks).size).toBe(looks.length);
+  });
+
+  it.each(LIVING)('gives a %s another shape for each two mutations (AC-UNT-013.5)', (type) => {
+    const sets = MUTATIONS.flatMap((first, i) => [
+      [first],
+      ...MUTATIONS.slice(i + 1).map((second) => [first, second]),
+    ]);
+    const looks = [[], ...sets].map((mutations) => outlines(type, ...mutations).join('|'));
+    expect(new Set(looks).size).toBe(1 + 4 + 6);
+  });
+
+  it.each(LIVING)('gives a %s longer legs for quick legs', (type) => {
+    expect(extent(type, 'quickLegs').length).toBeGreaterThan(extent(type).length + 0.1);
+  });
+
+  it.each(LIVING)('makes a %s broader with the plates of thick skin', (type) => {
+    expect(extent(type, 'thickSkin').half).toBeGreaterThan(extent(type).half + 0.03);
+  });
+
+  it.each(LIVING)('gives a %s one more node that glows for fast healing', (type) => {
+    const nodes = (...mutations: Mutation[]) => {
+      const mutated = mutationBits({ living: living(mutations) });
+      const key = keyOf(type, 'top', 'hull', isSquad(type) ? 1 : 0, 'green');
+      return record({ ...key, mutations: mutated }).shapes.filter(
+        ({ colour }) => colour === BEAST_INK.implant,
+      ).length;
+    };
+    expect(nodes('fastHealing')).toBeGreaterThan(nodes());
+  });
+
+  it.each(LIVING)('keeps what a mutated %s is drawn with within its sprites', (type) => {
+    for (const first of MUTATIONS) {
+      for (const second of MUTATIONS) {
+        const mutations = first === second ? [first] : [first, second];
+        const bits = mutationBits({ living: living(mutations) });
+        for (const part of ['gear', 'hull'] as const) {
+          for (const layer of ['shadow', 'shade', 'body', 'top'] as const) {
+            for (let frame = 0; frame <= (part === 'gear' ? WALK_FRAMES : 0); frame++) {
+              const key = {
+                ...keyOf(type, layer, part, isSquad(type) ? 4 : 0, 'green', frame),
+                mutations: bits,
+              };
+              const reach = UNIT_ART.reach(key);
+              for (const [x, y] of record(key).points) {
+                expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(reach);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('numbers the mutations of a unit whatever order it got them in, and 0 without', () => {
+    expect(mutationBits({})).toBe(0);
+    expect(mutationBits({ living: living([]) })).toBe(0);
+    const bits = mutationBits({ living: living(['quickLegs', 'thickSkin']) });
+    expect(mutationBits({ living: living(['thickSkin', 'quickLegs']) })).toBe(bits);
+    const all = MUTATIONS.map((mutation) => mutationBits({ living: living([mutation]) }));
+    expect(new Set(all).size).toBe(MUTATIONS.length);
+  });
+});
+
+/** A living unit's state with these mutations. */
+function living(mutations: readonly Mutation[]) {
+  return {
+    mutations: [...mutations],
+    earned: 0,
+    lostHealth: 0,
+    lastHealth: 0,
+    foughtTick: null,
+    healing: false,
+  };
+}

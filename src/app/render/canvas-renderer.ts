@@ -35,11 +35,12 @@ import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGoalMarks } from './goal-marks';
 import { drawGroundMarks } from './ground-marks';
+import { drawHealingSigns } from './healing-signs';
 import { drawDusk, drawFlareLight } from './lighting';
 import { drawOverchargeSigns } from './overcharge-signs';
 import { drawRallyMark } from './rally-marks';
 import { lungeForward, recoilBack } from './recoil';
-import { drawRangeOutlines, drawTowerReach } from './range-outlines';
+import { drawRangeOutlines, drawSupportReach } from './range-outlines';
 import { blend, blendAngle } from './interpolate';
 import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
@@ -76,9 +77,12 @@ import {
   bedPulse,
   GEAR_TYPE,
   gearFrame,
+  gearBits,
   isBedPulsing,
   isSquad,
   MARK_HEIGHT,
+  MUTATED_REACH,
+  mutationBits,
   RISE_STEPS,
   hullFrame,
   riseStep,
@@ -187,7 +191,7 @@ export class CanvasRenderer implements Renderer {
       this.pixelRatio,
     );
     // Over the fog, which it reaches into.
-    drawTowerReach(context, this.known, selected, this.fuel, camera, this.pixelRatio);
+    drawSupportReach(context, this.known, selected, this.fuel, camera, this.pixelRatio);
     // Over the fog, because a unit sees and reaches into what is covered too.
     if (frame.ranges) {
       drawRangeOutlines(
@@ -230,6 +234,16 @@ export class CanvasRenderer implements Renderer {
     // bars, which say more.
     drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
     drawOverchargeSigns(context, state, this.playerFaction, camera, this.pixelRatio);
+    // With the bars, beside which they stand, and only over units that are seen.
+    drawHealingSigns(
+      context,
+      state,
+      this.playerFaction,
+      camera,
+      frame.alpha,
+      this.pixelRatio,
+      frame.fogHidden === true,
+    );
     // Over the fog too, and on an enemy's building as it was last seen (D-47.4). The artwork
     // screen shows buildings as they are with enough fuel (AC-APP-009.4).
     if (!frame.artOnly) {
@@ -292,7 +306,7 @@ export class CanvasRenderer implements Renderer {
       if (!fogHidden && faction !== this.playerFaction) continue;
       fuel[faction] = factionFuel(state, faction, byFaction[faction]);
     }
-    // The fuel is needed all the same, for the reach of a tower off the screen.
+    // The fuel is needed all the same, for the reach of a tower or clinic off the screen.
     if (visible.length === 0) return;
     const level = levelFor(scale);
     const ratio = scale / level;
@@ -485,7 +499,8 @@ export class CanvasRenderer implements Renderer {
     const collect = (unit: Unit): void => {
       if (!fogHidden && !canSee(state, this.playerFaction, unit)) return;
       // A unit just off the screen still shows if its sprite or shadow reaches in.
-      const margin = UNIT_MARGIN[unit.type];
+      // Longer legs and plates reach farther.
+      const margin = UNIT_MARGIN[unit.type] + (mutationBits(unit) ? MUTATED_REACH : 0);
       const x = blend(unit.prevX, unit.x, alpha);
       const y = blend(unit.prevY, unit.y, alpha);
       if (
@@ -522,6 +537,7 @@ export class CanvasRenderer implements Renderer {
       const rise = riseStep(unit, state.tick);
       const isRising = unit.type === 'slab' && rise < RISE_STEPS;
       const deployed = deployStep(unit, state.tick);
+      const mutations = mutationBits(unit);
       const sprite =
         part === 'gear'
           ? this.sprites.get(
@@ -537,6 +553,7 @@ export class CanvasRenderer implements Renderer {
                 : deployed > 0
                   ? mechFrame(deployed, part, layer)
                   : gearFrame(unit.type, motion.distance(unit.id, alpha), motion.moved(unit.id)),
+              gearBits(mutations),
             )
           : this.sprites.get(
               level,
@@ -546,6 +563,7 @@ export class CanvasRenderer implements Renderer {
               part,
               layer,
               part === 'hull' ? hullFrame(state, unit, layer) : mechFrame(deployed, part, layer),
+              mutations,
             );
       // The shadow and the light have fixed directions on the screen, so only the
       // sprite turns, and its place is moved by an offset that does not.

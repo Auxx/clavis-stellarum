@@ -232,6 +232,10 @@ export const INTERFACE_INK = {
   areaEdge: 'rgba(214,229,233,.85)',
   /** The line round where red's broadcast tower helps red's units. */
   towerReach: '#ff9c86',
+  /** The same for green's gene clinic and its living units. */
+  clinicReach: '#97f0c4',
+  /** The plus over a unit that is healing, which stands on `busyDisc` (AC-UNT-013.2). */
+  healing: '#dcfff0',
 } as const;
 
 /** The heat over a unit that a flare is hurting (AC-ECO-006.4). */

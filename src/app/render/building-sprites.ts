@@ -4,7 +4,7 @@ import { TICK_RATE } from '../../game/clock';
 import { type FuelBalance, turretsActive } from '../../game/economy/fuel';
 import { FACTIONS, type Faction } from '../../game/faction';
 import { BUILDING_TYPES, type BuildingType, VALUES } from '../../game/values';
-import { BUILDING_INK, FACTION_SHADES, PLANT_LIGHT, SHADOW_INK } from './palette';
+import { BEAST_INK, BUILDING_INK, FACTION_SHADES, PLANT_LIGHT, SHADOW_INK } from './palette';
 import type { CanvasFactory } from './terrain-cache';
 import { drawMark, MARK_REACH } from './unit-sprites';
 
@@ -72,13 +72,13 @@ export const FUEL_DIMMING: Record<FuelLook, number> = { full: 0, slowed: 0.28, d
 /**
  * How a building looks for its faction's fuel balance (AC-ECO-004.5). What needs no
  * fuel always looks normal. A gun turret goes dark when it stops firing, which is
- * below half the need (AC-ECO-004.4), and is otherwise normal. So does a broadcast
- * tower, which then does nothing (AC-BLD-007.3). A radar stops with any lack (D-50.4). The rest slow down
+ * below half the need (AC-ECO-004.4), and is otherwise normal. So do a broadcast
+ * tower and a gene clinic, which then do nothing (AC-BLD-007.3, 009.3). A radar stops with any lack (D-50.4). The rest slow down
  * with the share of the need that is covered (AC-ECO-004.3), and stop with none.
  */
 export function fuelLookOf(type: BuildingType, balance: FuelBalance): FuelLook {
   if (VALUES.buildings[type].fuelNeeded === 0) return 'full';
-  if (type === 'gunTurret' || type === 'broadcastTower')
+  if (type === 'gunTurret' || type === 'broadcastTower' || type === 'geneClinic')
     return turretsActive(balance) ? 'full' : 'dark';
   if (balance.efficiency >= 1) return 'full';
   if (type === 'radar') return 'dark';
@@ -121,6 +121,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   wall: 0.07,
   surveyRig: 0.1,
   broadcastTower: 0.38,
+  geneClinic: 0.2,
 };
 
 /**
@@ -510,6 +511,30 @@ function drawCapacitorBank(g: Painter, [light, mid]: Shades): void {
   }
 }
 
+/**
+ * The gene clinic: a ward with a round dome that bears a plus, and two glass vats in which what is
+ * grown glows.
+ */
+function drawGeneClinic(g: Painter, [light, mid, dark]: Shades): void {
+  g.box(-0.94, -0.78, 1.88, 1.56, 0.2, 0.1, INK.roof);
+  g.rect(-0.94, 0.44, 1.88, 0.2, 0, mid);
+  g.rect(-0.94, 0.44, 1.88, 0.06, 0, light);
+  // The dome, with its plus.
+  g.disc(-0.32, -0.16, 0.54, dark);
+  g.disc(-0.34, -0.19, 0.48, mid);
+  g.disc(-0.42, -0.28, 0.3, light);
+  g.rect(-0.44, -0.54, 0.2, 0.7, 0.04, INK.roof);
+  g.rect(-0.69, -0.29, 0.7, 0.2, 0.04, INK.roof);
+  // The vats, each with a shape in it.
+  for (const y of [-0.62, -0.02]) {
+    g.rect(0.3, y, 0.56, 0.44, 0.22, INK.side);
+    g.rect(0.36, y + 0.06, 0.44, 0.32, 0.16, BEAST_INK.implant);
+    g.ellipse(0.58, y + 0.22, 0.14, 0.07, BEAST_INK.hide);
+  }
+  g.light(-0.8, 0.66);
+  g.light(0.62, 0.66);
+}
+
 /** The dish of a radar from above, looking right, round the point that it turns on. */
 function drawDish(g: Painter, [light, mid]: Shades): void {
   g.ellipse(0, 0, 0.3, 0.7, INK.side);
@@ -815,6 +840,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'broadcastTower':
       drawBroadcastTower(g, shades);
+      break;
+    case 'geneClinic':
+      drawGeneClinic(g, shades);
       break;
   }
 }

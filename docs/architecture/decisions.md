@@ -1816,6 +1816,17 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-013 to 016 and REQ-BLD-009.
   _(My call.)_
 - **D-53.16** A tamed beast without an order stays where it is, as every unit does, even when a slab bites it from 1.5 tiles away and it
   can only bite from 1. Guards, raiders and beasts with an order go nearer. _(My call.)_
+- **D-53.17** Any loss of health is a hit that stops healing and counts for a mutation, also from a flare or a capacitor bank that
+  explodes. A mission that starts a unit wounded doesn't count as one. _(My call.)_
+- **D-53.18** A unit earns one mutation at most each time it gets out of a fight, however much it lost, and then counts from nothing again.
+  It can have two waiting for a clinic, which count towards its limit of two, and gets both at once there. It gets them during a fight
+  too. _(My call.)_
+- **D-53.19** Several clinics don't add up, as broadcast towers don't. Fast healing doubles what a clinic adds too. _(My call.)_
+- **D-53.20** A plus on a dark disc beside the place of the health bar says that a unit is healing. It doesn't move, and is as large at every
+  zoom. _(My call.)_
+- **D-53.21** Thick skin shows as square pale plates, strong muscles as bulging arms or legs, quick legs as legs that reach far out, and fast
+  healing as large nodes with a ring. They differ in shape, and two can show together. _(My call.)_
+- **D-53.22** An enemy's gene clinic can be selected to see its reach, as a broadcast tower can (D-42.4). _(My call.)_
 
 ## D-54 Mech and artillery
 

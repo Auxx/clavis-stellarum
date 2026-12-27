@@ -30,8 +30,9 @@ export const ALL_UNIT_TYPES = [...UNIT_TYPES, ...ANIMAL_TYPES] as const;
 export type UnitType = (typeof ALL_UNIT_TYPES)[number];
 
 /**
- * The buildings a camp can hold in this version (REQ-BLD-002), and two that nobody can make: the
- * survey rig of mission 2 (AC-TUT-003.8) and red's broadcast tower (REQ-BLD-007).
+ * The buildings a camp can hold in this version (REQ-BLD-002), and three that nobody can make: the
+ * survey rig of mission 2 (AC-TUT-003.8), red's broadcast tower (REQ-BLD-007) and green's gene
+ * clinic (REQ-BLD-009).
  */
 export const BUILDING_TYPES = [
   'campCentre',
@@ -46,6 +47,7 @@ export const BUILDING_TYPES = [
   'wall',
   'surveyRig',
   'broadcastTower',
+  'geneClinic',
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
 
@@ -70,6 +72,10 @@ export const WEAPON_TYPES = [
   'slab',
 ] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
+
+/** What a living unit of Shinsei's can earn by surviving (REQ-UNT-013). */
+export const MUTATIONS = ['thickSkin', 'strongMuscles', 'quickLegs', 'fastHealing'] as const;
+export type Mutation = (typeof MUTATIONS)[number];
 
 /** The footprint of a building, in tiles. */
 export interface Size {
@@ -360,6 +366,16 @@ export const VALUES = {
       size: { width: 2, height: 2 },
       vision: 12,
     },
+    // And none of these.
+    geneClinic: {
+      substrate: 0,
+      buildTime: 0,
+      health: 600,
+      fuelProduced: 0,
+      fuelNeeded: 30,
+      size: { width: 2, height: 2 },
+      vision: 5,
+    },
   } satisfies Record<BuildingType, BuildingValues>,
 
   /** Blue's capacitor banks and what they are for (REQ-BLD-008). Times are in seconds. */
@@ -384,6 +400,34 @@ export const VALUES = {
     /** What it multiplies their damage by. */
     damageFactor: 1.15,
   },
+
+  /** How Shinsei's living units heal and earn mutations (REQ-UNT-013). */
+  living: {
+    /** How long without a fight before a unit heals, or has survived it, in seconds. */
+    rest: 5,
+    healthPerSecond: 1,
+    /** The same for an augmented trooper (AC-UNT-014.2). */
+    trooperHealthPerSecond: 3,
+    /** The share of full health to lose since the last mutation to earn one. */
+    lossPerMutation: 0.5,
+    mostMutations: 2,
+  },
+
+  /** What green's gene clinic does for living units near it (REQ-BLD-009). */
+  geneClinic: {
+    /** How far from the edge of the clinic, in tiles. */
+    reach: 6,
+    /** Added to what a unit gets back, also in a fight. */
+    healthPerSecond: 5,
+  },
+
+  /** What each mutation multiplies: health, damage, speed and healing. */
+  mutations: {
+    thickSkin: 1.4,
+    strongMuscles: 1.4,
+    quickLegs: 1.3,
+    fastHealing: 2,
+  } satisfies Record<Mutation, number>,
 
   construction: {
     /** How far from the edge of a camp centre a building can be constructed. */
