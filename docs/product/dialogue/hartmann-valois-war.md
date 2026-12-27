@@ -84,18 +84,18 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 | The gene clinic is seen                           | Dr Amélie Roux | That is their gene clinic. It heals them, and it changes them. It needs fuel to do so.     |
 | A mutated unit is seen                            | Dr Amélie Roux | These have been changed since the last ones. It is the gene clinic that does it.           |
 | Shinsei lose the gene clinic                      | Mina Seo       | Our clinic is closed until further notice. We apologise to all our patients.               |
-| The first pump is hijacked                        | Tobiah Penrose | One water pump, nearly new, and the water's running to us. They'll want it back.           |
+| The first pump is hijacked                        | Tobiah Penrose | First pump's ours, and so is the water. They'll want both back.                            |
 | Right after                                       | Mina Seo       | Thank you for choosing a Shinsei pump! Somebody will visit you shortly to remove it.       |
-| A pump is lost before three are held              | Tobiah Penrose | We've lost a pump. Build a new one on the same ice, and it counts just as well.            |
-| The last repair bot is lost before three are held | Tobiah Penrose | That was the last repair bot. The factory will make you another. Bring your own pen.       |
+| A pump is lost before three are held              | Tobiah Penrose | We've lost a pump. A new one on that ice counts too, if there's a camp centre near.        |
+| The last repair bot is lost before three are held | Tobiah Penrose | That was the last repair bot. A vehicle factory can make another. Bring your own pen.      |
 | Shinsei's camp centre is destroyed                | Anselm Dietz   | Their camp centre's down! Clear out the rest, and there'll be no more raids from here.     |
 | The first flare is announced                      | Ilse Brandt    | Flare on its way. It can't burn you in the jungle. Your fuel will still drop.              |
-| Goal 3 is done                                    | Ilse Brandt    | Three pumps, all ours. Shinsei are sending everybody they have to discuss it.              |
+| Goal 3 is done                                    | Ilse Brandt    | Three pumps, all ours. Shinsei are sending two groups from the east to discuss it.         |
 | Right after                                       | Anselm Dietz   | We've got about a minute. Everyone back to the camp, boss. Forget the pumps.               |
 | The first wave is seen                            | Mina Seo       | You have tried our water. Now we would like you to meet our staff.                         |
-| The second wave sets out                          | Ilse Brandt    | A second group is coming from the east. It is the last one they have.                      |
+| The second wave sets out                          | Ilse Brandt    | The second group is coming from the east. Beat it, and the pumps stay ours.                |
 | The camp centre is lost during goal 4             | Tobiah Penrose | The camp centre's gone! Deploy another one, or there's nobody here to own the pumps.       |
-| Goal 4 is done                                    | Anselm Dietz   | That's the last of them. Some were still healing when they fell.                           |
+| Goal 4 is done                                    | Anselm Dietz   | That's both groups, and we've still got a camp. They nearly healed faster than we shot.    |
 | Right after                                       | Dr Amélie Roux | The plants beside the pumps lean away from them now. I measured it twice.                  |
 | Right after                                       | Ilse Brandt    | Well done, Manager. The takeover is complete. Shinsei will receive our invoice.            |
 | The mission is lost                               | Ilse Brandt    | The camp is lost. Shinsei have offered to buy what is left. The board has accepted.        |
@@ -115,7 +115,7 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 
 - **Tobiah Penrose:** Three water pumps, foreign, with a manual in four languages. On the last page there's a survey.
 - **You:** What does it ask?
-- **Tobiah Penrose:** "How satisfied are you with your pump?" I put down "very". Nobody's asked me how satisfied I am in six years.
+- **Tobiah Penrose:** "How satisfied are you with your pump?" I put down "very". I've never held it, but I liked being asked.
 - **Tobiah Penrose:** They sent me a plant.
 - **You:** The company we're at war with sent you a plant?
 - **Tobiah Penrose:** It's on the high shelf, under "miscellaneous". It turns round when somebody comes in. I haven't found the form for that.
@@ -142,7 +142,7 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Ilse Brandt:** Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, and they breed animals. The animals are on their way to this city.
 - **Ilse Brandt:** They are fast, and one of them is enough for a squad of infantry. Turrets and tanks stop them. You have four minutes to put both in the way.
 - **You:** What do they want?
-- **Ilse Brandt:** Whatever you have built in the city. After that, the Dispatch tower. If the tower falls, the city is lost, and all the accounts with it.
+- **Ilse Brandt:** Anything you have built in the city, and then the Dispatch tower. If the tower falls, the city is lost, and all the accounts with it.
 - **You:** My debt would be gone?
 - **Ilse Brandt:** No. There is a copy.
 
@@ -167,18 +167,18 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 | A tamed beast is seen                            | Anselm Dietz   | They've got collars on, with little lights! Keep the squads behind the turrets!            |
 | The second wave sets out                         | Ilse Brandt    | Second wave, from the south. They have infantry with them.                                 |
 | A unit of Shinsei's heals in sight               | Anselm Dietz   | Look at that, they're healing! Finish them off, boss! Don't let them walk away!            |
-| The third wave sets out                          | Ilse Brandt    | Third wave, from the east, and this one has a tank. Use your rockets.                      |
+| The third wave sets out                          | Ilse Brandt    | Third wave, from the east. They have brought a tank. Send it back in pieces.               |
 | The fourth wave sets out                         | Ilse Brandt    | Fourth wave, from the east and the south at once. Do not leave either side empty.          |
 | The first flare is announced                     | Ilse Brandt    | Flare on its way. Infantry into the shade. It will burn their animals as well.             |
 | The fifth wave sets out                          | Ilse Brandt    | The last wave, from the east. It is coming for the Dispatch tower. I am in the tower.      |
 | The chimera is seen                              | Anselm Dietz   | What is that? That's a house with teeth! Everything on the big one, boss! Everything!      |
-| Right after                                      | Dr Amélie Roux | That did not grow here. Somebody made it. It heals quickly, so do not stop firing.         |
+| Right after                                      | Dr Amélie Roux | That did not grow here. Somebody made it. It heals when you stop, so do not stop.          |
 | The first hub building is destroyed              | Tobiah Penrose | A city building's down! Everyone got out. It's no use to you now until it's rebuilt.       |
 | The camp centre is lost                          | Tobiah Penrose | The camp centre's gone, but the city isn't. We go on for as long as the tower stands.      |
 | The Dispatch tower has less than half its health | Ilse Brandt    | The tower is losing walls. Send a repair bot, Manager. I can hear them on the stairs.      |
 | Goal 2 is done                                   | Anselm Dietz   | That's all of them. The city's still here, boss. So's the kettle. I checked.               |
 | Right after                                      | Mina Seo       | Thank you for taking part in our field trial! Your results will help us to improve.        |
-| Right after                                      | Ilse Brandt    | Well done, Manager. The city is open again. Please use the doors that are left.            |
+| Right after                                      | Ilse Brandt    | Well done, Manager. The city is open again. Use the doors that are left.                   |
 | The Dispatch tower is destroyed                  | Ilse Brandt    | This is a recording. Dispatch is closed. Your balance has not been affected.               |
 
 ## Hub after Run on the bank
@@ -195,8 +195,8 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 ### Tobiah Penrose, after Run on the bank
 
 - **Tobiah Penrose:** The claims are in! Eleven windows, four doors and a vending machine. Only the vending machine was insured.
-- **You:** And the people?
-- **Tobiah Penrose:** All there. I counted them twice. Then I counted them again, because I liked how it came out.
+- **You:** Is that all of it?
+- **Tobiah Penrose:** All that has a form. The people are all there. I counted them twice, and then again, because I liked how it came out.
 - **Tobiah Penrose:** The defence of the city has been shared out among everyone who lives in it. You get the manager's share.
 - **You:** I was the one defending it.
 - **Tobiah Penrose:** And it says so on the bill. "With thanks." I've never seen them print that before. It was extra.
@@ -221,12 +221,12 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Ilse Brandt:** You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.
 - **You:** Restructured how?
 - **Ilse Brandt:** It is longer now.
-- **Ilse Brandt:** Now, El Mandato. Their broadcast tower on the ridge can still see our convoys. The board still wants it, and wants it whole.
+- **Ilse Brandt:** Now, El Mandato. They have a broadcast tower on the ridge, and it sees every convoy we send. The board wants the tower, and wants it whole.
 - **Ilse Brandt:** Deploy a camp nearby and build a vehicle factory. Send a repair bot to the tower and hijack it. Then hold it for four minutes, until it is ours on paper.
-- **You:** What's changed since last time?
-- **Ilse Brandt:** There are more turrets, and a deployed mech at each of the two ways in. Two patrols walk round the ridge. You can fight them one at a time, if you watch where they go.
-- **You:** Does it still talk?
-- **Ilse Brandt:** It still says that nobody there is in debt. Your people are not to write it down.
+- **You:** How well is it guarded?
+- **Ilse Brandt:** Better than when you turned it down. There are more turrets now, and a deployed mech at each of the two ways in. Two patrols walk round the ridge. You can fight them one at a time, if you watch where they go.
+- **You:** What does it broadcast?
+- **Ilse Brandt:** That nobody there is in debt. Your people are not to write it down.
 
 ### Radio in Collateral, when it comes back
 
@@ -260,7 +260,7 @@ are about its tower.
 
 ### Jonna Vik, after The dark edge
 
-- **Jonna Vik:** Not that seat, if you don't mind. That was Ilmari's. Survey team. The tab's still open.
+- **Jonna Vik:** Not that seat, if you don't mind. I brought it from the old canteen. It was Ilmari's. Survey team. The tab came with it.
 - **You:** Who pays it?
 - **Jonna Vik:** Nobody. I'm not allowed to close it, so it earns interest. It's the best customer I have.
 - **Jonna Vik:** Somebody from the convoys sat next to it last shift, humming. A tune from El Mandato's tower, up on the ridge. They didn't know they were doing it.
@@ -282,16 +282,16 @@ What is said after Collateral is above. The rumour here is about mission 7, in w
 
 ### Jonna Vik, after Hostile takeover
 
-- **Jonna Vik:** Two of my regulars haven't been in. Same table every shift, and both owe more than you do.
+- **Jonna Vik:** Two people I've served since the old canteen haven't been in. Both owe more than you do.
 - **You:** Has something happened to them?
 - **Jonna Vik:** They washed their glasses before they left. Nobody washes up here. That's how I knew.
 - **You:** Knew what?
 - **Jonna Vik:** They'd been asking about the jungle. Somebody told them that the company out there asks what you can do, and not what you owe.
-- **Jonna Vik:** I've kept their table free. If Dispatch asks, it's broken.
+- **Jonna Vik:** I'm keeping a table free for them. If Dispatch asks, it's broken.
 
 ### Jonna Vik, after Run on the bank
 
-- **Jonna Vik:** Eleven people behind my counter, for the whole attack. Nobody ordered. I've had to put it down as a private party.
+- **Jonna Vik:** Eleven people in my cellar, for the whole attack. Nobody ordered. I've had to put it down as a private party.
 - **You:** How were they?
 - **Jonna Vik:** Scared. Then somebody asked what everyone would pack, if they could leave. It got quite cheerful. Two of them weren't joking.
 - **You:** Leave for where?
@@ -305,7 +305,7 @@ What is said after Collateral is above. The rumour here is about mission 7, in w
 He says this before his conversation about the mission. It fits any of the four buildings, one or several, whether the player defended the
 city or was somewhere else.
 
-- **Tobiah Penrose:** You'll have seen the hole in the city. Please don't stand near it. You're not insured, and neither is the hole.
+- **Tobiah Penrose:** You'll have seen the hole in the city. Shinsei's animals did that. Please don't stand near it. You're not insured, and neither is the hole.
 - **You:** Was anyone hurt?
 - **Tobiah Penrose:** Everyone got out. One of them went back in for the light bulbs. I've written them a commendation, on real paper.
 - **Tobiah Penrose:** It's no use to you until it's rebuilt. The rent goes on, of course. That's for the ground.
@@ -318,7 +318,7 @@ city or was somewhere else.
 
 In place of a briefing, because 0.6.0 has no seventh mission. It fits any of the three.
 
-- **Ilse Brandt:** The board has declared war on Shinsei Biotech. The declaration is dated to last month, so that everything up to now is covered.
+- **Ilse Brandt:** The board has declared war on Shinsei Biotech, the other company on this planet. The declaration is dated to last month, so that everything up to now is covered.
 - **You:** What changes for me?
 - **Ilse Brandt:** The form. There is a separate one for wartime. It is longer, and the rates are not.
 - **Ilse Brandt:** El Mandato will be watching us both, and waiting. Your next contract is in the east. I will call you when it is ready to sign.

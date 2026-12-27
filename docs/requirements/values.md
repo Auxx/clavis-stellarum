@@ -468,5 +468,6 @@ New in 0.6.0, for mission 6. Every mission also has the charges for air, shade a
 | Broadcast licence               | None             | None            | 240                  |
 | **Pay**                         | 21,000           | 21,000          | 21,000               |
 
-The victory bonus is taken off like the pay, and the restructuring takes the same amount back. The loan costs more interest from then on.
+The victory bonus has a minus sign because it is a credit among the charges. Pay is written without one, as above, and is taken off too. The
+restructuring takes back the same amount as the bonus. The loan costs more interest from then on.
 Collateral as mission 5 keeps its charges of above, so its two versions differ, unlike those of The hot edge and The dark edge.
