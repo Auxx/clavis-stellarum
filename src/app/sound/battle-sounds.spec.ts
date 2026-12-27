@@ -201,7 +201,7 @@ describe('BattleSounds', () => {
     });
 
     it.each(['overcharge', 'blackout'] as const)(
-      "plays an %s of the player's own wherever they look, and no other (AC-SND-001.6)",
+      "plays the %s of the player's own wherever they look, and no other (AC-SND-001.6)",
       (kind) => {
         const began = (faction: Faction): MissionEvent[] => [{ type: 'surgeBegan', kind, faction }];
         hear(began('blue'), { camera: { ...CAMERA, centre: { x: 5, y: 5 }, zoom: 10 } });

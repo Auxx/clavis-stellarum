@@ -7,7 +7,7 @@ loudness is already balanced against each other.
 
 Every recording is CC0, from [OpenGameArt.org](https://opengameart.org). "Generated" means made by code, without a recording.
 
-The sounds of the new units of 0.6.0 (AC-SND-001.6), `implant5` and `implant6` were added on 2026-12-27.
+The sounds of the new units of 0.6.0 (AC-SND-001.6), `implant5` and `implant6` were added on 2026-12-27. They are first versions, which Aux hasn't chosen yet.
 
 The four sounds from Tiks, which is under the MIT licence, are generated in a theme of Aux's (D-52.6). To change them, change
 the theme in `tools/ai-tools/src/lib/sounds.mjs` and run `node tools/ai-tools/src/bin/sounds.mjs tiks --write`.
