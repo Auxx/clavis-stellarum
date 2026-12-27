@@ -181,7 +181,6 @@ describe('GridReroutingGame', () => {
 
     it('passes over a burnt-out tile with the arrow keys like any other', () => {
       const { find } = open('medium');
-      // The burnt-out tiles are on the way to a system, so never alone in their row.
       const left = burnt % medium.width > 0;
       const from = find(`tile-${left ? burnt - 1 : burnt + 1}`);
       const [there, back] = left ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];

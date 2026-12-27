@@ -91,12 +91,11 @@ describe('GameDialog', () => {
     expect(started).toEqual([]);
   });
 
-  it.each([
-    ['supplyHack', /Trap number 3 raises/],
-    ['implantTuning', /the 3 rounds.*number 3/],
-    ['gridRerouting', /all 4 systems.*in 75 seconds.*Burnt-out tiles can’t be turned/],
-  ] as const)('explains the medium size of %s (AC-HUB-008.5)', (game, how) => {
-    expect(open([game], { size: 'medium' }).text()).toMatch(how);
+  // What the other two say is the same for both sizes.
+  it('explains the medium size of grid rerouting (AC-HUB-008.5)', () => {
+    expect(open(['gridRerouting'], { size: 'medium' }).text()).toMatch(
+      /all 4 systems.*in 75 seconds.*Burnt-out tiles can’t be turned/,
+    );
   });
 
   it('says nothing about burnt-out tiles before the small grid rerouting', () => {

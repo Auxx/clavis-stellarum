@@ -165,14 +165,10 @@ const LONGEST_COUNT = 1;
       stroke-width: 20;
     }
 
-    /* Burnt out: cracked, and not only darker. With power its line shows it as any other. */
+    /* Burnt out: cracked, and not only darker. Its line looks like any other, as the way has to fit it. */
     .tiles .burnt {
       background: #1c1410;
       box-shadow: inset 0 0 0 2px #6e5445;
-    }
-
-    .burnt:not(.on) .lines {
-      stroke: #655a54;
     }
 
     .scorch {
