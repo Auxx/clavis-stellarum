@@ -628,6 +628,22 @@ describe('Campaign', () => {
       expect(again.place()).toMatchObject({ bonuses: [] });
     });
 
+    it('starts a mission with the hub buildings that are finished (AC-WAR-003.4)', async () => {
+      const { campaign } = await afterThird();
+      campaign.chooseBuilding('market');
+      campaign.startMission('hotEdge');
+      // It is finished after the next mission.
+      expect(campaign.place()).toMatchObject({ hubBuildings: [] });
+      campaign.won(laterBill('hotEdge'), []);
+      campaign.leaveMission();
+      campaign.startMission();
+      expect(campaign.place()).toMatchObject({ hubBuildings: ['market'] });
+      campaign.practise(TEST_MISSION);
+      expect(campaign.place()).toMatchObject({ hubBuildings: [] });
+      campaign.practise(TEST_MISSION, [], ['bar']);
+      expect(campaign.place()).toMatchObject({ hubBuildings: ['bar'] });
+    });
+
     it("starts a mission with all research, this visit's too (AC-HUB-006.3)", async () => {
       const { campaign } = await visit({ data: writeSave(AFTER_SECOND) }, ALL);
       campaign.resume();

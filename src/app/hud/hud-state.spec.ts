@@ -73,7 +73,12 @@ describe('HudState', () => {
     snapshot = { ...snapshot, goals: [{ ...goal, place: { x: 1, y: 2 } }] };
     hud.refresh();
     expect(hud.goals()).toBe(before);
-    for (const change of [{ amount: '1/2' }, { done: true }, { place: { x: 1, y: 3 } }]) {
+    for (const change of [
+      { amount: '1/2' },
+      { done: true },
+      { canEnd: true as const },
+      { place: { x: 1, y: 3 } },
+    ]) {
       snapshot = { ...snapshot, goals: [{ ...goal, ...change }] };
       hud.refresh();
       expect(hud.goals()).toEqual([{ ...goal, ...change }]);
@@ -613,6 +618,15 @@ describe('goalsOf (REQ-STO-003)', () => {
       { id: 'counted', text: 'Get two', done: false, amount: '1/2', place: undefined },
       { id: 'timed', text: 'Wait', done: false, amount: '1:05', place: undefined },
     ]);
+  });
+
+  it('says which countdown the player can end, until it is done (AC-WAR-003.2)', () => {
+    const state = missionWithScript({ goals: [[{ id: 'timed', seconds: 65, canEnd: true }]] });
+    expect(goalsOf(state, {})[0]?.canEnd).toBe(true);
+    const [timed] = state.story?.goals ?? [];
+    if (!timed) throw new Error('no goal');
+    timed.done = true;
+    expect(goalsOf(state, {})[0]).not.toHaveProperty('canEnd');
   });
 
   it('counts a second that has started as a whole one', () => {

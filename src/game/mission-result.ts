@@ -1,4 +1,4 @@
-import { buildingsOf, hasCamp } from './buildings/queries';
+import { buildingsOf, destroyedHubBuilding, hasCamp } from './buildings/queries';
 import { TICK_RATE } from './clock';
 import type { HubBuilding } from './campaign/visit';
 import { FACTIONS, type Faction, type Side } from './faction';
@@ -20,8 +20,8 @@ export interface MissionResult {
   /** Units of the player's opponents and animals that were destroyed. */
   enemiesDestroyed: number;
   /**
-   * The player's hub buildings that were destroyed (AC-HUB-012.1). Left out by a mission without any,
-   * which is every one but Run on the bank.
+   * The player's hub buildings that were destroyed (AC-HUB-012.1). Left out if there are none, as in
+   * every mission but Run on the bank.
    */
   hubBuildingsDestroyed?: readonly HubBuilding[];
 }
@@ -39,6 +39,8 @@ export interface ResultStore {
   /** How many units of each side have been destroyed, by any cause. */
   destroyed: Record<Side, number>;
   judged: Judged;
+  /** The player's hub buildings that have been destroyed, the first one first. */
+  hubBuildingsDestroyed: HubBuilding[];
   /** How many flares have begun. */
   flaresBegun: number;
   /** Set on the tick that decides the mission, and never changed afterwards. */
@@ -50,6 +52,7 @@ export function createResultStore(): ResultStore {
   return {
     destroyed: { blue: 0, red: 0, green: 0, wildlife: 0 },
     judged: { win: false, lose: false },
+    hubBuildingsDestroyed: [],
     flaresBegun: 0,
     result: undefined,
   };
@@ -86,6 +89,14 @@ export function countDestroyedUnits(state: MissionState): void {
   }
 }
 
+/** Notes which hub buildings were destroyed in this tick, for the hub after the mission. */
+export function noteDestroyedHubBuildings(state: MissionState): void {
+  for (const event of state.events) {
+    const building = destroyedHubBuilding(event);
+    if (building) state.hubBuildingsDestroyed.push(building);
+  }
+}
+
 /**
  * Counts a flare in the tick it starts, which each flare does once, however it was planned.
  * At the end of the tick, the flare that started in it is still the one that is planned.
@@ -111,7 +122,7 @@ export function decideResult(state: MissionState): void {
   if (state.result) return;
   const outcome = state.story ? storyOutcome(state, state.story) : campOutcome(state);
   if (!outcome) return;
-  const { destroyed } = state;
+  const { destroyed, hubBuildingsDestroyed } = state;
   state.result = {
     outcome,
     ticks: state.tick,
@@ -121,5 +132,8 @@ export function decideResult(state: MissionState): void {
       (sum, faction) => sum + destroyed[faction],
       destroyed.wildlife,
     ),
+    ...(hubBuildingsDestroyed.length > 0 && {
+      hubBuildingsDestroyed: [...hubBuildingsDestroyed],
+    }),
   };
 }

@@ -119,7 +119,8 @@ node tools/ai-tools/src/bin/shots.mjs take stress --size phone --gif 5
 ```
 
 - **Play tests** are the names in the list behind `?test`. A wrong name prints them all. When a mission asks for
-  its building and research first, the tool starts it with what is chosen there.
+  its building and research first, the tool starts it with what is chosen there. `--choose clinic` presses a card
+  in that dialog before, and can be repeated.
 - **`--step`** does something before the picture: `click:<test ID>`, `key:<key>`, `at:<x>,<y>` or `wait:<ms>`. Steps
   run in order. Use them to go on from a path too, such as `take / --step click:new-campaign`.
 - **`--gif <seconds>`** moves the game's clock itself, so the film runs evenly however slow the machine is.

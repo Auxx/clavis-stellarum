@@ -15,7 +15,7 @@ import {
   type PlayTestState,
   progressWith,
 } from '../../game/campaign/play-test-state';
-import { bonusesOf } from '../../game/campaign/visit';
+import { bonusesOf, type HubBuilding, standingBuildingsOf } from '../../game/campaign/visit';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import { Texts } from '../i18n/texts';
@@ -32,6 +32,8 @@ export interface PlayTest {
   scenario: Scenario;
   /** The research and boost that were chosen. Undefined where there is nothing to choose. */
   bonuses: readonly Bonus[] | undefined;
+  /** The hub buildings that were chosen. */
+  hubBuildings: readonly HubBuilding[];
 }
 
 /**
@@ -174,7 +176,7 @@ export class PlayTestList {
   protected pick(scenario: Scenario): void {
     const first = this.last.stateOf(scenario);
     if (first) this.choosing.set({ scenario, first });
-    else this.picked.emit({ scenario, bonuses: undefined });
+    else this.picked.emit({ scenario, bonuses: undefined, hubBuildings: [] });
   }
 
   protected start(scenario: Scenario, state: PlayTestState): void {
@@ -182,7 +184,11 @@ export class PlayTestList {
     if (!progress) return;
     this.last.keep(scenario, state);
     this.choosing.set(undefined);
-    this.picked.emit({ scenario, bonuses: bonusesOf(progress) });
+    this.picked.emit({
+      scenario,
+      bonuses: bonusesOf(progress),
+      hubBuildings: standingBuildingsOf(progress),
+    });
   }
 
   protected missionTitle(scenario: Scenario): string {

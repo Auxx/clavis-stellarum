@@ -1,4 +1,4 @@
-import type { Building } from '../buildings/building';
+import { type Building, middleOf } from '../buildings/building';
 import { findStanding, fightOnTheWay, goForTarget, goTo } from '../combat/fight-on-the-way';
 import type { MissionState } from '../mission';
 import { isUnit, type Point, settle, type Unit } from '../units/unit';
@@ -22,7 +22,14 @@ export function marchRaids(
   for (const raid of state.raids.active) {
     raid.unitIds = raid.unitIds.filter((id) => (index.byId.get(id)?.health ?? 0) > 0);
     raid.passed = raid.passed.filter((id) => raid.unitIds.includes(id));
-    if (!findStanding(state, index, raid.targetId)) raid.targetId = nearestTargetOf(raid);
+    if (!findStanding(state, index, raid.targetId)) {
+      raid.targetId = nearestTargetOf(raid);
+      const next = findStanding(state, index, raid.targetId);
+      // The one after that is the nearest to this one (AC-WAR-003.6).
+      if (raid.entry && raid.entry.lastTargets.length > 0 && next) {
+        raid.entry.at = isUnit(next) ? { x: next.x, y: next.y } : middleOf(next);
+      }
+    }
     const marker = markerOf(state, raid.route);
     for (const id of raid.unitIds) {
       march(state, index, raid, index.byId.get(id) as Unit, marker);

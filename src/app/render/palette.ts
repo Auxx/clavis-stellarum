@@ -115,6 +115,22 @@ export const MARK_INK = {
   wildlife: '#c79bb8',
 } as const;
 
+/** What the buildings of the central city are made of, as the hub shows them (AC-WAR-003.4). */
+export const CITY_ROOF = {
+  steel: '#8d8a94',
+  pale: '#efe9dd',
+  cool: '#8fe8e0',
+  brick: '#b0623f',
+  brickLight: '#e0935c',
+  brickDark: '#6b3d3c',
+  cloth: '#e9dcc6',
+  clothOrange: '#d8703a',
+  wood: '#a96b58',
+  plum: '#5e3a4a',
+  plumLight: '#7a4d5c',
+  awning: '#8c3f35',
+} as const;
+
 /** The neutral parts of vehicles and soldiers. */
 export const UNIT_INK = {
   dark: '#403a32',

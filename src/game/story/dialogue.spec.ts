@@ -39,6 +39,7 @@ describe('dialogue', () => {
       'hotEdge',
       'darkEdge',
       'collateral',
+      'runOnTheBank',
     ]);
   });
 
@@ -58,6 +59,14 @@ describe('dialogue', () => {
       const names = radio.map(({ when }) => when);
       expect(names).toEqual([...new Set(names)]);
       expect(radio.every(({ lines }) => lines.length > 0)).toBe(true);
+    }
+  });
+
+  it('has the player promoted again in mission 6 (D-32.16)', () => {
+    const { briefing, hub } = DIALOGUE.runOnTheBank;
+    for (const lines of [briefing, hub.roux ?? []]) {
+      const own = lines.filter(({ who }) => who === 'you');
+      expect([...new Set(own.map(roleKeyOf))]).toEqual(['people.you.fieldRole']);
     }
   });
 
@@ -92,6 +101,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['missionLost'],
       ['towerDestroyed', 'campLost'],
+      ['towerDestroyed'],
     ]);
   });
 
@@ -106,6 +116,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       [],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -118,6 +129,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
     ]);
@@ -143,6 +155,7 @@ describe('dialogue', () => {
       ],
       ['campDeployed', 'iceCleared', 'pumpsBuilt', 'outpostDestroyed'],
       ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
+      ['cityPrepared', 'cityHeld'],
     ]);
   });
 });
@@ -162,7 +175,7 @@ describe('the keys of the text (AC-APP-007.1)', () => {
     const people = Object.entries(PEOPLE).flatMap(([who, { name, inHub }]) => [
       ...(name === null ? [`people.${who}.name`] : []),
       `people.${who}.role`,
-      ...(who === 'you' ? ['people.you.promotedRole'] : []),
+      ...(who === 'you' ? ['people.you.promotedRole', 'people.you.fieldRole'] : []),
       ...(inHub ? [`people.${who}.place`] : []),
     ]);
     const charges = [
@@ -182,9 +195,9 @@ describe('the keys of the text (AC-APP-007.1)', () => {
   });
 });
 
-/** Everybody in its table of people. The broadcast comes with missions 4 and 5, and Vik with 6. */
+/** Everybody in its table of people. The broadcast comes with missions 4 and 5, and Mina Seo and Vik with 6. */
 const IN_THE_TUTORIAL = (Object.keys(PEOPLE) as PersonId[]).filter(
-  (who) => who !== 'broadcast' && who !== 'vik',
+  (who) => who !== 'broadcast' && who !== 'seo' && who !== 'vik',
 );
 
 /** What differs between a text of the document and the dialogue in the game. */
@@ -225,23 +238,27 @@ function compareEncirclement(text: string): string[] {
   );
 }
 
-/** The same for the document of mission 6: the bar and what is said about damage are in the game. */
+/** The same for the document of mission 6, with what is in the game of it: also the bar, and what is said about damage. */
 function compareWar(text: string): string[] {
-  const { vik } = story.people;
+  const { vik, seo } = story.people;
   const document = readDocument(text, {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    notYet: ['Hostile takeover', 'Run on the bank', 'Collateral, when it comes back', 'mission 6'],
+    notYet: ['Hostile takeover', 'Collateral, when it comes back', 'Hub after mission 6'],
   });
   expect(document[0]?.[1]).toContain(`${PEOPLE.vik.name} | ${vik.role} | ${vik.place}`);
+  expect(document[0]?.[1]).toContain(`${PEOPLE.seo.name} | ${seo.role} | not in the hub`);
   const damage = DAMAGE_TALK.map(
     ({ who, key }) => `${PEOPLE[who].name ?? story.people.you.name}: ${TEXTS.get(key)}`,
   );
+  const ofSixth = gameScript([['Run on the bank', DIALOGUE.runOnTheBank]], story);
   return differences(
     document.filter(([part]) => part !== 'People'),
     [
+      ...ofSixth.filter(([part]) => !AT_THE_BAR.test(part)),
       ...gameScript(ENCIRCLEMENT, story).filter(([part]) => AT_THE_BAR.test(part)),
+      ...ofSixth.filter(([part]) => AT_THE_BAR.test(part)),
       ['Damage, Tobiah Penrose', damage],
     ],
   );
@@ -262,12 +279,13 @@ describe('the dialogue and its document (D-32.4)', () => {
     expect(compareEncirclement(encirclement)).toEqual([]);
   });
 
-  it('has the same at the bar and about damage in the document of mission 6', () => {
+  it('has the same in the document of mission 6, also at the bar and about damage', () => {
     expect(compareWar(war)).toEqual([]);
   });
 
   it.each([
     ['the bar', "What's in it?", 'What is it?', /^The hot edge, after it, Jonna Vik, line 2/],
+    ['a briefing', 'No. There is a copy.', 'No.', /^Run on the bank, briefing, line/],
     ['damage', 'Was anyone hurt?', 'Anyone hurt?', /^Damage, Tobiah Penrose, line 2/],
   ])('notices a change to %s there', (_, from, to, message) => {
     expect(war.split(from)).toHaveLength(2);

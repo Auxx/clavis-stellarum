@@ -33,7 +33,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it('lists exactly the ten building types in REQ-BLD-002, the rig, the tower and the clinic', () => {
+  it('lists the ten building types in REQ-BLD-002, the rig, the tower, the clinic and the city', () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -48,6 +48,11 @@ describe('value types', () => {
       'surveyRig',
       'broadcastTower',
       'geneClinic',
+      'dispatchTower',
+      'clinic',
+      'workshop',
+      'market',
+      'bar',
     ]);
   });
 
@@ -501,8 +506,58 @@ describe('statements of account', () => {
           },
           pay: 14_000,
         },
+        runOnTheBank: {
+          interest: 0.014,
+          charges: {
+            victoryBonus: -20_000,
+            restructuring: 20_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            cityDefence: 24_000,
+            doors: 1_180,
+          },
+          pay: 21_000,
+        },
       },
     });
+  });
+});
+
+describe('the values of Run on the bank', () => {
+  it('has the Dispatch tower and the hub buildings (values.md)', () => {
+    const { dispatchTower, clinic, workshop, market, bar } = VALUES.buildings;
+    const { health, size, vision } = dispatchTower;
+    expect({ health, size, vision }).toEqual({
+      health: 2500,
+      size: { width: 3, height: 3 },
+      vision: 10,
+    });
+    for (const building of [clinic, workshop, market, bar]) {
+      expect(building).toMatchObject({ health: 900, size: { width: 2, height: 2 }, vision: 4 });
+    }
+    for (const { fuelNeeded, fuelProduced } of [dispatchTower, clinic, workshop, market, bar]) {
+      expect([fuelNeeded, fuelProduced]).toEqual([0, 0]);
+    }
+  });
+
+  it('has the times and the waves (values.md)', () => {
+    const { start, prepare, waves, chimeraMutations, firstFlare, flareInterval } =
+      VALUES.runOnTheBank;
+    expect(start).toEqual({ substrate: 1200, water: 250 });
+    expect([prepare, firstFlare, flareInterval]).toEqual([240, 330, 240]);
+    expect(waves.map(({ time }) => time)).toEqual([0, 80, 170, 260, 370]);
+    const types = ['augmentedTrooper', 'rocketInfantry', 'tamedBeast', 'mainTank', 'chimera'];
+    expect(
+      waves.map(({ units }) => types.map((type) => units[type as keyof typeof units] ?? 0)),
+    ).toEqual([
+      [0, 0, 4, 0, 0],
+      [2, 0, 4, 0, 0],
+      [1, 1, 5, 1, 0],
+      [2, 2, 6, 0, 0],
+      [2, 0, 4, 1, 1],
+    ]);
+    expect(chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
   });
 });
 

@@ -13,6 +13,7 @@ import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/de
 import type { Faction } from './faction';
 import type { TilePosition } from './map/map-data';
 import type { MissionState } from './mission';
+import { endCountdown } from './story/goals';
 import { endLastWords } from './story/script';
 import { deployMechs } from './units/mech';
 import { orderMove } from './units/order-move';
@@ -105,6 +106,8 @@ export type Command =
    * the last goal is done.
    */
   | { type: 'storyHeard' }
+  /** The player ends the countdown of a goal, by its id. Ignored for one that they can't end (AC-WAR-003.2). */
+  | { type: 'endCountdown'; goal: string }
   | DebugCommand;
 
 /**
@@ -143,6 +146,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     }
     if (command.type === 'storyHeard') {
       endLastWords(state);
+      continue;
+    }
+    if (command.type === 'endCountdown') {
+      endCountdown(state, command.goal);
       continue;
     }
     if (isDebugCommand(command)) {

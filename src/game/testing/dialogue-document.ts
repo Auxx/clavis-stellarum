@@ -102,6 +102,21 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'Goal 4 is done': 'towerHeld',
     'The tower is destroyed': 'towerDestroyed',
   },
+  'Run on the bank': {
+    'The vehicle factory is finished': 'factoryBuilt',
+    'Goal 1 is done': 'cityPrepared',
+    'A tamed beast is seen': 'beastSeen',
+    "A unit of Shinsei's heals in sight": 'healingSeen',
+    'The third wave sets out': 'thirdWaveSetOut',
+    'The fourth wave sets out': 'fourthWaveSetOut',
+    'The fifth wave sets out': 'fifthWaveSetOut',
+    'The chimera is seen': 'chimeraSeen',
+    'The first hub building is destroyed': 'hubBuildingLost',
+    'The camp centre is lost': 'campCentreLost',
+    'The Dispatch tower has less than half its health': 'towerWeak',
+    'Goal 2 is done': 'cityHeld',
+    'The Dispatch tower is destroyed': 'towerDestroyed',
+  },
 };
 
 /** A further message of the entry above it, rather than one with a time of its own. */
@@ -286,13 +301,20 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
       } else if ((match = /^### Radio in (.+)$/.exec(line))) {
         thisMission(match[1]);
         place = { in: 'radio', lines: part(`${label}, radio`) };
-      } else if (line === '## Bar after missions 4 and 5' || line === '## A damaged building') {
+      } else if (
+        /^## Bar after mission(s 4 and 5| 6)$/.test(line) ||
+        line === '## A damaged building'
+      ) {
         called = '';
         place = { in: 'bar' };
       } else if ((match = /^### (.+), while a building is damaged$/.exec(line))) {
         place = { in: 'conversation', lines: part(`Damage, ${speaker(match[1] ?? '')}`) };
       } else if ((match = /^### (.+), after (.+)$/.exec(line))) {
         // At the bar, the conversations after several missions are in one chapter.
+        if (!called && notYet.includes(match[2] ?? '')) {
+          place = { in: 'prose' };
+          return;
+        }
         if (called) thisMission(match[2]);
         else label = match[2] ?? '';
         const name = speaker(match[1] ?? '');

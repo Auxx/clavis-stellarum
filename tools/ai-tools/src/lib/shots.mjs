@@ -82,8 +82,11 @@ async function serve(root, url) {
   return stop;
 }
 
-/** Opens `target`: a path, such as `/`, or a mission or play test by its name. */
-async function open(page, url, target, debug) {
+/**
+ * Opens `target`: a path, such as `/`, or a mission or play test by its name, with the cards of
+ * `choose` pressed in the dialog before it.
+ */
+async function open(page, url, target, { debug, choose = [] }) {
   if (target.startsWith('/')) {
     await page.goto(new URL(target, url).href);
     return;
@@ -106,7 +109,10 @@ async function open(page, url, target, debug) {
   // From mission 3 on, a dialog asks what the player has in the mission (REQ-APP-010).
   const confirm = page.getByTestId('choice-confirm');
   await page.locator('app-mission-screen').or(confirm).first().waitFor();
-  if (await confirm.isVisible()) await confirm.click();
+  if (await confirm.isVisible()) {
+    for (const card of choose) await page.getByTestId(`play-test-${card}`).click({ timeout: 5000 });
+    await confirm.click();
+  } else if (choose.length > 0) throw new Error(`There is nothing to choose for ${target}`);
   await page.locator('app-mission-screen > canvas').first().waitFor();
 }
 
@@ -175,7 +181,7 @@ async function sheet(browser, pictures, file) {
  * instead. With several sizes, there is also a picture with all of them side by side.
  */
 export async function takeShots(root, options) {
-  const { target, sizes, steps, url, out, debug, gif } = options;
+  const { target, sizes, steps, url, out, debug, choose, gif } = options;
   const folder = outputFolder(root, out);
   let chromium, otherChromium;
   try {
@@ -199,7 +205,7 @@ export async function takeShots(root, options) {
         const page = await context.newPage();
         page.on('pageerror', ({ message }) => errors.push(`${size}: ${message}`));
         if (gif) await page.clock.install();
-        await open(page, url, target, debug);
+        await open(page, url, target, { debug, choose });
         for (const step of steps) await take(page, step);
         const file = join(folder, `${name}-${size}.${gif ? 'gif' : 'png'}`);
         if (gif) {

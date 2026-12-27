@@ -1,6 +1,8 @@
 import type { Bonus } from '../bonuses';
 import type { ConstructibleType } from '../buildings/availability';
+import type { HubBuilding } from '../campaign/visit';
 import type { Command } from '../commands';
+import type { Resources } from '../economy/resources';
 import type { Faction, Side } from '../faction';
 import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
@@ -11,6 +13,7 @@ import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
 import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
+import { RUN_ON_THE_BANK } from './run-on-the-bank';
 import { TEST_MISSION } from './test-mission';
 
 /**
@@ -109,6 +112,13 @@ export interface Scenario {
   units: ScenarioUnit[];
   /** Leave out for none. */
   buildings?: ScenarioBuilding[];
+  /**
+   * Where the player's hub buildings stand, measured as buildings are. Which of them there are comes
+   * with the start of the mission (AC-WAR-003.4). Leave out for a mission away from the city.
+   */
+  hubBuildings?: Readonly<Record<HubBuilding, { dx: number; dy: number }>>;
+  /** What the player starts with. As in `VALUES.start` if left out. */
+  resources?: Resources;
   /** The groups of guards. Leave out for none. */
   guardGroups?: readonly ScenarioGuardGroup[];
   /**
@@ -202,4 +212,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   [DARK_EDGE.name]: DARK_EDGE,
   [DARK_EDGE_HARDER.name]: DARK_EDGE_HARDER,
   [COLLATERAL.name]: COLLATERAL,
+  [RUN_ON_THE_BANK.name]: RUN_ON_THE_BANK,
 };

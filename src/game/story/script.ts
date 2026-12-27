@@ -7,6 +7,7 @@ import { FIRST_INSTALMENT_SCRIPT } from './first-instalment';
 import { FOUNDATION_SCRIPT } from './foundation';
 import { advanceGoals, bringUpGoals, type GoalSteps, type GoalStore, MAX_GOALS } from './goals';
 import { HOT_EDGE_SCRIPT } from './hot-edge';
+import { RUN_ON_THE_BANK_SCRIPT } from './run-on-the-bank';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
 
 /**
@@ -35,6 +36,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   hotEdge: HOT_EDGE_SCRIPT,
   darkEdge: DARK_EDGE_SCRIPT,
   collateral: COLLATERAL_SCRIPT,
+  runOnTheBank: RUN_ON_THE_BANK_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {

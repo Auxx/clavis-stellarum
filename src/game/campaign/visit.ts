@@ -163,6 +163,13 @@ export function offersOf(progress: CampaignProgress): Offers {
   };
 }
 
+/** The finished hub buildings that aren't damaged, in the order in which they were chosen. */
+export const standingBuildingsOf = ({
+  buildings,
+  damaged,
+}: Pick<CampaignProgress, 'buildings' | 'damaged'>): readonly HubBuilding[] =>
+  buildings.filter((building) => !damaged.includes(building));
+
 const withVisit = <P extends CampaignProgress>(progress: P, changes: Partial<Visit>): P => ({
   ...progress,
   visit: { ...progress.visit, ...changes },

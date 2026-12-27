@@ -222,6 +222,7 @@ export interface WonMission {
         [goals]="hud.goals()"
         [shown]="shownGoals.current()"
         (show)="actions?.goTo($event)"
+        (countdownEnded)="actions?.endCountdown($event)"
       />
       <div #rightSide class="right-side">
         <app-notification-area
@@ -558,6 +559,8 @@ export class MissionScreen {
   readonly balance = input.required<number>();
   /** The player's research and boost. Those of the scenario if it is given none. */
   readonly bonuses = input<readonly Bonus[]>();
+  /** The player's hub buildings that stand, for a mission in their city. */
+  readonly hubBuildings = input<readonly HubBuilding[]>([]);
   /** Leaves out the goal that a mission opens behind, for a play test (AC-APP-008.3). */
   readonly atOnce = input(false);
   /** The player confirmed starting the mission again, or leaving it (AC-MIS-004.4). */
@@ -642,6 +645,7 @@ export class MissionScreen {
         box(): void;
         home(): void;
         goTo(place: Point): void;
+        endCountdown(goal: string): void;
         toggleMap(): void;
         read(notification: Notification | undefined): void;
         startDeploy(): void;
@@ -721,6 +725,7 @@ export class MissionScreen {
       scenario,
       seed: Math.floor(Math.random() * 2 ** 32),
       ...(bonuses && { bonuses }),
+      hubBuildings: this.hubBuildings(),
     });
     const { map } = state;
     this.map.set({ width: map.width, height: map.height });
@@ -881,6 +886,7 @@ export class MissionScreen {
       },
       send: (command: DebugCommand) => loop.send(command),
       goTo,
+      endCountdown: (goal: string) => loop.send({ type: 'endCountdown', goal }),
       toggleMap: () => {
         const opens = !this.minimapOpen();
         // The menu closes for it, as it does for the notifications.

@@ -140,7 +140,14 @@ const LINE = { who: 'brandt', key: 'arrivalFee.briefing.0' } as const;
 const goalText = () => TestBed.inject(Texts).text('arrivalFee.goals.beaconReached');
 const lineText = () => TestBed.inject(Texts).text(LINE.key);
 const goals = () => [
-  { id: 'one', text: goalText(), done: false, amount: '1/2', place: { x: 1, y: 1 } },
+  {
+    id: 'one',
+    text: goalText(),
+    done: false,
+    amount: '1/2',
+    canEnd: true as const,
+    place: { x: 1, y: 1 },
+  },
   { id: 'two', text: goalText(), done: true, amount: undefined, place: undefined },
 ];
 
@@ -601,9 +608,10 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     it('everybody who speaks', () => {
       const lines = Object.keys(PEOPLE).map((who) => ({ who, key: LINE.key }));
       expect(show(Conversation, { lines, action: '' }).found()).toEqual([]);
-      // With the player's role after the promotion.
-      const promoted = DIALOGUE.hotEdge.briefing;
-      expect(show(Conversation, { lines: promoted, action: '' }).found()).toEqual([]);
+      // With the player's role after each promotion.
+      for (const { briefing } of [DIALOGUE.hotEdge, DIALOGUE.runOnTheBank]) {
+        expect(show(Conversation, { lines: briefing, action: '' }).found()).toEqual([]);
+      }
     });
 
     it('the result and the statement', () => {

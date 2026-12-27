@@ -2,6 +2,7 @@ import { type Bonus, constructionTicksOf, fullHealthOf } from './bonuses';
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { riseBuildings } from './buildings/construction';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availability';
+import type { HubBuilding } from './campaign/visit';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
 import { attack } from './combat/attack';
@@ -28,6 +29,7 @@ import {
   countBegunFlares,
   countDestroyedUnits,
   createResultStore,
+  noteDestroyedHubBuildings,
   decideResult,
   type ResultStore,
   startJudging,
@@ -119,9 +121,16 @@ export interface MissionOptions {
   seed: number;
   /** The player's research and boosts. Those of the scenario if left out. */
   bonuses?: readonly Bonus[];
+  /** The player's hub buildings that stand, for a mission in their city. None if left out. */
+  hubBuildings?: readonly HubBuilding[];
 }
 
-export function createMission({ scenario, seed, bonuses }: MissionOptions): MissionState {
+export function createMission({
+  scenario,
+  seed,
+  bonuses,
+  hubBuildings = [],
+}: MissionOptions): MissionState {
   const map = loadMap(scenario.map, VALUES.economy.substratePerFieldTile);
   const randomFlares = scenario.flares !== 'announced';
   const state: MissionState = {
@@ -130,7 +139,7 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     map,
     blocked: createBlockedGrid(map),
     resources: {
-      blue: startingResources(),
+      blue: scenario.resources ? { ...scenario.resources } : startingResources(),
       red: startingResources(),
       green: startingResources(),
     },
@@ -247,6 +256,12 @@ export function createMission({ scenario, seed, bonuses }: MissionOptions): Miss
     if (charge !== undefined) building.charge = charge * VALUES.overcharge.capacity;
     if (queue) building.production = { queue: [...queue], progress: 0, rally: null };
   }
+  for (const type of hubBuildings) {
+    const place = scenario.hubBuildings?.[type];
+    if (!place) continue;
+    const { x, y } = map.blueStart;
+    placeBuilding(state, type, 'blue', x + place.dx, y + place.dy, { finished: true });
+  }
   startJudging(state);
   look(state);
   rememberBuildings(state);
@@ -310,6 +325,7 @@ const SYSTEMS: readonly System[] = [
   rememberBuildings,
   // After the removals, so that these count every unit that fell, and decide on how the tick ended.
   countDestroyedUnits,
+  noteDestroyedHubBuildings,
   countBegunFlares,
   // After the removals too, so that a radar destroyed in this tick warns of nothing.
   tellOfRandomFlares,

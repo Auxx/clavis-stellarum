@@ -5,6 +5,7 @@ import english from '../../i18n/en/interface.json';
 import { placeBuilding } from '../../game/buildings/building';
 import { secondsToTicks } from '../../game/clock';
 import { orderUnload } from '../../game/economy/harvesting';
+import { RUN_ON_THE_BANK } from '../../game/scenarios/run-on-the-bank';
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
 import { FIRST_INSTALMENT } from '../../game/scenarios/first-instalment';
 import { GOALS } from '../../game/scenarios/goals';
@@ -2765,6 +2766,28 @@ describe('MissionScreen', () => {
     await fixture.whenStable();
     resizeTo(400, 800);
     expect(rendered.at(-1)?.state.bonuses).toEqual(['strongerWalls', 'supplyHack']);
+  });
+
+  it('starts with the hub buildings it is given, and ends the countdown on the button (REQ-WAR-003)', async () => {
+    const fixture = TestBed.createComponent(MissionScreen);
+    fixture.componentRef.setInput('scenario', RUN_ON_THE_BANK);
+    fixture.componentRef.setInput('balance', VALUES.statements.openingBalance);
+    fixture.componentRef.setInput('hubBuildings', ['clinic']);
+    fixture.componentRef.setInput('atOnce', true);
+    await fixture.whenStable();
+    resizeTo(400, 800);
+    const state = rendered.at(-1)?.state;
+    expect(state?.buildings.map(({ type }) => type)).toContain('clinic');
+    expect(state?.buildings.map(({ type }) => type)).not.toContain('market');
+    for (let time = 0; time <= 300; time += 50) nextFrame(time);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[data-testid="goal-end"]',
+    );
+    expect(button).not.toBeNull();
+    button?.click();
+    for (let time = 350; time <= 500; time += 50) nextFrame(time);
+    expect(state?.story?.happened['cityPrepared']).not.toBeNull();
   });
 
   it('starts the practice battle with none (AC-HUB-006.5)', async () => {
