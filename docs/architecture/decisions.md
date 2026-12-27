@@ -1834,7 +1834,8 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
   same range as one. The ranges of today's units don't change until Aux says how. _(The first sentence: my call.)_
 - **D-54.11** Artillery that is told to attack a building that nobody sees now goes until it has the place in range, and waits there for
   somebody to see it. By the rule for other units (D-27.4) it would drive on into the reach of what it was sent to
-  destroy. Meanwhile it fires at others that are seen. _(My call.)_
+  destroy. Meanwhile it fires at others that are seen. Once somebody sees that the
+  building is gone, it stays where it is and drops the order. _(My call.)_
 - **D-54.12** Ordered to attack something that is too near, it fires at nobody else either, so that the player sees that the order can't be
   done. Without an order, it passes over what is too near. _(My call.)_
 - **D-54.13** A shell spares what nobody takes for an enemy: a calm animal, unless it was fired at that one, and a building that the

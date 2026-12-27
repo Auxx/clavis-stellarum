@@ -2,7 +2,7 @@ import type { Shell } from '../../game/combat/shells';
 import type { MissionState } from '../../game/mission';
 import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { SHELL_INK } from './palette';
-import { drawShells, isShellShown } from './shells';
+import { drawShells, isShellShotShown, isShellShown } from './shells';
 import { fakeCanvas } from './testing/fake-canvas';
 
 const OPEN = ['B'.padEnd(20, '.'), ...Array<string>(19).fill('.'.repeat(20))];
@@ -80,6 +80,15 @@ describe('drawShells (AC-UNT-012.6)', () => {
     expect(isShellShown(covered, 'blue', SHELL)).toBe(false);
     expect(draw(covered).inks).toEqual([]);
     expect(draw(covered, { fogHidden: true }).inks).not.toEqual([]);
+  });
+
+  it("shows the flash of the player's own always, and of others only with the place", () => {
+    const covered = coveredMissionOn(...OPEN);
+    const shown = (faction: 'blue' | 'red', fogHidden = false) =>
+      isShellShotShown(covered, 'blue', { faction, toX: 14, toY: 10 }, fogHidden);
+    expect(shown('blue')).toBe(true);
+    expect(shown('red')).toBe(false);
+    expect(shown('red', true)).toBe(true);
   });
 
   it('draws nothing that is off the screen', () => {

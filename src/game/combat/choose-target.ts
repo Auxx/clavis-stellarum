@@ -65,7 +65,8 @@ export function isInReach(
  * are exactly as good, the one with the lower id, so that the layout of the grid doesn't
  * decide. Enemy units in range always come before enemy buildings, so a building is only
  * chosen when no unit is, and never by a weapon that does no damage to buildings, such as
- * a gun turret's. What is nearer than a weapon's shortest range is left out. An enemy wall comes last of all: only when nothing else is in range
+ * a gun turret's. What is nearer than a weapon's shortest range is left out.
+ * An enemy wall comes last of all: only when nothing else is in range
  * (AC-BLD-006.6). The index must be up to date.
  */
 export function chooseTarget(

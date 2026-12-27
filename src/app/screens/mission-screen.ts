@@ -85,7 +85,7 @@ import { GOAL_PULSE_MS } from '../render/goal-marks';
 import { GroundMarks } from '../render/ground-marks';
 import { Recoil } from '../render/recoil';
 import type { FrameInput, Renderer } from '../render/renderer';
-import { isShellShown } from '../render/shells';
+import { isShellShotShown } from '../render/shells';
 import { Shots } from '../render/shots';
 import { TurretAim } from '../render/turret-aim';
 import { UnitMotion } from '../render/unit-motion';
@@ -1014,7 +1014,7 @@ export class MissionScreen {
     };
     const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
       const fogHidden = this.debugSettings.hideFog();
-      shots.record(state.events, (x, y) => isShellShown(state, this.player, { x, y }, fogHidden));
+      shots.record(state.events, (shot) => isShellShotShown(state, this.player, shot, fogHidden));
       recoil.record(state.events);
       explosions.record(state, this.player, fogHidden);
       battleSounds.record(state, frame?.camera, fogHidden);

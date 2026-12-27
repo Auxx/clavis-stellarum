@@ -59,8 +59,8 @@ const SHELL_MS = 100;
 
 /** How long a weapon's shot shows. */
 function timeOf(weapon: FiringWeapon): number {
-  if (weapon === 'artillery') return SHELL_MS;
-  return weapon === 'arcBot' ? ARC.ms : LOOKS[weapon].ms;
+  if (weapon === 'arcBot') return ARC.ms;
+  return weapon === 'artillery' ? SHELL_MS : LOOKS[weapon].ms;
 }
 
 /**
@@ -76,17 +76,17 @@ export class Shots {
   readonly current: readonly Shot[] = this.shots;
 
   /**
-   * Call after every tick, because the mission only holds the events of the last one. `seesPlace`
-   * says whether the player sees a place, which decides about a shell by where it will land. One
-   * that they don't see would tell of a fight far from everything of theirs.
+   * Call after every tick, because the mission only holds the events of the last one. `isShown` says
+   * whether the player may see a shot that fires a shell. One that flies to a place they don't see
+   * would tell of a fight far from everything of theirs.
    */
   record(
     events: readonly MissionEvent[],
-    seesPlace: (x: number, y: number) => boolean = () => true,
+    isShown: (shot: ShotFired) => boolean = () => true,
   ): void {
     for (const event of events) {
       if (event.type !== 'fired' || !isVisible(event)) continue;
-      if (shellOf(event.weapon) && !seesPlace(event.toX, event.toY)) continue;
+      if (shellOf(event.weapon) && !isShown(event)) continue;
       this.shots.push({ event, ageMs: 0 });
       this.fresh++;
     }

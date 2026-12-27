@@ -7,6 +7,7 @@ import type { ShellLanded } from '../events';
 import { type Faction, FACTIONS, type Side } from '../faction';
 import { type MissionState, tick } from '../mission';
 import { addGuard, addGuardGroup } from '../testing/guards';
+import { sendPack } from '../wildlife/packs';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
 import { repairedBy } from '../units/repair';
@@ -195,6 +196,26 @@ describe('firing at what others see (AC-UNT-012.1)', () => {
   });
 });
 
+describe('a building that is destroyed while nobody sees it', () => {
+  it('has artillery drop its order once somebody sees that it is gone, and not drive there', () => {
+    const state = coveredMissionOn(...OPEN);
+    const gun = add(state, 'artillery', 5.5);
+    const scout = add(state, 'scoutVehicle', 6.5, 5.5);
+    const turret = build(state, 'gunTurret', 14);
+    turret.health = 100;
+    tick(state);
+    tick(state, [order(gun, turret.id)]);
+    scout.health = 0;
+    runTicks(state, 2 * FLIGHT);
+    expect(state.buildings).not.toContain(turret);
+    expect(gun.order).toMatchObject({ type: 'attack', targetId: turret.id });
+    add(state, 'scoutVehicle', 6.5, 5.5);
+    runTicks(state, 40);
+    expect(gun).toMatchObject({ order: null, travel: null });
+    expect(gun.x).toBeCloseTo(5.5, 0);
+  });
+});
+
 describe('a shell (AC-UNT-012.4)', () => {
   it('lands a second after the shot, and does its damage only then', () => {
     const state = missionOn(...OPEN);
@@ -233,18 +254,23 @@ describe('a shell (AC-UNT-012.4)', () => {
     const own = add(state, 'mobileCamp', 11.4, 5.5);
     const outside = add(state, 'harvester', 12.5, 4.1, 'red');
     const tower = build(state, 'fuelPlant', 13, 6);
+    const ownWall = build(state, 'wall', 11, 5, 'blue');
     // Placed so that they stay where they are, as nothing ticks but the shell.
     state.tick = (state.shells[0]?.landTick ?? 0) - 1;
     for (const unit of [infantry, other, own, outside]) unit.nextShotTick = Infinity;
     tick(state);
     const [event] = landed(state);
     expect(event?.hitIds).toContain(target.id);
+    expect(event?.hitIds).toContain(infantry.id);
+    expect(lost(infantry)).toBe(DAMAGE * 0.75);
     expect(event?.hitIds).toContain(other.id);
     expect(event?.hitIds).toContain(tower.id);
     expect(lost(other)).toBe(DAMAGE * 0.75);
     expect(VALUES.buildings.fuelPlant.health - tower.health).toBe(DAMAGE * 1.5);
     expect(lost(own)).toBe(0);
     expect(event?.hitIds).not.toContain(own.id);
+    expect(event?.hitIds).not.toContain(ownWall.id);
+    expect(ownWall.health).toBe(VALUES.buildings.wall.health);
     expect(event?.hitIds).not.toContain(outside.id);
   });
 
@@ -330,6 +356,46 @@ describe('a shell (AC-UNT-012.4)', () => {
     expect(alerts()).toEqual([]);
     untilLanded(state);
     expect(alerts()).toMatchObject([{ kind: 'unit', id: target.id }]);
+  });
+
+  it('raises an alert for a building that it hits', () => {
+    const state = missionOn(...OPEN);
+    add(state, 'artillery', 5.5);
+    const plant = build(state, 'fuelPlant', 12);
+    untilLanded(state);
+    const alerts = state.events.filter(({ type }) => type === 'underAttack');
+    expect(alerts).toMatchObject([{ kind: 'building', id: plant.id }]);
+  });
+
+  it('has a pack turn on the vehicle once it lands', () => {
+    const state = missionOn(...OPEN);
+    state.map.nests.push({ x: 14, y: 5 });
+    const gun = add(state, 'artillery', 5.5);
+    const pack = sendPack(state, { x: 14, y: 5 }, 4);
+    // Too tough to fall, and held where they are.
+    for (const unit of state.units) if (unit.type === 'nipper') unit.health = 1e6;
+    tick(state);
+    const [shell] = state.shells;
+    if (!shell) throw new Error('no shell');
+    const nipper = state.units.find(({ id }) => id === shell.targetId) as Unit;
+    while (state.tick < shell.landTick - 1) tick(state);
+    expect(pack.attacker).toBeNull();
+    shell.x = nipper.x;
+    shell.y = nipper.y;
+    tick(state);
+    expect(pack.attacker).toEqual({ id: gun.id, tick: state.tick });
+  });
+
+  it('is as strong as a broadcast tower made it when it was fired', () => {
+    const state = missionOn(...OPEN);
+    createUnit(state, 'artillery', 'red', 5.5, 5.5);
+    const tower = build(state, 'broadcastTower', 5, 8);
+    build(state, 'fuelPlant', 1, 8);
+    const target = add(state, 'harvester', 12.5);
+    tick(state);
+    state.buildings = state.buildings.filter((one) => one !== tower);
+    untilLanded(state);
+    expect(lost(target)).toBeCloseTo(DAMAGE * 0.5 * VALUES.broadcastTower.damageFactor);
   });
 
   it('is plain data, so that a copy of the mission goes on the same', () => {

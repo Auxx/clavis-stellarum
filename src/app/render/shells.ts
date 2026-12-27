@@ -1,5 +1,6 @@
 import type { Shell } from '../../game/combat/shells';
 import { shellOf } from '../../game/combat/weapons';
+import type { ShotFired } from '../../game/events';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import { isTileInSight } from '../../game/vision';
@@ -31,6 +32,19 @@ export function isShellShown(
   fogHidden = false,
 ): boolean {
   return fogHidden || isTileInSight(state, player, Math.floor(x), Math.floor(y));
+}
+
+/**
+ * Whether the player sees the flash of a shot that fires a shell: of their own always, also when they
+ * only see the edge of a large building and not its middle, where the shell lands.
+ */
+export function isShellShotShown(
+  state: MissionState,
+  player: Faction,
+  { faction, toX, toY }: Pick<ShotFired, 'faction' | 'toX' | 'toY'>,
+  fogHidden = false,
+): boolean {
+  return faction === player || isShellShown(state, player, { x: toX, y: toY }, fogHidden);
 }
 
 /**

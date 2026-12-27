@@ -133,7 +133,7 @@ export function attack(state: MissionState): void {
 /**
  * Turns attacks on buildings that their faction now sees are gone into moves to where they
  * stood (D-27.4). All who lost the same building move in one order, which keeps them side
- * by side and searches the map only once.
+ * by side and searches the map only once. Artillery that has the place in range stays there.
  */
 function moveToWhereGone(state: MissionState, index: UnitIndex): void {
   let lost: Map<string, Point & { unitIds: number[] }> | undefined;
@@ -142,6 +142,10 @@ function moveToWhereGone(state: MissionState, index: UnitIndex): void {
     if (unit.health <= 0 || order?.type !== 'attack' || !order.remembered) continue;
     if (!isPlaceInSight(state, unit.faction, order.remembered)) continue;
     if (findTarget(state, index, order.targetId)) continue;
+    if (waitsToSee(state, unit, order.remembered)) {
+      settle(unit);
+      continue;
+    }
     lost ??= new Map();
     const key = `${unit.faction} ${order.targetId}`;
     const group = lost.get(key);
@@ -210,8 +214,8 @@ function pursue(
 /**
  * Sends an attacker on to where its target building stood, or drops the order if there is
  * nothing to go to: a unit is not remembered, and neither is a building that is seen to be
- * gone or destroyed. It doesn't fire on the way, however far its weapon reaches. Artillery that has the place in
- * range waits there for somebody to see it.
+ * gone or destroyed. It doesn't fire on the way, however far its weapon reaches. Artillery
+ * that has the place in range waits there for somebody to see it.
  */
 function pursueRemembered(state: MissionState, unit: Unit, order: AttackOrder): void {
   const known =
