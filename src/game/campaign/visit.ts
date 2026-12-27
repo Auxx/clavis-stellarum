@@ -245,6 +245,14 @@ export function withMissionWon<P extends CampaignProgress>(
   };
 }
 
+/** Whether somebody at the bar tells of the missions on offer (AC-HUB-011.4, 012.3). */
+export function hasInformant({
+  upgrades,
+  damaged,
+}: Pick<CampaignProgress, 'upgrades' | 'damaged'>): boolean {
+  return upgrades.includes('bar') && !damaged.includes('bar');
+}
+
 /** The boost that each mini game gives now, by the upgrades that count (AC-HUB-010.3, 012.3). */
 export function boostsOf({
   upgrades,

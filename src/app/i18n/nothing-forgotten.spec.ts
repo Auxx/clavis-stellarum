@@ -10,6 +10,7 @@ import { Component, input, type Type } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import type { RunnerTask } from 'vitest';
 import { costOf } from '../../game/buildings/construction';
+import type { Forces } from '../../game/campaign/forces';
 import {
   ADVANCED_RESEARCH,
   boostsOf,
@@ -649,10 +650,39 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         ...FIRST_INSTALMENT,
         mission,
       }));
+      const amounts = [{ type: 'deployedMech', count: 2 }] as const;
+      const forces: Forces = {
+        units: amounts,
+        buildings: [{ type: 'wall', count: 1 }],
+        raid: amounts,
+        waves: { count: 2, units: amounts },
+        animals: [{ type: 'slab', count: 1 }],
+        packs: true,
+        flares: 'hurtUnits',
+      };
+      const sixth = (['hostileTakeover', 'runOnTheBank'] as const).map((mission) => ({
+        ...FIRST_INSTALMENT,
+        mission,
+      }));
+      const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'collateral'];
+      for (const known of [
+        forces,
+        { ...forces, animals: [], packs: false, flares: 'cutFuel' },
+      ] as const) {
+        const offered = sixth.map((mission) => ({ ...mission, forces: known }));
+        expect(
+          show(MissionDialog, { offered, current: null, won, hasBuilding: true }).found(),
+        ).toEqual([]);
+      }
       for (const harder of [false, true]) {
         for (const seen of [false, true]) {
           const offered = missions.map((mission) => ({ ...mission, harder, seen }));
-          const dialog = show(MissionDialog, { offered, current: null, won: ['hotEdge'] });
+          const dialog = show(MissionDialog, {
+            offered,
+            current: null,
+            won: ['hotEdge'],
+            hasBuilding: true,
+          });
           expect(dialog.found()).toEqual([]);
           dialog.press('mission-darkEdge');
           expect(dialog.found()).toEqual([]);

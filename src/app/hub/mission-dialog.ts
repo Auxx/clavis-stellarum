@@ -10,12 +10,14 @@ import {
 import {
   type CampaignMission,
   type ChoiceMission,
+  isAtWar,
   isChoiceMission,
 } from '../../game/campaign/missions';
 import { type TextKey, Texts } from '../i18n/texts';
 import { BeltMap } from './belt-map';
 import { ChoiceCard } from './choice-card';
 import { ChoiceDialog } from './choice-dialog';
+import { InformantList } from './informant-list';
 import type { NextMission } from './next-mission';
 
 const ICONS = {
@@ -29,8 +31,10 @@ interface Card {
   goal: TextKey;
   /** What to expect. */
   expect: readonly { icon: keyof typeof ICONS; text: TextKey }[];
-  /** What has changed when it comes back. Collateral can't yet (AC-ENC-001.7). */
+  /** What has changed when it comes back. Those of mission 6 can't yet (AC-WAR-001.5). */
   harder?: TextKey;
+  /** What it costs to turn it down now, for a player with a finished building (AC-HUB-012.2). */
+  cost?: TextKey;
 }
 
 const CARDS: Readonly<Record<ChoiceMission, Card>> = {
@@ -56,6 +60,23 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
       { icon: 'flag', text: 'hub.missions.collateral.enemy' },
       { icon: 'sun', text: 'hub.missions.collateral.flares' },
     ],
+    harder: 'hub.missions.collateral.harder',
+  },
+  hostileTakeover: {
+    goal: 'hub.missions.hostileTakeover.goal',
+    expect: [
+      { icon: 'flag', text: 'hub.missions.hostileTakeover.enemy' },
+      { icon: 'paw', text: 'hub.missions.hostileTakeover.wildlife' },
+      { icon: 'sun', text: 'hub.missions.hostileTakeover.flares' },
+    ],
+  },
+  runOnTheBank: {
+    goal: 'hub.missions.runOnTheBank.goal',
+    expect: [
+      { icon: 'flag', text: 'hub.missions.runOnTheBank.enemy' },
+      { icon: 'sun', text: 'hub.missions.runOnTheBank.flares' },
+    ],
+    cost: 'hub.missions.runOnTheBank.cost',
   },
 };
 
@@ -66,11 +87,11 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
 @Component({
   selector: 'app-mission-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BeltMap, ChoiceCard, ChoiceDialog],
+  imports: [BeltMap, ChoiceCard, ChoiceDialog, InformantList],
   template: `
     <app-choice-dialog
       [heading]="texts.text('hub.missions.title')"
-      [lead]="texts.text(comesBack() ? 'hub.missions.leadAgain' : 'hub.missions.lead')"
+      [lead]="texts.text(lead())"
       [cancel]="texts.text('hub.missions.back')"
       [other]="seen() ? texts.text('hub.missions.briefing') : undefined"
       [confirm]="texts.text(seen() ? 'hub.startMission' : 'hub.missions.briefing')"
@@ -86,7 +107,7 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
             [picked]="picked()?.mission === card.id"
             (chosen)="pickedId.set(card.id)"
           >
-            <app-belt-map [mission]="card.id" [won]="held()" />
+            <app-belt-map [mission]="card.id" [won]="held()" [war]="war()" />
             <b>{{ card.name }}</b>
             <span class="goal">{{ card.goal }}</span>
             <span class="expect">
@@ -98,7 +119,13 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
               }
             </span>
             @if (card.harder) {
-              <span class="harder">{{ card.harder }}</span>
+              <span class="notable">{{ card.harder }}</span>
+            }
+            @if (card.cost) {
+              <span class="notable" data-testid="mission-cost">{{ card.cost }}</span>
+            }
+            @if (card.forces; as forces) {
+              <app-informant-list [forces]="forces" />
             }
           </app-choice-card>
         }
@@ -118,7 +145,8 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
     b,
     .goal,
     .expect,
-    .harder {
+    .notable,
+    app-informant-list {
       margin: 0 0.875rem;
     }
 
@@ -140,7 +168,7 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
       color: var(--ui-goal);
     }
 
-    .harder {
+    .notable {
       color: var(--ui-goal);
     }
   `,
@@ -153,6 +181,8 @@ export class MissionDialog {
   readonly current = input.required<CampaignMission | null>();
   /** The missions that were won before. */
   readonly won = input.required<readonly CampaignMission[]>();
+  /** Whether a hub building is finished, which an attack on the city can damage. */
+  readonly hasBuilding = input.required<boolean>();
   /** The player wants to hear the briefing of this one, or starts it without that. */
   readonly briefed = output<NextMission>();
   readonly started = output<NextMission>();
@@ -163,10 +193,14 @@ export class MissionDialog {
     this.offered().find(({ mission }) => mission === this.pickedId()),
   );
   protected readonly seen = computed(() => this.picked()?.seen ?? false);
-  protected readonly comesBack = computed(() => this.offered().some(({ harder }) => harder));
+  protected readonly war = computed(() => isAtWar(this.won()));
+  protected readonly lead = computed((): TextKey => {
+    if (this.offered().some(({ harder }) => harder)) return 'hub.missions.leadAgain';
+    return this.war() ? 'hub.missions.leadWar' : 'hub.missions.lead';
+  });
   protected readonly held = computed(() => this.won().filter(isChoiceMission));
   protected readonly cards = computed(() =>
-    this.offered().flatMap(({ mission, name, harder }) => {
+    this.offered().flatMap(({ mission, name, harder, forces }) => {
       // The missions of the tutorial come alone (AC-HUB-003.3), and have no card.
       if (!isChoiceMission(mission)) return [];
       const card = CARDS[mission];
@@ -180,6 +214,8 @@ export class MissionDialog {
           text: this.texts.text(text),
         })),
         harder: change ? this.texts.text(change) : undefined,
+        cost: card.cost && this.hasBuilding() ? this.texts.text(card.cost) : undefined,
+        forces,
       };
     }),
   );
