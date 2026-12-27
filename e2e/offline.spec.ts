@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test as base } from '@playwright/test';
-import { AFTER_MISSION_1, storedSave } from './helpers';
+import { AFTER_MISSION_1, readQuestion, storedSave } from './helpers';
 import { writeSave } from '../src/app/campaign/save';
 import { Site } from './site';
 
@@ -160,6 +160,7 @@ test('another tab goes on with its own version, in a mission too (AC-OFF-002.2, 
   // Back on its start screen, it can start the new version as well.
   await other.getByTestId('pause-toggle').click();
   await other.getByTestId('pause-leave').click();
+  await readQuestion(other);
   await other.getByTestId('pause-confirm').click();
   await other.getByTestId('update').click();
   await expect(other).toHaveTitle('second');

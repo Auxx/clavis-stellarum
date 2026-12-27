@@ -84,6 +84,13 @@ describe('ChoiceDialog', () => {
     expect(heard).toEqual(['confirmed']);
   });
 
+  it('takes a press at once, as it asks nothing about the one that opened it', () => {
+    const { find, press, heard } = open();
+    press('card');
+    find('choice-confirm').dispatchEvent(new PointerEvent('click', { pointerType: 'touch' }));
+    expect(heard).toEqual(['confirmed']);
+  });
+
   it('is left with Cancel and Escape, and gives the focus back', () => {
     for (const leave of ['button', 'key']) {
       const { find, press, key, heard } = open();

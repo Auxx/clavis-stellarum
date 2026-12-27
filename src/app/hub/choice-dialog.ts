@@ -7,6 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { pressedTooSoon } from '../hud/settle';
 import { modalKeys } from '../modal';
 
 /**
@@ -59,7 +60,7 @@ import { modalKeys } from '../modal';
           class="button primary"
           data-testid="choice-confirm"
           [disabled]="!ready()"
-          (click)="confirmed.emit()"
+          (click)="press($event)"
         >
           {{ confirm() }}
         </button>
@@ -80,16 +81,28 @@ export class ChoiceDialog {
   readonly other = input<string>();
   /** Whether there is something to confirm. */
   readonly ready = input(true);
+  /**
+   * Whether it asks if the player means the press that opened it. Then the second press of a double
+   * one doesn't confirm (AC-APP-003.7).
+   */
+  readonly question = input(false);
   readonly confirmed = output();
   readonly otherChosen = output();
   /** With its button or Escape. Nothing was chosen. */
   readonly left = output();
 
+  /** When it appeared. */
+  private readonly shownMs = performance.now();
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
   constructor() {
     modalKeys(() => this.left.emit());
     // A screen reader starts with the title.
     afterNextRender(() => this.dialog().nativeElement.focus());
+  }
+
+  protected press(event: Event): void {
+    if (this.question() && pressedTooSoon(event, this.shownMs)) return;
+    this.confirmed.emit();
   }
 }

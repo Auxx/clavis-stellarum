@@ -8,6 +8,7 @@ import {
   postNotices,
   pictureOf,
   press,
+  readQuestion,
   setDebugSections,
   slidIn,
   startMission,
@@ -154,6 +155,7 @@ test('restart asks first and starts the same scenario again (AC-MIS-004.4)', asy
   await expect(page.getByTestId('pause-restart')).toBeVisible();
 
   await activate(page, isMobile, 'pause-restart');
+  await readQuestion(page);
   await activate(page, isMobile, 'pause-confirm');
   // A play test runs at once again, without its goal (AC-APP-008.3).
   await expect(page.getByTestId('goal-start')).toHaveCount(0);
@@ -171,9 +173,59 @@ test('leave asks first and goes back to the start screen (AC-MIS-004.4)', async 
   await activate(page, isMobile, 'pause-leave');
   await expect(page.getByText('Leave the mission?')).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
+  await readQuestion(page);
   await activate(page, isMobile, 'pause-confirm');
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Practice battle' })).toBeVisible();
+});
+
+/** Whether the first button is left of the second, and beside it. */
+async function expectLeftOf(page: Page, left: string, right: string) {
+  const first = await boxOf(page.getByTestId(left));
+  const second = await boxOf(page.getByTestId(right));
+  expect(first.x + first.width).toBeLessThanOrEqual(second.x);
+  expect(second.y).toBe(first.y);
+}
+
+test('Cancel is left of Restart and of Leave (AC-APP-003.6)', async ({ page, isMobile }) => {
+  await startMission(page);
+  await activate(page, isMobile, 'pause-toggle');
+  for (const choice of ['pause-restart', 'pause-leave']) {
+    await activate(page, isMobile, choice);
+    await expectLeftOf(page, 'pause-cancel', 'pause-confirm');
+    await activate(page, isMobile, 'pause-cancel');
+  }
+});
+
+test('Settings is left of Continue on a low screen (AC-APP-003.6)', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The low screens are phones');
+  await page.setViewportSize({ width: 640, height: 360 });
+  await startMission(page, 'buildings');
+  await page.getByTestId('pause-toggle').tap();
+  await expectLeftOf(page, 'pause-settings', 'pause-continue');
+});
+
+test('a double press on "Leave" leaves the question open (AC-APP-003.7)', async ({
+  page,
+  isMobile,
+}) => {
+  await startMission(page);
+  await activate(page, isMobile, 'pause-toggle');
+  const leave = await boxOf(page.getByTestId('pause-leave'));
+  const x = leave.x + leave.width / 2;
+  const y = leave.y + leave.height / 2;
+  if (isMobile) {
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+  } else await page.mouse.dblclick(x, y);
+  // The second press has landed on the button that leaves.
+  const confirm = await boxOf(page.getByTestId('pause-confirm'));
+  expect(x).toBeGreaterThan(confirm.x);
+  expect(x).toBeLessThan(confirm.x + confirm.width);
+  expect(y).toBeGreaterThan(confirm.y);
+  expect(y).toBeLessThan(confirm.y + confirm.height);
+  await expect(page.getByText('Leave the mission?')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
 });
 
 /**

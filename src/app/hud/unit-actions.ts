@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { SETTLE_MS } from './settle';
+import { pressedTooSoon } from './settle';
 import { Texts } from '../i18n/texts';
 
 /**
@@ -56,12 +56,6 @@ export class UnitActions {
 
   /** The second press of a double one on Cancel, which was in the same place, does nothing. */
   protected pressClear(event: Event): void {
-    const { pointerType } = event as PointerEvent;
-    if (pointerType && performance.now() - this.shownMs < SETTLE_MS) {
-      // So that it isn't heard either.
-      event.preventDefault();
-      return;
-    }
-    this.clear.emit();
+    if (!pressedTooSoon(event, this.shownMs)) this.clear.emit();
   }
 }

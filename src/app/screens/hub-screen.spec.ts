@@ -15,6 +15,7 @@ import { type BuildingStates, buildingStatesOf, CITY_BUILDINGS } from '../hub/ci
 import { CityView } from '../hub/city-view';
 import { type NextMission, nextMissionsOf } from '../hub/next-mission';
 import { project } from '../hub/perspective';
+import { SETTLE_MS } from '../hud/settle';
 import { HubScreen } from './hub-screen';
 
 /** The city without its drawing, which needs a canvas. */
@@ -595,6 +596,24 @@ describe('HubScreen', () => {
         expect(chosen).toEqual(['warning', 'started']);
       },
     );
+
+    it('takes no second press of a double one as the answer (AC-APP-003.7)', () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      onTestFinished(() => now.mockRestore());
+      const { press, find, chosen } = start({ offers: ALL_OFFERS });
+      press('hub-start');
+      const tapAfter = (ms: number) => {
+        now.mockReturnValue(1000 + ms);
+        const event = new PointerEvent('click', { pointerType: 'touch', cancelable: true });
+        find('choice-confirm')?.dispatchEvent(event);
+        return event;
+      };
+      // Prevented, so that it isn't heard either.
+      expect(tapAfter(100).defaultPrevented).toBe(true);
+      expect(chosen).toEqual(['warning']);
+      expect(tapAfter(SETTLE_MS).defaultPrevented).toBe(false);
+      expect(chosen).toEqual(['warning', 'started']);
+    });
 
     it('asks only once (AC-HUB-005.3)', () => {
       const { press, chosen } = start({ offers: ALL_OFFERS });

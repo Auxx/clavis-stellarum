@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { GoalView } from './hud-state';
 import type { MessageView } from './message-history';
 import { PauseMenu } from './pause-menu';
+import { SETTLE_MS } from './settle';
 
 describe('PauseMenu', () => {
   function open(paused = false) {
@@ -356,6 +357,54 @@ describe('PauseMenu', () => {
         expect(events).toEqual([choice]);
       });
     }
+
+    it.each(['restart', 'leave'])(
+      'has Cancel left of the button that does it, asked about %s (AC-APP-003.6)',
+      (choice) => {
+        const { root, press } = open(true);
+        press(choice);
+        const buttons = [...root.querySelectorAll<HTMLElement>('.panel button')];
+        expect(buttons.map((button) => button.dataset['testid'])).toEqual([
+          'pause-cancel',
+          'pause-confirm',
+        ]);
+        // Nor does CSS move one, or Tab and a screen reader would not follow what is seen.
+        expect(buttons.map((button) => getComputedStyle(button).order)).toEqual(['0', '0']);
+      },
+    );
+
+    describe('and a double press (AC-APP-003.7)', () => {
+      it.each(['restart', 'leave'])(
+        'ignores one with a pointer right after the question about %s appears',
+        (choice) => {
+          const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+          onTestFinished(() => now.mockRestore());
+          const { button, press, events } = open(true);
+          press(choice);
+          const tapAfter = (ms: number) => {
+            now.mockReturnValue(1000 + ms);
+            const event = new PointerEvent('click', { pointerType: 'touch', cancelable: true });
+            button('confirm')?.dispatchEvent(event);
+            return event;
+          };
+          // Prevented, so that it isn't heard either.
+          expect(tapAfter(100).defaultPrevented).toBe(true);
+          expect(events).toEqual([]);
+          expect(tapAfter(SETTLE_MS).defaultPrevented).toBe(false);
+          expect(events).toEqual([choice]);
+        },
+      );
+
+      it.each(['restart', 'leave'])('takes the keyboard at once, asked about %s', (choice) => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        onTestFinished(() => now.mockRestore());
+        const { press, events } = open(true);
+        press(choice);
+        // A key presses a button with a click that has no pointer.
+        press('confirm');
+        expect(events).toEqual([choice]);
+      });
+    });
 
     it('opens the settings (AC-SET-001.1)', () => {
       const { button, press, events } = open(true);

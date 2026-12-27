@@ -5,6 +5,7 @@ import {
   AFTER_MISSION_2,
   boxOf,
   openWithSave,
+  readQuestion,
   PHONE_SIZES,
   readToTheEnd,
   startCampaign,
@@ -45,6 +46,7 @@ test('leaving mission 1 leads to its briefing, which then can be passed over (AC
   await page.getByTestId('goal-start').click();
   await page.getByTestId('pause-toggle').click();
   await page.getByTestId('pause-leave').click();
+  await readQuestion(page);
   await page.getByTestId('pause-confirm').click();
   await expect(page.getByRole('heading', { name: 'Arrival fee' })).toBeVisible();
   await page.getByTestId('briefing-start').click();

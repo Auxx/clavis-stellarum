@@ -39,7 +39,7 @@ interface Question {
           <h3 id="settings-campaign">{{ texts.text('settings.campaign.title') }}</h3>
           @if (question(); as asked) {
             <p id="import-question">{{ mine(asked) }} {{ theirs(asked) }}</p>
-            <div class="buttons">
+            <div class="buttons answers">
               <button
                 #cancelButton
                 type="button"
@@ -134,6 +134,11 @@ interface Question {
       flex-wrap: wrap;
       gap: 0.75rem;
       margin-top: 0.5rem;
+    }
+
+    /* The answers to a question stand at the right, as in the other wide dialogs (D-52.1). */
+    .answers {
+      justify-content: end;
     }
   `,
 })

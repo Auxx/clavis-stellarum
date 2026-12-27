@@ -8,6 +8,7 @@ import { SCENARIOS } from '../src/game/scenarios/scenario';
 import type { StoryMission } from '../src/game/story/dialogue';
 import { statementOf } from '../src/game/story/statement';
 import { VALUES } from '../src/game/values';
+import { SETTLE_MS } from '../src/app/hud/settle';
 
 const WON: MissionResult = {
   outcome: 'won',
@@ -411,4 +412,9 @@ export async function winMission(page: Page) {
     ng.getComponent(document.querySelector('app-mission-screen')).end(result);
   }, WON);
   await expect(page.getByTestId('statement')).toBeVisible();
+}
+
+/** Waits as long as a question ignores presses, as a player takes longer to read it (AC-APP-003.7). */
+export async function readQuestion(page: Page) {
+  await page.waitForTimeout(SETTLE_MS);
 }

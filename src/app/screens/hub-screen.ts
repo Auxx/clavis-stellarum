@@ -303,6 +303,7 @@ type Cover =
       @case ('without') {
         <app-choice-dialog
           class="question"
+          [question]="true"
           [heading]="texts.text('hub.without.title')"
           [lead]="texts.text(question())"
           [cancel]="texts.text('hub.without.back')"
