@@ -32,7 +32,7 @@ function damageOver(seconds: number, shooter: Unit, target: Unit): number {
 }
 
 describe('armourOf', () => {
-  it('is light for infantry, the scout vehicle, the bots, the tamed beast and the nipper, and heavy for the others (REQ-UNT-001, REQ-UNT-016, REQ-WLD-002)', () => {
+  it('is light for infantry, the scout vehicle, artillery, the bots, the tamed beast and the nipper, and heavy for the others (REQ-UNT-001, REQ-UNT-016, REQ-WLD-002)', () => {
     const armour = ALL_UNIT_TYPES.map((type) => [type, armourOf(type)]);
     expect(Object.fromEntries(armour)).toEqual({
       rifleInfantry: 'light',
@@ -44,6 +44,7 @@ describe('armourOf', () => {
       repairBot: 'light',
       arcBot: 'light',
       mech: 'heavy',
+      artillery: 'light',
       augmentedTrooper: 'light',
       tamedBeast: 'light',
       chimera: 'heavy',
@@ -66,6 +67,7 @@ describe('targetKindOf', () => {
       repairBot: 'lightVehicle',
       arcBot: 'lightVehicle',
       mech: 'heavy',
+      artillery: 'lightVehicle',
       augmentedTrooper: 'infantry',
       tamedBeast: 'infantry',
       chimera: 'heavy',
@@ -147,7 +149,7 @@ describe('damageBuilding', () => {
   it('does the damage of one shot with the multiplier for buildings (AC-UNT-005.1)', () => {
     const full = VALUES.buildings.barracks.health;
     // 6 a shot at 25%, 36 at 100%, 30 at 100%, nothing from a gun turret, 2.8 at 15%, 40 at 50%,
-    // 2.5 at 20%, 50 at 100%, 5.5 at 25%, 15 at 40%, 90 at 100%, 4 at 25%, and 40 at 100%.
+    // 2.5 at 20%, 50 at 100%, 96 at 150%, 5.5 at 25%, 15 at 40%, 90 at 100%, 4 at 25%, and 40 at 100%.
     const damage = {
       rifleInfantry: 1.5,
       rocketInfantry: 36,
@@ -157,6 +159,7 @@ describe('damageBuilding', () => {
       arcBot: 20,
       mech: 0.5,
       deployedMech: 50,
+      artillery: 144,
       augmentedTrooper: 1.375,
       tamedBeast: 6,
       chimera: 90,

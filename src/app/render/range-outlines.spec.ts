@@ -73,6 +73,15 @@ describe('range outlines of units (AC-APP-006.3)', () => {
     ]);
   });
 
+  it('draws a second red circle for how near artillery can fire (AC-UNT-012.2)', () => {
+    const { lines } = draw({ units: unitsAt({ type: 'artillery', x: 24, y: 24 }) });
+    expect(lines).toMatchObject([
+      { ink: RANGE_INK.sight, steps: circle(80, 60, 100) },
+      { ink: RANGE_INK.reach, steps: circle(80, 60, 198) },
+      { ink: RANGE_INK.reach, steps: circle(80, 60, 60) },
+    ]);
+  });
+
   it('draws them for each selected unit, and for no other', () => {
     const units = unitsAt(
       { type: 'mainTank', x: 24, y: 24 },

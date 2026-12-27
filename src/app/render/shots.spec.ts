@@ -63,6 +63,19 @@ describe('Shots', () => {
     expect(shots.current.map(({ event }) => event.weapon)).toEqual(['rifleInfantry']);
   });
 
+  it('keeps that of artillery for its flash only if the player may see it', () => {
+    const shots = new Shots();
+    const asked: ShotFired[] = [];
+    const [hidden, shown] = [fired('artillery'), fired('artillery')];
+    shots.record([hidden, shown, fired()], (shot) => asked.push(shot) > 1);
+    // Asked about shells alone.
+    expect(asked).toEqual([hidden, shown]);
+    expect(shots.current.map(({ event }) => event.weapon)).toEqual(['artillery', 'rifleInfantry']);
+    // The shell itself is drawn by `drawShells`.
+    shots.update(0);
+    expect(lines(shots)).toHaveLength(1);
+  });
+
   it('keeps the shots of several ticks that ran in one frame', () => {
     const shots = new Shots();
     shots.record([fired()]);

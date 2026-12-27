@@ -1855,6 +1855,27 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
   shows both, and the play test "mechs" has them beside a gun turret and an arc bot. _(My call.)_
 - **D-54.10** Until it has sounds of its own (plan 0.6.0-07), a walking mech sounds like a scout vehicle when it fires and a deployed one like a
   main tank. _(My call.)_
+- **D-54.11** Artillery that is told to attack a building that nobody sees now goes until it has the place in range, and waits there for
+  somebody to see it. By the rule for other units (D-27.4) it would drive on into the reach of what it was sent to
+  destroy. Meanwhile it fires at others that are seen. Once somebody sees that the
+  building is gone, it stays where it is and drops the order. _(My call.)_
+- **D-54.12** Ordered to attack something that is too near, it fires at nobody else either, so that the player sees that the order can't be
+  done. Without an order, it passes over what is too near. _(My call.)_
+- **D-54.13** A shell spares what nobody takes for an enemy: a calm animal, unless it was fired at that one, and a building that the
+  mission has the player spare (AC-ENC-004.4). Distances are measured as ranges are, to the middle of a unit and
+  to the edge of a building. _(My call.)_
+- **D-54.14** Being hit is what counts for guards, slabs, packs and alerts, so they act when the shell lands, on everyone it hit. What a mission's
+  script calls an attack is the shot (`garrisonFights`, `garrisonAttacked`). Research and a broadcast tower count as they were when it was
+  fired. _(My call.)_
+- **D-54.15** The sign where a shell will land is a ring as large as what it hits, with four ticks that point inwards and a
+  second ring that closes until it lands. The shell, its sign and its explosion show only while the player sees that place, whoever fired it,
+  and so does the flash of an enemy's artillery. _(My call.)_
+- **D-54.16** Artillery is a short chassis on four wheels under a gun longer than a tank's, with two legs spread behind it. The gun turns
+  with the vehicle, and a shot throws all of it back. The play test "artillery" has two of them beside a main tank. _(My call.)_
+- **D-54.17** Until it has sounds of its own (plan 0.6.0-07), artillery sounds like a main tank when it fires, and a shell that lands like a
+  hit. _(My call.)_
+- **D-54.18** A mech counts as deployed for a shell from the moment it takes its tile, also while it still deploys. Artillery picks its own
+  target by that too, so it fires at a deployed mech before one that walks. _(My call.)_
 
 ## D-55 Overcharging
 

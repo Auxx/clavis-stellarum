@@ -21,6 +21,7 @@ export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
     'repairBot',
     'arcBot',
     'mech',
+    'artillery',
   ],
 };
 

@@ -76,6 +76,7 @@ const IS_VEHICLE: Readonly<Record<UnitType, boolean>> = {
   repairBot: true,
   arcBot: true,
   mech: true,
+  artillery: true,
   augmentedTrooper: false,
   tamedBeast: false,
   chimera: false,

@@ -16,6 +16,7 @@ export const UNIT_TYPES = [
   'repairBot',
   'arcBot',
   'mech',
+  'artillery',
   'augmentedTrooper',
   'tamedBeast',
   'chimera',
@@ -61,6 +62,7 @@ export const WEAPON_TYPES = [
   'arcBot',
   'mech',
   'deployedMech',
+  'artillery',
   'augmentedTrooper',
   'tamedBeast',
   'chimera',
@@ -114,8 +116,20 @@ interface AnyWeaponValues {
   /** A whole number of ticks. In a burst, the time between two of its shots. */
   timeBetweenShots: number;
   range: number;
-  /** Each is between 0 and 1. */
+  /** It can't fire at anything nearer than this. Left out for a weapon without a shortest range. */
+  shortestRange?: number;
+  /** For a weapon that fires shells, which land later and hit all enemies round the place. */
+  shell?: ShellValues;
+  /** 0 is no damage, and more than 1 more than its own. */
   damageMultiplier: Record<TargetKind, number>;
+}
+
+/** How a shell flies and lands (AC-UNT-012.4). */
+export interface ShellValues {
+  /** From the shot until it lands. A whole number of ticks. */
+  flightTime: number;
+  /** How far from where it lands it does damage, in tiles. */
+  radius: number;
 }
 
 /** How a weapon fires that has to recharge (REQ-UNT-009). */
@@ -218,6 +232,7 @@ export const VALUES = {
     repairBot: { substrate: 100, water: 20, buildTime: 15, health: 100, speed: 1.6, vision: 5 },
     arcBot: { substrate: 160, water: 10, buildTime: 18, health: 180, speed: 1.6, vision: 7 },
     mech: { substrate: 350, water: 0, buildTime: 35, health: 450, speed: 1, vision: 7 },
+    artillery: { substrate: 300, water: 15, buildTime: 30, health: 150, speed: 1.2, vision: 5 },
     augmentedTrooper: {
       substrate: 0,
       water: 55,
@@ -442,6 +457,14 @@ export const VALUES = {
       timeBetweenShots: 1.25,
       range: 7,
       damageMultiplier: { infantry: 0.5, lightVehicle: 1, heavy: 1, building: 1 },
+    },
+    artillery: {
+      damagePerSecond: 24,
+      timeBetweenShots: 4,
+      range: 10,
+      shortestRange: 3,
+      shell: { flightTime: 1, radius: 1.25 },
+      damageMultiplier: { infantry: 0.75, lightVehicle: 0.75, heavy: 0.5, building: 1.5 },
     },
     augmentedTrooper: {
       damagePerSecond: 11,

@@ -24,6 +24,7 @@ const VEHICLES = [
   'scoutVehicle',
   'repairBot',
   'arcBot',
+  'artillery',
 ] as const;
 const ON_FOOT = [
   'rifleInfantry',

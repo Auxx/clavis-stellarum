@@ -1,3 +1,4 @@
+import { ARTILLERY } from './artillery';
 import { BONUSES_SCENARIO } from './bonuses';
 import { BUILDINGS } from './buildings';
 import { COMBAT, COMBAT_SHINSEI } from './combat';
@@ -27,6 +28,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [COMBAT.name]: COMBAT,
   [COMBAT_SHINSEI.name]: COMBAT_SHINSEI,
   [MECHS.name]: MECHS,
+  [ARTILLERY.name]: ARTILLERY,
   [STRESS.name]: STRESS,
   [RAIDS.name]: RAIDS,
   [OUTPOSTS.name]: OUTPOSTS,

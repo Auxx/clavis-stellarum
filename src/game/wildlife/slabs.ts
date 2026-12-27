@@ -1,6 +1,7 @@
 import { type Building, distanceToBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
 import { findStanding, goForTarget } from '../combat/fight-on-the-way';
+import { forEachHit } from '../combat/hits';
 import type { MissionState } from '../mission';
 import { queryRadius } from '../spatial-grid';
 import {
@@ -36,17 +37,17 @@ export function graze(state: MissionState): void {
 }
 
 /**
- * Who fired at what in this tick, apart from animals, by the id of what was hit. Also those
+ * Who hit what in this tick, apart from animals, by the id of what was hit. Also those
  * who fell in it, so that a slab notices their last shot.
  */
 function findShooters(state: MissionState): Map<number, number[]> {
   const shooters = new Map<number, number[]>();
-  for (const event of state.events) {
-    if (event.type !== 'fired' || event.faction === 'wildlife') continue;
-    const ids = shooters.get(event.targetId);
-    if (ids) ids.push(event.shooterId);
-    else shooters.set(event.targetId, [event.shooterId]);
-  }
+  forEachHit(state.events, (targetId, shooterId, side) => {
+    if (side === 'wildlife') return;
+    const ids = shooters.get(targetId);
+    if (ids) ids.push(shooterId);
+    else shooters.set(targetId, [shooterId]);
+  });
   return shooters;
 }
 

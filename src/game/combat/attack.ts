@@ -20,11 +20,21 @@ import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { TURN_RATE } from '../units/unit-sizes';
 import type { WeaponType } from '../values';
 import { canSee, isPlaceInSight } from '../vision';
-import { canTarget, chooseTarget } from './choose-target';
+import { canTarget, chooseTarget, distanceTo, isInReach } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
+import { fireShell } from './shells';
 import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';
-import { endBurst, hasTurret, isInBurst, rangeOf, reload, weaponOf } from './weapons';
+import {
+  endBurst,
+  hasTurret,
+  isInBurst,
+  rangeOf,
+  reload,
+  shellOf,
+  shortestRangeOf,
+  weaponOf,
+} from './weapons';
 
 /** How far a chased target may get from where the chase heads before it heads anew, in tiles. */
 const REAIM = 1;
@@ -72,6 +82,7 @@ export function orderAttackRemembered(
 ): void {
   if (weaponOf(unit) === null || unit.deployed) return;
   const order = giveAttackOrder(unit, targetId, { type, x, y });
+  if (waitsToSee(state, unit, { type, x, y })) return;
   headFor(state, unit, order, middleOf({ type, x, y }), true);
 }
 
@@ -123,7 +134,7 @@ export function attack(state: MissionState): void {
 /**
  * Turns attacks on buildings that their faction now sees are gone into moves to where they
  * stood (D-27.4). All who lost the same building move in one order, which keeps them side
- * by side and searches the map only once.
+ * by side and searches the map only once. Artillery that has the place in range stays there.
  */
 function moveToWhereGone(state: MissionState, index: UnitIndex): void {
   let lost: Map<string, Point & { unitIds: number[] }> | undefined;
@@ -132,6 +143,10 @@ function moveToWhereGone(state: MissionState, index: UnitIndex): void {
     if (unit.health <= 0 || order?.type !== 'attack' || !order.remembered) continue;
     if (!isPlaceInSight(state, unit.faction, order.remembered)) continue;
     if (findTarget(state, index, order.targetId)) continue;
+    if (waitsToSee(state, unit, order.remembered)) {
+      settle(unit);
+      continue;
+    }
     lost ??= new Map();
     const key = `${unit.faction} ${order.targetId}`;
     const group = lost.get(key);
@@ -151,7 +166,10 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
     const target = findTarget(state, index, order.targetId);
     if (target && target.health > 0 && canSee(state, unit.faction, target)) {
       order.remembered = null;
-      if (pursue(state, unit, order, target, weapon)) return target;
+      const reach = pursue(state, unit, order, target, weapon);
+      if (reach === 'inReach') return target;
+      // It says so by firing at nobody (AC-UNT-012.3).
+      if (reach === 'tooNear') return undefined;
     } else {
       pursueRemembered(state, unit, order);
     }
@@ -162,15 +180,15 @@ function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building
   // then chooses anew.
   const current = unit.targetId === null ? undefined : findTarget(state, index, unit.targetId);
   if (current && (unit.nextShotTick > state.tick || isInBurst(unit))) {
-    const range = rangeOf(state, weapon);
-    if (canTarget(state, unit, current) && isWithin(unit, current, range)) return current;
+    if (canTarget(state, unit, current) && isInReach(state, unit, current, weapon)) return current;
   }
   return chooseTarget(state, index, unit, weapon);
 }
 
 /**
- * Stops an attacker that has its target in range, and sends one that doesn't after it.
- * Says whether the target is in range.
+ * Stops an attacker that has its target in range, and sends one that doesn't after it. One whose target
+ * is nearer than its weapon can fire stays where it is and doesn't back off (AC-UNT-012.3). Says
+ * where the target is.
  */
 function pursue(
   state: MissionState,
@@ -178,25 +196,28 @@ function pursue(
   order: AttackOrder,
   target: Unit | Building,
   weapon: WeaponType,
-): boolean {
-  const range = rangeOf(state, weapon);
+): 'inReach' | 'tooNear' | 'tooFar' {
   const { travel } = unit;
-  if (isWithin(unit, target, range)) {
+  const distance = distanceTo(unit, target);
+  if (distance <= rangeOf(state, weapon)) {
+    const isTooNear = distance < shortestRangeOf(weapon);
     order.chase = null;
     // A unit on its way back after making way goes on, unless that leads out of range.
-    if (travel && (!travel.returning || !isWithin(unit.hold, target, range))) stopHere(unit);
-    return true;
+    if (travel && !(travel.returning && (isTooNear || isInReach(state, unit.hold, target, weapon))))
+      stopHere(unit);
+    return isTooNear ? 'tooNear' : 'inReach';
   }
   const { chase } = order;
   const moved = !chase || !isWithin(chase, target, REAIM);
   headFor(state, unit, order, pointOf(target), moved);
-  return false;
+  return 'tooFar';
 }
 
 /**
  * Sends an attacker on to where its target building stood, or drops the order if there is
  * nothing to go to: a unit is not remembered, and neither is a building that is seen to be
- * gone or destroyed. It doesn't fire on the way, however far its weapon reaches.
+ * gone or destroyed. It doesn't fire on the way, however far its weapon reaches. Artillery
+ * that has the place in range waits there for somebody to see it.
  */
 function pursueRemembered(state: MissionState, unit: Unit, order: AttackOrder): void {
   const known =
@@ -207,7 +228,27 @@ function pursueRemembered(state: MissionState, unit: Unit, order: AttackOrder): 
     return;
   }
   order.remembered ??= { type: known.type, x: known.x, y: known.y };
+  if (waitsToSee(state, unit, order.remembered)) {
+    order.chase = null;
+    if (unit.travel && !unit.travel.returning) stopHere(unit);
+    return;
+  }
   headFor(state, unit, order, middleOf(order.remembered), !order.chase);
+}
+
+/**
+ * Whether a unit has the place of a building that nobody sees now in range, and stays there rather than going
+ * on: only one whose weapon reaches farther than it sees, which would otherwise drive up to it
+ * (D-54.2).
+ */
+function waitsToSee(
+  state: MissionState,
+  unit: Unit,
+  place: Pick<Building, 'type' | 'x' | 'y'>,
+): boolean {
+  const weapon = weaponOf(unit);
+  if (weapon === null || !shellOf(weapon)) return false;
+  return distanceToBuilding(place, unit) <= rangeOf(state, weapon);
 }
 
 /**
@@ -248,8 +289,7 @@ export function headFor(
 
 /** Whether a point is within a distance of a unit, or of the nearest edge of a building. */
 export function isWithin(from: Point, to: Unit | Building, distance: number): boolean {
-  if (!isUnit(to)) return distanceToBuilding(to, from) <= distance;
-  return (from.x - to.x) ** 2 + (from.y - to.y) ** 2 <= distance * distance;
+  return distanceTo(from, to) <= distance;
 }
 
 /** Turns a unit's turret, or a standing unit without one, towards its target. */
@@ -271,7 +311,12 @@ function face(unit: Unit, target: Point): void {
 function shoot(state: MissionState, shooter: Unit, target: Unit | Building, factor: number): void {
   const weapon = weaponOf(shooter);
   if (weapon === null) return;
-  if (isUnit(target)) {
+  const shell = shellOf(weapon);
+  if (shell) {
+    if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
+    fireShell(state, shooter, weapon, shell, target.id, pointOf(target), factor);
+    reload(shooter, weapon, state.tick);
+  } else if (isUnit(target)) {
     if (!fireAt(state, shooter, target, factor)) return;
   } else {
     if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
@@ -290,6 +335,8 @@ function shoot(state: MissionState, shooter: Unit, target: Unit | Building, fact
     toX: x,
     toY: y,
   });
+  // A shell does its damage when it lands.
+  if (shell) return;
   if (isUnit(target)) reportDamage(state, target);
   else reportBuildingDamage(state, target);
 }

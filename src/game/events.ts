@@ -51,7 +51,10 @@ export interface UnitUnderAttack {
   y: number;
 }
 
-/** A unit or gun turret fired a shot in this tick. The positions are in tiles, as they were then. */
+/**
+ * A unit or gun turret fired a shot in this tick. The positions are in tiles, as they were then. A shell
+ * hits nothing yet, and flies to that place (`ShellLanded`). `forEachHit` tells who was hit by whom.
+ */
 export interface ShotFired {
   type: 'fired';
   weapon: WeaponType;
@@ -60,12 +63,26 @@ export interface ShotFired {
   shooterId: number;
   /** Whether an overcharge made it stronger, which its flash shows (AC-BLD-008.5). Left out if not. */
   overcharged?: true;
-  /** The id of the unit or building that was hit. */
+  /** The id of the unit or building that it was fired at. */
   targetId: number;
   fromX: number;
   fromY: number;
   toX: number;
   toY: number;
+}
+
+/** A shell landed in this tick (AC-UNT-012.4). The position is in tiles. */
+export interface ShellLanded {
+  type: 'shellLanded';
+  weapon: WeaponType;
+  /** The side that fired it. */
+  faction: Side;
+  /** The id of the unit that fired it, which may be gone. */
+  shooterId: number;
+  /** The ids of the units and buildings that it damaged. */
+  hitIds: number[];
+  x: number;
+  y: number;
 }
 
 /** A harvester found no field it could go to (AC-ECO-002.4). The position is in tiles. */
@@ -173,6 +190,7 @@ export type MissionEvent =
   | UnitUnderAttack
   | BuildingUnderAttack
   | ShotFired
+  | ShellLanded
   | NoFieldLeft
   | BuildingHijacked
   | AttackRefused

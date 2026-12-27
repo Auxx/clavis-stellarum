@@ -8,6 +8,8 @@ import {
   isCharged,
   isFiringWeapon,
   rangeOf,
+  shellOf,
+  shortestRangeOf,
   startingRanges,
   ticksBetweenShots,
   weaponOf,
@@ -26,6 +28,7 @@ describe('weaponOf', () => {
       repairBot: null,
       arcBot: 'arcBot',
       mech: 'mech',
+      artillery: 'artillery',
       augmentedTrooper: 'augmentedTrooper',
       tamedBeast: 'tamedBeast',
       chimera: 'chimera',
@@ -48,6 +51,13 @@ describe('isFiringWeapon', () => {
   it('is so for every weapon but the bites', () => {
     const bites = WEAPON_TYPES.filter((weapon) => !isFiringWeapon(weapon));
     expect(bites).toEqual(['tamedBeast', 'chimera', 'nipper', 'slab']);
+  });
+});
+
+describe('shellOf and shortestRangeOf (REQ-UNT-012)', () => {
+  it('are there for artillery only', () => {
+    expect(WEAPON_TYPES.filter((weapon) => shellOf(weapon))).toEqual(['artillery']);
+    expect(WEAPON_TYPES.filter((weapon) => shortestRangeOf(weapon) > 0)).toEqual(['artillery']);
   });
 });
 
