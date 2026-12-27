@@ -9,6 +9,7 @@ import {
   type BuildingPart,
   BUILDING_STEPS,
   BuildingSpriteCache,
+  drawBankCharge,
   drawBuildingSprite,
   drawPumpWaves,
   drillAngle,
@@ -338,6 +339,42 @@ describe('the light of a fuel plant (AC-APP-005.11)', () => {
     const reach = BUILDING_ART.reach(keyOf('fuelPlant', 'light'));
     expect(light.w / 2).toBeLessThanOrEqual(reach);
     expect(light.h / 2).toBeLessThanOrEqual(reach);
+  });
+});
+
+describe('the charge of a capacitor bank (AC-BLD-008.3)', () => {
+  function chargeAt(share: number) {
+    const { canvas, shapes, rects, rectInks } = fakeCanvas();
+    drawBankCharge(canvas.getContext('2d') as CanvasRenderingContext2D, share);
+    // Without the frame, which is wider than a cell.
+    const cells = rects.filter(
+      ({ width }, i) => width < 0.5 && rectInks[i] === BUILDING_INK.charge,
+    );
+    const heights = cells.map(({ height }) => height);
+    return { cells, heights, area: heights.reduce((a, b) => a + b, 0), marks: shapes.length };
+  }
+
+  it('fills the cells one after another, by how full it is', () => {
+    expect(chargeAt(0).cells).toEqual([]);
+    const whole = chargeAt(1).area;
+    for (const share of [0.1, 0.25, 0.5, 0.9]) {
+      expect(chargeAt(share).area).toBeCloseTo(whole * share);
+    }
+    expect(chargeAt(0.25).cells).toHaveLength(1);
+    expect(chargeAt(0.6).cells).toHaveLength(3);
+  });
+
+  it('fills each from its lower edge', () => {
+    const bottoms = [0.05, 0.2].map((share) => {
+      const [cell] = chargeAt(share).cells;
+      return (cell?.y ?? NaN) + (cell?.height ?? NaN);
+    });
+    expect(bottoms[0]).toBeCloseTo(bottoms[1] as number);
+  });
+
+  it('marks a full one with more than colour', () => {
+    expect(chargeAt(0.999).marks).toBe(0);
+    expect(chargeAt(1).marks).toBeGreaterThan(0);
   });
 });
 

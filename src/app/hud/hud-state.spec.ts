@@ -11,6 +11,7 @@ import {
   HudState,
   type HudSnapshot,
   homeOf,
+  bankOf,
   needsOf,
   productionOf,
   siteOf,
@@ -35,6 +36,8 @@ const NO_DEPLOY = {
   placing: undefined,
   site: undefined,
   production: undefined,
+  bank: undefined,
+  surge: { phase: 'none' },
   buildMenu: false,
   constructing: undefined,
   goals: [],
@@ -281,7 +284,58 @@ describe('the production of a mission', () => {
   });
 });
 
+describe('bankOf (REQ-BLD-008)', () => {
+  const { capacity } = VALUES.overcharge;
+  function setUp(charge: number, options = { finished: true }) {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    const bank = placeBuilding(state, 'capacitorBank', 'blue', 6, 37, options);
+    bank.charge = charge;
+    return { state, bank, read: () => bankOf(state, 'blue', new Set([bank.id])) };
+  }
+
+  it('says how full it is, and never 100 before it is', () => {
+    const { bank, read } = setUp(capacity - 1);
+    expect(read()).toEqual({
+      id: bank.id,
+      percent: 99,
+      refusal: 'not full',
+      seconds: 0,
+      flareComing: false,
+    });
+    bank.charge = capacity;
+    expect(read()).toMatchObject({ percent: 100, refusal: null });
+  });
+
+  it('tells of a flare once it was announced, and of what is under way', () => {
+    const { state, read } = setUp(capacity);
+    state.flare = { startTick: 100, endTick: 700, told: false };
+    expect(read()?.flareComing).toBe(false);
+    state.flare.told = true;
+    expect(read()).toMatchObject({ flareComing: true, refusal: null });
+    state.surges.blue = { kind: 'overcharge', endTick: 61 };
+    expect(read()).toMatchObject({ refusal: 'under way', seconds: 4 });
+    state.surges.blue = { kind: 'blackout', endTick: 61 };
+    expect(read()).toMatchObject({ refusal: 'blackout', seconds: 4 });
+  });
+
+  it("is for one finished bank of the player's only", () => {
+    const { state, bank } = setUp(capacity);
+    const plant = placeBuilding(state, 'fuelPlant', 'blue', 9, 37, { finished: true });
+    expect(bankOf(state, 'blue', new Set())).toBeUndefined();
+    expect(bankOf(state, 'blue', new Set([plant.id]))).toBeUndefined();
+    expect(bankOf(state, 'blue', new Set([bank.id, plant.id]))).toBeUndefined();
+    expect(bankOf(state, 'red', new Set([bank.id]))).toBeUndefined();
+    expect(setUp(0, { finished: false }).read()).toBeUndefined();
+  });
+});
+
 describe('needsOf', () => {
+  it('leaves out what only another faction constructs (AC-BLD-008.1)', () => {
+    const state = createMission({ scenario: TEST_MISSION, seed: 1 });
+    expect(needsOf(state, 'blue').capacitorBank).toBe('vehicleFactory');
+    expect(needsOf(state, 'red')).not.toHaveProperty('capacitorBank');
+  });
+
   it('says which building each one still needs (AC-BLD-002.2)', () => {
     const state = createMission({ scenario: TEST_MISSION, seed: 1 });
     expect(needsOf(state, 'blue').fuelPlant).toBe('campCentre');

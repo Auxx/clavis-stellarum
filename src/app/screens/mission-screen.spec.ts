@@ -1837,6 +1837,37 @@ describe('MissionScreen', () => {
       expect(find('site-cancel')).toBeNull();
     });
 
+    describe('overcharging (REQ-BLD-008)', () => {
+      it('starts from the panel of a full bank, counts down, and ends in a blackout with a flare', async () => {
+        const { state, tap, at, find, press, settle, root } = await openMission();
+        const bank = placeBuilding(state, 'capacitorBank', 'blue', 10, 30, { finished: true });
+        bank.charge = VALUES.overcharge.capacity;
+        const { x, y } = at(11, 31);
+        tap(x, y);
+        settle();
+        const button = () => find('overcharge') as HTMLButtonElement;
+        const notices = () => root.querySelector('app-notification-area')?.textContent;
+        expect(find('bank-charge')?.textContent).toBe('100% full');
+        press('overcharge');
+        settle(60);
+        settle(60);
+        expect(bank.charge).toBe(0);
+        settle();
+        expect(button().disabled).toBe(true);
+        expect(find('bank-state')?.textContent).toMatch(/^Overcharging, \d+ s left$/);
+        const empty = at(14, 38);
+        tap(empty.x, empty.y, 'mouse');
+        settle();
+        expect(find('overcharge')).toBeNull();
+        expect(notices()).toMatch(/Overcharge, \d+ s left/);
+        state.flare = { startTick: state.tick + 1, endTick: state.tick + 600, told: true };
+        settle(60);
+        settle();
+        expect(notices()).toMatch(/Blackout, \d+ s left/);
+        expect(notices()).not.toContain('Overcharge');
+      });
+    });
+
     describe('producing units (REQ-BLD-003)', () => {
       async function openBarracks() {
         const mission = await openMission();

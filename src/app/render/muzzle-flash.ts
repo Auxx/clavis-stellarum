@@ -22,6 +22,9 @@ const RADIUS: Record<FiringWeapon, number> = {
   arcBot: 4,
 };
 
+/** How much larger the flash of an overcharged gun turret is (AC-BLD-008.5). */
+export const OVERCHARGED_FLASH = 1.7;
+
 /** The art set's star: 16 points, every second one nearer the middle. */
 const STAR = Array.from({ length: 16 }, (_, i) => {
   const angle = (i / 16) * Math.PI * 2;
@@ -79,14 +82,15 @@ export function drawMuzzleFlashes(
       weapon === 'gunTurret' && aim.has(shooterId)
         ? aim.angle(shooterId, alpha)
         : Math.atan2(event.toY - event.fromY, event.toX - event.fromX);
-    drawFlash(context, event.weapon, event.fromX, event.fromY, angle, 0, camera, pixelRatio);
+    const size = event.overcharged ? OVERCHARGED_FLASH : 1;
+    drawFlash(context, weapon, event.fromX, event.fromY, angle, 0, camera, pixelRatio, size);
   }
 }
 
 /**
  * Draws the flash of one weapon of a shooter at a place in tiles. A squad's is at its first
  * soldier; with no soldiers, the place is that of the one who holds the weapon, or the middle
- * of a gun turret.
+ * of a gun turret. `size` makes it larger.
  */
 function drawFlash(
   context: CanvasRenderingContext2D,
@@ -97,6 +101,7 @@ function drawFlash(
   soldiers: number,
   { centre, zoom, viewport }: Camera,
   pixelRatio: number,
+  size = 1,
 ): void {
   const slot = soldierSlots(soldiers)[0];
   const turret = weapon === 'gunTurret';
@@ -107,7 +112,7 @@ function drawFlash(
   // In CSS pixels.
   const screenX = (x + ahead * cos - aside * sin - centre.x) * zoom + viewport.width / 2;
   const screenY = (y + ahead * sin + aside * cos - centre.y) * zoom + viewport.height / 2;
-  const radius = RADIUS[weapon];
+  const radius = RADIUS[weapon] * size;
   const scale = ART_SCALE[turret ? 'mainTank' : weapon] * zoom;
   const reach = radius * scale;
   if (

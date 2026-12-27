@@ -1,9 +1,8 @@
-import { flareFactor, isFlareOn } from '../economy/flares';
-import { fuelBalance } from '../economy/fuel';
+import { isFlareOn } from '../economy/flares';
+import { factionFuel } from '../economy/fuel';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
 import { ownsFinished } from './availability';
-import { buildingsOf } from './queries';
 
 /**
  * Whether a faction has a radar that works: a finished one, with all the fuel that the faction
@@ -11,6 +10,5 @@ import { buildingsOf } from './queries';
  */
 export function radarWorks(state: MissionState, faction: Faction): boolean {
   if (isFlareOn(state) || !ownsFinished(state, faction, 'radar')) return false;
-  const { efficiency } = fuelBalance(state, buildingsOf(state, faction), flareFactor(state));
-  return efficiency >= 1;
+  return factionFuel(state, faction).efficiency >= 1;
 }

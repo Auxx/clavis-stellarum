@@ -1,7 +1,7 @@
 import { middleOf } from '../buildings/building';
 import { buildingsOf, hasCamp } from '../buildings/queries';
-import { announceFlare, flareFactor } from '../economy/flares';
-import { fuelBalance, turretsActive } from '../economy/fuel';
+import { announceFlare } from '../economy/flares';
+import { factionFuel, turretsActive } from '../economy/fuel';
 import { sendRaidFromEdge } from '../enemy/raids';
 import { LARGE_FIELD, ROAD_START, SMALL_FIELD } from '../map/foundation-map';
 import { distanceToRect } from '../map/map-checks';
@@ -44,8 +44,7 @@ const flareOver: Condition = (state) => state.flaresBegun > 0 && noFlareUnderWay
 
 /** Gun turrets that don't fire for want of fuel. */
 const turretsDead: Condition = (state) =>
-  turretsFinished(state) > 0 &&
-  !turretsActive(fuelBalance(state, buildingsOf(state, 'blue'), flareFactor(state)));
+  turretsFinished(state) > 0 && !turretsActive(factionFuel(state, 'blue'));
 
 /** A refinery that nobody brings anything to, because there is no vehicle factory yet. */
 const noHarvester: Condition = (state) =>

@@ -1,6 +1,6 @@
 import { secondsToTicks } from '../clock';
-import { fuelBalance } from '../economy/fuel';
-import { flareFactor } from '../economy/flares';
+import { factionFuel } from '../economy/fuel';
+import { overchargedSpeed } from '../economy/overcharge';
 import { missingFor, type Cost, refund, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
@@ -8,7 +8,6 @@ import { startTravel } from '../units/unit';
 import { type BuildingType, type UnitType, VALUES } from '../values';
 import type { Building } from './building';
 import { createAtExit, defaultRally } from './exit';
-import { buildingsOf } from './queries';
 
 /** What each production building makes (REQ-UNT-001). */
 export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
@@ -120,7 +119,7 @@ export function setRally(
 
 /**
  * Lets the first unit in each queue progress by one tick, scaled by the fuel efficiency
- * of its faction (AC-ECO-004.3). A finished unit leaves the building and goes to the
+ * of its faction (AC-ECO-004.3), and faster in an overcharge (AC-BLD-008.5). A finished unit leaves the building and goes to the
  * rally point. If the way out is blocked it waits, and the queue stands still
  * (AC-BLD-003.6). An unfinished or destroyed building makes nothing.
  */
@@ -132,11 +131,8 @@ export function produceUnits(state: MissionState): void {
     if (!production || next === undefined || !building.finished || building.health <= 0) continue;
     let speed = efficiency.get(building.faction);
     if (speed === undefined) {
-      speed = fuelBalance(
-        state,
-        buildingsOf(state, building.faction),
-        flareFactor(state),
-      ).efficiency;
+      speed =
+        factionFuel(state, building.faction).efficiency * overchargedSpeed(state, building.faction);
       efficiency.set(building.faction, speed);
     }
     const needed = secondsToTicks(VALUES.units[next].buildTime);

@@ -65,7 +65,8 @@ Units find their own way around obstacles.
   with a move order they keep going without firing. _(My call.)_
 - **AC-UNT-004.4** Units that choose their own target prefer the one they do
   most damage to, and pick the nearest if several are equal.
-- **AC-UNT-004.5** Nobody can damage their own faction.
+- **AC-UNT-004.5** Nobody can damage their own faction, except by a full capacitor bank that explodes
+  (AC-BLD-008.9).
 
 ## REQ-UNT-005 Damage and armour
 

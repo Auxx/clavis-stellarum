@@ -1,18 +1,16 @@
-import { flareFactor } from '../economy/flares';
-import { fuelBalance, turretsActive } from '../economy/fuel';
+import { factionFuel, turretsActive } from '../economy/fuel';
 import type { Faction, Side } from '../faction';
 import type { MissionState } from '../mission';
 import type { Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { type Building, distanceToBuilding } from './building';
-import { buildingsOf } from './queries';
 
 /** The faction whose towers make its units fight better. One that is hijacked helps nobody (AC-BLD-007.4). */
 const HELPED: Faction = 'red';
 
 /** Whether a faction's fuel is enough for its towers: as much as gun turrets need (AC-BLD-007.3). */
 export function towersWork(state: MissionState, faction: Faction): boolean {
-  return turretsActive(fuelBalance(state, buildingsOf(state, faction), flareFactor(state)));
+  return turretsActive(factionFuel(state, faction));
 }
 
 /** Whether a building is of a kind and side that helps the units near it, if it has the fuel. */

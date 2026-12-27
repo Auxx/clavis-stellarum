@@ -21,7 +21,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it("lists exactly the nine building types in REQ-BLD-002, the rig of mission 2 and red's tower", () => {
+  it("lists exactly the ten building types in REQ-BLD-002, the rig of mission 2 and red's tower", () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -30,6 +30,7 @@ describe('value types', () => {
       'barracks',
       'vehicleFactory',
       'radar',
+      'capacitorBank',
       'gunTurret',
       'wall',
       'surveyRig',
@@ -79,6 +80,26 @@ describe('value tables', () => {
       supplyHack: 1.25,
       implantTuning: 1.1,
       gridRerouting: 1.25,
+    });
+  });
+
+  it('has the values of a capacitor bank and of overcharging', () => {
+    expect(VALUES.buildings.capacitorBank).toEqual({
+      substrate: 200,
+      buildTime: 20,
+      health: 500,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 4,
+    });
+    expect(VALUES.overcharge).toEqual({
+      capacity: 2000,
+      length: 25,
+      productionFactor: 2,
+      turretDamageFactor: 1.5,
+      blackout: 20,
+      explosion: { damage: 250, reach: 2.5 },
     });
   });
 

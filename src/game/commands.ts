@@ -8,6 +8,7 @@ import { orderAttack, orderAttackRemembered } from './combat/attack';
 import { isSpared } from './combat/choose-target';
 import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
+import { startOvercharge } from './economy/overcharge';
 import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
 import type { Faction } from './faction';
 import type { TilePosition } from './map/map-data';
@@ -91,6 +92,8 @@ export type Command =
       index: number;
       unitType: UnitType;
     }
+  /** Empty a full capacitor bank to overcharge all of the faction's buildings (AC-BLD-008.4). */
+  | { type: 'overcharge'; faction: Faction; buildingId: number }
   /** Set where a production building's units gather, in tiles (AC-BLD-003.5). */
   | { type: 'setRally'; faction: Faction; buildingId: number; x: number; y: number }
   /**
@@ -128,6 +131,10 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     }
     if (command.type === 'setRally') {
       setRally(state, command.faction, command.buildingId, command.x, command.y);
+      continue;
+    }
+    if (command.type === 'overcharge') {
+      startOvercharge(state, command.faction, command.buildingId);
       continue;
     }
     if (command.type === 'storyHeard') {

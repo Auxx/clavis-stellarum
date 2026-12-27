@@ -36,6 +36,7 @@ export const BUILDING_TYPES = [
   'barracks',
   'vehicleFactory',
   'radar',
+  'capacitorBank',
   'gunTurret',
   'wall',
   'surveyRig',
@@ -263,6 +264,15 @@ export const VALUES = {
       size: { width: 2, height: 2 },
       vision: 5,
     },
+    capacitorBank: {
+      substrate: 200,
+      buildTime: 20,
+      health: 500,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 4,
+    },
     gunTurret: {
       substrate: 120,
       buildTime: 12,
@@ -302,6 +312,21 @@ export const VALUES = {
       vision: 12,
     },
   } satisfies Record<BuildingType, BuildingValues>,
+
+  /** Blue's capacitor banks and what they are for (REQ-BLD-008). Times are in seconds. */
+  overcharge: {
+    /** What fills a bank, as spare fuel production times seconds. */
+    capacity: 2000,
+    length: 25,
+    /** What it multiplies the speed of barracks and vehicle factories by. */
+    productionFactor: 2,
+    /** What it multiplies the damage of gun turrets by. */
+    turretDamageFactor: 1.5,
+    /** How long a blackout lasts. */
+    blackout: 20,
+    /** What a full bank does when it is destroyed. The reach is from its edge, in tiles. */
+    explosion: { damage: 250, reach: 2.5 },
+  },
 
   /** How red's broadcast tower helps red's units (AC-BLD-007.2). */
   broadcastTower: {

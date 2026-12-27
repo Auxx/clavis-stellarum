@@ -35,6 +35,7 @@ import { SAVE_STORAGE, SaveStore } from '../campaign/save-store';
 import afterMission1 from '../campaign/testing/save-0.3.0-after-mission-1.json';
 import afterMission2 from '../campaign/testing/save-0.3.0-after-mission-2.json';
 import { ActionBar, TOUCH_DEVICE } from '../hud/action-bar';
+import { BankPanel } from '../hud/bank-panel';
 import { CancelSite } from '../hud/cancel-site';
 import { ConstructionMenu } from '../hud/construction-menu';
 import { CostLabel } from '../hud/cost-label';
@@ -42,7 +43,7 @@ import { DeployBar } from '../hud/deploy-preview';
 import { GoalList } from '../hud/goal-list';
 import { MessageHistory } from '../hud/message-history';
 import { MissionGoal } from '../hud/mission-goal';
-import { flareNotice, placingNotice, postEvents, siteNotice } from '../hud/notices';
+import { flareNotice, placingNotice, postEvents, siteNotice, surgeNotice } from '../hud/notices';
 import { NotificationArea } from '../hud/notification-area';
 import { PauseMenu } from '../hud/pause-menu';
 import { Portrait } from '../hud/portrait';
@@ -309,6 +310,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           { type: 'underAttack', kind: 'unit', id: 1, unitType: 'harvester', ...at },
           { type: 'noFieldLeft', id: 2, ...at },
           { type: 'hijacked', id: 3, buildingType: 'barracks', ...at },
+          { type: 'bankFull', id: 5, ...at },
           { type: 'attackRefused', id: 4, buildingType: 'broadcastTower', ...at },
         ],
         'blue',
@@ -330,6 +332,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           flareNotice({ phase: 'coming', seconds: 9 }, inTheOpen, texts),
           flareNotice({ phase: 'under way', seconds: 9 }, inTheOpen, texts),
         ]),
+        surgeNotice({ phase: 'overcharge', seconds: 9 }, texts),
+        surgeNotice({ phase: 'blackout', seconds: 9 }, texts),
         siteNotice({ id: 1, type: 'wall', percent: 5, cancellable: true }, texts),
         ...refusals.map((refusal) =>
           placingNotice({ type: 'barracks', byTouch: true, refusal }, texts),
@@ -367,6 +371,18 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       expect(panel.found()).toEqual([]);
       panel.set('production', { ...production, settingPoint: true });
       expect(panel.found()).toEqual([]);
+    });
+
+    it('the panel of a capacitor bank', () => {
+      const bank = { id: 1, percent: 40, refusal: null, seconds: 9, flareComing: false };
+      const panel = show(BankPanel, { bank });
+      expect(panel.found()).toEqual([]);
+      panel.set('bank', { ...bank, flareComing: true });
+      expect(panel.found()).toEqual([]);
+      for (const refusal of ['not full', 'flare', 'under way', 'blackout']) {
+        panel.set('bank', { ...bank, refusal });
+        expect(panel.found()).toEqual([]);
+      }
     });
 
     it('the resources', () => {

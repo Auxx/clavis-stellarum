@@ -3,7 +3,7 @@ import type { Faction } from '../../game/faction';
 import { createMission, type MissionState } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { UnitType } from '../../game/values';
-import { drawExplosions, Explosions } from './effects';
+import { drawExplosions, type Explosion, Explosions } from './effects';
 import { fakeCanvas } from './testing/fake-canvas';
 
 // The middle of the screen is (10, 10), at 20 pixels per tile.
@@ -31,6 +31,8 @@ function circles(explosions: Explosions, pixelRatio = 1) {
   });
 }
 
+const typeOf = ({ event }: Explosion) => (event.type === 'destroyed' ? event.unitType : event.type);
+
 function exploding(...events: MissionEvent[]): Explosions {
   const explosions = new Explosions();
   explosions.record(after(events), 'blue');
@@ -53,10 +55,7 @@ describe('Explosions', () => {
       },
       destroyed('mainTank'),
     );
-    expect(explosions.current.map(({ event }) => event.unitType)).toEqual([
-      'harvester',
-      'mainTank',
-    ]);
+    expect(explosions.current.map(typeOf)).toEqual(['harvester', 'mainTank']);
   });
 
   it("shows no enemy's out of sight, such as one that a flare destroyed, unless the fog is hidden", () => {
@@ -80,7 +79,7 @@ describe('Explosions', () => {
     explosions.update(300);
     expect(explosions.current.map(({ ageMs }) => ageMs)).toEqual([300, 0]);
     explosions.update(300);
-    expect(explosions.current.map(({ event }) => event.unitType)).toEqual(['harvester']);
+    expect(explosions.current.map(typeOf)).toEqual(['harvester']);
     explosions.update(1000);
     expect(explosions.current).toEqual([]);
   });
@@ -104,6 +103,17 @@ describe('drawExplosions (AC-UNT-006.1)', () => {
     expect(radius('mainTank')).toBeGreaterThan(radius('rifleInfantry'));
     expect(radius('harvester')).toBeGreaterThan(radius('mainTank'));
     expect(radius('mobileCamp')).toBeGreaterThan(radius('harvester'));
+  });
+
+  it('is as large for a capacitor bank as its damage reaches, and lasts longer (AC-BLD-008.9)', () => {
+    const explosions = exploding({ type: 'exploded', id: 1, faction: 'blue', x: 12, y: 9 });
+    explosions.update(600);
+    expect(explosions.current.map(typeOf)).toEqual(['exploded']);
+    explosions.update(299);
+    // Half the bank and 2.5 tiles beyond its edge, at 20 pixels to a tile.
+    expect(Math.max(...circles(explosions).map(({ radius }) => radius))).toBeCloseTo(70, 0);
+    explosions.update(1);
+    expect(explosions.current).toEqual([]);
   });
 
   it('grows and fades as it gets older', () => {

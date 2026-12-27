@@ -218,6 +218,11 @@ export class MissionInput {
     this.send({ type: 'cancelConstruction', faction: this.player, buildingId });
   }
 
+  /** Empties a full capacitor bank for an overcharge (AC-BLD-008.4). */
+  overcharge(buildingId: number): void {
+    this.send({ type: 'overcharge', faction: this.player, buildingId });
+  }
+
   /** Whether a mobile camp is selected, and whether the player is looking at where it would go. */
   deployStage(): DeployStage {
     // Both are about the same place on the screen.

@@ -4,7 +4,7 @@ import { missionOn } from '../../game/testing/units';
 import { createUnit, type Unit, type UnitStore } from '../../game/units/unit';
 import { type UnitType, VALUES } from '../../game/values';
 import { TURRET_MUZZLE } from './building-sprites';
-import { drawMuzzleFlashes } from './muzzle-flash';
+import { drawMuzzleFlashes, OVERCHARGED_FLASH } from './muzzle-flash';
 import { FLASH_INK } from './palette';
 import type { Shot } from './shots';
 import { fakeCanvas } from './testing/fake-canvas';
@@ -242,6 +242,14 @@ describe('drawMuzzleFlashes for a gun turret', () => {
     expect(others).toEqual([]);
     expectAt(flash, barrels(Math.PI / 2));
     expect(flash?.angle).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('is larger when the shot was overcharged (AC-BLD-008.5)', () => {
+    const usual = shot('gunTurret', 1);
+    const [weak] = flashes([usual]);
+    const [strong] = flashes([{ ...usual, event: { ...usual.event, overcharged: true } }]);
+    expect(OVERCHARGED_FLASH).toBeGreaterThan(1.3);
+    expect(strong?.radius).toBeCloseTo((weak?.radius ?? 0) * OVERCHARGED_FLASH);
   });
 
   it('shows for 80 ms too', () => {

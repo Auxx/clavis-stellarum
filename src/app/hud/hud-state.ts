@@ -1,6 +1,7 @@
 import { signal, type ValueEqualityFn } from '@angular/core';
 import {
   availability,
+  buildingsMadeBy,
   type ConstructibleType,
   ownsFinished,
 } from '../../game/buildings/availability';
@@ -8,9 +9,16 @@ import { type Building, middleOf } from '../../game/buildings/building';
 import { constructionOf } from '../../game/buildings/construction';
 import { buildingsOf } from '../../game/buildings/queries';
 import { secondsToTicks } from '../../game/clock';
-import { flareFactor, type FlareStatus } from '../../game/economy/flares';
+import { type FlareStatus, flareStatus } from '../../game/economy/flares';
 import { constructionTicksOf, type WithBonuses } from '../../game/bonuses';
-import { fuelBalance } from '../../game/economy/fuel';
+import { factionFuel } from '../../game/economy/fuel';
+import {
+  chargeShare,
+  overchargeRefusal,
+  type OverchargeRefusal,
+  type SurgeStatus,
+  surgeStatus,
+} from '../../game/economy/overcharge';
 import type { Resources } from '../../game/economy/resources';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
@@ -63,6 +71,19 @@ export interface Production {
   settingPoint: boolean;
 }
 
+/** The selected capacitor bank (REQ-BLD-008). */
+export interface Bank {
+  id: number;
+  /** How full it is, in whole percent. 100 only when it is full. */
+  percent: number;
+  /** Why it can't start an overcharge now, or null if it can. */
+  refusal: OverchargeRefusal | null;
+  /** How long the overcharge or blackout that is under way lasts, or 0. */
+  seconds: number;
+  /** Whether the player was told of a flare that hasn't started. */
+  flareComing: boolean;
+}
+
 /** The fuel level as the interface shows it: what the buildings produce against what they need. */
 export interface FuelLevel {
   production: number;
@@ -113,6 +134,10 @@ export interface HudSnapshot {
   site: Site | undefined;
   /** The selected production building, if any. */
   production: Production | undefined;
+  /** The selected capacitor bank, if any. */
+  bank: Bank | undefined;
+  /** The player's overcharge or blackout, with its countdown (AC-BLD-008.4, 008.7). */
+  surge: SurgeStatus;
   /** Whether the construction menu shows (AC-BLD-002.1). */
   buildMenu: boolean;
   /** What the selected camp centre is constructing, which disables its menu (AC-BLD-002.11). */
@@ -145,7 +170,10 @@ export function needsOf(
   faction: Faction,
 ): Needs {
   return Object.fromEntries(
-    state.canMake.buildings.map((type) => [type, availability(state, faction, type).missing]),
+    buildingsMadeBy(state, faction).map((type) => [
+      type,
+      availability(state, faction, type).missing,
+    ]),
   );
 }
 
@@ -154,7 +182,7 @@ export function needsOf(
  * a flare (AC-ECO-005.3).
  */
 export function fuelOf(state: MissionState, faction: Faction): FuelLevel {
-  const { production, need } = fuelBalance(state, buildingsOf(state, faction), flareFactor(state));
+  const { production, need } = factionFuel(state, faction);
   return { production, need };
 }
 
@@ -207,6 +235,26 @@ export function productionOf(
     queue,
     percent: Math.min(percent, 100),
     settingPoint,
+  };
+}
+
+/** What the panel of a capacitor bank shows, if a finished one of the faction is all that is selected. */
+export function bankOf(
+  state: MissionState,
+  faction: Faction,
+  selected: ReadonlySet<number>,
+): Bank | undefined {
+  if (selected.size !== 1) return undefined;
+  const bank = state.buildings.find(({ id }) => selected.has(id));
+  if (!bank || bank.type !== 'capacitorBank' || bank.faction !== faction) return undefined;
+  if (!bank.finished || bank.health <= 0) return undefined;
+  const surge = surgeStatus(state, faction);
+  return {
+    id: bank.id,
+    percent: Math.floor(100 * chargeShare(bank)),
+    refusal: overchargeRefusal(state, bank),
+    seconds: surge.phase === 'none' ? 0 : surge.seconds,
+    flareComing: flareStatus(state).phase === 'coming',
   };
 }
 
@@ -330,6 +378,8 @@ export class HudState {
   readonly placing = signal<PlacingStatus | undefined>(undefined, { equal: same });
   readonly site = signal<Site | undefined>(undefined, { equal: same });
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
+  readonly bank = signal<Bank | undefined>(undefined, { equal: same });
+  readonly surge = signal<SurgeStatus>({ phase: 'none' }, { equal: same });
   readonly buildMenu = signal(false);
   readonly constructing = signal<Construction | undefined>(undefined, { equal: same });
   readonly goals = signal<readonly GoalView[]>([], { equal: sameGoals });
@@ -366,6 +416,8 @@ export class HudState {
     this.placing.set(snapshot.placing);
     this.site.set(snapshot.site);
     this.production.set(snapshot.production);
+    this.bank.set(snapshot.bank);
+    this.surge.set(snapshot.surge);
     this.buildMenu.set(snapshot.buildMenu);
     this.constructing.set(snapshot.constructing);
     this.goals.set(snapshot.goals);

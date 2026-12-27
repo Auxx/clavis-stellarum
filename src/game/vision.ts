@@ -1,8 +1,6 @@
 import { towersWork } from './buildings/broadcast-tower';
 import { type Building, footprintOf } from './buildings/building';
-import { buildingsOf } from './buildings/queries';
-import { flareFactor } from './economy/flares';
-import { type FuelBalance, fuelBalance } from './economy/fuel';
+import { factionFuel, type FuelBalance } from './economy/fuel';
 import type { UnitDestroyed } from './events';
 import { type Faction, FACTIONS, type Side } from './faction';
 import type { TileRect } from './map/map-checks';
@@ -174,7 +172,7 @@ export function changeSides(state: MissionState, building: Building, faction: Fa
   state.watching[id] = next;
   watch(state, next, 1);
   const { x, y, builtTicks, finished } = building;
-  const fuel = fuelBalance(state, buildingsOf(state, faction), flareFactor(state));
+  const fuel = factionFuel(state, faction);
   state.vision[loser].remembered.push({ id, type, faction, x, y, builtTicks, finished, fuel });
 }
 
@@ -253,7 +251,7 @@ function remember(state: MissionState, viewer: Faction, vision: Vision, enemy: F
   let fuel: FuelBalance | undefined;
   for (const building of state.buildings) {
     if (building.faction !== enemy || !isPlaceInSight(state, viewer, building)) continue;
-    fuel ??= fuelBalance(state, buildingsOf(state, enemy), flareFactor(state));
+    fuel ??= factionFuel(state, enemy);
     const { id, type, faction, x, y, builtTicks, finished } = building;
     const known = vision.remembered.find((other) => other.id === id);
     if (known) {

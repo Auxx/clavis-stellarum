@@ -1,4 +1,5 @@
 import type { FlareStatus } from '../../game/economy/flares';
+import type { SurgeStatus } from '../../game/economy/overcharge';
 import type { MissionEvent } from '../../game/events';
 import type { Faction } from '../../game/faction';
 import type { Texts } from '../i18n/texts';
@@ -12,7 +13,7 @@ export const ALERT_MS = 5000;
 
 /**
  * Tells the player what happened to them in the last tick (AC-UNT-006.3, AC-BLD-004.4,
- * AC-ECO-002.4, AC-UNT-010.3, AC-ENC-004.4). Call it after every tick, because the mission only holds the events
+ * AC-ECO-002.4, AC-UNT-010.3, AC-ENC-004.4, AC-BLD-008.3). Call it after every tick, because the mission only holds the events
  * of the last one.
  */
 export function postEvents(
@@ -58,6 +59,15 @@ export function postEvents(
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
       });
+    } else if (event.type === 'bankFull' && event.faction === player) {
+      // Banks that fill together are full together.
+      if (notifications.has('bankFull')) continue;
+      notifications.keep('bankFull', {
+        urgency: 'info',
+        text: texts.text('notices.bankFull'),
+        place: { x: event.x, y: event.y },
+        lifetimeMs: ALERT_MS,
+      });
     }
   }
 }
@@ -96,6 +106,17 @@ export function flareNotice(
     spoken: texts.text(
       some ? 'notices.flare.underWaySpokenInTheOpen' : 'notices.flare.underWaySpoken',
     ),
+  };
+}
+
+/** Counts down an overcharge or a blackout (AC-BLD-008.4, 008.7). */
+export function surgeNotice(status: SurgeStatus, texts: Texts): Notice | undefined {
+  if (status.phase === 'none') return undefined;
+  const seconds = texts.number(status.seconds);
+  return {
+    urgency: status.phase === 'blackout' ? 'alert' : 'info',
+    text: texts.text(`notices.${status.phase}`, { seconds }),
+    spoken: texts.text(`notices.${status.phase}Spoken`),
   };
 }
 

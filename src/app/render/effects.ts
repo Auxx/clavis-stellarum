@@ -1,19 +1,21 @@
-import type { UnitDestroyed } from '../../game/events';
+import type { BankExploded, UnitDestroyed } from '../../game/events';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
-import type { UnitType } from '../../game/values';
+import { type UnitType, VALUES } from '../../game/values';
 import { sawDestroyed } from '../../game/vision';
 import type { Camera } from './camera';
 import { EXPLOSION_INK } from './palette';
 
 /** An explosion that is being shown. */
 export interface Explosion {
-  readonly event: UnitDestroyed;
+  readonly event: UnitDestroyed | BankExploded;
   /** Mission time since the first frame that showed it. */
   readonly ageMs: number;
 }
 
 const EXPLOSION_MS = 500;
+/** That of a capacitor bank, which is much larger. */
+const BANK_EXPLOSION_MS = 900;
 
 /** How far each unit's explosion reaches, in tiles. */
 const RADIUS: Record<UnitType, number> = {
@@ -29,12 +31,20 @@ const RADIUS: Record<UnitType, number> = {
   slab: 1.3,
 };
 
+/** As far as it does damage, from the middle of the bank (AC-BLD-008.9). */
+const BANK_RADIUS =
+  VALUES.buildings.capacitorBank.size.width / 2 + VALUES.overcharge.explosion.reach;
+
+function lifeOf({ event }: Explosion): number {
+  return event.type === 'exploded' ? BANK_EXPLOSION_MS : EXPLOSION_MS;
+}
+
 /**
  * The explosions to draw. They are effects and no part of the mission, so like the shots
  * they are kept here and run on mission time (D-31.9).
  */
 export class Explosions {
-  private readonly explosions: { event: UnitDestroyed; ageMs: number }[] = [];
+  private readonly explosions: { event: Explosion['event']; ageMs: number }[] = [];
   /** Explosions added since the last frame. Their time hasn't started. */
   private fresh = 0;
 
@@ -47,7 +57,9 @@ export class Explosions {
    */
   record(state: MissionState, player: Faction, fogHidden = false): void {
     for (const event of state.events) {
-      if (event.type !== 'destroyed' || event.kind !== 'unit') continue;
+      const explodes =
+        event.type === 'exploded' || (event.type === 'destroyed' && event.kind === 'unit');
+      if (!explodes) continue;
       if (!fogHidden && !sawDestroyed(state, player, event)) continue;
       this.explosions.push({ event, ageMs: 0 });
       this.fresh++;
@@ -64,7 +76,7 @@ export class Explosions {
     for (let i = 0; i < explosions.length; i++) {
       const explosion = explosions[i] as (typeof explosions)[number];
       if (i < shown) explosion.ageMs += elapsedMs;
-      if (explosion.ageMs < EXPLOSION_MS) explosions[kept++] = explosion;
+      if (explosion.ageMs < lifeOf(explosion)) explosions[kept++] = explosion;
     }
     explosions.length = kept;
   }
@@ -79,14 +91,15 @@ export function drawExplosions(
 ): void {
   if (explosions.length === 0) return;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  for (const { event, ageMs } of explosions) {
+  for (const explosion of explosions) {
+    const { event, ageMs } = explosion;
     const x = (event.x - centre.x) * zoom + viewport.width / 2;
     const y = (event.y - centre.y) * zoom + viewport.height / 2;
-    const full = RADIUS[event.unitType] * zoom;
+    const full = (event.type === 'exploded' ? BANK_RADIUS : RADIUS[event.unitType]) * zoom;
     if (x + full < 0 || x - full > viewport.width || y + full < 0 || y - full > viewport.height) {
       continue;
     }
-    const age = Math.min(ageMs / EXPLOSION_MS, 1);
+    const age = Math.min(ageMs / lifeOf(explosion), 1);
     // Bursts fast and slows down.
     const radius = full * (0.4 + 0.6 * Math.sqrt(age));
     context.globalAlpha = 1 - age;

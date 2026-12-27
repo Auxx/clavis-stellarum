@@ -1,6 +1,5 @@
 import { gatheredPerTick, harvesterLoadOf } from '../bonuses';
 import type { Building } from '../buildings/building';
-import { buildingsOf } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
 import { inBounds, type TilePosition, TileKind } from '../map/map-data';
@@ -19,8 +18,7 @@ import {
 import { VALUES } from '../values';
 import { isRevealed } from '../vision';
 import { noteUnloaded } from '../wildlife/harvest-packs';
-import { flareFactor } from './flares';
-import { fuelBalance } from './fuel';
+import { factionFuel } from './fuel';
 import { dockTiles, isAtRefinery, refineryOf, unloadingTurns } from './refinery-dock';
 
 /** What a harvester is doing (AC-ECO-002.1). */
@@ -418,7 +416,7 @@ function unload(round: Round, unit: FactionUnit, work: Harvest): void {
   const { state, speeds } = round;
   let speed = speeds.get(unit.faction);
   if (speed === undefined) {
-    speed = fuelBalance(state, buildingsOf(state, unit.faction), flareFactor(state)).efficiency;
+    speed = factionFuel(state, unit.faction).efficiency;
     speeds.set(unit.faction, speed);
   }
   work.progress += speed;

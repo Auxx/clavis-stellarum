@@ -1800,6 +1800,11 @@ For 0.6.0 (D-11.9). The requirements are REQ-BLD-008.
 - **D-55.3** A blackout is short but complete: gun turrets and radar stop too, also with enough fuel plants. _(My call.)_
 - **D-55.4** Units don't get anything from an overcharge until the shield carrier comes in mission 7. _(My call.)_
 - **D-55.5** A full bank that explodes hurts its owner too, so that where to put it matters. _(The second part: my call.)_
+- **D-55.6** What a full bank has no room for goes to the others, and an explosion does the same damage to everything, whatever its
+  armour. One that destroys another full bank sets that one off too. _(My call.)_
+- **D-55.7** The button is in the panel of the bank, with the reason why it is off, and not among the unit actions. The reason and the
+  charge belong next to it. An overcharge counts down in the notifications too, as information, and a blackout as an alert. _(My call.)_
+- **D-55.8** In a blackout the resource bar shows a fuel production of 0, because fuel is what is gone. _(My call.)_
 
 ## D-56 Mission 6
 
