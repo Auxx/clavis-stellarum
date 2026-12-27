@@ -118,7 +118,7 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Tobiah Penrose:** "How satisfied are you with your pump?" I put down "very". I've never held it, but I liked being asked.
 - **Tobiah Penrose:** They sent me a plant.
 - **You:** The company we're at war with sent you a plant?
-- **Tobiah Penrose:** It's on the high shelf, under "miscellaneous". It turns round when somebody comes in. I haven't found the form for that.
+- **Tobiah Penrose:** It's on the high shelf, under "Miscellaneous". It turns round when somebody comes in. I haven't found the form for that.
 
 ### Dr Amélie Roux, after Hostile takeover
 
