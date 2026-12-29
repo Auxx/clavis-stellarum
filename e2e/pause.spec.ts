@@ -197,13 +197,57 @@ test('Cancel is left of Restart and of Leave (AC-APP-003.6)', async ({ page, isM
   }
 });
 
-test('Settings is left of Continue on a low screen (AC-APP-003.6)', async ({ page, isMobile }) => {
+/** Whether the first button is above the second, clear of it. */
+async function expectAbove(page: Page, above: string, below: string) {
+  const first = await boxOf(page.getByTestId(above));
+  const second = await boxOf(page.getByTestId(below));
+  expect(first.y + first.height).toBeLessThanOrEqual(second.y);
+}
+
+test('Continue is at the bottom, and Restart and Leave at the top (AC-MIS-004.6)', async ({
+  page,
+  isMobile,
+}) => {
+  // With goals, so that there are three rows on every screen.
+  await startMission(page, 'arrival-fee');
+  await activate(page, isMobile, 'pause-toggle');
+  for (const choice of ['pause-restart', 'pause-leave']) {
+    await expectAbove(page, choice, 'pause-settings');
+  }
+  await expectAbove(page, 'pause-settings', 'pause-continue');
+});
+
+test('Settings is left of Continue on a low screen, below Restart and Leave (AC-APP-003.6, AC-MIS-004.6)', async ({
+  page,
+  isMobile,
+}) => {
   test.skip(!isMobile, 'The low screens are phones');
   await page.setViewportSize({ width: 640, height: 360 });
   await startMission(page, 'buildings');
   await page.getByTestId('pause-toggle').tap();
   await expectLeftOf(page, 'pause-settings', 'pause-continue');
+  for (const choice of ['pause-restart', 'pause-leave']) {
+    await expectAbove(page, choice, 'pause-settings');
+  }
 });
+
+/**
+ * Presses twice in the middle of the box, and says where. With the pause of a person between, or
+ * the second press could come before the page has drawn what the first one changed.
+ */
+async function doublePress(
+  page: Page,
+  isMobile: boolean,
+  box: { x: number; y: number; width: number; height: number },
+) {
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const once = () => (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  await once();
+  await page.waitForTimeout(100);
+  await once();
+  return { x, y };
+}
 
 test('a double press on "Leave" leaves the question open (AC-APP-003.7)', async ({
   page,
@@ -212,20 +256,28 @@ test('a double press on "Leave" leaves the question open (AC-APP-003.7)', async 
   await startMission(page);
   await activate(page, isMobile, 'pause-toggle');
   const leave = await boxOf(page.getByTestId('pause-leave'));
-  const x = leave.x + leave.width / 2;
-  const y = leave.y + leave.height / 2;
-  if (isMobile) {
-    await page.touchscreen.tap(x, y);
-    await page.touchscreen.tap(x, y);
-  } else await page.mouse.dblclick(x, y);
-  // The second press has landed on the button that leaves.
-  const confirm = await boxOf(page.getByTestId('pause-confirm'));
-  expect(x).toBeGreaterThan(confirm.x);
-  expect(x).toBeLessThan(confirm.x + confirm.width);
-  expect(y).toBeGreaterThan(confirm.y);
-  expect(y).toBeLessThan(confirm.y + confirm.height);
+  await doublePress(page, isMobile, leave);
   await expect(page.getByText('Leave the mission?')).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('a double press on "Cancel" leaves the mission paused (AC-MIS-004.7)', async ({
+  page,
+  isMobile,
+}) => {
+  // With goals. On a low screen without them, "Cancel" is over "Settings".
+  await startMission(page, 'arrival-fee');
+  await activate(page, isMobile, 'pause-toggle');
+  await activate(page, isMobile, 'pause-leave');
+  const cancel = await boxOf(page.getByTestId('pause-cancel'));
+  const { x, y } = await doublePress(page, isMobile, cancel);
+  // The second press has landed on Continue.
+  const resume = await boxOf(page.getByTestId('pause-continue'));
+  expect(x).toBeGreaterThan(resume.x);
+  expect(x).toBeLessThan(resume.x + resume.width);
+  expect(y).toBeGreaterThan(resume.y);
+  expect(y).toBeLessThan(resume.y + resume.height);
+  await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
 });
 
 /**
