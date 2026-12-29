@@ -339,6 +339,26 @@ describe('the raids (AC-WAR-008.7)', () => {
     expect(at(state, 'smallerRaidSetOut')).not.toBeNull();
   });
 
+  it('are called smaller too when two refineries fall between two of them', () => {
+    const state = withCamp();
+    raidWith(state, 3, 0);
+    raidWith(state, 1, 1);
+    expect(at(state, 'smallerRaidSetOut')).not.toBeNull();
+  });
+
+  it('do not set out, and are not spoken of, while the player has only a mobile camp', () => {
+    const state = withCamp();
+    createUnit(state, 'mobileCamp', 'blue', 9.5, 56.5);
+    destroy(buildings(state, 'blue'));
+    run(state, firstRaid + 5);
+    expect(state.result).toBeUndefined();
+    expect(at(state, 'firstRaidSetOut')).toBeNull();
+    build(state, 'centre');
+    runTo(state, 'campDeployed', firstRaid + raidInterval, 60);
+    expectForce(raiders(state), raids[2]);
+    expect(at(state, 'firstRaidSetOut')).not.toBeNull();
+  });
+
   it('end with the barracks too', () => {
     const state = withCamp();
     destroy(buildings(state, 'green', 'barracks'));

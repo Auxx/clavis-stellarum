@@ -51,7 +51,7 @@ export const patrolsGone: Condition = (state) => guardsOf(state, PATROLS).length
 const refineriesLeft: Condition = (state) => refineriesOf(state).length > 0;
 const harvestersLeft: Condition = (state) => harvestersOf(state).length > 0;
 
-/** A building of Shinsei's went over to the player in this tick. */
+/** A refinery of Shinsei's went over to the player in this tick. */
 const refineryHijacked: Condition = ({ events }) =>
   events.some(
     (event) =>
@@ -67,6 +67,10 @@ const harvesterDestroyed: Condition = ({ events }) =>
       event.faction === 'green' &&
       event.unitType === 'harvester',
   );
+
+/** The player has something that a raid can go for. Without it nobody would come out, so nobody may speak of one. */
+const raidHasTarget: Condition = (state) =>
+  buildingsOf(state, 'blue').some(({ type, finished }) => finished && type !== 'wall');
 
 /** What sets out for the player's camp, by the refineries that stand now (AC-WAR-008.7). */
 const raidNow = (state: MissionState) => raids[refineriesOf(state).length - 1];
@@ -122,7 +126,12 @@ export const SHORT_SUPPLY_SCRIPT: MissionScript = {
 
     {
       name: 'raidSent',
-      when: all(every(raidInterval, firstRaid, 'campDeployed'), refineriesLeft, campSendsUnits),
+      when: all(
+        every(raidInterval, firstRaid, 'campDeployed'),
+        refineriesLeft,
+        campSendsUnits,
+        raidHasTarget,
+      ),
       until: () => true,
       then: sendRaid,
     },
