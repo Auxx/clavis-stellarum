@@ -348,6 +348,48 @@ describe('damage (AC-HUB-012.4)', () => {
   });
 });
 
+describe('rebuilding (AC-HUB-013.5)', () => {
+  /** The colour of the poles in front, which only scaffolding and a frame have. */
+  const POLE = '#d9a066';
+  const poles = (buildings: BuildingStates) =>
+    draw('square', { buildings }).steps.filter(
+      ({ name, values }) => name === 'strokeStyle' && values[0] === POLE,
+    ).length;
+  const cases = HUB_BUILDINGS.flatMap((id) =>
+    [[], [id]].map((upgrades) => [id, { upgrades, damaged: [id] }] as const),
+  );
+
+  it.each(cases)('puts scaffolding over the damage of the %s (%o)', (id, changes) => {
+    const damaged = buildingStatesOf([id], null, changes);
+    const rebuilding = buildingStatesOf([id], null, { ...changes, rebuild: id });
+    const as = (buildings: BuildingStates) =>
+      draw('square', { buildings }).steps.map((step) => JSON.stringify(step));
+    const [before, now] = [as(damaged), as(rebuilding)];
+    expect(poles(damaged)).toBe(0);
+    expect(poles(rebuilding)).toBeGreaterThan(0);
+    // The damaged building is all there, and dark, with something in front of it.
+    const start = before.findIndex((step, index) => step !== now[index]);
+    const added = now.length - before.length;
+    expect(added).toBeGreaterThan(0);
+    expect(now.slice(start + added)).toEqual(before.slice(start));
+  });
+
+  it('has no smoke any more, but leaves that of another damaged building', () => {
+    const both = buildingStatesOf(['clinic', 'market'], null, {
+      damaged: ['clinic', 'market'],
+      rebuild: 'clinic',
+    });
+    const smoke = CITY_LAYERS.filter((layer) => layer.isNeeded?.(both));
+    expect(smoke.map((layer) => layer.id)).toEqual(['smoke-market']);
+  });
+
+  it('leaves no trace once the building is whole', () => {
+    for (const id of HUB_BUILDINGS) {
+      expect(poles(buildingStatesOf([id], null, { upgrades: [id] })), id).toBe(0);
+    }
+  });
+});
+
 describe('the places', () => {
   it('are the four that the player can visit (AC-HUB-002.4)', () => {
     expect(CITY_PLACES.map(({ id }) => id)).toEqual(['airlock', 'stores', 'dispatch', 'survey']);

@@ -13,9 +13,10 @@ import { cityTextOf } from './city-text';
 import { project } from './perspective';
 import { recordingContext } from './testing/recording-context';
 
-const EMPTY = { stage: 'empty', damaged: false };
-const STARTED = { stage: 'underConstruction', damaged: false };
-const FINISHED = { stage: 'finished', damaged: false };
+const WHOLE = { damaged: false, rebuilding: false };
+const EMPTY = { stage: 'empty', ...WHOLE };
+const STARTED = { stage: 'underConstruction', ...WHOLE };
+const FINISHED = { stage: 'finished', ...WHOLE };
 
 describe('buildingStatesOf', () => {
   it('shows the building of this visit under construction, and those before it finished (AC-HUB-007.2, AC-HUB-011.1)', () => {
@@ -47,8 +48,8 @@ describe('buildingStatesOf', () => {
     expect(states).toEqual({
       clinic: FINISHED,
       workshop: EMPTY,
-      market: { stage: 'upgraded', damaged: false },
-      bar: { stage: 'upgrading', damaged: false },
+      market: { stage: 'upgraded', ...WHOLE },
+      bar: { stage: 'upgrading', ...WHOLE },
     });
   });
 
@@ -57,9 +58,17 @@ describe('buildingStatesOf', () => {
       upgrades: ['market'],
       damaged: ['clinic', 'market'],
     });
-    expect(states.clinic).toEqual({ stage: 'finished', damaged: true });
-    expect(states.market).toEqual({ stage: 'upgraded', damaged: true });
+    expect(states.clinic).toEqual({ stage: 'finished', damaged: true, rebuilding: false });
+    expect(states.market).toEqual({ stage: 'upgraded', damaged: true, rebuilding: false });
     expect(states.bar).toEqual(STARTED);
+  });
+
+  it('shows what is rebuilt in this visit, which is still damaged (AC-HUB-013.3, 013.5)', () => {
+    const changes = { upgrades: ['market'], damaged: ['clinic', 'market'] } as const;
+    const states = buildingStatesOf(['market', 'clinic'], null, { ...changes, rebuild: 'market' });
+    expect(states.market).toEqual({ stage: 'upgraded', damaged: true, rebuilding: true });
+    expect(states.clinic).toEqual({ stage: 'finished', damaged: true, rebuilding: false });
+    expect(states.bar).toEqual(EMPTY);
   });
 });
 
@@ -75,12 +84,36 @@ describe('sameBuildings', () => {
         buildingStatesOf([id], null, { upgrades: [id] }),
         buildingStatesOf([id], null, { damaged: [id] }),
         buildingStatesOf([id], null, { upgrades: [id], damaged: [id] }),
+        buildingStatesOf([id], null, { damaged: [id], rebuild: id }),
+        buildingStatesOf([id], null, { upgrades: [id], damaged: [id], rebuild: id }),
       ];
       all.forEach((one, row) =>
         all.forEach((other, column) =>
           expect(sameBuildings(one, other), `${id}: ${row}, ${column}`).toBe(row === column),
         ),
       );
+    }
+  });
+});
+
+describe('the scaffolding of a rebuild (AC-HUB-013.5)', () => {
+  it.each(CITY_BUILDINGS)('stands in front of the hole in the $id', (building) => {
+    const { context, steps } = recordingContext();
+    building.drawDamage(new CityBrush(context));
+    // The hole is drawn first, and then its edge.
+    const edge = steps.findIndex(({ name }) => name === 'stroke');
+    const corners = steps
+      .slice(0, edge)
+      .filter(({ name }) => name === 'moveTo' || name === 'lineTo')
+      .map(({ values }) => values as [number, number]);
+    const { x, z, w, from = 0, to } = building.repairs;
+    const [foot, top] = [project(x, from, z), project(x + w, to, z)];
+    expect(corners.length).toBeGreaterThan(3);
+    for (const [across, down] of corners) {
+      expect(across).toBeGreaterThan(Math.min(foot.x, project(x, to, z).x) - 1);
+      expect(across).toBeLessThan(Math.max(top.x, project(x + w, from, z).x) + 1);
+      expect(down).toBeGreaterThan(top.y - 5);
+      expect(down).toBeLessThan(foot.y);
     }
   });
 });

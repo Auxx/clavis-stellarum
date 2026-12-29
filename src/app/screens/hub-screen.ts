@@ -13,10 +13,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DAMAGE_TALK, DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
+import {
+  DAMAGE_TALK,
+  DIALOGUE,
+  type Line,
+  REBUILDING_TALK,
+  type StoryMission,
+} from '../../game/story/dialogue';
 import { type CampaignMission, isFieldManager } from '../../game/campaign/missions';
 import {
   type Boost,
+  HUB_BUILDINGS,
   type HubBuilding,
   MINI_GAMES,
   type MiniGame,
@@ -85,7 +92,7 @@ type Cover =
 
 /**
  * The hub between two missions: a view of the city, with a marker for everybody who can be talked
- * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 012). On a narrow
+ * to, what can be chosen in this visit, and the next mission (REQ-HUB-001 to 013). On a narrow
  * screen the city scrolls sideways. It only shows what it is given and says what the player did.
  */
 @Component({
@@ -306,7 +313,9 @@ type Cover =
         <app-build-dialog
           [offered]="offers().buildings"
           [upgrades]="offers().upgrades"
-          [current]="visit().building ?? visit().upgrade"
+          [rebuilds]="offers().rebuilds"
+          [upgraded]="upgraded()"
+          [current]="visit().building ?? visit().upgrade ?? visit().rebuild"
           (confirmed)="build($event)"
           (left)="close()"
         />
@@ -642,10 +651,11 @@ export class HubScreen {
   /** Whether to suggest installing the game (AC-OFF-003.3). */
   readonly installHint = input(false);
   readonly installHintClosed = output();
-  /** The player chose the research of this visit, or its new building or upgrade. */
+  /** The player chose the research of this visit, or its new building, upgrade or rebuild. */
   readonly researchChosen = output<Research>();
   readonly buildingChosen = output<HubBuilding>();
   readonly upgradeChosen = output<HubBuilding>();
+  readonly rebuildChosen = output<HubBuilding>();
   /** Uses the one attempt at a mini game, and says once it is saved whether it can begin. */
   readonly startGame = input.required<(game: MiniGame) => Promise<boolean>>();
   readonly gameWon = output();
@@ -672,9 +682,14 @@ export class HubScreen {
   private readonly hasGame = computed(
     () => this.offers().miniGames.length > 0 || this.visit().miniGame !== null,
   );
-  /** Whether there is something to build or to upgrade. */
-  private readonly canBuild = computed(
-    () => this.offers().buildings.length + this.offers().upgrades.length > 0,
+  /** Whether there is something to build, to upgrade or to rebuild. */
+  private readonly canBuild = computed(() => {
+    const { buildings, upgrades, rebuilds } = this.offers();
+    return buildings.length + upgrades.length + rebuilds.length > 0;
+  });
+  /** The buildings with a finished upgrade, damaged or not. */
+  protected readonly upgraded = computed(() =>
+    HUB_BUILDINGS.filter((id) => this.buildings()[id].stage === 'upgraded'),
   );
   /** Whether anything is open in this visit (AC-HUB-005.2). */
   protected readonly choices = computed(
@@ -684,7 +699,8 @@ export class HubScreen {
   private readonly missing = computed(() => {
     const visit = this.visit();
     const noResearch = this.offers().research.length > 0 && !visit.research;
-    const noBuilding = this.canBuild() && !visit.building && !visit.upgrade;
+    const isBuilding = visit.building ?? visit.upgrade ?? visit.rebuild;
+    const noBuilding = this.canBuild() && !isBuilding;
     if (noResearch) return noBuilding ? 'both' : 'research';
     return noBuilding ? 'building' : undefined;
   });
@@ -755,8 +771,8 @@ export class HubScreen {
         {
           id: id as HubPersonId | HubBuilding,
           isBuilding: true,
-          // Damage, and who there is to talk to (AC-HUB-012.4, 002.4).
-          bothLines: ['damage', 'talk'].includes(marked.opens?.kind ?? ''),
+          // Damage, also while it is rebuilt, and who there is to talk to (AC-HUB-012.4, 013.5, 002.4).
+          bothLines: this.buildings()[id].damaged || marked.opens?.kind === 'talk',
           spots: LABEL_SPOTS[id],
           at: marker,
           ...marked,
@@ -767,18 +783,18 @@ export class HubScreen {
 
   /** What the marker of a building says and opens, if it has one now. */
   private markedAt(id: HubBuilding): Marked | undefined {
-    const { stage, damaged } = this.buildings()[id];
+    const { stage, damaged, rebuilding } = this.buildings()[id];
     if (stage === 'empty') return undefined;
     const name = this.nameOf(id);
+    if (stage === 'underConstruction' || rebuilding) {
+      if (!this.canBuild()) return undefined;
+      const above = this.texts.text(rebuilding ? 'hub.beingRebuilt' : 'hub.underConstruction');
+      return { above, name, news: false, opens: { kind: 'build' } };
+    }
     // It gives nothing but this until it is rebuilt (AC-HUB-012.3, 012.4).
     if (damaged) {
       const above = this.texts.text('hub.damaged.marker');
       return { above, name, news: false, opens: { kind: 'damage', building: id } };
-    }
-    if (stage === 'underConstruction') {
-      if (!this.canBuild()) return undefined;
-      const above = this.texts.text('hub.underConstruction');
-      return { above, name, news: false, opens: { kind: 'build' } };
     }
     if (id === 'bar') {
       const lines = this.linesOf('vik');
@@ -805,11 +821,18 @@ export class HubScreen {
   /** Whether mission 6 is won, so that the player speaks in their new role. */
   protected readonly sixthWon = computed(() => isFieldManager(this.won()));
 
-  /** What somebody has to say now, if anything. Penrose tells of damage first (AC-HUB-012.4). */
+  /** What Penrose says first: of damage, until something is rebuilt (AC-HUB-012.4, 013.6). */
+  private readonly damageTalk = computed((): readonly Line[] => {
+    const states = Object.values(this.buildings());
+    if (states.some(({ rebuilding }) => rebuilding)) return REBUILDING_TALK;
+    return states.some(({ damaged }) => damaged) ? DAMAGE_TALK : [];
+  });
+
+  /** What somebody has to say now, if anything. */
   private linesOf(person: HubPersonId): readonly Line[] | undefined {
     const lines = DIALOGUE[this.last()].hub[person];
-    const isDamaged = Object.values(this.buildings()).some(({ damaged }) => damaged);
-    return person === 'penrose' && isDamaged ? [...DAMAGE_TALK, ...(lines ?? [])] : lines;
+    const first = person === 'penrose' ? this.damageTalk() : [];
+    return first.length > 0 ? [...first, ...(lines ?? [])] : lines;
   }
 
   /** The arrows, each with the sign of news that is out of sight on its side (AC-HUB-001.6). */
@@ -999,10 +1022,12 @@ export class HubScreen {
     this.researchChosen.emit(id);
   }
 
-  /** Chooses the building or its upgrade, and looks at its place (AC-HUB-007.2). */
+  /** Chooses the building, its upgrade or its rebuild, and looks at its place (AC-HUB-007.2). */
   protected build(id: HubBuilding): void {
     this.close();
-    if (this.offers().upgrades.includes(id)) this.upgradeChosen.emit(id);
+    const { upgrades, rebuilds } = this.offers();
+    if (rebuilds.includes(id)) this.rebuildChosen.emit(id);
+    else if (upgrades.includes(id)) this.upgradeChosen.emit(id);
     else this.buildingChosen.emit(id);
     const building = CITY_BUILDINGS.find((other) => other.id === id);
     if (!building || this.fits()) return;

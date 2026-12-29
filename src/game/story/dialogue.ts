@@ -40,6 +40,7 @@ export type StoryKey =
   | `${StoryMission}.radio.${string}.${number}`
   | `${StoryMission}.hub.${PersonId}.${number}`
   | `damage.${PersonId}.${number}`
+  | `rebuilding.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
   | `byNumber.mission${number}.radio.${string}.${number}`;
 
@@ -535,3 +536,8 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
 export const DAMAGE_TALK: readonly Line[] = (
   ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'] as const
 ).map((who, index) => ({ who, key: `damage.penrose.${index}` }));
+
+/** What he says in its place once one of them is rebuilt, also if another is damaged (AC-HUB-013.6). */
+export const REBUILDING_TALK: readonly Line[] = (
+  ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'] as const
+).map((who, index) => ({ who, key: `rebuilding.penrose.${index}` }));

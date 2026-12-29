@@ -1005,6 +1005,16 @@
       "As soon as somebody signs for it. I've found the form. I'm still working on the somebody."
     ]
   },
+  "rebuilding": {
+    "penrose": [
+      "Somebody signed! There's scaffolding, there are people on it, and one of them has a whistle. I've been out twice to look.",
+      "Who signed?",
+      "You did. It was between two other things. I find that people read less when there's a pen in their hand.",
+      "What did I agree to?",
+      "Everything back as it was. Same rooms, same work, whatever was added on top. Even the light bulbs. It'll be done by the time you're back from the next contract.",
+      "There's a plaque, too. It says who paid. It's quite a small plaque, so it only says \"7741\"."
+    ]
+  },
   "byNumber": {
     "mission6": {
       "opening": [

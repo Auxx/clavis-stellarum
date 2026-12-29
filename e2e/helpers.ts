@@ -303,6 +303,19 @@ export const AFTER_BOTH_EDGES: CampaignSave = {
   turnedDown: 'collateral',
 };
 
+/** Run on the bank was turned down for mission 6, so the upgraded clinic is damaged. */
+export const AFTER_MISSION_6: CampaignSave = {
+  ...NEW_SAVE,
+  statements: [
+    ...AFTER_COLLATERAL.statements,
+    billOf('hostileTakeover', AFTER_COLLATERAL.statements.at(-1)?.newBalance ?? 0),
+  ],
+  turnedDown: 'runOnTheBank',
+  buildings: ['clinic', 'market'],
+  upgrades: ['clinic'],
+  damaged: ['clinic'],
+};
+
 /**
  * Puts something in the place of the save, or reads what is there, without the game's help.
  * The game must have opened the database before, which makes it.
@@ -363,13 +376,14 @@ export async function openHub(
   await expect(page.getByTestId('hub-dietz')).toBeVisible();
 }
 
-/** What there is in the city: finished buildings, the one of this visit, upgrades and damage. */
+/** What there is in the city: finished buildings, what this visit builds, upgrades and damage. */
 interface City {
   buildings: readonly HubBuilding[];
   building?: HubBuilding | null;
   upgrades?: readonly HubBuilding[];
   upgrade?: HubBuilding | null;
   damaged?: readonly HubBuilding[];
+  rebuild?: HubBuilding | null;
 }
 
 /**
@@ -378,7 +392,14 @@ interface City {
  */
 export async function setBuildings(page: Page, city: City) {
   await page.evaluate(
-    ({ building = null, upgrade = null, buildings, upgrades = [], damaged = [] }) => {
+    ({
+      building = null,
+      upgrade = null,
+      rebuild = null,
+      buildings,
+      upgrades = [],
+      damaged = [],
+    }) => {
       const { ng } = window as unknown as {
         ng: {
           getComponent(el: Element | null): {
@@ -395,7 +416,7 @@ export async function setBuildings(page: Page, city: City) {
         buildings,
         upgrades,
         damaged,
-        visit: { ...now.visit, building, upgrade },
+        visit: { ...now.visit, building, upgrade, rebuild },
       }));
       ng.applyChanges(app);
     },

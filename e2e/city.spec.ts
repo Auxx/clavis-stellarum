@@ -103,12 +103,17 @@ test('the building of this visit is shown under construction, and then finished 
 });
 
 /**
- * All four buildings: finished, each of them still under construction, and damaged. With fewer of
+ * All four buildings: finished, each still under construction, damaged, and each rebuilt. With fewer of
  * them there is only more room.
  */
 const CITIES = [
   { buildings: HUB_BUILDINGS },
   { buildings: HUB_BUILDINGS, damaged: HUB_BUILDINGS },
+  ...HUB_BUILDINGS.map((rebuild) => ({
+    buildings: HUB_BUILDINGS,
+    damaged: HUB_BUILDINGS,
+    rebuild,
+  })),
   ...HUB_BUILDINGS.map((building) => ({
     buildings: HUB_BUILDINGS.filter((id) => id !== building),
     building,

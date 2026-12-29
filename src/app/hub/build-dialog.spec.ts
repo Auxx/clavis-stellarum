@@ -30,10 +30,13 @@ describe('BuildDialog', () => {
     offered: readonly HubBuilding[],
     current: HubBuilding | null = null,
     upgrades: readonly HubBuilding[] = [],
+    { rebuilds = [], upgraded = [] }: Partial<Record<string, readonly HubBuilding[]>> = {},
   ) {
     const fixture = TestBed.createComponent(BuildDialog);
     fixture.componentRef.setInput('offered', offered);
     fixture.componentRef.setInput('upgrades', upgrades);
+    fixture.componentRef.setInput('rebuilds', rebuilds);
+    fixture.componentRef.setInput('upgraded', upgraded);
     fixture.componentRef.setInput('current', current);
     const confirmed: HubBuilding[] = [];
     fixture.componentInstance.confirmed.subscribe((id) => confirmed.push(id));
@@ -79,6 +82,28 @@ describe('BuildDialog', () => {
 
   it('says what the informant gives (AC-HUB-011.4)', () => {
     expect(open([], null, ['bar']).root.textContent).toMatch(/Upgrade.*Bar.*informant/);
+  });
+
+  it('offers to rebuild first, and says what comes back (AC-HUB-013.1, 013.4)', () => {
+    const { root, press, confirmed } = open(['bar'], null, ['workshop'], {
+      rebuilds: ['market', 'clinic'],
+      upgraded: ['clinic'],
+    });
+    const cards = [...root.querySelectorAll('app-choice-card')].map((card) => card.textContent);
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toMatch(/Rebuild.*Market.*harvesters and pumps/);
+    expect(cards[0]).not.toMatch(/upgrade|Advanced|Stronger/i);
+    expect(cards[1]).toMatch(/Rebuild, with its upgrade.*Clinic.*Research for infantry/);
+    expect(cards[1]).toMatch(/Mini game: Implant tuning.*Advanced research.*Stronger boost/);
+    expect(cards[2]).toMatch(/New building.*Bar/);
+    expect(cards[3]).toMatch(/Upgrade.*Workshop/);
+    expect(root.querySelector('#choice-lead')?.textContent).toContain('rebuild');
+    press('build-clinic');
+    expect(root.querySelector('[data-testid="choice-confirm"]')?.textContent.trim()).toBe(
+      'Rebuild it',
+    );
+    press('choice-confirm');
+    expect(confirmed).toEqual(['clinic']);
   });
 
   it('gives what is picked at the end', () => {

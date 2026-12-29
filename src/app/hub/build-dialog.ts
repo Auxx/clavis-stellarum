@@ -13,7 +13,19 @@ import { BuildingPicture } from './building-picture';
 import { ChoiceCard } from './choice-card';
 import { ChoiceDialog } from './choice-dialog';
 
-/** Chooses what is built in this visit: a new building or an upgrade (REQ-HUB-007, REQ-HUB-010). */
+/** What can be done to a building in a visit. */
+type Build = 'new' | 'upgrade' | 'rebuild';
+
+const CONFIRM = {
+  new: 'hub.build.confirm',
+  upgrade: 'hub.build.confirmUpgrade',
+  rebuild: 'hub.build.confirmRebuild',
+} as const satisfies Record<Build, string>;
+
+/**
+ * Chooses what is built in this visit: a damaged building again, a new one or an upgrade
+ * (REQ-HUB-007, 010 and 013).
+ */
 @Component({
   selector: 'app-build-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,10 +34,10 @@ import { ChoiceDialog } from './choice-dialog';
     <app-choice-dialog
       [class.wide]="cards().length > 3"
       [heading]="texts.text('hub.build.title')"
-      [lead]="texts.text(upgrades().length > 0 ? 'hub.build.leadUpgrades' : 'hub.build.lead')"
+      [lead]="texts.text(lead())"
       [note]="texts.text('hub.choice.changeable')"
       [cancel]="texts.text('hub.choice.cancel')"
-      [confirm]="texts.text(upgrading() ? 'hub.build.confirmUpgrade' : 'hub.build.confirm')"
+      [confirm]="texts.text(confirmText())"
       [ready]="picked() !== null"
       (confirmed)="confirm()"
       (left)="left.emit()"
@@ -37,7 +49,7 @@ import { ChoiceDialog } from './choice-dialog';
             [picked]="picked() === card.id"
             (chosen)="picked.set(card.id)"
           >
-            <app-building-picture [building]="card.id" [upgraded]="card.isUpgrade" />
+            <app-building-picture [building]="card.id" [upgraded]="card.showsUpgrade" />
             <span class="kind">{{ card.kind }}</span>
             <b>{{ card.name }}</b>
             @for (gain of card.gains; track gain) {
@@ -90,35 +102,46 @@ export class BuildDialog {
   protected readonly texts = inject(Texts);
   /** The new buildings that can be chosen, also what was chosen before in this visit. */
   readonly offered = input.required<readonly HubBuilding[]>();
-  /** The same for the finished buildings that can be upgraded. None is in both. */
+  /** The same for the finished buildings that can be upgraded. */
   readonly upgrades = input.required<readonly HubBuilding[]>();
-  /** What was chosen before in this visit, new or to be upgraded. */
+  /** The same for the damaged ones. None is in two of the three. */
+  readonly rebuilds = input.required<readonly HubBuilding[]>();
+  /** The buildings with a finished upgrade, which comes back with them (AC-HUB-013.2). */
+  readonly upgraded = input.required<readonly HubBuilding[]>();
+  /** What was chosen before in this visit, whatever is done to it. */
   readonly current = input.required<HubBuilding | null>();
   readonly confirmed = output<HubBuilding>();
   readonly left = output();
 
   protected readonly picked = linkedSignal(() => this.current());
-  protected readonly upgrading = computed(() => {
-    const picked = this.picked();
-    return picked !== null && this.upgrades().includes(picked);
+  protected readonly lead = computed(() => {
+    if (this.rebuilds().length > 0) return 'hub.build.leadRebuilds' as const;
+    return this.upgrades().length > 0 ? 'hub.build.leadUpgrades' : 'hub.build.lead';
   });
+  protected readonly confirmText = computed(
+    () => CONFIRM[this.cards().find(({ id }) => id === this.picked())?.build ?? 'new'],
+  );
   protected readonly cards = computed(() => [
-    ...this.offered().map((id) => this.cardOf(id, false)),
-    ...this.upgrades().map((id) => this.cardOf(id, true)),
+    ...this.rebuilds().map((id) => this.cardOf(id, 'rebuild')),
+    ...this.offered().map((id) => this.cardOf(id, 'new')),
+    ...this.upgrades().map((id) => this.cardOf(id, 'upgrade')),
   ]);
 
-  /** Says what it is and what it adds (AC-HUB-010.4). */
-  private cardOf(id: HubBuilding, isUpgrade: boolean) {
+  /** Says what it is and what it adds or brings back (AC-HUB-010.4, 013.4). */
+  private cardOf(id: HubBuilding, build: Build) {
     const { texts } = this;
-    const adds = isUpgrade
-      ? (`hub.build.${id}.upgrade` as const)
-      : (`hub.build.${id}.adds` as const);
+    const withUpgrade = build === 'rebuild' && this.upgraded().includes(id);
+    const gains = [
+      ...(build === 'upgrade' ? [] : [`hub.build.${id}.adds` as const]),
+      ...(build === 'upgrade' || withUpgrade ? [`hub.build.${id}.upgrade` as const] : []),
+    ];
     return {
       id,
-      isUpgrade,
-      kind: texts.text(isUpgrade ? 'hub.build.upgrade' : 'hub.build.new'),
+      build,
+      showsUpgrade: build === 'upgrade' || withUpgrade,
+      kind: texts.text(withUpgrade ? 'hub.build.rebuildWithUpgrade' : `hub.build.${build}`),
       name: texts.text(`hub.build.${id}.name`),
-      gains: [texts.text(`${adds}.first`), texts.text(`${adds}.second`)],
+      gains: gains.flatMap((gain) => [texts.text(`${gain}.first`), texts.text(`${gain}.second`)]),
     };
   }
 

@@ -138,7 +138,7 @@ import type { LabelSpot, LabelSpots } from './label-spots';
   `,
 })
 export class PlaceMarker {
-  /** Who is there. For a building, that it is under construction or damaged, or what it leads to. */
+  /** Who is there. For a building, that it is under construction, damaged or being rebuilt, or what it leads to. */
   readonly person = input.required<string>();
   readonly place = input.required<string>();
   /** Whether the person has something to say that the player hasn't heard (AC-HUB-002.2). */
