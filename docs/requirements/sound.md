@@ -57,7 +57,7 @@ New in 0.5.0 (D-11.7), based on D-48 and D-52.6. The sounds are in [src/sounds](
   | A fuel rig is finished and begins to drain     | `fuelRig`     | Game  |
 
   A shield carrier counts as a vehicle when it is selected, and workers as infantry. Several shields that go dark at once, as after an overcharge, are
-  heard once.
+  heard once, and so are several that come back at once.
 
 ## REQ-SND-002 Notifications
 
