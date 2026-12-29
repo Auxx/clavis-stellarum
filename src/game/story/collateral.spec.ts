@@ -800,8 +800,10 @@ describe('a player who has nothing left (AC-TUT-001.5, AC-ENC-004.6)', () => {
 describe('playing Collateral with orders (AC-ENC-001.8)', () => {
   /** What only happens to somebody who does worse. */
   const NOT_HEARD = ['lastBotLost', 'towerWeak'];
+  /** What is only new in mission 7, which Collateral never is. */
+  const NEVER = 'shieldCarrierOffered';
   /** What there is only in the harder version. */
-  const ONLY_HARDER = ['newMeansOffered', 'patrolSeen', 'mechSeen', 'mechDestroyed'];
+  const ONLY_HARDER = ['newMeansOffered', 'patrolSeen', 'mechSeen', 'mechDestroyed', NEVER];
 
   it('wins without research, boosts or hub buildings, and hears the messages', () => {
     const state = playCollateral(COLLATERAL, { tanks: 5, ticks: secondsToTicks(25 * 60) });
@@ -827,7 +829,10 @@ describe('playing Collateral with orders (AC-ENC-001.8)', () => {
     expect(minutes).toBeGreaterThan(8);
     expect(minutes).toBeLessThan(20);
     for (const { when, onLoss } of DIALOGUE.collateral.radio) {
-      if (!onLoss && !NOT_HEARD.includes(when)) expect(at(state, when), when).not.toBeNull();
+      if (when === NEVER) expect(at(state, when), when).toBeNull();
+      else if (!onLoss && !NOT_HEARD.includes(when)) {
+        expect(at(state, when), when).not.toBeNull();
+      }
     }
   });
 

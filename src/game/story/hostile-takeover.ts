@@ -1,11 +1,8 @@
 import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
-import { buildingsOfOutpost } from '../enemy/guards';
-import { type Raid, sendRaidFromEdge, sendRaidFromOutpost } from '../enemy/raids';
 import { CAMP_MARK, type Deposit, DEPOSITS } from '../map/hostile-takeover-map';
 import { distanceToRect } from '../map/map-checks';
 import type { MissionState } from '../mission';
-import type { RaidTarget } from '../scenarios/scenario';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
 import { advances, isPaid, type Needs, needsToFight } from './advance';
@@ -13,6 +10,14 @@ import { mobileCamps, noCampLeft } from './camps';
 import { reachesIce } from './dark-edge';
 import { newMeans } from './new-means';
 import type { MissionScript } from './script';
+import {
+  campSendsUnits,
+  edgeAttacks,
+  edgeAttackSeen,
+  sendCampRaid,
+  sendEdgeAttack,
+  sendFromCamp,
+} from './shinsei-camp';
 import { timedFlares } from './timed-flares';
 import {
   after,
@@ -44,11 +49,8 @@ const {
   flareInterval,
 } = VALUES.hostileTakeover;
 
-/** The guard group of Shinsei's camp, by the name that the scenario gives it, and that of a pump. */
-export const CAMP_GUARDS = 'camp';
+/** The guard group of a pump, by the name that the scenario gives it. */
 export const guardsOfPump = ({ name }: Pick<Deposit, 'name'>): string => `${name}Pump`;
-
-const ANY_BUILDING: readonly RaidTarget[] = [{ building: 'any' }];
 
 const isOn = ({ ice }: Deposit, building: Pick<Building, 'x' | 'y'>) =>
   distanceToRect(building, ice) === 0;
@@ -68,24 +70,12 @@ function placeAt(state: MissionState, deposit: Deposit) {
 const placesLeft = (state: MissionState) =>
   depositsLeft(state).map((deposit) => placeAt(state, deposit));
 
-/** What Shinsei's living units come from, in their camp. Nobody sets out once it is gone. */
-export const campSendsUnits: Condition = (state) =>
-  buildingsOfOutpost(state, CAMP_GUARDS).some(({ type }) => type === 'barracks');
-
 const clinicsOf = (state: MissionState) => buildingsOf(state, 'green', 'geneClinic');
 
 /** Sends a raid out of Shinsei's camp, for the building nearest to the camp centre (AC-WAR-002.7). */
 function sendRaid(state: MissionState): void {
   const number = turnOf(state, 'campDeployed', firstRaid, raidInterval) + 1;
-  const [camp] = buildingsOf(state, 'blue', 'campCentre');
-  sendRaidFromOutpost(state, {
-    number,
-    units: raid,
-    outpost: CAMP_GUARDS,
-    at: camp ? middleOf(camp) : CAMP_MARK,
-    targets: ANY_BUILDING,
-    mutates: number >= mutatedFrom,
-  });
+  sendCampRaid(state, CAMP_MARK, { number, units: raid, mutates: number >= mutatedFrom });
 }
 
 /**
@@ -95,13 +85,7 @@ function sendRaid(state: MissionState): void {
 function sendForPump(state: MissionState, deposit: Deposit): void {
   const pump = pumpsOn(state, deposit, 'blue').find(({ campId }) => campId === undefined);
   if (!pump) return;
-  sendRaidFromOutpost(state, {
-    number: 1,
-    units: takeBack,
-    outpost: CAMP_GUARDS,
-    at: pump,
-    targets: ANY_BUILDING,
-  });
+  sendFromCamp(state, { number: 1, units: takeBack, at: pump });
 }
 
 /** For each pump, that the player hijacked it, and who comes for it after that (AC-WAR-002.6). */
@@ -124,32 +108,9 @@ const hijackings = DEPOSITS.flatMap((deposit): Trigger[] => [
   },
 ]);
 
-/** Sends a wave of the counter-attack from the edge, so that it comes without the camp too (AC-WAR-002.9). */
-function sendWave(state: MissionState, index: number): void {
-  const [camp] = buildingsOf(state, 'blue', 'campCentre');
-  sendRaidFromEdge(state, {
-    number: index + 1,
-    faction: 'green',
-    units: wave,
-    edge: 'east',
-    at: camp ? middleOf(camp) : CAMP_MARK,
-    targets: ANY_BUILDING,
-    // Or they would vanish, or never set out, while the player has only a mobile camp.
-    lastTargets: [{ unit: 'any' }],
-  });
-}
-
-/** Whether a raid is a wave of the counter-attack. The others come out of the camp. */
-const isWave = ({ entry }: Raid) => entry !== null && 'edge' in entry.source;
-const wavesOnTheMap = ({ raids }: MissionState) => raids.active.filter(isWave);
-const waveSeen: Condition = (state) => {
-  const ids = new Set(wavesOnTheMap(state).flatMap(({ unitIds }) => unitIds));
-  return ids.size > 0 && unitSeen(({ id }) => ids.has(id))(state);
-};
-
 /** Both have come, and nobody of them is left. */
 const wavesBeaten: Condition = (state) =>
-  happened('secondWaveSetOut')(state) && wavesOnTheMap(state).length === 0;
+  happened('secondWaveSetOut')(state) && edgeAttacks(state).length === 0;
 
 /** The player sees a nipper. All that there are come for harvesters. */
 const packSeen = unitSeen(({ type }) => type === 'nipper');
@@ -268,9 +229,11 @@ export const HOSTILE_TAKEOVER_SCRIPT: MissionScript = {
     ...waveTimes.map((time, index) => ({
       name: index === 0 ? 'firstWaveSetOut' : 'secondWaveSetOut',
       when: after(time, 'pumpsTaken'),
-      then: (state: MissionState) => sendWave(state, index),
+      // From the edge, so that they come without Shinsei's camp too (AC-WAR-002.9).
+      then: (state: MissionState) =>
+        sendEdgeAttack(state, CAMP_MARK, { number: index + 1, units: wave }),
     })),
-    { name: 'firstWaveSeen', when: waveSeen },
+    { name: 'firstWaveSeen', when: edgeAttackSeen },
     {
       name: 'campCentreLost',
       when: all(

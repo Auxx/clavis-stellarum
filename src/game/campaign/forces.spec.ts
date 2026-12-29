@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ASSET_RECOVERY } from '../scenarios/asset-recovery';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
 import { HOSTILE_TAKEOVER } from '../scenarios/hostile-takeover';
@@ -234,6 +235,50 @@ describe('forcesOf', () => {
           { type: 'mainTank', count: 2 },
           { type: 'augmentedTrooper', count: 6 },
           { type: 'tamedBeast', count: 6 },
+        ],
+      },
+      animals: [],
+      packs: true,
+      rigPacks: false,
+      flares: 'cutFuel',
+    });
+  });
+
+  it('has everything of Asset recovery that is in values.md, but not the workers (REQ-WAR-006)', () => {
+    expect(forcesOf(ASSET_RECOVERY)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'mainTank', count: 3 },
+        { type: 'augmentedTrooper', count: 10 },
+        { type: 'tamedBeast', count: 5 },
+      ],
+      buildings: [
+        { type: 'campCentre', count: 1 },
+        { type: 'fuelPlant', count: 3 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'gunTurret', count: 3 },
+        { type: 'geneClinic', count: 1 },
+      ],
+      raid: [
+        { type: 'rocketInfantry', count: 1 },
+        { type: 'augmentedTrooper', count: 2 },
+        { type: 'tamedBeast', count: 2 },
+      ],
+      raidShrinks: false,
+      takeBack: [],
+      forGroup: [
+        { type: 'augmentedTrooper', count: 1 },
+        { type: 'tamedBeast', count: 2 },
+      ],
+      drained: { count: 0, units: [] },
+      waves: {
+        count: 1,
+        units: [
+          { type: 'rocketInfantry', count: 2 },
+          { type: 'mainTank', count: 2 },
+          { type: 'augmentedTrooper', count: 4 },
+          { type: 'tamedBeast', count: 4 },
         ],
       },
       animals: [],

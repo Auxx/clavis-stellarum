@@ -4,10 +4,10 @@
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
-import { campSendsUnits } from './hostile-takeover';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
+import { campSendsUnits } from './shinsei-camp';
 import {
   any,
   type Condition,
@@ -28,7 +28,8 @@ export type StoryMission =
   | 'darkEdge'
   | 'collateral'
   | 'hostileTakeover'
-  | 'runOnTheBank';
+  | 'runOnTheBank'
+  | 'assetRecovery';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -163,18 +164,24 @@ export type Openings = Readonly<Partial<Record<number, readonly Line[]>>>;
 
 /**
  * What is new by the number of the mission and not by the mission, so that nobody hears it twice
- * (AC-WAR-005.4). Those of missions 7 and 8 aren't written yet: 0.7.0-12.
+ * (AC-WAR-005.4).
  */
 export const OPENINGS: Openings = {
-  6: (['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'] as const).map((who, index) => ({
-    who,
-    key: `byNumber.mission6.opening.${index}`,
-  })),
+  6: openingOf(6, ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt']),
+  7: openingOf(7, ['brandt', 'you', 'brandt', 'brandt']),
+  8: openingOf(8, ['brandt', 'you', 'brandt', 'brandt']),
 };
+
+function openingOf(missionNumber: number, who: readonly PersonId[]): Line[] {
+  return who.map((person, index) => ({
+    who: person,
+    key: `byNumber.mission${missionNumber}.opening.${index}`,
+  }));
+}
 
 /**
  * What the radio says about what is new by the number, in every mission of the war with Shinsei. Which of
- * them happens is up to `newMeans`. That of the shield carrier isn't written yet: 0.7.0-12.
+ * them happens is up to `newMeans`.
  */
 export const NEW_MEANS: readonly RadioEntry[] = [
   {
@@ -182,6 +189,13 @@ export const NEW_MEANS: readonly RadioEntry[] = [
     lines: (['penrose', 'dietz', 'penrose', 'brandt'] as const).map((who, index) => ({
       who,
       key: `byNumber.mission6.radio.newMeansOffered.${index}`,
+    })),
+  },
+  {
+    when: 'shieldCarrierOffered',
+    lines: (['penrose', 'brandt'] as const).map((who, index) => ({
+      who,
+      key: `byNumber.mission7.radio.shieldCarrierOffered.${index}`,
     })),
   },
 ];
@@ -467,6 +481,52 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       penrose: ['penrose', 'you', 'penrose', 'penrose', 'you', 'penrose'],
       roux: ['roux', 'you', 'roux', 'you', 'roux', 'you', 'roux'],
       vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
+    },
+  }),
+  // What is said before and during its harder version comes with that (0.7.0-16).
+  assetRecovery: dialogueOf('assetRecovery', {
+    briefing: ['brandt', 'you', 'brandt', 'brandt', 'brandt', 'you', 'brandt', 'you', 'brandt'],
+    goals: ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'seo'] },
+      { when: 'campDeployed', who: ['dietz'], tooLate: happened('settlementsFound') },
+      ...NEW_MEANS,
+      { when: 'firstPackSeen', who: ['dietz'], tooLate: noPackLeft },
+      {
+        when: 'firstSettlementSeen',
+        who: ['dietz', 'marsh'],
+        tooLate: happened('firstGroupJoined'),
+      },
+      { when: 'settlementsTraced', who: ['brandt'], tooLate: happened('settlementsFound') },
+      { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('groupsBack') },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'settlementsFound', who: ['brandt'], tooLate: happened('groupsBack') },
+      { when: 'firstGroupJoined', who: ['marsh', 'brandt'], tooLate: happened('groupsBack') },
+      { when: 'pursuersSetOut', who: ['dietz'], tooLate: happened('groupsBack') },
+      { when: 'groupTakenBack', who: ['dietz'], tooLate: happened('groupsBack') },
+      { when: 'firstGroupSafe', who: ['penrose', 'marsh'], tooLate: happened('groupsBack') },
+      { when: 'secondGroupSafe', who: ['dietz'], tooLate: happened('groupsBack') },
+      { when: 'barracksLost', who: ['dietz'], tooLate: happened('groupsBack') },
+      {
+        when: 'centreLostBringingBack',
+        who: ['penrose'],
+        tooLate: any(campCentreStands, happened('groupsBack')),
+      },
+      { when: 'groupsBack', who: ['brandt', 'dietz'], tooLate: happened('lastAttackSeen') },
+      { when: 'lastAttackSeen', who: ['seo'], tooLate: happened('lastAttackBeaten') },
+      {
+        when: 'centreLostDefending',
+        who: ['penrose'],
+        tooLate: any(campCentreStands, happened('lastAttackBeaten')),
+      },
+      { when: 'lastAttackBeaten', who: ['dietz', 'marsh', 'brandt'] },
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
+      vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
     },
   }),
 };

@@ -2134,6 +2134,17 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.32** Over each group of workers stands a sign in place of the health bar and the mark of an enemy: a tick for a group that is with the player and a leaf for
   one that is with Shinsei. While a group is going over, a ring in the colour of the other side fills round it. On the
   minimap a group with Shinsei is round with a dark middle, and not a triangle like an enemy. _(My call.)_
+- **D-58.37** A settlement of Asset recovery is found as soon as the player has seen any tile of its houses, also before the camp stands. When
+  all three were found by then, goal 2 is done at once. _(My call.)_
+- **D-58.38** The marks of goal 3 lead to every group that is with Shinsei, in its settlement or on its way back there. A group that is with the player has
+  none, because the player sees it. _(My call.)_
+- **D-58.39** Those who come for a group follow it wherever it goes. Once it is safe, they go for the player's camp. Each group has
+  them come once, counted from when it first joined, and one that Shinsei took back and that joins again brings nobody new. _(My call.)_
+- **D-58.40** The settlements of Asset recovery are far enough from the ways between the other places that not even a scout vehicle sees one in passing.
+  So finding them takes a search, also for somebody who goes from one to the next. _(My call.)_
+- **D-58.41** A player of Asset recovery without anybody who can fight is given what a fuel plant, a refinery, a barracks and a squad cost, one after
+  another, as in Hostile takeover, and the water with it, because the camp may stand without ice in reach. One without a camp centre is given nothing: they still have a mobile camp, or the
+  mission is lost. _(My call.)_
 
 ## D-59 Shield carrier
 

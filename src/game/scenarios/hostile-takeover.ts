@@ -1,5 +1,6 @@
 import { DEPOSITS, HOSTILE_TAKEOVER_MAP, SHINSEI_CAMP } from '../map/hostile-takeover-map';
-import { CAMP_GUARDS, guardsOfPump } from '../story/hostile-takeover';
+import { guardsOfPump } from '../story/hostile-takeover';
+import { CAMP_GUARDS } from '../story/shinsei-camp';
 import { VALUES } from '../values';
 import { type Garrison, heldBy, canMakeInWar } from './encirclement';
 import type { Scenario } from './scenario';

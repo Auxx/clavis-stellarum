@@ -16,7 +16,8 @@ import { runTicks } from '../testing/run-ticks';
 import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { DIALOGUE } from './dialogue';
-import { CAMP_GUARDS, guardsOfPump } from './hostile-takeover';
+import { guardsOfPump } from './hostile-takeover';
+import { CAMP_GUARDS } from './shinsei-camp';
 
 const { hostileTakeover, encirclement, buildings: COSTS, units: UNITS } = VALUES;
 const [WEST, MIDDLE, EAST] = DEPOSITS;
