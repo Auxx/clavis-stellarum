@@ -452,14 +452,25 @@ describe('the last attack (AC-WAR-006.10, AC-WAR-006.11)', () => {
   });
 
   it('ends the raids, and nobody sets out for a group any more', () => {
-    // The groups were taken so late that those who come for them are still to come.
-    const state = allBack();
-    expect(at(state, 'eastGroupPursued')).toBeNull();
-    const story = state.story as NonNullable<MissionState['story']>;
-    story.happened['campDeployed'] = state.tick - secondsToTicks(firstRaid) + 10;
-    run(state, forGroupDelay - 1);
+    const state = withCamp();
+    runTo(state, 'campDeployed', firstRaid - 20);
+    for (const settlement of SETTLEMENTS) take(state, groupOf(state, settlement));
+    runTo(state, 'campDeployed', firstRaid - 1);
+    for (const settlement of SETTLEMENTS) bringIn(state, settlement);
+    tick(state);
+    // Right before the first raid, and before anybody sets out for one of the groups.
+    expect(at(state, 'groupsBack')).not.toBeNull();
     expect(at(state, 'raidSent')).toBeNull();
-    expect(at(state, 'eastGroupPursued')).toBeNull();
+    runTo(state, 'groupsBack', lastAttackDelay, -1);
+    expect(state.tick).toBeGreaterThan(
+      secondsToTicks(firstRaid) + (at(state, 'campDeployed') ?? 0),
+    );
+    expect(at(state, 'raidSent')).toBeNull();
+    for (const { name } of SETTLEMENTS) {
+      const joined = at(state, `${name}GroupJoined`) ?? Infinity;
+      expect(state.tick, name).toBeGreaterThan(joined + secondsToTicks(forGroupDelay));
+      expect(at(state, `${name}GroupPursued`), name).toBeNull();
+    }
     expect(state.raids.active).toEqual([]);
   });
 

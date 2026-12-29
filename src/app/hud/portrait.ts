@@ -59,8 +59,8 @@ const FACES: Record<Exclude<PersonId, keyof typeof HELMETS | 'broadcast'>, Face>
   marsh: {
     skin: '#d2a07c',
     shade: '#ad7b59',
-    eyes: -1,
-    brow: { y: -7, slope: -1.2, colour: '#8a7f78' },
+    eyes: 0.5,
+    brow: { y: -4.2, slope: -1.2, colour: '#8a7f78' },
     mouth: 'M-5 12c3-1 7-1 10 0',
   },
 };

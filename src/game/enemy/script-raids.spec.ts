@@ -127,18 +127,19 @@ describe("a raid from an outpost's buildings (AC-MIS-002.2)", () => {
     expect(raidsOnTheWay(state)).toEqual([]);
   });
 
-  it('follows a unit that is none of its targets, and then goes for the target nearest to where that was', () => {
+  it('follows a unit that is none of its targets, and then goes for the target nearest to where that was at first', () => {
     const { state } = outposts();
     const { south } = camps(state);
     const group = createUnit(state, 'workers', 'blue', 30.5, 20.5);
-    // Nearer to the group than either camp.
+    // Nearest to where the group is when they are sent.
     const mast = build(state, 'fuelPlant', 28, 20);
     send(state, 'south', { at: group });
     tick(state);
     const [raid] = state.raids.active;
     expect(raid?.targetId).toBe(group.id);
     expect(red(state)).toHaveLength(3);
-    group.x = 34.5;
+    // Beside the camp in the north, which would be the nearest from here.
+    Object.assign(group, { x: 11.5, y: 8.5 });
     runTicks(state, secondsToTicks(5));
     expect(raid?.targetId).toBe(group.id);
     state.units = state.units.filter((unit) => unit !== group);

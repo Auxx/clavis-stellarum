@@ -367,7 +367,7 @@ export interface ScriptRaid {
    * place, to go for the target nearest to it. Raiders follow a group of workers whoever has it.
    */
   at: Point | Building | Unit;
-  /** What it takes once that is gone: the nearest to the place, or to where the building or unit was. */
+  /** What it takes once that is gone: the nearest to the place, or to where the building or unit was when the raid was sent. */
   targets: readonly RaidTarget[];
   /** What it takes once none of those is left, the nearest first too. Leave out for nothing. */
   lastTargets?: readonly RaidTarget[];
