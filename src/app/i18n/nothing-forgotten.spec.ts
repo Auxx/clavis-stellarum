@@ -359,6 +359,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           placingNotice({ type: 'barracks', byTouch: true, refusal }, texts),
         ),
         placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' }, texts),
+        placingNotice({ type: 'fuelRig', byTouch: true, refusal: 'terrain' }, texts),
       ];
       for (const notice of notices) if (notice) notifications.post(notice);
       const area = show(NotificationArea, { notices: notifications.current() });

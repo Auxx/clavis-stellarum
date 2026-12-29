@@ -120,6 +120,14 @@ describe('drawing an object', () => {
     expect(inksOf([...WRECK], 'wreck', 7, 15)).toContain(PALETTE.wreck);
   });
 
+  it('draws the fuel on the burnt ground of the deposit, which is left when it is empty (AC-BLD-010.5)', () => {
+    const rows = [...OVERHANG, row('fff'), row('fff'), row('fff')];
+    const full = inksOf(rows, 'overhang', 0, 15);
+    expect(full).toContain(PALETTE.fuel);
+    expect(full.indexOf(PALETTE.depositBed)).toBeLessThan(full.indexOf(PALETTE.fuel));
+    expect(inksOf(OVERHANG, 'overhang', 0, 15)).not.toContain(PALETTE.depositBed);
+  });
+
   it('draws a nest where it reaches, and nowhere else (AC-WLD-004.1)', () => {
     const rows = [row('B'), row('.####'), row('.####h'), row('..hhhh'), row('.........n')];
     expect(inksOf(rows, 'overhang', 0, 15)).toContain(PALETTE.nestHole);

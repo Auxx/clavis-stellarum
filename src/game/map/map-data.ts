@@ -10,6 +10,8 @@ export const TileKind = {
   Nest: 5,
   /** Plants that stand too close to pass. In the game it is rock with another look (AC-MAP-005.2). */
   Thicket: 6,
+  /** The fuel that The big strike is about. Units can cross it, and only fuel rigs stand on it (AC-BLD-010.2). */
+  FuelDeposit: 7,
 } as const;
 export type TileKind = (typeof TileKind)[keyof typeof TileKind];
 
@@ -105,6 +107,8 @@ export interface MapData {
   tiles: TileKind[];
   /** Substrate left on each tile, indexed by `tileIndex`. Changes during a mission. */
   substrate: number[];
+  /** Fuel left in the deposit, or null on a map without one. Changes during a mission. */
+  fuelLeft: number | null;
   /** Blue's start (`B`). */
   blueStart: TilePosition;
   /** The opponent's camp (`R`), red's or another's, or null on a map without one. */

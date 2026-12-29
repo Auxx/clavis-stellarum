@@ -16,6 +16,7 @@ import {
   FUEL_DIMMING,
   GUN_SHADOW_OFFSET,
   idleGunAngle,
+  RIG_DRILL_Y,
 } from './building-sprites';
 import { CanvasRenderer } from './canvas-renderer';
 import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
@@ -995,6 +996,17 @@ describe('CanvasRenderer buildings', () => {
     const before = drill()?.angle;
     mission.tick += 7;
     expect(drill()?.angle).not.toBeCloseTo(before ?? 0);
+  });
+
+  it('draws the drill of a fuel rig at the foot of its derrick, once it is finished (REQ-BLD-010)', () => {
+    const { buildings, sprites } = setUp([{ type: 'fuelRig', x: 26, y: 24 }]);
+    const [rig] = buildings;
+    if (!rig) throw new Error('no rig');
+    const drawn = sprites();
+    expect(drawn.map(({ key }) => key?.part)).toEqual(['shadow', 'body', 'gun']);
+    expect(drawn[2]).toMatchObject({ x: 140, y: 80 + RIG_DRILL_Y * 20 });
+    rig.finished = false;
+    expect(sprites().map(({ key }) => key?.part)).toEqual(['shadow', 'body']);
   });
 
   it('shows a broken survey rig by its health, and never a lack of fuel', () => {

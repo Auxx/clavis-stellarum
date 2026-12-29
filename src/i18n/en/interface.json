@@ -113,6 +113,7 @@
     "fuelPlant": "Fuel plant",
     "substrateRefinery": "Substrate refinery",
     "waterPump": "Water pump",
+    "fuelRig": "Fuel rig",
     "capacitorBank": "Capacitor bank",
     "barracks": "Barracks",
     "vehicleFactory": "Vehicle factory",
@@ -149,6 +150,7 @@
     "fuelPlant": "fuel plant",
     "substrateRefinery": "substrate refinery",
     "waterPump": "water pump",
+    "fuelRig": "fuel rig",
     "capacitorBank": "capacitor bank",
     "barracks": "barracks",
     "vehicleFactory": "vehicle factory",
@@ -207,7 +209,8 @@
       "unavailable": "Not available",
       "busy": "The camp centre is already building",
       "cost": "Not enough substrate",
-      "waterPumpOnIce": "Water pumps go on ice"
+      "waterPumpOnIce": "Water pumps go on ice",
+      "fuelRigOnDeposit": "Fuel rigs go on the fuel deposit"
     }
   },
   "hud": {

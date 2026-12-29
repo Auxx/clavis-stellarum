@@ -251,6 +251,31 @@ describe('TerrainCache', () => {
     });
   });
 
+  it('redraws the fuel deposit only when it shrinks by a step (AC-BLD-010.5)', () => {
+    const { fuel } = VALUES.fuelDeposit;
+    const map = emptyMap(64, 64);
+    // In one chunk, but it reaches into the one below.
+    for (const y of [13, 14, 15]) map.tiles[tileIndex(map, 8, y)] = TileKind.FuelDeposit;
+    map.fuelLeft = fuel;
+    const view = setUp(map);
+    const whole = { ...lookAt(1, 1, 10), viewport: { width: 640, height: 640 } };
+    const settle = () => {
+      let count = 0;
+      for (let i = 0; i < SETTLE_FRAMES + 4; i++) {
+        view.frame(whole);
+        count += view.drawn.length;
+      }
+      return count;
+    };
+    settle();
+    map.fuelLeft = fuel * 0.95;
+    expect(settle()).toBe(0);
+    for (const share of [0.85, 0.5, 0]) {
+      map.fuelLeft = fuel * share;
+      expect(settle(), `${share}`).toBe(2);
+    }
+  });
+
   it('limits the size of a chunk on very sharp screens', () => {
     const { frame, images } = setUp();
     frame(lookAt(1, 1, 64), 3);

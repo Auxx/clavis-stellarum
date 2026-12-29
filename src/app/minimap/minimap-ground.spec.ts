@@ -1,6 +1,7 @@
 import { tileIndex, TileKind } from '../../game/map/map-data';
 import { coveredMissionOn, missionOn } from '../../game/testing/units';
 import { createUnit } from '../../game/units/unit';
+import { VALUES } from '../../game/values';
 import { look } from '../../game/vision';
 import { GROUND_INK, MINIMAP_INK } from '../render/palette';
 import { type FakeCanvas, fakeCanvas } from '../render/testing/fake-canvas';
@@ -74,8 +75,10 @@ describe('the ground of the minimap (AC-RAD-002.1, AC-RAD-002.2)', () => {
       state.map.dark = dark;
       state.map.tiles[tileIndex(state.map, 5, 0)] = TileKind.Shelter;
       state.map.tiles[tileIndex(state.map, 6, 0)] = TileKind.Thicket;
+      state.map.tiles[tileIndex(state.map, 7, 0)] = TileKind.FuelDeposit;
+      state.map.fuelLeft = VALUES.fuelDeposit.fuel;
       ground.update(state);
-      const inks = [MINIMAP_INK.undiscovered, ...[0, 1, 2, 3, 5, 6].map((x) => inkAt(x))];
+      const inks = [MINIMAP_INK.undiscovered, ...[0, 1, 2, 3, 5, 6, 7].map((x) => inkAt(x))];
       const kinds = inks.map(light).sort((a, b) => a - b);
       kinds.slice(1).forEach((one, i) => expect(one - (kinds[i] ?? 0)).toBeGreaterThan(12));
     }
@@ -95,6 +98,27 @@ describe('the ground of the minimap (AC-RAD-002.1, AC-RAD-002.2)', () => {
     state.map.substrate[tileIndex(state.map, 2, 0)] = 0;
     ground.update(state);
     expect(inkAt(2)).toBe(GROUND_INK.sand.ground);
+  });
+
+  it('shows the fuel deposit, which shrinks as it is drained and is open ground when empty (AC-BLD-010.5)', () => {
+    const rows = ['B...fff.', '....fff.', '....fff.', '........'];
+    const { state, ground, inkAt } = setUp(missionOn(...rows));
+    const yellow = () =>
+      [0, 1, 2]
+        .flatMap((y) => [4, 5, 6].map((x) => inkAt(x, y)))
+        .filter((ink) => ink === MINIMAP_INK.fuel);
+    ground.update(state);
+    expect(yellow()).toHaveLength(9);
+    for (const [share, tiles] of [
+      [0.5, 5],
+      [0.01, 1],
+      [0, 0],
+    ] as const) {
+      state.map.fuelLeft = VALUES.fuelDeposit.fuel * share;
+      ground.update(state);
+      expect(yellow(), `${share}`).toHaveLength(tiles);
+    }
+    expect(inkAt(5, 1)).toBe(GROUND_INK.sand.ground);
   });
 
   it('hides what the player has not discovered, unless debug hides the fog', () => {

@@ -13,7 +13,10 @@ import { cutsOffTooMuch } from './push-aside';
 export type PlaceReason =
   /** Rock, another building or the edge of the map is in the way. */
   | 'occupied'
-  /** The wrong kind of ground: ice, substrate, shelter or a nest, or for a water pump anything but ice. */
+  /**
+   * The wrong kind of ground: ice, substrate, shelter, a nest or the fuel deposit. For a water pump anything
+   * but ice, and for a fuel rig anything but the deposit.
+   */
   | 'terrain'
   | 'notRevealed'
   /** Too far from every camp centre of the player. */
@@ -34,8 +37,9 @@ export interface PlaceCheck {
 /**
  * Whether a faction may place a building with its top-left tile at a position: on free,
  * revealed ground within 8 tiles of the edge of one of its finished camp centres, a water
- * pump on ice only, and not where it would close the last way between two parts of the
- * map (AC-BLD-002.3, 002.10). Doesn't ask whether the building is available or paid for.
+ * pump on ice only, a fuel rig on the fuel deposit only but however far from the camp centre
+ * (AC-BLD-010.2), and not where it would close the last way between two parts of the map
+ * (AC-BLD-002.3, 002.10). Doesn't ask whether the building is available or paid for.
  *
  * It is cheap enough to ask every frame while the player drags a building: the search of
  * the map is kept until the place or the blocked tiles change.
@@ -55,7 +59,7 @@ export function canPlace(
   for (const tile of tiles) {
     const reason =
       groundReason(state, faction, type, tile) ??
-      (camps.some((camp) => areaHolds(camp, { ...tile, width: 1, height: 1 }))
+      (camps.some((camp) => reaches(state, camp, type, { ...tile, width: 1, height: 1 }))
         ? null
         : 'outOfArea');
     if (reason) reasons.set(tile, reason);
@@ -66,7 +70,7 @@ export function canPlace(
   }
 
   // Every tile is in some area, but the building belongs to one camp centre, which must hold it all.
-  const holder = holderOf(camps, footprint);
+  const holder = holderOf(state, camps, type, footprint);
   if (!holder) return { allowed: false, blocked: tiles, reason: 'outOfArea', campId: null };
 
   if (cutsOffTooMuch(state.blocked, [footprint], VALUES.construction.maxPocket)) {
@@ -127,7 +131,11 @@ export function canPlaceLine(
   const first = open[0];
   if (!first) return { tiles: [], blocked: line, reason: worstReason(reasons), campId: null };
 
-  const holder = holderOf(camps, { ...first, width: 1, height: 1 }) as Building;
+  const holder = holderOf(state, camps, 'wall', {
+    ...first,
+    width: 1,
+    height: 1,
+  }) as Building;
   const tiles = open.filter((tile) => areaHolds(holder, { ...tile, width: 1, height: 1 }));
   const places = tiles.map(({ x, y }) => ({ x, y, width: 1, height: 1 }));
   if (cutsOffTooMuch(state.blocked, places, VALUES.construction.maxPocket)) {
@@ -203,13 +211,13 @@ export function placeableTiles(
   const covered = new Set<number>();
   for (const camp of camps) {
     if (!counts(camp.id)) continue;
-    const area = areaOf(camp);
+    const area = reachOf(state, camp, type);
     for (let y = area.y; y <= area.y + area.height - height; y++) {
       for (let x = area.x; x <= area.x + area.width - width; x++) {
         if (!isOpenPlace(x, y)) continue;
         const place = { x, y, width, height };
         // Where areas overlap, a place belongs to one camp centre, as in `canPlace`.
-        if (holderOf(camps, place) !== camp) continue;
+        if (holderOf(state, camps, type, place) !== camp) continue;
         for (const tile of tilesOfRect(place)) covered.add(tileIndex(map, tile.x, tile.y));
       }
     }
@@ -235,8 +243,13 @@ function groundReason(
   // First, so that the reason doesn't tell what stands where the player hasn't looked.
   if (inBounds(state.map, x, y) && !isRevealed(state, faction, tile)) return 'notRevealed';
   if (isBlocked(state.blocked, x, y)) return 'occupied';
-  const wanted = type === 'waterPump' ? TileKind.Ice : TileKind.Ground;
-  return tileAt(state.map, x, y) === wanted ? null : 'terrain';
+  return tileAt(state.map, x, y) === groundFor(type) ? null : 'terrain';
+}
+
+/** The kind of ground that a building of a type stands on. */
+function groundFor(type: BuildingType): TileKind {
+  if (type === 'waterPump') return TileKind.Ice;
+  return type === 'fuelRig' ? TileKind.FuelDeposit : TileKind.Ground;
 }
 
 /** The tiles round a camp centre where it allows construction, which can reach off the map. */
@@ -246,9 +259,26 @@ export function areaOf(camp: Pick<Building, 'type' | 'x' | 'y'>): TileRect {
   return { x: x - range, y: y - range, width: width + 2 * range, height: height + 2 * range };
 }
 
+/** Where a camp centre can construct a building of a type: a fuel rig anywhere, and all else in its area. */
+function reachOf({ map }: MissionState, camp: Building, type: BuildingType): TileRect {
+  return type === 'fuelRig' ? { x: 0, y: 0, width: map.width, height: map.height } : areaOf(camp);
+}
+
+function reaches(
+  state: MissionState,
+  camp: Building,
+  type: BuildingType,
+  place: TileRect,
+): boolean {
+  return holds(reachOf(state, camp, type), place);
+}
+
 /** Whether all of a rectangle is in the area of a camp centre. */
 function areaHolds(camp: Building, rect: TileRect): boolean {
-  const area = areaOf(camp);
+  return holds(areaOf(camp), rect);
+}
+
+function holds(area: TileRect, rect: TileRect): boolean {
   return (
     rect.x >= area.x &&
     rect.y >= area.y &&
@@ -257,12 +287,17 @@ function areaHolds(camp: Building, rect: TileRect): boolean {
   );
 }
 
-/** The nearest camp centre whose area holds a whole place, the first of them if several are. */
-function holderOf(camps: readonly Building[], place: TileRect): Building | undefined {
+/** The nearest camp centre that can construct at a whole place, the first of them if several are. */
+function holderOf(
+  state: MissionState,
+  camps: readonly Building[],
+  type: BuildingType,
+  place: TileRect,
+): Building | undefined {
   let holder: Building | undefined;
   let holderDistance = Infinity;
   for (const camp of camps) {
-    if (!areaHolds(camp, place)) continue;
+    if (!reaches(state, camp, type, place)) continue;
     const distance = distanceBetween(footprintOf(camp), place);
     if (distance < holderDistance) {
       holder = camp;

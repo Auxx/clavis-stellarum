@@ -175,6 +175,67 @@ describe('a water pump (AC-BLD-002.3)', () => {
   });
 });
 
+describe('a fuel rig (AC-BLD-010.2)', () => {
+  /** The camp centre is far to the left of the deposit. */
+  const DEPOSIT = [
+    'B...........................',
+    '......................fff...',
+    '......................fff...',
+    '......................fff...',
+    '............................',
+    '............................',
+  ];
+
+  it('goes only where all four tiles are the deposit, however far from the camp centre', () => {
+    const { state, centre } = withCamp(DEPOSIT, 1, 1);
+    expect(canPlace(state, 'blue', 'fuelRig', 22, 1)).toEqual({
+      allowed: true,
+      blocked: [],
+      reason: null,
+      campId: centre.id,
+    });
+    expect(canPlace(state, 'blue', 'fuelRig', 23, 2).allowed).toBe(true);
+    const half = canPlace(state, 'blue', 'fuelRig', 21, 1);
+    expect(half).toMatchObject({ allowed: false, reason: 'terrain' });
+    expect(half.blocked).toEqual([
+      { x: 21, y: 1 },
+      { x: 21, y: 2 },
+    ]);
+    // Nor on open ground beside the camp centre.
+    expect(canPlace(state, 'blue', 'fuelRig', 5, 1).reason).toBe('terrain');
+  });
+
+  it('is tinted on all of the deposit, and nowhere else', () => {
+    const { state } = withCamp(DEPOSIT, 1, 1);
+    const tiles = placeableTiles(state, 'blue', 'fuelRig');
+    expect(tiles).toHaveLength(9);
+    expect(tiles.every(({ x, y }) => x >= 22 && x < 25 && y >= 1 && y < 4)).toBe(true);
+  });
+
+  it('is constructed by the nearest finished camp centre, and by none if there is none', () => {
+    const { state } = withCamp(DEPOSIT, 1, 1);
+    const near = placeBuilding(state, 'campCentre', 'blue', 10, 1, { finished: true });
+    expect(canPlace(state, 'blue', 'fuelRig', 22, 1).campId).toBe(near.id);
+    const only = (campId: number) =>
+      placeableTiles(state, 'blue', 'fuelRig', (id) => id === campId);
+    expect(only(near.id)).toHaveLength(9);
+    expect(only(near.id - 1)).toEqual([]);
+    state.buildings = [];
+    expect(canPlace(state, 'blue', 'fuelRig', 22, 1).reason).toBe('outOfArea');
+  });
+
+  it('has the deposit for itself', () => {
+    const { state } = withCamp(DEPOSIT, 17, 1);
+    for (const type of BUILDING_TYPES) {
+      if (type === 'fuelRig') continue;
+      expect(canPlace(state, 'blue', type, 22, 1), type).toMatchObject({
+        allowed: false,
+        reason: 'terrain',
+      });
+    }
+  });
+});
+
 describe('revealed ground (AC-BLD-002.3)', () => {
   it('is all that takes a building', () => {
     const state = coveredMissionOn(...WIDE);

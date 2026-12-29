@@ -20,8 +20,14 @@ import {
 const { reach } = VALUES.repair;
 const HIJACK_TICKS = secondsToTicks(VALUES.hijack.time);
 
-/** What can't be hijacked, even when it is finished (AC-UNT-010.4, AC-WAR-003.4). */
-const NEVER: readonly BuildingType[] = ['campCentre', 'wall', 'surveyRig', ...CITY_BUILDING_TYPES];
+/** What can't be hijacked, even when it is finished (AC-UNT-010.4, AC-BLD-010.6, AC-WAR-003.4). */
+const NEVER: readonly BuildingType[] = [
+  'campCentre',
+  'wall',
+  'surveyRig',
+  'fuelRig',
+  ...CITY_BUILDING_TYPES,
+];
 
 /**
  * Whether a building is of a kind and in a state that a repair bot can take over, whoever owns it.

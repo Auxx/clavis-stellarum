@@ -7,6 +7,7 @@ import {
   visibleTileRange,
   worldToScreen,
 } from './camera';
+import { depositStep, depositTiles } from './deposit-look';
 import { REACH, substrateStep } from './terrain-art';
 
 /**
@@ -57,7 +58,8 @@ interface Chunk {
 /**
  * Draws the terrain once per zoom level, in chunks, and reuses it (A-1.12). While
  * the zoom changes, chunks are scaled. Once it settles they are redrawn, one per
- * frame, to be sharp again. So are those in which a field has shrunk (AC-ECO-002.3).
+ * frame, to be sharp again. So are those in which a field or the fuel deposit has shrunk
+ * (AC-ECO-002.3, AC-BLD-010.5).
  *
  * Keeps the chunks of one map. Use a new cache for another one.
  */
@@ -67,6 +69,8 @@ export class TerrainCache {
   private frame = 0;
   /** The tiles that had substrate at the first frame, and the step of each that is drawn. */
   private field: { index: number; step: number }[] | undefined;
+  /** How much of the fuel deposit is drawn. */
+  private depositStep: number | undefined;
   private lastScale = 0;
   private settledFrames = 0;
   private readonly range: TileRange = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
@@ -81,6 +85,7 @@ export class TerrainCache {
   draw(context: CanvasRenderingContext2D, map: MapData, camera: Camera, pixelRatio: number): void {
     this.frame++;
     this.markShrunkFields(map);
+    this.markShrunkDeposit(map);
     const scale = camera.zoom * pixelRatio;
     this.settledFrames = scale === this.lastScale ? this.settledFrames + 1 : 0;
     this.lastScale = scale;
@@ -166,17 +171,32 @@ export class TerrainCache {
       const step = substrateStep(map, tile.index);
       if (step === tile.step) continue;
       tile.step = step;
-      const x = tile.index % map.width;
-      const y = (tile.index - x) / map.width;
-      const columns = Math.ceil(map.width / CHUNK_TILES);
-      const lastColumn = Math.min(Math.floor((x + REACH) / CHUNK_TILES), columns - 1);
-      const lastRow = Math.floor((y + REACH) / CHUNK_TILES);
-      for (let row = Math.floor(Math.max(y - REACH, 0) / CHUNK_TILES); row <= lastRow; row++) {
-        const firstColumn = Math.floor(Math.max(x - REACH, 0) / CHUNK_TILES);
-        for (let column = firstColumn; column <= lastColumn; column++) {
-          const chunk = this.chunks[row * columns + column];
-          if (chunk) chunk.stale = true;
-        }
+      this.markStale(map, tile.index);
+    }
+  }
+
+  /** The same for the fuel deposit, which shrinks as a whole. */
+  private markShrunkDeposit(map: MapData): void {
+    const step = depositStep(map);
+    if (this.depositStep === step) return;
+    const isFirst = this.depositStep === undefined;
+    this.depositStep = step;
+    if (isFirst) return;
+    for (const index of depositTiles(map).keys()) this.markStale(map, index);
+  }
+
+  /** Marks the chunks that a tile reaches into. */
+  private markStale(map: MapData, index: number): void {
+    const x = index % map.width;
+    const y = (index - x) / map.width;
+    const columns = Math.ceil(map.width / CHUNK_TILES);
+    const lastColumn = Math.min(Math.floor((x + REACH) / CHUNK_TILES), columns - 1);
+    const lastRow = Math.floor((y + REACH) / CHUNK_TILES);
+    for (let row = Math.floor(Math.max(y - REACH, 0) / CHUNK_TILES); row <= lastRow; row++) {
+      const firstColumn = Math.floor(Math.max(x - REACH, 0) / CHUNK_TILES);
+      for (let column = firstColumn; column <= lastColumn; column++) {
+        const chunk = this.chunks[row * columns + column];
+        if (chunk) chunk.stale = true;
       }
     }
   }

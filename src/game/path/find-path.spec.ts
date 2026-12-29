@@ -40,6 +40,7 @@ function gridOf(...rows: string[]): BlockedGrid {
     jungle: false,
     clearings: [],
     openEdge: false,
+    fuelLeft: null,
   });
 }
 

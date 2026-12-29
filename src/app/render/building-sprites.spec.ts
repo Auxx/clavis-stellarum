@@ -145,7 +145,7 @@ describe('drawBuildingSprite', () => {
     }
   });
 
-  it('gives only the gun turret a gun, the radar a dish and the survey rig a drill, as a sprite of its own that can turn', () => {
+  it('gives only the gun turret a gun, the radar a dish and the two rigs a drill, as a sprite of its own that can turn', () => {
     for (const type of BUILDING_TYPES) {
       const gun = record(keyOf(type, 'gun'));
       if (type === 'gunTurret' || type === 'radar') {
@@ -154,7 +154,7 @@ describe('drawBuildingSprite', () => {
         // The base doesn't hold it, and it isn't there before the building is finished.
         expect(record(keyOf(type, 'body')).shapes).not.toEqual(gun.shapes);
         expect(record({ ...keyOf(type, 'gun'), step: 9 }).fills).toBe(0);
-      } else if (type === 'surveyRig') {
+      } else if (type === 'surveyRig' || type === 'fuelRig') {
         expect(gun.fills).toBeGreaterThan(0);
         // It lies in the rig, so it throws no shadow.
         expect(record(keyOf(type, 'gunShadow')).fills).toBe(0);

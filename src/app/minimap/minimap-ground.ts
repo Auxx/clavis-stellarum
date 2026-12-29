@@ -2,6 +2,7 @@ import type { Faction } from '../../game/faction';
 import { type MapData, TileKind } from '../../game/map/map-data';
 import type { MissionState } from '../../game/mission';
 import { isRevealed } from '../../game/vision';
+import { showsFuel } from '../render/deposit-look';
 import { GROUND_INK, MINIMAP_INK } from '../render/palette';
 import type { CanvasFactory } from '../render/terrain-cache';
 
@@ -13,6 +14,7 @@ const SUBSTRATE = 3;
 const ICE = 4;
 const SHELTER = 5;
 const THICKET = 6;
+const FUEL = 7;
 /** Not drawn yet. */
 const NOTHING = 255;
 
@@ -63,7 +65,8 @@ export class MinimapGround {
   }
 }
 
-function lookOf({ tiles, substrate }: MapData, index: number): number {
+function lookOf(map: MapData, index: number): number {
+  const { tiles, substrate } = map;
   switch (tiles[index]) {
     case TileKind.Rock:
       return ROCK;
@@ -75,6 +78,8 @@ function lookOf({ tiles, substrate }: MapData, index: number): number {
       return SHELTER;
     case TileKind.Thicket:
       return THICKET;
+    case TileKind.FuelDeposit:
+      return showsFuel(map, index) ? FUEL : GROUND;
     default:
       return GROUND;
   }
@@ -82,8 +87,8 @@ function lookOf({ tiles, substrate }: MapData, index: number): number {
 
 /** The red, green and blue of what a pixel can show, in the order of its index. */
 function coloursOf(ground: string, substrate: string, shelter: string): readonly number[][] {
-  const { undiscovered, rock, ice, thicket } = MINIMAP_INK;
-  return [undiscovered, ground, rock, substrate, ice, shelter, thicket].map((ink) =>
+  const { undiscovered, rock, ice, thicket, fuel } = MINIMAP_INK;
+  return [undiscovered, ground, rock, substrate, ice, shelter, thicket, fuel].map((ink) =>
     [1, 3, 5].map((from) => parseInt(ink.slice(from, from + 2), 16)),
   );
 }

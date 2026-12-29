@@ -24,6 +24,7 @@ import {
   LIGHT_Y,
   lightOpacity,
   lightX,
+  RIG_DRILL_Y,
   rigLookOf,
   stepOf,
 } from './building-sprites';
@@ -401,6 +402,13 @@ export class CanvasRenderer implements Renderer {
           const angle = turn * Math.PI * 2;
           const top = y + DISH_Y * scale;
           this.drawTurning(type, faction, look, x, top, angle, DISH_SHADOW_OFFSET, scale);
+        } else if (type === 'fuelRig') {
+          const turn = moves ? motion.turn(type, faction, id, alpha) : BuildingMotion.still(id);
+          const cos = Math.cos(turn * Math.PI * 2) * ratio;
+          const sin = Math.sin(turn * Math.PI * 2) * ratio;
+          context.setTransform(cos, sin, -sin, cos, x, y + RIG_DRILL_Y * scale);
+          const drill = sprites.get(level, type, faction, step, 'full', 'gun');
+          context.drawImage(drill, -drill.width / 2, -drill.height / 2);
         } else if (moves) {
           const turn = motion.turn(type, faction, id, alpha);
           const light = sprites.get(level, type, faction, step, 'full', 'light');
