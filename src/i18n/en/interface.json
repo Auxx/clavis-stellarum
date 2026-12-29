@@ -431,6 +431,7 @@
     "markerNews": "{{ person }}, {{ place }}, new conversation",
     "researched": "Researched: {{ names }}",
     "underConstruction": "Under construction",
+    "beingRebuilt": "Being rebuilt",
     "visit": {
       "title": "This visit",
       "research": "Research",
@@ -519,10 +520,15 @@
       "lead": "Choose one building. It is ready once you have won the next mission.",
       "leadUpgrades": "Choose one building or upgrade. It is ready once you have won the next mission.",
       "confirm": "Build it",
+      "leadRebuilds": "Choose one of these. It is ready once you have won the next mission.",
       "confirmUpgrade": "Upgrade it",
+      "confirmRebuild": "Rebuild it",
       "new": "New building",
       "upgrade": "Upgrade",
       "upgradeOf": "{{ building }} upgrade",
+      "rebuild": "Rebuild",
+      "rebuildWithUpgrade": "Rebuild, with its upgrade",
+      "rebuildOf": "{{ building }} rebuild",
       "clinic": {
         "name": "Clinic",
         "adds": {

@@ -12,6 +12,7 @@ import {
   AFTER_MISSION_2,
   AFTER_MISSION_3,
   AFTER_MISSION_4,
+  AFTER_MISSION_6,
   boxOf,
   drag,
   offerMissions,
@@ -268,6 +269,82 @@ test('an upgrade is chosen, and the bar is visited (REQ-HUB-010, 011)', async ({
   await expect(build).toContainText('Bar upgrade');
   await expect(newsOf(page, 'bar')).toHaveCount(0);
 });
+
+test('a damaged building is rebuilt, which can be changed until the next mission (REQ-HUB-013)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(PHONE);
+  await openHub(page, AFTER_MISSION_6);
+  const build = page.getByTestId('visit-build');
+  const clinic = page.getByTestId('hub-clinic');
+  // A layer that isn't needed has no size.
+  const smoke = page.locator('canvas[data-layer="smoke-clinic"]');
+  await expect(smoke).not.toHaveJSProperty('width', 0);
+  await expect(clinic).toContainText('Damaged');
+  await build.click();
+  // Before the new buildings and the upgrade.
+  await expect(page.locator('app-choice-card').first()).toContainText('Rebuild, with its upgrade');
+  await page.getByTestId('build-clinic').click();
+  await page.getByTestId('choice-confirm').click();
+  await expect(build).toContainText('Clinic rebuild');
+  await expect.poll(() => inView(page, 'clinic')).toBe(true);
+  await expect(smoke).toHaveJSProperty('width', 0);
+
+  await page.reload();
+  await page.getByTestId('continue').click();
+  await expect(clinic).toContainText('Being rebuilt');
+  await page.getByTestId('hub-penrose').click();
+  await expect(page.getByTestId('conversation-text')).toContainText('Somebody signed!');
+  await page.getByTestId('conversation-leave').click();
+  await clinic.click();
+  await expect(page.getByTestId('build-clinic')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('build-bar').click();
+  await page.getByTestId('choice-confirm').click();
+  await expect(build).toContainText('Bar');
+  await expect(clinic).toContainText('Damaged');
+});
+
+for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
+  test(`build mode with every kind of card can be read and used at ${size.width} × ${size.height} (AC-HUB-013.1, 013.4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openHub(page, AFTER_MISSION_6);
+    await setBuildings(page, {
+      buildings: ['clinic', 'market', 'workshop'],
+      upgrades: ['clinic'],
+      damaged: ['clinic', 'market'],
+    });
+    await page.getByTestId('visit-build').click();
+    await expect(page.locator('app-choice-card .kind')).toHaveText([
+      'Rebuild, with its upgrade',
+      'Rebuild',
+      'New building',
+      'Upgrade',
+    ]);
+    const body = page.getByTestId('choice-body');
+    const frame = await boxOf(body);
+    const confirm = page.getByTestId('choice-confirm');
+    const button = await boxOf(confirm);
+    expect(button.y + button.height).toBeLessThanOrEqual(size.height);
+    expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    for (const id of ['clinic', 'market', 'bar', 'workshop']) {
+      const card = page.getByTestId(`build-${id}`);
+      for (const part of await card.locator('.kind, b, .gain').all()) {
+        await part.evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+        const { x, y, width, height } = await boxOf(part);
+        expect(x).toBeGreaterThanOrEqual(frame.x);
+        expect(x + width).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(y).toBeGreaterThanOrEqual(frame.y - 1);
+        expect(y + height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      }
+      await card.locator('.gain').last().click();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+    }
+    await expect(confirm).toBeEnabled();
+  });
+}
 
 for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
   test(`both missions of a choice can be reached at ${size.width} × ${size.height} (AC-HUB-009.1, AC-HUB-001.3)`, async ({

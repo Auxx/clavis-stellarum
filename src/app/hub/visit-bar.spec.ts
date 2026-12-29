@@ -55,6 +55,16 @@ describe('VisitBar', () => {
     expect(build?.querySelector('.state')?.textContent).toBe('Clinic upgrade');
   });
 
+  it('names a rebuild, which is there without any other build too (AC-HUB-013.1)', () => {
+    const offers: Offers = { ...NO_OFFERS, rebuilds: ['clinic'] };
+    const [toDo] = open(offers).buttons();
+    expect(toDo?.querySelector('.sign')).not.toBeNull();
+    const [build] = open(offers, { rebuild: 'clinic' }).buttons();
+    expect(build?.querySelector('.sign')).toBeNull();
+    expect(build?.querySelector('.state')?.textContent).toBe('Clinic rebuild');
+    expect(build?.querySelector('.spoken')?.textContent).toBe('Build, chosen: Clinic rebuild');
+  });
+
   it('says the stronger boost of an upgraded building (AC-HUB-010.3)', () => {
     const boosts = boostsOf({ upgrades: ['clinic'], damaged: [] });
     const [game] = open(

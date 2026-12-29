@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import type { Boost, MiniGame, Offers, Visit } from '../../game/campaign/visit';
+import type { Boost, HubBuilding, MiniGame, Offers, Visit } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { boostOf } from './mini-games/boost';
 
@@ -189,20 +189,21 @@ export class VisitBar {
       ...(offers.research.length > 0
         ? [button('research', research && this.texts.text(`hub.research.${research}.name`))]
         : []),
-      ...(offers.buildings.length + offers.upgrades.length > 0
+      ...(offers.buildings.length + offers.upgrades.length + offers.rebuilds.length > 0
         ? [button('build', this.construction())]
         : []),
       ...(miniGame || offers.miniGames.length > 0 ? [this.gameButton(miniGame)] : []),
     ];
   });
 
-  /** What is under construction, or null. */
+  /** What is built, upgraded or rebuilt, or null. */
   private construction(): string | null {
-    const { building, upgrade } = this.visit();
-    if (building) return this.texts.text(`hub.build.${building}.name`);
-    if (!upgrade) return null;
-    const name = this.texts.text(`hub.build.${upgrade}.name`);
-    return this.texts.text('hub.build.upgradeOf', { building: name });
+    const { building, upgrade, rebuild } = this.visit();
+    const nameOf = (id: HubBuilding) => this.texts.text(`hub.build.${id}.name`);
+    if (building) return nameOf(building);
+    if (upgrade) return this.texts.text('hub.build.upgradeOf', { building: nameOf(upgrade) });
+    if (rebuild) return this.texts.text('hub.build.rebuildOf', { building: nameOf(rebuild) });
+    return null;
   }
 
   /** It has one attempt in place of a choice (AC-HUB-008.2). */

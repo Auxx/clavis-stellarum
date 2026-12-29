@@ -688,12 +688,12 @@ const steamLayer = (id: keyof typeof STEAM): CityLayer => {
   };
 };
 
-/** The smoke over the damaged buildings, which stands still like all else for less motion. */
+/** The smoke over the damaged buildings until they are rebuilt, which stands still like all else for less motion. */
 const smokeLayers = CITY_BUILDINGS.map(({ id, smoke }): CityLayer => ({
   id: `smoke-${id}`,
   area: plumeArea(smoke, SMOKE_PLUME),
   moves: true,
-  isNeeded: (buildings) => buildings[id].damaged,
+  isNeeded: (buildings) => buildings[id].damaged && !buildings[id].rebuilding,
   draw: (brush, { seconds }) => drawPlume(brush, smoke, SMOKE_PLUME, seconds),
 }));
 

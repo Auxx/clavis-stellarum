@@ -766,6 +766,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         research: [...Object.keys(RESEARCH), ...Object.keys(ADVANCED_RESEARCH)],
         buildings: HUB_BUILDINGS,
         upgrades: [],
+        rebuilds: [],
         miniGames: [],
       };
       const hub = show(HubScreen, {
@@ -843,6 +844,19 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         expect(hub.found()).toEqual([]);
         hub.press('choice-confirm');
       }
+      hub.press('hub-penrose');
+      expect(hub.found()).toEqual([]);
+      hub.press('conversation-leave');
+      const rebuild = 'clinic';
+      const upgrades = ['clinic'] as const;
+      hub.set('buildings', buildingStatesOf(damaged, null, { upgrades, damaged, rebuild }));
+      hub.set('offers', { ...NO_OFFERS, rebuilds: damaged });
+      hub.set('visit', { ...NEW_VISIT, rebuild });
+      expect(hub.found()).toEqual([]);
+      hub.press('hub-clinic');
+      expect(hub.root.querySelector('app-build-dialog')).not.toBeNull();
+      expect(hub.found()).toEqual([]);
+      hub.press('choice-cancel');
       hub.press('hub-penrose');
       expect(hub.found()).toEqual([]);
     });

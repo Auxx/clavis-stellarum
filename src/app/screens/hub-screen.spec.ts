@@ -116,6 +116,7 @@ describe('HubScreen', () => {
         upgrades,
         upgrade: visit.upgrade ?? null,
         damaged,
+        rebuild: visit.rebuild ?? null,
       }),
     );
     fixture.componentRef.setInput('atRisk', buildingAtRiskOf({ buildings: finished, damaged }));
@@ -140,6 +141,7 @@ describe('HubScreen', () => {
     fixture.componentInstance.researchChosen.subscribe((id) => chosen.push(id));
     fixture.componentInstance.buildingChosen.subscribe((id) => chosen.push(id));
     fixture.componentInstance.upgradeChosen.subscribe((id) => chosen.push(`upgrade ${id}`));
+    fixture.componentInstance.rebuildChosen.subscribe((id) => chosen.push(`rebuild ${id}`));
     fixture.componentInstance.warning.subscribe(() => {
       chosen.push('warning');
       fixture.componentRef.setInput('warned', true);
@@ -593,6 +595,63 @@ describe('HubScreen', () => {
       expect(text()).toBe(story.collateral.hub.penrose[0]);
       goOn(story.collateral.hub.penrose.length);
       expect(chosen).toEqual(['penrose']);
+    });
+  });
+
+  describe('rebuilding (REQ-HUB-013)', () => {
+    const offers: Offers = { ...NO_OFFERS, rebuilds: ['clinic', 'market'] };
+    const city = {
+      offers,
+      finished: ['clinic', 'market'],
+      upgrades: ['clinic'],
+      damaged: ['clinic', 'market'],
+    } as const;
+    const start = (visit: Partial<Visit> = {}) =>
+      open('collateral', 'foundation', true, [], { ...city, visit });
+
+    it('is chosen in build mode, which says what comes back (AC-HUB-013.1, 013.4)', () => {
+      const { press, find, chosen } = start();
+      press('visit-build');
+      expect(find('build-clinic')?.textContent).toContain('Rebuild, with its upgrade');
+      expect(find('build-market')?.textContent).not.toContain('upgrade');
+      press('build-clinic');
+      press('choice-confirm');
+      expect(chosen).toEqual(['rebuild clinic']);
+    });
+
+    it('is asked for like any build, until it is chosen (AC-HUB-005.3)', () => {
+      const without = start();
+      without.press('hub-start');
+      expect(without.chosen).toEqual(['warning']);
+      expect(without.root.querySelector('#choice-lead')?.textContent).toMatch(/chosen a building/);
+      const { press, chosen } = start({ rebuild: 'clinic' });
+      press('hub-start');
+      expect(chosen).toEqual(['started']);
+    });
+
+    it('is on the marker, which opens build mode to change it (AC-HUB-013.1, 013.5)', () => {
+      const { find, press, root } = start({ rebuild: 'clinic' });
+      expect(find('hub-clinic')?.textContent).toMatch(/^\s*Being rebuilt.*Clinic/);
+      expect(find('hub-clinic')?.parentElement?.classList).toContain('both-lines');
+      expect(find('hub-market')?.textContent).toMatch(/^\s*Damaged/);
+      press('hub-clinic');
+      expect(root.querySelector('app-build-dialog')).not.toBeNull();
+      expect(find('build-clinic')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('changes what Penrose says, who stops once all is whole (AC-HUB-013.6)', () => {
+      const said = story.collateral.hub.penrose;
+      const { press, text, goOn, chosen } = start({ rebuild: 'clinic' });
+      press('hub-penrose');
+      // Although the market is still damaged.
+      expect(text()).toBe(story.rebuilding.penrose[0]);
+      goOn(story.rebuilding.penrose.length);
+      expect(text()).toBe(said[0]);
+      goOn(said.length);
+      expect(chosen).toEqual(['penrose']);
+      const whole = open('collateral', undefined, false, [], { ...city, damaged: [] });
+      whole.press('hub-penrose');
+      expect(whole.text()).toBe(said[0]);
     });
   });
 
