@@ -14,7 +14,8 @@ import { playRunOnTheBank } from '../testing/run-on-the-bank-player';
 import { runTicks } from '../testing/run-ticks';
 import { createUnit, type Unit } from '../units/unit';
 import { type BuildingType, CITY_BUILDING_TYPES, VALUES } from '../values';
-import { DIALOGUE } from './dialogue';
+import { briefingOf, DIALOGUE, OPENINGS } from './dialogue';
+import { statementOf } from './statement';
 
 const { runOnTheBank, encirclement } = VALUES;
 const TIMES = runOnTheBank.waves.map(({ time }) => time);
@@ -189,7 +190,9 @@ describe('the buildings of the city (AC-WAR-003.4)', () => {
   });
 
   it('are in no other mission, whatever the hub has', () => {
-    for (const scenario of Object.values(SCENARIOS).filter((one) => one !== RUN_ON_THE_BANK)) {
+    for (const scenario of Object.values(SCENARIOS).filter(
+      ({ story }) => story !== 'runOnTheBank',
+    )) {
       const state = createMission({ scenario, seed: 1, hubBuildings: HUB_BUILDINGS });
       const types: string[] = state.buildings.map(({ type }) => type);
       expect(CITY_BUILDING_TYPES.filter((type) => types.includes(type))).toEqual([]);
@@ -604,5 +607,43 @@ describe('played to the end (D-11.5, AC-WAR-001.3)', () => {
     expect(state.result?.outcome).toBe('won');
     expect(minutes).toBeGreaterThan(12);
     expect(minutes).toBeLessThan(15);
+  });
+
+  it('is won as mission 7 too, with a shield carrier and what goes by that number (AC-WAR-005.2)', () => {
+    let carriers = 0;
+    const state = playRunOnTheBank(
+      {
+        missionNumber: 7,
+        hubBuildings: [],
+        tanks: 8,
+        shield: true,
+        ticks: secondsToTicks(16 * 60),
+      },
+      ({ units }) => {
+        carriers = Math.max(carriers, countOf(units, 'shieldCarrier'));
+      },
+    );
+    expect(carriers).toBe(1);
+    expect(state.result?.outcome).toBe('won');
+    expect(state.tick / secondsToTicks(60)).toBeLessThan(15);
+    expect(at(state, 'shieldCarrierOffered')).not.toBeNull();
+    expect(at(state, 'newMeansOffered')).toBeNull();
+    expect(goal(state, 'cityHeld')?.count).toEqual({ now: 5, needed: 5 });
+    expect(at(state, 'sixthWaveSetOut')).toBeNull();
+    // Nobody is promoted twice, and there is no second bonus (AC-WAR-005.4).
+    const { result } = state;
+    if (!result) throw new Error('no result');
+    const charges = (missionNumber: number) =>
+      statementOf('runOnTheBank', 460_000, result, { missionNumber }).lines.map(
+        ({ charge }) => charge,
+      );
+    expect(charges(6)).toContain('victoryBonus');
+    expect(charges(7)).not.toContain('victoryBonus');
+    const opening = OPENINGS[7] ?? [];
+    expect(opening.length).toBeGreaterThan(0);
+    expect(briefingOf('runOnTheBank', false, 7)).toEqual([
+      ...opening,
+      ...DIALOGUE.runOnTheBank.briefing,
+    ]);
   });
 });

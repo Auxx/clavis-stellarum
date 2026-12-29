@@ -39,8 +39,8 @@ const UNITS: readonly [UnitType, number, number][] = [
 ];
 
 /**
- * Run on the bank, a mission 6 of the Hartmann-Valois campaign (REQ-WAR-003). To play it outside the
- * campaign, start it from the list of `?test`. It has no harder version yet (AC-WAR-001.5).
+ * Run on the bank, a mission 6 or 7 of the Hartmann-Valois campaign (REQ-WAR-003). To play it outside the
+ * campaign, start it from the list of `?test`.
  */
 export const RUN_ON_THE_BANK: Scenario = {
   name: 'runOnTheBank',
@@ -67,4 +67,12 @@ export const RUN_ON_THE_BANK: Scenario = {
   flaresHurtUnits: true,
   canMake: canMakeInWar,
   sends: { waves: VALUES.runOnTheBank.waves.map(({ units }) => units) },
+};
+
+/** The same for when it comes back as mission 7 or 8, with more and larger waves (REQ-WAR-010). */
+export const RUN_ON_THE_BANK_HARDER: Scenario = {
+  ...RUN_ON_THE_BANK,
+  name: 'runOnTheBankHarder',
+  harder: true,
+  sends: { waves: VALUES.runOnTheBank.harderWaves.map(({ units }) => units) },
 };

@@ -6,6 +6,7 @@ import { distance } from '../map/map-checks';
 import { DISPATCH_TOWER } from '../map/run-on-the-bank-map';
 import { createMission, type MissionState, tick } from '../mission';
 import { RUN_ON_THE_BANK } from '../scenarios/run-on-the-bank';
+import type { Scenario } from '../scenarios/scenario';
 import type { Unit } from '../units/unit';
 import type { UnitType } from '../values';
 import { canSee } from '../vision';
@@ -29,10 +30,16 @@ const FIGHTERS: readonly UnitType[] = ['rifleInfantry', 'rocketInfantry', 'mainT
 const TOWER = middleOf({ type: 'dispatchTower', ...DISPATCH_TOWER });
 
 interface Play {
+  /** The normal version if left out. */
+  scenario?: Scenario;
+  /** Which mission of the campaign it is. The lowest that it can be if left out. */
+  missionNumber?: number;
   /** The hub buildings that stand. */
   hubBuildings: readonly HubBuilding[];
   /** How many tanks there are at most. */
   tanks: number;
+  /** Whether a shield carrier is made after the first tanks, and replaced. */
+  shield?: boolean;
   ticks: number;
   seed?: number;
 }
@@ -43,10 +50,23 @@ interface Play {
  * them at whoever comes into the city. Stops when the mission is decided, or after so many ticks.
  */
 export function playRunOnTheBank(
-  { hubBuildings, tanks, ticks, seed = 1 }: Play,
+  {
+    scenario = RUN_ON_THE_BANK,
+    missionNumber,
+    hubBuildings,
+    tanks,
+    shield = false,
+    ticks,
+    seed = 1,
+  }: Play,
   afterTick: (state: MissionState) => void = () => undefined,
 ): MissionState {
-  const state = createMission({ scenario: RUN_ON_THE_BANK, seed, hubBuildings });
+  const state = createMission({
+    scenario,
+    seed,
+    hubBuildings,
+    ...(missionNumber !== undefined && { missionNumber }),
+  });
   const own = (...types: UnitType[]): Unit[] =>
     state.units.filter(({ faction, type }) => faction === FACTION && types.includes(type));
   const order = (units: readonly Unit[]) =>
@@ -67,9 +87,11 @@ export function playRunOnTheBank(
         .filter((one) => one.type === type && one.faction === FACTION && one.finished)
         .filter(({ production }) => !production?.queue.length)
         .map(({ id }) => ({ type: 'enqueue', faction: FACTION, buildingId: id, unitType }));
-    const vehicle = own('harvester').length < 2 ? 'harvester' : 'mainTank';
+    const wantsShield = shield && own('mainTank').length >= 4 && own('shieldCarrier').length === 0;
+    const vehicle =
+      own('harvester').length < 2 ? 'harvester' : wantsShield ? 'shieldCarrier' : 'mainTank';
     return [
-      ...(own('mainTank').length < tanks ? make('vehicleFactory', vehicle) : []),
+      ...(own('mainTank').length < tanks || wantsShield ? make('vehicleFactory', vehicle) : []),
       ...(own('rocketInfantry').length < 4 ? make('barracks', 'rocketInfantry') : []),
     ];
   }
@@ -80,6 +102,19 @@ export function playRunOnTheBank(
       (unit) => unit.faction === 'green' && canSee(state, FACTION, unit),
     );
     const commands: Command[] = [];
+    // The shield goes where the fight is, a little behind the tank that is nearest to it.
+    const danger = seen
+      .filter((one) => distance(one, MUSTER) < 17 || distance(one, TOWER) < 12)
+      .sort((a, b) => distance(a, TOWER) - distance(b, TOWER))[0];
+    for (const carrier of own('shieldCarrier')) {
+      const front = danger
+        ? own('mainTank').sort((a, b) => distance(a, danger) - distance(b, danger))[0]
+        : undefined;
+      const to = front ?? MUSTER;
+      if (distance(carrier, to) > 2) {
+        commands.push({ type: 'move', ...order([carrier]), x: to.x, y: to.y });
+      }
+    }
     for (const unit of own(...FIGHTERS)) {
       const near = seen
         .filter((one) => distance(one, MUSTER) < 17 || distance(one, TOWER) < 12)

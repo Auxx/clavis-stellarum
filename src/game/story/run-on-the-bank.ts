@@ -26,16 +26,35 @@ import {
   unitSeen,
 } from './triggers';
 
-const { prepare, waves, chimeraMutations, firstFlare, flareInterval } = VALUES.runOnTheBank;
+const { prepare, harderPrepare, waves, harderWaves, chimeraMutations, firstFlare, flareInterval } =
+  VALUES.runOnTheBank;
 
-/** What happens when each wave sets out, and where that wave comes from (AC-WAR-003.5). */
-const WAVES = [
-  { name: 'firstWaveSetOut', edges: ['east'] },
-  { name: 'secondWaveSetOut', edges: ['south'] },
-  { name: 'thirdWaveSetOut', edges: ['east'] },
-  { name: 'fourthWaveSetOut', edges: ['east', 'south'] },
-  { name: 'fifthWaveSetOut', edges: ['east'] },
-] as const satisfies readonly { name: string; edges: readonly MapEdge[] }[];
+/** What happens when each wave sets out. Only the harder version has the last. */
+const SET_OUT = [
+  'firstWaveSetOut',
+  'secondWaveSetOut',
+  'thirdWaveSetOut',
+  'fourthWaveSetOut',
+  'fifthWaveSetOut',
+  'sixthWaveSetOut',
+] as const;
+/** Where each wave comes from (AC-WAR-003.5, AC-WAR-010.1). */
+const EDGES: readonly (readonly MapEdge[])[] = [
+  ['east'],
+  ['south'],
+  ['east'],
+  ['east', 'south'],
+  ['east'],
+];
+const HARDER_EDGES: typeof EDGES = [
+  ['east'],
+  ['south'],
+  ['east', 'south'],
+  ['east'],
+  ['east', 'south'],
+  ['east', 'south'],
+];
+const wavesOf = ({ harder }: MissionState) => (harder ? harderWaves : waves);
 
 const TOWER_MIDDLE = middleOf({ type: 'dispatchTower', ...DISPATCH_TOWER });
 const TOWER: readonly RaidTarget[] = [{ building: 'dispatchTower' }];
@@ -58,16 +77,17 @@ export const dispatchTowerWeak: Condition = (state) => {
  * last for the Dispatch tower, as all do once no hub building is left (AC-WAR-003.6).
  */
 function sendWave(state: MissionState, index: number): void {
-  const [wave, plan] = [waves[index], WAVES[index]];
+  const wave = wavesOf(state)[index];
+  const edges = (state.harder ? HARDER_EDGES : EDGES)[index];
   const tower = towerOf(state);
-  if (!wave || !plan || !tower) return;
-  const isLast = index === WAVES.length - 1;
+  if (!wave || !edges || !tower) return;
+  const isLast = index === wavesOf(state).length - 1;
   const city = isLast ? [] : HUB_BUILDINGS.flatMap((type) => buildingsOf(state, 'blue', type));
-  plan.edges.forEach((edge, part) =>
+  edges.forEach((edge, part) =>
     sendRaidFromEdge(state, {
       number: index + 1,
       faction: 'green',
-      units: shareOf(wave.units, part, plan.edges.length),
+      units: shareOf(wave.units, part, edges.length),
       edge,
       at: city[(index + part) % city.length] ?? tower,
       targets: isLast ? TOWER : CITY,
@@ -78,12 +98,26 @@ function sendWave(state: MissionState, index: number): void {
 
 /** How many waves have come of which nobody is left. */
 const wavesBeaten = (state: MissionState): number =>
-  WAVES.filter(
-    ({ name }, index) =>
+  SET_OUT.filter(
+    (name, index) =>
       happened(name)(state) && state.raids.active.every((raid) => raid.number !== index + 1),
   ).length;
 
-const chimeras = ({ units }: MissionState) => units.filter(({ type }) => type === 'chimera');
+/** The chimeras that came just now, which don't have their mutations yet. */
+const newChimeras = ({ units }: MissionState) =>
+  units.filter(({ type, living }) => type === 'chimera' && living?.mutations.length === 0);
+
+const chimeraSeen: Condition = unitSeen(({ type }) => type === 'chimera');
+/** The one of the last wave is seen, and the player had seen the first before that wave set out (AC-WAR-010.2). */
+const secondChimeraSeen: Condition = (state) => {
+  const first = state.story?.happened['chimeraSeen'] ?? null;
+  const last = state.story?.happened['sixthWaveSetOut'] ?? null;
+  if (first === null || last === null || first > last) return false;
+  const inLast = state.raids.active
+    .filter(({ number }) => number === SET_OUT.length)
+    .flatMap(({ unitIds }) => unitIds);
+  return unitSeen(({ type, id }) => type === 'chimera' && inLast.includes(id))(state);
+};
 
 /** A living unit of Shinsei's gets health back where the player sees it. */
 const healingSeen: Condition = unitSeen(({ living }) => living?.healing === true);
@@ -150,16 +184,25 @@ const help: readonly Trigger[] = [
   },
 ];
 
-/** Run on the bank, a mission 6 (REQ-WAR-003). What is said is in `DIALOGUE`. */
+/**
+ * Run on the bank, which is mission 6 or 7 (REQ-WAR-003) or, harder, mission 7 or 8 (REQ-WAR-010). What is said
+ * is in `DIALOGUE`. Both versions follow this script, and what differs is asked of the state.
+ */
 export const RUN_ON_THE_BANK_SCRIPT: MissionScript = {
   goals: [
-    [{ id: 'cityPrepared', seconds: prepare, canEnd: true }],
+    [
+      {
+        id: 'cityPrepared',
+        seconds: ({ harder }) => (harder ? harderPrepare : prepare),
+        canEnd: true,
+      },
+    ],
     [
       {
         id: 'cityHeld',
         place: (state) => (towerGone(state) ? null : TOWER_MIDDLE),
         count: wavesBeaten,
-        needed: WAVES.length,
+        needed: (state) => wavesOf(state).length,
       },
     ],
   ],
@@ -169,16 +212,21 @@ export const RUN_ON_THE_BANK_SCRIPT: MissionScript = {
     { name: 'missionStarted', when: () => true },
     ...newMeans(buildingFinished('vehicleFactory')),
 
-    ...WAVES.map(({ name }, index) => ({
+    ...SET_OUT.map((name, index) => ({
       name,
-      when: after(waves[index]?.time ?? 0, 'cityPrepared'),
+      when: (state: MissionState) => {
+        const wave = wavesOf(state)[index];
+        return wave !== undefined && after(wave.time, 'cityPrepared')(state);
+      },
       then: (state: MissionState) => sendWave(state, index),
     })),
     {
       name: 'chimeraCame',
-      when: (state) => chimeras(state).length > 0,
+      when: (state) => newChimeras(state).length > 0,
+      // Again for the next one, which the harder version has.
+      until: () => true,
       then: (state) => {
-        for (const unit of chimeras(state)) {
+        for (const unit of newChimeras(state)) {
           for (const mutation of chimeraMutations) mutate(state, unit, mutation);
         }
       },
@@ -194,7 +242,8 @@ export const RUN_ON_THE_BANK_SCRIPT: MissionScript = {
 
     { name: 'beastSeen', when: unitSeen(({ type }) => type === 'tamedBeast') },
     { name: 'healingSeen', when: healingSeen },
-    { name: 'chimeraSeen', when: unitSeen(({ type }) => type === 'chimera') },
+    { name: 'chimeraSeen', when: chimeraSeen },
+    { name: 'secondChimeraSeen', when: secondChimeraSeen },
     { name: 'hubBuildingLost', when: hubBuildingLost },
     { name: 'campCentreLost', when: campCentreLost },
     { name: 'towerWeak', when: dispatchTowerWeak },

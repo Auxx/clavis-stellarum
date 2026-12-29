@@ -828,6 +828,18 @@ export const VALUES = {
         },
         pay: 21_000,
       },
+      runOnTheBank: {
+        interest: 0.014,
+        charges: {
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          cityDefence: 28_000,
+          doors: 1_180,
+          animalRemoval: 2_600,
+        },
+        pay: 21_000,
+      },
     },
   },
 
@@ -1085,6 +1097,42 @@ export const VALUES = {
           rocketInfantry: 1,
           tamedBeast: 6,
           mainTank: 2,
+          chimera: 1,
+        },
+      },
+    ] satisfies Wave[] as Wave[],
+    /** The same two in the harder version (AC-WAR-010.1). */
+    harderPrepare: 180,
+    harderWaves: [
+      { time: 0, units: { ...NO_FORCE, tamedBeast: 5 } },
+      { time: 80, units: { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 5 } },
+      {
+        time: 170,
+        units: { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 2, tamedBeast: 6, mainTank: 1 },
+      },
+      {
+        time: 260,
+        units: {
+          ...NO_FORCE,
+          augmentedTrooper: 3,
+          rocketInfantry: 1,
+          tamedBeast: 6,
+          mainTank: 2,
+          chimera: 1,
+        },
+      },
+      {
+        time: 350,
+        units: { ...NO_FORCE, augmentedTrooper: 4, rocketInfantry: 2, tamedBeast: 8, mainTank: 2 },
+      },
+      {
+        time: 470,
+        units: {
+          ...NO_FORCE,
+          augmentedTrooper: 4,
+          rocketInfantry: 2,
+          tamedBeast: 8,
+          mainTank: 3,
           chimera: 1,
         },
       },

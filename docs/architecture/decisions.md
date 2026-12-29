@@ -2175,6 +2175,12 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.47** Four fuel plants are enough for everything of Shinsei's in that mission, also during a flare. With one plant lost, a flare stops all three clinics and the gun
   turrets, as long as nearly all the rest stands. Each pump, clinic or turret that is lost needs no fuel any more, so later it takes two plants. That gives an early attack
   on the fuel plants a point without being needed. _(My call.)_
+- **D-58.48** In the harder Run on the bank, both chimeras have the mutations of the normal one, thick skin and fast healing. Dietz speaks of another one only if the
+  player had seen the first before the last wave set out. Otherwise the one of the last wave is the first for them, and he says what he says about that. _(My call.)_
+- **D-58.49** The waves of the harder Run on the bank stay as they were first guessed. The script of the tests wins with 6 tanks or more, with a shield carrier or
+  without, and the Dispatch tower is left with between a quarter and three quarters of its health. With 4 tanks it just wins or loses, and without any it loses. A shield carrier
+  saves some units but not the tower, so it doesn't make the mission easy. _(My call.)_
+- **D-58.50** What Vik says after Run on the bank as mission 8 goes by the number of the mission, like the openings (D-58.24), because only the harder version can be mission 8. _(My call.)_
 
 ## D-59 Shield carrier
 

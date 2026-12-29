@@ -170,6 +170,15 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'Goal 2 is done': 'cityHeld',
     'The Dispatch tower is destroyed': 'towerDestroyed',
   },
+  'Run on the bank, when it comes back': {
+    'A tamed beast is seen': 'beastSeen',
+    "A unit of Shinsei's heals in sight": 'healingSeen',
+    'The third wave sets out': 'thirdWaveSetOut',
+    'The fourth wave sets out': 'fourthWaveSetOut',
+    'The fifth wave sets out': 'fifthWaveSetOut',
+    'The sixth wave sets out': 'sixthWaveSetOut',
+    'The second chimera is seen': 'secondChimeraSeen',
+  },
 };
 
 /** A further message of the entry above it, rather than one with a time of its own. */
