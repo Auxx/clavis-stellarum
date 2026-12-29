@@ -95,6 +95,7 @@ export class App {
       upgrades: this.campaign.upgrades(),
       upgrade: this.campaign.visit().upgrade,
       damaged: this.campaign.damaged(),
+      rebuild: this.campaign.visit().rebuild,
     }),
   );
   protected readonly lastWon = computed(() => withDialogue(this.campaign.lastWon()));

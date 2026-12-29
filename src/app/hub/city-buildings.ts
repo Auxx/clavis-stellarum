@@ -15,7 +15,7 @@ import { project, type Standing } from './perspective';
 
 /**
  * The buildings that the player adds to the city (REQ-HUB-007), with their upgrades (REQ-HUB-010)
- * and what they look like when damaged (REQ-HUB-012). Each has a place of its own, which looks like
+ * and what they look like when damaged and rebuilt (REQ-HUB-012, 013). Each has a place of its own, which looks like
  * the rest of the city until its building is chosen (D-5.15).
  */
 
@@ -24,6 +24,8 @@ export interface BuildingState {
   /** While it is being upgraded, the building itself goes on (AC-HUB-010.2). */
   readonly stage: 'empty' | 'underConstruction' | 'finished' | 'upgrading' | 'upgraded';
   readonly damaged: boolean;
+  /** Whether it is rebuilt in this visit. It is still damaged meanwhile (AC-HUB-013.3). */
+  readonly rebuilding: boolean;
 }
 export type BuildingStates = Readonly<Record<HubBuilding, BuildingState>>;
 
@@ -34,23 +36,29 @@ interface Changes {
   /** The one that is being upgraded in this visit. */
   readonly upgrade?: HubBuilding | null;
   readonly damaged?: readonly HubBuilding[];
+  /** The damaged one that is being rebuilt in this visit. */
+  readonly rebuild?: HubBuilding | null;
 }
 
 /** What each place looks like, from the finished buildings and the one chosen in this visit. */
 export function buildingStatesOf(
   finished: readonly HubBuilding[],
   chosen: HubBuilding | null,
-  { upgrades = [], upgrade = null, damaged = [] }: Changes = {},
+  { upgrades = [], upgrade = null, damaged = [], rebuild = null }: Changes = {},
 ): BuildingStates {
   const stageOf = (building: HubBuilding): BuildingState['stage'] => {
     if (!finished.includes(building)) return building === chosen ? 'underConstruction' : 'empty';
     if (upgrades.includes(building)) return 'upgraded';
     return building === upgrade ? 'upgrading' : 'finished';
   };
-  const stateOf = (building: HubBuilding): BuildingState => ({
-    stage: stageOf(building),
-    damaged: finished.includes(building) && damaged.includes(building),
-  });
+  const stateOf = (building: HubBuilding): BuildingState => {
+    const isDamaged = finished.includes(building) && damaged.includes(building);
+    return {
+      stage: stageOf(building),
+      damaged: isDamaged,
+      rebuilding: isDamaged && building === rebuild,
+    };
+  };
   return {
     clinic: stateOf('clinic'),
     workshop: stateOf('workshop'),
@@ -63,7 +71,10 @@ export const NO_BUILDINGS = buildingStatesOf([], null);
 
 export const sameBuildings = (one: BuildingStates, other: BuildingStates): boolean =>
   HUB_BUILDINGS.every(
-    (id) => one[id].stage === other[id].stage && one[id].damaged === other[id].damaged,
+    (id) =>
+      one[id].stage === other[id].stage &&
+      one[id].damaged === other[id].damaged &&
+      one[id].rebuilding === other[id].rebuilding,
   );
 
 export interface CityBuilding extends Standing {
@@ -78,6 +89,8 @@ export interface CityBuilding extends Standing {
   readonly partBehind?: boolean;
   /** Where smoke comes out when it is damaged. */
   readonly smoke: Metres;
+  /** Where scaffolding stands while it is rebuilt: in front of what is broken. */
+  readonly scaffolding: Box;
   /** Draws it finished, without the ground that it stands on. */
   draw(brush: CityBrush, text: CityText, lights: Lights): void;
   /** Draws what an upgrade adds. */
@@ -155,6 +168,7 @@ const clinic: CityBuilding = {
   marker: [8, 13, 130],
   part: { x: 1, z: 133, w: 6.6, d: 9, from: 23, to: 29.5 },
   smoke: [9.5, 21, 131],
+  scaffolding: { x: 6.4, z: 127.6, w: 7, d: 2, to: 27.5 },
   draw(brush, text, { ink, glow }) {
     const { x, z, w, d, h } = clinic;
     const [middle, end] = [x + w / 2, x + w];
@@ -242,6 +256,7 @@ const workshop: CityBuilding = {
   part: { x: 50.5, z: 146, w: 9.5, d: 6, from: 0, to: 25 },
   partBehind: true,
   smoke: [58.5, 16, 143],
+  scaffolding: { x: 56.6, z: 137.6, w: 9.6, d: 2, to: 21.5 },
   draw(brush, text, { ink, glow }) {
     const { x, z, w, d, h } = workshop;
     const [end, back, eaves] = [x + w, z + d, h - 5];
@@ -359,6 +374,7 @@ const market: CityBuilding = {
   marker: [42, 8, 92],
   part: { x: 26, z: 94, w: 14, d: 12, from: 10, to: 15 },
   smoke: [28, 10, 92],
+  scaffolding: { x: 18.6, z: 89, w: 11.4, d: 3, from: 7, to: 17.5 },
   draw(brush, text, { ink, glow }) {
     const { x, z, w, d, h } = market;
     const [middle, end, back] = [x + w / 2, x + w, z + d];
@@ -486,6 +502,7 @@ const bar: CityBuilding = {
   marker: [-33, 6, 99.8],
   part: { x: -36.5, z: 96, w: 5.6, d: 6.5, from: 6, to: 11 },
   smoke: [-28, 6, 95],
+  scaffolding: { x: -30.6, z: 89.6, w: 9.2, d: 2, to: 14.6 },
   draw(brush, _text, lights) {
     const { ink, glow } = lights;
     const { x, z, w, d, h } = bar;
@@ -677,6 +694,38 @@ function drawScaffold(brush: CityBrush, { x, z, w, d, from = 0, to }: Box): void
   for (const at of posts) brush.glow([at, to + 0.8, z], 2.6, CITY_INK.lamp, 0.8);
 }
 
+/**
+ * Scaffolding in front of a damaged building while it is rebuilt: floors of planks to work on, with
+ * sheets over some of its openings. Its lamps are the only light, because the building has none.
+ */
+function drawRebuild(brush: CityBrush, { x, z, w, d, from = 0, to }: Box): void {
+  const [end, back] = [x + w, z + d];
+  const [near, far] = ['#d9a066', '#8a5a4a'];
+  const [bays, storeys] = [Math.round(w / 3.2), Math.round((to - from) / 4)];
+  const post = (index: number) => x + (index * w) / bays;
+  const floor = (index: number) => from + (index * (to - from)) / storeys;
+  const posts = Array.from({ length: bays + 1 }, (_, index) => post(index));
+  const floors = Array.from({ length: storeys }, (_, index) => floor(index + 1));
+  for (const at of posts) brush.line([at, from, back], [at, to, back], far, 0.25);
+  for (const y of floors) {
+    brush.fill(topOf(x, z, end, back, y), '#7a5240');
+    brush.line([x, y, back], [end, y, back], far, 0.25);
+  }
+  for (let storey = 0; storey < storeys; storey++) {
+    // A sheet over every other storey, each time over another opening.
+    const covered = Math.floor(storey / 2) % bays;
+    const [low, high] = [floor(storey), floor(storey + 1)];
+    if (storey % 2 === 1) {
+      brush.fill(frontOf(post(covered), low, post(covered + 1), high, z), '#3a86d6');
+    }
+    const braced = (covered + 1) % bays;
+    brush.line([post(braced), low, z], [post(braced + 1), high, z], near, 0.2);
+  }
+  for (const at of posts) brush.line([at, from, z], [at, to + 1, z], near, 0.35);
+  for (const y of floors) brush.line([x, y, z], [end, y, z], near, 0.4);
+  for (const at of [x, end]) brush.glow([at, to + 1, z], 2.6, CITY_INK.lamp, 0.8);
+}
+
 /** The paving round a building, which lies under the shadows. Nothing at an empty place. */
 export function drawBuildingGround(
   brush: CityBrush,
@@ -692,7 +741,7 @@ export function drawBuildingGround(
 export function drawBuilding(
   brush: CityBrush,
   building: CityBuilding,
-  { stage, damaged }: BuildingState,
+  { stage, damaged, rebuilding }: BuildingState,
   text: CityText,
 ): void {
   if (stage === 'empty') return;
@@ -716,6 +765,7 @@ export function drawBuilding(
   if (!damaged) return;
   brush.seed(400 + seed);
   building.drawDamage(brush);
+  if (rebuilding) drawRebuild(brush, building.scaffolding);
 }
 
 /** The boxes that the shadow of a building comes from. None while its place is empty. */
@@ -741,7 +791,11 @@ export function drawBuildingPicture(
 ): void {
   const { context } = brush;
   const { x, z, w, d, h, part } = building;
-  const state: BuildingState = { stage: upgraded ? 'upgraded' : 'finished', damaged: false };
+  const state: BuildingState = {
+    stage: upgraded ? 'upgraded' : 'finished',
+    damaged: false,
+    rebuilding: false,
+  };
   const middle = x + w / 2;
   const low = project(middle, 0, z);
   const high = project(middle, (upgraded ? Math.max(part.to, h) : h) + VAULT, z + d / 2);

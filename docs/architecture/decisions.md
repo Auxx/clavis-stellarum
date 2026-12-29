@@ -2161,6 +2161,12 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.41** A player of Asset recovery without anybody who can fight is given what a fuel plant, a refinery, a barracks and a squad cost, one after
   another, as in Hostile takeover, and the water with it, because the camp may stand without ice in reach. One without a camp centre is given nothing: they still have a mobile camp, or the
   mission is lost. _(My call.)_
+- **D-58.42** The card of a rebuild lists everything that the building gives, with what its upgrade adds, and shows it whole. It says "Rebuild, with its upgrade"
+  where there is one, so that nobody thinks the upgrade has to be bought again (D-5.26). _(My call.)_
+- **D-58.43** The scaffolding of a rebuild stands in front of the hole and leaves the rest of the damaged building in sight. Its lamps are the only light, and the smoke is gone as
+  soon as the rebuild is chosen. The marker has both of its lines at every size, as for damage. _(My call.)_
+- **D-58.44** Penrose has no new mark when a rebuild is chosen after he was heard, although he says something else then. The mark stands for the news since the last
+  mission (AC-HUB-002.2), and the save knows only whom the player has heard. _(My call.)_
 - **D-58.45** In the harder Hostile takeover, the guards of a pump with a gene clinic have the mutation that goes with their kind: thick skin for augmented troopers,
   strong muscles for rocket infantry and quick legs for tamed beasts. So a player can learn what to expect at the second of these pumps, and every start is the
   same. The guards in the camp have none, and earn theirs. _(My call.)_

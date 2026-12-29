@@ -370,12 +370,15 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         place = { in: 'radio', lines: part(`${label}, ${match[2] ? 'harder radio' : 'radio'}`) };
       } else if (
         /^## Bar after mission(s 4 and 5| 6|s 7 and 8)$/.test(line) ||
-        line === '## A damaged building'
+        line === '## A damaged building' ||
+        line === '## Rebuilding'
       ) {
         called = '';
         place = { in: 'bar' };
       } else if ((match = /^### (.+), while a building is damaged$/.exec(line))) {
         place = { in: 'conversation', lines: part(`Damage, ${speaker(match[1] ?? '')}`) };
+      } else if ((match = /^### (.+), while a building is rebuilt$/.exec(line))) {
+        place = { in: 'conversation', lines: part(`Rebuilding, ${speaker(match[1] ?? '')}`) };
       } else if ((match = /^### (.+), after (.+)$/.exec(line))) {
         // At the bar, the conversations after several missions are in one chapter.
         if (!called && notYet.includes(match[2] ?? '')) {

@@ -23,6 +23,7 @@ import {
   OPENINGS,
   type RadioEntry,
   radioIn,
+  REBUILDING_TALK,
   roleKeyOf,
   type StoryMission,
 } from './dialogue';
@@ -45,7 +46,7 @@ const OTHER_KEYS = missions.flatMap(({ name, briefing, harderBriefing = [], hub 
   name,
   ...[briefing, harderBriefing, ...Object.values(hub)].flat().map(({ key }) => key),
 ]);
-const DAMAGE_KEYS = DAMAGE_TALK.map(({ key }) => key);
+const DAMAGE_KEYS = [...DAMAGE_TALK, ...REBUILDING_TALK].map(({ key }) => key);
 
 describe('dialogue', () => {
   it('has the missions in the order of the campaign', () => {
@@ -408,6 +409,10 @@ function newByNumber(number: number, offered?: string): [string, string[]][] {
   );
 }
 
+/** The lines of a conversation as the document has them. */
+const spokenIn = (lines: readonly Line[]) =>
+  lines.map(({ who, key }) => `${PEOPLE[who].name ?? story.people.you.name}: ${TEXTS.get(key)}`);
+
 /** The same for the document of mission 6, with what is in the game of it: also the bar, and what is said about damage. */
 function compareWar(text: string): string[] {
   const { vik, seo } = story.people;
@@ -419,9 +424,6 @@ function compareWar(text: string): string[] {
   });
   expect(document[0]?.[1]).toContain(`${PEOPLE.vik.name} | ${vik.role} | ${vik.place}`);
   expect(document[0]?.[1]).toContain(`${PEOPLE.seo.name} | ${seo.role} | not in the hub`);
-  const damage = DAMAGE_TALK.map(
-    ({ who, key }) => `${PEOPLE[who].name ?? story.people.you.name}: ${TEXTS.get(key)}`,
-  );
   const harder = { ...DIALOGUE.collateral, radio: radio.filter(inHarder) };
   const comesBack = gameScript([['Collateral', harder]], story).flatMap(([part, lines]) =>
     part === 'Collateral, harder briefing'
@@ -445,7 +447,7 @@ function compareWar(text: string): string[] {
       ...comesBack,
       ...gameScript(ENCIRCLEMENT, story).filter(([part]) => AT_THE_BAR.test(part)),
       ...ofSixth.filter(([part]) => AT_THE_BAR.test(part)),
-      ['Damage, Tobiah Penrose', damage],
+      ['Damage, Tobiah Penrose', spokenIn(DAMAGE_TALK)],
     ],
   );
 }
@@ -456,7 +458,6 @@ const LATE_NOT_YET = [
   'Short supply',
   'Run on the bank, when it comes back',
   'Run on the bank as mission 8',
-  'Rebuilding',
   'mission 8',
 ];
 /** The same within the chapter of a mission that is in the game. */
@@ -492,6 +493,7 @@ function compareLateWar(text: string): string[] {
       ...recovery.filter(([part]) => !AT_THE_BAR.test(part)),
       ...comesBack,
       ...recovery.filter(([part]) => AT_THE_BAR.test(part)),
+      ['Rebuilding, Tobiah Penrose', spokenIn(REBUILDING_TALK)],
     ],
   );
 }
@@ -521,6 +523,7 @@ describe('the dialogue and its document (D-32.4)', () => {
 
   it.each([
     ['the bar', 'What did they order?', 'What was it?', /^Asset recovery, after it, Jonna Vik/],
+    ['rebuilding', 'Who signed?', 'Who?', /^Rebuilding, Tobiah Penrose, line 2/],
     ['a goal', '2. Find the three settlements', '2. Find them', /^Asset recovery, goals, line 2/],
     ['the harder takeover', 'It has beds.', 'It has a bed.', /^Hostile takeover, harder briefing/],
     ['its radio', 'at the usual times.', 'as usual.', /^Hostile takeover, harder radio, line 4/],
