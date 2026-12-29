@@ -224,12 +224,12 @@ export class Campaign {
     void this.change(withBuilding(this.progress(), building));
   }
 
-  /** Upgrades a finished building in this visit, in place of a new one. */
+  /** Upgrades a finished building in this visit, in place of any other build. */
   chooseUpgrade(building: HubBuilding): void {
     void this.change(withUpgrade(this.progress(), building));
   }
 
-  /** Rebuilds a damaged building in this visit, in place of a new one or an upgrade. */
+  /** Rebuilds a damaged building in this visit, in place of any other build. */
   chooseRebuild(building: HubBuilding): void {
     void this.change(withRebuild(this.progress(), building));
   }
