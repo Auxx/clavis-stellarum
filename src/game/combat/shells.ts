@@ -7,6 +7,7 @@ import { isCalm, type Point, type Unit } from '../units/unit';
 import { type ShellValues, VALUES, type WeaponType } from '../values';
 import { isSpared } from './choose-target';
 import { targetKindFor } from './damage';
+import { hitUnit, shieldCoverOf, type ShieldCover } from './shields';
 import { reportBuildingDamage, reportDamage } from './under-attack';
 import { shellOf } from './weapons';
 
@@ -64,7 +65,8 @@ export function landShells(state: MissionState): void {
   if (state.shells.every(({ landTick }) => landTick > state.tick)) return;
   const landing = state.shells.filter(({ landTick }) => landTick <= state.tick);
   state.shells = state.shells.filter(({ landTick }) => landTick > state.tick);
-  for (const shell of landing) land(state, shell);
+  const cover = shieldCoverOf(state);
+  for (const shell of landing) land(state, shell, cover);
 }
 
 /**
@@ -72,7 +74,7 @@ export function landShells(state: MissionState): void {
  * takes for an enemy is spared too: a calm animal, unless the shell was meant for it, and a
  * building that the mission has the player spare (AC-ENC-004.4).
  */
-function land(state: MissionState, shell: Shell): void {
+function land(state: MissionState, shell: Shell, cover: ShieldCover | null): void {
   const { weapon, faction, shooterId, targetId, x, y, damage } = shell;
   const radius = shellOf(weapon)?.radius ?? 0;
   const { damageMultiplier } = VALUES.weapons[weapon];
@@ -81,7 +83,7 @@ function land(state: MissionState, shell: Shell): void {
     if (unit.faction === faction || unit.health <= 0) continue;
     if (Math.hypot(unit.x - x, unit.y - y) > radius) continue;
     if (isCalm(unit) && unit.id !== targetId) continue;
-    unit.health = Math.max(0, unit.health - damage * damageMultiplier[targetKindFor(weapon, unit)]);
+    hitUnit(unit, damage * damageMultiplier[targetKindFor(weapon, unit)], cover);
     hitIds.push(unit.id);
     reportDamage(state, unit);
   }

@@ -39,6 +39,7 @@ const UNITS: [UnitType, number, number][] = [
   ['augmentedTrooper', 0, 4],
   ['tamedBeast', -2, 2],
   ['chimera', 3, 5],
+  ['shieldCarrier', 2, -2],
 ];
 
 /** The top-left tile of each building, in tiles from `B`. The ways between them are one tile wide. */

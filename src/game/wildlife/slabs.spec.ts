@@ -175,7 +175,11 @@ describe('provoking a slab (AC-WLD-003.1, 003.3)', () => {
       tick(state);
       expect(isCalm(slab)).toBe(false);
       expect(attackedBy(slab)).toBe(unit.id);
-      runUntil(state, () => unit.health < 1e6, 5);
+      // A shield carrier's shield takes the blows first (AC-UNT-017.7).
+      const isStruck = () =>
+        unit.health < 1e6 ||
+        (unit.shield !== undefined && unit.shield.strength < VALUES.shields.strength);
+      runUntil(state, isStruck, 5);
     },
   );
 

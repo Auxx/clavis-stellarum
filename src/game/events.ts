@@ -189,6 +189,40 @@ export interface BankExploded {
   y: number;
 }
 
+/**
+ * A shield stopped all or part of a hit in this tick (AC-UNT-017.3). The position is that of the unit
+ * that was hit, in tiles.
+ */
+export interface ShieldHit {
+  type: 'shieldHit';
+  carrierId: number;
+  targetId: number;
+  faction: Side;
+  x: number;
+  y: number;
+}
+
+/**
+ * A shield went dark in this tick (AC-UNT-017.4, 017.5). The id and the position are those of its
+ * carrier, in tiles.
+ */
+export interface ShieldDown {
+  type: 'shieldDown';
+  id: number;
+  faction: Side;
+  x: number;
+  y: number;
+}
+
+/** A dark shield came back in this tick. The id and the position are those of its carrier, in tiles. */
+export interface ShieldUp {
+  type: 'shieldUp';
+  id: number;
+  faction: Side;
+  x: number;
+  y: number;
+}
+
 /** A goal was done or a trigger went off, by its name in the mission's script. */
 export interface StoryHappened {
   type: 'happened';
@@ -216,4 +250,7 @@ export type MissionEvent =
   | BankFull
   | SurgeBegan
   | BankExploded
+  | ShieldHit
+  | ShieldDown
+  | ShieldUp
   | StoryHappened;

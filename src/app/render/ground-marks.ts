@@ -50,6 +50,7 @@ const VEHICLES: Partial<Record<UnitType, { side?: number; scorch: number }>> = {
   arcBot: { side: 7.1, scorch: 9 },
   mech: { scorch: 12 },
   artillery: { side: 5.7, scorch: 10 },
+  shieldCarrier: { side: 6.8, scorch: 11 },
 };
 
 /** The dark patches of a scorch mark: x, y and radius, as shares of its own radius. */

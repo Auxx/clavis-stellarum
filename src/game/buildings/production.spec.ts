@@ -158,6 +158,17 @@ describe('queueing (AC-BLD-003.2, 003.3)', () => {
     expect(theUnit(state)).toMatchObject({ type: 'arcBot', faction: 'blue' });
   });
 
+  it('makes a shield carrier for 250 substrate and 20 water in 30 seconds (REQ-UNT-017)', () => {
+    const { state, factory } = setUp();
+    tick(state, [enqueue(factory, 'shieldCarrier')]);
+    expect(state.resources.blue.substrate).toBe(VALUES.start.substrate - 250);
+    expect(waterOf(state)).toBe(VALUES.start.water - 20);
+    run(state, secondsToTicks(30) - 2);
+    expect(state.units).toEqual([]);
+    run(state, 1);
+    expect(theUnit(state)).toMatchObject({ type: 'shieldCarrier', faction: 'blue' });
+  });
+
   it('makes arc bots for blue only (AC-UNT-001.1)', () => {
     const { state } = setUp();
     const factory = placeBuilding(state, 'vehicleFactory', 'red', 14, 2, { finished: true });

@@ -68,6 +68,35 @@ test('a mission under full load with packs of nippers', async ({ bench }) => {
   expect(latency.p99).toBeLessThan(TICK_BUDGET_MS);
 });
 
+test('a mission under full load with shield carriers', async ({ bench }) => {
+  const state = createMission({ scenario: STRESS, seed: 1 });
+  let commands = STRESS.script?.(state) ?? [];
+  // Two behind the fighters of each side, so that nearly every shot is one that a shield stops.
+  const { blueStart } = state.map;
+  const carriers = (
+    [
+      ['blue', 1],
+      ['red', 10],
+    ] as const
+  ).flatMap(([side, dx]) =>
+    [-1, 1].map((dy) =>
+      createUnit(state, 'shieldCarrier', side, blueStart.x + dx + 0.5, blueStart.y + dy + 0.5),
+    ),
+  );
+  let stopped = 0;
+
+  const { latency } = await bench('a tick of the stress scenario with 4 shield carriers', () => {
+    // They never run out, or there would be less to do.
+    for (const { shield } of carriers) if (shield) shield.strength = VALUES.shields.strength;
+    tick(state, commands);
+    stopped += state.events.filter(({ type }) => type === 'shieldHit').length;
+    commands = STRESS.script?.(state) ?? [];
+  }).run({ iterations: 4000 });
+  expect(state.units).toEqual(expect.arrayContaining(carriers));
+  expect(stopped).toBeGreaterThan(4000);
+  expect(latency.p99).toBeLessThan(TICK_BUDGET_MS);
+});
+
 // The units on parade behind the ridge are bystanders, so only what fights costs time.
 test('a mission with a camp that is only there to be seen', async ({ bench }) => {
   const state = createMission({ scenario: STRESS, seed: 1 });

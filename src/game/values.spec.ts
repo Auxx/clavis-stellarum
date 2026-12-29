@@ -11,7 +11,7 @@ import {
 } from './values';
 
 describe('value types', () => {
-  it('lists exactly the twelve unit types there are so far in values.md', () => {
+  it('lists exactly the unit types there are so far in values.md', () => {
     expect(UNIT_TYPES).toEqual([
       'rifleInfantry',
       'rocketInfantry',
@@ -26,6 +26,7 @@ describe('value types', () => {
       'augmentedTrooper',
       'tamedBeast',
       'chimera',
+      'shieldCarrier',
     ]);
   });
 

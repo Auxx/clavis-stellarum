@@ -322,8 +322,8 @@ New in 0.7.0 (REQ-UNT-017).
 | Time that it stays dark, seconds                                            | 25     |
 | Share of a hit that it loses during an overcharge                           | 50%    |
 
-From almost nothing to full strength takes as long as being dark, so there is no gain in having it broken. The fights in AC-UNT-017.9 were tried with these numbers
-in a small simulation, not in the game.
+From almost nothing to full strength takes as long as being dark, so there is no gain in having it broken. The fights in AC-UNT-017.9 come out as it says with these
+numbers. The one with two gun turrets uses the shield up exactly, so a weaker shield or a stronger turret would break it.
 
 ## Healing and mutations
 

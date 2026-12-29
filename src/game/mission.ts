@@ -6,6 +6,7 @@ import type { HubBuilding } from './campaign/visit';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
 import { attack } from './combat/attack';
+import { advanceShields } from './combat/shields';
 import { landShells, type Shell } from './combat/shells';
 import { createPatrol, defend, type GuardGroup } from './enemy/guards';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
@@ -296,6 +297,9 @@ const SYSTEMS: readonly System[] = [
   advanceFlares,
   // Right after the flares, one of which makes a blackout of an overcharge.
   advanceOvercharges,
+  // After the overcharges, which put shields up and out, and before all that fires, so that a shield
+  // that is back stops the shots of its tick.
+  advanceShields,
   moveUnits,
   // Before everything that asks who is in sight.
   look,

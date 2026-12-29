@@ -32,6 +32,7 @@ describe('weaponOf', () => {
       augmentedTrooper: 'augmentedTrooper',
       tamedBeast: 'tamedBeast',
       chimera: 'chimera',
+      shieldCarrier: null,
       nipper: 'nipper',
       slab: 'slab',
     });
