@@ -195,6 +195,20 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     const harder = statementOf('assetRecovery', 431_165, won(60), { harder: true });
     expect(harder).toEqual(statementOf('assetRecovery', 431_165, won(60), { missionNumber: 8 }));
   });
+
+  it('bills Short supply, with what the city will take over in the end', () => {
+    const statement = statementOf('shortSupply', 453_915, won(12 * 60));
+    expect(linesOf(statement).slice(0, 7)).toEqual([
+      ['interest', 6_355],
+      ['campCentre', 18_000],
+      ['managerRoom', 5_200],
+      ['roomWindow', 1_200],
+      ['largerDesk', 640],
+      ['propertyDamage', 9_900],
+      ['stocktaking', 860],
+    ]);
+    expect(linesOf(statement).at(-1)).toEqual(['pay', -21_000]);
+  });
 });
 
 describe('the statement of the harder Hostile takeover (values.md)', () => {

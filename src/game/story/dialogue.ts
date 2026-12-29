@@ -4,11 +4,13 @@
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
 import { groupAlone } from './asset-recovery';
+import { campCentreStands } from './camps';
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
-import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
+import { dispatchTowerWeak } from './run-on-the-bank';
 import { campSendsUnits } from './shinsei-camp';
+import { factoryGone, patrolsGone as supplyPatrolsGone } from './short-supply';
 import {
   any,
   type Condition,
@@ -30,7 +32,8 @@ export type StoryMission =
   | 'collateral'
   | 'hostileTakeover'
   | 'runOnTheBank'
-  | 'assetRecovery';
+  | 'assetRecovery'
+  | 'shortSupply';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -620,6 +623,43 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
       roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
       vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
+    },
+  }),
+  shortSupply: dialogueOf('shortSupply', {
+    briefing: ['brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    goals: ['campDeployed', 'refineriesLost', 'suppliesCut'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'seo'] },
+      { when: 'campDeployed', who: ['dietz'], tooLate: happened('refineriesLost') },
+      { when: 'firstPackSeen', who: ['dietz'], tooLate: noPackLeft },
+      { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('refineriesLost') },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'patrolSeen', who: ['dietz'], tooLate: supplyPatrolsGone },
+      {
+        when: 'harvesterLost',
+        who: ['penrose'],
+        tooLate: any(factoryGone, happened('refineriesLost')),
+      },
+      { when: 'refineryDestroyed', who: ['brandt'], tooLate: happened('refineriesLost') },
+      { when: 'refineryHijacked', who: ['penrose'], tooLate: happened('suppliesCut') },
+      { when: 'smallerRaidSetOut', who: ['brandt'], tooLate: happened('refineriesLost') },
+      { when: 'factoryLost', who: ['penrose'], tooLate: happened('refineriesLost') },
+      { when: 'harvestersFled', who: ['brandt', 'dietz'], tooLate: happened('suppliesCut') },
+      { when: 'onlyFactoryLeft', who: ['brandt'], tooLate: happened('suppliesCut') },
+      { when: 'campSeen', who: ['dietz'], tooLate: factoryGone },
+      {
+        when: 'campCentreLost',
+        who: ['penrose'],
+        tooLate: any(campCentreStands, happened('suppliesCut')),
+      },
+      { when: 'suppliesCut', who: ['dietz', 'seo', 'brandt'] },
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'dietz', 'you', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
+      vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
   }),
 };

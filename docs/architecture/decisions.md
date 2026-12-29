@@ -2187,6 +2187,15 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   settlements too, as in the harder Hostile takeover (D-58.47). _(My call.)_
 - **D-58.53** Dietz warns of a group that is alone as soon as the ring over it begins to fill, so that there is time to get to it. If somebody is beside it
   again before his turn comes, or it has gone back, he leaves the warning out. _(My call.)_
+- **D-58.61** The script of the tests wins Short supply in 8 to 12 minutes, which is shorter than the other missions 7 and 8. It has all three refineries down
+  between 5½ and 7 minutes, so it meets a single raid and never a smaller one. The values stay as they were first guessed until somebody has played it. _(My call.)_
+- **D-58.62** The patrols of Short supply are at the second and the third field. They walk round the ground between field and refinery, and Shinsei bring in as
+  much substrate with them as without. _(My call.)_
+- **D-58.63** Shinsei's camp in Short supply has a camp centre, three fuel plants, a barracks and the vehicle factory, but no gene clinic, because nothing in the mission is
+  about one. The middle stays open, so that the harvesters that flee there have room and can be reached. _(My call.)_
+- **D-58.64** Goal 3 of Short supply says "6 harvesters left" in words, because a number alone could also count the vehicle factory. With none left it says
+  nothing more. _(My call.)_
+- **D-58.65** The radio calls a raid smaller only after a larger one has set out. A player who takes a refinery before the first raid doesn't hear it then. _(My call.)_
 
 ## D-59 Shield carrier
 

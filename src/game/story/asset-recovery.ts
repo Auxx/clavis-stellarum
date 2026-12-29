@@ -12,7 +12,7 @@ import type { Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { isRevealed } from '../vision';
 import { advances, type Needs, needsToFight } from './advance';
-import { noCampLeft } from './camps';
+import { campCentreLost, noCampLeft } from './camps';
 import { chimeraCame, chimeraSeen } from './chimeras';
 import { newMeans } from './new-means';
 import type { MissionScript } from './script';
@@ -136,12 +136,6 @@ const joinings = SETTLEMENTS.flatMap((settlement): Trigger[] => [
   },
 ]);
 
-/** The player's last camp centre was destroyed in this tick. */
-const lastCentreLost: Condition = all(
-  buildingLost('blue', 'campCentre'),
-  (state) => buildingsOf(state, 'blue', 'campCentre').length === 0,
-);
-
 /** It has come, and nobody of it is left. */
 const lastAttackBeaten: Condition = (state) =>
   happened('lastAttackSetOut')(state) && edgeAttacks(state).length === 0;
@@ -241,7 +235,7 @@ export const ASSET_RECOVERY_SCRIPT: MissionScript = {
 
     {
       name: 'centreLostBringingBack',
-      when: all(happened('settlementsFound'), not(happened('groupsBack')), lastCentreLost),
+      when: all(happened('settlementsFound'), not(happened('groupsBack')), campCentreLost),
     },
     {
       name: 'lastAttackSetOut',
@@ -258,7 +252,7 @@ export const ASSET_RECOVERY_SCRIPT: MissionScript = {
     { name: 'chimeraSeen', when: chimeraSeen },
     {
       name: 'centreLostDefending',
-      when: all(happened('groupsBack'), not(happened('lastAttackBeaten')), lastCentreLost),
+      when: all(happened('groupsBack'), not(happened('lastAttackBeaten')), campCentreLost),
     },
 
     // Nothing can lose the mission after the last goal.

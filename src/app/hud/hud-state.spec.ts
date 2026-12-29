@@ -1,4 +1,4 @@
-import { createMission } from '../../game/mission';
+import { createMission, tick } from '../../game/mission';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { placeBuilding } from '../../game/buildings/building';
 import { createUnit } from '../../game/units/unit';
@@ -634,6 +634,7 @@ describe('goalsOf (REQ-STO-003)', () => {
     delete SCRIPTS['test'];
   });
 
+  const leftText = (harvesters: number) => `${harvesters} harvesters`;
   const setUp = () =>
     missionWithScript({
       goals: [
@@ -646,7 +647,11 @@ describe('goalsOf (REQ-STO-003)', () => {
     });
 
   it('has the text, the amount and the place of each goal, in order', () => {
-    const goals = goalsOf(setUp(), { plain: 'Go there', counted: 'Get two', timed: 'Wait' });
+    const goals = goalsOf(
+      setUp(),
+      { plain: 'Go there', counted: 'Get two', timed: 'Wait' },
+      leftText,
+    );
     expect(goals).toEqual([
       { id: 'plain', text: 'Go there', done: false, amount: undefined, place: { x: 3, y: 4 } },
       { id: 'counted', text: 'Get two', done: false, amount: '1/2', place: undefined },
@@ -656,11 +661,11 @@ describe('goalsOf (REQ-STO-003)', () => {
 
   it('says which countdown the player can end, until it is done (AC-WAR-003.2)', () => {
     const state = missionWithScript({ goals: [[{ id: 'timed', seconds: 65, canEnd: true }]] });
-    expect(goalsOf(state, {})[0]?.canEnd).toBe(true);
+    expect(goalsOf(state, {}, leftText)[0]?.canEnd).toBe(true);
     const [timed] = state.story?.goals ?? [];
     if (!timed) throw new Error('no goal');
     timed.done = true;
-    expect(goalsOf(state, {})[0]).not.toHaveProperty('canEnd');
+    expect(goalsOf(state, {}, leftText)[0]).not.toHaveProperty('canEnd');
   });
 
   it('counts a second that has started as a whole one', () => {
@@ -668,7 +673,7 @@ describe('goalsOf (REQ-STO-003)', () => {
     const timed = state.story?.goals[2];
     if (!timed) throw new Error('no goal');
     timed.ticksLeft = 1;
-    expect(goalsOf(state, {})[2]?.amount).toBe('0:01');
+    expect(goalsOf(state, {}, leftText)[2]?.amount).toBe('0:01');
   });
 
   it('has every goal that came up, also those that are done', () => {
@@ -676,11 +681,22 @@ describe('goalsOf (REQ-STO-003)', () => {
     const [first] = state.story?.goals ?? [];
     if (!first) throw new Error('no goal');
     first.done = true;
-    expect(goalsOf(state, {}).map(({ done }) => done)).toEqual([true, false, false]);
+    expect(goalsOf(state, {}, leftText).map(({ done }) => done)).toEqual([true, false, false]);
   });
 
   it('is empty for a mission without a story', () => {
-    expect(goalsOf(createMission({ scenario: TEST_MISSION, seed: 1 }), {})).toEqual([]);
+    expect(goalsOf(createMission({ scenario: TEST_MISSION, seed: 1 }), {}, leftText)).toEqual([]);
+  });
+
+  it('says how many harvesters are left, until there are none (AC-WAR-008.8)', () => {
+    let harvesters = 2;
+    const state = missionWithScript({
+      goals: [[{ id: 'cut', harvestersLeft: () => harvesters, done: () => false }]],
+    });
+    expect(goalsOf(state, {}, leftText)[0]?.amount).toBe('2 harvesters');
+    harvesters = 0;
+    tick(state);
+    expect(goalsOf(state, {}, leftText)[0]).toMatchObject({ done: false, amount: undefined });
   });
 });
 

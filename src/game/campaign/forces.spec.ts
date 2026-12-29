@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from '../scenarios/asset-recovery';
+import { SHORT_SUPPLY } from '../scenarios/short-supply';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
 import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
@@ -326,6 +327,42 @@ describe('forcesOf', () => {
           { type: 'tamedBeast', count: 4 },
         ],
       },
+      animals: [],
+      packs: true,
+      rigPacks: false,
+      flares: 'cutFuel',
+    });
+  });
+
+  it('has everything of Short supply that is in values.md (REQ-WAR-008)', () => {
+    expect(forcesOf(SHORT_SUPPLY)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'mainTank', count: 3 },
+        { type: 'harvester', count: 6 },
+        { type: 'augmentedTrooper', count: 12 },
+        { type: 'tamedBeast', count: 11 },
+      ],
+      buildings: [
+        { type: 'campCentre', count: 1 },
+        { type: 'fuelPlant', count: 3 },
+        { type: 'substrateRefinery', count: 3 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'gunTurret', count: 4 },
+      ],
+      // With all three refineries. It shrinks with each that is lost.
+      raid: [
+        { type: 'rocketInfantry', count: 1 },
+        { type: 'mainTank', count: 1 },
+        { type: 'augmentedTrooper', count: 3 },
+        { type: 'tamedBeast', count: 3 },
+      ],
+      raidShrinks: true,
+      takeBack: [],
+      forGroup: [],
+      drained: { count: 0, units: [] },
+      waves: { count: 0, units: [] },
       animals: [],
       packs: true,
       rigPacks: false,

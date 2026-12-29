@@ -252,6 +252,10 @@
       "news": "News of the goals",
       "newGoal": "New goal: {{ goal }}",
       "goalDone": "Goal done: {{ goal }}",
+      "harvestersLeft": {
+        "one": "{{ count }} harvester left",
+        "other": "{{ count }} harvesters left"
+      },
       "endCountdown": "Start now"
     },
     "goal": {

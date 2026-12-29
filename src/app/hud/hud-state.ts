@@ -97,7 +97,7 @@ export interface GoalView {
   id: string;
   text: string;
   done: boolean;
-  /** Its count, such as 1/2, or its countdown, such as 1:05. */
+  /** Its count, such as 1/2, the harvesters that are left, or its countdown, such as 1:05. */
   amount: string | undefined;
   /** Whether the player can end its countdown now (AC-WAR-003.2). Left out if not. */
   canEnd?: true;
@@ -322,18 +322,22 @@ export function constructingOf(
   return waiting && { type: waiting.type, percent: 0, count: waiting.walls, id: undefined };
 }
 
-/** Every goal so far, with its text by its id. */
+/** Every goal so far, with its text by its id. `leftText` says how many harvesters are left. */
 export function goalsOf(
   { story }: Pick<MissionState, 'story'>,
   texts: Readonly<Record<string, string>>,
+  leftText: (harvesters: number) => string,
 ): GoalView[] {
-  return (story?.goals ?? []).map(({ id, done, count, ticksLeft, canEnd, place }) => {
-    const left = ticksLeft === null ? undefined : countdown(ticksLeft);
+  return (story?.goals ?? []).map((goal) => {
+    const { id, done, count, harvestersLeft, ticksLeft, canEnd, place } = goal;
+    const time = ticksLeft === null ? undefined : countdown(ticksLeft);
+    // None left is nothing to say: what is missing then is something else.
+    const left = harvestersLeft ? leftText(harvestersLeft) : undefined;
     return {
       id,
       text: texts[id] ?? id,
       done,
-      amount: count ? `${count.now}/${count.needed}` : left,
+      amount: count ? `${count.now}/${count.needed}` : (left ?? time),
       ...(canEnd && !done && { canEnd }),
       // A copy, because the mission changes its own.
       place: place ? { x: place.x, y: place.y } : undefined,

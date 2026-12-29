@@ -27,6 +27,8 @@ export type GoalRule = {
    */
   (
     | { done: Condition }
+    /** The same, and says how many harvesters are left on the way there (AC-WAR-008.8). */
+    | { done: Condition; harvestersLeft: (state: MissionState) => number }
     /** Done once the player has the number needed. */
     | { count: (state: MissionState) => number; needed: ByVersion }
     /** Done this many seconds after it came up, or when the player ends the countdown if they can. */
@@ -40,6 +42,8 @@ export interface Goal {
   done: boolean;
   /** How many the player has of those needed, never more than that. Null for a goal without a count. */
   count: { now: number; needed: number } | null;
+  /** How many of an opponent's harvesters are left. Left out for a goal that isn't about them. */
+  harvestersLeft?: number;
   /** How long its countdown still runs. Null for a goal without one. */
   ticksLeft: number | null;
   /** Whether the player can end the countdown (AC-WAR-003.2). Left out if not. */
@@ -86,6 +90,7 @@ function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
     const needed = numberIn(state, rule.needed);
     goal.count = { now: Math.min(rule.count(state), needed), needed };
   }
+  if ('harvestersLeft' in rule) goal.harvestersLeft = rule.harvestersLeft(state);
   // A copy, because the script may give a unit, which moves on.
   const place = rule.place?.(state);
   goal.place = place ? { x: place.x, y: place.y } : null;

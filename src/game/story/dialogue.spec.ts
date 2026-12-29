@@ -59,6 +59,7 @@ describe('dialogue', () => {
       'hostileTakeover',
       'runOnTheBank',
       'assetRecovery',
+      'shortSupply',
     ]);
   });
 
@@ -185,6 +186,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['towerDestroyed'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -202,6 +204,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -214,6 +217,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
       [],
@@ -245,6 +249,7 @@ describe('dialogue', () => {
       ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
       ['cityPrepared', 'cityHeld'],
       ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
+      ['campDeployed', 'suppliesCut'],
     ]);
   });
 });
@@ -282,6 +287,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       expect.arrayContaining([
         ...[6, 7, 8].map((number) => `runOnTheBank as ${number}`),
         ...[7, 8].map((number) => `assetRecovery as ${number}`),
+        'shortSupply as 8',
       ]),
     );
   });
@@ -488,7 +494,7 @@ function compareWar(text: string): string[] {
 }
 
 /** What is written for missions 7 and 8 and not in the game yet: each plan of theirs takes some of these away. */
-const LATE_NOT_YET = ['The big strike', 'Short supply', 'mission 8'];
+const LATE_NOT_YET = ['The big strike', 'mission 8'];
 
 /** The same for the document of missions 7 and 8, with what is in the game of them. */
 function compareLateWar(text: string): string[] {
@@ -520,15 +526,18 @@ function compareLateWar(text: string): string[] {
     [part, lines] as [string, string[]],
     ...again.filter(([other]) => other.replace('harder ', '') === part),
   ]);
+  const supply = gameScript([['Short supply', DIALOGUE.shortSupply]], story);
   return differences(
     document.filter(([part]) => part !== 'People'),
     [
       ...newByNumber(7, 'shieldCarrierOffered'),
       ...newByNumber(8),
       ...recovery.filter(([part]) => !AT_THE_BAR.test(part)),
+      ...supply.filter(([part]) => !AT_THE_BAR.test(part)),
       ...comesBack('Hostile takeover', 'hostileTakeover'),
       ...comesBack('Run on the bank', 'runOnTheBank'),
       ...recovery.filter(([part]) => AT_THE_BAR.test(part)),
+      ...supply.filter(([part]) => AT_THE_BAR.test(part)),
       ['Run on the bank as mission 8, after it, Jonna Vik', spokenIn(EIGHTH_BANK_TALK)],
       ['Rebuilding, Tobiah Penrose', spokenIn(REBUILDING_TALK)],
     ],
@@ -564,6 +573,7 @@ describe('the dialogue and its document (D-32.4)', () => {
     ['a goal', '2. Find the three settlements', '2. Find them', /^Asset recovery, goals, line 2/],
     ['the harder recovery', 'reports of singing', 'songs', /^Asset recovery, harder briefing/],
     ['its radio', 'They mean it, boss.', 'Boss.', /^Asset recovery, harder radio, line 2/],
+    ['Short supply', 'You would be doing', 'You do', /^Short supply, briefing, line 4/],
     ['the harder takeover', 'It has beds.', 'It has a bed.', /^Hostile takeover, harder briefing/],
     ['its radio', 'at the usual times.', 'as usual.', /^Hostile takeover, harder radio, line 4/],
     ['the harder bank', 'So why am I needed?', 'Why me?', /^Run on the bank, harder briefing/],

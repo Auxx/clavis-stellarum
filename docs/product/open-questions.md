@@ -67,6 +67,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
   for The hot edge.
 - How long does Collateral take a player, and is it hard enough? A script that knows what to do needed 11 minutes with
   five tanks on 2026-12-26, lost with two, and let the tower drop to a quarter of its health with four.
+- Is Short supply too short and too easy? A script that knows what to do needed 8 to 12 minutes on 2026-12-29, met one raid and lost 3 to 20 units (D-58.61). Stronger guards at the
+  refineries, or an earlier first raid, would change that.
 
 ## Enemy AI
 

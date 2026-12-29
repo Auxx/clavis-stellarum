@@ -39,6 +39,8 @@ export const PLAIN_CHARGES = [
   'animalRemoval',
   'workerTransport',
   'accountReopening',
+  'propertyDamage',
+  'stocktaking',
   'towerStorage',
   'broadcastLicence',
   'rounding',
