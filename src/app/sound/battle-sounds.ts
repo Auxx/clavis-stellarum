@@ -23,6 +23,9 @@ interface Place {
   buildingType?: BuildingType;
 }
 
+/** Heard once in a tick, however many shields it happens to, as after an overcharge (AC-SND-001.7). */
+const ONCE: ReadonlySet<SoundName> = new Set(['shieldDown', 'shieldUp']);
+
 const POINT: Size = { width: 0, height: 0 };
 
 /**
@@ -31,6 +34,8 @@ const POINT: Size = { width: 0, height: 0 };
  */
 export class BattleSounds {
   private lastTick = 0;
+  /** Those of `ONCE` that have been heard in this tick. */
+  private readonly heard = new Set<SoundName>();
 
   constructor(
     private readonly sounds: Pick<Sounds, 'play'>,
@@ -45,6 +50,7 @@ export class BattleSounds {
     // Once the mission is over, its ticks change nothing, and nothing begins again.
     if (!camera || state.tick === this.lastTick) return;
     this.lastTick = state.tick;
+    this.heard.clear();
     // Everywhere, because it is no place on the map.
     if (state.flare?.startTick === state.tick) this.sounds.play('flare');
     for (const event of state.events) this.hear(event, state, camera, fogHidden);
@@ -61,7 +67,8 @@ export class BattleSounds {
         playAt(WEAPON_SOUND[weapon], { x: fromX, y: fromY, faction });
         // A bite is a sound of its own, and a shell hits later.
         const hits = isFiringWeapon(weapon) && !shellOf(weapon);
-        const target = hits && targetOf(state, event);
+        // A shield that stopped it is heard instead.
+        const target = hits && !isShielded(state, event.targetId) && targetOf(state, event);
         if (target) playAt('hit', target);
         break;
       }
@@ -83,6 +90,18 @@ export class BattleSounds {
         break;
       case 'mechDeploys':
         playAt('mechDeploy', event);
+        break;
+      case 'shieldHit':
+      case 'shieldDown':
+      case 'shieldUp':
+        playAt(event.type, event);
+        break;
+      case 'workersWentOver':
+        // Always the player's: they win a group or lose it. One that is lost doesn't see for them any more.
+        playAt('workersJoin', { ...event, faction: this.player });
+        break;
+      case 'drainingBegan':
+        playAt('fuelRig', { ...event, buildingType: 'fuelRig' });
         break;
       case 'constructionBegan':
         if (event.faction === this.player) playAt('construction', event);
@@ -117,6 +136,10 @@ export class BattleSounds {
     if (Math.abs(right) > halfWidth + reachX || down > halfHeight + reachY) return;
     // The bar at the top covers the map.
     if (down < (viewport.top ?? 0) - halfHeight - reachY) return;
+    if (ONCE.has(name)) {
+      if (this.heard.has(name)) return;
+      this.heard.add(name);
+    }
     const side = Math.min(Math.max(right / halfWidth, -1), 1);
     // The root, because a whole map on a phone would otherwise be all but silent.
     const volume = Math.sqrt(Math.min(zoom / startZoom(viewport), 1));
@@ -132,6 +155,11 @@ function isMachine(type: keyof typeof UNIT_KIND): boolean {
 /** Whether a building that is gone was a bank that exploded, which is heard instead of its end. */
 function hasExploded({ events }: MissionState, id: number): boolean {
   return events.some((event) => event.type === 'exploded' && event.id === id);
+}
+
+/** Whether a shield stopped a hit on a unit in this tick, or a part of one. */
+function isShielded({ events }: MissionState, id: number): boolean {
+  return events.some((event) => event.type === 'shieldHit' && event.targetId === id);
 }
 
 /**

@@ -4,11 +4,7 @@ import { WEAPON_SOUND } from './weapon-sound';
 
 /** The rows of the table in `sound.md`: the names of the files, and the group. */
 function rowsOfTheRequirements() {
-  // The sounds of 0.7.0 (AC-SND-001.7) come with plan 0.7.0-03, which takes this out again.
-  const text = readFileSync('docs/requirements/sound.md', 'utf8').replace(
-    /- \*\*AC-SND-001\.7\*\*[^]*?(?=^## )/m,
-    '',
-  );
+  const text = readFileSync('docs/requirements/sound.md', 'utf8');
   const rows = [
     ...text.matchAll(/^ *\| (.+?) *\| (.+?) *\| (Game|Interface|Notifications) *\|$/gm),
   ];
@@ -27,9 +23,9 @@ describe('SOUNDS', () => {
     for (const name of SOUND_NAMES) expect(SOUNDS[name].file).toMatch(new RegExp(`\\b${name}\\b`));
   });
 
-  it('has what the requirements name, in its group (AC-SND-001.1, 001.6)', () => {
+  it('has what the requirements name, in its group (AC-SND-001.1, 001.6, 001.7)', () => {
     const rows = rowsOfTheRequirements();
-    expect(rows).toHaveLength(23);
+    expect(rows).toHaveLength(28);
     for (const { names, group } of rows) {
       for (const name of names) expect([name, list[name ?? '']?.group]).toEqual([name, group]);
     }
@@ -69,6 +65,10 @@ describe('SOUNDS', () => {
       'mechDeploy',
       'overcharge',
       'blackout',
+      'shieldDown',
+      'shieldUp',
+      'workersJoin',
+      'fuelRig',
     ]);
     const varied = SOUND_NAMES.filter((name) => list[name]?.varies);
     expect(varied.every((name) => SOUNDS[name].group === 'game')).toBe(true);
