@@ -91,6 +91,7 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
     ['collateral', true],
     ['collateralHarder', true],
     ['hostileTakeover', true],
+    ['hostileTakeoverHarder', true],
     ['runOnTheBank', true],
     ['assetRecovery', true],
   ])('in %s: %s', (name, expected) => {
@@ -101,6 +102,6 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
   });
 
   it('is asked of every mission there is', () => {
-    expect(Object.keys(SCENARIOS)).toHaveLength(13);
+    expect(Object.keys(SCENARIOS)).toHaveLength(14);
   });
 });

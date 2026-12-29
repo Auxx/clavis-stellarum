@@ -373,6 +373,12 @@ test('Hostile takeover opens with its first goal (AC-WAR-002.1)', async ({ page 
   await expect(goals(page)).toContainText('Deploy the mobile camp');
 });
 
+test('the harder Hostile takeover opens with the same goal (REQ-WAR-009)', async ({ page }) => {
+  await startMission(page, 'hostileTakeoverHarder');
+  await expect(goals(page)).toHaveCount(1);
+  await expect(goals(page)).toContainText('Deploy the mobile camp');
+});
+
 test('Asset recovery opens with its first goal (AC-WAR-006.1)', async ({ page }) => {
   await startMission(page, 'assetRecovery');
   await expect(goals(page)).toHaveCount(1);

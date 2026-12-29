@@ -3,7 +3,7 @@ import { middleOf } from '../buildings/building';
 import { checkDeploy } from '../buildings/deploy';
 import { createMission } from '../mission';
 import { findPath } from '../path/find-path';
-import { HOSTILE_TAKEOVER } from '../scenarios/hostile-takeover';
+import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
 import { deepestOverlap, isOnFreeTile } from '../testing/units';
 import { createUnit } from '../units/unit';
 import { VALUES } from '../values';
@@ -38,7 +38,7 @@ const all = map.tiles.map((_, i) => ({ x: i % map.width, y: Math.floor(i / map.w
 const reached = floodFill(map, map.blueStart);
 const ground = all.filter((tile) => isReached(map, reached, tile));
 const mark = { x: Math.floor(CAMP_MARK.x), y: Math.floor(CAMP_MARK.y) };
-const start = () => createMission({ scenario: HOSTILE_TAKEOVER, seed: 1 });
+const start = (scenario = HOSTILE_TAKEOVER) => createMission({ scenario, seed: 1 });
 /** Just south of the pump, where a unit can stand. */
 const beside = ({ pump }: (typeof DEPOSITS)[number]) => ({ x: pump.x, y: pump.y + 2 });
 
@@ -156,57 +156,60 @@ describe('the three ice deposits (AC-WAR-002.3)', () => {
   });
 });
 
-describe("Shinsei's places", () => {
-  it('has everybody on free tiles, and the buildings apart on the right ground', () => {
-    const state = start();
-    expect(state.units.filter((unit) => !isOnFreeTile(state, unit))).toEqual([]);
-    expect(deepestOverlap(state.units)).toBe(0);
-    const taken = new Set<number>();
-    let area = 0;
-    for (const { type, x, y } of state.buildings) {
-      const { size } = buildings[type];
-      area += size.width * size.height;
-      if (type !== 'waterPump') expect(isFreeGround(map, { x, y, ...size }), type).toBe(true);
-      for (let dy = 0; dy < size.height; dy++) {
-        for (let dx = 0; dx < size.width; dx++) {
-          const kind = tileAt(map, x + dx, y + dy);
-          if (type === 'waterPump') expect(kind).toBe(TileKind.Ice);
-          taken.add(tileIndex(map, x + dx, y + dy));
+describe.each([HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER])(
+  "Shinsei's places in $name",
+  (scenario) => {
+    it('has everybody on free tiles, and the buildings apart on the right ground', () => {
+      const state = start(scenario);
+      expect(state.units.filter((unit) => !isOnFreeTile(state, unit))).toEqual([]);
+      expect(deepestOverlap(state.units)).toBe(0);
+      const taken = new Set<number>();
+      let area = 0;
+      for (const { type, x, y } of state.buildings) {
+        const { size } = buildings[type];
+        area += size.width * size.height;
+        if (type !== 'waterPump') expect(isFreeGround(map, { x, y, ...size }), type).toBe(true);
+        for (let dy = 0; dy < size.height; dy++) {
+          for (let dx = 0; dx < size.width; dx++) {
+            const kind = tileAt(map, x + dx, y + dy);
+            if (type === 'waterPump') expect(kind).toBe(TileKind.Ice);
+            taken.add(tileIndex(map, x + dx, y + dy));
+          }
         }
       }
-    }
-    expect(taken.size).toBe(area);
-  });
+      expect(taken.size).toBe(area);
+    });
 
-  it('are within the chase of their guards, and leave a camp at the mark alone', () => {
-    const { pumpGuards, campGuards } = hostileTakeover;
-    const state = start();
-    for (const group of state.guardGroups) {
-      const { chaseLimit } = group.name === 'camp' ? campGuards : pumpGuards;
-      expect(distance(CAMP_MARK, group), group.name).toBeGreaterThan(chaseLimit + 8);
-      const own = state.units.filter(({ guardPost }) => guardPost?.group === group.name);
-      expect(own.length).toBeGreaterThan(0);
-      for (const one of own) expect(distance(one, group)).toBeLessThanOrEqual(chaseLimit);
-      // What nobody else guards from nearer by.
-      const theirs = state.buildings.filter((one) =>
-        state.guardGroups.every(
-          (other) => distance(middleOf(one), group) <= distance(middleOf(one), other),
-        ),
-      );
-      for (const one of theirs) {
-        const { type } = one;
-        expect(distance(middleOf(one), group), type).toBeLessThanOrEqual(chaseLimit);
+    it('are within the chase of their guards, and leave a camp at the mark alone', () => {
+      const { pumpGuards, campGuards } = hostileTakeover;
+      const state = start(scenario);
+      for (const group of state.guardGroups) {
+        const { chaseLimit } = group.name === 'camp' ? campGuards : pumpGuards;
+        expect(distance(CAMP_MARK, group), group.name).toBeGreaterThan(chaseLimit + 8);
+        const own = state.units.filter(({ guardPost }) => guardPost?.group === group.name);
+        expect(own.length).toBeGreaterThan(0);
+        for (const one of own) expect(distance(one, group)).toBeLessThanOrEqual(chaseLimit);
+        // What nobody else guards from nearer by.
+        const theirs = state.buildings.filter((one) =>
+          state.guardGroups.every(
+            (other) => distance(middleOf(one), group) <= distance(middleOf(one), other),
+          ),
+        );
+        for (const one of theirs) {
+          const { type } = one;
+          expect(distance(middleOf(one), group), type).toBeLessThanOrEqual(chaseLimit);
+        }
       }
-    }
-  });
+    });
 
-  it('leave the east edge open, and out of sight of a camp at the mark', () => {
-    const edge = ground.filter(({ x }) => x === map.width - 1);
-    expect(edge.length).toBeGreaterThan(5);
-    const { blocked } = start();
-    const end = (from: TilePosition) => findPath(blocked, from, mark).at(-1);
-    for (const tile of edge) {
-      expect(distance(end(tile) ?? tile, CAMP_MARK)).toBeLessThan(2);
-    }
-  });
-});
+    it('leave the east edge open, and out of sight of a camp at the mark', () => {
+      const edge = ground.filter(({ x }) => x === map.width - 1);
+      expect(edge.length).toBeGreaterThan(5);
+      const { blocked } = start(scenario);
+      const end = (from: TilePosition) => findPath(blocked, from, mark).at(-1);
+      for (const tile of edge) {
+        expect(distance(end(tile) ?? tile, CAMP_MARK)).toBeLessThan(2);
+      }
+    });
+  },
+);

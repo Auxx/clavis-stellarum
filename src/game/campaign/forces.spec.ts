@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ASSET_RECOVERY } from '../scenarios/asset-recovery';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
-import { HOSTILE_TAKEOVER } from '../scenarios/hostile-takeover';
+import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
 import { type Scenario, SCENARIOS } from '../scenarios/scenario';
 import { forcesOf } from './forces';
 
@@ -244,6 +244,51 @@ describe('forcesOf', () => {
     });
   });
 
+  it('has everything of the harder Hostile takeover that is in values.md (REQ-WAR-009)', () => {
+    expect(forcesOf(HOSTILE_TAKEOVER_HARDER)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 5 },
+        { type: 'mainTank', count: 4 },
+        { type: 'augmentedTrooper', count: 12 },
+        { type: 'tamedBeast', count: 9 },
+      ],
+      buildings: [
+        { type: 'campCentre', count: 1 },
+        { type: 'fuelPlant', count: 4 },
+        { type: 'waterPump', count: 3 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'gunTurret', count: 6 },
+        { type: 'geneClinic', count: 3 },
+      ],
+      raid: [
+        { type: 'rocketInfantry', count: 1 },
+        { type: 'augmentedTrooper', count: 3 },
+        { type: 'tamedBeast', count: 2 },
+      ],
+      raidShrinks: false,
+      takeBack: [
+        { type: 'augmentedTrooper', count: 2 },
+        { type: 'tamedBeast', count: 3 },
+      ],
+      forGroup: [],
+      drained: { count: 0, units: [] },
+      waves: {
+        count: 2,
+        units: [
+          { type: 'rocketInfantry', count: 4 },
+          { type: 'mainTank', count: 4 },
+          { type: 'augmentedTrooper', count: 8 },
+          { type: 'tamedBeast', count: 8 },
+        ],
+      },
+      animals: [],
+      packs: true,
+      rigPacks: false,
+      flares: 'cutFuel',
+    });
+  });
+
   it('has everything of Asset recovery that is in values.md, but not the workers (REQ-WAR-006)', () => {
     expect(forcesOf(ASSET_RECOVERY)).toEqual({
       units: [
@@ -291,7 +336,7 @@ describe('forcesOf', () => {
   it('knows each mission 6 that is in the game, the first with an informant', () => {
     const sixth = Object.values(SCENARIOS).filter(
       ({ story, harder }) =>
-        story === 'hostileTakeover' ||
+        (story === 'hostileTakeover' && !harder) ||
         story === 'runOnTheBank' ||
         (story === 'collateral' && harder),
     );

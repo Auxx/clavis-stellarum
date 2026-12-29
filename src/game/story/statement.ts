@@ -4,8 +4,15 @@ import { type MissionResult, resultTime } from '../mission-result';
 import { VALUES } from '../values';
 import type { StoryMission } from './dialogue';
 
+const HARDER_BILLS = VALUES.statements.harderMissions;
+/** The missions whose harder version has other charges. */
+type HarderMission = keyof typeof HARDER_BILLS;
+const hasHarderBill = (mission: StoryMission): mission is HarderMission =>
+  Object.hasOwn(HARDER_BILLS, mission);
+
 type MissionCharge =
   | { [M in StoryMission]: keyof (typeof VALUES.statements.missions)[M]['charges'] }[StoryMission]
+  | { [M in HarderMission]: keyof (typeof HARDER_BILLS)[M]['charges'] }[HarderMission]
   | keyof typeof VALUES.statements.firstOfWar.charges;
 
 /** What a line can be for. The app looks up the words by these names (D-38.5). */
@@ -28,6 +35,7 @@ export const PLAIN_CHARGES = [
   'doors',
   'waterLicence',
   'takeoverCosts',
+  'patientComplaints',
   'workerTransport',
   'accountReopening',
   'towerStorage',
@@ -73,17 +81,10 @@ export function statementOf(
     missionNumber = earliestNumberOf(mission, harder),
   }: { harder?: boolean | undefined; missionNumber?: number | null | undefined } = {},
 ): Statement {
-  const {
-    airPerMinute,
-    shadePerFlare,
-    terminationPerUnit,
-    roundUpTo,
-    firstOfWar,
-    missions,
-    harderMissions,
-  } = VALUES.statements;
+  const { airPerMinute, shadePerFlare, terminationPerUnit, roundUpTo, firstOfWar, missions } =
+    VALUES.statements;
   const { interest, charges, pay } =
-    harder && mission === 'collateral' ? harderMissions.collateral : missions[mission];
+    harder && hasHarderBill(mission) ? HARDER_BILLS[mission] : missions[mission];
   const lines: StatementLine[] = [];
   const charge = (line: StatementLine) => {
     // What there was none of has no line.

@@ -5,6 +5,7 @@ import { CAMP_MARK, type Deposit, DEPOSITS } from '../map/hostile-takeover-map';
 import { distance } from '../map/map-checks';
 import { createMission, type MissionState, tick } from '../mission';
 import { HOSTILE_TAKEOVER } from '../scenarios/hostile-takeover';
+import type { Scenario } from '../scenarios/scenario';
 import type { Point, Unit } from '../units/unit';
 import type { UnitType } from '../values';
 import { canSee } from '../vision';
@@ -30,6 +31,8 @@ const MUSTER = { x: 26, y: 30.5 };
 const FIGHTERS: readonly UnitType[] = ['rifleInfantry', 'rocketInfantry', 'mainTank'];
 
 interface Play {
+  /** The normal version if left out. */
+  scenario?: Scenario;
   /** How many tanks go for each pump, from the nearest to the farthest. */
   tanks: readonly [number, number, number];
   ticks: number;
@@ -43,10 +46,10 @@ interface Play {
  * are beaten. Then it waits at the camp for the counter-attack. Stops when the mission is decided, or after so many ticks.
  */
 export function playHostileTakeover(
-  { tanks, ticks, seed = 1 }: Play,
+  { scenario = HOSTILE_TAKEOVER, tanks, ticks, seed = 1 }: Play,
   afterTick: (state: MissionState) => void = () => undefined,
 ): MissionState {
-  const state = createMission({ scenario: HOSTILE_TAKEOVER, seed });
+  const state = createMission({ scenario, seed });
   const own = (...types: UnitType[]): Unit[] =>
     state.units.filter(({ faction, type }) => faction === FACTION && types.includes(type));
   const order = (units: readonly Unit[]) =>

@@ -1,7 +1,7 @@
 import { FIRST_WITH_SHIELDS } from '../campaign/missions';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
-import type { BuildingType, UnitType } from '../values';
+import type { BuildingType, Mutation, UnitType } from '../values';
 import type { CanMake, ScenarioGuardGroup } from './scenario';
 
 /** What the player can make in missions 4 and 5 (AC-ENC-001.2). */
@@ -47,6 +47,8 @@ export interface Garrison {
   range: Pick<ScenarioGuardGroup, 'alertRange' | 'chaseLimit'>;
   buildings: readonly [BuildingType, number, number][];
   guards: readonly [UnitType, number, number][];
+  /** The mutation that each living guard of a type starts with. Leave out for none. */
+  mutations?: Readonly<Partial<Record<UnitType, Mutation>>>;
   /** Mechs that are deployed from the start, which are guards too. Leave out for none. */
   deployedMechs?: readonly (readonly [number, number])[];
   /** Makes the guards a patrol that walks round these places, starting at the middle. Leave out for posts. */
@@ -64,11 +66,19 @@ export function heldBy(
 ) {
   const fromStart = ({ x, y }: TilePosition) => ({ dx: x - start.x, dy: y - start.y });
   return {
-    units: garrisons.flatMap(({ name, guards, deployedMechs = [] }) => {
+    units: garrisons.flatMap(({ name, guards, mutations = {}, deployedMechs = [] }) => {
       // They face west, where the player comes from.
       const guard = { faction, guard: name, angle: Math.PI } as const;
       return [
-        ...guards.map(([type, x, y]) => ({ type, ...guard, ...fromStart({ x, y }) })),
+        ...guards.map(([type, x, y]) => {
+          const mutation = mutations[type];
+          return {
+            type,
+            ...guard,
+            ...fromStart({ x, y }),
+            ...(mutation && { mutations: [mutation] }),
+          };
+        }),
         ...deployedMechs.map(
           ([x, y]) => ({ type: 'mech', deployed: true, ...guard, ...fromStart({ x, y }) }) as const,
         ),

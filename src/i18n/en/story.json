@@ -60,6 +60,7 @@
     "doors": "Doors",
     "waterLicence": "Licence to pump water",
     "takeoverCosts": "Legal costs of a takeover",
+    "patientComplaints": "Complaints from patients",
     "workerTransport": "Transport of twelve workers",
     "accountReopening": "Reopening of twelve accounts",
     "towerStorage": "Storage of seized tower",
@@ -665,6 +666,16 @@
       "The repair bot will inform them.",
       "Their soldiers heal when you leave them alone, so do not leave them alone. Near their gene clinic, they come back stronger than they were."
     ],
+    "harderBriefing": [
+      "Shinsei have three water pumps in the jungle. You turned them down once. They have gone up in value since.",
+      "Deploy a camp, build a vehicle factory, and take over the pumps with repair bots. Your people will not fire at them. The board still does not buy scrap.",
+      "What has changed?",
+      "Two of the pumps have a gene clinic beside them now, and there is a third in the camp. They heal Shinsei's soldiers while you are shooting at them. They also improve them.",
+      "Improve them how?",
+      "The report says \"more\". It does not say more of what. You may destroy the clinics. They are not on the board's list.",
+      "You want me to fire at a hospital?",
+      "At a factory. It has beds."
+    ],
     "goals": {
       "campDeployed": "Deploy the mobile camp",
       "factoryBuilt": "Build a vehicle factory",
@@ -696,6 +707,12 @@
       ],
       "mutantSeen": [
         "These have been changed since the last ones. It is the gene clinic that does it."
+      ],
+      "firstClinicLost": [
+        "This clinic has closed. Our other clinics are happy to see you, at the usual times."
+      ],
+      "campClinicLost": [
+        "That was the clinic in their camp. The raids that come now will not be changed."
       ],
       "clinicLost": [
         "Our clinic is closed until further notice. We apologise to all our patients."
@@ -734,6 +751,13 @@
       ],
       "missionLost": [
         "The camp is lost. Shinsei have offered to buy what is left. The board has accepted."
+      ]
+    },
+    "harderRadio": {
+      "beastSeen": ["Tamed beast, coming fast! Get a tank in front of the squads!"],
+      "healingSeen": ["They're healing, boss! Finish them off before they walk away!"],
+      "mutantSeen": [
+        "That one has been changed already. The gene clinics do it, before we even arrive."
       ]
     },
     "hub": {

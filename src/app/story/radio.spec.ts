@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { secondsToTicks } from '../../game/clock';
 import { applyCommands, type Command } from '../../game/commands';
-import type { MissionState } from '../../game/mission';
+import { createMission, type MissionState } from '../../game/mission';
+import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../../game/scenarios/hostile-takeover';
+import type { Scenario } from '../../game/scenarios/scenario';
 import { DIALOGUE, type RadioEntry, type StoryKey } from '../../game/story/dialogue';
 import { SCRIPTS } from '../../game/story/script';
 import { happened, type Trigger } from '../../game/story/triggers';
@@ -318,5 +320,13 @@ describe('Radio (REQ-STO-002)', () => {
     expect(radioOf(state)[0]).toMatchObject({ when: 'missionStarted' });
     state.story = null;
     expect(radioOf(state)).toEqual([]);
+  });
+
+  it('finds what is said in the harder version, where that differs (REQ-WAR-009)', () => {
+    const firstOf = (scenario: Scenario) =>
+      radioOf(createMission({ scenario, seed: 1 })).find(({ when }) => when === 'beastSeen')
+        ?.lines[0]?.key;
+    expect(firstOf(HOSTILE_TAKEOVER)).toBe('hostileTakeover.radio.beastSeen.0');
+    expect(firstOf(HOSTILE_TAKEOVER_HARDER)).toBe('hostileTakeover.harderRadio.beastSeen.0');
   });
 });
