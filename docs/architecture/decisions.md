@@ -2087,6 +2087,8 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   rigs there are. _(When it comes: my call.)_
 - **D-58.17** How hard The big strike is with three fuel rigs, when something attacks about every 40 seconds, is decided by Aux in a play test when
   the pull request of its plan is open. The values stay as they are until then (Aux, 2026-12-29).
+- **D-58.18** Short supply ends with the player's attack on Shinsei's camp, where the last harvesters flee to, and not with a hunt for the last one in the jungle. The
+  other new missions end with an attack on the player, so this one is turned round. The mission stays in 0.7.0, although few players see it (Aux, 2026-12-29).
 
 ## D-59 Shield carrier
 

@@ -168,20 +168,22 @@ Shinsei live on three substrate fields. The player destroys what harvests them, 
 | ------------------------------------------------------------------------------------------------------------------------------ |
 | One mobile camp, two squads of rifle infantry, one squad of rocket infantry, two main tanks, one scout vehicle, one repair bot |
 
-- **AC-WAR-008.1** The goals are, in this order, and 2 and 3 at the same time:
+- **AC-WAR-008.1** The goals are, in this order:
   1. Deploy the mobile camp
   2. Destroy Shinsei's three refineries
-  3. Destroy all of Shinsei's harvesters
+  3. Destroy the vehicle factory and the last harvesters in Shinsei's camp
 - **AC-WAR-008.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2. The three refineries stand at three fields, each with guards, from the weakest nearest
   to the player to the strongest. The vehicle factory is in Shinsei's camp in the east.
 - **AC-WAR-008.3** Shinsei's harvesters gather and unload by the rules of the player's (REQ-ECO-002), two to a field at the start. One whose
   refinery is gone goes on to another. They use up the fields as the player's do.
 - **AC-WAR-008.4** While Shinsei have a vehicle factory and a refinery, a lost harvester is replaced after the time in values.md, up to six at once.
-- **AC-WAR-008.5** Goal 2 counts refineries that are destroyed or hijacked. Goal 3 is done when no harvester is left and none can be replaced. It
-  shows how many are left, and a harvester has no mark, because it moves.
+- **AC-WAR-008.5** Goal 2 counts refineries that are destroyed or hijacked. When the last one falls, the harvesters that are left flee to Shinsei's
+  camp and stay there, and the radio says so. The player can still catch them on the way.
 - **AC-WAR-008.6** Two of the fields have a patrol (as in AC-WAR-004.2) on the way between field and refinery.
 - **AC-WAR-008.7** Raids come from Shinsei's camp, smaller with each refinery that is lost, and none once all three are. The radio says so the first
   time.
+- **AC-WAR-008.8** Goal 3 has a mark at the camp, and shows how many harvesters are left. It is done, and the mission won, when the vehicle factory is destroyed or
+  hijacked and no harvester is left. What the player destroyed earlier counts, so the mission can also end with the last refinery.
 
 ## REQ-WAR-009 Hostile takeover, harder
 
