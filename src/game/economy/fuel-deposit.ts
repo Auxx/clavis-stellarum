@@ -17,8 +17,8 @@ export function isDraining(
 
 /**
  * Lets each finished fuel rig, whoever's it is, drain the deposit at a steady rate, which neither a flare nor
- * a lack of fuel changes (AC-BLD-010.3). Must run after all that does damage, so that one that falls in this
- * tick drains nothing, and before it is removed.
+ * a lack of fuel changes (AC-BLD-010.3). Must run after the shots and before what is gone is removed, so
+ * that one destroyed by a shot in this tick drains nothing.
  */
 export function drainDeposit(state: MissionState): void {
   const { map } = state;
