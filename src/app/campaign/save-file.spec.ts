@@ -28,6 +28,7 @@ const RICH: CampaignSave = {
     research: 'sharperInfantry',
     building: 'market',
     upgrade: null,
+    rebuild: null,
     miniGame: { game: 'implantTuning', won: true },
   },
   conversationsRead: ['dietz'],

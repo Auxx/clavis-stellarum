@@ -19,6 +19,7 @@ import {
   withMiniGameStarted,
   withMiniGameWon,
   withMissionWon,
+  withRebuild,
   withResearch,
   withUpgrade,
 } from '../../game/campaign/visit';
@@ -223,9 +224,14 @@ export class Campaign {
     void this.change(withBuilding(this.progress(), building));
   }
 
-  /** Upgrades a finished building in this visit, in place of a new one. */
+  /** Upgrades a finished building in this visit, in place of any other build. */
   chooseUpgrade(building: HubBuilding): void {
     void this.change(withUpgrade(this.progress(), building));
+  }
+
+  /** Rebuilds a damaged building in this visit, in place of any other build. */
+  chooseRebuild(building: HubBuilding): void {
+    void this.change(withRebuild(this.progress(), building));
   }
 
   /** The player is asked whether to go on without research or a building, once per visit. */

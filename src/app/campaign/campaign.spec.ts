@@ -8,7 +8,7 @@ import type { StoryMission } from '../../game/story/dialogue';
 import { type Statement, statementOf } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
 import { Campaign, CAMPAIGN_SCENARIOS } from './campaign';
-import { type CampaignSave, NEW_SAVE, type SavedStatement, writeSave } from './save';
+import { type CampaignSave, NEW_SAVE, SAVE_VERSION, type SavedStatement, writeSave } from './save';
 import { SAVE_STORAGE, SaveStore } from './save-store';
 import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
 import afterMission2 from './testing/save-0.3.0-after-mission-2.json';
@@ -16,6 +16,9 @@ import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
 import afterCollateral from './testing/save-0.5.0-after-collateral.json';
 import afterHarderEdge from './testing/save-0.5.0-after-dark-edge-harder.json';
 import afterMission4 from './testing/save-0.5.0-after-mission-4.json';
+import afterHarderCollateral from './testing/save-0.6.0-after-collateral-harder.json';
+import afterTakeover from './testing/save-0.6.0-after-hostile-takeover.json';
+import afterBank from './testing/save-0.6.0-after-run-on-the-bank.json';
 
 const { openingBalance } = VALUES.statements;
 
@@ -71,6 +74,16 @@ const WITH_SIXTH = [
   scenarioOf('collateral', 'tower, harder', true),
   scenarioOf('hostileTakeover', 'pumps'),
   scenarioOf('runOnTheBank', 'city'),
+];
+/** Those of missions 7 and 8 too. */
+const WITH_EIGHTH = [
+  ...WITH_SIXTH,
+  scenarioOf('hostileTakeover', 'pumps, harder', true),
+  scenarioOf('runOnTheBank', 'city, harder', true),
+  scenarioOf('assetRecovery', 'workers'),
+  scenarioOf('assetRecovery', 'workers, harder', true),
+  scenarioOf('bigStrike', 'deposit'),
+  scenarioOf('shortSupply', 'harvesters'),
 ];
 /** The bill of a mission that has no charges yet. */
 const laterBill = (mission: CampaignMission): SavedStatement => ({ ...THIRD_BILL, mission });
@@ -439,7 +452,7 @@ describe('Campaign', () => {
       const again = (await visit(stored, ALL)).campaign;
       again.resume();
       expect(again.balance()).toBe(THIRD_BILL.newBalance);
-      expect(stored.data).toHaveProperty('version', 3);
+      expect(stored.data).toHaveProperty('version', SAVE_VERSION);
     },
   );
 
@@ -453,13 +466,16 @@ describe('Campaign', () => {
 
     it('goes on in its visit after mission 4, which offers the bar and an upgrade at once (AC-HUB-011.1)', async () => {
       const { campaign, stored } = await resumed(afterMission4);
-      expect(campaign.visit()).toEqual({ ...afterMission4.visit, upgrade: null });
+      expect(campaign.visit()).toEqual({ ...afterMission4.visit, upgrade: null, rebuild: null });
       expect(campaign.offers().buildings).toEqual(['workshop', 'market', 'bar']);
       expect(campaign.offers().upgrades).toEqual(['clinic']);
       expect(campaign.boosts().implantTuning).toBe('implantTuning');
       campaign.chooseBuilding('bar');
       await settle();
-      expect(stored.data).toMatchObject({ version: 3, visit: { building: 'bar', upgrade: null } });
+      expect(stored.data).toMatchObject({
+        version: SAVE_VERSION,
+        visit: { building: 'bar', upgrade: null },
+      });
       campaign.chooseUpgrade('clinic');
       await settle();
       expect(stored.data).toMatchObject({ visit: { building: null, upgrade: 'clinic' } });
@@ -487,7 +503,7 @@ describe('Campaign', () => {
       expect((await resumed(stored.data)).campaign.offers()).not.toEqual(NO_OFFERS);
     });
 
-    it('saves what mission 6 damaged, and offers nothing after it (AC-HUB-012.1, 005.6)', async () => {
+    it('saves what mission 6 damaged, and offers nothing while no mission 7 is in the game (AC-HUB-012.1, 005.6)', async () => {
       for (const [mission, destroyed, damaged] of [
         ['runOnTheBank', ['market'], ['market']],
         ['runOnTheBank', [], []],
@@ -509,6 +525,76 @@ describe('Campaign', () => {
         expect(again.offers()).toEqual(NO_OFFERS);
         expect(again.visit()).toEqual(NEW_SAVE.visit);
       }
+    });
+  });
+
+  describe('a save of 0.6.0 (AC-SAV-001.9, AC-HUB-013.7)', () => {
+    const resumed = async (data: unknown, scenarios?: readonly Scenario[]) => {
+      const stored = { data };
+      const { campaign, where } = await visit(stored, scenarios);
+      campaign.resume();
+      return { campaign, stored, where };
+    };
+
+    it.each([
+      ['Hostile takeover', afterTakeover, ['assetRecovery', 'runOnTheBank'], ['clinic']],
+      ['Run on the bank', afterBank, ['assetRecovery', 'hostileTakeover'], ['market']],
+      ['the harder Collateral', afterHarderCollateral, ['runOnTheBank', 'hostileTakeover'], []],
+    ])('goes on after %s, and offers to rebuild at once', async (_, old, missions, damaged) => {
+      const { campaign } = await resumed(old, WITH_EIGHTH);
+      expect(campaign.missions().map(({ mission }) => mission)).toEqual(missions);
+      expect(campaign.damaged()).toEqual(damaged);
+      expect(campaign.offers().rebuilds).toEqual(damaged);
+      expect(campaign.offers().buildings).toEqual(['workshop', 'bar']);
+      expect(campaign.visit()).toEqual(NEW_SAVE.visit);
+    });
+
+    it('saves what is rebuilt, which can be changed, and is whole after the next mission', async () => {
+      const { campaign, stored } = await resumed(afterTakeover, WITH_EIGHTH);
+      campaign.chooseBuilding('bar');
+      campaign.chooseRebuild('clinic');
+      await settle();
+      const { campaign: again, stored: after, where } = await resumed(stored.data, WITH_EIGHTH);
+      expect(again.visit()).toEqual({ ...NEW_SAVE.visit, rebuild: 'clinic' });
+      expect(again.boosts().implantTuning).toBe('implantTuning');
+      again.startMission('runOnTheBank');
+      expect(where()).toBe('city, harder');
+      // Not there yet (AC-HUB-013.3).
+      expect(again.place()).toMatchObject({ hubBuildings: ['market'] });
+      again.won(laterBill('runOnTheBank'), []);
+      await settle();
+      const last = (await resumed(after.data, WITH_EIGHTH)).campaign;
+      expect(last.damaged()).toEqual([]);
+      expect(last.buildings()).toEqual(['clinic', 'market']);
+      expect(last.boosts().implantTuning).toBe('strongerImplantTuning');
+    });
+
+    it('goes on until mission 8, after which nothing is offered and the visit is open (AC-HUB-005.6)', async () => {
+      const { campaign, stored } = await resumed(afterTakeover, WITH_EIGHTH);
+      for (const mission of ['assetRecovery', 'bigStrike'] as const) {
+        campaign.startMission(mission);
+        campaign.won(laterBill(mission), []);
+        campaign.leaveMission();
+      }
+      await settle();
+      const again = await resumed(stored.data, WITH_EIGHTH);
+      expect(again.where()).toBe('hub');
+      expect(again.campaign.wonMissions()).toHaveLength(8);
+      expect(again.campaign.missions()).toEqual([]);
+      expect(again.campaign.offers()).toEqual(NO_OFFERS);
+      expect(again.campaign.damaged()).toEqual(['clinic', 'market']);
+      again.campaign.chooseRebuild('clinic');
+      expect(again.campaign.visit()).toEqual(NEW_SAVE.visit);
+      expect(stored.data).toMatchObject({ visit: NEW_SAVE.visit });
+    });
+
+    it('is not offered a harder version that is not in the game, although it has dialogue', async () => {
+      const { campaign } = await resumed(afterHarderCollateral, WITH_SIXTH);
+      // Run on the bank is new here, and Hostile takeover is harder.
+      expect(campaign.missions()).toEqual([{ mission: 'runOnTheBank', harder: false }]);
+      const after = (await resumed(afterTakeover, WITH_SIXTH)).campaign;
+      expect(after.missions()).toEqual([]);
+      expect(after.offers()).toEqual(NO_OFFERS);
     });
   });
 

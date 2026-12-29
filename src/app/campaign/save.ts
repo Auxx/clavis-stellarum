@@ -22,9 +22,9 @@ import { COUNTED_CHARGES, PLAIN_CHARGES } from '../../game/story/statement';
 
 /**
  * Goes up when the shape of the save changes. Version 1 is that of the game's version 0.3.0, version 2
- * that of 0.4.0 and 0.5.0.
+ * that of 0.4.0 and 0.5.0, version 3 that of 0.6.0.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const mission = z.enum(CAMPAIGN_MISSIONS);
 const person = z.enum(Object.keys(PEOPLE) as PersonId[]);
@@ -70,6 +70,7 @@ const visit = z.object({
   research: research.nullable(),
   building: building.nullable(),
   upgrade: building.nullable(),
+  rebuild: building.nullable(),
   miniGame: z.object({ game: miniGame, won: z.boolean() }).readonly().nullable(),
 });
 
@@ -87,10 +88,18 @@ const content = z.object({
   briefingsSeen: z.array(mission).readonly(),
 });
 
+/** What version 0.6.0 wrote. Nothing could be rebuilt (AC-SAV-001.9). */
+const thirdVersion = content
+  .extend({ visit: visit.omit({ rebuild: true }).readonly() })
+  .transform(({ visit, ...kept }): CampaignSave => ({
+    ...kept,
+    visit: { ...NEW_VISIT, ...visit },
+  }));
+
 /** What versions 0.4.0 and 0.5.0 wrote. Nothing could be upgraded or damaged (AC-SAV-001.8). */
 const secondVersion = content
   .omit({ upgrades: true, damaged: true })
-  .extend({ visit: visit.omit({ upgrade: true }).readonly() })
+  .extend({ visit: visit.omit({ upgrade: true, rebuild: true }).readonly() })
   .transform(({ visit, ...kept }): CampaignSave => ({
     ...NEW_SAVE,
     ...kept,
@@ -119,6 +128,7 @@ const VERSIONS: ReadonlyMap<unknown, z.ZodType<CampaignSave>> = new Map<
 >([
   [1, firstVersion],
   [2, secondVersion],
+  [3, thirdVersion],
   [SAVE_VERSION, content],
 ]);
 

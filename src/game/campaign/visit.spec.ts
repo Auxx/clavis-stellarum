@@ -18,15 +18,17 @@ import {
   puzzleSizeOf,
   RESEARCH,
   RESEARCH_BUILDINGS,
+  standingBuildingsOf,
   withBuilding,
   withMiniGameStarted,
   withMiniGameWon,
   withMissionWon,
+  withRebuild,
   withResearch,
   withUpgrade,
 } from './visit';
 
-/** One way through the campaign, with mission 6 as its last. */
+/** One way through the campaign, with mission 8 as its last. */
 const WAY: readonly CampaignMission[] = [
   'arrivalFee',
   'firstInstalment',
@@ -34,6 +36,8 @@ const WAY: readonly CampaignMission[] = [
   'hotEdge',
   'collateral',
   'hostileTakeover',
+  'assetRecovery',
+  'bigStrike',
 ];
 
 /** Wins a mission, with its statement, which the app adds. */
@@ -46,7 +50,7 @@ const win = (
   statements: [...progress.statements, { mission }],
 });
 
-/** The visit after a mission, 1 to 6, with nothing chosen in those before. */
+/** The visit after a mission, 1 to 8, with nothing chosen in those before. */
 const visitAfter = (mission: number) =>
   WAY.slice(0, mission).reduce((progress, next) => win(progress, next), NEW_CAMPAIGN);
 
@@ -60,6 +64,7 @@ const FROM_THIRD = {
   research: FIRST_RESEARCH,
   buildings: ['clinic', 'workshop', 'market', 'bar'],
   upgrades: [],
+  rebuilds: [],
   miniGames: ['supplyHack'],
 };
 
@@ -70,6 +75,8 @@ describe('what is open in a visit (AC-HUB-005.1)', () => {
     [3, FROM_THIRD],
     [4, FROM_THIRD],
     [5, FROM_THIRD],
+    [6, FROM_THIRD],
+    [7, FROM_THIRD],
   ])('is what the table says after mission %i', (mission, offers) => {
     expect(offersOf(visitAfter(mission))).toEqual(offers);
   });
@@ -103,8 +110,8 @@ describe('what is open in a visit (AC-HUB-005.1)', () => {
     expect(offersOf(progress).buildings).toEqual(['clinic', 'workshop', 'bar']);
   });
 
-  it('is nothing after mission 6, though the visit is there (AC-HUB-005.6)', () => {
-    const progress = win(withBuilding(visitAfter(5), 'clinic'), 'hostileTakeover');
+  it('is nothing after mission 8, though the visit is there (AC-HUB-005.6)', () => {
+    const progress = win(withBuilding(visitAfter(7), 'clinic'), 'bigStrike');
     expect(offersOf(progress)).toEqual(NO_OFFERS);
     expect(progress.visit).toEqual(NEW_VISIT);
     expect(progress.buildings).toEqual(['clinic']);
@@ -230,7 +237,6 @@ describe('damage to the city (AC-HUB-012.1 to 012.3)', () => {
   });
 
   it('takes away what the building gives, and leaves the research that was done', () => {
-    // In mission 6 there is no next visit yet, so this puts the damage in the one before.
     const upgraded = withResearch(
       afterFifth((progress) => withUpgrade(withResearch(progress, 'tougherInfantry'), 'clinic')),
       'tougherVehicles',
@@ -241,11 +247,133 @@ describe('damage to the city (AC-HUB-012.1 to 012.3)', () => {
       research: FIRST_RESEARCH,
       buildings: ['workshop', 'market', 'bar'],
       upgrades: [],
+      rebuilds: ['clinic'],
       miniGames: ['supplyHack'],
     });
     expect(bonusesOf(damaged)).toEqual(['tougherInfantry', 'tougherVehicles']);
     const notUpgraded = { ...twoBuildings, damaged: ['clinic'] as const };
     expect(offersOf(notUpgraded).upgrades).toEqual(['market']);
+  });
+});
+
+describe('rebuilding (REQ-HUB-013)', () => {
+  /** After mission 6, where the attack that was turned down damaged the upgraded clinic. */
+  const damaged = win(
+    withBuilding(
+      afterFifth((progress) => withUpgrade(progress, 'clinic')),
+      'market',
+    ),
+    'hostileTakeover',
+  );
+  const rebuilding = withRebuild(damaged, 'clinic');
+
+  it('is offered for each damaged building, and for nothing else (AC-HUB-013.1)', () => {
+    expect(damaged).toMatchObject({ upgrades: ['clinic'], damaged: ['clinic'] });
+    expect(offersOf(damaged)).toMatchObject({
+      buildings: ['workshop', 'bar'],
+      upgrades: ['market'],
+      rebuilds: ['clinic'],
+    });
+    for (const building of ['market', 'bar'] as const) {
+      expect(withRebuild(damaged, building)).toBe(damaged);
+    }
+    const both = win(
+      afterFifth((progress) => withBuilding(progress, 'market')),
+      'runOnTheBank',
+      ['market', 'clinic'],
+    );
+    expect(offersOf(both).rebuilds).toEqual(['clinic', 'market']);
+  });
+
+  it('is the one build of the visit, and can be changed until the mission is won (AC-HUB-013.1)', () => {
+    const only = (changes: object) => ({ ...NEW_VISIT, ...changes });
+    expect(rebuilding.visit).toEqual(only({ rebuild: 'clinic' }));
+    expect(offersOf(rebuilding)).toEqual(offersOf(damaged));
+    const built = withBuilding(rebuilding, 'bar');
+    expect(built.visit).toEqual(only({ building: 'bar' }));
+    expect(withRebuild(built, 'clinic').visit).toEqual(rebuilding.visit);
+    const upgraded = withUpgrade(rebuilding, 'market');
+    expect(upgraded.visit).toEqual(only({ upgrade: 'market' }));
+    expect(withRebuild(upgraded, 'clinic').visit).toEqual(rebuilding.visit);
+  });
+
+  it('gives nothing until the next mission is won (AC-HUB-013.3)', () => {
+    expect(offersOf(rebuilding).research).toEqual([
+      ...FIRST_RESEARCH,
+      'largerLoads',
+      'fasterPumps',
+    ]);
+    expect(offersOf(rebuilding).miniGames).toEqual(['supplyHack']);
+    expect(standingBuildingsOf(rebuilding)).toEqual(['market']);
+  });
+
+  it('brings back everything once it is won, with the upgrade (AC-HUB-013.2)', () => {
+    // The attack comes again, and nothing is lost in it.
+    const next = win(rebuilding, 'runOnTheBank');
+    expect(next).toMatchObject({
+      buildings: ['clinic', 'market'],
+      upgrades: ['clinic'],
+      damaged: [],
+      visit: NEW_VISIT,
+    });
+    expect(offersOf(next).rebuilds).toEqual([]);
+    expect(offersOf(next).research).toEqual(
+      expect.arrayContaining(['tougherInfantry', 'tougherVehicles']),
+    );
+    const played = withMiniGameWon(withMiniGameStarted(next, 'implantTuning'));
+    expect(bonusesOf(played)).toEqual(['strongerImplantTuning']);
+    // Without rebuilding it stays as it was.
+    expect(win(damaged, 'runOnTheBank').damaged).toEqual(['clinic']);
+  });
+
+  it('brings back the informant', () => {
+    const bar = win(
+      withUpgrade(win(withBuilding(visitAfter(3), 'bar'), 'hotEdge'), 'bar'),
+      'collateral',
+    );
+    const chosen = withRebuild(win(bar, 'hostileTakeover'), 'bar');
+    expect(hasInformant(chosen)).toBe(false);
+    expect(hasInformant(win(chosen, 'assetRecovery'))).toBe(true);
+  });
+
+  describe('and an attack that is turned down a second time (AC-HUB-012.2, D-5.27)', () => {
+    it('damages the first building that is not damaged already', () => {
+      expect(win(damaged, 'assetRecovery').damaged).toEqual(['clinic', 'market']);
+    });
+
+    it('spares the building that is being rebuilt, which is whole afterwards (AC-HUB-013.3)', () => {
+      expect(win(rebuilding, 'assetRecovery').damaged).toEqual(['market']);
+    });
+
+    it('damages nothing more when there is only one building', () => {
+      const one = win(
+        afterFifth((progress) => progress),
+        'hostileTakeover',
+      );
+      expect(one.damaged).toEqual(['clinic']);
+      expect(win(one, 'assetRecovery').damaged).toEqual(['clinic']);
+      expect(win(withRebuild(one, 'clinic'), 'assetRecovery').damaged).toEqual([]);
+      // One that is finished only then isn't there yet.
+      expect(win(withBuilding(one, 'bar'), 'assetRecovery').damaged).toEqual(['clinic']);
+    });
+
+    it('damages one that was rebuilt, as any other', () => {
+      // Run on the bank comes only twice, and rebuilding takes one mission. So this puts the damage
+      // before the first time, in mission 7.
+      const built = win(withBuilding(visitAfter(3), 'clinic'), 'hotEdge');
+      const fifth = { ...win(built, 'darkEdge'), damaged: ['clinic'] as const };
+      const sixth = win(withRebuild(fifth, 'clinic'), 'collateral');
+      expect(sixth.damaged).toEqual([]);
+      const seventh = win(sixth, 'hostileTakeover');
+      expect(seventh.damaged).toEqual(['clinic']);
+      expect(win(seventh, 'assetRecovery').damaged).toEqual(['clinic']);
+    });
+  });
+
+  it('is kept from an attack that is won, where the building is not on the map (AC-HUB-013.3)', () => {
+    expect(win(rebuilding, 'runOnTheBank').damaged).toEqual([]);
+    expect(win(rebuilding, 'runOnTheBank', ['clinic']).damaged).toEqual([]);
+    expect(win(rebuilding, 'runOnTheBank', ['market']).damaged).toEqual(['market']);
   });
 });
 
@@ -368,17 +496,26 @@ describe('a campaign that is possible', () => {
   /**
    * Goes every way through the campaign. Every choice there can be is tried in each visit, but only
    * some of them lead on to the next, or there would be millions of ways: the first general research
-   * and the last of what the buildings add, and all builds.
+   * and the last of what the buildings add, and all builds. After mission 6, only one campaign goes on
+   * of those with the same city and the same missions on offer.
    */
   it('is every one that can be played', () => {
-    const seen = { visits: 0, ends: new Set<string>() };
+    const seen = { visits: 0, rebuilt: 0, ends: new Set<string>(), late: new Set<string>() };
     const expectPossible = (progress: CampaignProgress) => {
       if (!isPossible(progress)) expect(progress).toBe('possible');
     };
     const play = (progress: CampaignProgress) => {
+      const { buildings, upgrades, damaged, statements } = progress;
+      const missions = missionsAfter(statements.map(({ mission }) => mission));
       seen.visits++;
-      const offers = offersOf(progress);
       expectPossible(progress);
+      if (missions.length === 0) seen.ends.add(damaged.join());
+      if (statements.length >= 6) {
+        const key = JSON.stringify([statements.length, missions, buildings, upgrades, damaged]);
+        if (seen.late.has(key)) return;
+        seen.late.add(key);
+      }
+      const offers = offersOf(progress);
       for (const research of offers.research) expectPossible(withResearch(progress, research));
       for (const game of offers.miniGames) {
         const started = withMiniGameStarted(progress, game);
@@ -391,30 +528,32 @@ describe('a campaign that is possible', () => {
         return [
           ...orNone(offers.buildings, 2).map((type) => (type ? withBuilding(known, type) : known)),
           ...offers.upgrades.map((type) => withUpgrade(known, type)),
+          ...offers.rebuilds.map((type) => withRebuild(known, type)),
         ];
       });
       for (const visit of visits) expectPossible(visit);
-      const missions = missionsAfter(progress.statements.map(({ mission }) => mission));
-      if (missions.length === 0) seen.ends.add(progress.damaged.join());
+      seen.rebuilt += offers.rebuilds.length;
       for (const visit of [...visits, progress]) {
         for (const { mission } of missions) {
           play(win(visit, mission));
-          const { buildings } = visit;
-          if (mission !== 'runOnTheBank' || buildings.length === 0) continue;
-          play(win(visit, mission, buildings));
-          play(win(visit, mission, buildings.slice(-1)));
+          const standing = standingBuildingsOf(visit);
+          if (mission !== 'runOnTheBank' || standing.length === 0) continue;
+          play(win(visit, mission, standing));
+          play(win(visit, mission, standing.slice(-1)));
         }
       }
     };
     play(NEW_CAMPAIGN);
     expect(seen.visits).toBeGreaterThan(5000);
     expect(seen.ends.size).toBeGreaterThan(3);
+    expect(seen.rebuilt).toBeGreaterThan(100);
   });
 
   const third = visitAfter(3);
   const fourth = visitAfter(4);
   const fifth = visitAfter(5);
   const sixth = visitAfter(6);
+  const eighth = visitAfter(8);
   const visit = (changes: Partial<CampaignProgress['visit']>) => ({ ...NEW_VISIT, ...changes });
   /** After mission 6, with two buildings that stood in it and a bar that was under construction. */
   const endOf = (mission: CampaignMission) =>
@@ -433,11 +572,29 @@ describe('a campaign that is possible', () => {
     expect(isPossible({ ...late, damaged: [] })).toBe(true);
   });
 
+  /** After mission 7, with Run on the bank turned down for mission 6 and won as mission 7. */
+  const afterAttack = win(win(fifth, 'hostileTakeover'), 'runOnTheBank');
+
+  it('is one in which everything is whole after an attack that was turned down, if a visit rebuilt it', () => {
+    // Four visits: three builds, and the one that rebuilt the clinic.
+    const rebuilt: CampaignProgress = {
+      ...afterAttack,
+      buildings: ['clinic', 'market'],
+      upgrades: ['clinic'],
+    };
+    expect(isPossible(rebuilt)).toBe(true);
+    expect(isPossible({ ...rebuilt, damaged: ['clinic'] })).toBe(true);
+    // With four builds there was no visit left for it.
+    const full: CampaignProgress = { ...rebuilt, buildings: ['clinic', 'market', 'bar'] };
+    expect(isPossible(full)).toBe(false);
+    expect(isPossible({ ...full, damaged: ['clinic'] })).toBe(true);
+  });
+
   it.each<[string, CampaignProgress]>([
     ['a mission out of turn', { ...third, statements: third.statements.slice(1) }],
     [
       'a mission after the last',
-      { ...sixth, statements: [...sixth.statements, { mission: 'runOnTheBank' }] },
+      { ...eighth, statements: [...eighth.statements, { mission: 'shortSupply' }] },
     ],
     ['no mission turned down', { ...fourth, turnedDown: null }],
     ['a mission turned down that was won', { ...fourth, turnedDown: 'hotEdge' }],
@@ -518,8 +675,32 @@ describe('a campaign that is possible', () => {
       { ...endOf('runOnTheBank'), damaged: ['bar'] },
     ],
     ['damage to a building that is not there', { ...endOf('runOnTheBank'), damaged: ['workshop'] }],
-    ['research after the last mission', { ...sixth, visit: visit({ research: 'strongerWalls' }) }],
-    ['a building after the last mission', { ...sixth, visit: visit({ building: 'clinic' }) }],
+    [
+      'rebuilding what is not damaged',
+      { ...endOf('runOnTheBank'), visit: visit({ rebuild: 'bar' }) },
+    ],
+    [
+      'rebuilding and a new building in one visit',
+      {
+        ...endOf('hostileTakeover'),
+        visit: visit({ rebuild: 'clinic', building: 'workshop' }),
+      },
+    ],
+    [
+      'rebuilding and an upgrade in one visit',
+      { ...endOf('hostileTakeover'), visit: visit({ rebuild: 'clinic', upgrade: 'market' }) },
+    ],
+    ['research after the last mission', { ...eighth, visit: visit({ research: 'strongerWalls' }) }],
+    ['a building after the last mission', { ...eighth, visit: visit({ building: 'clinic' }) }],
+    [
+      'rebuilding after the last mission',
+      {
+        ...eighth,
+        buildings: ['clinic'],
+        damaged: ['clinic'],
+        visit: visit({ rebuild: 'clinic' }),
+      },
+    ],
   ])('is not one with %s', (_, progress) => {
     expect(isPossible(progress)).toBe(false);
   });

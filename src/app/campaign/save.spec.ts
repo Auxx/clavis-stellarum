@@ -8,6 +8,9 @@ import afterMission3 from './testing/save-0.3.0-after-mission-3.json';
 import afterCollateral from './testing/save-0.5.0-after-collateral.json';
 import afterHarderEdge from './testing/save-0.5.0-after-dark-edge-harder.json';
 import afterMission4 from './testing/save-0.5.0-after-mission-4.json';
+import afterHarderCollateral from './testing/save-0.6.0-after-collateral-harder.json';
+import afterTakeover from './testing/save-0.6.0-after-hostile-takeover.json';
+import afterBank from './testing/save-0.6.0-after-run-on-the-bank.json';
 import {
   type CampaignSave,
   NEW_SAVE,
@@ -59,6 +62,7 @@ const RICH: CampaignSave = {
     research: 'sharperInfantry',
     building: 'market',
     upgrade: null,
+    rebuild: null,
     miniGame: { game: 'implantTuning', won: true },
   },
   conversationsRead: ['dietz'],
@@ -116,6 +120,11 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
       status: 'found',
       save: upgrading,
     });
+  });
+
+  it('can be read again with a building that is rebuilt in this visit (AC-SAV-001.9)', () => {
+    const save: CampaignSave = { ...DAMAGED, visit: { ...DAMAGED.visit, rebuild: 'clinic' } };
+    expect(readSave(structuredClone(writeSave(save)))).toEqual({ status: 'found', save });
   });
 
   it('can be read again with every statement there can be', () => {
@@ -209,8 +218,27 @@ describe('loading (AC-SAV-001.6)', () => {
           ...saved,
           upgrades: [],
           damaged: [],
-          visit: { ...saved.visit, upgrade: null },
+          visit: { ...saved.visit, upgrade: null, rebuild: null },
         },
+      });
+    },
+  );
+
+  // Written by the code of 0.6.0.
+  it.each([
+    ['Hostile takeover', afterTakeover, ['clinic']],
+    ['Run on the bank', afterBank, ['market']],
+    ['the harder Collateral', afterHarderCollateral, []],
+  ])(
+    'reads what 0.6.0 saved after %s, with nothing being rebuilt (AC-SAV-001.7, 001.9)',
+    (_, old, damaged) => {
+      const { version, ...saved } = old;
+      expect(version).toBe(3);
+      expect(saved.statements).toHaveLength(6);
+      expect(saved.damaged).toEqual(damaged);
+      expect(readSave(old)).toEqual({
+        status: 'found',
+        save: { ...saved, visit: { ...saved.visit, rebuild: null } },
       });
     },
   );
@@ -218,6 +246,23 @@ describe('loading (AC-SAV-001.6)', () => {
   it("can't read an old save with a mission out of turn", () => {
     const statements = afterMission2.statements.slice(1);
     expect(readSave({ ...afterMission2, statements })).toEqual({ status: 'unreadable' });
+  });
+
+  it('takes no time that a player would notice after mission 8, whether it can be played or not', () => {
+    const save: CampaignSave = {
+      ...DAMAGED,
+      statements: [...DAMAGED.statements, ...won('assetRecovery', 'bigStrike')],
+      turnedDown: 'shortSupply',
+      research: ['strongerWalls', 'flareProtection', 'tougherInfantry', 'fasterPumps'],
+      buildings: ['clinic', 'market', 'bar'],
+      upgrades: [],
+      damaged: ['clinic', 'market'],
+    };
+    const start = performance.now();
+    expect(readSave(writeSave(save)).status).toBe('found');
+    expect(readSave(writeSave({ ...save, damaged: ['bar'] })).status).toBe('unreadable');
+    // A few milliseconds. The rest is for a machine that is busy.
+    expect(performance.now() - start).toBeLessThan(500);
   });
 
   it("can't read an old save that lacks something", () => {
@@ -245,6 +290,8 @@ describe('loading (AC-SAV-001.6)', () => {
     ['nothing about damage', stored({ damaged: undefined })],
     ['damage to an unknown building', stored({ damaged: ['castle'] })],
     ['an upgrade before there are buildings', stored({ upgrades: ['clinic'] })],
+    ['nothing about rebuilding', stored({ visit: { ...NEW_SAVE.visit, rebuild: undefined } })],
+    ['rebuilding what is not damaged', stored({ visit: { ...NEW_SAVE.visit, rebuild: 'clinic' } })],
     ['damage before there was an attack', stored({ damaged: ['clinic'] })],
     ['a building before one could be chosen', stored({ buildings: ['clinic'] })],
     [
