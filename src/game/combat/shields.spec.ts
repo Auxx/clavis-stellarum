@@ -321,6 +321,57 @@ describe('what a shield stops (AC-UNT-017.2, 017.3)', () => {
     expect(lost(target)).toBe(SHOT);
   });
 
+  it('nothing of a shell that lands in the tick in which its carrier falls', () => {
+    const carrier = carrierAt(10.5);
+    const target = add('harvester', 12.5);
+    const gun = add('artillery', 25.5, 10.5, 'red');
+    const shell = shellOf('artillery');
+    if (!shell) throw new Error('nothing to fire');
+    fireShell(state, gun, 'artillery', shell, target.id, target, 1);
+    runTicks(state, secondsToTicks(shell.flightTime) - 1);
+    carrier.health = 0;
+    tick(state);
+    expect(lost(target)).toBeCloseTo(damageOf('artillery', 'red', target));
+    expect(strengthOf(carrier)).toBe(FULL);
+  });
+
+  it('nothing more once its carrier has fallen to a shot of the same tick', () => {
+    // The stronger shield takes the first shot, and what it doesn't stop fells the other carrier.
+    const falling = carrierAt(10.5, 10.5, 5);
+    falling.health = 1;
+    const other = carrierAt(10.5, 12.5, 6);
+    const target = add('harvester', 8.5);
+    shooterAt(falling);
+    shooterAt(target);
+    tick(state);
+    expect(falling.health).toBe(0);
+    expect(isDown(other)).toBe(true);
+    expect(strengthOf(falling)).toBe(5);
+    expect(lost(target)).toBe(SHOT);
+  });
+
+  it('no shot at a unit that has fallen to another in the same tick', () => {
+    const carrier = carrierAt(10.5, 10.5, 5);
+    const other = carrierAt(12.5, 12.5, 6);
+    const target = add('scoutVehicle', 12.5);
+    target.health = 1;
+    shooterAt(target);
+    shooterAt(target);
+    tick(state);
+    expect(target.health).toBe(0);
+    expect(isDown(other)).toBe(true);
+    expect(strengthOf(carrier)).toBe(5);
+  });
+
+  it('the hits of the units made first, where a tick has more than it can stop (D-59.9)', () => {
+    const carrier = carrierAt(10.5, 10.5, SHOT);
+    const targets = [add('harvester', 12.5, 9.5), add('harvester', 12.5, 11.5)];
+    for (const target of targets) shooterAt(target);
+    tick(state);
+    expect(targets.map(lost)).toEqual([0, SHOT]);
+    expect(isDown(carrier)).toBe(true);
+  });
+
   it('says where a hit was stopped, and nothing where none was', () => {
     const carrier = carrierAt(10.5);
     const target = add('harvester', 12.5);

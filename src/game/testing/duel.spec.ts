@@ -149,10 +149,11 @@ describe('matchups with a shield carrier (AC-UNT-017.9)', () => {
       ...[3.5, 5, 6.5].map((y) => createUnit(state, 'mainTank', 'blue', 4.5, y)),
       createUnit(state, 'shieldCarrier', 'blue', 3.5, 5),
     ];
-    while (turrets.some(({ health }) => health > 0)) {
+    for (let i = 0; i < secondsToTicks(60) && turrets.some(({ health }) => health > 0); i++) {
       tick(state);
       for (const { type, health } of units) expect(health, type).toBe(VALUES.units[type].health);
     }
+    expect(turrets.map(({ health }) => health)).toEqual([0, 0]);
   });
 });
 

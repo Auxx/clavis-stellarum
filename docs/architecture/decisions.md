@@ -2105,3 +2105,5 @@ For 0.7.0 (D-11.10). The requirements are REQ-UNT-017.
 - **D-59.6** A hit that a shield stops still counts as an attack, for alerts, guards and animals. _(My call.)_
 - **D-59.7** Of two shields that are as strong, that of the carrier made first takes the hit. _(My call.)_
 - **D-59.8** A shield that is dark already when an overcharge ends starts its time anew with the others. So nobody gains from having one broken shortly before. _(My call.)_
+- **D-59.9** When several hits in one tick are more than a shield has left, it stops those of the units made first. Somebody has to come first, and units keep
+  that order all through a mission. _(My call.)_

@@ -109,7 +109,8 @@ export function attack(state: MissionState): void {
   shooters.length = 0;
   targets.length = 0;
   // Everyone chooses before anyone fires, so that all who were alive at the start of the
-  // tick get to fire, and the order of the units in the state never decides a fight.
+  // tick get to fire, and the order of the units in the state never decides a fight. Only
+  // where a shield is used up does it say which of the tick's hits get through (D-59.9).
   const turretShots = aimTurrets(state, index);
   for (const unit of state.units) {
     const target = unit.health > 0 ? aim(state, index, unit) : undefined;

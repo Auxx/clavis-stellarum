@@ -46,16 +46,15 @@ export function shieldCoverOf(state: MissionState): ShieldCover | null {
 
 /**
  * The carrier whose shield takes a hit on a unit: of those of its side that reach it, the one with
- * the most strength left, and the one made first if both have as much (AC-UNT-017.6). So the order
- * of the units in the state never matters.
+ * the most strength left, and the one made first if both have as much (AC-UNT-017.6).
  */
 function carrierOver(carriers: readonly Unit[], target: Unit): Unit | undefined {
   let best: Unit | undefined;
   let most = 0;
   for (const carrier of carriers) {
     const { shield, faction, x, y, id } = carrier;
-    // One may have gone dark since the cover was worked out.
-    if (!shield || isDark(shield) || faction !== target.faction) continue;
+    // One may have gone dark or fallen since the cover was worked out.
+    if (!shield || carrier.health <= 0 || isDark(shield) || faction !== target.faction) continue;
     if (Math.hypot(x - target.x, y - target.y) > VALUES.shields.reach) continue;
     if (best && (shield.strength < most || (shield.strength === most && id > best.id))) continue;
     best = carrier;
