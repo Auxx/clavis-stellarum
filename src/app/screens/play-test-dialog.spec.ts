@@ -14,6 +14,14 @@ import { PlayTestDialog } from './play-test-dialog';
 const COLLATERAL = SCENARIOS['collateral'] as Scenario;
 /** A scenario of its own for a mission of mission 6, as long as those aren't in the game. */
 const SIXTH: Scenario = { ...COLLATERAL, name: 'sixth', story: 'runOnTheBank' };
+const SEVENTH: Scenario = { ...COLLATERAL, name: 'seventh', story: 'assetRecovery' };
+const SEVENTH_DAMAGED: Scenario = {
+  ...COLLATERAL,
+  name: 'seventh-damaged',
+  story: 'runOnTheBank',
+  harder: true,
+};
+const EIGHTH: Scenario = { ...COLLATERAL, name: 'eighth', story: 'bigStrike' };
 
 function open(scenario: Scenario) {
   const fixture = TestBed.createComponent(PlayTestDialog);
@@ -102,25 +110,101 @@ describe('PlayTestDialog for mission 6 (AC-APP-010.7)', () => {
   });
 });
 
-describe('how long it takes to work out the dialog for mission 6', () => {
+describe('PlayTestDialog for missions 7 and 8 (AC-APP-010.8)', () => {
+  it.each([
+    ['mission 7', SEVENTH],
+    ['mission 8', EIGHTH],
+    ['the harder Run on the bank', SEVENTH_DAMAGED],
+  ])('offers the four buildings and the upgrades of three in %s', (_, scenario) => {
+    const { cards, headings } = open(scenario);
+    expect(headings()).toEqual(['Finished buildings', 'Research', 'Boost']);
+    expect(cards().slice(0, 8)).toEqual([
+      'no-building',
+      'clinic',
+      'workshop',
+      'market',
+      'bar',
+      'upgrade-clinic',
+      'upgrade-workshop',
+      'upgrade-market',
+    ]);
+  });
+
+  it('has four builds picked at once in mission 8, and a fifth makes way', () => {
+    const { press, pressed, confirmed } = open(EIGHTH);
+    for (const id of ['clinic', 'workshop', 'upgrade-clinic', 'upgrade-workshop']) {
+      press(`play-test-${id}`);
+    }
+    expect(pressed().slice(0, 4)).toEqual([
+      'clinic',
+      'workshop',
+      'upgrade-clinic',
+      'upgrade-workshop',
+    ]);
+    press('play-test-market');
+    expect(pressed().slice(0, 4)).toEqual(['clinic', 'workshop', 'market', 'upgrade-workshop']);
+    press('choice-confirm');
+    expect(confirmed[0]?.buildings).toEqual(['clinic', 'workshop', 'market']);
+    expect(confirmed[0]?.upgrades).toEqual(['workshop']);
+  });
+
+  it('has three builds in mission 7, and the building chosen first makes way for a fourth', () => {
+    const { press, pressed } = open(SEVENTH);
+    for (const id of ['clinic', 'workshop', 'market']) press(`play-test-${id}`);
+    expect(pressed().slice(0, 3)).toEqual(['clinic', 'workshop', 'market']);
+    press('play-test-bar');
+    expect(pressed().slice(0, 3)).toEqual(['workshop', 'market', 'bar']);
+  });
+
+  it('has two builds in the harder Run on the bank, and no research of another building', () => {
+    const { press, pressed, cards } = open(SEVENTH_DAMAGED);
+    for (const id of ['clinic', 'market']) press(`play-test-${id}`);
+    expect(pressed().slice(0, 2)).toEqual(['clinic', 'market']);
+    expect(cards()).toContain('tougherInfantry');
+    expect(cards()).not.toContain('strongerTurrets');
+    press('play-test-workshop');
+    expect(pressed().slice(0, 2)).toEqual(['workshop', 'market']);
+  });
+});
+
+describe.each([
+  ['mission 6', SIXTH],
+  ['mission 8', EIGHTH],
+])('how long it takes to work out the dialog for %s', (_, scenario) => {
   /** Everything that the dialog asks the rules when it opens. */
-  const workOut = () => {
-    const state = firstStateOf(SIXTH) as PlayTestState;
-    const options = playTestOptionsOf(SIXTH, state);
-    withoutPlayTestBuildings(SIXTH, state);
-    for (const id of options.buildings) withPlayTestBuilding(SIXTH, state, id);
-    for (const id of options.upgrades) withPlayTestUpgrade(SIXTH, state, id);
-    for (const id of options.research) withPlayTestResearch(SIXTH, state, id);
+  const workOut = (state: PlayTestState) => {
+    const options = playTestOptionsOf(scenario, state);
+    withoutPlayTestBuildings(scenario, state);
+    for (const id of options.buildings) withPlayTestBuilding(scenario, state, id);
+    for (const id of options.upgrades) withPlayTestUpgrade(scenario, state, id);
+    for (const id of options.research) withPlayTestResearch(scenario, state, id);
   };
 
   it('tries only a few ways through the campaign, not every order of every visit', () => {
     const times = [1, 2, 3, 4, 5].map(() => {
       const before = performance.now();
-      workOut();
+      workOut(firstStateOf(scenario) as PlayTestState);
       return performance.now() - before;
     });
-    // It takes 1 to 2 ms. The limit is loose and the median of a few is taken, so that only a search that has
-    // become slow fails it, not a busy machine. It says nothing about the time to draw the dialog.
+    // It takes a few milliseconds. The limit is loose and the median of a few is taken, so that only a
+    // search that has become slow fails it, not a busy machine. It says nothing about the time to
+    // draw the dialog.
     expect(times.sort((a, b) => a - b)[2]).toBeLessThan(25);
+  });
+
+  it('does so also with as much chosen as there can be', () => {
+    let state = firstStateOf(scenario) as PlayTestState;
+    for (const id of ['clinic', 'workshop'] as const) {
+      state = withPlayTestUpgrade(scenario, state, id);
+    }
+    for (const id of playTestOptionsOf(scenario, state).research) {
+      state = withPlayTestResearch(scenario, state, id);
+    }
+    const times = [1, 2, 3, 4, 5].map(() => {
+      const before = performance.now();
+      workOut(state);
+      return performance.now() - before;
+    });
+    expect(times.sort((a, b) => a - b)[2]).toBeLessThan(50);
   });
 });

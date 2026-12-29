@@ -129,23 +129,41 @@ export function missionsAfter(won: readonly CampaignMission[]): readonly Offered
   return standingAfter(won)?.offered ?? [];
 }
 
+/** The mission in which the player's city is attacked, and holds without them if they go elsewhere. */
+export const CITY_ATTACK: CampaignMission = 'runOnTheBank';
+
+/** Whether winning these turns down an attack on the city, which damages a building (AC-HUB-012.2). */
+export function turnsDownCityAttack(won: readonly CampaignMission[], last = LAST_MISSION): boolean {
+  return won.some(
+    (mission, index) =>
+      mission !== CITY_ATTACK &&
+      standingAfter(won.slice(0, index), last)?.offered.some(
+        (other) => other.mission === CITY_ATTACK,
+      ),
+  );
+}
+
 /**
- * The missions to win to have this one on offer, by the shortest way. Undefined if the campaign
- * doesn't have it up to its `last` mission.
+ * The missions to win to have this one on offer, by the shortest way. Of those of that length, it is
+ * the first on which no attack on the city was turned down, where there is one (AC-APP-010.8).
+ * Undefined if the campaign doesn't have the mission up to its `last` one.
  */
 export function wayTo(
   wanted: { mission: string | undefined; harder: boolean },
   last = LAST_MISSION,
 ): readonly CampaignMission[] | undefined {
   const ways: CampaignMission[][] = [[]];
+  let shortest: CampaignMission[] | undefined;
   for (let won = ways.shift(); won; won = ways.shift()) {
+    if (shortest && won.length > shortest.length) break;
     const offered = standingAfter(won, last)?.offered ?? [];
     if (offered.some((one) => one.mission === wanted.mission && one.harder === wanted.harder)) {
-      return won;
+      if (!turnsDownCityAttack(won, last)) return won;
+      shortest ??= won;
     }
     ways.push(...offered.map(({ mission }) => [...won, mission]));
   }
-  return undefined;
+  return shortest;
 }
 
 /**

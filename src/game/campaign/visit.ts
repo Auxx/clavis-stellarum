@@ -5,7 +5,7 @@
  */
 import type { Bonus } from '../bonuses';
 import { VALUES } from '../values';
-import { type CampaignMission, missionsAfter, turnedDownAfter } from './missions';
+import { CITY_ATTACK, type CampaignMission, missionsAfter, turnedDownAfter } from './missions';
 
 /** The buildings that give research, and advanced research once they are upgraded (AC-HUB-010.3). */
 export const RESEARCH_BUILDINGS = ['clinic', 'workshop', 'market'] as const;
@@ -80,7 +80,7 @@ const STRONGER_BOOSTS: Readonly<
 };
 
 /** The first visit in which each is open. Visit 1 is the one after mission 1 (AC-HUB-005.1). */
-const OPEN_FROM = { research: 2, building: 3, miniGame: 3 } as const;
+export const OPEN_FROM = { research: 2, building: 3, miniGame: 3 } as const;
 
 /** What was done in this visit. It can still be changed, except for the mini game. */
 export interface Visit {
@@ -242,9 +242,6 @@ export function withMiniGameWon<P extends CampaignProgress>(progress: P): P {
   const { miniGame } = progress.visit;
   return miniGame ? withVisit(progress, { miniGame: { ...miniGame, won: true } }) : progress;
 }
-
-/** The mission in which the player's city is attacked, and holds without them if they go elsewhere. */
-const CITY_ATTACK: CampaignMission = 'runOnTheBank';
 
 /**
  * The building that is damaged if the player turns down an attack on the city now: the one finished first

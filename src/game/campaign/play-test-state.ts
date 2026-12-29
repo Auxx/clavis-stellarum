@@ -3,7 +3,7 @@
  * up to that mission by the rules of a visit, so that those alone say what is possible.
  */
 import type { Scenario } from '../scenarios/scenario';
-import { type CampaignMission, wayTo } from './missions';
+import { type CampaignMission, turnsDownCityAttack, wayTo } from './missions';
 import {
   ADVANCED_RESEARCH,
   type CampaignProgress,
@@ -13,9 +13,11 @@ import {
   type MiniGame,
   NEW_CAMPAIGN,
   offersOf,
+  OPEN_FROM,
   type Research,
   RESEARCH,
   RESEARCH_BUILDINGS,
+  standingBuildingsOf,
   withBuilding,
   withMiniGameStarted,
   withMiniGameWon,
@@ -53,31 +55,62 @@ interface Job {
   readonly upgrade: boolean;
 }
 
-/** Every order of these. */
-const ordersOf = <T>(all: readonly T[]): T[][] =>
-  all.length === 0
+/** Every order of these in which each upgrade comes after its building, the only ones that work. */
+const ordersOf = (jobs: readonly Job[]): Job[][] =>
+  jobs.length === 0
     ? [[]]
-    : all.flatMap((one, index) =>
-        ordersOf(all.filter((_, other) => other !== index)).map((rest) => [one, ...rest]),
-      );
+    : jobs.flatMap((job, index) => {
+        const others = jobs.filter((_, other) => other !== index);
+        const tooSoon = job.upgrade && others.some((other) => other.building === job.building);
+        return tooSoon ? [] : ordersOf(others).map((rest) => [job, ...rest]);
+      });
+
+/** The way to a mission and what it does to the city. */
+interface Way {
+  readonly missions: readonly CampaignMission[];
+  /** Whether an attack on the city is turned down on it, which damages the building finished first. */
+  readonly damages: boolean;
+}
+
+const ways = new Map<string, Way | undefined>();
+
+/** Looked up once for each mission, because the dialog asks for it many times. */
+function wayOf({ story, harder: isHarder }: Scenario): Way | undefined {
+  const harder = isHarder === true;
+  const key = `${story ?? ''} ${harder}`;
+  if (!ways.has(key)) {
+    const missions = wayTo({ mission: story, harder });
+    ways.set(key, missions && { missions, damages: turnsDownCityAttack(missions) });
+  }
+  return ways.get(key);
+}
 
 /**
  * The visit before the mission, with this chosen. Undefined if no campaign can be like that. Only
  * the order in which things are built matters, because it says from when on there is their research.
+ * Where the way there damages a building, one that wasn't chosen is built first to take it (D-5.27).
  */
 export function progressWith(
   scenario: Scenario,
   state: PlayTestState,
 ): CampaignProgress | undefined {
-  // Which missions they were doesn't change what can be chosen, so the shortest way will do.
-  const way = wayTo({ mission: scenario.story, harder: scenario.harder === true });
+  const way = wayOf(scenario);
   if (!way) return undefined;
   const jobs: Job[] = [
     ...state.buildings.map((building) => ({ building, upgrade: false })),
     ...state.upgrades.map((building) => ({ building, upgrade: true })),
   ];
+  const damaged: Job[] = [];
+  if (way.damages) {
+    const building = HUB_BUILDINGS.find((id) => !state.buildings.includes(id));
+    if (!building) return undefined;
+    damaged.push({ building, upgrade: false });
+  }
+  // One build in each visit before the last, from the first in which building is open.
+  const builds = Math.max(0, way.missions.length - OPEN_FROM.building);
+  if (jobs.length > 0 && damaged.length + jobs.length > builds) return undefined;
   for (const order of ordersOf(jobs)) {
-    const progress = finished(played(way, order, state), state);
+    const progress = finished(played(way.missions, [...damaged, ...order], state), state);
     if (progress) return progress;
   }
   return undefined;
@@ -125,7 +158,14 @@ function finished(
 ): CampaignProgress | undefined {
   const known = progress.research.length + (progress.visit.research ? 1 : 0);
   if (known < research.length) return undefined;
-  if (!buildings.every((building) => progress.buildings.includes(building))) return undefined;
+  const standing = standingBuildingsOf(progress);
+  // What was done in a building before it was damaged stays, but it isn't among the choices.
+  const isFromStanding = (id: Research) => {
+    const needs = NEEDS[id];
+    return needs === null || standing.includes(needs);
+  };
+  if (!research.every(isFromStanding)) return undefined;
+  if (!buildings.every((building) => standing.includes(building))) return undefined;
   if (!upgrades.every((building) => progress.upgrades.includes(building))) return undefined;
   if (!boost) return progress;
   const started = withMiniGameStarted(progress, boost);
@@ -138,7 +178,7 @@ const isPossible = (scenario: Scenario, state: PlayTestState) =>
 /**
  * What can be chosen with the buildings of this state, also in place of what is chosen now. The bar
  * gives nothing to a mission and its upgrade even less, so it is offered only where there is room
- * for a second building, in mission 6, where the player's buildings are what an attack on the city
+ * for a second building, from mission 6 on, where the player's buildings are what an attack on the city
  * goes for (D-56.3).
  */
 export function playTestOptionsOf(
@@ -218,7 +258,8 @@ function rebuilt(
 
 /**
  * The state with one of these buildings and upgrades that is new, and as much of what was there as
- * fits beside it: first the upgrade goes, then the building that was chosen first (D-45.6).
+ * fits beside it: first the upgrades go, then the buildings, in each the one chosen first (D-45.6,
+ * D-45.7).
  */
 function madeWay(
   scenario: Scenario,
@@ -231,8 +272,9 @@ function madeWay(
     const left = others.slice(gone);
     const buildings = state.buildings.filter((id) => id === chosen || left.includes(id));
     if (!buildings.includes(chosen)) buildings.push(chosen);
-    const before = state.upgrades.filter((id) => buildings.includes(id));
-    for (const upgrades of upgrade ? [[chosen]] : [before, []]) {
+    const before = state.upgrades.filter((id) => id !== chosen && buildings.includes(id));
+    for (let dropped = 0; dropped <= before.length; dropped++) {
+      const upgrades = [...before.slice(dropped), ...(upgrade ? [chosen] : [])];
       if (isPossible(scenario, { ...NOTHING, buildings, upgrades })) {
         return rebuilt(scenario, state, buildings, upgrades);
       }
