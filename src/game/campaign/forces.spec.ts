@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from '../scenarios/asset-recovery';
+import { BIG_STRIKE } from '../scenarios/big-strike';
 import { SHORT_SUPPLY } from '../scenarios/short-supply';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
@@ -413,6 +414,43 @@ describe('forcesOf', () => {
       packs: true,
       rigPacks: false,
       flares: 'cutFuel',
+    });
+  });
+
+  it('has everything of The big strike that is in values.md, also the attacks while it is drained (REQ-WAR-007)', () => {
+    expect(forcesOf(BIG_STRIKE)).toEqual({
+      units: [],
+      buildings: [],
+      raid: [],
+      raidShrinks: false,
+      takeBack: [],
+      forGroup: [],
+      drained: {
+        count: 4,
+        units: [
+          { type: 'rocketInfantry', count: 4 },
+          { type: 'mainTank', count: 4 },
+          { type: 'augmentedTrooper', count: 10 },
+          { type: 'tamedBeast', count: 14 },
+        ],
+      },
+      waves: {
+        count: 1,
+        units: [
+          { type: 'rocketInfantry', count: 2 },
+          { type: 'mainTank', count: 2 },
+          { type: 'augmentedTrooper', count: 4 },
+          { type: 'tamedBeast', count: 5 },
+          { type: 'chimera', count: 1 },
+        ],
+      },
+      animals: [
+        { type: 'nipper', count: 5 },
+        { type: 'slab', count: 2 },
+      ],
+      packs: true,
+      rigPacks: true,
+      flares: 'hurtUnits',
     });
   });
 

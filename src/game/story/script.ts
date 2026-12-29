@@ -2,6 +2,7 @@ import type { MissionState } from '../mission';
 import type { Outcome } from '../mission-result';
 import { ARRIVAL_FEE_SCRIPT } from './arrival-fee';
 import { ASSET_RECOVERY_SCRIPT } from './asset-recovery';
+import { BIG_STRIKE_SCRIPT } from './big-strike';
 import { COLLATERAL_SCRIPT } from './collateral';
 import { DARK_EDGE_SCRIPT } from './dark-edge';
 import { FIRST_INSTALMENT_SCRIPT } from './first-instalment';
@@ -42,6 +43,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   hostileTakeover: HOSTILE_TAKEOVER_SCRIPT,
   runOnTheBank: RUN_ON_THE_BANK_SCRIPT,
   assetRecovery: ASSET_RECOVERY_SCRIPT,
+  bigStrike: BIG_STRIKE_SCRIPT,
   shortSupply: SHORT_SUPPLY_SCRIPT,
 };
 

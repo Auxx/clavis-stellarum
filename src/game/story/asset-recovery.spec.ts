@@ -503,6 +503,26 @@ describe('the last attack (AC-WAR-006.10, AC-WAR-006.11)', () => {
     expect(state.result?.outcome).toBe('won');
   });
 
+  it('comes while the only camp centre is still rising', () => {
+    const state = allBack();
+    runTo(state, 'groupsBack', lastAttackDelay, -5);
+    // Or the mission is lost before the next one is placed.
+    createUnit(state, 'mobileCamp', 'blue', 9.5, 42.5);
+    destroy(buildings(state, 'blue'));
+    tick(state);
+    const [type, x, y] = PLACES.centre;
+    const camp = placeBuilding(state, type, 'blue', x, y, { finished: false });
+    state.units = state.units.filter(({ faction }) => faction !== 'blue');
+    run(state, 2);
+    expect(camp.finished).toBe(false);
+    expect(raiders(state).length).toBeGreaterThan(0);
+    expect(at(state, 'lastAttackBeaten')).toBeNull();
+    // Those who found no room at the edge come once the others have somewhere to go.
+    run(state, COSTS.campCentre.buildTime + 2);
+    expectForce(raiders(state), lastAttack);
+    expect(state.raids.active[0]?.targetId).toBe(camp.id);
+  });
+
   it('is not beaten before it has come', () => {
     const state = allBack();
     runTo(state, 'groupsBack', lastAttackDelay, -1);

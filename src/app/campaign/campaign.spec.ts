@@ -23,14 +23,13 @@ import afterBank from './testing/save-0.6.0-after-run-on-the-bank.json';
 
 const { openingBalance } = VALUES.statements;
 
-function billOf(mission: StoryMission, oldBalance: number): Statement {
-  return statementOf(mission, oldBalance, {
-    outcome: 'won',
-    ticks: 1200,
-    flares: 0,
-    unitsLost: 0,
-    enemiesDestroyed: 0,
-  });
+function billOf(
+  mission: StoryMission,
+  oldBalance: number,
+  version: Parameters<typeof statementOf>[3] = {},
+): Statement {
+  const result = { ticks: 1200, flares: 0, unitsLost: 0, enemiesDestroyed: 0 };
+  return statementOf(mission, oldBalance, { outcome: 'won', ...result }, version);
 }
 
 const FIRST_BILL = billOf('arrivalFee', openingBalance);
@@ -116,6 +115,14 @@ async function visit(stored: { data: unknown }, scenarios?: readonly Scenario[])
 }
 
 type Visit = Awaited<ReturnType<typeof visit>>;
+
+/** Opens the game with this save and all its missions, and goes on. */
+async function openedAt(data: unknown) {
+  const stored = { data };
+  const opened = await visit(stored);
+  opened.campaign.resume();
+  return { ...opened, stored };
+}
 
 /** Lets what was saved arrive. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -600,6 +607,51 @@ describe('Campaign', () => {
       expect(after.offers()).toEqual(NO_OFFERS);
     });
   });
+
+  it.each([
+    ['Collateral', afterCollateral],
+    ['the harder edge', afterHarderEdge],
+  ])(
+    'goes from mission 6 to the end of mission 8 on every way after %s, in the missions of the game (AC-HUB-005.6)',
+    async (_, old) => {
+      /** What a save goes on with, one for each way so far. */
+      let saves: unknown[] = [old];
+      for (const number of [6, 7, 8]) {
+        const after: unknown[] = [];
+        for (const data of saves) {
+          const offered = (await openedAt(data)).campaign.missions();
+          expect(offered).toHaveLength(2);
+          for (const { mission, harder } of offered) {
+            // The page is loaded anew before each mission.
+            const { campaign, stored } = await openedAt(data);
+            expect(campaign.missionNumber()).toBe(number);
+            campaign.startMission(mission);
+            const place = campaign.place();
+            if (place.at !== 'mission') throw new Error('no mission');
+            expect(place).toMatchObject({ missionNumber: number, practice: false });
+            expect(place.scenario.story).toBe(mission);
+            expect(place.scenario.harder ?? false).toBe(harder);
+            const bill = billOf(mission, campaign.balance(), { harder, missionNumber: number });
+            expect(bill.lines.length).toBeGreaterThan(0);
+            campaign.won(bill, []);
+            campaign.leaveMission();
+            await settle();
+            expect(campaign.balance()).toBe(bill.newBalance);
+            after.push(stored.data);
+          }
+        }
+        saves = after;
+      }
+      expect(saves).toHaveLength(2 ** 3);
+      for (const data of saves) {
+        const { campaign, where } = await openedAt(data);
+        expect(where()).toBe('hub');
+        expect(campaign.wonMissions()).toHaveLength(8);
+        expect(campaign.missions()).toEqual([]);
+        expect(campaign.offers()).toEqual(NO_OFFERS);
+      }
+    },
+  );
 
   it('has the informant tell of the version on offer, once the bar is upgraded (AC-HUB-011.4)', async () => {
     const wave = { rifleInfantry: 1, rocketInfantry: 0, mainTank: 0 };

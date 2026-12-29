@@ -37,7 +37,7 @@ Radio messages are notifications, shown in the notification area of the mission 
 
 - **AC-STO-003.1** The current goals are always visible during a story mission, at most 3 at once and
   each with at most 40 characters.
-- **AC-STO-003.2** A goal can show a count, such as 1/2, how many harvesters are left, or a countdown.
+- **AC-STO-003.2** A goal can show a count, such as 1/2, a share in percent, how many harvesters are left, or a countdown.
 - **AC-STO-003.3** A goal with a place has a yellow mark on the map. Choosing the goal moves the camera there.
   A goal that can be done at one of several places has a mark at each, and the camera moves to the first.
 - **AC-STO-003.4** A new goal slides in. A goal that is done turns green with a tick, stays for about 4 seconds and then goes.

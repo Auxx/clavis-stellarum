@@ -400,6 +400,12 @@ for (const [name, criterion] of [
   });
 }
 
+test('The big strike opens with its first goal (AC-WAR-007.1)', async ({ page }) => {
+  await startMission(page, 'bigStrike');
+  await expect(goals(page)).toHaveCount(1);
+  await expect(goals(page)).toContainText('Deploy the mobile camp');
+});
+
 for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
   test(`Run on the bank opens with a countdown that a key ends at ${size.width} × ${size.height} (AC-WAR-003.2)`, async ({
     page,

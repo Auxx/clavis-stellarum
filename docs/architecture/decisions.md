@@ -1609,7 +1609,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-45.8** Missions 7 and 8 follow D-45.7, and to make way, only as much goes as has to: of several upgrades, too, the one that was chosen first. The
   campaign behind the choice is one in which no attack on the city was turned down. Only the harder Run on the bank has none. There, a building that wasn't chosen
   took the damage, and neither it nor its research is offered, although a player may have done that research before the attack. On the real site these missions start
-  without the dialog as long as the campaign ends after mission 6 there (D-58.13), because it asks what a campaign on that site can have. _(My call.)_
+  had no dialog as long as the campaign ended after mission 6 there (D-58.13), because it asks what a campaign on that site can have. _(My call.)_
 
 ## D-46 Artwork screen
 
@@ -2098,7 +2098,7 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   missions are about that. _(My call.)_
 - **D-58.13** On the real site the campaign goes on ending after mission 6 until all missions of 0.7.0 are in the game. A choice of which one half is
   missing would damage the city by an attack that was never offered, or make a mission harder that nobody saw. The development build and
-  previews offer what is there. _(My call.)_
+  previews offer what is there. Since Short supply, the last of them, the real site offers missions 7 and 8 too. _(My call.)_
 - **D-58.14** Asset recovery has three settlements with one group of workers each, instead of four groups in three settlements, which was hard to
   follow (Aux, 2026-12-29).
 - **D-58.15** Asset recovery ends with a fight: once all groups are in the player's camp, Shinsei attack it one last time, with more units in the harder
@@ -2121,7 +2121,7 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   while the deposit is drained together, and whether packs come for fuel rigs. For raids that shrink it has the largest, and calls it that. It
   doesn't say at which share an attack comes, as it gives no times for raids and waves either. _(My call.)_
 - **D-58.23** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
-  ends after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
+  ended after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
 - **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
   dialogue and in `story.json`. Until the openings of missions 7 and 8 and the message about the shield carrier are written and agreed to, the game
   says nothing in their place. _(My call.)_
@@ -2187,6 +2187,23 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   settlements too, as in the harder Hostile takeover (D-58.47). _(My call.)_
 - **D-58.53** Dietz warns of a group that is alone as soon as the ring over it begins to fill, so that there is time to get to it. If somebody is beside it
   again before his turn comes, or it has gone back, he leaves the warning out. _(My call.)_
+- **D-58.54** The script of the tests wins The big strike with one, two and three fuel rigs, in about 24, 15 and 12 minutes. With three it has fewer tanks when
+  each attack comes, but it needs them for half as long. With six tanks or more at a time it loses no fuel rig before the deposit is empty. With four it loses about
+  five, and with two about ten and up to six minutes, but it still wins, so the attacks may be too weak. They stay as they were first guessed until Aux
+  has played it (D-58.17). _(My call.)_
+- **D-58.55** A capacitor bank always fills between two flares there: in about 50 seconds with one fuel rig, 20 with two and 14 with three, of the 200 there are.
+  It would with as little as 10 fuel to spare, so no value of this mission changes that, only the size of a bank in every mission. What the fuel rigs change
+  is how often there is an overcharge. The values stay, and the play test shows whether it is too often. _(My call.)_
+- **D-58.56** The packs for the fuel rigs come from the three nests in turn, so that no side of the deposit is safe. They run past units, as other packs run past
+  buildings, but bite who is in their way. _(My call.)_
+- **D-58.57** The pack at the deposit rests until a unit of the player's comes within 6 tiles or somebody hits one of them. Otherwise it would set out for the camp at the
+  start. A fuel rig beside it doesn't wake it, so a player can drain without a fight until the pack is met. _(My call.)_
+- **D-58.58** The last attack goes for the building nearest to the player's camp centre. Without any building it goes for units, so that the mission doesn't end by itself
+  while the player has only a mobile camp. If their only camp centre is still rising, the attack comes in and waits at the edge until that is finished. It is the same
+  in Asset recovery, where the attack used to count as beaten. _(My call.)_
+- **D-58.59** A player who runs out of means in The big strike is given somebody who can fight first, and then a fuel plant and a fuel rig until the deposit is empty. _(My call.)_
+- **D-58.60** Attackers that went for another building because no fuel rig stood stay with it when a fuel rig is built again. Those that set out later go for the fuel
+  rig. Every raid keeps its target until that is gone. _(My call.)_
 - **D-58.61** The script of the tests wins Short supply in 8 to 12 minutes, which is shorter than the other missions 7 and 8. It has all three refineries down
   between 5½ and 7 minutes, so it meets a single raid and never a smaller one. The values stay as they were first guessed until somebody has played it. _(My call.)_
 - **D-58.62** The patrols of Short supply are at the second and the third field. They walk round the ground between field and refinery, and Shinsei bring in as

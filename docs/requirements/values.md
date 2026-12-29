@@ -476,6 +476,7 @@ New in 0.7.0, and first guesses until the missions can be played. The normal Run
 | The big strike: packs when so much is drained                                                                    | 20%, 40%, 60%, 80%        |
 | The big strike: size of those packs, nippers                                                                     | 5, 6, 2 × 5, 2 × 6        |
 | The big strike: size of the pack at the deposit, nippers                                                         | 5                         |
+| The big strike: how near a unit of the player's wakes the pack at the deposit, tiles                             | 6                         |
 | The big strike: from the camp centre to the first flare's announcement without a radar, seconds                  | 240                       |
 | The big strike: from one flare to the next, seconds                                                              | 200                       |
 | Short supply: harvesters of Shinsei's at the start, and the most at once                                         | 6                         |
