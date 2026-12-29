@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import {
   boostsOf,
+  buildingAtRiskOf,
   HUB_BUILDINGS,
   type HubBuilding,
   NEW_CAMPAIGN,
@@ -112,6 +113,7 @@ describe('HubScreen', () => {
         damaged,
       }),
     );
+    fixture.componentRef.setInput('atRisk', buildingAtRiskOf({ buildings: finished, damaged }));
     fixture.componentRef.setInput('boosts', boostsOf({ ...NEW_CAMPAIGN, upgrades }));
     fixture.componentRef.setInput('read', read);
     fixture.componentRef.setInput('offers', offers);

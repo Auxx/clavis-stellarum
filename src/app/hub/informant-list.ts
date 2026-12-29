@@ -49,11 +49,13 @@ export class InformantList {
 
   /** Only what there is, except that no wildlife is worth knowing too. */
   protected readonly rows = computed(() => {
-    const { units, buildings, raid, takeBack, waves, animals, packs, flares } = this.forces();
     const { texts } = this;
+    const { units, buildings, raid, raidShrinks, takeBack, forGroup } = this.forces();
+    const { drained, waves, animals, packs, rigPacks, flares } = this.forces();
     const wildlife = [
       ...this.amounts(animals),
       ...(packs ? [texts.text('hub.informant.packs')] : []),
+      ...(rigPacks ? [texts.text('hub.informant.rigPacks')] : []),
     ];
     return [
       {
@@ -66,11 +68,25 @@ export class InformantList {
         label: texts.text('hub.informant.buildings'),
         text: texts.list(this.amounts(buildings)),
       },
-      { id: 'raid', label: texts.text('hub.informant.raid'), text: texts.list(this.amounts(raid)) },
+      {
+        id: 'raid',
+        label: texts.text(raidShrinks ? 'hub.informant.largestRaid' : 'hub.informant.raid'),
+        text: texts.list(this.amounts(raid)),
+      },
       {
         id: 'takeBack',
         label: texts.text('hub.informant.takeBack'),
         text: texts.list(this.amounts(takeBack)),
+      },
+      {
+        id: 'forGroup',
+        label: texts.text('hub.informant.forGroup'),
+        text: texts.list(this.amounts(forGroup)),
+      },
+      {
+        id: 'drained',
+        label: texts.count('hub.informant.drained', drained.count),
+        text: texts.list(this.amounts(drained.units)),
       },
       {
         id: 'waves',

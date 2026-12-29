@@ -247,6 +247,14 @@ export function withMiniGameWon<P extends CampaignProgress>(progress: P): P {
 const CITY_ATTACK: CampaignMission = 'runOnTheBank';
 
 /**
+ * The building that is damaged if the player turns down an attack on the city now: the one finished first
+ * of those that aren't damaged already (AC-HUB-012.2, D-5.27). Null if none stands.
+ */
+export const buildingAtRiskOf = (
+  progress: Pick<CampaignProgress, 'buildings' | 'damaged'>,
+): HubBuilding | null => standingBuildingsOf(progress)[0] ?? null;
+
+/**
  * The buildings that are damaged by winning a mission: those that were destroyed in an attack on the
  * city, or the first one if the player turned that down (AC-HUB-012.1, 012.2). Only what stands can be:
  * not what is under construction, and not what is damaged already, also while it is rebuilt (D-5.27).
@@ -256,10 +264,12 @@ function damagedBy(
   mission: CampaignMission,
   destroyed: readonly HubBuilding[],
 ): readonly HubBuilding[] {
-  const standing = standingBuildingsOf(progress);
-  if (mission === CITY_ATTACK) return standing.filter((building) => destroyed.includes(building));
+  if (mission === CITY_ATTACK) {
+    return standingBuildingsOf(progress).filter((building) => destroyed.includes(building));
+  }
   const offered = missionsAfter(wonMissions(progress));
-  return offered.some((other) => other.mission === CITY_ATTACK) ? standing.slice(0, 1) : [];
+  const atRisk = buildingAtRiskOf(progress);
+  return atRisk && offered.some((other) => other.mission === CITY_ATTACK) ? [atRisk] : [];
 }
 
 /**

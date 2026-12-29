@@ -17,13 +17,10 @@ export const CAMPAIGN_MISSIONS = [
 ] as const;
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
-/**
- * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). The last three
- * have none yet: 0.7.0-07.
- */
+/** The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). */
 export type ChoiceMission = Exclude<
   CampaignMission,
-  'arrivalFee' | 'firstInstalment' | 'foundation' | 'assetRecovery' | 'bigStrike' | 'shortSupply'
+  'arrivalFee' | 'firstInstalment' | 'foundation'
 >;
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
@@ -31,6 +28,9 @@ const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   collateral: true,
   hostileTakeover: true,
   runOnTheBank: true,
+  assetRecovery: true,
+  bigStrike: true,
+  shortSupply: true,
 };
 
 export function isChoiceMission(mission: CampaignMission): mission is ChoiceMission {
@@ -66,6 +66,13 @@ const FIRST_OF_WAR = 6;
 export function isAtWar(won: readonly CampaignMission[]): boolean {
   return won.length + 1 >= FIRST_OF_WAR;
 }
+
+/** The number of the last mission before the attack on the city of Shinsei Biotech, which ends the war. */
+const LAST_BEFORE_THEIR_CITY = 8;
+
+/** Whether a mission that is turned down now never comes back, because its war is over by then. */
+export const isTurnedDownForGood = (won: readonly CampaignMission[]): boolean =>
+  won.length + 1 >= LAST_BEFORE_THEIR_CITY;
 
 /** Whether the first of those is won, before which the player became a field manager (D-32.16). */
 export const isFieldManager = (won: readonly CampaignMission[]): boolean =>

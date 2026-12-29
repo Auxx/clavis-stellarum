@@ -6,10 +6,14 @@ const NOTHING: Forces = {
   units: [],
   buildings: [],
   raid: [],
+  raidShrinks: false,
   takeBack: [],
+  forGroup: [],
+  drained: { count: 0, units: [] },
   waves: { count: 0, units: [] },
   animals: [],
   packs: false,
+  rigPacks: false,
   flares: 'cutFuel',
 };
 
@@ -48,6 +52,27 @@ describe('InformantList', () => {
       'All 3 waves: 13 × tamed beast',
       'Wildlife: 2 × slab, packs of nippers that come for harvesters',
       'Flares: hurt units in the open',
+    ]);
+  });
+
+  it('knows who comes for workers, by what is drained, and in raids that shrink', () => {
+    expect(
+      rowsOf({
+        units: [{ type: 'harvester', count: 6 }],
+        raid: [{ type: 'tamedBeast', count: 3 }],
+        raidShrinks: true,
+        forGroup: [{ type: 'tamedBeast', count: 2 }],
+        drained: { count: 4, units: [{ type: 'augmentedTrooper', count: 10 }] },
+        packs: true,
+        rigPacks: true,
+      }),
+    ).toEqual([
+      'Units there: 6 × harvester',
+      'Largest raid: 3 × tamed beast',
+      'For each group of workers: 2 × tamed beast',
+      'All 4 attacks while you drain the deposit: 10 × augmented trooper',
+      'Wildlife: packs of nippers that come for harvesters, packs of nippers that come for fuel rigs',
+      'Flares: only cut fuel production',
     ]);
   });
 

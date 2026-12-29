@@ -1,4 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import type { NextMission } from '../src/app/hub/next-mission';
+import { forcesOf } from '../src/game/campaign/forces';
+import type { CampaignMission } from '../src/game/campaign/missions';
+import { HOSTILE_TAKEOVER } from '../src/game/scenarios/hostile-takeover';
+import type { Scenario } from '../src/game/scenarios/scenario';
+import { DIALOGUE } from '../src/game/story/dialogue';
 import {
   AFTER_BOTH_EDGES,
   AFTER_COLLATERAL,
@@ -8,9 +14,11 @@ import {
   AFTER_MISSION_4,
   boxOf,
   drag,
+  offerMissions,
   openHub,
   PHONE_SIZES,
   readToTheEnd,
+  setBuildings,
   viewportOf,
 } from './helpers';
 
@@ -328,6 +336,47 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
   });
 }
 
+/** Checks that all of these cards can be read and picked in the open choice of a mission. */
+async function expectReadableCards(page: Page, missions: readonly CampaignMission[]) {
+  const body = page.getByTestId('choice-body');
+  const frame = await boxOf(body);
+  const confirm = page.getByTestId('choice-confirm');
+  const button = await boxOf(confirm);
+  expect(button.y + button.height).toBeLessThanOrEqual(viewportOf(page).height);
+  for (const mission of missions) {
+    const card = page.getByTestId(`mission-${mission}`);
+    // Each part of the card can be brought into view, and none is cut off at its side.
+    for (const part of await card.locator('b, .goal, .expect, .notable, [data-row]').all()) {
+      await part.evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+      const { x, y, width, height } = await boxOf(part);
+      expect(x).toBeGreaterThanOrEqual(frame.x);
+      expect(x + width).toBeLessThanOrEqual(frame.x + frame.width);
+      expect(y).toBeGreaterThanOrEqual(frame.y - 1);
+      expect(y + height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    // Picked where its text ends, without going back to the top.
+    await card.locator('[data-row]').last().click();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect(confirm).toBeEnabled();
+    // The way in its map is all there, on phones too, where the map is flatter.
+    const map = card.locator('app-belt-map');
+    const picture = await boxOf(map);
+    for (const way of await map.locator('.way').all()) {
+      // Firefox gives a line that is drawn a box larger than what it draws. So the shape without
+      // its line, and half of that on each side.
+      const { top, bottom } = await way.evaluate((el: SVGGraphicsElement) => {
+        const { y, height } = el.getBBox();
+        const half = parseFloat(getComputedStyle(el).strokeWidth) / 2;
+        const { d: scale = 1, f: from = 0 } = el.getScreenCTM() ?? {};
+        return { top: (y - half) * scale + from, bottom: (y + height + half) * scale + from };
+      });
+      expect(top).toBeGreaterThanOrEqual(picture.y);
+      expect(bottom).toBeLessThanOrEqual(picture.y + picture.height);
+    }
+  }
+}
+
 for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
   test(`the choice of mission 6 can be read and made, with the informant, at ${size.width} × ${size.height} (AC-HUB-011.4, AC-HUB-001.3)`, async ({
     page,
@@ -339,43 +388,79 @@ for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
     ] as const) {
       await openHub(page, save);
       await page.getByTestId('hub-next').click();
-      const body = page.getByTestId('choice-body');
-      const frame = await boxOf(body);
-      const confirm = page.getByTestId('choice-confirm');
-      const button = await boxOf(confirm);
-      expect(button.y + button.height).toBeLessThanOrEqual(size.height);
-      for (const mission of missions) {
-        const card = page.getByTestId(`mission-${mission}`);
-        // Each part of the card can be brought into view, and none is cut off at its side.
-        for (const part of await card.locator('b, .goal, .expect, .notable, [data-row]').all()) {
-          await part.evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
-          const { x, y, width, height } = await boxOf(part);
-          expect(x).toBeGreaterThanOrEqual(frame.x);
-          expect(x + width).toBeLessThanOrEqual(frame.x + frame.width);
-          expect(y).toBeGreaterThanOrEqual(frame.y - 1);
-          expect(y + height).toBeLessThanOrEqual(frame.y + frame.height + 1);
-          expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        }
-        // Picked where its text ends, without going back to the top.
-        await card.locator('[data-row]').last().click();
-        await expect(card).toHaveAttribute('aria-pressed', 'true');
-        await expect(confirm).toBeEnabled();
-        // The way in its map is all there, on phones too, where the map is flatter.
-        const map = card.locator('app-belt-map');
-        const picture = await boxOf(map);
-        for (const way of await map.locator('.way').all()) {
-          // Firefox gives a line that is drawn a box larger than what it draws. So the shape without
-          // its line, and half of that on each side.
-          const { top, bottom } = await way.evaluate((el: SVGGraphicsElement) => {
-            const { y, height } = el.getBBox();
-            const half = parseFloat(getComputedStyle(el).strokeWidth) / 2;
-            const { d: scale = 1, f: from = 0 } = el.getScreenCTM() ?? {};
-            return { top: (y - half) * scale + from, bottom: (y + height + half) * scale + from };
-          });
-          expect(top).toBeGreaterThanOrEqual(picture.y);
-          expect(bottom).toBeLessThanOrEqual(picture.y + picture.height);
-        }
+      await expectReadableCards(page, missions);
+    }
+  });
+}
+
+/** What is sent by a mission that the game doesn't have yet, with as many kinds as any will have. */
+const SENT = {
+  rifleInfantry: 0,
+  rocketInfantry: 2,
+  mainTank: 2,
+  augmentedTrooper: 4,
+  tamedBeast: 5,
+  chimera: 1,
+} as const;
+/** A card with everything that the informant can know of such a mission. */
+const later = (
+  mission: CampaignMission,
+  harder: boolean,
+  sends: NonNullable<Scenario['sends']>,
+  more: Partial<Scenario> = {},
+): NextMission => ({
+  mission,
+  harder,
+  name: DIALOGUE.hostileTakeover.name,
+  briefing: DIALOGUE.hostileTakeover.briefing,
+  seen: true,
+  forces: forcesOf({
+    ...HOSTILE_TAKEOVER,
+    ...more,
+    sends: { raid: SENT, waves: [SENT], ...sends },
+  }),
+});
+const LATER_CHOICES = [
+  [
+    later('runOnTheBank', true, { takeBack: SENT }),
+    later('assetRecovery', true, { forGroup: SENT }),
+  ],
+  [
+    later('bigStrike', false, { drained: { attacks: [SENT, SENT, SENT, SENT], drawsPacks: true } }),
+    later(
+      'shortSupply',
+      false,
+      { raidShrinks: true },
+      {
+        units: [...HOSTILE_TAKEOVER.units, { type: 'harvester', faction: 'green', dx: 0, dy: 0 }],
+        buildings: [
+          ...(HOSTILE_TAKEOVER.buildings ?? []),
+          { type: 'substrateRefinery', faction: 'green', dx: 0, dy: 0 },
+        ],
+      },
+    ),
+  ],
+] as const;
+
+for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
+  test(`the choices of missions 7 and 8 can be read and made at ${size.width} × ${size.height} (AC-HUB-009.5 to 009.7, AC-HUB-011.4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openHub(page, AFTER_COLLATERAL);
+    await setBuildings(page, { buildings: ['clinic', 'bar'], damaged: ['clinic'] });
+    for (const offered of LATER_CHOICES) {
+      await offerMissions(page, offered);
+      await page.getByTestId('hub-next').click();
+      const missions = offered.map(({ mission }) => mission);
+      await expectReadableCards(page, missions);
+      const cost = page.getByTestId('mission-cost');
+      if (missions.includes('runOnTheBank')) {
+        await expect(cost).toContainText('the bar will be damaged');
+      } else {
+        await expect(cost).toHaveCount(0);
       }
+      await page.getByTestId('choice-cancel').click();
     }
   });
 }
