@@ -10,15 +10,19 @@ plan and a requirement disagree, the requirement wins and the plan is fixed.
 This page holds the rules for all plans. The plans themselves are listed in one
 index per version or milestone:
 
-| Milestone | Index                                                  | About                                                        |
-| --------- | ------------------------------------------------------ | ------------------------------------------------------------ |
-| 0.4.0     | [2026-12-25-0.4.0-index.md](2026-12-25-0.4.0-index.md) | Missions 4 and 5, research, build mode and the mini games    |
-| 0.5.0     | [2026-12-26-0.5.0-index.md](2026-12-26-0.5.0-index.md) | Sound, settings, the radar, offline play and saves in files  |
-| 0.6.0     | [2026-12-27-0.6.0-index.md](2026-12-27-0.6.0-index.md) | Shinsei Biotech, mission 6, mech, artillery and overcharging |
+| Milestone | Index                                                  | About                                               |
+| --------- | ------------------------------------------------------ | --------------------------------------------------- |
+| 0.7.0     | [2026-12-29-0.7.0-index.md](2026-12-29-0.7.0-index.md) | Missions 7 and 8, the shield carrier and rebuilding |
 
-The plans of 0.1.0, 0.2.0 and 0.3.0 are all finished and were deleted on 2026-12-25. What still
-matters from them is in the requirements, the decisions and the open questions. To read one, use
-`git ls-tree --name-only 02c4a3e docs/plans/` and `git show 02c4a3e:docs/plans/<file>`. Commits and
+When all plans of a milestone are finished, they are deleted. What still matters from them is in the requirements, the decisions and the open questions.
+To read one, use `git ls-tree --name-only <commit> docs/plans/` and `git show <commit>:docs/plans/<file>` with the last commit that has them:
+
+| Milestones          | Deleted on | Last commit with them |
+| ------------------- | ---------- | --------------------- |
+| 0.1.0, 0.2.0, 0.3.0 | 2026-12-25 | `02c4a3e`             |
+| 0.4.0, 0.5.0, 0.6.0 | 2026-12-29 | `a0f1f75`             |
+
+Commits and
 branches from before 0.2.0 call the plans of 0.1.0 by their number alone, such as #28 or `plan-28`.
 
 ## Names

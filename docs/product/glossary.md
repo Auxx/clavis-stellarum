@@ -60,6 +60,7 @@ rather than alphabetically.
 | Advanced research | Research that needs an upgraded building                                                                         |                    |
 | Informant         | The upgrade of the bar, who tells what an opponent has in a mission                                              | Spy                |
 | Damaged           | Said of a hub building that gives nothing until it is rebuilt, after an attack on the city                       | Destroyed          |
+| Rebuild           | To bring back a **damaged** hub building, which uses the one build of a visit                                    | Repair             |
 | Supply hack       | The mini game that boosts resource gathering                                                                     |                    |
 | Implant tuning    | The mini game that boosts units                                                                                  |                    |
 | Grid rerouting    | The mini game that boosts buildings                                                                              |                    |
@@ -87,32 +88,37 @@ rather than alphabetically.
 | Radar            | The mission building that gives the minimap and earlier warnings of flares, new in 0.5.0                                       |                   |
 | Minimap          | The small picture of the whole map that a radar gives, to see and move around by                                               | Overview map      |
 | Slowed, stopped  | What a lack of fuel does to a building. Never "without power" in the interface                                                 | Unpowered         |
+| Fuel rig         | The mission building that drains the fuel deposit in The big strike. Not the **survey rig** of mission 2                       | Drill             |
+| Settlement       | A place in the jungle where workers live who fled to Shinsei. Not a **camp**                                                   | Village           |
 | Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                             |                   |
 | Capacitor bank   | Blue's unique mission building, which stores spare fuel for **overcharging**. **Bank** for short, where that is clear          | Battery           |
 
 ## Units
 
-| Term              | Meaning                                                                                      | Avoid                 |
-| ----------------- | -------------------------------------------------------------------------------------------- | --------------------- |
-| Shared unit       | A unit every faction has                                                                     |                       |
-| Unique unit       | A unit only one faction has                                                                  |                       |
-| Showpiece         | A faction's strongest unique unit, limited to one at a time per player                       | Hero unit, super unit |
-| Living unit       | A unit of Shinsei's that heals and can mutate: infantry, tamed beasts and chimeras           | Organic, bio unit     |
-| Light, heavy      | The two kinds of armour                                                                      | Medium armour         |
-| Deploy            | To turn permanently into something that can't move, as mechs and mobile camps do             | Unpack, siege mode    |
-| Deployed mech     | A mech that has turned into a turret. It is still a unit, and not a **gun turret**           | Siege mech            |
-| Repair bot        | The unit that repairs buildings and vehicles, and can hijack an enemy building               | Engineer              |
-| Survey rig        | The drill on the fuel deposit that the player protects in mission 2. It can't be constructed |                       |
-| Hijack            | To take over an enemy building with a repair bot, which is used up                           | Hack, capture         |
-| Hack              | Used only for the supply hack mini game. No unit hacks on the battlefield                    |                       |
-| Artillery         | The light vehicle with a very long range, which needs somebody else to see its target        | Howitzer              |
-| Shell             | What artillery fires. It lands a moment later at a place, and hits all enemies round it      | Bomb                  |
-| Fanatic           | Red's early unique unit                                                                      | Enforcer              |
-| Arc bot           | Blue's early unique unit                                                                     | Arc trooper           |
-| Augmented trooper | Green's early unique unit, a squad of settlers with implants                                 | Mutant                |
-| Chimera           | Green's showpiece, a war animal grown in a laboratory                                        | Boss                  |
-| Guard             | An opponent's unit that defends a place and returns to it                                    | Defender              |
-| Load              | The substrate that a harvester carries                                                       | Cargo                 |
+| Term              | Meaning                                                                                                          | Avoid                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Shared unit       | A unit every faction has                                                                                         |                       |
+| Unique unit       | A unit only one faction has                                                                                      |                       |
+| Showpiece         | A faction's strongest unique unit, limited to one at a time per player                                           | Hero unit, super unit |
+| Living unit       | A unit of Shinsei's that heals and can mutate: infantry, tamed beasts and chimeras                               | Organic, bio unit     |
+| Light, heavy      | The two kinds of armour                                                                                          | Medium armour         |
+| Deploy            | To turn permanently into something that can't move, as mechs and mobile camps do                                 | Unpack, siege mode    |
+| Deployed mech     | A mech that has turned into a turret. It is still a unit, and not a **gun turret**                               | Siege mech            |
+| Repair bot        | The unit that repairs buildings and vehicles, and can hijack an enemy building                                   | Engineer              |
+| Survey rig        | The drill on the fuel deposit that the player protects in mission 2. It can't be constructed. Not a **fuel rig** |                       |
+| Shield carrier    | Blue's mid-game unique unit, an unarmed vehicle whose **shield** covers units round it                           | Shield generator      |
+| Shield            | What a shield carrier puts over units. It takes hits until it **goes dark**                                      | Force field, bubble   |
+| Workers           | People who left Hartmann-Valois for Shinsei, in groups of four, whom the player brings back in Asset recovery    | Civilians, assets     |
+| Hijack            | To take over an enemy building with a repair bot, which is used up                                               | Hack, capture         |
+| Hack              | Used only for the supply hack mini game. No unit hacks on the battlefield                                        |                       |
+| Artillery         | The light vehicle with a very long range, which needs somebody else to see its target                            | Howitzer              |
+| Shell             | What artillery fires. It lands a moment later at a place, and hits all enemies round it                          | Bomb                  |
+| Fanatic           | Red's early unique unit                                                                                          | Enforcer              |
+| Arc bot           | Blue's early unique unit                                                                                         | Arc trooper           |
+| Augmented trooper | Green's early unique unit, a squad of settlers with implants                                                     | Mutant                |
+| Chimera           | Green's showpiece, a war animal grown in a laboratory                                                            | Boss                  |
+| Guard             | An opponent's unit that defends a place and returns to it                                                        | Defender              |
+| Load              | The substrate that a harvester carries                                                                           | Cargo                 |
 
 ## Faction rules
 

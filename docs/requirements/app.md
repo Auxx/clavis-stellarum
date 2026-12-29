@@ -186,3 +186,6 @@ then. Based on D-45.5. _(The details: my call.)_
 - **AC-APP-010.7** From 0.6.0 on, mission 6 (Hostile takeover, Run on the bank and the harder Collateral) offers up to four
   research options, up to two finished hub buildings or one with its upgrade, and the boost of any of them. The bar is one of the buildings, but its upgrade isn't offered
   (D-45.7).
+- **AC-APP-010.8** From 0.7.0 on, a mission counts as the earliest one that it can be (AC-WAR-005.6). Mission 7 offers up to five research options
+  and three finished builds, and mission 8 up to six and four, where a build is a building or an upgrade. For the harder Run on the bank it is one build
+  fewer, because the first attack, which was turned down, damaged one. Damage itself can't be chosen. _(My call.)_

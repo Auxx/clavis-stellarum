@@ -50,8 +50,9 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Gene clinic        | None      | None       | 600    | Needs 30     | 2 × 2 | 5      |
 | Dispatch tower     | None      | None       | 2500   | None         | 3 × 3 | 10     |
 | Hub building       | None      | None       | 900    | None         | 2 × 2 | 4      |
+| Fuel rig           | 300       | 25         | 1000   | Produces 50  | 2 × 2 | 6      |
 
-- The radar is new in 0.5.0, and the last four in 0.6.0.
+- The radar is new in 0.5.0, the fuel rig in 0.7.0, and the four above it in 0.6.0.
 - The camp centre's build time is the time a mobile camp takes to deploy.
 - Buildings can be constructed within 8 tiles of the edge of a camp centre.
 - A pocket that a building may cut off is at most 16 tiles (AC-BLD-002.10).
@@ -75,8 +76,10 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Augmented trooper | None      | 55    | 12         | 100    | 1.6                     | 7      |
 | Tamed beast       | None      | 60    | 14         | 160    | 2.8                     | 6      |
 | Chimera           | None      | None  | None       | 1400   | 1.3                     | 7      |
+| Shield carrier    | 250       | 20    | 30         | 300    | 1.6                     | 6      |
+| Workers           | None      | None  | None       | None   | 1.4                     | 5      |
 
-The arc bot is new in 0.4.0, and what is below it in 0.6.0. The costs of the augmented trooper and the tamed beast are for the campaign in
+The arc bot is new in 0.4.0, the shield carrier and the workers in 0.7.0, and what is between them in 0.6.0. The costs of the augmented trooper and the tamed beast are for the campaign in
 which a player leads Shinsei, as an opponent pays nothing.
 
 A mech takes 4 seconds to deploy. A deployed one sees 8 tiles far, as a gun turret does, or it couldn't see all that its
@@ -306,6 +309,22 @@ New in 0.6.0 (REQ-BLD-008).
 With 40 fuel to spare, a bank fills in 50 seconds. An overcharge is 5 seconds longer than the warning of a flare without a radar
 and shorter than the one with a radar, so that a radar makes it safe.
 
+## Shields
+
+New in 0.7.0 (REQ-UNT-017).
+
+| Value                                                                       | Amount |
+| --------------------------------------------------------------------------- | ------ |
+| Damage that a shield stops until it goes dark                               | 400    |
+| How far it reaches, from the middle of the carrier to that of a unit, tiles | 3      |
+| Time without a hit before it gets strength back, seconds                    | 5      |
+| Strength it gets back per second                                            | 20     |
+| Time that it stays dark, seconds                                            | 25     |
+| Share of a hit that it loses during an overcharge                           | 50%    |
+
+From almost nothing to full strength takes as long as being dark, so there is no gain in having it broken. The fights in AC-UNT-017.9 were tried with these numbers
+in a small simulation, not in the game.
+
 ## Healing and mutations
 
 New in 0.6.0 (REQ-UNT-013).
@@ -427,6 +446,91 @@ The chimera of Run on the bank has the mutations thick skin and fast healing.
 | Raid                                       | 2              | 1               | 1              | 1          | None        | None           |
 | Each wave at the tower                     | 3              | 2               | None           | 2          | None        | None           |
 
+## Missions 7 and 8
+
+New in 0.7.0, and first guesses until the missions can be played. The normal Run on the bank has the numbers of mission 6 whenever it is played.
+
+| Value                                                                                                            | Amount                    |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Substrate and water at the start of Asset recovery and Short supply                                              | 1200 and 250              |
+| Substrate and water at the start of The big strike                                                               | 1500 and 300              |
+| Asset recovery and Short supply: from the camp centre to the first raid, seconds                                 | 240                       |
+| Asset recovery and Short supply: from one raid to the next, seconds                                              | 180                       |
+| Asset recovery and Short supply: from the camp centre to the first flare's announcement without a radar, seconds | 240                       |
+| Asset recovery and Short supply: from one flare to the next, seconds                                             | 210                       |
+| Asset recovery: a settlement that isn't found gets a mark after, from the camp centre, seconds                   | 300                       |
+| Asset recovery: from when a group first joins to the units that come for it, seconds                             | 30                        |
+| Asset recovery: from when the last group is safe to the last attack, seconds                                     | 30                        |
+| Asset recovery and Short supply: guards of a settlement or a refinery notice and chase within, tiles             | 7 and 11                  |
+| Asset recovery and Short supply: guards of the camp, the same, tiles                                             | 10 and 14                 |
+| Workers: an armed unit is beside them within, tiles                                                              | 2                         |
+| Workers: an armed unit of their own side is near within, tiles                                                   | 4                         |
+| Workers: time until they go over, seconds                                                                        | 3                         |
+| Workers, _harder:_ time alone until they go back, seconds                                                        | 5                         |
+| The big strike: fuel in the deposit                                                                              | 1200                      |
+| The big strike: what one fuel rig drains, per second                                                             | 1                         |
+| The big strike: most fuel rigs                                                                                   | 3                         |
+| The big strike: attacks of Shinsei's when so much is drained                                                     | 10%, 30%, 50%, 70%        |
+| The big strike: from when the deposit is empty to the last attack, seconds                                       | 30                        |
+| The big strike: packs when so much is drained                                                                    | 20%, 40%, 60%, 80%        |
+| The big strike: size of those packs, nippers                                                                     | 5, 6, 2 × 5, 2 × 6        |
+| The big strike: size of the pack at the deposit, nippers                                                         | 5                         |
+| The big strike: from the camp centre to the first flare's announcement without a radar, seconds                  | 240                       |
+| The big strike: from one flare to the next, seconds                                                              | 200                       |
+| Short supply: harvesters of Shinsei's at the start, and the most at once                                         | 6                         |
+| Short supply: a lost harvester is replaced after, seconds                                                        | 90                        |
+| Short supply: a patrol notices and chases within, tiles                                                          | 6 and 9                   |
+| Hostile takeover, _harder:_ the times                                                                            | As in mission 6           |
+| Run on the bank, _harder:_ time to prepare, seconds                                                              | 180                       |
+| Run on the bank, _harder:_ from the start of the attack to each wave, seconds                                    | 0, 80, 170, 260, 350, 470 |
+
+One fuel rig drains the deposit in 20 minutes, and three in less than 7.
+
+| Shinsei's units                                       | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
+| ----------------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |
+| Asset recovery: first settlement                      | 2                  | None            | None         | None       | None    | None        |
+| Asset recovery: second settlement                     | 2                  | 1               | 1            | None       | None    | None        |
+| Asset recovery: third settlement                      | 3                  | 1               | 2            | 1          | None    | 1           |
+| Asset recovery: camp                                  | 3                  | 2               | 2            | 2          | None    | 2           |
+| Asset recovery: raid                                  | 2                  | 1               | 2            | None       | None    | None        |
+| Asset recovery: for a group                           | 1                  | None            | 2            | None       | None    | None        |
+| Asset recovery: last attack                           | 4                  | 2               | 4            | 2          | None    | None        |
+| _Harder:_ first settlement                            | 2                  | 1               | None         | None       | None    | 1           |
+| _Harder:_ second settlement                           | 3                  | 1               | 2            | None       | None    | 1           |
+| _Harder:_ third settlement                            | 4                  | 2               | 2            | 2          | None    | 2           |
+| _Harder:_ camp                                        | 3                  | 2               | 2            | 3          | None    | 3           |
+| _Harder:_ raid                                        | 3                  | 1               | 2            | 1          | None    | None        |
+| _Harder:_ for a group                                 | 2                  | None            | 3            | None       | None    | None        |
+| _Harder:_ last attack                                 | 5                  | 3               | 5            | 3          | 1       | None        |
+| The big strike: at 10%, from the east                 | 2                  | None            | 3            | None       | None    | None        |
+| The big strike: at 30%, from the south                | 2                  | 1               | 3            | 1          | None    | None        |
+| The big strike: at 50%, from both                     | 3                  | 1               | 4            | 1          | None    | None        |
+| The big strike: at 70%, from the east                 | 3                  | 2               | 4            | 2          | None    | None        |
+| The big strike: last attack, from both                | 4                  | 2               | 5            | 2          | 1       | None        |
+| Short supply: first refinery                          | 2                  | None            | 1            | None       | None    | None        |
+| Short supply: second refinery                         | 2                  | 1               | 2            | None       | None    | 1           |
+| Short supply: third refinery                          | 3                  | 1               | 2            | 1          | None    | 1           |
+| Short supply: each patrol                             | 1                  | None            | 2            | None       | None    | None        |
+| Short supply: camp                                    | 3                  | 2               | 2            | 2          | None    | 2           |
+| Short supply: raid with three refineries              | 3                  | 1               | 3            | 1          | None    | None        |
+| Short supply: raid with two                           | 2                  | 1               | 2            | None       | None    | None        |
+| Short supply: raid with one                           | 2                  | None            | 1            | None       | None    | None        |
+| Hostile takeover, _harder:_ west pump                 | 3                  | None            | 1            | None       | None    | None        |
+| Hostile takeover, _harder:_ middle pump               | 3                  | 1               | 3            | None       | None    | 1           |
+| Hostile takeover, _harder:_ east pump                 | 3                  | 2               | 3            | 1          | None    | 2           |
+| Hostile takeover, _harder:_ camp                      | 3                  | 2               | 2            | 3          | None    | 3           |
+| Hostile takeover, _harder:_ raid                      | 3                  | 1               | 2            | None       | None    | None        |
+| Hostile takeover, _harder:_ against a hijacked pump   | 2                  | None            | 3            | None       | None    | None        |
+| Hostile takeover, _harder:_ counter-attack, each wave | 4                  | 2               | 4            | 2          | None    | None        |
+| Run on the bank, _harder:_ wave 1, from the east      | None               | None            | 5            | None       | None    | None        |
+| Run on the bank, _harder:_ wave 2, from the south     | 2                  | 1               | 5            | None       | None    | None        |
+| Run on the bank, _harder:_ wave 3, from both          | 2                  | 2               | 6            | 1          | None    | None        |
+| Run on the bank, _harder:_ wave 4, from the east      | 3                  | 1               | 6            | 2          | 1       | None        |
+| Run on the bank, _harder:_ wave 5, from both          | 4                  | 2               | 8            | 2          | None    | None        |
+| Run on the bank, _harder:_ wave 6, from both          | 4                  | 2               | 8            | 3          | 1       | None        |
+
+Every chimera has the mutations thick skin and fast healing, as in mission 6.
+
 ## Statements of account
 
 Amounts are in credits, and are only story (AC-STO-004.5). The campaign starts with a balance of 96,400.
@@ -477,3 +581,5 @@ New in 0.6.0, for mission 6. Every mission also has the charges for air, shade a
 The victory bonus has a minus sign because it is a credit among the charges. Pay is written without one, as above, and is taken off too. The
 restructuring takes back the same amount as the bonus. The loan costs more interest from then on.
 Collateral as mission 5 keeps its charges of above, so its two versions differ, unlike those of The hot edge and The dark edge.
+The victory bonus and its restructuring are only on the statement of mission 6, whichever mission that is (AC-WAR-005.4). The charges of missions 7 and 8
+are written with their dialogue.

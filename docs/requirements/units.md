@@ -18,10 +18,11 @@ Costs, strengths and speeds are in [values.md](values.md).
 | Arc bot         | Vehicle factory | Light  | Yes    |
 | Mech            | Vehicle factory | Heavy  | Yes    |
 | Artillery       | Vehicle factory | Light  | Yes    |
+| Shield carrier  | Vehicle factory | Heavy  | No     |
 
-The mech and the artillery are new in 0.6.0. Shinsei's own units are in REQ-UNT-013 to 016.
+The mech and the artillery are new in 0.6.0, and the shield carrier in 0.7.0. Shinsei's own units are in REQ-UNT-013 to 016.
 
-- **AC-UNT-001.1** All factions use the same units with the same values. The arc bot, new in 0.4.0, is
+- **AC-UNT-001.1** All factions use the same units with the same values. The arc bot, new in 0.4.0, and the shield carrier are
   only blue's. The augmented trooper, the tamed beast and the chimera, new in 0.6.0, are only green's.
 
 ## REQ-UNT-002 Infantry squads
@@ -228,3 +229,39 @@ New in 0.6.0. Green's showpiece, a war animal grown in a laboratory.
   Everyone starts in range at full health.
 - **AC-UNT-016.3** In this version it comes with the mutations that a mission gives it, and earns no more. _(My call.)_
 - **AC-UNT-016.4** It is by far the largest unit, and can be recognised at every zoom.
+
+## REQ-UNT-017 Shield carrier
+
+New in 0.7.0, based on D-59. Blue's mid-game unique unit, a vehicle that puts a shield over the units round it.
+
+- **AC-UNT-017.1** It is made in the vehicle factory, from mission 7 on and in the practice battle. It has no weapon.
+- **AC-UNT-017.2** Its shield covers itself and every unit of its side within the distance in values.md, also while it moves. It covers no
+  buildings. A deployed mech is a unit.
+- **AC-UNT-017.3** What a weapon would do to a covered unit is taken from the strength of the shield instead, bites and shells included. What is more
+  than the shield has left hits the unit. Flares and an exploding capacitor bank go through it.
+- **AC-UNT-017.4** A shield that hasn't been hit for a while gets its strength back bit by bit. One that is used up goes **dark**: it covers nobody, and comes
+  back at full strength after the time in values.md.
+- **AC-UNT-017.5** An overcharge brings all shields of the player's back at full strength, dark ones too, and halves what each hit takes from them. When it ends, also
+  by a blackout, all of them go dark. The "Overcharge" action says so while the player has a shield carrier.
+- **AC-UNT-017.6** Where shields overlap, each hit goes to the one with the most strength left.
+- **AC-UNT-017.7** A hit that the shield stops still counts as an attack on the unit: for "under attack" alerts, guards and animals.
+- **AC-UNT-017.8** The player sees how far a shield reaches, how strong it still is, when it is hit, and that it is dark, all without
+  colour. It never hides a unit, a health bar or a mark.
+- **AC-UNT-017.9** Two main tanks with a shield carrier beat two main tanks and lose none, and lose against four. During an overcharge they beat three. Three main
+  tanks with one destroy two gun turrets, and no unit loses health. As in AC-UNT-005.2, everyone starts in range at full health.
+
+## REQ-UNT-018 Workers
+
+New in 0.7.0, only in Asset recovery (REQ-WAR-006), based on D-58.3 to D-58.5.
+
+- **AC-UNT-018.1** Workers come in groups of four, which count as one unit. They have no weapon. Nobody attacks them, and nothing hurts them.
+- **AC-UNT-018.2** A group belongs to the player or to Shinsei. It goes over to the other side when an armed unit of that side is beside it, and
+  no armed unit of its own side near, for the time in values.md. Both distances are there too. While that goes on, the group shows how far it is.
+- **AC-UNT-018.3** A group that comes over to the player sets out for the nearest camp centre by itself. The player can select it and order it to move, as any
+  unit. Without a camp centre it waits where it is.
+- **AC-UNT-018.4** A group that comes over to Shinsei walks back to its settlement.
+- **AC-UNT-018.5** A group that reaches a camp centre of the player's goes inside and is safe. It isn't a lost unit, and can't be lost any more.
+- **AC-UNT-018.6** In the harder version, a group of the player's that has none of their armed units near for the time in values.md goes over to Shinsei by itself.
+  It shows this before it happens.
+- **AC-UNT-018.7** Workers can be told from infantry at the default zoom on a phone, and whose they are, without colour.
+- **AC-UNT-018.8** The player is told when a group of theirs goes over to Shinsei, with a way to jump to it.

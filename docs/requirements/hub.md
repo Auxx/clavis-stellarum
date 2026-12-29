@@ -3,7 +3,8 @@
 > Status: **Draft**
 
 The central city, based on D-5 and D-11.4. REQ-HUB-001 to 004 are its first version in 0.3.0, and
-REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0.6.0 (D-11.9). The
+REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0.6.0 (D-11.9), and
+REQ-HUB-013 in 0.7.0 (D-11.10). The
 [prototype](../../prototypes/tutorial/) shows how it looks and works, and
 [another](../../prototypes/hub/) shows the same for these (D-5.15).
 
@@ -63,6 +64,8 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0
   | Mission 3   | Yes      | Yes        | Supply hack                                           |
   | Mission 4   | Yes      | Yes        | Supply hack, and that of a building which is finished |
   | Mission 5   | Yes      | Yes        | The same                                              |
+  | Mission 6   | Yes      | Yes        | The same, new in 0.7.0                                |
+  | Mission 7   | Yes      | Yes        | The same, new in 0.7.0                                |
 
 - **AC-HUB-005.2** The hub shows what can still be done in this visit. What isn't open yet isn't
   mentioned.
@@ -71,7 +74,7 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0
 - **AC-HUB-005.4** Research and the building can be changed until the next mission is won, also after
   losing it (D-5.14).
 - **AC-HUB-005.5** All of it is usable as in AC-HUB-001.3, and nothing depends on colour or sound alone.
-- **AC-HUB-005.6** After the last mission there is, which is mission 5 until 0.6.0 and then mission 6, the hub offers no research, building or mini game while there is no next
+- **AC-HUB-005.6** After the last mission there is, which is mission 5 until 0.6.0, then mission 6, and from 0.7.0 on mission 8, the hub offers no research, building or mini game while there is no next
   mission. The visit is still open in the save, so that a later version can go on from it. _(My
   call.)_
 
@@ -130,6 +133,29 @@ REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0
   | Collateral                            | Hostile takeover and Run on the bank                  |
   | The hot edge or The dark edge, harder | Collateral, which is now harder, and Hostile takeover |
 
+- **AC-HUB-009.5** For mission 7, new in 0.7.0, they depend on what was turned down for mission 6 (D-58.1):
+
+  | Turned down for mission 6                          | Offered for mission 7                                      |
+  | -------------------------------------------------- | ---------------------------------------------------------- |
+  | Hostile takeover, by playing Run on the bank       | Hostile takeover, which is now harder, and Asset recovery  |
+  | Hostile takeover, by playing the harder Collateral | Hostile takeover, which is now harder, and Run on the bank |
+  | Run on the bank                                    | Run on the bank, which is now harder, and Asset recovery   |
+  | Collateral, harder                                 | Run on the bank and Asset recovery                         |
+
+- **AC-HUB-009.6** For mission 8, they depend on what was turned down for mission 7, and on what was played:
+
+  | Turned down for mission 7                               | Offered for mission 8                                    |
+  | ------------------------------------------------------- | -------------------------------------------------------- |
+  | Asset recovery                                          | Asset recovery, which is now harder, and The big strike  |
+  | Run on the bank, by playing the harder Hostile takeover | Run on the bank, which is now harder, and Asset recovery |
+  | Run on the bank, by playing Asset recovery              | Run on the bank, which is now harder, and The big strike |
+  | Hostile takeover, harder, by playing Asset recovery     | The big strike and Short supply                          |
+  | Run on the bank, harder, by playing Asset recovery      | The big strike and Short supply                          |
+  | Hostile takeover, harder, by playing Run on the bank    | Asset recovery and The big strike                        |
+
+- **AC-HUB-009.7** The card of Run on the bank says which building will be damaged if the player goes elsewhere (AC-HUB-012.2), in both
+  versions.
+
 ## REQ-HUB-010 Upgrades
 
 New in 0.6.0, based on D-5.7 and D-5.21.
@@ -162,11 +188,25 @@ New in 0.6.0, based on D-5.9 and D-56.4.
 
 - **AC-HUB-012.1** A hub building that is destroyed in Run on the bank is damaged afterwards, although the mission was won.
 - **AC-HUB-012.2** If the player wins another mission while Run on the bank was on offer, the city holds without them, and the
-  building that was finished first is damaged. Without a finished building, nothing is.
+  building that was finished first is damaged. Without a finished building, nothing is. From 0.7.0 on this counts for the harder version
+  too, and it is the one finished first of those that aren't damaged already (D-5.27).
 - **AC-HUB-012.3** A damaged building gives nothing: its research isn't offered, its mini game can't be played, and nobody can be visited
   in it. Research that was done stays. An upgrade isn't lost, but counts only again
   once the building is rebuilt.
 - **AC-HUB-012.4** The city shows the damage, its marker says "Damaged", and somebody in the hub talks about it. Nobody is killed
   (D-5.9).
-- **AC-HUB-012.5** Rebuilding belongs to 0.7.0, because after mission 6 there is no next mission yet (AC-HUB-005.6). The save already
-  holds what is damaged.
+- **AC-HUB-012.5** _(Until 0.7.0. Replaced by REQ-HUB-013.)_ A damaged building can't be rebuilt. The save already holds what is damaged.
+
+## REQ-HUB-013 Rebuilding
+
+New in 0.7.0, based on D-5.2, D-5.9 and D-5.26.
+
+- **AC-HUB-013.1** Build mode offers to rebuild each damaged building, before new buildings and upgrades. It uses the one build of the visit, and is
+  finished after the next mission is won. As any build, it can be changed until then (AC-HUB-005.4).
+- **AC-HUB-013.2** Once rebuilt, the building gives everything it gave before, its upgrade included.
+- **AC-HUB-013.3** Until then it still counts as damaged (AC-HUB-012.3). It isn't on the map of Run on the bank, and can't be damaged again.
+- **AC-HUB-013.4** The card says what comes back, the upgrade included.
+- **AC-HUB-013.5** The city shows the damaged building with scaffolding while it is rebuilt, and without a trace of damage afterwards. Its marker says "Being rebuilt"
+  meanwhile.
+- **AC-HUB-013.6** What Penrose says about damage changes once rebuilding has been chosen, and he stops when nothing is damaged any more.
+- **AC-HUB-013.7** A campaign saved in 0.6.0 after mission 6 can be continued, and offers to rebuild what is damaged at once.
