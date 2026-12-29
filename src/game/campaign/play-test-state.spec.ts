@@ -448,7 +448,11 @@ describe('choosing for a play test (AC-APP-010.3)', () => {
 
   it('starts with the general research that fits, and no building or boost (AC-APP-010.4)', () => {
     expect(firstStateOf(foundation)).toEqual({ ...NOTHING, research: ['flareProtection'] });
-    for (const scenario of [...[...FOURTH, ...FIFTH].map(mission), ...SIXTH]) {
+    for (const scenario of [
+      ...[...FOURTH, ...FIFTH].map(mission),
+      ...SIXTH,
+      ...SEVENTH_AND_EIGHTH,
+    ]) {
       expect(firstStateOf(scenario)).toEqual({ ...NOTHING, research: GENERAL });
     }
   });

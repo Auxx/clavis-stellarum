@@ -178,7 +178,7 @@ const isPossible = (scenario: Scenario, state: PlayTestState) =>
 /**
  * What can be chosen with the buildings of this state, also in place of what is chosen now. The bar
  * gives nothing to a mission and its upgrade even less, so it is offered only where there is room
- * for a second building, in mission 6, where the player's buildings are what an attack on the city
+ * for a second building, from mission 6 on, where the player's buildings are what an attack on the city
  * goes for (D-56.3).
  */
 export function playTestOptionsOf(
