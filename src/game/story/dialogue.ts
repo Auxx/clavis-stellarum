@@ -3,10 +3,11 @@
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
+import { campCentreStands } from './camps';
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
-import { campCentreStands, dispatchTowerWeak } from './run-on-the-bank';
+import { dispatchTowerWeak } from './run-on-the-bank';
 import { campSendsUnits } from './shinsei-camp';
 import {
   any,
@@ -29,7 +30,8 @@ export type StoryMission =
   | 'collateral'
   | 'hostileTakeover'
   | 'runOnTheBank'
-  | 'assetRecovery';
+  | 'assetRecovery'
+  | 'bigStrike';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -594,6 +596,41 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
       roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
       vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
+    },
+  }),
+  bigStrike: dialogueOf('bigStrike', {
+    briefing: ['brandt', 'brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    goals: ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt'] },
+      { when: 'depositSeen', who: ['dietz'], tooLate: happened('rigBuilt') },
+      { when: 'campDeployed', who: ['penrose'], tooLate: happened('rigBuilt') },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      { when: 'rigBuilt', who: ['penrose', 'roux'], tooLate: happened('depositDrained') },
+      { when: 'firstAttackSetOut', who: ['brandt', 'seo'], tooLate: happened('depositDrained') },
+      { when: 'firstRigPackSeen', who: ['dietz'], tooLate: noPackLeft },
+      { when: 'secondAttackSetOut', who: ['brandt'], tooLate: happened('depositDrained') },
+      { when: 'wildlifeFought', who: ['dietz'], tooLate: noPackLeft },
+      { when: 'secondRigPackSeen', who: ['roux'], tooLate: noPackLeft },
+      { when: 'thirdAttackSetOut', who: ['brandt'], tooLate: happened('depositDrained') },
+      { when: 'fourthAttackSetOut', who: ['brandt'], tooLate: happened('depositDrained') },
+      { when: 'lastRigPacksSeen', who: ['roux'], tooLate: noPackLeft },
+      { when: 'rigLost', who: ['penrose'], tooLate: happened('depositDrained') },
+      {
+        when: 'campCentreLost',
+        who: ['penrose'],
+        tooLate: any(campCentreStands, happened('lastAttackBeaten')),
+      },
+      { when: 'depositDrained', who: ['brandt', 'dietz'], tooLate: happened('lastAttackBeaten') },
+      { when: 'chimeraSeen', who: ['dietz'], tooLate: happened('lastAttackBeaten') },
+      { when: 'lastAttackBeaten', who: ['dietz', 'roux', 'brandt'] },
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
+      vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
   }),
 };

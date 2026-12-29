@@ -10,7 +10,7 @@ import { runTicks } from '../testing/run-ticks';
 import { createUnit, startTravel, type Unit } from '../units/unit';
 import { UNIT_TYPES, type UnitType, VALUES } from '../values';
 import { canSee } from '../vision';
-import { type Pack, sendPack } from './packs';
+import { type Pack, restPack, sendPack } from './packs';
 
 const NEST = { x: 4, y: 10 };
 const WIDTH = 50;
@@ -662,5 +662,93 @@ describe('a pack that hunts one faction', () => {
     expect(state.units.find(({ id }) => id === sendPack(state, NEST, 4).targetId)?.faction).toBe(
       'red',
     );
+  });
+});
+
+describe('a pack that goes for buildings (AC-WAR-007.5)', () => {
+  const RIG = { razes: 'fuelRig', hunts: 'blue' } as const;
+  const setUp = () => {
+    const state = missionOn(...OPEN);
+    const add = (type: 'fuelRig' | 'fuelPlant', x: number, finished = true) =>
+      placeBuilding(state, type, 'blue', x, 9, { finished });
+    return { state, add };
+  };
+
+  it('goes for the nearest one of its type, past nearer buildings, and bites it', () => {
+    const { state, add } = setUp();
+    add('fuelPlant', 12);
+    add('fuelRig', 16, false);
+    const far = add('fuelRig', 30);
+    const near = add('fuelRig', 24);
+    const pack = sendPack(state, NEST, 6, null, null, RIG);
+    expect(pack.targetId).toBe(near.id);
+    runTicks(state, secondsToTicks(20));
+    expect(near.health).toBeLessThan(VALUES.buildings.fuelRig.health);
+    expect(far.health).toBe(VALUES.buildings.fuelRig.health);
+  });
+
+  it('goes on to the next, then to any building but a wall, and then to units', () => {
+    const { state, add } = setUp();
+    const [first, second, plant] = [add('fuelRig', 20), add('fuelRig', 30), add('fuelPlant', 12)];
+    const wall = placeBuilding(state, 'wall', 'blue', 9, 10, { finished: true });
+    const squad = makeTough(createUnit(state, 'mobileCamp', 'blue', 40, 10));
+    createUnit(state, 'mobileCamp', 'red', 10, 18).health = 1e6;
+    const pack = sendPack(state, NEST, 6, null, null, RIG);
+    for (const [gone, next] of [
+      [first, second],
+      [second, plant],
+      [plant, squad],
+    ] as const) {
+      expect(pack.targetId).toBe(gone.id);
+      gone.health = 0;
+      runTicks(state, 2);
+      expect(pack.targetId).toBe(next.id);
+    }
+    expect(wall.health).toBe(VALUES.buildings.wall.health);
+  });
+
+  it('bites units that are in its way, whoever they belong to', () => {
+    const { state, add } = setUp();
+    const rig = add('fuelRig', 40);
+    const beast = makeTough(createUnit(state, 'tamedBeast', 'green', 20, 10.5));
+    const pack = sendPack(state, NEST, 6, null, null, RIG);
+    runTicks(state, secondsToTicks(8));
+    expect(beast.health).toBeLessThan(1e6);
+    expect(pack.targetId).toBe(rig.id);
+  });
+});
+
+describe('a pack that rests (AC-WAR-007.3)', () => {
+  const setUp = () => {
+    const state = missionOn(...OPEN);
+    const nippers = [20, 21, 22, 23].map((x) =>
+      createUnit(state, 'nipper', 'wildlife', x + 0.5, 10.5),
+    );
+    restPack(state, nippers, { wakesWithin: 6, hunts: 'blue' });
+    return { state, nippers };
+  };
+  const placesOf = (units: readonly Unit[]) => units.map(({ x, y }) => ({ x, y }));
+
+  it('stays until somebody it hunts comes near, and then goes after them', () => {
+    const { state, nippers } = setUp();
+    const before = placesOf(nippers);
+    const camp = makeTough(createUnit(state, 'mobileCamp', 'blue', 30.5, 10.5));
+    makeTough(createUnit(state, 'harvester', 'green', 21.5, 14.5));
+    runTicks(state, secondsToTicks(3));
+    expect(placesOf(nippers)).toEqual(before);
+    camp.x = 29;
+    runTicks(state, secondsToTicks(6));
+    expect(camp.health).toBeLessThan(1e6);
+  });
+
+  it('wakes when one of them is hit from afar', () => {
+    const { state, nippers } = setUp();
+    const [first] = nippers as [Unit];
+    first.health = 1e6;
+    const gun = makeTough(createUnit(state, 'artillery', 'blue', 34.5, 10.5));
+    tick(state, [{ type: 'attack', faction: 'blue', unitIds: [gun.id], targetId: first.id }]);
+    runTicks(state, secondsToTicks(8));
+    expect(state.packs[0]).not.toHaveProperty('wakesWithin');
+    expect(Math.max(...nippers.map(({ x }) => x))).toBeGreaterThan(24);
   });
 });

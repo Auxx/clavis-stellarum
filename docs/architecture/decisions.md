@@ -2181,6 +2181,20 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   without, and the Dispatch tower is left with between a quarter and three quarters of its health. Without tanks it loses, and with 4 it is close: with three hub buildings
   it only wins if it has a shield carrier. With 6 tanks or more, a carrier changes little, so it doesn't make the mission easy. _(My call.)_
 - **D-58.50** What Vik says after Run on the bank as mission 8 goes by the number of the mission, like the openings (D-58.24), because only the harder version can be mission 8. _(My call.)_
+- **D-58.54** The script of the tests wins The big strike with one, two and three fuel rigs, in about 24, 15 and 12 minutes. With three it has fewer tanks when
+  each attack comes, but it needs them for half as long. With six tanks or more at a time it loses no fuel rig before the deposit is empty. With four it loses about
+  five, and with two about ten and up to six minutes, but it still wins, so the attacks may be too weak. They stay as they were first guessed until Aux
+  has played it (D-58.17). _(My call.)_
+- **D-58.55** A capacitor bank always fills between two flares there: in about 50 seconds with one fuel rig, 20 with two and 14 with three, of the 200 there are.
+  It would with as little as 10 fuel to spare, so no value of this mission changes that, only the size of a bank in every mission. What the fuel rigs change
+  is how often there is an overcharge. The values stay, and the play test shows whether it is too often. _(My call.)_
+- **D-58.56** The packs for the fuel rigs come from the three nests in turn, so that no side of the deposit is safe. They run past units, as other packs run past
+  buildings, but bite who is in their way. _(My call.)_
+- **D-58.57** The pack at the deposit rests until a unit of the player's comes within 6 tiles or somebody hits one of them. Otherwise it would set out for the camp at the
+  start. _(My call.)_
+- **D-58.58** The last attack goes for the building nearest to the player's camp centre. Without any building it goes for units, so that the mission doesn't end by itself
+  while the player has only a mobile camp. _(My call.)_
+- **D-58.59** A player who runs out of means in The big strike is given somebody who can fight first, and then a fuel plant and a fuel rig until the deposit is empty. _(My call.)_
 
 ## D-59 Shield carrier
 

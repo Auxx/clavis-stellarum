@@ -634,6 +634,7 @@ describe('goalsOf (REQ-STO-003)', () => {
     delete SCRIPTS['test'];
   });
 
+  const percentText = (share: number) => `${share * 100} percent`;
   const setUp = () =>
     missionWithScript({
       goals: [
@@ -646,7 +647,11 @@ describe('goalsOf (REQ-STO-003)', () => {
     });
 
   it('has the text, the amount and the place of each goal, in order', () => {
-    const goals = goalsOf(setUp(), { plain: 'Go there', counted: 'Get two', timed: 'Wait' });
+    const goals = goalsOf(
+      setUp(),
+      { plain: 'Go there', counted: 'Get two', timed: 'Wait' },
+      percentText,
+    );
     expect(goals).toEqual([
       { id: 'plain', text: 'Go there', done: false, amount: undefined, place: { x: 3, y: 4 } },
       { id: 'counted', text: 'Get two', done: false, amount: '1/2', place: undefined },
@@ -654,13 +659,18 @@ describe('goalsOf (REQ-STO-003)', () => {
     ]);
   });
 
+  it('has the share of a goal that is told in percent (AC-WAR-007.4)', () => {
+    const state = missionWithScript({ goals: [[{ id: 'drained', percent: () => 45 }]] });
+    expect(goalsOf(state, {}, percentText)[0]?.amount).toBe('45 percent');
+  });
+
   it('says which countdown the player can end, until it is done (AC-WAR-003.2)', () => {
     const state = missionWithScript({ goals: [[{ id: 'timed', seconds: 65, canEnd: true }]] });
-    expect(goalsOf(state, {})[0]?.canEnd).toBe(true);
+    expect(goalsOf(state, {}, percentText)[0]?.canEnd).toBe(true);
     const [timed] = state.story?.goals ?? [];
     if (!timed) throw new Error('no goal');
     timed.done = true;
-    expect(goalsOf(state, {})[0]).not.toHaveProperty('canEnd');
+    expect(goalsOf(state, {}, percentText)[0]).not.toHaveProperty('canEnd');
   });
 
   it('counts a second that has started as a whole one', () => {
@@ -668,7 +678,7 @@ describe('goalsOf (REQ-STO-003)', () => {
     const timed = state.story?.goals[2];
     if (!timed) throw new Error('no goal');
     timed.ticksLeft = 1;
-    expect(goalsOf(state, {})[2]?.amount).toBe('0:01');
+    expect(goalsOf(state, {}, percentText)[2]?.amount).toBe('0:01');
   });
 
   it('has every goal that came up, also those that are done', () => {
@@ -676,11 +686,13 @@ describe('goalsOf (REQ-STO-003)', () => {
     const [first] = state.story?.goals ?? [];
     if (!first) throw new Error('no goal');
     first.done = true;
-    expect(goalsOf(state, {}).map(({ done }) => done)).toEqual([true, false, false]);
+    expect(goalsOf(state, {}, percentText).map(({ done }) => done)).toEqual([true, false, false]);
   });
 
   it('is empty for a mission without a story', () => {
-    expect(goalsOf(createMission({ scenario: TEST_MISSION, seed: 1 }), {})).toEqual([]);
+    expect(goalsOf(createMission({ scenario: TEST_MISSION, seed: 1 }), {}, percentText)).toEqual(
+      [],
+    );
   });
 });
 

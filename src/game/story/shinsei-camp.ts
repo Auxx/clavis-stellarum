@@ -7,6 +7,7 @@ import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
 import type { Point } from '../units/unit';
 import type { RaidForce } from '../values';
+import type { MapEdge } from './reinforcements';
 import { type Condition, unitSeen } from './triggers';
 
 /** The guard group of the camp, by the name that the scenarios give it. */
@@ -41,17 +42,17 @@ export function sendCampRaid(
   sendFromCamp(state, { ...raid, at: campOf(state, mark) });
 }
 
-/** Sends an attack on the player's camp in from the east edge, so that it comes without Shinsei's camp too. */
+/** Sends an attack on the player's camp in from an edge, the east if not said, so that it needs no camp of Shinsei's. */
 export function sendEdgeAttack(
   state: MissionState,
   mark: Point,
-  { number, units }: { number: number; units: RaidForce },
+  { number, units, edge = 'east' }: { number: number; units: RaidForce; edge?: MapEdge },
 ): void {
   sendRaidFromEdge(state, {
     number,
     faction: 'green',
     units,
-    edge: 'east',
+    edge,
     at: campOf(state, mark),
     targets: ANY_BUILDING,
     // Or they would vanish, or never set out, while the player has only a mobile camp.

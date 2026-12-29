@@ -64,6 +64,8 @@
     "animalRemoval": "Removal of large animals",
     "workerTransport": "Transport of twelve workers",
     "accountReopening": "Reopening of twelve accounts",
+    "drainLicence": "Licence to drain fuel",
+    "holeLease": "Lease of a hole",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
     "air": {
@@ -1047,6 +1049,119 @@
         "They've seen Shinsei's city. A garden on every roof, they say, and a sign in every garden. \"Please don't pick anything. It's licensed.\"",
         "Would they go back?",
         "They asked me if the back door's still locked. It always was. I seem to have mislaid the key, this shift. I'm getting forgetful."
+      ]
+    }
+  },
+  "bigStrike": {
+    "name": "The big strike",
+    "briefing": [
+      "The last flare has burned the ground off a fuel deposit near the hot side. It is the largest that anybody has seen. Unfortunately, everybody has seen it.",
+      "Deploy a camp and build a fuel plant. Then build a fuel rig on the deposit, and drain it before Shinsei do.",
+      "There is room for three fuel rigs. One is slow. Three are fast, but the faster you drain, the sooner the next visitors come.",
+      "Which visitors?",
+      "Shinsei, from the east and the south. And wildlife. The board now accepts that there is wildlife, for insurance purposes.",
+      "Flares burn everyone in the open there, so keep your people near the shade. The fuel rigs can stay where they are. They also feed your camp, so fill your capacitor banks.",
+      "And when it's empty?",
+      "Then it is a hole. The hole has already been leased."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "rigBuilt": "Build a fuel rig on the deposit",
+      "depositDrained": "Drain the deposit",
+      "lastAttackBeaten": "Beat Shinsei's last attack"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. The deposit is in the middle, in the open. Nothing else is."
+      ],
+      "depositSeen": [
+        "Two of the big animals, right on the fuel, and nippers too. Rockets for the big ones."
+      ],
+      "campDeployed": [
+        "Camp centre, signed for. Fuel plant next, then a fuel rig. It only fits on the deposit."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way, and it burns here. Infantry into the shade. The fuel rigs can stay."
+      ],
+      "rigBuilt": [
+        "The fuel rig's running, and it feeds the camp as well. Store what's spare. You'll need it.",
+        "Manager, the ground went quiet when it started. I would keep somebody beside that rig."
+      ],
+      "firstAttackSetOut": [
+        "Shinsei are coming from the east, with animals. They want the fuel rigs.",
+        "Hello! You are draining something that we were just about to discover. Shall we share?"
+      ],
+      "firstRigPackSeen": [
+        "Nippers! They're running right past the harvester! They want the fuel rigs!"
+      ],
+      "secondAttackSetOut": ["Shinsei again, from the south this time. They have brought a tank."],
+      "wildlifeFought": [
+        "The nippers are biting Shinsei's lot as well! They don't care whose side anybody's on!"
+      ],
+      "secondRigPackSeen": [
+        "Another pack, and a larger one. The less fuel there is, the more of them come."
+      ],
+      "thirdAttackSetOut": [
+        "Half of it is drained. Shinsei are coming from the east and the south at once."
+      ],
+      "fourthAttackSetOut": ["Shinsei, from the east, with two tanks. Do not slow down."],
+      "lastRigPacksSeen": [
+        "These come from nests that I had marked as empty. I don't think they are hungry."
+      ],
+      "rigLost": [
+        "A fuel rig's gone! What it drained still counts. Build another while there's fuel left."
+      ],
+      "campCentreLost": [
+        "The camp centre's gone! Get another one deployed. The fuel rigs will run without it."
+      ],
+      "depositDrained": [
+        "The deposit is empty. Shinsei's last attack is coming for your camp, from both sides.",
+        "Half a minute! Forget the fuel rigs, boss! East and south, everyone back to the camp!"
+      ],
+      "chimeraSeen": [
+        "There's something huge with them! Everything on it, and don't let it rest! It heals!"
+      ],
+      "lastAttackBeaten": [
+        "That was the last attack. There's nobody behind them, boss. When did it get so quiet?",
+        "The nests are silent. Not as they are before a flare. Only silent.",
+        "Well done, Manager. The deposit is closed. Leave nothing in the hole. It is let."
+      ],
+      "missionLost": [
+        "The camp is lost. The board will miss the fuel. It has asked me to mention you as well."
+      ]
+    },
+    "hub": {
+      "dietz": [
+        "You know what they did when it ran dry? Our lot? They clapped. All that fuel. Somebody said, \"That's got to be worth something.\"",
+        "It was. The board is very happy.",
+        "That's what I told them. Then the meters came round, and air had gone up.",
+        "Up? Why?",
+        "Fuel's cheap now, so the board's making less on it. They have to get it back somewhere.",
+        "Nobody clapped at that. One of them did laugh, though. I'm keeping an eye on that one. That's how I started."
+      ],
+      "penrose": [
+        "I have a hole in my inventory. Not a missing item. A hole. Four hundred metres across, one, used.",
+        "What do you do with it?",
+        "It has to be counted every year. Somebody has to go out there and confirm that there's still one of it.",
+        "And the fuel?",
+        "Gone up to orbit already. I signed for it at the start of the shift, and it had left by the end. Biggest thing I ever had in stock, and I never saw it.",
+        "I kept a jar. For the shelf. It's warm, did you know that? Nobody ever writes that down."
+      ],
+      "roux": [
+        "I went to the hole. There are channels in its walls, thousands of them, as thin as a finger. They all lead to where the fuel was.",
+        "Bringing it in?",
+        "Or taking it out. I can't tell any more. They are dry.",
+        "Does it matter which?",
+        "We always ask how the fuel got there. I have never heard anybody ask what it was doing there.",
+        "I don't have an answer. I would only like it to be a stupid question."
+      ],
+      "vik": [
+        "It's been full in here since the strike. Everybody's drinking to it, and everybody's paying with next month's wages.",
+        "You don't look happy about it.",
+        "The glasses have been humming. All of them, on the shelf, for as long as I've had this place. You stop hearing it. It stopped when your deposit ran dry.",
+        "Is it back?",
+        "Not on that side of the room.",
+        "They say Shinsei's city hums as well. Louder than ours. A driver told me that people there go to sleep by it. I suppose you'll hear for yourself."
       ]
     }
   },

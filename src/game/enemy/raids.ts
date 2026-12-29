@@ -235,7 +235,7 @@ export function nearestRaidTarget(state: MissionState): number | null {
  * none. A building counts once it is finished, but never a wall, whatever the targets say
  * (AC-BLD-006.6). Of two equally near, the unit, then the lower id.
  */
-function nearestTarget(
+export function nearestTarget(
   state: MissionState,
   targets: readonly RaidTarget[],
   from: Point,

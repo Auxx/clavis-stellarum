@@ -29,6 +29,8 @@ export type GoalRule = {
     | { done: Condition }
     /** Done once the player has the number needed. */
     | { count: (state: MissionState) => number; needed: ByVersion }
+    /** Done at 100, of what is told in whole percent (AC-WAR-007.4). */
+    | { percent: (state: MissionState) => number }
     /** Done this many seconds after it came up, or when the player ends the countdown if they can. */
     | { seconds: ByVersion; canEnd?: true }
   );
@@ -40,6 +42,8 @@ export interface Goal {
   done: boolean;
   /** How many the player has of those needed, never more than that. Null for a goal without a count. */
   count: { now: number; needed: number } | null;
+  /** How far it is, in whole percent. Left out for a goal that isn't told in percent. */
+  percent?: number;
   /** How long its countdown still runs. Null for a goal without one. */
   ticksLeft: number | null;
   /** Whether the player can end the countdown (AC-WAR-003.2). Left out if not. */
@@ -86,6 +90,7 @@ function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
     const needed = numberIn(state, rule.needed);
     goal.count = { now: Math.min(rule.count(state), needed), needed };
   }
+  if ('percent' in rule) goal.percent = rule.percent(state);
   // A copy, because the script may give a unit, which moves on.
   const place = rule.place?.(state);
   goal.place = place ? { x: place.x, y: place.y } : null;
@@ -101,6 +106,7 @@ export function endCountdown({ story }: { story: GoalStore | null }, id: string)
 function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
   if ('done' in rule) return rule.done(state);
   if ('count' in rule) return goal.count !== null && goal.count.now >= goal.count.needed;
+  if ('percent' in rule) return goal.percent === 100;
   return goal.ticksLeft === 0;
 }
 

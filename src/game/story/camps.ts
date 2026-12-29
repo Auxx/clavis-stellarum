@@ -1,7 +1,7 @@
 import { buildingsOf, hasCamp } from '../buildings/queries';
 import type { MissionState } from '../mission';
 import type { Unit } from '../units/unit';
-import { buildingFinished, type Condition } from './triggers';
+import { all, buildingFinished, buildingLost, type Condition, not } from './triggers';
 
 export const mobileCamps = ({ units }: MissionState): Unit[] =>
   units.filter(({ faction, type }) => faction === 'blue' && type === 'mobileCamp');
@@ -19,3 +19,13 @@ export const noCampLeft: Condition = (state) => {
     !buildingFinished('fuelPlant')(state)
   );
 };
+
+/** The player has a camp centre, also one that is still rising. Also for the dialogue. */
+export const campCentreStands: Condition = (state) =>
+  buildingsOf(state, 'blue', 'campCentre').length > 0;
+
+/** The last camp centre of the player's was destroyed in this tick. */
+export const campCentreLost: Condition = all(
+  buildingLost('blue', 'campCentre'),
+  not(campCentreStands),
+);

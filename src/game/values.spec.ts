@@ -589,6 +589,18 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        bigStrike: {
+          interest: 0.014,
+          charges: {
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            drainLicence: 14_500,
+            holeLease: 2_300,
+          },
+          pay: 21_000,
+        },
       },
       harderMissions: {
         collateral: {
@@ -651,8 +663,7 @@ describe('the values of Run on the bank', () => {
   });
 
   it('has the times and the waves (values.md)', () => {
-    const { start, prepare, waves, chimeraMutations, firstFlare, flareInterval } =
-      VALUES.runOnTheBank;
+    const { start, prepare, waves, firstFlare, flareInterval } = VALUES.runOnTheBank;
     expect(start).toEqual({ substrate: 1200, water: 250 });
     expect([prepare, firstFlare, flareInterval]).toEqual([240, 330, 240]);
     expect(waves.map(({ time }) => time)).toEqual([0, 90, 190, 290, 420]);
@@ -666,7 +677,7 @@ describe('the values of Run on the bank', () => {
       [2, 2, 6, 0, 0],
       [3, 1, 6, 2, 1],
     ]);
-    expect(chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
+    expect(VALUES.chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
   });
 
   it('has the times and the waves of the harder version (values.md)', () => {
@@ -756,6 +767,50 @@ describe('the values of Asset recovery (values.md)', () => {
       tamedBeast: 4,
       mainTank: 2,
     });
+  });
+});
+
+describe('the values of The big strike (values.md)', () => {
+  const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+  const { bigStrike } = VALUES;
+
+  it('has the start and the times', () => {
+    const { start, lastAttackDelay, firstFlare, flareInterval } = bigStrike;
+    expect(start).toEqual({ substrate: 1500, water: 300 });
+    expect([lastAttackDelay, firstFlare, flareInterval]).toEqual([30, 240, 200]);
+  });
+
+  it('has who comes when how much is drained', () => {
+    expect(bigStrike.attacks).toEqual([
+      { percent: 10, units: { ...none, augmentedTrooper: 2, tamedBeast: 3 } },
+      {
+        percent: 30,
+        units: { ...none, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 3, mainTank: 1 },
+      },
+      {
+        percent: 50,
+        units: { ...none, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 4, mainTank: 1 },
+      },
+      {
+        percent: 70,
+        units: { ...none, augmentedTrooper: 3, rocketInfantry: 2, tamedBeast: 4, mainTank: 2 },
+      },
+    ]);
+    expect(bigStrike.lastAttack).toEqual({
+      ...none,
+      augmentedTrooper: 4,
+      rocketInfantry: 2,
+      tamedBeast: 5,
+      mainTank: 2,
+      chimera: 1,
+    });
+    expect(bigStrike.packs).toEqual([
+      { percent: 20, sizes: [5] },
+      { percent: 40, sizes: [6] },
+      { percent: 60, sizes: [5, 5] },
+      { percent: 80, sizes: [6, 6] },
+    ]);
+    expect(bigStrike.restingPack).toEqual({ size: 5, wakesWithin: 6 });
   });
 });
 

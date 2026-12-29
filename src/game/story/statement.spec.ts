@@ -170,6 +170,24 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     expect(statement.newBalance).toBe(451_585);
   });
 
+  it('bills The big strike, with the fuel and the hole that is left of it', () => {
+    const statement = statementOf('bigStrike', 431_165, won(16 * 60, { flares: 4, unitsLost: 6 }));
+    expect(linesOf(statement)).toEqual([
+      ['interest', 6_036],
+      ['campCentre', 18_000],
+      ['managerRoom', 5_200],
+      ['roomWindow', 1_200],
+      ['largerDesk', 640],
+      ['drainLicence', 14_500],
+      ['holeLease', 2_300],
+      ['air', 16, 1_120],
+      ['shade', 4, 600],
+      ['termination', 6, 3_900],
+      ['rounding', 4],
+      ['pay', -21_000],
+    ]);
+  });
+
   it('bills Asset recovery, with what it takes to bring twelve workers back', () => {
     const statement = statementOf(
       'assetRecovery',

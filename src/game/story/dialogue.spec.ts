@@ -61,6 +61,7 @@ describe('dialogue', () => {
       'hostileTakeover',
       'runOnTheBank',
       'assetRecovery',
+      'bigStrike',
     ]);
   });
 
@@ -177,6 +178,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['towerDestroyed'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -194,6 +196,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -206,6 +209,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
       [],
@@ -237,6 +241,7 @@ describe('dialogue', () => {
       ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
       ['cityPrepared', 'cityHeld'],
       ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
+      ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
     ]);
   });
 });
@@ -274,6 +279,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       expect.arrayContaining([
         ...[6, 7, 8].map((number) => `runOnTheBank as ${number}`),
         ...[7, 8].map((number) => `assetRecovery as ${number}`),
+        'bigStrike as 8',
       ]),
     );
   });
@@ -477,7 +483,7 @@ function compareWar(text: string): string[] {
 }
 
 /** What is written for missions 7 and 8 and not in the game yet: each plan of theirs takes some of these away. */
-const LATE_NOT_YET = ['The big strike', 'Short supply', 'mission 8'];
+const LATE_NOT_YET = ['Short supply', 'mission 8'];
 /** The same within the chapter of a mission that is in the game. */
 const LATE_PARTS_NOT_YET = ['Asset recovery, harder briefing', 'Asset recovery, harder radio'];
 
@@ -496,7 +502,13 @@ function compareLateWar(text: string): string[] {
   ]);
   const parts = document.map(([part]) => part);
   expect(parts).toEqual(expect.arrayContaining(LATE_PARTS_NOT_YET));
-  const recovery = gameScript([['Asset recovery', withoutShared(DIALOGUE.assetRecovery)]], story);
+  const inOneVersion = gameScript(
+    [
+      ['Asset recovery', withoutShared(DIALOGUE.assetRecovery)],
+      ['The big strike', DIALOGUE.bigStrike],
+    ],
+    story,
+  );
   const comesBack = gameScript(
     [
       ['Hostile takeover', versionsOf('hostileTakeover').harder],
@@ -512,9 +524,9 @@ function compareLateWar(text: string): string[] {
     [
       ...newByNumber(7, 'shieldCarrierOffered'),
       ...newByNumber(8),
-      ...recovery.filter(([part]) => !AT_THE_BAR.test(part)),
+      ...inOneVersion.filter(([part]) => !AT_THE_BAR.test(part)),
       ...comesBack,
-      ...recovery.filter(([part]) => AT_THE_BAR.test(part)),
+      ...inOneVersion.filter(([part]) => AT_THE_BAR.test(part)),
       ['Run on the bank as mission 8, after it, Jonna Vik', spokenIn(EIGHTH_BANK_TALK)],
       ['Rebuilding, Tobiah Penrose', spokenIn(REBUILDING_TALK)],
     ],
@@ -548,6 +560,8 @@ describe('the dialogue and its document (D-32.4)', () => {
     ['the bar', 'What did they order?', 'What was it?', /^Asset recovery, after it, Jonna Vik/],
     ['rebuilding', 'Who signed?', 'Who?', /^Rebuilding, Tobiah Penrose, line 2/],
     ['a goal', '2. Find the three settlements', '2. Find them', /^Asset recovery, goals, line 2/],
+    ['The big strike', 'Which visitors?', 'Who?', /^The big strike, briefing, line 4/],
+    ['its radio', 'Do not slow down.', 'Go on.', /^The big strike, radio, line/],
     ['the harder takeover', 'It has beds.', 'It has a bed.', /^Hostile takeover, harder briefing/],
     ['its radio', 'at the usual times.', 'as usual.', /^Hostile takeover, harder radio, line 4/],
     ['the harder bank', 'So why am I needed?', 'Why me?', /^Run on the bank, harder briefing/],

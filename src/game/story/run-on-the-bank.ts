@@ -7,10 +7,10 @@ import { sendRaidFromEdge, shareOf } from '../enemy/raids';
 import { DISPATCH_TOWER } from '../map/run-on-the-bank-map';
 import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
-import { mutate } from '../units/living';
 import { type UnitType, VALUES } from '../values';
 import { advances, type Needs } from './advance';
-import { mobileCamps } from './camps';
+import { campCentreLost, mobileCamps } from './camps';
+import { chimeraCame, chimeraSeen } from './chimeras';
 import { newMeans } from './new-means';
 import { type MapEdge, sendFromEdge } from './reinforcements';
 import type { MissionScript } from './script';
@@ -26,7 +26,7 @@ import {
   unitSeen,
 } from './triggers';
 
-const { prepare, harderPrepare, waves, harderWaves, chimeraMutations, firstFlare, flareInterval } =
+const { prepare, harderPrepare, waves, harderWaves, firstFlare, flareInterval } =
   VALUES.runOnTheBank;
 
 /** What happens when each wave sets out. Only the harder version has the last. */
@@ -103,11 +103,6 @@ const wavesBeaten = (state: MissionState): number =>
       happened(name)(state) && state.raids.active.every((raid) => raid.number !== index + 1),
   ).length;
 
-/** The chimeras that came just now, which don't have their mutations yet. */
-const newChimeras = ({ units }: MissionState) =>
-  units.filter(({ type, living }) => type === 'chimera' && living?.mutations.length === 0);
-
-const chimeraSeen: Condition = unitSeen(({ type }) => type === 'chimera');
 /** The one of the last wave is seen, and the player had seen the first before that wave set out (AC-WAR-010.2). */
 const secondChimeraSeen: Condition = (state) => {
   const first = state.story?.happened['chimeraSeen'] ?? null;
@@ -124,21 +119,6 @@ const healingSeen: Condition = unitSeen(({ living }) => living?.healing === true
 
 const hubBuildingLost: Condition = ({ events }) =>
   events.some((event) => destroyedHubBuilding(event) !== undefined);
-
-/** The player has a camp centre, also one that is still rising. Also for the dialogue. */
-export const campCentreStands: Condition = (state) =>
-  buildingsOf(state, 'blue', 'campCentre').length > 0;
-
-/** The last camp centre of the player's was destroyed in this tick. */
-const campCentreLost: Condition = (state) =>
-  !campCentreStands(state) &&
-  state.events.some(
-    (event) =>
-      event.type === 'destroyed' &&
-      event.kind === 'building' &&
-      event.faction === 'blue' &&
-      event.buildingType === 'campCentre',
-  );
 
 /** Nobody is left who can fight where they are needed, which a deployed mech can't. */
 const nobodyCanFight: Condition = ({ units }) =>
@@ -220,17 +200,7 @@ export const RUN_ON_THE_BANK_SCRIPT: MissionScript = {
       },
       then: (state: MissionState) => sendWave(state, index),
     })),
-    {
-      name: 'chimeraCame',
-      when: (state) => newChimeras(state).length > 0,
-      // Again for the next one, which the harder version has.
-      until: () => true,
-      then: (state) => {
-        for (const unit of newChimeras(state)) {
-          for (const mutation of chimeraMutations) mutate(state, unit, mutation);
-        }
-      },
-    },
+    chimeraCame,
 
     ...timedFlares({
       since: 'missionStarted',

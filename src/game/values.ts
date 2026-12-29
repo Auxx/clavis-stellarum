@@ -800,6 +800,18 @@ export const VALUES = {
         },
         pay: 21_000,
       },
+      bigStrike: {
+        interest: 0.014,
+        charges: {
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          drainLicence: 14_500,
+          holeLease: 2_300,
+        },
+        pay: 21_000,
+      },
     },
     /** Those of a mission whose harder version has others: it is only ever mission 6, or has a charge of its own. */
     harderMissions: {
@@ -1066,6 +1078,9 @@ export const VALUES = {
     campGuards: { alertRange: 10, chaseLimit: 14 },
   },
 
+  /** What every chimera has that comes in a mission (values.md). */
+  chimeraMutations: ['thickSkin', 'fastHealing'] satisfies Mutation[] as Mutation[],
+
   /** Run on the bank, a mission 6 (REQ-WAR-003). Times are in seconds. */
   runOnTheBank: {
     start: { substrate: 1200, water: 250 },
@@ -1137,7 +1152,6 @@ export const VALUES = {
         },
       },
     ] satisfies Wave[] as Wave[],
-    chimeraMutations: ['thickSkin', 'fastHealing'] satisfies Mutation[] as Mutation[],
     /** Without a radar, the first flare is announced this long after the start, and then one at every interval. */
     firstFlare: 330,
     flareInterval: 240,
@@ -1176,6 +1190,49 @@ export const VALUES = {
     settlementGuards: { alertRange: 7, chaseLimit: 11 },
     /** The same for those of the camp. */
     campGuards: { alertRange: 10, chaseLimit: 14 },
+  },
+
+  /** The big strike, a mission 8 (REQ-WAR-007). Times are in seconds. How fast it goes is in `fuelDeposit`. */
+  bigStrike: {
+    start: { substrate: 1500, water: 300 },
+    /** What Shinsei send each time so many percent of the deposit are drained. */
+    attacks: [
+      { percent: 10, units: { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 3 } },
+      {
+        percent: 30,
+        units: { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 3, mainTank: 1 },
+      },
+      {
+        percent: 50,
+        units: { ...NO_FORCE, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 4, mainTank: 1 },
+      },
+      {
+        percent: 70,
+        units: { ...NO_FORCE, augmentedTrooper: 3, rocketInfantry: 2, tamedBeast: 4, mainTank: 2 },
+      },
+    ] satisfies { percent: number; units: RaidForce }[] as { percent: number; units: RaidForce }[],
+    /** How long after the deposit is empty the last attack sets out, and with whom. */
+    lastAttackDelay: 30,
+    lastAttack: {
+      ...NO_FORCE,
+      augmentedTrooper: 4,
+      rocketInfantry: 2,
+      tamedBeast: 5,
+      mainTank: 2,
+      chimera: 1,
+    } satisfies RaidForce as RaidForce,
+    /** The nippers of each pack that comes for the fuel rigs, each time so many percent are drained. */
+    packs: [
+      { percent: 20, sizes: [5] },
+      { percent: 40, sizes: [6] },
+      { percent: 60, sizes: [5, 5] },
+      { percent: 80, sizes: [6, 6] },
+    ] satisfies { percent: number; sizes: number[] }[] as { percent: number; sizes: number[] }[],
+    /** The pack at the deposit rests until a unit of the player's is this near to one of them, in tiles. */
+    restingPack: { size: 5, wakesWithin: 6 },
+    /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
+    firstFlare: 240,
+    flareInterval: 200,
   },
 
   /** Short supply, a mission of 0.7.0 (REQ-WAR-008). Times are in seconds. */
