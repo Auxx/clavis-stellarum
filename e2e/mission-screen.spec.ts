@@ -562,11 +562,11 @@ for (const size of [undefined, { width: 360, height: 640 }]) {
     const section = page.locator('app-weapon-ranges');
     await expect(section).toContainText('Select a unit with a weapon');
 
-    // Blue's tank stands on (8.5, 29.5).
+    // Blue's tank stands on (8.5, 32.5), in the middle of the screen from top to bottom.
     const { width, height } = viewportOf(page);
     const zoom = startZoom(page);
     const left = Math.max(8.5 - width / 2 / zoom, 0);
-    await press(page, isMobile, { x: (8.5 - left) * zoom, y: height / 2 - 3 * zoom });
+    await press(page, isMobile, { x: (8.5 - left) * zoom, y: height / 2 });
     const slider = page.getByRole('slider', { name: 'Main tank' });
     await expect(slider).toHaveValue('5.5');
     // Not before, because on a phone the dialog covers the tank.
