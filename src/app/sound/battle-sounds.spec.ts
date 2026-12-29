@@ -69,6 +69,14 @@ describe('BattleSounds', () => {
     toX: to[0] as number,
     toY: to[1] as number,
   });
+  const shieldHit = (targetId: number): MissionEvent => ({
+    type: 'shieldHit',
+    carrierId: 995,
+    targetId,
+    faction: 'blue',
+    x: 34,
+    y: 32,
+  });
   const unitLost = (unitType: UnitType, faction: Side = 'red', x = 32, y = 32): MissionEvent => ({
     type: 'destroyed',
     kind: 'unit',
@@ -117,6 +125,7 @@ describe('BattleSounds', () => {
       'arcBot',
       'mech',
       'artillery',
+      'shieldCarrier',
     ] as const)('plays a hit on a %s, and its end', (type) => {
       const { id } = createUnit(state, type, 'red', 34, 32);
       expect(hear([shot('mainTank', { targetId: id })])).toEqual(['mainTank', 'hit']);
@@ -156,6 +165,7 @@ describe('BattleSounds', () => {
       ['rifleInfantry', 'red'],
       ['rocketInfantry', 'red'],
       ['augmentedTrooper', 'green'],
+      ['workers', 'green'],
       ['tamedBeast', 'green'],
       ['chimera', 'green'],
       ['nipper', 'wildlife'],
@@ -220,6 +230,71 @@ describe('BattleSounds', () => {
       ]);
       // One that wasn't full just falls.
       expect(hear([bank])).toEqual(['buildingLost']);
+    });
+
+    it('plays a hit that a shield stops instead of the hit, whatever it covers (AC-SND-001.7)', () => {
+      const tank = createUnit(state, 'mainTank', 'blue', 34, 32).id;
+      const squad = createUnit(state, 'rifleInfantry', 'blue', 35, 32).id;
+      const other = createUnit(state, 'mainTank', 'blue', 36, 32).id;
+      const fired = (targetId: number) => shot('gunTurret', { targetId, faction: 'red' });
+      expect(hear([shieldHit(tank), fired(tank)])).toEqual(['shieldHit', 'gunTurret']);
+      expect(hear([shieldHit(squad), fired(squad)])).toEqual(['shieldHit', 'gunTurret']);
+      // Another unit, which the shield doesn't reach, is hit in the same tick.
+      expect(hear([shieldHit(tank), fired(tank), fired(other)])).toEqual([
+        'shieldHit',
+        'gunTurret',
+        'gunTurret',
+        'hit',
+      ]);
+    });
+
+    it('plays no hit in a real fight until the shield is used up (AC-SND-001.7)', () => {
+      createUnit(state, 'shieldCarrier', 'blue', 32, 34);
+      createUnit(state, 'harvester', 'blue', 32, 32);
+      placeBuilding(state, 'fuelPlant', 'red', 40, 24, { finished: true });
+      placeBuilding(state, 'gunTurret', 'red', 32, 28, { finished: true });
+      for (let i = 0; i < 1200 && !names().includes('shieldDown'); i++) {
+        tick(state);
+        sounds.record(state, CAMERA);
+      }
+      expect(names()).toContain('shieldHit');
+      expect(names()).toContain('shieldDown');
+      expect(names()).not.toContain('hit');
+    });
+
+    it.each([
+      ['shieldDown', 'shieldDown'],
+      ['shieldUp', 'shieldUp'],
+      ['workersWentOver', 'workersJoin'],
+      ['drainingBegan', 'fuelRig'],
+    ] as const)(
+      'plays %s as %s, whoever it belongs to, if the player sees it (AC-SND-001.7)',
+      (type, name) => {
+        const event = (faction: Faction, x = 34): MissionEvent[] => [
+          { type, id: 1, faction, x, y: 32 },
+        ];
+        expect(hear(event('blue'))).toEqual([name]);
+        expect(hear(event('green'))).toEqual([name]);
+        expect(hear(event('blue', 50))).toEqual([]);
+        state = coveredMissionOn(...OPEN);
+        expect(hear(event('green'))).toEqual([]);
+        expect(hear(event('blue'))).toEqual([name]);
+      },
+    );
+
+    it('plays shields that go dark or come back at once a single time (AC-SND-001.7)', () => {
+      const each = (type: 'shieldDown' | 'shieldUp', ...places: number[]): MissionEvent[] =>
+        places.map((x, id) => ({ type, id, faction: 'blue', x, y: 32 }));
+      // The first is beyond the edge of the screen.
+      expect(hear(each('shieldDown', 50, 27, 37))).toEqual(['shieldDown']);
+      expect(played[0]?.pan).toBeCloseTo(-0.3);
+      expect(hear(each('shieldUp', 27, 37))).toEqual(['shieldUp']);
+      expect(hear([...each('shieldDown', 27), ...each('shieldUp', 37)])).toEqual([
+        'shieldDown',
+        'shieldUp',
+      ]);
+      // Later, they are heard again.
+      expect(hear(each('shieldDown', 27))).toEqual(['shieldDown']);
     });
 
     it("plays construction and deploying of the player's own, and not of others", () => {

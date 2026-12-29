@@ -11,6 +11,7 @@ import construction from '../../sounds/construction.mp3';
 import deploy from '../../sounds/deploy.mp3';
 import deployedMech from '../../sounds/deployedMech.mp3';
 import flare from '../../sounds/flare.mp3';
+import fuelRig from '../../sounds/fuelRig.mp3';
 import gunTurret from '../../sounds/gunTurret.mp3';
 import hit from '../../sounds/hit.mp3';
 import implant1 from '../../sounds/implant1.mp3';
@@ -34,10 +35,14 @@ import selectedInfantry from '../../sounds/selectedInfantry.mp3';
 import selectedRobot from '../../sounds/selectedRobot.mp3';
 import selectedVehicle from '../../sounds/selectedVehicle.mp3';
 import shell from '../../sounds/shell.mp3';
+import shieldDown from '../../sounds/shieldDown.mp3';
+import shieldHit from '../../sounds/shieldHit.mp3';
+import shieldUp from '../../sounds/shieldUp.mp3';
 import slab from '../../sounds/slab.mp3';
 import tamedBeast from '../../sounds/tamedBeast.mp3';
 import unitLost from '../../sounds/unitLost.mp3';
 import warning from '../../sounds/warning.mp3';
+import workersJoin from '../../sounds/workersJoin.mp3';
 
 /** Each group has a volume of its own (AC-SET-002.1). */
 export const SOUND_GROUPS = ['game', 'interface', 'notifications'] as const;
@@ -70,6 +75,7 @@ export const SOUNDS = {
   deployedMech: shot(deployedMech),
   artillery: shot(artillery),
   hit: { file: hit, group: 'game', varies: true },
+  shieldHit: { file: shieldHit, group: 'game', varies: true },
   unitLost: explosion(unitLost),
   buildingLost: explosion(buildingLost),
   shell: explosion(shell),
@@ -87,6 +93,10 @@ export const SOUNDS = {
   mechDeploy: { file: mechDeploy, group: 'game' },
   overcharge: { file: overcharge, group: 'game' },
   blackout: { file: blackout, group: 'game' },
+  shieldDown: { file: shieldDown, group: 'game' },
+  shieldUp: { file: shieldUp, group: 'game' },
+  workersJoin: { file: workersJoin, group: 'game' },
+  fuelRig: { file: fuelRig, group: 'game' },
   move: { file: move, group: 'interface' },
   attack: { file: attack, group: 'interface' },
   refused: { file: refused, group: 'interface' },

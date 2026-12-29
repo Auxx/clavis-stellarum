@@ -9,6 +9,8 @@ Every recording is CC0, from [OpenGameArt.org](https://opengameart.org). "Genera
 
 The sounds of the new units of 0.6.0 (AC-SND-001.6), `implant5` and `implant6` were added on 2026-12-27. Aux chose each of the ten from three versions (D-48.20).
 
+The sounds of 0.7.0 (AC-SND-001.7) were added on 2026-12-29. Aux chose each of the five from three versions (D-48.26).
+
 The four sounds from Tiks, which is under the MIT licence, are generated in a theme of Aux's (D-52.6). To change them, change
 the theme in `tools/ai-tools/src/lib/sounds.mjs` and run `node tools/ai-tools/src/bin/sounds.mjs tiks --write`.
 
@@ -47,6 +49,11 @@ the theme in `tools/ai-tools/src/lib/sounds.mjs` and run `node tools/ai-tools/sr
 | `overcharge.mp3`                                                   | Generated, and `impactMetal_003` of [Sci-fi sounds][kenney]                                                                                                                                                    |
 | `blackout.mp3`                                                     | Generated, and `door_close_04` of [100 CC0 SFX][sfx]                                                                                                                                                           |
 | `bankExploded.mp3`                                                 | `cannon_hit_1` of [Battle at sea][sea], `bfh1_glass_breaking_03` of [75 CC0 breaking / falling / hit SFX][break], and generated sparks                                                                         |
+| `shieldHit.mp3`                                                    | `bfh1_glass_hit_01` of [75 CC0 breaking / falling / hit SFX][break], and a generated hum                                                                                                                       |
+| `shieldDown.mp3`                                                   | `bfh1_glass_breaking_02` of [75 CC0 breaking / falling / hit SFX][break], and generated hum and sparks                                                                                                         |
+| `shieldUp.mp3`                                                     | Generated                                                                                                                                                                                                      |
+| `workersJoin.mp3`                                                  | `stone01` and `mud02` of [Different steps][steps]                                                                                                                                                              |
+| `fuelRig.mp3`                                                      | `machine_02` and `slam_02` of [100 CC0 SFX][sfx], `bfh1_rock_breaking_02` of [75 CC0 breaking / falling / hit SFX][break], and a generated motor                                                               |
 
 [beast]: https://opengameart.org/content/monster-or-beast-sounds
 [monster]: https://opengameart.org/content/monster-sound-pack-volume-1
@@ -55,5 +62,6 @@ the theme in `tools/ai-tools/src/lib/sounds.mjs` and run `node tools/ai-tools/sr
 [break]: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
 [kenney]: https://opengameart.org/content/sci-fi-sounds
 [sfx]: https://opengameart.org/content/100-cc0-sfx
+[steps]: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
 [ui]: https://opengameart.org/content/interface-sounds
 [tiks]: https://rexa-developer.github.io/tiks/
