@@ -2089,9 +2089,9 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   the pull request of its plan is open. The values stay as they are until then (Aux, 2026-12-29).
 - **D-58.18** Short supply ends with the player's attack on Shinsei's camp, where the last harvesters flee to, and not with a hunt for the last one in the jungle. The
   other new missions end with an attack on the player, so this one is turned round. The mission stays in 0.7.0, although few players see it (Aux, 2026-12-29).
-- **D-58.19** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
+- **D-58.23** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
   ends after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
-- **D-58.20** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
+- **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
   dialogue and in `story.json`. Until the openings of missions 7 and 8 and the message about the shield carrier are written and agreed to, the game
   says nothing in their place. _(My call.)_
 
