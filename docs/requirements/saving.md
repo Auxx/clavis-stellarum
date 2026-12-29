@@ -24,6 +24,7 @@ Based on NF-3.1, NF-3.4 and A-1.7. Exporting saves (NF-3.2) comes in 0.5.0 with 
 - **AC-SAV-001.7** A save from an older version of the game can be continued in a newer one.
 - **AC-SAV-001.8** From 0.6.0 on, the save also holds which buildings are upgraded or damaged. A save of 0.5.0 after mission 5
   goes on in the visit that it was left in, with everything that visit offers.
+- **AC-SAV-001.9** From 0.7.0 on, the save also holds which building this visit rebuilds. A save of 0.6.0 after mission 6 goes on in the same way.
 
 ## REQ-SAV-002 Start screen
 

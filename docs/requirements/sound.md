@@ -46,6 +46,19 @@ New in 0.5.0 (D-11.7), based on D-48 and D-52.6. The sounds are in [src/sounds](
   The mech and the artillery count as a robot and a vehicle when they are selected. Augmented troopers sound like rifle infantry.
   An overcharge and a blackout are heard wherever the player looks, as a flare is.
 
+- **AC-SND-001.7** New in 0.7.0, these sounds play in a mission too. _(My call.)_
+
+  | When                                           | File          | Group |
+  | ---------------------------------------------- | ------------- | ----- |
+  | A shield stops a hit, instead of `hit`         | `shieldHit`   | Game  |
+  | A shield goes dark                             | `shieldDown`  | Game  |
+  | A shield that was dark comes back              | `shieldUp`    | Game  |
+  | A group of workers goes over to the other side | `workersJoin` | Game  |
+  | A fuel rig is finished and begins to drain     | `fuelRig`     | Game  |
+
+  A shield carrier counts as a vehicle when it is selected, and workers as infantry. Several shields that go dark at once, as after an overcharge, are
+  heard once.
+
 ## REQ-SND-002 Notifications
 
 They belong to the notifications group.

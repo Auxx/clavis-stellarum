@@ -1,13 +1,14 @@
-# Mission 6
+# Missions 6 to 8
 
 > Status: **Draft**
 
-The missions of 0.6.0 (D-11.9), in which the war with Shinsei Biotech begins. They are based on the
+The war with Shinsei Biotech, up to the attack on its city. REQ-WAR-001 to 004 are mission 6, from 0.6.0 (D-11.9). REQ-WAR-005 to 010 are
+missions 7 and 8, new in 0.7.0 (D-11.10, D-58). They are based on the
 [campaign outline](../product/campaigns/hartmann-valois.md). Numbers are in [values.md](values.md). The layouts, the
 numbers of units and the steps are _(My call.)_. What people say is in
 the [dialogue](../product/dialogue/hartmann-valois-war.md).
 
-## REQ-WAR-001 What all three have in common
+## REQ-WAR-001 What the three of mission 6 have in common
 
 - **AC-WAR-001.1** AC-ENC-001.1, 001.5, 001.6 and 001.8 count here too, for Shinsei as for El Mandato: goals one after another, no way to
   get stuck, an opponent that follows a script, and a mission that can be won without research, boosts or hub buildings. How Run on the bank is lost is in AC-WAR-003.7.
@@ -15,8 +16,8 @@ the [dialogue](../product/dialogue/hartmann-valois-war.md).
 - **AC-WAR-001.3** A player who knows the game wins in 15 to 20 minutes, and Run on the bank in 12 to 15.
 - **AC-WAR-001.4** The radio tells the player what each new unit and the capacitor bank are for, once each, when they can first make
   them.
-- **AC-WAR-001.5** The harder versions of Hostile takeover and Run on the bank belong to 0.7.0, because they can only come back in
-  mission 7.
+- **AC-WAR-001.5** The harder versions of Hostile takeover and Run on the bank come with 0.7.0 (REQ-WAR-009, REQ-WAR-010), because they can only come back from
+  mission 7 on.
 
 ## REQ-WAR-002 Hostile takeover
 
@@ -88,3 +89,108 @@ It is offered as mission 6 to a player who turned Collateral down (AC-HUB-009.4)
 - **AC-WAR-004.5** El Mandato's artillery isn't in it, because it would end the mission from out of reach. _(My call.)_
 - **AC-WAR-004.6** When a flare is announced, a patrol goes to the nearest shade and waits there until the flare is over. Then it goes on with its
   way. _(My call.)_
+
+## REQ-WAR-005 What missions 7 and 8 have in common
+
+- **AC-WAR-005.1** AC-WAR-001.1 counts here too: goals one after another, no way to get stuck, an opponent that follows a script, and a
+  mission that can be won without research, boosts or hub buildings.
+- **AC-WAR-005.2** The player can make everything of mission 6. The shield carrier (REQ-UNT-017) comes with mission 7, whichever mission that
+  is, so Run on the bank has it as mission 7 but not as mission 6 (D-58.2).
+- **AC-WAR-005.3** The radio says what the shield carrier is for, once, in mission 7, when the player can first make one. The messages of
+  AC-WAR-001.4 come only in mission 6.
+- **AC-WAR-005.4** Each briefing opens with what is new by the number of the mission, such as the promotion before mission 6, and goes on with the
+  mission itself. So nobody is promoted twice or hears old news. The same goes for the victory bonus on the statement.
+- **AC-WAR-005.5** A player who knows the game wins in 15 to 20 minutes, and the harder Run on the bank in 12 to 15.
+- **AC-WAR-005.6** Started from the list of play tests, a mission is the earliest one that it can be: 6 for Run on the bank, 7 for Asset recovery and
+  the harder versions of Hostile takeover and Run on the bank, and 8 for the rest. _(My call.)_
+
+## REQ-WAR-006 Asset recovery
+
+Workers who fled their debts live in three settlements in the jungle. The player finds them and brings them back.
+
+| At the start                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------ |
+| One mobile camp, two squads of rifle infantry, one squad of rocket infantry, one main tank, two scout vehicles, one repair bot |
+
+- **AC-WAR-006.1** The goals are, in this order:
+  1. Deploy the mobile camp
+  2. Find the three settlements
+  3. Bring back the four groups of workers
+- **AC-WAR-006.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2.
+- **AC-WAR-006.3** Goal 2 is a search, so it has no mark at first (AC-STO-003.8), and shows how many are found. A settlement that isn't found
+  after the time in values.md gets a mark. Seeing one counts as finding it, also before goal 2.
+- **AC-WAR-006.4** A settlement is a few small houses with gardens. Units can't walk through the houses, and nobody can attack, hijack or construct
+  anything there.
+- **AC-WAR-006.5** The settlements have one, one and two groups (REQ-UNT-018), and guards, from the weakest nearest to the player to the strongest.
+  They can be cleared in any order, and workers can be brought back before all settlements are found.
+- **AC-WAR-006.6** Goal 3 counts the groups that have reached a camp centre of the player's. Nobody takes those back.
+- **AC-WAR-006.7** Some time after a group first joins the player, a few of Shinsei's units set out from their camp for it, as long as its barracks stands. If
+  the group is safe by then, they attack the player's camp.
+- **AC-WAR-006.8** Shinsei's camp is in the east, and is as in AC-WAR-002.7: raids come from it, and destroying it isn't a goal.
+- **AC-WAR-006.9** _Harder:_ the workers don't want to leave. A group that has none of the player's armed units near it goes back to its settlement
+  (AC-UNT-018.6). Guards, raids and those who come for a group are more, as in values.md.
+
+## REQ-WAR-007 The big strike
+
+A flare has uncovered a huge deposit of fuel near the hot side. The player drains it while Shinsei and the wildlife try to stop them. It can't come back.
+
+| At the start                                                                                                |
+| ----------------------------------------------------------------------------------------------------------- |
+| One mobile camp, two squads of rifle infantry, one squad of rocket infantry, two main tanks, one repair bot |
+
+- **AC-WAR-007.1** The goals are, in this order:
+  1. Deploy the mobile camp
+  2. Build a fuel rig on the deposit
+  3. Drain the deposit
+- **AC-WAR-007.2** The map is sand, near the hot side. Flares hurt units, and there are shelters (AC-MAP-004.5). The deposit is in the middle, in the
+  open, with room for three fuel rigs (REQ-BLD-010). Ways lead to it from every side.
+- **AC-WAR-007.3** Two calm slabs and a pack of nippers are at the deposit at the start. Nippers also come for harvesters (AC-WLD-005.1).
+- **AC-WAR-007.4** Goal 3 shows how much is drained, in percent. What is drained stays drained when a fuel rig is lost.
+- **AC-WAR-007.5** Attacks come each time a certain share is drained, by the table in values.md: Shinsei from the edges, and packs from the nests. Both head
+  for the fuel rigs, or for the nearest building of the player's if none stands. They also fight each other where they meet.
+- **AC-WAR-007.6** Shinsei have no camp on this map. The last of their attacks has a chimera.
+- **AC-WAR-007.7** The radio says where each attack of Shinsei's comes from before it can be seen.
+- **AC-WAR-007.8** The goal is done when the deposit is empty, whoever is still there.
+
+## REQ-WAR-008 Short supply
+
+Shinsei live on three substrate fields. The player destroys what harvests them, so that Shinsei's city can't replace what it loses. It can't come back.
+
+| At the start                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------ |
+| One mobile camp, two squads of rifle infantry, one squad of rocket infantry, two main tanks, one scout vehicle, one repair bot |
+
+- **AC-WAR-008.1** The goals are, in this order, and 2 and 3 at the same time:
+  1. Deploy the mobile camp
+  2. Destroy Shinsei's three refineries
+  3. Destroy all of Shinsei's harvesters
+- **AC-WAR-008.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2. The three refineries stand at three fields, each with guards, from the weakest nearest
+  to the player to the strongest. The vehicle factory is in Shinsei's camp in the east.
+- **AC-WAR-008.3** Shinsei's harvesters gather and unload by the rules of the player's (REQ-ECO-002), two to a field at the start. One whose
+  refinery is gone goes on to another. They use up the fields as the player's do.
+- **AC-WAR-008.4** While Shinsei have a vehicle factory and a refinery, a lost harvester is replaced after the time in values.md, up to six at once.
+- **AC-WAR-008.5** Goal 2 counts refineries that are destroyed or hijacked. Goal 3 is done when no harvester is left and none can be replaced. It
+  shows how many are left, and a harvester has no mark, because it moves.
+- **AC-WAR-008.6** Two of the fields have a patrol (as in AC-WAR-004.2) on the way between field and refinery.
+- **AC-WAR-008.7** Raids come from Shinsei's camp, smaller with each refinery that is lost, and none once all three are. The radio says so the first
+  time.
+
+## REQ-WAR-009 Hostile takeover, harder
+
+It is only ever mission 7. It has the map and goals of REQ-WAR-002.
+
+- **AC-WAR-009.1** A gene clinic stands at the middle pump and one at the east pump, beside the one in Shinsei's camp. A fourth fuel plant feeds them.
+- **AC-WAR-009.2** The living guards of these two pumps have one mutation from the start. So have the living units of every raid while the gene clinic in
+  the camp works.
+- **AC-WAR-009.3** Guards, raids, those who come for a pump and the counter-attack are more, as in values.md.
+- **AC-WAR-009.4** The player's units can fire at the gene clinics, and repair bots can hijack them, as in every mission.
+
+## REQ-WAR-010 Run on the bank, harder
+
+It can be mission 7 or 8. It has the map, the goals and the start of REQ-WAR-003.
+
+- **AC-WAR-010.1** The attack has six waves, larger ones and with less time to prepare, as in values.md. The goal counts to six.
+- **AC-WAR-010.2** A chimera comes in the fourth wave and another in the last. If the first still lives by then, the second doesn't come
+  (AC-UNT-016.1).
+- **AC-WAR-010.3** Each wave goes for a hub building by AC-WAR-003.6. One that is damaged, or being rebuilt, isn't on the map.
+- **AC-WAR-010.4** Hub buildings that are destroyed are damaged afterwards (AC-HUB-012.1), also if they were rebuilt before.

@@ -145,7 +145,7 @@ New in 0.6.0, based on D-3.5 and D-55. Blue's unique building, which stores spar
   and the player is told once when a bank is full.
 - **AC-BLD-008.4** Selecting a full bank offers the "Overcharge" action. It empties that bank and overcharges all of the player's camps for
   the time in values.md. A countdown shows how long it lasts.
-- **AC-BLD-008.5** While it lasts, barracks and vehicle factories work faster and gun turrets do more damage, as in values.md. This is multiplied with
+- **AC-BLD-008.5** While it lasts, barracks and vehicle factories work faster and gun turrets do more damage, as in values.md. Shields get stronger (AC-UNT-017.5). This is multiplied with
   research and boosts (D-5.16). Fuel needs don't change.
 - **AC-BLD-008.6** Only one overcharge is under way at a time. Banks fill during it, but none can start another.
 - **AC-BLD-008.7** If a flare starts during an overcharge, there is a **blackout**: the overcharge ends, every bank of the player's is
@@ -166,3 +166,15 @@ New in 0.6.0, based on D-53. Green's unique building. The player can hijack it b
 - **AC-BLD-009.4** Hijacked, it does nothing for the player, because none of their units are living ones in the sense of
   AC-UNT-013.1. Its former side has lost it. _(My call.)_
 - **AC-BLD-009.5** Its reach shows when it is selected, as that of a broadcast tower does (D-42.4, D-42.5).
+
+## REQ-BLD-010 Fuel rig
+
+New in 0.7.0, only in The big strike (REQ-WAR-007), based on D-58.7 and D-58.8.
+
+- **AC-BLD-010.1** The player constructs it from the construction menu, with the buildings for resources. It needs a fuel plant first.
+- **AC-BLD-010.2** It can only stand on the fuel deposit, as a pump can only stand on ice, and there it needs no camp centre near. The deposit
+  has room for three.
+- **AC-BLD-010.3** A finished one drains the deposit at a steady rate, so three are three times as fast as one. A flare or a lack of fuel doesn't slow it.
+- **AC-BLD-010.4** While it drains, it adds to the fuel production of its side, by the rules of a fuel plant (AC-ECO-005.3 included).
+- **AC-BLD-010.5** The deposit visibly shrinks as it is drained.
+- **AC-BLD-010.6** Opponents don't hijack it. Repair bots repair it.

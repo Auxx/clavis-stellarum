@@ -217,6 +217,12 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     looks a little damaged and can be repaired up to that.
   - The field, the load on the harvester and the packs that harvesting draws all go by what was gathered.
 
+- **D-5.26** From 0.7.0 on, build mode offers to rebuild a damaged building (D-5.2, D-5.9). It uses the one build of the visit, whatever the
+  damage, and brings the building back with its upgrade. Asking twice, once for the building and once for its upgrade, would make a
+  player who upgraded worse off than one who didn't. _(My call.)_
+- **D-5.27** Whoever turns down the attack on the city a second time loses a second building: the one finished first of those that aren't
+  damaged. A building that is being rebuilt at that time is spared, because it still counts as damaged. _(My call.)_
+
 ## D-6 Mini games
 
 - **D-6.1** There are three mini games: supply hack (resource gathering),
@@ -456,6 +462,17 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 
   Missions 7 and 8 and playing as Shinsei or El Mandato come later. The debt office, which D-11.7 expected here, waits too
   (D-5.23).
+
+- **D-11.10** Version 0.7.0 is the rest of the war with Shinsei before the attack on its city: missions 7 and 8 together (Aux agreed to this
+  list on 2026-12-29). It has:
+  - Three new missions: Asset recovery, The big strike and Short supply (D-58).
+  - Harder versions of Hostile takeover, Run on the bank and Asset recovery.
+  - The shield carrier, blue's unique unit from mission 7 on, which is the first unit that an overcharge helps (D-59).
+  - Rebuilding damaged hub buildings (D-5.26), and new conversations in the hub.
+  - Fixes from play tests of 0.6.0, as plans are written for them.
+
+  Mission 9, the debt office and playing as Shinsei or El Mandato come later. The victory bonus that disappears in a restructuring was
+  on the list too, but is in the game since 0.6.0 (D-32.16).
 
 ## D-12 Camera
 
@@ -1887,7 +1904,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-UNT-011 and 012.
 - **D-54.4** Everybody can have both units, but no opponent fires artillery at the player in 0.6.0. The first time should be the
   player's. _(My call.)_
 - **D-54.5** Their ranges are measured against those of today: artillery outranges a gun turret by 3 tiles, and a deployed mech has the
-  same range as one. The ranges of today's units don't change until Aux says how. _(The first sentence: my call.)_
+  same range as one. The ranges of the units before them stay as they are (D-57.4). _(The first sentence: my call.)_
 - **D-54.6** A mech takes its tile the moment it is told to deploy, and glides to the middle of it while its legs spread. It drops
   the order it had, and from then on takes none, not even to attack or to stop: it fires at whoever comes in range, as a gun
   turret does. Selected alone it has no actions, and in a group the others go without it. _(My call.)_
@@ -1930,7 +1947,7 @@ For 0.6.0 (D-11.9). The requirements are REQ-BLD-008.
 - **D-55.2** A flare that starts during it causes a blackout, as D-3.5 asks. The time is chosen so that a player without a radar can be
   caught, and one who heeds the 40 seconds of a radar can't. _(My call.)_
 - **D-55.3** A blackout is short but complete: gun turrets and radar stop too, also with enough fuel plants. _(My call.)_
-- **D-55.4** Units don't get anything from an overcharge until the shield carrier comes in mission 7. _(My call.)_
+- **D-55.4** Units don't get anything from an overcharge, except the shield of a shield carrier from mission 7 on (D-59.4). _(My call.)_
 - **D-55.5** A full bank that explodes hurts its owner too, so that where to put it matters. _(The second part: my call.)_
 - **D-55.6** What a full bank has no room for goes to the others, and an explosion does the same damage to everything, whatever its
   armour. One that destroys another full bank sets that one off too. _(My call.)_
@@ -1951,8 +1968,8 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   in the hub is what they defend. _(My call.)_
 - **D-56.4** If the player fights elsewhere, the building that was finished first is damaged, because its research has most likely been used by
   then, so that it hurts least. _(My call.)_
-- **D-56.5** Rebuilding waits for 0.7.0. After mission 6 there is nothing to rebuild for yet, but the save knows the damage. _(My
-  call.)_
+- **D-56.5** Rebuilding waits for 0.7.0. After mission 6 there is nothing to rebuild for yet, but the save knows the damage. How it
+  works is in D-5.26. _(My call.)_
 - **D-56.6** The new units and the capacitor bank come with mission 6, whichever mission it is, so the harder Collateral has them too, as the
   campaign outline says ("units unlock by mission number").
 - **D-56.7** A building that is being upgraded can be damaged in mission 6. The upgrade is finished all the same, and counts once the building
@@ -2024,3 +2041,53 @@ From the issues Aux wrote from 2026-12-28 on for the 0.6.0 milestone.
   reason. _(My call.)_
 - **D-57.3** Continue ignores a press right after "Cancel" or "Back", because it appears where they were. A double press would otherwise
   end the pause unasked. _(My call.)_
+- **D-57.4** All attack ranges stay as they are. Aux wanted to change some at first, but found them well balanced once artillery and mechs
+  were there (Aux, 2026-12-29).
+
+## D-58 Missions 7 and 8
+
+For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
+
+- **D-58.1** The choices follow D-56.1. Which missions are on offer for 7 and 8 was worked out for every way through the campaign, and is listed in
+  AC-HUB-009.5 and 009.6. Short supply is only offered to a player who chose Asset recovery for mission 7 after playing Collateral as mission 5.
+- **D-58.2** What is new by its number, and not by the mission, goes by the number: which units can be made, what the radio explains, how
+  Dispatch opens the briefing, and the victory bonus on the statement. Run on the bank can be mission 6, 7 or 8 now, and would otherwise promote
+  the player twice. _(My call.)_
+- **D-58.3** In Asset recovery nobody is killed by mistake: the workers can't be hurt, and both corporations take them from each other
+  instead. Neither wants to damage what it calls an asset, and a mission lost by a stray shell would feel unfair. _(My call.)_
+- **D-58.4** One rule for both sides says who has a group of workers: whoever has an armed unit beside it while the other has none near. So a
+  guarded settlement has to be cleared first, and a group on its way needs an escort. _(My call.)_
+- **D-58.5** In the harder Asset recovery the workers go back as soon as they are left alone. That is how the player notices that they
+  don't want to leave. _(My call.)_
+- **D-58.6** The settlements have to be found, because every other mission so far marks where to go. A mark appears after a while, so that
+  nobody searches for ever. _(My call.)_
+- **D-58.7** In The big strike, attacks come by how much of the deposit is drained and not by the clock. More fuel rigs end the mission sooner and
+  bring everything faster, so how many to construct is the player's choice of difficulty. _(My call.)_
+- **D-58.8** A fuel rig also gives the camp fuel while it drains, so that capacitor banks fill fast. The mission is where overcharging and shields
+  pay off most, and its flares are what makes that a risk. _(My call.)_
+- **D-58.9** Wildlife attacks the fuel rigs too, more with each part of the deposit that is gone, and doesn't care whose units it meets. It is another
+  sign that the fuel keeps the planet alive, which the player learns after mission 9. _(My call.)_
+- **D-58.10** Short supply is the first mission in which an opponent harvests. Shinsei's harvesters follow the rules of the player's. What they bring in pays for
+  nothing: Shinsei still follow a script, but their raids shrink with each refinery that is lost, so that the player sees what it is
+  for. _(My call.)_
+- **D-58.11** Lost harvesters are replaced while Shinsei have a vehicle factory and a refinery. Hunting harvesters alone gets the player nowhere, and
+  either building ends it. _(My call.)_
+- **D-58.12** No opponent fires artillery in 0.7.0 either (D-54.4). It would mostly punish the player for defending, and three of the six
+  missions are about that. _(My call.)_
+- **D-58.13** On the real site the campaign goes on ending after mission 6 until all missions of 0.7.0 are in the game. A choice of which one half is
+  missing would damage the city by an attack that was never offered, or make a mission harder that nobody saw. The development build and
+  previews offer what is there. _(My call.)_
+
+## D-59 Shield carrier
+
+For 0.7.0 (D-11.10). The requirements are REQ-UNT-017.
+
+- **D-59.1** It is an unarmed vehicle with heavy armour. Its shield covers units round it, itself included, and no buildings, because gun
+  turrets already have overcharging and walls. _(My call.)_
+- **D-59.2** The shield has a strength of its own that is used up by what it stops, instead of making every hit weaker. The player can see it run
+  out, and an opponent can break it. _(My call.)_
+- **D-59.3** It stops weapons, bites included, but neither flares nor a capacitor bank that explodes. Shelter would be pointless otherwise. _(My call.)_
+- **D-59.4** An overcharge brings every shield back at once and at full strength, and halves what it loses. When the overcharge ends, by itself or in
+  a blackout, all shields go dark. That is the drawback that the design asks for ("strengthens it briefly, then it goes dark"). _(The numbers: my call.)_
+- **D-59.5** Shields of several carriers don't make a hit weaker together. Each hit goes to the strongest of those that cover the unit. _(My call.)_
+- **D-59.6** A hit that a shield stops still counts as an attack, for alerts, guards and animals. _(My call.)_
