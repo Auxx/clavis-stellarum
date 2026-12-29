@@ -2117,6 +2117,15 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
   dialogue and in `story.json`. Until the openings of missions 7 and 8 and the message about the shield carrier are written and agreed to, the game
   says nothing in their place. _(My call.)_
+- **D-58.28** Workers go into a camp centre as soon as they are within 1.5 tiles of it, also when the player sent them past it. They
+  don't have to touch it, so units that stand all round it don't keep them out. _(My call.)_
+- **D-58.29** A group that the player has ordered somewhere stays there, and doesn't set out for the camp centre by itself again. That only
+  begins anew when it changes sides. Its settlement is the place where it is when the mission starts. _(My call.)_
+- **D-58.30** What counts as an armed unit beside workers is a unit with a weapon, a deployed mech included. Gun turrets and animals don't count. _(My call.)_
+- **D-58.31** The gardens of a settlement are fenced in and block the way as its houses do. So nobody walks over them, and nothing can be constructed there. It
+  gives no shelter. _(My call.)_
+- **D-58.32** Over each group of workers stands a sign in place of the health bar and the mark of an enemy: a tick for a group that is with the player and a leaf for
+  one that is with Shinsei. While a group is going over, a ring in the colour of the other side fills round it. _(My call.)_
 
 ## D-59 Shield carrier
 

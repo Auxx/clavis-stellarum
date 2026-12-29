@@ -1,6 +1,6 @@
 import { harvesterLoadOf } from '../bonuses';
 import { stopHarvesting } from '../economy/harvesting';
-import { FACTIONS } from '../faction';
+import { type Faction, FACTIONS } from '../faction';
 import { tilesOfRect } from '../map/map-checks';
 import {
   MAP_OBJECT_KINDS,
@@ -56,7 +56,7 @@ export interface Artwork {
 }
 
 /** How many tiles are free for the grid from left to right, for a wide and for an upright screen. */
-const GRID_WIDTH = { wide: 56, tall: 24 } as const;
+const GRID_WIDTH = { wide: 58, tall: 24 } as const;
 export type ArtworkLayout = keyof typeof GRID_WIDTH;
 
 /** Free ground round the grid, in tiles. The screen says how much there is at the bottom. */
@@ -106,17 +106,22 @@ const BUILDING_GAP = 1;
 /** Between a large object and the next cell, in tiles. */
 const OBJECT_GAP = 2;
 
+/** Whom a unit is shown for: each faction, but workers only for those that can have them (AC-UNT-018.2). */
+export const shownFactions = (type: UnitType): readonly Faction[] =>
+  type === 'workers' ? FACTIONS.filter((faction) => faction !== 'red') : FACTIONS;
+
 function unitCell(type: UnitType, deployed = false): Cell {
   const gap = unitGap(type);
+  const factions = shownFactions(type);
   // From the first unit to the last, with a tile and a half on both sides.
-  const width = (FACTIONS.length - 1) * gap + 3;
+  const width = (factions.length - 1) * gap + 3;
   return {
     name: deployed ? 'deployedMech' : type,
     width,
     height: SMALL.height,
     middle: width / 2,
     place: ({ units }, left, top) => {
-      FACTIONS.forEach((faction, i) => {
+      factions.forEach((faction, i) => {
         const placed: ScenarioUnit = { type, faction, dx: left + 1 + i * gap, dy: top + 1 };
         units.push(deployed ? { ...placed, deployed: true } : placed);
       });
@@ -191,15 +196,17 @@ function cityCell(type: CityBuildingType, rowHeight: number): Cell {
 }
 
 function objectCell(kind: MapObjectKind): Cell {
+  // Its name is nearly as wide as a settlement itself.
+  const gap = kind === 'settlement' ? 2 * OBJECT_GAP : OBJECT_GAP;
   const tiles = objectTiles({ kind, x: 0, y: 0 });
   const width = Math.max(...tiles.map(({ x }) => x)) + 1;
   const height = Math.max(...tiles.map(({ y }) => y)) + 1;
   return {
     name: kind,
-    width: width + OBJECT_GAP,
+    width: width + gap,
     height,
-    middle: OBJECT_GAP / 2 + width / 2,
-    place: ({ objects }, left, top) => objects.push({ kind, x: left + OBJECT_GAP / 2, y: top }),
+    middle: gap / 2 + width / 2,
+    place: ({ objects }, left, top) => objects.push({ kind, x: left + gap / 2, y: top }),
   };
 }
 

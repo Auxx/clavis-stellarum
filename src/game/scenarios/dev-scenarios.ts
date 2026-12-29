@@ -19,6 +19,7 @@ import { STRESS } from './stress';
 import { UNIT_GALLERY } from './unit-gallery';
 import { WALLS } from './walls';
 import { WILDLIFE } from './wildlife';
+import { WORKERS } from './workers';
 
 /**
  * Scenarios for checking the game while building it, by name, beside the missions in `SCENARIOS`.
@@ -47,6 +48,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [SHELTER.name]: SHELTER,
   [WALLS.name]: WALLS,
   [WILDLIFE.name]: WILDLIFE,
+  [WORKERS.name]: WORKERS,
   [BONUSES_SCENARIO.name]: BONUSES_SCENARIO,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,

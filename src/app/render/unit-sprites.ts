@@ -84,9 +84,9 @@ export function unitParts(
 const HULL_ONLY = ['hull'] as const;
 const TURRETED_PARTS = ['hull', 'gun', 'turret'] as const;
 
-/** Whether the unit is a squad of soldiers, whose number shown varies. */
+/** Whether the unit is several people: a squad of soldiers, whose number shown varies, or workers. */
 export function isSquad(type: UnitType): boolean {
-  return isInfantry(type);
+  return isInfantry(type) || type === 'workers';
 }
 
 /** Whether the unit is an animal that Shinsei steers or grew. It isn't wildlife. */
@@ -158,6 +158,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   tamedBeast: 0.8,
   chimera: 1.75,
   shieldCarrier: 0.8,
+  workers: 0.9,
 };
 
 /** The same for its gear, which is smaller, so that the frames take less memory. */
@@ -178,6 +179,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   tamedBeast: 0.55,
   chimera: 1.5,
   shieldCarrier: 0.6,
+  workers: 0.65,
 };
 
 /** The same for a turret without its gun, which makes up for the gun's own images. */
@@ -203,6 +205,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   tamedBeast: 'tamedBeast',
   chimera: 'chimera',
   shieldCarrier: 'shieldCarrier',
+  workers: 'rifleInfantry',
 };
 
 /**
@@ -227,6 +230,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   tamedBeast: 1.05,
   chimera: 1.95,
   shieldCarrier: 1.05,
+  workers: 0.8,
 };
 export const MARK_REACH = 0.3;
 
@@ -249,6 +253,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   tamedBeast: 0.05,
   chimera: 0.075,
   shieldCarrier: 0.05,
+  workers: 0.055,
 };
 
 /**
@@ -463,6 +468,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   tamedBeast: 16,
   chimera: 20,
   shieldCarrier: 3,
+  workers: (Math.PI * 2) / 0.9,
 };
 /** How near treads come to the ends of a track or wheel, in the art set's units. */
 const TREAD_MARGIN = 0.6;
@@ -843,6 +849,7 @@ function drawGear(
     case 'rifleInfantry':
     case 'rocketInfantry':
     case 'augmentedTrooper':
+    case 'workers':
       soldierSlots(soldiers).forEach((slot, i) => {
         drawLegs(g.at(slot.x, slot.y), frame, i * OUT_OF_STEP, mutations);
       });
@@ -1294,6 +1301,36 @@ function drawTrooper(g: Brush, shades: Shades): void {
   g.rect('top', 0.7, -1.2, 0.9, 2.4, 0.4, INK.dark);
 }
 
+/** What each of the four workers of a group wears and carries, so that they don't look like a squad. */
+const WORKERS = [
+  { coat: '#8a7a5f', bag: '#5b4634', hair: '#3a2c22' },
+  { coat: '#6f7a80', bag: '#8c5f3c', hair: '#8b8378' },
+  { coat: '#94694f', bag: '#4f5a4c', hair: '#5d3b22' },
+  { coat: '#7c7a5c', bag: '#6d5a72', hair: '#221d1b' },
+] as const;
+
+/**
+ * One worker of a group (AC-UNT-018.7): bare-headed, in a plain coat, with a pack on the back and a bag
+ * in one hand. No weapon and no plates. A scarf has the colours of whoever has them.
+ */
+function drawWorker(g: Brush, [light, mid, dark]: Shades, look: (typeof WORKERS)[number]): void {
+  g.rect('shade', -1.8, -3.4, 3.2, 6.8, 1.6, INK.dark);
+  g.rect('body', -1.8, -3.2, 3.2, 6.4, 1.6, look.coat);
+  // The arms hang at the sides, and the bag from one hand.
+  g.disc('body', 0.7, -3.3, 0.85, INK.skin);
+  g.rect('shade', -1.6, 2.9, 4, 2.5, 0.7, INK.markUnder);
+  g.rect('body', -1.4, 3.1, 3.6, 2.1, 0.6, look.bag);
+  g.disc('body', 0.4, 3.3, 0.85, INK.skin);
+  // The pack, with a rolled blanket across it.
+  g.rect('body', -4.6, -2.3, 3.2, 4.6, 1.1, look.bag);
+  g.rect('body', -4, -2.6, 1.3, 5.2, 0.6, INK.pale);
+  g.disc('top', -0.1, 0, 2.6, dark);
+  g.disc('top', -0.1, 0, 2.3, mid);
+  g.rect('top', -2.3, -0.8, 1.6, 1.6, 0.4, light);
+  g.disc('top', 0.5, 0, 1.75, INK.skin);
+  g.disc('top', 0, 0, 1.75, look.hair);
+}
+
 /** The strokes of the digits on the plates of animals, in a box of 1 by 2. */
 const DIGITS: Record<0 | 1 | 7, readonly [number, number][]> = {
   0: [
@@ -1619,6 +1656,11 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
         drawSoldier(g, shades, type === 'rocketInfantry');
         drawSoldierMutations(g, mutations);
       }
+      break;
+    case 'workers':
+      soldierSlots(key.soldiers).forEach(({ x, y }, i) => {
+        drawWorker(brush.at(x, y), shades, WORKERS[i % WORKERS.length] ?? WORKERS[0]);
+      });
       break;
     case 'augmentedTrooper':
       for (const { x, y } of soldierSlots(key.soldiers)) {

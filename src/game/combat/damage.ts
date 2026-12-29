@@ -27,6 +27,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   tamedBeast: 'light',
   chimera: 'heavy',
   shieldCarrier: 'heavy',
+  workers: 'light',
   nipper: 'light',
   slab: 'heavy',
 };
@@ -47,6 +48,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   tamedBeast: 'infantry',
   chimera: 'heavy',
   shieldCarrier: 'heavy',
+  workers: 'infantry',
   nipper: 'infantry',
   slab: 'heavy',
 };

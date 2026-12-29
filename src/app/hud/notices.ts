@@ -39,6 +39,14 @@ export function postEvents(
         place: { x: event.x, y: event.y },
         lifetimeMs: ALERT_MS,
       });
+    } else if (event.type === 'workersWentOver' && event.faction !== player) {
+      // Each time, because the player can still go after them (AC-UNT-018.8).
+      notifications.post({
+        urgency: 'alert',
+        text: texts.text('notices.workersLost'),
+        place: { x: event.x, y: event.y },
+        lifetimeMs: ALERT_MS,
+      });
     } else if (event.type === 'attackRefused' && event.faction === player) {
       // The latest order counts, however often it is given.
       notifications.keep('attackRefused', {

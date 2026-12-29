@@ -243,7 +243,7 @@ function nearestPrey(
 
 /**
  * The unit of a faction, of one type and of one faction if they are given, that is nearest to a place, and the first
- * of two that are equally near.
+ * of two that are equally near. Never workers (AC-UNT-018.1).
  */
 export function nearestUnit(
   state: MissionState,
@@ -254,7 +254,7 @@ export function nearestUnit(
   let nearest: Unit | undefined;
   let nearestDistance = Infinity;
   for (const unit of state.units) {
-    if (!isFactionUnit(unit) || unit.health <= 0) continue;
+    if (!isFactionUnit(unit) || unit.health <= 0 || unit.workers) continue;
     if (type !== undefined && unit.type !== type) continue;
     if (faction !== undefined && unit.faction !== faction) continue;
     const apart = distance(unit, from);

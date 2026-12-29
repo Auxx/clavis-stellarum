@@ -86,6 +86,7 @@ const IS_VEHICLE: Readonly<Record<UnitType, boolean>> = {
   tamedBeast: false,
   chimera: false,
   shieldCarrier: true,
+  workers: false,
   nipper: false,
   slab: false,
 };

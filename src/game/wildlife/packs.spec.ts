@@ -580,22 +580,23 @@ describe('what a pack stops for (AC-WLD-002.2)', () => {
     runUntil(state, () => target.health < 1e6, 40);
   });
 
-  it.each(UNIT_TYPES.filter((type) => type !== 'scoutVehicle' && type !== 'tamedBeast'))(
-    'catches a %s that runs from it (AC-WLD-002.3)',
-    (type) => {
-      const state = missionOn(...OPEN);
-      const runner = createUnit(state, type, 'blue', 12, 10);
-      const full = runner.health;
-      sendPack(state, NEST, 4, runner.id);
-      tick(state, [{ type: 'move', faction: 'blue', unitIds: [runner.id], x: 48, y: 10 }]);
-      // A bite that a shield carrier's shield stops has caught it too (AC-UNT-017.7).
-      const isBitten = () =>
-        runner.health < full ||
-        (runner.shield !== undefined && runner.shield.strength < VALUES.shields.strength);
-      runUntil(state, isBitten, 25);
-      expect(runner.travel).not.toBeNull();
-    },
+  // Nor does a pack go for workers (AC-UNT-018.1).
+  const CAUGHT = UNIT_TYPES.filter(
+    (type) => type !== 'scoutVehicle' && type !== 'tamedBeast' && type !== 'workers',
   );
+  it.each(CAUGHT)('catches a %s that runs from it (AC-WLD-002.3)', (type) => {
+    const state = missionOn(...OPEN);
+    const runner = createUnit(state, type, 'blue', 12, 10);
+    const full = runner.health;
+    sendPack(state, NEST, 4, runner.id);
+    tick(state, [{ type: 'move', faction: 'blue', unitIds: [runner.id], x: 48, y: 10 }]);
+    // A bite that a shield carrier's shield stops has caught it too (AC-UNT-017.7).
+    const isBitten = () =>
+      runner.health < full ||
+      (runner.shield !== undefined && runner.shield.strength < VALUES.shields.strength);
+    runUntil(state, isBitten, 25);
+    expect(runner.travel).not.toBeNull();
+  });
 });
 
 describe('duels of a pack', () => {

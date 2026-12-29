@@ -2,7 +2,7 @@ import {
   inBounds,
   type MapData,
   type MapObject,
-  type MapObjectKind,
+  type ShelterKind,
   objectTiles,
   tileAt,
   tileIndex,
@@ -10,7 +10,7 @@ import {
 } from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
-import { FACTION_SHADES, GROUND_INK, PALETTE } from './palette';
+import { FACTION_SHADES, GROUND_INK, PALETTE, SETTLEMENT_INK } from './palette';
 import { drawProp, drawTracks, PROP_REACH } from './prop-art';
 import { drawPlants, drawThicket } from './jungle-art';
 import {
@@ -306,7 +306,7 @@ function drawRock(
  * The shade of each object, as the corners of a smooth loop, in tiles from its top-left tile.
  * It covers the shelter tiles, so that a player can see where units are safe.
  */
-export const OBJECT_SHADES: Record<MapObjectKind, readonly Point[]> = {
+export const OBJECT_SHADES: Record<ShelterKind, readonly Point[]> = {
   overhang: points(
     [1, 1.6],
     [1.6, 1.1],
@@ -377,6 +377,8 @@ function smoothPath(corners: readonly Point[]): Path2D {
 }
 
 function drawShade(context: Context, { kind, x, y }: MapObject): void {
+  // The houses of a settlement are too low to give shelter.
+  if (kind === 'settlement') return;
   const shade = smoothPath(OBJECT_SHADES[kind]);
   fill(context, shade, PALETTE.shade, x, y);
   // Nearer to the object it is deeper.
@@ -387,8 +389,88 @@ function drawObject(context: Context, { kind, x, y }: MapObject): void {
   context.save();
   context.translate(x, y);
   if (kind === 'overhang') drawOverhang(context);
-  else drawWreck(context);
+  else if (kind === 'wreck') drawWreck(context);
+  else drawSettlement(context);
   context.restore();
+}
+
+/** The edge of the yard of a settlement, in tiles from its top-left tile. It fills the tiles that it blocks. */
+const YARD = points(
+  [0.05, 0.5],
+  [0.5, 0.06],
+  [2, 0],
+  [3.6, 0.05],
+  [4.2, 0.6],
+  [4.9, 1.2],
+  [4.95, 2.5],
+  [4.4, 3.1],
+  [3.9, 3.8],
+  [2.4, 3.95],
+  [1.1, 3.8],
+  [0.6, 3.1],
+  [0.05, 2.6],
+);
+
+/** The houses of a settlement: the top-left corner of each, and its size, in tiles. */
+const HOUSES = [
+  [0.35, 0.35, 1.5, 1],
+  [3.05, 0.95, 1.55, 1.05],
+  [1.35, 2.35, 1.6, 1.05],
+] as const;
+
+/** The beds of its gardens, in the same way. */
+const BEDS = [
+  [2.15, 0.4, 0.75, 0.24],
+  [2.15, 0.78, 0.75, 0.24],
+  [2.15, 1.16, 0.75, 0.24],
+  [0.4, 1.95, 0.75, 0.24],
+  [0.4, 2.33, 0.75, 0.24],
+  [3.2, 2.6, 1.1, 0.24],
+  [3.2, 2.98, 0.9, 0.24],
+] as const;
+
+/**
+ * A few small houses with gardens, and a fence round them (AC-WAR-006.4). The light is the same as on
+ * rock: each house shows its wall below its roof.
+ */
+function drawSettlement(context: Context): void {
+  const ink = SETTLEMENT_INK;
+  const box = (x: number, y: number, width: number, height: number, colour: string, round = 0) => {
+    const path = new Path2D();
+    path.roundRect(x, y, width, height, round);
+    fill(context, path, colour);
+  };
+  const yard = smoothPath(YARD);
+  fill(context, yard, ink.yardEdge, 0, 0.06);
+  fill(context, yard, ink.yard);
+  stroke(context, yard, ink.fence, 0.05);
+
+  for (const [x, y, width, height] of BEDS) {
+    box(x, y, width, height, ink.soil, 0.06);
+    const plants = Math.floor(width / 0.18);
+    for (let i = 0; i < plants; i++) {
+      const middle = { x: x + ((i + 0.5) * width) / plants, y: y + height / 2 };
+      const plant = new Path2D();
+      plant.arc(middle.x, middle.y, 0.08, 0, Math.PI * 2);
+      fill(context, plant, i % 2 ? ink.crop : ink.cropLight);
+      if (i % 3 !== 1) continue;
+      const fruit = new Path2D();
+      fruit.arc(middle.x + 0.02, middle.y - 0.01, 0.035, 0, Math.PI * 2);
+      fill(context, fruit, ink.fruit);
+    }
+  }
+
+  HOUSES.forEach(([x, y, width, height], i) => {
+    const [bright, dim] = ink.roofs[i % ink.roofs.length] ?? ink.roofs[0];
+    const eaves = y + height * 0.72;
+    box(x + 0.1, y + 0.16, width, height, PALETTE.shadow, 0.05);
+    box(x + 0.06, eaves - 0.05, width - 0.12, height * 0.28 + 0.05, ink.wall);
+    box(x + width / 2 - 0.09, eaves + 0.05, 0.18, height * 0.28 - 0.05, ink.door);
+    for (const at of [0.2, 0.68]) box(x + width * at, eaves + 0.07, 0.18, 0.12, ink.window, 0.02);
+    box(x, y, width, height * 0.38, dim, 0.04);
+    box(x, y + height * 0.34, width, height * 0.4, bright, 0.04);
+    box(x + width * 0.72, y + height * 0.12, 0.17, 0.2, ink.chimney, 0.02);
+  });
 }
 
 /** A slab of rock that leans out over the ground, from the tutorial prototype. */

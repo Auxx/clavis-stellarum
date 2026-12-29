@@ -21,6 +21,7 @@ export const UNIT_TYPES = [
   'tamedBeast',
   'chimera',
   'shieldCarrier',
+  'workers',
 ] as const;
 
 /** The animals (REQ-WLD-002, 003). They follow the same rules as units, but nobody can make them. */
@@ -297,6 +298,8 @@ export const VALUES = {
       speed: 1.6,
       vision: 6,
     },
+    // Nor does anybody make workers. Nothing takes their health, which only says that they are there.
+    workers: { substrate: 0, water: 0, buildTime: 0, health: 1, speed: 1.4, vision: 5 },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
     slab: { substrate: 0, water: 0, buildTime: 0, health: 400, speed: 0.7, vision: 4 },
@@ -467,6 +470,20 @@ export const VALUES = {
     dark: 25,
     /** The share of a hit that it loses during an overcharge. */
     overchargedShare: 0.5,
+  },
+
+  /** Who has a group of workers, and when it changes sides (REQ-UNT-018). Distances are in tiles. */
+  workers: {
+    /** An armed unit of the other side is beside them within this distance. */
+    beside: 2,
+    /** An armed unit of their own side keeps them within this distance. */
+    near: 4,
+    /** How long the other side has to have them to itself, in seconds. */
+    timeToGoOver: 3,
+    /** How long the player has to leave them alone until they go back, where they do, in seconds. */
+    timeToGoBack: 5,
+    /** This near the edge of a camp centre they go inside. More than one unit in the way takes. */
+    door: 1.5,
   },
 
   /** How red's broadcast tower helps red's units (AC-BLD-007.2). */

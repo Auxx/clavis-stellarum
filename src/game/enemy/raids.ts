@@ -243,7 +243,13 @@ function nearestTarget(
   let best: number | null = null;
   let bestDistance = Infinity;
   for (const unit of state.units) {
-    if (unit.faction !== 'blue' || unit.health <= 0 || !isWantedUnit(targets, unit.type)) continue;
+    if (
+      unit.faction !== 'blue' ||
+      unit.health <= 0 ||
+      unit.workers ||
+      !isWantedUnit(targets, unit.type)
+    )
+      continue;
     const distance = Math.hypot(unit.x - from.x, unit.y - from.y);
     if (distance < bestDistance) {
       best = unit.id;

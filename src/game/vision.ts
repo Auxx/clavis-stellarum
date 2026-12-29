@@ -127,7 +127,7 @@ function visionOf(state: MissionState, { type, faction, finished }: Building): n
 
 /**
  * Brings what each faction sees up to date with where its units and buildings are. Only
- * those that have crossed into another tile, are new or are gone cost more than a look, and
+ * those that have crossed into another tile, changed sides, are new or are gone cost more than a look, and
  * broadcast towers, whose fuel comes and goes. Must run after what changes the fuel in a tick.
  * Must run after movement and before anything that asks what is in sight.
  */
@@ -140,7 +140,15 @@ export function look(state: MissionState): void {
     const tileY = Math.floor(y);
     const watcher = state.watching[id];
     const vision = unitVision(unit);
-    if (watcher?.x === tileX && watcher.y === tileY && watcher.vision === vision) continue;
+    if (
+      watcher?.x === tileX &&
+      watcher.y === tileY &&
+      watcher.vision === vision &&
+      // Workers can change sides (AC-UNT-018.2).
+      watcher.faction === faction
+    ) {
+      continue;
+    }
     if (watcher) watch(state, watcher, -1);
     const next = { faction, vision, x: tileX, y: tileY, width: 1, height: 1 };
     state.watching[id] = next;

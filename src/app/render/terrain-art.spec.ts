@@ -1,7 +1,7 @@
 import { loadMap } from '../../game/map/load-map';
-import { MAP_OBJECT_KINDS, objectTiles, TileKind } from '../../game/map/map-data';
+import { type MapObjectKind, objectTiles, SHELTER_KINDS, TileKind } from '../../game/map/map-data';
 import type { Point } from './camera';
-import { GROUND_INK, JUNGLE_INK, PALETTE } from './palette';
+import { GROUND_INK, JUNGLE_INK, PALETTE, SETTLEMENT_INK } from './palette';
 import { drawTerrain, OBJECT_SHADES } from './terrain-art';
 
 /** Points along the curve that is drawn for a loop, which bends towards each corner. */
@@ -31,7 +31,7 @@ function holds(loop: readonly Point[], { x, y }: Point): boolean {
 }
 
 describe('the shade of an object', () => {
-  it.each(MAP_OBJECT_KINDS)('of the %s is drawn where its shelter is (AC-MAP-004.1)', (kind) => {
+  it.each(SHELTER_KINDS)('of the %s is drawn where its shelter is (AC-MAP-004.1)', (kind) => {
     const shade = alongCurve(OBJECT_SHADES[kind]);
     const tiles = objectTiles({ kind, x: 0, y: 0 });
     const kindAt = (x: number, y: number) => tiles.find((t) => t.x === x && t.y === y)?.kind;
@@ -52,7 +52,7 @@ describe('drawing an object', () => {
   /** The colours that a range of a map with one object is filled with, in order. */
   function inksOf(
     rows: string[],
-    kind: 'overhang' | 'wreck',
+    kind: MapObjectKind,
     minX: number,
     maxX: number,
     looks: { dark?: boolean; jungle?: boolean } = {},
@@ -112,6 +112,13 @@ describe('drawing an object', () => {
     const inks = inksOf([...rows], kind, 0, 15);
     expect(inks).toContain(PALETTE.shade);
     expect(inks.lastIndexOf(ink)).toBeGreaterThan(inks.lastIndexOf(PALETTE.shade));
+  });
+
+  it('draws the houses and gardens of a settlement, which throw no shade (AC-WAR-006.4)', () => {
+    const rows = [row('B'), row('.####'), row('.#####'), row('.#####'), row('..###'), row('R')];
+    const inks = inksOf(rows, 'settlement', 0, 15, { jungle: true });
+    for (const ink of [SETTLEMENT_INK.wall, SETTLEMENT_INK.crop]) expect(inks).toContain(ink);
+    expect(inks).not.toContain(PALETTE.shade);
   });
 
   it('draws it only where it reaches', () => {

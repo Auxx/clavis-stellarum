@@ -102,6 +102,29 @@ export const JUNGLE_INK = {
   glow: ['#1f92ba', '#4a7cf0'],
 } as const;
 
+/** The houses and gardens of a settlement (AC-WAR-006.4). */
+export const SETTLEMENT_INK = {
+  /** The trodden ground between the houses, and the fence round it. */
+  yard: '#8d8a62',
+  yardEdge: '#5d5c40',
+  fence: '#d8c49a',
+  /** Each house has a roof of two slopes, and a wall below it with lit windows. */
+  wall: '#b08d66',
+  window: '#ffe9a8',
+  door: '#4a3526',
+  roofs: [
+    ['#d98f62', '#b56f48'],
+    ['#b4c6bd', '#8da298'],
+    ['#e3c48c', '#bf9d66'],
+  ],
+  chimney: '#5a4c40',
+  /** The beds, and what grows on them. */
+  soil: '#3a2b22',
+  crop: '#7cc562',
+  cropLight: '#bfe68c',
+  fruit: '#e8a04a',
+} as const;
+
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */
 export const FOG_INK = [43, 32, 25] as const;
 
@@ -273,6 +296,8 @@ export const INTERFACE_INK = {
   shieldHit: '#e4e9ea',
   /** The plus over a unit that is healing, which stands on `busyDisc` (AC-UNT-013.2). */
   healing: '#dcfff0',
+  /** The way round the sign over workers that a change of sides has yet to go. */
+  workersTrack: 'rgba(214,229,233,.35)',
 } as const;
 
 /** The heat over a unit that a flare is hurting (AC-ECO-006.4). */

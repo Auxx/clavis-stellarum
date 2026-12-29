@@ -29,6 +29,7 @@ export const RING_RADIUS: Record<UnitType, number> = {
   tamedBeast: 0.7,
   chimera: 1.3,
   shieldCarrier: 0.8,
+  workers: 0.65,
 };
 /** Sizes in CSS pixels, so that a bar is as easy to read at every zoom. */
 const BAR_MIN_WIDTH = 20;
@@ -78,7 +79,7 @@ export function drawSelectionRings(
   }
 }
 
-/** Draws the health of each selected unit above it (AC-CTL-001.7). Leaves the transform changed. */
+/** Draws the health of each selected unit above it (AC-CTL-001.7), but not of workers. Leaves the transform changed. */
 export function drawHealthBars(
   context: CanvasRenderingContext2D,
   state: WithBonuses,
@@ -91,7 +92,8 @@ export function drawHealthBars(
   if (selected.size === 0) return;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const unit of units) {
-    if (!selected.has(unit.id)) continue;
+    // Nothing takes the health of workers (AC-UNT-018.1), and their sign stands there.
+    if (!selected.has(unit.id) || unit.type === 'workers') continue;
     const x = blend(unit.prevX, unit.x, alpha);
     const y = blend(unit.prevY, unit.y, alpha);
     if (!isNear(camera, x, y)) continue;
