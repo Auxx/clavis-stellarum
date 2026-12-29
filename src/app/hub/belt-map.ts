@@ -18,6 +18,12 @@ const WAYS: Readonly<Record<ChoiceMission, Way>> = {
   hostileTakeover: { path: 'M52 100C84 156 210 156 268 116', end: { x: 276, y: 110 } },
   // Shinsei come to the city.
   runOnTheBank: { path: 'M262 118C210 156 100 156 66 114', head: 'M64 127 62 109 79 116' },
+  // The settlements are further into the jungle.
+  assetRecovery: { path: 'M52 100C84 150 220 152 291 133', end: { x: 300, y: 130 } },
+  // The deposit lies on the hot side, halfway to Shinsei.
+  bigStrike: { path: 'M52 82C70 56 104 46 141 46', end: { x: 151, y: 46 } },
+  // Over the hot side, to the fields north of the pumps.
+  shortSupply: { path: 'M52 82C84 30 210 28 283 61', end: { x: 292, y: 66 } },
 };
 /** The player's city, in the west of the belt. */
 const CITY = { x: 40, y: 91, size: 13 };

@@ -39,10 +39,14 @@ describe('forcesOf', () => {
         { type: 'gunTurret', count: 2 },
       ],
       raid: [],
+      raidShrinks: false,
       takeBack: [],
+      forGroup: [],
+      drained: { count: 0, units: [] },
       waves: { count: 0, units: [] },
       animals: [],
       packs: false,
+      rigPacks: false,
       flares: 'cutFuel',
     });
   });
@@ -70,6 +74,56 @@ describe('forcesOf', () => {
         { type: 'tamedBeast', count: 9 },
         { type: 'chimera', count: 1 },
       ],
+    });
+  });
+
+  it('has who comes for a group of workers, apart from those for a hijacked pump', () => {
+    const forGroup = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0, tamedBeast: 2 };
+    const forces = forcesOf({ ...JUNGLE, sends: { forGroup } });
+    expect(forces?.forGroup).toEqual([{ type: 'tamedBeast', count: 2 }]);
+    expect(forces?.takeBack).toEqual([]);
+  });
+
+  it("counts the opponent's harvesters, and not the player's", () => {
+    const harvester = { type: 'harvester', ...START } as const;
+    const units = [
+      { ...harvester, faction: 'green' },
+      { ...harvester, faction: 'green' },
+      { ...harvester, faction: 'blue' },
+    ] as const;
+    expect(forcesOf({ ...JUNGLE, units: [...units] })?.units).toEqual([
+      { type: 'harvester', count: 2 },
+    ]);
+  });
+
+  it('has the attacks that come by what is drained, apart from the waves at the end', () => {
+    const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+    const attacks = [
+      { ...none, tamedBeast: 3 },
+      { ...none, tamedBeast: 3, mainTank: 1 },
+    ];
+    const forces = forcesOf({
+      ...JUNGLE,
+      sends: { drained: { attacks, drawsPacks: true }, waves: [{ ...none, chimera: 1 }] },
+    });
+    expect(forces?.drained).toEqual({
+      count: 2,
+      units: [
+        { type: 'mainTank', count: 1 },
+        { type: 'tamedBeast', count: 6 },
+      ],
+    });
+    expect(forces?.waves).toEqual({ count: 1, units: [{ type: 'chimera', count: 1 }] });
+    // Those that come for harvesters are another matter.
+    expect(forces).toMatchObject({ rigPacks: true, packs: false });
+  });
+
+  it('says whether raids shrink', () => {
+    const raid = { rifleInfantry: 0, rocketInfantry: 1, mainTank: 0 };
+    const forces = forcesOf({ ...JUNGLE, sends: { raid, raidShrinks: true } });
+    expect(forces).toMatchObject({
+      raid: [{ type: 'rocketInfantry', count: 1 }],
+      raidShrinks: true,
     });
   });
 
@@ -120,7 +174,10 @@ describe('forcesOf', () => {
         { type: 'mainTank', count: 1 },
         { type: 'scoutVehicle', count: 1 },
       ],
+      raidShrinks: false,
       takeBack: [],
+      forGroup: [],
+      drained: { count: 0, units: [] },
       waves: {
         count: 3,
         units: [
@@ -131,6 +188,7 @@ describe('forcesOf', () => {
       },
       animals: [],
       packs: false,
+      rigPacks: false,
       flares: 'hurtUnits',
     });
   });
@@ -157,10 +215,13 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 2 },
         { type: 'tamedBeast', count: 2 },
       ],
+      raidShrinks: false,
       takeBack: [
         { type: 'augmentedTrooper', count: 1 },
         { type: 'tamedBeast', count: 2 },
       ],
+      forGroup: [],
+      drained: { count: 0, units: [] },
       waves: {
         count: 2,
         units: [
@@ -172,6 +233,7 @@ describe('forcesOf', () => {
       },
       animals: [],
       packs: true,
+      rigPacks: false,
       flares: 'cutFuel',
     });
   });

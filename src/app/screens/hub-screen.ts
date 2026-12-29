@@ -280,7 +280,7 @@ type Cover =
           [offered]="next()"
           [current]="open.picked"
           [won]="won()"
-          [hasBuilding]="hasBuilding()"
+          [atRisk]="atRisk()"
           (briefed)="setOut({ to: 'briefing', next: $event })"
           (started)="setOut({ to: 'mission', next: $event })"
           (left)="close()"
@@ -626,6 +626,8 @@ export class HubScreen {
   readonly debt = input.required<number>();
   /** What stands at the places of the buildings that the player adds (AC-HUB-007.2). */
   readonly buildings = input.required<BuildingStates>();
+  /** The one of them that is damaged if an attack on the city is turned down now (D-5.27). */
+  readonly atRisk = input.required<HubBuilding | null>();
   /** Whose conversations were read to the end since the last mission. */
   readonly read = input.required<readonly PersonId[]>();
   /** What can be chosen in this visit, and what was (REQ-HUB-005). */
@@ -673,11 +675,6 @@ export class HubScreen {
   /** Whether there is something to build or to upgrade. */
   private readonly canBuild = computed(
     () => this.offers().buildings.length + this.offers().upgrades.length > 0,
-  );
-  protected readonly hasBuilding = computed(() =>
-    Object.values(this.buildings()).some(
-      ({ stage }) => stage !== 'empty' && stage !== 'underConstruction',
-    ),
   );
   /** Whether anything is open in this visit (AC-HUB-005.2). */
   protected readonly choices = computed(

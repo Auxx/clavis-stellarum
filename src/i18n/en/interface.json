@@ -647,6 +647,8 @@
       "lead": "Two ways around El Mandato. The one you turn down comes back once, harder.",
       "leadWar": "Shinsei Biotech are in the war now. The mission you turn down comes back once, harder.",
       "leadAgain": "One of these is the mission you turned down.",
+      "leadOn": "The mission you turn down comes back once, harder.",
+      "leadLast": "The mission you turn down this time won't come back.",
       "back": "Back",
       "briefing": "Hear the briefing",
       "hotEdge": {
@@ -671,13 +673,34 @@
         "goal": "Set up a camp in the jungle, and take over Shinsei Biotech's water pumps.",
         "enemy": "A large camp in the east",
         "wildlife": "Some wildlife",
-        "flares": "Some flares"
+        "flares": "Some flares",
+        "harder": "Harder now: Shinsei Biotech have gene clinics at two of the pumps, and send more units."
       },
       "runOnTheBank": {
         "goal": "Defend the central city from Shinsei Biotech's tamed beasts.",
         "enemy": "Attacks from two sides",
         "flares": "Some flares",
-        "cost": "If you go elsewhere, the city holds without you, but the building you finished first will be damaged."
+        "harder": "Harder now: six waves instead of five, larger ones, and less time to prepare.",
+        "cost": "If you go elsewhere, the city holds without you, but the {{ building }} will be damaged."
+      },
+      "assetRecovery": {
+        "goal": "Find the workers who fled to Shinsei Biotech, and bring them back.",
+        "enemy": "Guarded settlements",
+        "wildlife": "Some wildlife",
+        "flares": "Some flares",
+        "harder": "Harder now: the workers go back if you leave them alone, and Shinsei Biotech send more units."
+      },
+      "bigStrike": {
+        "goal": "Drain a huge fuel deposit near the hot side, and hold it against Shinsei Biotech.",
+        "enemy": "Attacks from two sides",
+        "wildlife": "Much wildlife",
+        "flares": "Some flares"
+      },
+      "shortSupply": {
+        "goal": "Destroy the refineries and harvesters that supply Shinsei Biotech's city.",
+        "enemy": "A large camp in the east",
+        "wildlife": "Some wildlife",
+        "flares": "Some flares"
       }
     },
     "informant": {
@@ -687,13 +710,20 @@
       "units": "Units there",
       "buildings": "Buildings",
       "raid": "Each raid",
+      "largestRaid": "Largest raid",
       "takeBack": "For each hijacked pump",
+      "forGroup": "For each group of workers",
+      "drained": {
+        "one": "{{ count }} attack while you drain the deposit",
+        "other": "All {{ count }} attacks while you drain the deposit"
+      },
       "waves": {
         "one": "{{ count }} wave",
         "other": "All {{ count }} waves"
       },
       "wildlife": "Wildlife",
       "packs": "packs of nippers that come for harvesters",
+      "rigPacks": "packs of nippers that come for fuel rigs",
       "noWildlife": "none",
       "flares": "Flares",
       "hurtUnits": "hurt units in the open",

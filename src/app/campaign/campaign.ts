@@ -7,6 +7,7 @@ import {
 } from '../../game/campaign/missions';
 import {
   bonusesOf,
+  buildingAtRiskOf,
   hasInformant,
   boostsOf,
   type HubBuilding,
@@ -117,6 +118,8 @@ export class Campaign {
   /** The finished buildings that are upgraded, and those that are damaged. */
   readonly upgrades = computed(() => this.progress().upgrades);
   readonly damaged = computed(() => this.progress().damaged);
+  /** The building that is damaged if an attack on the city is turned down now (AC-HUB-012.2). */
+  readonly atRisk = computed(() => buildingAtRiskOf(this.progress()));
 
   /** How many missions were won when the player was last asked about going on without a choice. */
   private readonly warnedAfter = signal<number | undefined>(undefined);

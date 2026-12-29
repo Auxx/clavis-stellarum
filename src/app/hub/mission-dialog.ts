@@ -12,7 +12,11 @@ import {
   type ChoiceMission,
   isAtWar,
   isChoiceMission,
+  isFieldManager,
+  isTurnedDownForGood,
 } from '../../game/campaign/missions';
+import type { HubBuilding } from '../../game/campaign/visit';
+import { nameInSentenceKey } from '../hud/names';
 import { type TextKey, Texts } from '../i18n/texts';
 import { BeltMap } from './belt-map';
 import { ChoiceCard } from './choice-card';
@@ -31,9 +35,9 @@ interface Card {
   goal: TextKey;
   /** What to expect. */
   expect: readonly { icon: keyof typeof ICONS; text: TextKey }[];
-  /** What has changed when it comes back. Those of mission 6 can't yet (AC-WAR-001.5). */
+  /** What has changed when it comes back. The last two never do. */
   harder?: TextKey;
-  /** What it costs to turn it down now, for a player with a finished building (AC-HUB-012.2). */
+  /** What it costs to turn it down now, for a player with a building that stands (AC-HUB-012.2). */
   cost?: TextKey;
 }
 
@@ -69,6 +73,7 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
       { icon: 'paw', text: 'hub.missions.hostileTakeover.wildlife' },
       { icon: 'sun', text: 'hub.missions.hostileTakeover.flares' },
     ],
+    harder: 'hub.missions.hostileTakeover.harder',
   },
   runOnTheBank: {
     goal: 'hub.missions.runOnTheBank.goal',
@@ -76,7 +81,33 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
       { icon: 'flag', text: 'hub.missions.runOnTheBank.enemy' },
       { icon: 'sun', text: 'hub.missions.runOnTheBank.flares' },
     ],
+    harder: 'hub.missions.runOnTheBank.harder',
     cost: 'hub.missions.runOnTheBank.cost',
+  },
+  assetRecovery: {
+    goal: 'hub.missions.assetRecovery.goal',
+    expect: [
+      { icon: 'flag', text: 'hub.missions.assetRecovery.enemy' },
+      { icon: 'paw', text: 'hub.missions.assetRecovery.wildlife' },
+      { icon: 'sun', text: 'hub.missions.assetRecovery.flares' },
+    ],
+    harder: 'hub.missions.assetRecovery.harder',
+  },
+  bigStrike: {
+    goal: 'hub.missions.bigStrike.goal',
+    expect: [
+      { icon: 'flag', text: 'hub.missions.bigStrike.enemy' },
+      { icon: 'paw', text: 'hub.missions.bigStrike.wildlife' },
+      { icon: 'sun', text: 'hub.missions.bigStrike.flares' },
+    ],
+  },
+  shortSupply: {
+    goal: 'hub.missions.shortSupply.goal',
+    expect: [
+      { icon: 'flag', text: 'hub.missions.shortSupply.enemy' },
+      { icon: 'paw', text: 'hub.missions.shortSupply.wildlife' },
+      { icon: 'sun', text: 'hub.missions.shortSupply.flares' },
+    ],
   },
 };
 
@@ -181,8 +212,8 @@ export class MissionDialog {
   readonly current = input.required<CampaignMission | null>();
   /** The missions that were won before. */
   readonly won = input.required<readonly CampaignMission[]>();
-  /** Whether a hub building is finished, which an attack on the city can damage. */
-  readonly hasBuilding = input.required<boolean>();
+  /** The hub building that an attack on the city damages if the player goes elsewhere. Null for none. */
+  readonly atRisk = input.required<HubBuilding | null>();
   /** The player wants to hear the briefing of this one, or starts it without that. */
   readonly briefed = output<NextMission>();
   readonly started = output<NextMission>();
@@ -195,16 +226,25 @@ export class MissionDialog {
   protected readonly seen = computed(() => this.picked()?.seen ?? false);
   protected readonly war = computed(() => isAtWar(this.won()));
   protected readonly lead = computed((): TextKey => {
+    const won = this.won();
+    if (isTurnedDownForGood(won)) return 'hub.missions.leadLast';
     if (this.offered().some(({ harder }) => harder)) return 'hub.missions.leadAgain';
+    if (isFieldManager(won)) return 'hub.missions.leadOn';
     return this.war() ? 'hub.missions.leadWar' : 'hub.missions.lead';
   });
   protected readonly held = computed(() => this.won().filter(isChoiceMission));
+  /** What it is called in the middle of a sentence. */
+  private readonly atRiskName = computed(() => {
+    const building = this.atRisk();
+    return building && this.texts.text(nameInSentenceKey(building));
+  });
   protected readonly cards = computed(() =>
     this.offered().flatMap(({ mission, name, harder, forces }) => {
       // The missions of the tutorial come alone (AC-HUB-003.3), and have no card.
       if (!isChoiceMission(mission)) return [];
       const card = CARDS[mission];
       const change = harder && card.harder;
+      const building = this.atRiskName();
       return {
         id: mission,
         name: this.texts.text(name),
@@ -214,7 +254,7 @@ export class MissionDialog {
           text: this.texts.text(text),
         })),
         harder: change ? this.texts.text(change) : undefined,
-        cost: card.cost && this.hasBuilding() ? this.texts.text(card.cost) : undefined,
+        cost: card.cost && building ? this.texts.text(card.cost, { building }) : undefined,
         forces,
       };
     }),

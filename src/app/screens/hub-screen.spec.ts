@@ -112,6 +112,10 @@ describe('HubScreen', () => {
         damaged,
       }),
     );
+    fixture.componentRef.setInput(
+      'atRisk',
+      finished.find((building) => !damaged.includes(building)) ?? null,
+    );
     fixture.componentRef.setInput('boosts', boostsOf({ ...NEW_CAMPAIGN, upgrades }));
     fixture.componentRef.setInput('read', read);
     fixture.componentRef.setInput('offers', offers);
