@@ -2023,4 +2023,4 @@ From the issues Aux wrote from 2026-12-28 on for the 0.6.0 milestone.
 - **D-57.2** The answers to "Restart the mission?" and "Leave the mission?" stay at the bottom, below the question, for the same
   reason. _(My call.)_
 - **D-57.3** Continue ignores a press right after "Cancel" or "Back", because it appears where they were. A double press would otherwise
-  start the battle again unasked. _(My call.)_
+  end the pause unasked. _(My call.)_
