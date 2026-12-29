@@ -2134,6 +2134,14 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.32** Over each group of workers stands a sign in place of the health bar and the mark of an enemy: a tick for a group that is with the player and a leaf for
   one that is with Shinsei. While a group is going over, a ring in the colour of the other side fills round it. On the
   minimap a group with Shinsei is round with a dark middle, and not a triangle like an enemy. _(My call.)_
+- **D-58.33** Each harvester of an opponent's that is lost has a time of its own, so two that are lost together come back together. A new one comes out of the vehicle
+  factory at no cost and goes to the nearest field, wherever the lost one worked. When the last vehicle factory or refinery is lost, one that was nearly due doesn't come either. _(My call.)_
+- **D-58.34** Every group of guards within whose chase limit a harvester of their side is hit goes after the attacker, patrols included, and not only the
+  nearest one as for a building. A harvester moves between them, and belongs to none. _(My call.)_
+- **D-58.35** Harvesters that have fled never go back to work, and keep their load. In a mission that names no place to flee to, they fill up and wait, as the
+  player's do without a refinery. _(My call.)_
+- **D-58.36** Packs that the player's harvesting draws (D-33.4) only go for the player's units, and for any of them once no harvester is left. They still bite an opponent's
+  harvester that is in their way. _(My call.)_
 
 ## D-59 Shield carrier
 

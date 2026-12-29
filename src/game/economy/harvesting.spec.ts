@@ -4,7 +4,7 @@ import { secondsToTicks } from '../clock';
 import type { Command } from '../commands';
 import type { Faction } from '../faction';
 import { tileAt, tileIndex, TileKind } from '../map/map-data';
-import { type MissionState, tick } from '../mission';
+import { createMission, type MissionState, tick } from '../mission';
 import { runTicks } from '../testing/run-ticks';
 import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
@@ -757,5 +757,211 @@ describe('fields that have not been seen (AC-ECO-002.1)', () => {
     createUnit(state, 'rifleInfantry', 'blue', 28.5, 6.5);
     tick(state);
     expect(harvester.harvest?.tile).toBe(tileIndex(state.map, 28, 6));
+  });
+});
+
+describe("an opponent's harvesters (AC-WAR-008.3)", () => {
+  /** A block of field tiles. */
+  const block = (left: number, top: number, width: number, height: number) =>
+    Array.from({ length: width * height }, (_, i): [number, number] => [
+      left + (i % width),
+      top + Math.floor(i / width),
+    ]);
+
+  /** Counts how often each harvester has begun to unload while ticks run. */
+  function countDeliveries(state: MissionState, harvesters: Unit[], seconds: number): number[] {
+    const counts = harvesters.map(() => 0);
+    const before = harvesters.map(phaseOf);
+    for (let i = 0; i < secondsToTicks(seconds); i++) {
+      tick(state);
+      harvesters.forEach((unit, n) => {
+        const phase = phaseOf(unit);
+        if (phase === 'unloading' && before[n] !== 'unloading') (counts[n] as number)++;
+        before[n] = phase;
+      });
+    }
+    return counts;
+  }
+
+  it('find the field that their refinery sees, and go on for ten minutes', () => {
+    const rows = Array.from({ length: 12 }, (_, y) =>
+      Array.from({ length: 40 }, (_, x) => {
+        if (x === 0 && y === 0) return 'B';
+        return x >= 20 && x < 26 && y >= 2 && y < 9 ? 's' : '.';
+      }).join(''),
+    );
+    const state = coveredMissionOn(...rows);
+    addRefinery(state, 29, 5, 'green');
+    const two = [4, 7].map((y) => addHarvester(state, 33.5, y + 0.5, 'green'));
+    const counts = countDeliveries(state, two, 600);
+    // Each takes less than 45 seconds, as the player's do.
+    for (const count of counts) expect(count).toBeGreaterThan(600 / 45);
+    expect(stored(state, 'green')).toBeGreaterThan(1000);
+  });
+
+  it('use up a field as the player does, and go on to the next one', () => {
+    const state = openMap([20, 5], [6, 5]);
+    addRefinery(state, 24, 5, 'green');
+    const two = [4, 7].map((y) => addHarvester(state, 22.5, y + 0.5, 'green'));
+    runUntil(state, () => left(state, 20, 5) === 0);
+    runUntil(state, () => left(state, 6, 5) === 0, 20_000);
+    runUntil(state, () => stored(state, 'green') === 2 * substratePerFieldTile);
+    expect(two.map(loadOf)).toEqual([0, 0]);
+  });
+
+  it("share a field with the player's, each bringing it to their own side", () => {
+    const state = openMap(...block(18, 4, 4, 4));
+    addRefinery(state, 10, 5);
+    addRefinery(state, 27, 5, 'green');
+    const all = [
+      ...[4, 7].map((y) => addHarvester(state, 15.5, y + 0.5)),
+      ...[4, 7].map((y) => addHarvester(state, 25.5, y + 0.5, 'green')),
+    ];
+    const counts = countDeliveries(state, all, 300);
+    for (const count of counts) expect(count).toBeGreaterThan(300 / 45);
+    const gone = 16 * substratePerFieldTile - state.map.substrate.reduce((a, b) => a + b, 0);
+    const carried = all.reduce((sum, unit) => sum + loadOf(unit), 0);
+    expect(stored(state) + stored(state, 'green') + carried).toBeCloseTo(gone, 3);
+  });
+
+  it('get nothing from the research and boosts of the player', () => {
+    const state = openMap([20, 5]);
+    state.bonuses = ['largerLoads', 'supplyHack', 'betterRefining', 'fasterHarvesters'];
+    addRefinery(state, 24, 5, 'green');
+    const harvester = addHarvester(state, 20.5, 5.5, 'green');
+    runToPhase(state, harvester, 'gathering');
+    expect(runToPhase(state, harvester, 'returning')).toBe(secondsToTicks(gatherTime));
+    expect(loadOf(harvester)).toBe(harvesterLoad);
+    runUntil(state, () => stored(state, 'green') === harvesterLoad);
+  });
+
+  describe('whose refinery is lost', () => {
+    it.each(['destroyed', 'hijacked'])('(%s) go on to the nearest one left', (how) => {
+      const state = openMap(...block(4, 4, 3, 3));
+      const near = addRefinery(state, 9, 5, 'green');
+      addRefinery(state, 34, 5, 'green');
+      const far = addRefinery(state, 28, 5, 'green');
+      const two = [3, 8].map((y) => addHarvester(state, 8.5, y + 0.5, 'green'));
+      runUntil(state, () => stored(state, 'green') > 0);
+      if (how === 'destroyed') near.health = 0;
+      else near.faction = 'blue';
+      for (const unit of two) {
+        runUntil(state, () => phaseOf(unit) === 'unloading' && unit.x > 20);
+        expect(unit.harvest?.refineryId).toBe(far.id);
+      }
+      expect(stored(state)).toBe(0);
+    });
+
+    it('wait with their load where they are when none is left and the scenario names no place to flee to', () => {
+      const state = openMap(...block(18, 4, 3, 3));
+      const only = addRefinery(state, 24, 5, 'green');
+      const two = [3, 8].map((y) => addHarvester(state, 22.5, y + 0.5, 'green'));
+      runUntil(state, () => stored(state, 'green') > 0);
+      only.health = 0;
+      runTicks(state, secondsToTicks(60));
+      const places = two.map(({ x, y }) => ({ x, y }));
+      runTicks(state, secondsToTicks(20));
+      expect(two.map(({ x, y }) => ({ x, y }))).toEqual(places);
+      expect(two.map(phaseOf)).toEqual(['returning', 'returning']);
+      for (const unit of two) expect(loadOf(unit)).toBeGreaterThan(0);
+    });
+  });
+});
+
+describe("the last refinery of an opponent's (AC-WAR-008.5)", () => {
+  const REFUGE = { x: 36, y: 10 };
+  /** Two refineries of Shinsei's with a field each, and six harvesters. */
+  function setUp() {
+    const rows = Array.from({ length: 20 }, (_, y) =>
+      Array.from({ length: 50 }, (_, x) => {
+        if (x === 0 && y === 0) return 'B';
+        return y >= 4 && y < 8 && ((x >= 4 && x < 8) || (x >= 20 && x < 24)) ? 's' : '.';
+      }).join(''),
+    );
+    const state = createMission({
+      scenario: {
+        name: 'fleeing',
+        map: { name: 'fleeing', rows },
+        uncovered: true,
+        opponentHarvests: { faction: 'green', refuge: { dx: REFUGE.x, dy: REFUGE.y } },
+        units: [10, 12, 14, 26, 28, 30].map((dx) => ({
+          type: 'harvester',
+          faction: 'green',
+          dx,
+          dy: 9,
+        })),
+        buildings: [
+          { type: 'fuelPlant', faction: 'green', dx: 44, dy: 2 },
+          { type: 'substrateRefinery', faction: 'green', dx: 10, dy: 5 },
+          { type: 'substrateRefinery', faction: 'green', dx: 26, dy: 5 },
+          // The refuge is in the middle of a camp, with buildings on it.
+          { type: 'vehicleFactory', faction: 'green', dx: 35, dy: 9 },
+        ],
+      },
+      seed: 1,
+    });
+    const refineries = state.buildings.filter(({ type }) => type === 'substrateRefinery');
+    return { state, refineries, harvesters: [...state.units] };
+  }
+  const fromRefuge = ({ x, y }: Unit) => Math.hypot(x - REFUGE.x - 0.5, y - REFUGE.y - 0.5);
+
+  it.each(['destroyed', 'hijacked'])('(%s) makes all flee to the camp and stay there', (how) => {
+    const { state, refineries, harvesters } = setUp();
+    // Until some carry a load and one unloads.
+    runTicks(state, secondsToTicks(20));
+    runUntil(state, () => harvesters.some((unit) => phaseOf(unit) === 'unloading'));
+    const loads = harvesters.map(loadOf);
+    expect(Math.max(...loads)).toBeGreaterThan(0);
+    for (const refinery of refineries) {
+      if (how === 'destroyed') refinery.health = 0;
+      else refinery.faction = 'blue';
+    }
+    tick(state);
+    expect(harvesters.map(phaseOf)).toEqual(harvesters.map(() => 'fleeing'));
+    const inFields = state.map.substrate.reduce((a, b) => a + b, 0);
+    runTicks(state, secondsToTicks(60));
+    for (const unit of harvesters) expect(fromRefuge(unit)).toBeLessThan(6);
+    const places = harvesters.map(({ x, y }) => ({ x, y }));
+    for (let i = 0; i < secondsToTicks(60); i++) {
+      tick(state);
+      expect(harvesters.every(({ order, travel }) => !order && !travel)).toBe(true);
+    }
+    expect(harvesters.map(loadOf)).toEqual(loads);
+    expect(harvesters.map(({ x, y }) => ({ x, y }))).toEqual(places);
+    expect(state.map.substrate.reduce((a, b) => a + b, 0)).toBe(inFields);
+    expect(state.units).toHaveLength(6);
+  });
+
+  it('does not make them flee while another is left', () => {
+    const { state, refineries, harvesters } = setUp();
+    runTicks(state, secondsToTicks(10));
+    (refineries[1] as { health: number }).health = 0;
+    runTicks(state, secondsToTicks(120));
+    expect(harvesters.map(phaseOf)).not.toContain('fleeing');
+    expect(harvesters.every(({ x }) => x < 25)).toBe(true);
+  });
+
+  it('makes one that was held up on the way set out again', () => {
+    const { state, refineries, harvesters } = setUp();
+    runTicks(state, 10);
+    for (const refinery of refineries) refinery.health = 0;
+    runTicks(state, secondsToTicks(5));
+    const [first] = harvesters as [Unit];
+    first.order = null;
+    first.travel = null;
+    first.hold = { x: first.x, y: first.y };
+    expect(fromRefuge(first)).toBeGreaterThan(10);
+    runTicks(state, secondsToTicks(60));
+    expect(fromRefuge(first)).toBeLessThan(6);
+  });
+
+  it("leaves the player's harvesters alone", () => {
+    const { state, refineries } = setUp();
+    const own = addHarvester(state, 24.5, 9.5);
+    for (const refinery of refineries) refinery.health = 0;
+    runToPhase(state, own, 'returning');
+    runTicks(state, secondsToTicks(20));
+    expect(phaseOf(own)).toBe('returning');
+    expect(own.x).toBeLessThan(27);
   });
 });

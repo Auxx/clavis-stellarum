@@ -10,6 +10,7 @@ import { attack } from './combat/attack';
 import { advanceShields } from './combat/shields';
 import { landShells, type Shell } from './combat/shells';
 import { createPatrol, defend, type GuardGroup } from './enemy/guards';
+import { type OpponentHarvesting, replaceHarvesters } from './enemy/replace-harvesters';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
 import { removeDestroyedUnits } from './combat/destruction';
 import { startingRanges, type WeaponRanges } from './combat/weapons';
@@ -80,6 +81,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   packs: Pack[];
   /** The packs that harvesting draws, or null where it draws none (REQ-WLD-005). */
   harvestPacks: HarvestPacks | null;
+  /** The opponent whose harvesters are replaced, or null where none harvests (REQ-WAR-008). */
+  opponentHarvesting: OpponentHarvesting | null;
   /**
    * The flare that is under way, or else the next one (REQ-ECO-005). Null while none is
    * planned, which only happens without random flares.
@@ -166,6 +169,8 @@ export function createMission({
     raids: createRaidState(scenario.raidTargets, scenario.raidFaction),
     packs: [],
     harvestPacks: scenario.harvestingDrawsPacks ? createHarvestPacks() : null,
+    // Set once its harvesters are placed, which are counted.
+    opponentHarvesting: null,
     flare: randomFlares ? firstFlare() : null,
     randomFlares,
     waitingFlares: 0,
@@ -277,6 +282,7 @@ export function createMission({
       if (unit.living) unit.living.lastHealth = unit.health;
     }
   }
+  state.opponentHarvesting = opponentHarvestingOf(state, scenario);
   for (const placed of scenario.buildings ?? []) {
     const { type, faction, dx, dy, from, built, health, charge, queue } = placed;
     const origin = from === 'red' ? redStartOf(map) : map.blueStart;
@@ -301,6 +307,26 @@ export function createMission({
   rememberBuildings(state);
   if (scenario.story !== undefined) startStory(state, scenario.story);
   return state;
+}
+
+/** The opponent of a scenario that harvests, with as many harvesters as are on the map now. */
+function opponentHarvestingOf(
+  { map, units }: MissionState,
+  { name, opponentHarvests }: Scenario,
+): OpponentHarvesting | null {
+  if (!opponentHarvests) return null;
+  const { faction, refuge } = opponentHarvests;
+  const most = units.filter((unit) => unit.type === 'harvester' && unit.faction === faction).length;
+  if (most === 0) {
+    throw new Error(`Scenario "${name}": ${faction} harvests, but starts without a harvester`);
+  }
+  const origin = refuge?.from === 'red' ? redStartOf(map) : map.blueStart;
+  return {
+    faction,
+    most,
+    refuge: refuge ? { x: origin.x + refuge.dx + 0.5, y: origin.y + refuge.dy + 0.5 } : null,
+    due: [],
+  };
 }
 
 /** One part of the game logic. Changes the state in place. */
@@ -340,6 +366,8 @@ const SYSTEMS: readonly System[] = [
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,
+  // After the shots, so that what they destroyed in this tick counts. New ones move next tick.
+  replaceHarvesters,
   // After the shots, so that nothing destroyed delivers, and before what is gone is removed.
   harvest,
   // After what was unloaded in this tick. Animals that appear here move next tick.

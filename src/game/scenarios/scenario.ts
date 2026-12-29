@@ -183,6 +183,15 @@ export interface Scenario {
    */
   harvestingDrawsPacks?: boolean;
   /**
+   * The opponent whose harvesters are replaced, up to as many as the scenario starts it with, which has to be
+   * at least one (AC-WAR-008.4). When its last refinery is gone, they flee to `refuge`, measured as units are
+   * (AC-WAR-008.5), or wait where they are without one. Leave out for no opponent that harvests.
+   */
+  opponentHarvests?: {
+    faction: Exclude<Faction, 'blue'>;
+    refuge?: { dx: number; dy: number; from?: Anchor };
+  };
+  /**
    * The buildings and units that the player can make (AC-TUT-001.2). Commands for others are
    * refused, for its opponents too (D-34.12). A function where it depends on the number of the mission
    * in the campaign, which is null outside it (D-58.2). Leave out for everything there is.
