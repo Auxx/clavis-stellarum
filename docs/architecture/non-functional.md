@@ -111,8 +111,8 @@ confirmed; they can be revisited cheaply.
   game's part of a frame took 1.25 ms on average with sound and 1.22 ms without.
 
   Neither does the minimap (REQ-RAD-002). With the stress scenario on 2026-12-26, on a desktop with an RTX 5080, it ran at the 160 frames per
-  second of the screen with and without it, also at a phone's size with a CPU 4 times slower. It hasn't been
-  measured on the reference phone (AC-RAD-002.6).
+  second of the screen with and without it, also at a phone's size with a CPU 4 times slower. On the reference desktop and
+  phone Aux saw no difference with it either (AC-RAD-002.6, 2026-12-29).
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
