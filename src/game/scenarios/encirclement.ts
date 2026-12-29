@@ -1,7 +1,8 @@
+import { FIRST_WITH_SHIELDS } from '../campaign/missions';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { BuildingType, UnitType } from '../values';
-import type { Scenario, ScenarioGuardGroup } from './scenario';
+import type { CanMake, ScenarioGuardGroup } from './scenario';
 
 /** What the player can make in missions 4 and 5 (AC-ENC-001.2). */
 export const ENCIRCLEMENT_CAN_MAKE = {
@@ -25,13 +26,19 @@ export const ENCIRCLEMENT_CAN_MAKE = {
     'repairBot',
     'arcBot',
   ],
-} as const satisfies Scenario['canMake'];
+} as const satisfies CanMake;
 
-/** The same in the missions of mission 6, with what is new in them (AC-WAR-001.2). */
+/** The same in mission 6, whichever it is, with what is new in it (AC-WAR-001.2). */
 export const WAR_CAN_MAKE = {
   buildings: [...ENCIRCLEMENT_CAN_MAKE.buildings, 'capacitorBank'],
   units: [...ENCIRCLEMENT_CAN_MAKE.units, 'mech', 'artillery'],
-} as const satisfies Scenario['canMake'];
+} as const satisfies CanMake;
+
+/** The same in a mission of the war with Shinsei, by its number (AC-WAR-005.2). */
+export function canMakeInWar(missionNumber: number | null): CanMake {
+  if (missionNumber === null || missionNumber < FIRST_WITH_SHIELDS) return WAR_CAN_MAKE;
+  return { ...WAR_CAN_MAKE, units: [...WAR_CAN_MAKE.units, 'shieldCarrier'] };
+}
 
 /** A place that an opponent holds. All places are tiles of the map, and a building's is its top-left one. */
 export interface Garrison {

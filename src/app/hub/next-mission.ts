@@ -25,9 +25,10 @@ export function withDialogue(mission: CampaignMission | undefined): StoryMission
   return mission && Object.hasOwn(DIALOGUE, mission) ? (mission as StoryMission) : undefined;
 }
 
-/** The missions on offer that are in the game. */
+/** The missions on offer that are in the game. Whichever is chosen has this number in the campaign. */
 export function nextMissionsOf(
   offered: readonly OfferedMission[],
+  missionNumber: number,
   briefingsSeen: readonly CampaignMission[] = [],
   forcesIn: (offered: OfferedMission) => Forces | undefined = () => undefined,
 ): readonly NextMission[] {
@@ -39,7 +40,7 @@ export function nextMissionsOf(
       mission,
       harder,
       name: DIALOGUE[story].name,
-      briefing: briefingOf(story, harder),
+      briefing: briefingOf(story, harder, missionNumber),
       seen: briefingsSeen.includes(mission),
       forces: forcesIn(one),
     };

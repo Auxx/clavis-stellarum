@@ -11,6 +11,7 @@ import { canSee } from '../vision';
 import { advances, isPaid, type Needs, needsToFight } from './advance';
 import { mobileCamps, noCampLeft } from './camps';
 import { reachesIce } from './dark-edge';
+import { newMeans } from './new-means';
 import type { MissionScript } from './script';
 import { timedFlares } from './timed-flares';
 import {
@@ -220,6 +221,7 @@ export const HOSTILE_TAKEOVER_SCRIPT: MissionScript = {
   lost: noCampLeft,
   triggers: [
     { name: 'missionStarted', when: () => true },
+    ...newMeans(happened('factoryBuilt')),
     ...hijackings,
     {
       name: 'firstPumpHijacked',

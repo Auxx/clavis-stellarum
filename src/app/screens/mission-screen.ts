@@ -558,6 +558,8 @@ export interface WonMission {
 export class MissionScreen {
   /** What is played. Read once, when the mission opens. */
   readonly scenario = input.required<Scenario>();
+  /** Which mission of the campaign it is. The earliest that it can be if it isn't given (AC-WAR-005.6). */
+  readonly missionNumber = input<number | null>();
   /** What the player owes before this mission, which a story mission adds to. */
   readonly balance = input.required<number>();
   /** The player's research and boost. Those of the scenario if it is given none. */
@@ -706,7 +708,10 @@ export class MissionScreen {
   private end(result: MissionResult): void {
     const mission = this.storyMission();
     if (mission && result.outcome === 'won') {
-      const statement = statementOf(mission, this.balance(), result, this.scenario().harder);
+      const statement = statementOf(mission, this.balance(), result, {
+        harder: this.scenario().harder,
+        missionNumber: this.missionNumber(),
+      });
       this.won.emit({ statement, destroyed: result.hubBuildingsDestroyed ?? [] });
       this.statement.set(statement);
     }
@@ -729,11 +734,13 @@ export class MissionScreen {
   private run(canvas: HTMLCanvasElement): void {
     const scenario = this.scenario();
     const bonuses = this.bonuses();
+    const missionNumber = this.missionNumber();
     const state = createMission({
       scenario,
       seed: Math.floor(Math.random() * 2 ** 32),
       ...(bonuses && { bonuses }),
       hubBuildings: this.hubBuildings(),
+      ...(missionNumber !== undefined && { missionNumber }),
     });
     const { map } = state;
     this.map.set({ width: map.width, height: map.height });

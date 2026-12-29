@@ -2,6 +2,7 @@ import { computed, inject, Injectable, InjectionToken, signal } from '@angular/c
 import type { Bonus } from '../../game/bonuses';
 import {
   type CampaignMission,
+  earliestNumberOf,
   missionsAfter,
   type OfferedMission,
 } from '../../game/campaign/missions';
@@ -45,6 +46,8 @@ export const CAMPAIGN_SCENARIOS = new InjectionToken<readonly Scenario[]>('Campa
 export interface PlayedMission {
   at: 'mission';
   scenario: Scenario;
+  /** Which mission of the campaign it is, for what is new by that. Null for what isn't one. */
+  missionNumber: number | null;
   /** What the player owes before it. */
   balance: number;
   /**
@@ -85,6 +88,8 @@ export class Campaign {
   });
   /** The missions to choose from (REQ-HUB-009). None after the last one there is. */
   readonly missions = computed(() => this.playable(this.progress()));
+  /** The number of the mission that is next, from 1, whichever it is. */
+  readonly missionNumber = computed(() => this.progress().statements.length + 1);
   /** The next mission. Where there is a choice, the first of them. */
   readonly next = computed(() => this.missions()[0]?.mission);
   /** The mission that was won last, which people in the hub talk about. */
@@ -185,6 +190,8 @@ export class Campaign {
     this.current.set({
       at: 'mission',
       scenario,
+      // The earliest that it can be (AC-WAR-005.6).
+      missionNumber: earliestNumberOf(scenario.story, scenario.harder),
       balance,
       bonuses,
       hubBuildings,
@@ -210,6 +217,7 @@ export class Campaign {
     this.current.set({
       at: 'mission',
       scenario,
+      missionNumber: this.missionNumber(),
       balance: this.balance(),
       bonuses: bonusesOf(progress),
       hubBuildings: standingBuildingsOf(progress),

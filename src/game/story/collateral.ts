@@ -12,6 +12,7 @@ import { VALUES } from '../values';
 import { canSee } from '../vision';
 import { advances, isPaid, type Needs, needsToFight } from './advance';
 import { noCampLeft } from './camps';
+import { newMeans } from './new-means';
 import type { MapEdge } from './reinforcements';
 import type { MissionScript } from './script';
 import { garrisonSeen, guardsOf } from './garrison';
@@ -187,8 +188,7 @@ export const COLLATERAL_SCRIPT: MissionScript = {
       then: sendCampRaid,
     },
     { name: 'firstRaidSetOut', when: happened('raidSent') },
-    // What can be made there for the first time, which the normal version doesn't have.
-    { name: 'newMeansOffered', when: (state) => state.harder && happened('factoryBuilt')(state) },
+    ...newMeans(happened('factoryBuilt')),
     { name: 'patrolSeen', when: garrisonSeen(PATROLS) },
     {
       name: 'mechSeen',

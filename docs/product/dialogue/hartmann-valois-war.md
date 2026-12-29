@@ -12,8 +12,9 @@ from here, so change it here first.
 
 ## How it fits together
 
-- The player plays one of the three as mission 6, so the promotion to field manager is told in all three
-  briefings, in the same words. So is what the mech, the artillery and the capacitor bank are for.
+- The player plays one of the three as mission 6. What is new then is told once, whichever it is: the promotion to field
+  manager before the briefing, and on the radio what the mech, the artillery and the capacitor bank are for. It is in
+  [Mission 6, whichever it is](#mission-6-whichever-it-is), and not in the missions, because Run on the bank can also be mission 7.
 - Collateral as mission 6 is always the harder version. Its goals, its other radio messages and the
   conversations after it are those of [Collateral](hartmann-valois-encirclement.md#collateral). They fit after
   mission 6 too, because they mention neither the player's role nor another mission.
@@ -41,9 +42,12 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Jonna Vik:** short grey hair, rolled-up sleeves and a cloth over one shoulder. The background is grey, as for
   everybody in the hub.
 
-## Hostile takeover
+## Mission 6, whichever it is
 
-### Briefing before Hostile takeover
+These come in all three missions, because they are new by the number of the mission and not by the mission (D-58.2). The briefing of
+the mission goes on where the opening ends.
+
+### Opening before mission 6
 
 - **Ilse Brandt:** Account 7741. You have been promoted to field manager. Your pay rises by half.
 - **You:** And the room?
@@ -51,6 +55,22 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Ilse Brandt:** You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.
 - **You:** Restructured how?
 - **Ilse Brandt:** It is longer now.
+
+### Radio in mission 6
+
+In Hostile takeover and Collateral, this comes after what Penrose says there about repair bots.
+
+| When                            | Who            | Message                                                                                    |
+| ------------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| The vehicle factory is finished | Tobiah Penrose | The mech is new. It walks slowly, then deploys into a strong turret. It never walks again. |
+| Right after                     | Anselm Dietz   | Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it. |
+| Right after                     | Tobiah Penrose | A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.       |
+| Right after                     | Ilse Brandt    | Never overcharge when a flare is due. If one starts, every building goes dark.             |
+
+## Hostile takeover
+
+### Briefing before Hostile takeover
+
 - **Ilse Brandt:** Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, in the jungle, and they have three water pumps there.
 - **Ilse Brandt:** Deploy a camp and build a vehicle factory. Then take over the pumps with repair bots. Your people will not fire at them. The board does not buy scrap.
 - **You:** Do Shinsei know that they're selling?
@@ -66,39 +86,35 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 
 ### Radio in Hostile takeover
 
-| When                                              | Who            | Message                                                                                    |
-| ------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
-| The mission starts                                | Ilse Brandt    | Deploy the camp, Manager. Shinsei's pumps are east of you, the weakest one nearest.        |
-| Right after                                       | Mina Seo       | Welcome to Shinsei Biotech! You are standing on a product. Please mind the leaves.         |
-| The camp centre is finished                       | Anselm Dietz   | Everything here glows, boss. I keep thinking somebody's left a light on.                   |
-| The first pack is seen                            | Anselm Dietz   | Nippers, going for the harvester! Nice to see something I know.                            |
-| The vehicle factory is finished                   | Tobiah Penrose | That factory makes repair bots. Each pump uses one up, so you'll need three in all.        |
-| Right after                                       | Tobiah Penrose | The mech is new. It walks slowly, then deploys into a strong turret. It never walks again. |
-| Right after                                       | Anselm Dietz   | Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it. |
-| Right after                                       | Tobiah Penrose | A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.       |
-| Right after                                       | Ilse Brandt    | Never overcharge when a flare is due. If one starts, every building goes dark.             |
-| The first raid sets out                           | Ilse Brandt    | A raid has left Shinsei's camp for yours. There will be more, for as long as it stands.    |
-| A tamed beast is seen                             | Anselm Dietz   | Big animal, with a light on its collar! It's fast! Get a tank in front of the squads!      |
-| Right after                                       | Dr Amélie Roux | There is a number on its side. Somebody gave it an account.                                |
-| A unit of Shinsei's heals in sight                | Anselm Dietz   | Look at that, they're healing! Finish them off, boss! Don't let them walk away!            |
-| The gene clinic is seen                           | Dr Amélie Roux | That is their gene clinic. It heals them, and it changes them. It needs fuel to do so.     |
-| A mutated unit is seen                            | Dr Amélie Roux | These have been changed since the last ones. It is the gene clinic that does it.           |
-| Shinsei lose the gene clinic                      | Mina Seo       | Our clinic is closed until further notice. We apologise to all our patients.               |
-| The first pump is hijacked                        | Tobiah Penrose | First pump's ours, and so is the water. They'll want both back.                            |
-| Right after                                       | Mina Seo       | Thank you for choosing a Shinsei pump! Somebody will visit you shortly to remove it.       |
-| A pump is lost before three are held              | Tobiah Penrose | We've lost a pump. A new one on that ice counts too, if there's a camp centre near.        |
-| The last repair bot is lost before three are held | Tobiah Penrose | That was the last repair bot. A vehicle factory can make another. Bring your own pen.      |
-| Shinsei's camp centre is destroyed                | Anselm Dietz   | Their camp centre's down! Clear out the rest, and there'll be no more raids from here.     |
-| The first flare is announced                      | Ilse Brandt    | Flare on its way. It can't burn you in the jungle. Your fuel will still drop.              |
-| Goal 3 is done                                    | Ilse Brandt    | Three pumps, all ours. Shinsei are sending two groups from the east to discuss it.         |
-| Right after                                       | Anselm Dietz   | We've got about a minute. Everyone back to the camp, boss. Forget the pumps.               |
-| The first wave is seen                            | Mina Seo       | You have tried our water. Now we would like you to meet our staff.                         |
-| The second wave sets out                          | Ilse Brandt    | The second group is coming from the east. Beat it, and the pumps stay ours.                |
-| The camp centre is lost during goal 4             | Tobiah Penrose | The camp centre's gone! Deploy another one, or there's nobody here to own the pumps.       |
-| Goal 4 is done                                    | Anselm Dietz   | That's both groups, and we've still got a camp. They nearly healed faster than we shot.    |
-| Right after                                       | Dr Amélie Roux | The plants beside the pumps lean away from them now. I measured it twice.                  |
-| Right after                                       | Ilse Brandt    | Well done, Manager. The takeover is complete. Shinsei will receive our invoice.            |
-| The mission is lost                               | Ilse Brandt    | The camp is lost. Shinsei have offered to buy what is left. The board has accepted.        |
+| When                                              | Who            | Message                                                                                 |
+| ------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| The mission starts                                | Ilse Brandt    | Deploy the camp, Manager. Shinsei's pumps are east of you, the weakest one nearest.     |
+| Right after                                       | Mina Seo       | Welcome to Shinsei Biotech! You are standing on a product. Please mind the leaves.      |
+| The camp centre is finished                       | Anselm Dietz   | Everything here glows, boss. I keep thinking somebody's left a light on.                |
+| The first pack is seen                            | Anselm Dietz   | Nippers, going for the harvester! Nice to see something I know.                         |
+| The vehicle factory is finished                   | Tobiah Penrose | That factory makes repair bots. Each pump uses one up, so you'll need three in all.     |
+| The first raid sets out                           | Ilse Brandt    | A raid has left Shinsei's camp for yours. There will be more, for as long as it stands. |
+| A tamed beast is seen                             | Anselm Dietz   | Big animal, with a light on its collar! It's fast! Get a tank in front of the squads!   |
+| Right after                                       | Dr Amélie Roux | There is a number on its side. Somebody gave it an account.                             |
+| A unit of Shinsei's heals in sight                | Anselm Dietz   | Look at that, they're healing! Finish them off, boss! Don't let them walk away!         |
+| The gene clinic is seen                           | Dr Amélie Roux | That is their gene clinic. It heals them, and it changes them. It needs fuel to do so.  |
+| A mutated unit is seen                            | Dr Amélie Roux | These have been changed since the last ones. It is the gene clinic that does it.        |
+| Shinsei lose the gene clinic                      | Mina Seo       | Our clinic is closed until further notice. We apologise to all our patients.            |
+| The first pump is hijacked                        | Tobiah Penrose | First pump's ours, and so is the water. They'll want both back.                         |
+| Right after                                       | Mina Seo       | Thank you for choosing a Shinsei pump! Somebody will visit you shortly to remove it.    |
+| A pump is lost before three are held              | Tobiah Penrose | We've lost a pump. A new one on that ice counts too, if there's a camp centre near.     |
+| The last repair bot is lost before three are held | Tobiah Penrose | That was the last repair bot. A vehicle factory can make another. Bring your own pen.   |
+| Shinsei's camp centre is destroyed                | Anselm Dietz   | Their camp centre's down! Clear out the rest, and there'll be no more raids from here.  |
+| The first flare is announced                      | Ilse Brandt    | Flare on its way. It can't burn you in the jungle. Your fuel will still drop.           |
+| Goal 3 is done                                    | Ilse Brandt    | Three pumps, all ours. Shinsei are sending two groups from the east to discuss it.      |
+| Right after                                       | Anselm Dietz   | We've got about a minute. Everyone back to the camp, boss. Forget the pumps.            |
+| The first wave is seen                            | Mina Seo       | You have tried our water. Now we would like you to meet our staff.                      |
+| The second wave sets out                          | Ilse Brandt    | The second group is coming from the east. Beat it, and the pumps stay ours.             |
+| The camp centre is lost during goal 4             | Tobiah Penrose | The camp centre's gone! Deploy another one, or there's nobody here to own the pumps.    |
+| Goal 4 is done                                    | Anselm Dietz   | That's both groups, and we've still got a camp. They nearly healed faster than we shot. |
+| Right after                                       | Dr Amélie Roux | The plants beside the pumps lean away from them now. I measured it twice.               |
+| Right after                                       | Ilse Brandt    | Well done, Manager. The takeover is complete. Shinsei will receive our invoice.         |
+| The mission is lost                               | Ilse Brandt    | The camp is lost. Shinsei have offered to buy what is left. The board has accepted.     |
 
 ## Hub after Hostile takeover
 
@@ -133,12 +149,6 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 
 ### Briefing before Run on the bank
 
-- **Ilse Brandt:** Account 7741. You have been promoted to field manager. Your pay rises by half.
-- **You:** And the room?
-- **Ilse Brandt:** The room stays as it is. The desk is larger, and the rent is larger.
-- **Ilse Brandt:** You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.
-- **You:** Restructured how?
-- **Ilse Brandt:** It is longer now.
 - **Ilse Brandt:** Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, and they breed animals. The animals are on their way to this city.
 - **Ilse Brandt:** They are fast, and one of them is enough for a squad of infantry. Turrets and tanks stop them. You have four minutes to put both in the way.
 - **You:** What do they want?
@@ -153,33 +163,29 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 
 ### Radio in Run on the bank
 
-| When                                             | Who            | Message                                                                                    |
-| ------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------ |
-| The mission starts                               | Ilse Brandt    | Four minutes, Manager. The Dispatch tower must stand. Everything else is replaceable.      |
-| Right after                                      | Anselm Dietz   | They'll come from the east and the south, boss. We need turrets on both sides.             |
-| Right after                                      | Tobiah Penrose | Ready early? You can start the attack yourself. Unused minutes aren't refunded.            |
-| The vehicle factory is finished                  | Tobiah Penrose | The mech is new. It walks slowly, then deploys into a strong turret. It never walks again. |
-| Right after                                      | Anselm Dietz   | Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it. |
-| Right after                                      | Tobiah Penrose | A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.       |
-| Right after                                      | Ilse Brandt    | Never overcharge when a flare is due. If one starts, every building goes dark.             |
-| Goal 1 is done                                   | Ilse Brandt    | First wave, from the east. Close the doors. Doors are billed individually.                 |
-| Right after                                      | Mina Seo       | Hello, neighbours! Shinsei have brought you some animals. Please do not feed them.         |
-| A tamed beast is seen                            | Anselm Dietz   | They've got collars on, with little lights! Keep the squads behind the turrets!            |
-| The second wave sets out                         | Ilse Brandt    | Second wave, from the south. They have infantry with them.                                 |
-| A unit of Shinsei's heals in sight               | Anselm Dietz   | Look at that, they're healing! Finish them off, boss! Don't let them walk away!            |
-| The third wave sets out                          | Ilse Brandt    | Third wave, from the east. They have brought a tank. Send it back in pieces.               |
-| The fourth wave sets out                         | Ilse Brandt    | Fourth wave, from the east and the south at once. Do not leave either side empty.          |
-| The first flare is announced                     | Ilse Brandt    | Flare on its way. Infantry into the shade. It will burn their animals as well.             |
-| The fifth wave sets out                          | Ilse Brandt    | The last wave, from the east. It is coming for the Dispatch tower. I am in the tower.      |
-| The chimera is seen                              | Anselm Dietz   | What is that? That's a house with teeth! Everything on the big one, boss! Everything!      |
-| Right after                                      | Dr Amélie Roux | That did not grow here. Somebody made it. It heals when you stop, so do not stop.          |
-| The first hub building is destroyed              | Tobiah Penrose | A city building's down! Everyone got out. It's no use to you now until it's rebuilt.       |
-| The camp centre is lost                          | Tobiah Penrose | The camp centre's gone, but the city isn't. We go on for as long as the tower stands.      |
-| The Dispatch tower has less than half its health | Ilse Brandt    | The tower is losing walls. Send a repair bot, Manager. I can hear them on the stairs.      |
-| Goal 2 is done                                   | Anselm Dietz   | That's all of them. The city's still here, boss. So's the kettle. I checked.               |
-| Right after                                      | Mina Seo       | Thank you for taking part in our field trial! Your results will help us to improve.        |
-| Right after                                      | Ilse Brandt    | Well done, Manager. The city is open again. Use the doors that are left.                   |
-| The Dispatch tower is destroyed                  | Ilse Brandt    | This is a recording. Dispatch is closed. Your balance has not been affected.               |
+| When                                             | Who            | Message                                                                               |
+| ------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------- |
+| The mission starts                               | Ilse Brandt    | Four minutes, Manager. The Dispatch tower must stand. Everything else is replaceable. |
+| Right after                                      | Anselm Dietz   | They'll come from the east and the south, boss. We need turrets on both sides.        |
+| Right after                                      | Tobiah Penrose | Ready early? You can start the attack yourself. Unused minutes aren't refunded.       |
+| Goal 1 is done                                   | Ilse Brandt    | First wave, from the east. Close the doors. Doors are billed individually.            |
+| Right after                                      | Mina Seo       | Hello, neighbours! Shinsei have brought you some animals. Please do not feed them.    |
+| A tamed beast is seen                            | Anselm Dietz   | They've got collars on, with little lights! Keep the squads behind the turrets!       |
+| The second wave sets out                         | Ilse Brandt    | Second wave, from the south. They have infantry with them.                            |
+| A unit of Shinsei's heals in sight               | Anselm Dietz   | Look at that, they're healing! Finish them off, boss! Don't let them walk away!       |
+| The third wave sets out                          | Ilse Brandt    | Third wave, from the east. They have brought a tank. Send it back in pieces.          |
+| The fourth wave sets out                         | Ilse Brandt    | Fourth wave, from the east and the south at once. Do not leave either side empty.     |
+| The first flare is announced                     | Ilse Brandt    | Flare on its way. Infantry into the shade. It will burn their animals as well.        |
+| The fifth wave sets out                          | Ilse Brandt    | The last wave, from the east. It is coming for the Dispatch tower. I am in the tower. |
+| The chimera is seen                              | Anselm Dietz   | What is that? That's a house with teeth! Everything on the big one, boss! Everything! |
+| Right after                                      | Dr Amélie Roux | That did not grow here. Somebody made it. It heals when you stop, so do not stop.     |
+| The first hub building is destroyed              | Tobiah Penrose | A city building's down! Everyone got out. It's no use to you now until it's rebuilt.  |
+| The camp centre is lost                          | Tobiah Penrose | The camp centre's gone, but the city isn't. We go on for as long as the tower stands. |
+| The Dispatch tower has less than half its health | Ilse Brandt    | The tower is losing walls. Send a repair bot, Manager. I can hear them on the stairs. |
+| Goal 2 is done                                   | Anselm Dietz   | That's all of them. The city's still here, boss. So's the kettle. I checked.          |
+| Right after                                      | Mina Seo       | Thank you for taking part in our field trial! Your results will help us to improve.   |
+| Right after                                      | Ilse Brandt    | Well done, Manager. The city is open again. Use the doors that are left.              |
+| The Dispatch tower is destroyed                  | Ilse Brandt    | This is a recording. Dispatch is closed. Your balance has not been affected.          |
 
 ## Hub after Run on the bank
 
@@ -215,12 +221,6 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 
 ### Briefing before Collateral, when it comes back
 
-- **Ilse Brandt:** Account 7741. You have been promoted to field manager. Your pay rises by half.
-- **You:** And the room?
-- **Ilse Brandt:** The room stays as it is. The desk is larger, and the rent is larger.
-- **Ilse Brandt:** You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.
-- **You:** Restructured how?
-- **Ilse Brandt:** It is longer now.
 - **Ilse Brandt:** Now, El Mandato. They have a broadcast tower on the ridge, and it sees every convoy we send. The board wants the tower, and wants it whole.
 - **Ilse Brandt:** Deploy a camp nearby and build a vehicle factory. Send a repair bot to the tower and hijack it. Then hold it for four minutes, until it is ours on paper.
 - **You:** How well is it guarded?
@@ -230,18 +230,13 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 
 ### Radio in Collateral, when it comes back
 
-These come on top of the messages of [Collateral](hartmann-valois-encirclement.md#radio-in-collateral). Those about the vehicle factory
-come after what Penrose says there about repair bots.
+These come on top of the messages of [Collateral](hartmann-valois-encirclement.md#radio-in-collateral).
 
-| When                                 | Who               | Message                                                                                    |
-| ------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------ |
-| The vehicle factory is finished      | Tobiah Penrose    | The mech is new. It walks slowly, then deploys into a strong turret. It never walks again. |
-| Right after                          | Anselm Dietz      | Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it. |
-| Right after                          | Tobiah Penrose    | A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.       |
-| Right after                          | Ilse Brandt       | Never overcharge when a flare is due. If one starts, every building goes dark.             |
-| A patrol is seen                     | Anselm Dietz      | That's a patrol. They always walk the same way round. Let's catch them on their own.       |
-| A deployed mech is seen              | Anselm Dietz      | That's a mech, deployed for good. Artillery can hit it from where it can't hit back.       |
-| The first deployed mech is destroyed | El Mandato patrol | It was told to stand there until the end. It did. You would not understand.                |
+| When                                 | Who               | Message                                                                              |
+| ------------------------------------ | ----------------- | ------------------------------------------------------------------------------------ |
+| A patrol is seen                     | Anselm Dietz      | That's a patrol. They always walk the same way round. Let's catch them on their own. |
+| A deployed mech is seen              | Anselm Dietz      | That's a mech, deployed for good. Artillery can hit it from where it can't hit back. |
+| The first deployed mech is destroyed | El Mandato patrol | It was told to stand there until the end. It did. You would not understand.          |
 
 ## Bar after missions 4 and 5
 

@@ -70,16 +70,21 @@ export class App {
   protected readonly settingsOpen = signal(false);
   private settingsOpener: Element | null = null;
   protected readonly savedNext = computed(() => {
-    const missions = nextMissionsOf(this.campaign.savedMissions());
+    const missions = this.campaign
+      .savedMissions()
+      .flatMap(({ mission }) => withDialogue(mission) ?? []);
     return {
-      name: missions[0] && this.texts.text(missions[0].name),
+      name: missions[0] && this.texts.text(`${missions[0]}.name`),
       choice: missions.length > 1,
     };
   });
   /** What the hub offers to go on with: one mission, or a choice of them (REQ-HUB-009). */
   protected readonly nextMissions = computed(() =>
-    nextMissionsOf(this.campaign.missions(), this.campaign.briefingsSeen(), (offered) =>
-      this.campaign.forcesIn(offered),
+    nextMissionsOf(
+      this.campaign.missions(),
+      this.campaign.missionNumber(),
+      this.campaign.briefingsSeen(),
+      (offered) => this.campaign.forcesIn(offered),
     ),
   );
   /** The mission of the briefing before the hub is open, which is mission 1. */

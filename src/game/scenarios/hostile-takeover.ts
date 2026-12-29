@@ -1,7 +1,7 @@
 import { DEPOSITS, HOSTILE_TAKEOVER_MAP, SHINSEI_CAMP } from '../map/hostile-takeover-map';
 import { CAMP_GUARDS, guardsOfPump } from '../story/hostile-takeover';
 import { VALUES } from '../values';
-import { type Garrison, heldBy, WAR_CAN_MAKE } from './encirclement';
+import { type Garrison, heldBy, canMakeInWar } from './encirclement';
 import type { Scenario } from './scenario';
 
 /** Blue's start, `B` on the map. */
@@ -112,7 +112,7 @@ export const HOSTILE_TAKEOVER: Scenario = {
   // They only cut fuel, this far from the hot side (AC-WAR-002.2).
   flares: 'announced',
   harvestingDrawsPacks: true,
-  canMake: WAR_CAN_MAKE,
+  canMake: canMakeInWar,
   spares: ['waterPump'],
   sends: { raid, takeBack, waves: waveTimes.map(() => wave) },
 };

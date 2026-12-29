@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CAMPAIGN_MISSIONS,
   type CampaignMission,
+  earliestNumberOf,
   isAtWar,
   isChoiceMission,
   isTurnedDownForGood,
@@ -183,6 +184,47 @@ describe('the mission that is turned down (D-4.2)', () => {
   });
 });
 
+describe('the number of a mission outside the campaign (AC-WAR-005.6)', () => {
+  it('is the earliest that it can be', () => {
+    const earliest = new Map<string, number>();
+    for (const way of everyWay()) {
+      way.forEach((_, index) => {
+        for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
+          const name = `${mission} ${harder}`;
+          earliest.set(name, Math.min(earliest.get(name) ?? Infinity, index + 1));
+          expect(earliestNumberOf(mission, harder)).toBeLessThanOrEqual(index + 1);
+        }
+      });
+    }
+    expect(Object.fromEntries(earliest)).toMatchObject({
+      'arrivalFee false': 1,
+      'hotEdge false': 4,
+      'hotEdge true': 5,
+      'collateral false': 5,
+      'collateral true': 6,
+      'hostileTakeover false': 6,
+      'runOnTheBank false': 6,
+      'assetRecovery false': 7,
+      'hostileTakeover true': 7,
+      'runOnTheBank true': 7,
+      'assetRecovery true': 8,
+      'bigStrike false': 8,
+      'shortSupply false': 8,
+    });
+    for (const [name, number] of earliest) {
+      const [mission, isHarder] = name.split(' ');
+      expect(earliestNumberOf(mission, isHarder === 'true'), name).toBe(number);
+    }
+  });
+
+  it('is none for what is not in the campaign', () => {
+    expect(earliestNumberOf(undefined)).toBeNull();
+    expect(earliestNumberOf('goals')).toBeNull();
+    // Mission 1 never comes back.
+    expect(earliestNumberOf('arrivalFee', true)).toBeNull();
+  });
+});
+
 describe('the real site, until all missions of 0.7.0 are in the game (D-58.13)', () => {
   afterEach(() => {
     vi.doUnmock('./last-mission');
@@ -199,6 +241,8 @@ describe('the real site, until all missions of 0.7.0 are in the game (D-58.13)',
         expect(real.missionsAfter(before)).toEqual(missionsAfter(before));
       }
       expect(real.missionsAfter(way.slice(0, 6))).toEqual([]);
+      // Its play tests have the right number all the same.
+      expect(real.earliestNumberOf('runOnTheBank', true)).toBe(7);
       // What comes back is remembered for the version that goes on.
       expect(real.turnedDownAfter(way.slice(0, 6))).toBe(turnedDownAfter(way.slice(0, 6)));
     }

@@ -2,6 +2,7 @@ import { type Bonus, constructionTicksOf, fullHealthOf } from './bonuses';
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { riseBuildings } from './buildings/construction';
 import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availability';
+import { earliestNumberOf } from './campaign/missions';
 import type { HubBuilding } from './campaign/visit';
 import { removeDestroyedBuildings } from './buildings/destruction';
 import { PRODUCES, produceUnits } from './buildings/production';
@@ -39,7 +40,7 @@ import { loadMap } from './map/load-map';
 import { type MapData, redStartOf } from './map/map-data';
 import { createBlockedGrid } from './path/blocked-grid';
 import { createRandom, type RandomState } from './random';
-import type { Scenario } from './scenarios/scenario';
+import { canMakeOf, type Scenario } from './scenarios/scenario';
 import { arrive, type Arrival } from './story/reinforcements';
 import { advanceStory, startStory, type StoryState } from './story/script';
 import { live, mutate } from './units/living';
@@ -108,6 +109,11 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   ranges: WeaponRanges;
   /** Whether this is the harder version of its mission (AC-HUB-009.2). */
   harder: boolean;
+  /**
+   * Which mission of the campaign this is, from 1, because some of what is new goes by that and not by the
+   * mission (D-58.2). Null outside the campaign, as in the practice battle.
+   */
+  missionNumber: number | null;
   /** The goals of the mission and what has happened in it, or null for one without a story. */
   story: StoryState | null;
   /** What the player researched or won for this mission (REQ-HUB-006, REQ-HUB-008). */
@@ -124,6 +130,8 @@ export interface MissionOptions {
   bonuses?: readonly Bonus[];
   /** The player's hub buildings that stand, for a mission in their city. None if left out. */
   hubBuildings?: readonly HubBuilding[];
+  /** Which mission of the campaign it is. The earliest that it can be if left out (AC-WAR-005.6). */
+  missionNumber?: number | null;
 }
 
 export function createMission({
@@ -131,9 +139,11 @@ export function createMission({
   seed,
   bonuses,
   hubBuildings = [],
+  missionNumber = earliestNumberOf(scenario.story, scenario.harder),
 }: MissionOptions): MissionState {
   const map = loadMap(scenario.map, VALUES.economy.substratePerFieldTile);
   const randomFlares = scenario.flares !== 'announced';
+  const canMake = canMakeOf(scenario, missionNumber);
   const state: MissionState = {
     tick: 0,
     random: createRandom(seed),
@@ -161,12 +171,13 @@ export function createMission({
     arrivals: [],
     bystanders: [],
     canMake: {
-      buildings: [...(scenario.canMake?.buildings ?? CONSTRUCTIBLE_TYPES)],
-      units: [...(scenario.canMake?.units ?? Object.values(PRODUCES).flat())],
+      buildings: [...(canMake?.buildings ?? CONSTRUCTIBLE_TYPES)],
+      units: [...(canMake?.units ?? Object.values(PRODUCES).flat())],
     },
     spared: [...(scenario.spares ?? [])],
     ranges: startingRanges(),
     harder: scenario.harder ?? false,
+    missionNumber,
     story: null,
     bonuses: [...(bonuses ?? scenario.bonuses ?? [])],
     events: [],

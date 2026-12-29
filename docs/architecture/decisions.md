@@ -2098,6 +2098,11 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.22** The informant's list (D-56.9) also has who comes for each group of workers, Shinsei's harvesters among the units, all attacks that come
   while the deposit is drained together, and whether packs come for fuel rigs. For raids that shrink it has the largest, and calls it that. It
   doesn't say at which share an attack comes, as it gives no times for raids and waves either. _(My call.)_
+- **D-58.23** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
+  ends after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
+- **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
+  dialogue and in `story.json`. Until the openings of missions 7 and 8 and the message about the shield carrier are written and agreed to, the game
+  says nothing in their place. _(My call.)_
 
 ## D-59 Shield carrier
 

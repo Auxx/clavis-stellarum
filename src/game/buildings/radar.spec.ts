@@ -3,7 +3,7 @@ import { runTicks } from '../testing/run-ticks';
 import { missionOn } from '../testing/units';
 import { bringFlareForward } from '../economy/flares';
 import { CONSTRUCTIBLE_TYPES } from './availability';
-import { SCENARIOS } from '../scenarios/scenario';
+import { canMakeOf, SCENARIOS } from '../scenarios/scenario';
 import { type BuildingType, VALUES } from '../values';
 import { type Building, placeBuilding } from './building';
 import { radarWorks } from './radar';
@@ -95,7 +95,7 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
   ])('in %s: %s', (name, expected) => {
     const scenario = SCENARIOS[name];
     if (!scenario) throw new Error(`no scenario "${name}"`);
-    const buildings = scenario.canMake?.buildings ?? CONSTRUCTIBLE_TYPES;
+    const buildings = canMakeOf(scenario, null)?.buildings ?? CONSTRUCTIBLE_TYPES;
     expect(buildings.includes('radar')).toBe(expected);
   });
 

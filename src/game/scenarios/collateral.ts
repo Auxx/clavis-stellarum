@@ -7,7 +7,7 @@ import {
 } from '../map/collateral-map';
 import { PATROLS, TOWER_GUARDS } from '../story/collateral';
 import { VALUES } from '../values';
-import { ENCIRCLEMENT_CAN_MAKE, type Garrison, heldBy, WAR_CAN_MAKE } from './encirclement';
+import { ENCIRCLEMENT_CAN_MAKE, type Garrison, heldBy, canMakeInWar } from './encirclement';
 import type { Scenario } from './scenario';
 
 /** Blue's start, `B` on the map. */
@@ -116,6 +116,6 @@ export const COLLATERAL_HARDER: Scenario = {
   name: 'collateralHarder',
   harder: true,
   ...collateral([STRONGER_TOWER_GARRISON, ...PATROL_GROUPS]),
-  canMake: WAR_CAN_MAKE,
+  canMake: canMakeInWar,
   sends: { raid: harderRaid, waves: waveTimes.map(() => harderWave) },
 };

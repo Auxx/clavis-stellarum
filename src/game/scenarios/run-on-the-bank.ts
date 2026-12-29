@@ -5,7 +5,7 @@ import {
 } from '../map/run-on-the-bank-map';
 import type { TilePosition } from '../map/map-data';
 import { type BuildingType, type UnitType, VALUES } from '../values';
-import { WAR_CAN_MAKE } from './encirclement';
+import { canMakeInWar } from './encirclement';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenario';
 
 /** Blue's start, `B` on the map, which is the middle of its camp centre. */
@@ -65,6 +65,6 @@ export const RUN_ON_THE_BANK: Scenario = {
   },
   flares: 'announced',
   flaresHurtUnits: true,
-  canMake: WAR_CAN_MAKE,
+  canMake: canMakeInWar,
   sends: { waves: VALUES.runOnTheBank.waves.map(({ units }) => units) },
 };

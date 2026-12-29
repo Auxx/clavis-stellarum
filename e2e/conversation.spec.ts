@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
-import { DIALOGUE, type Line, type StoryMission } from '../src/game/story/dialogue';
+import { earliestNumberOf } from '../src/game/campaign/missions';
+import { briefingOf, DIALOGUE, type Line, type StoryMission } from '../src/game/story/dialogue';
 import { textsByKey } from '../src/game/testing/dialogue-document';
 import story from '../src/i18n/en/story.json';
 import { boxOf, PHONE_SIZES, setSafeAreaInsets, viewportOf } from './helpers';
@@ -15,7 +16,12 @@ interface Talk {
 
 /** Every conversation of the dialogue. */
 const TALKS: Talk[] = (Object.keys(DIALOGUE) as StoryMission[]).flatMap((mission) => [
-  { mission, id: 'briefing', lines: DIALOGUE[mission].briefing, action: 'Start mission' },
+  {
+    mission,
+    id: 'briefing',
+    lines: briefingOf(mission, false, earliestNumberOf(mission)),
+    action: 'Start mission',
+  },
   ...Object.entries(DIALOGUE[mission].hub).map(([id, lines]) => ({
     mission,
     id,
