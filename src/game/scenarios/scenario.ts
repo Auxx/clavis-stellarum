@@ -15,7 +15,7 @@ import { FIRST_INSTALMENT } from './first-instalment';
 import { FOUNDATION } from './foundation';
 import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from './hostile-takeover';
 import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
-import { RUN_ON_THE_BANK } from './run-on-the-bank';
+import { RUN_ON_THE_BANK, RUN_ON_THE_BANK_HARDER } from './run-on-the-bank';
 import { TEST_MISSION } from './test-mission';
 
 /**
@@ -264,5 +264,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   [HOSTILE_TAKEOVER.name]: HOSTILE_TAKEOVER,
   [HOSTILE_TAKEOVER_HARDER.name]: HOSTILE_TAKEOVER_HARDER,
   [RUN_ON_THE_BANK.name]: RUN_ON_THE_BANK,
+  [RUN_ON_THE_BANK_HARDER.name]: RUN_ON_THE_BANK_HARDER,
   [ASSET_RECOVERY.name]: ASSET_RECOVERY,
 };

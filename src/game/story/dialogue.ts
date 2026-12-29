@@ -43,6 +43,7 @@ export type StoryKey =
   | `damage.${PersonId}.${number}`
   | `rebuilding.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
+  | `byNumber.mission${number}.${StoryMission}.${PersonId}.${number}`
   | `byNumber.mission${number}.radio.${string}.${number}`;
 
 export interface Line {
@@ -490,24 +491,44 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
   }),
   runOnTheBank: dialogueOf('runOnTheBank', {
     briefing: ['brandt', 'brandt', 'you', 'brandt', 'you', 'brandt'],
+    harderBriefing: ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
     goals: ['cityPrepared', 'cityHeld'],
     radio: [
       // Or it would hold up the news of the first wave when the player ends the countdown early.
       {
         when: 'missionStarted',
         who: ['brandt', 'dietz', 'penrose'],
+        harderFirst: 'brandt',
         tooLate: happened('cityPrepared'),
       },
       ...NEW_MEANS,
       { when: 'cityPrepared', who: ['brandt', 'seo'] },
-      { when: 'beastSeen', who: ['dietz'], tooLate: happened('cityHeld') },
+      { when: 'beastSeen', who: ['dietz'], harderFirst: 'dietz', tooLate: happened('cityHeld') },
       { when: 'secondWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
-      { when: 'healingSeen', who: ['dietz'], tooLate: happened('cityHeld') },
-      { when: 'thirdWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
-      { when: 'fourthWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
+      { when: 'healingSeen', who: ['dietz'], harderFirst: 'dietz', tooLate: happened('cityHeld') },
+      {
+        when: 'thirdWaveSetOut',
+        who: ['brandt'],
+        harderFirst: 'brandt',
+        tooLate: happened('cityHeld'),
+      },
+      {
+        when: 'fourthWaveSetOut',
+        who: ['brandt'],
+        harderFirst: 'brandt',
+        tooLate: happened('cityHeld'),
+      },
       { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
-      { when: 'fifthWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
+      {
+        when: 'fifthWaveSetOut',
+        who: ['brandt'],
+        harderFirst: 'brandt',
+        tooLate: happened('cityHeld'),
+      },
+      // Only the harder version has a sixth wave and a second chimera.
+      { when: 'sixthWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
       { when: 'chimeraSeen', who: ['dietz', 'roux'], tooLate: happened('cityHeld') },
+      { when: 'secondChimeraSeen', who: ['dietz'], tooLate: happened('cityHeld') },
       { when: 'hubBuildingLost', who: ['penrose'] },
       {
         when: 'campCentreLost',
@@ -586,3 +607,8 @@ export const DAMAGE_TALK: readonly Line[] = (
 export const REBUILDING_TALK: readonly Line[] = (
   ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'] as const
 ).map((who, index) => ({ who, key: `rebuilding.penrose.${index}` }));
+
+/** What Vik says in place of the usual after Run on the bank as mission 8, when nobody is waiting to leave any more. */
+export const EIGHTH_BANK_TALK: readonly Line[] = (
+  ['vik', 'you', 'vik', 'vik', 'you', 'vik'] as const
+).map((who, index) => ({ who, key: `byNumber.mission8.runOnTheBank.vik.${index}` }));

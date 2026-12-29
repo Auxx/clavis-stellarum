@@ -61,6 +61,7 @@
     "waterLicence": "Licence to pump water",
     "takeoverCosts": "Legal costs of a takeover",
     "patientComplaints": "Complaints from patients",
+    "animalRemoval": "Removal of large animals",
     "workerTransport": "Transport of twelve workers",
     "accountReopening": "Reopening of twelve accounts",
     "towerStorage": "Storage of seized tower",
@@ -805,6 +806,14 @@
       "My debt would be gone?",
       "No. There is a copy."
     ],
+    "harderBriefing": [
+      "Shinsei's animals are coming back to this city. The last time, it held without you. The board noticed how little that cost.",
+      "So why am I needed?",
+      "There were five waves then. There will be six now, and they are larger. You have three minutes to prepare, because the board spent the fourth on this decision.",
+      "Put turrets and tanks in the east and in the south. They will go for whatever you have built in the city, and then for the Dispatch tower. If the tower falls, the city is lost.",
+      "Anything else?",
+      "Something very large has been seen among them. The witness described it as a building. I have asked for a second witness."
+    ],
     "goals": {
       "cityPrepared": "Prepare the city for the attack",
       "cityHeld": "Hold the city"
@@ -838,9 +847,15 @@
       "fifthWaveSetOut": [
         "The last wave, from the east. It is coming for the Dispatch tower. I am in the tower."
       ],
+      "sixthWaveSetOut": [
+        "The last wave, from both sides, for the Dispatch tower. I am in the tower. Again."
+      ],
       "chimeraSeen": [
         "What is that? That's a house with teeth! Everything on the big one, boss! Everything!",
         "That did not grow here. Somebody made it. It heals when you stop, so do not stop."
+      ],
+      "secondChimeraSeen": [
+        "There's another one! Same as before, boss! Everything on it, until it stops moving!"
       ],
       "hubBuildingLost": [
         "A city building's down! Everyone got out. It's no use to you now until it's rebuilt."
@@ -858,6 +873,22 @@
       ],
       "towerDestroyed": [
         "This is a recording. Dispatch is closed. Your balance has not been affected."
+      ]
+    },
+    "harderRadio": {
+      "missionStarted": [
+        "Three minutes, Manager. The Dispatch tower must stand. The rest is already written off."
+      ],
+      "beastSeen": ["Here come the collars! Keep the squads behind the turrets!"],
+      "healingSeen": ["They're healing, boss! Finish them off before they get back in line!"],
+      "thirdWaveSetOut": [
+        "Third wave, from the east and the south at once. They have brought a tank."
+      ],
+      "fourthWaveSetOut": [
+        "Fourth wave, from the east, with two tanks. The second witness has just confirmed it."
+      ],
+      "fifthWaveSetOut": [
+        "Fifth wave, from both sides. It is larger than any before it. One more after this."
       ]
     },
     "hub": {
@@ -1078,7 +1109,17 @@
         "Who will lead it?",
         "The form says \"the undersigned\". You will be asked to sign it.",
         "There is time for one more contract before that. The board dislikes an empty calendar."
-      ]
+      ],
+      "runOnTheBank": {
+        "vik": [
+          "One of those animals got as far as my door. It didn't come in. It stood there with its little light on, as if it were waiting for a table.",
+          "What did you do?",
+          "I put out some water. Then somebody shot it. I've been told I can't charge for the water.",
+          "The collar came off. There's an address on it, in Shinsei's city. A street, a number, and \"If found, please return\".",
+          "Are you going to?",
+          "I hear you'll be passing."
+        ]
+      }
     }
   }
 }

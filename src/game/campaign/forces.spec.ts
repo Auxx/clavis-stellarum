@@ -337,7 +337,7 @@ describe('forcesOf', () => {
     const sixth = Object.values(SCENARIOS).filter(
       ({ story, harder }) =>
         (story === 'hostileTakeover' && !harder) ||
-        story === 'runOnTheBank' ||
+        (story === 'runOnTheBank' && !harder) ||
         (story === 'collateral' && harder),
     );
     expect(sixth).toHaveLength(3);

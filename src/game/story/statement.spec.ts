@@ -209,6 +209,20 @@ describe('the statement of the harder Hostile takeover (values.md)', () => {
   });
 });
 
+describe('the statement of the harder Run on the bank (values.md)', () => {
+  it.each([7, 8])('has its own share and the animals as mission %d, and no bonus', (number) => {
+    const bill = statementOf('runOnTheBank', 460_000, won(60), {
+      harder: true,
+      missionNumber: number,
+    });
+    expect(amountOf(bill, 'cityDefence')).toBe(28_000);
+    expect(amountOf(bill, 'doors')).toBe(1_180);
+    expect(amountOf(bill, 'animalRemoval')).toBe(2_600);
+    expect(amountOf(bill, 'victoryBonus')).toBeUndefined();
+    expect(bill.newBalance).toBeGreaterThan(bill.oldBalance);
+  });
+});
+
 describe('what goes by the number of the mission (AC-WAR-005.4)', () => {
   const WAR = [
     ['hostileTakeover', false],
