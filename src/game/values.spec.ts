@@ -577,6 +577,18 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        assetRecovery: {
+          interest: 0.014,
+          charges: {
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            workerTransport: 7_200,
+            accountReopening: 1_440,
+          },
+          pay: 21_000,
+        },
       },
       harderMissions: {
         collateral: {
@@ -656,6 +668,34 @@ describe('the values of Hostile takeover (values.md)', () => {
       rocketInfantry: 2,
       tamedBeast: 3,
       mainTank: 1,
+    });
+  });
+});
+
+describe('the values of Asset recovery (values.md)', () => {
+  const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+  const { assetRecovery } = VALUES;
+
+  it('has the start, the times and the guards', () => {
+    const { start, firstRaid, raidInterval, firstFlare, flareInterval } = assetRecovery;
+    expect(start).toEqual({ substrate: 1200, water: 250 });
+    expect([firstRaid, raidInterval, firstFlare, flareInterval]).toEqual([240, 180, 240, 210]);
+    const { markDelay, forGroupDelay, lastAttackDelay } = assetRecovery;
+    expect([markDelay, forGroupDelay, lastAttackDelay]).toEqual([300, 30, 30]);
+    expect(assetRecovery.settlementGuards).toEqual({ alertRange: 7, chaseLimit: 11 });
+    expect(assetRecovery.campGuards).toEqual({ alertRange: 10, chaseLimit: 14 });
+  });
+
+  it('has who is sent', () => {
+    const { raid, forGroup, lastAttack } = assetRecovery;
+    expect(raid).toEqual({ ...none, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2 });
+    expect(forGroup).toEqual({ ...none, augmentedTrooper: 1, tamedBeast: 2 });
+    expect(lastAttack).toEqual({
+      ...none,
+      augmentedTrooper: 4,
+      rocketInfantry: 2,
+      tamedBeast: 4,
+      mainTank: 2,
     });
   });
 });

@@ -295,8 +295,7 @@ describe('App', () => {
 
   it.each([
     ['6', afterCollateral, OPENINGS[6] ?? []],
-    // That of mission 7 isn't written yet.
-    ['7', afterTakeover, []],
+    ['7', afterTakeover, OPENINGS[7] ?? []],
   ])(
     'opens the briefing of Run on the bank as mission %s with what is new then (AC-WAR-005.4)',
     async (_, save, opening) => {
@@ -308,7 +307,7 @@ describe('App', () => {
       };
       // In the save before mission 7, Run on the bank was turned down, so it would come back harder.
       const campaign = TestBed.inject(Campaign);
-      if (opening.length === 0) {
+      if (save === afterTakeover) {
         vi.spyOn(campaign, 'missions').mockReturnValue([
           { mission: 'runOnTheBank', harder: false },
           { mission: 'hotEdge', harder: false },
@@ -318,7 +317,8 @@ describe('App', () => {
       campaign.warn();
       await fixture.whenStable();
       for (const id of ['hub-next', 'mission-runOnTheBank', 'choice-confirm']) await press(id);
-      const [first] = [...opening, ...DIALOGUE.runOnTheBank.briefing];
+      expect(opening.length).toBeGreaterThan(0);
+      const [first] = opening;
       expect(first && el.querySelector('#conversation-text')?.textContent).toBe(
         first && TestBed.inject(Texts).text(first.key),
       );

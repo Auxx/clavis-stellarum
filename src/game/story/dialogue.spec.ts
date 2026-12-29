@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
 import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
+import lateWar from '../../../docs/product/dialogue/hartmann-valois-late-war.md?raw';
 import war from '../../../docs/product/dialogue/hartmann-valois-war.md?raw';
 import story from '../../i18n/en/story.json';
 import { type CampaignMission, missionsAfter } from '../campaign/missions';
@@ -19,7 +20,6 @@ import {
   type Line,
   type MissionDialogue,
   NEW_MEANS,
-  type Openings,
   OPENINGS,
   type RadioEntry,
   roleKeyOf,
@@ -55,6 +55,7 @@ describe('dialogue', () => {
       'collateral',
       'hostileTakeover',
       'runOnTheBank',
+      'assetRecovery',
     ]);
   });
 
@@ -134,6 +135,7 @@ describe('dialogue', () => {
       ['towerDestroyed', 'campLost'],
       ['missionLost'],
       ['towerDestroyed'],
+      ['missionLost'],
     ]);
   });
 
@@ -150,6 +152,7 @@ describe('dialogue', () => {
       [],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -162,6 +165,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
       [],
@@ -191,17 +195,12 @@ describe('dialogue', () => {
       ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
       ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
       ['cityPrepared', 'cityHeld'],
+      ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
     ]);
   });
 });
 
 describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
-  /** Those of missions 7 and 8 are made up, until they are written. */
-  const ALL_OPENINGS: Openings = {
-    ...OPENINGS,
-    7: [{ who: 'brandt', key: 'byNumber.mission7.opening.0' }],
-    8: [{ who: 'brandt', key: 'byNumber.mission8.opening.0' }],
-  };
   const openingsIn = (lines: readonly Line[]) => [
     ...new Set(lines.map(({ key }) => /^byNumber\.(\w+)\./.exec(key)?.[1]).filter(Boolean)),
   ];
@@ -220,10 +219,10 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
           // Not in the game yet.
           if (!Object.hasOwn(DIALOGUE, mission)) continue;
-          const lines = briefingOf(mission as StoryMission, harder, number, ALL_OPENINGS);
+          const lines = briefingOf(mission as StoryMission, harder, number);
           const name = `${mission} as ${number}`;
           expect(openingsIn(lines), name).toEqual(number < 6 ? [] : [`mission${number}`]);
-          const opening = ALL_OPENINGS[number] ?? [];
+          const opening = OPENINGS[number] ?? [];
           expect(lines.slice(0, opening.length), name).toEqual(opening);
           expect(lines.length, name).toBeGreaterThan(opening.length);
           heard.add(name);
@@ -231,7 +230,10 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       });
     }
     expect([...heard]).toEqual(
-      expect.arrayContaining([6, 7, 8].map((number) => `runOnTheBank as ${number}`)),
+      expect.arrayContaining([
+        ...[6, 7, 8].map((number) => `runOnTheBank as ${number}`),
+        ...[7, 8].map((number) => `assetRecovery as ${number}`),
+      ]),
     );
   });
 
@@ -295,9 +297,9 @@ describe('the keys of the text (AC-APP-007.1)', () => {
   });
 });
 
-/** Everybody in its table of people. The broadcast comes with missions 4 and 5, and Mina Seo and Vik with 6. */
+/** Everybody in its table of people. The others come with later missions. */
 const IN_THE_TUTORIAL = (Object.keys(PEOPLE) as PersonId[]).filter(
-  (who) => who !== 'broadcast' && who !== 'seo' && who !== 'vik',
+  (who) => !['broadcast', 'seo', 'vik', 'marsh'].includes(who),
 );
 
 /** What differs between a text of the document and the dialogue in the game. */
@@ -353,6 +355,23 @@ function compareEncirclement(text: string): string[] {
   );
 }
 
+/** What is told by the number of the mission: its opening, and what is new on the radio, if anything. */
+function newByNumber(number: number, offered?: string): [string, string[]][] {
+  const own = {
+    ...DIALOGUE.collateral,
+    briefing: OPENINGS[number] ?? [],
+    radio: NEW_MEANS.filter(({ when }) => when === offered),
+  };
+  const label = `Mission ${number}`;
+  return gameScript([[label, own]], story).flatMap(([part, lines]): [string, string[]][] =>
+    part === `${label}, briefing`
+      ? [[`${label}, opening`, lines]]
+      : part === `${label}, radio` && offered
+        ? [[part, lines]]
+        : [],
+  );
+}
+
 /** The same for the document of mission 6, with what is in the game of it: also the bar, and what is said about damage. */
 function compareWar(text: string): string[] {
   const { vik, seo } = story.people;
@@ -375,16 +394,6 @@ function compareWar(text: string): string[] {
         ? [['Collateral, harder radio', lines] as [string, string[]]]
         : [],
   );
-  const byNumber = gameScript(
-    [['Mission 6', { ...DIALOGUE.collateral, briefing: OPENINGS[6] ?? [], radio: NEW_MEANS }]],
-    story,
-  ).flatMap(([part, lines]): [string, string[]][] =>
-    part === 'Mission 6, briefing'
-      ? [['Mission 6, opening', lines]]
-      : part === 'Mission 6, radio'
-        ? [[part, lines]]
-        : [],
-  );
   const ofSixth = gameScript(
     [
       ['Hostile takeover', withoutShared(DIALOGUE.hostileTakeover)],
@@ -395,12 +404,50 @@ function compareWar(text: string): string[] {
   return differences(
     document.filter(([part]) => part !== 'People'),
     [
-      ...byNumber,
+      ...newByNumber(6, 'newMeansOffered'),
       ...ofSixth.filter(([part]) => !AT_THE_BAR.test(part)),
       ...comesBack,
       ...gameScript(ENCIRCLEMENT, story).filter(([part]) => AT_THE_BAR.test(part)),
       ...ofSixth.filter(([part]) => AT_THE_BAR.test(part)),
       ['Damage, Tobiah Penrose', damage],
+    ],
+  );
+}
+
+/** What is written for missions 7 and 8 and not in the game yet: each plan of theirs takes some of these away. */
+const LATE_NOT_YET = [
+  'The big strike',
+  'Short supply',
+  'Hostile takeover, when it comes back',
+  'Run on the bank, when it comes back',
+  'Run on the bank as mission 8',
+  'Rebuilding',
+  'mission 8',
+];
+/** The same within the chapter of a mission that is in the game. */
+const LATE_PARTS_NOT_YET = ['Asset recovery, harder briefing', 'Asset recovery, harder radio'];
+
+/** The same for the document of missions 7 and 8, with what is in the game of them. */
+function compareLateWar(text: string): string[] {
+  const { marsh } = story.people;
+  const document = readDocument(text, {
+    known: Object.entries(PEOPLE)
+      .filter(([who]) => who !== 'marsh')
+      .map(([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? ''),
+    notYet: LATE_NOT_YET,
+  });
+  expect(document[0]).toEqual([
+    'People',
+    [`${PEOPLE.marsh.name} | ${marsh.role} | not in the hub`],
+  ]);
+  const parts = document.map(([part]) => part);
+  expect(parts).toEqual(expect.arrayContaining(LATE_PARTS_NOT_YET));
+  return differences(
+    document.filter(([part]) => part !== 'People' && !LATE_PARTS_NOT_YET.includes(part)),
+    [
+      ...newByNumber(7, 'shieldCarrierOffered'),
+      ...newByNumber(8),
+      ...gameScript([['Asset recovery', withoutShared(DIALOGUE.assetRecovery)]], story),
     ],
   );
 }
@@ -422,6 +469,18 @@ describe('the dialogue and its document (D-32.4)', () => {
 
   it('has the same in the document of mission 6, also at the bar and about damage', () => {
     expect(compareWar(war)).toEqual([]);
+  });
+
+  it('has the same in the document of missions 7 and 8, as far as they are in the game', () => {
+    expect(compareLateWar(lateWar)).toEqual([]);
+  });
+
+  it.each([
+    ['the bar', 'What did they order?', 'What was it?', /^Asset recovery, after it, Jonna Vik/],
+    ['a goal', '2. Find the three settlements', '2. Find them', /^Asset recovery, goals, line 2/],
+  ])('notices a change to %s there', (_, from, to, message) => {
+    expect(lateWar.split(from)).toHaveLength(2);
+    expect(compareLateWar(lateWar.replace(from, to))).toEqual([expect.stringMatching(message)]);
   });
 
   it.each([

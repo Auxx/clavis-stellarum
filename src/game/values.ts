@@ -788,6 +788,18 @@ export const VALUES = {
         },
         pay: 21_000,
       },
+      assetRecovery: {
+        interest: 0.014,
+        charges: {
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          workerTransport: 7_200,
+          accountReopening: 1_440,
+        },
+        pay: 21_000,
+      },
     },
     /** Those of a mission whose harder version has others, because it is only ever mission 6. */
     harderMissions: {
@@ -1050,13 +1062,48 @@ export const VALUES = {
     flareInterval: 240,
   },
 
+  /** Asset recovery, a mission 7 or 8 (REQ-WAR-006). Distances are in tiles, times in seconds. */
+  assetRecovery: {
+    start: { substrate: 1200, water: 250 },
+    /** From when the camp centre stands to the first raid at the camp, and from one to the next. */
+    firstRaid: 240,
+    raidInterval: 180,
+    raid: {
+      ...NO_FORCE,
+      augmentedTrooper: 2,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+    } satisfies RaidForce as RaidForce,
+    /** A settlement that isn't found gets a mark this long after the camp centre stands. */
+    markDelay: 300,
+    /** How long after a group first joins the player Shinsei set out for it, and with whom. */
+    forGroupDelay: 30,
+    forGroup: { ...NO_FORCE, augmentedTrooper: 1, tamedBeast: 2 } satisfies RaidForce as RaidForce,
+    /** How long after the last group is safe the last attack sets out, and with whom. */
+    lastAttackDelay: 30,
+    lastAttack: {
+      ...NO_FORCE,
+      augmentedTrooper: 4,
+      rocketInfantry: 2,
+      tamedBeast: 4,
+      mainTank: 2,
+    } satisfies RaidForce as RaidForce,
+    /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
+    firstFlare: 240,
+    flareInterval: 210,
+    /** How far the guards of a settlement notice an enemy and chase it, from its middle. */
+    settlementGuards: { alertRange: 7, chaseLimit: 11 },
+    /** The same for those of the camp. */
+    campGuards: { alertRange: 10, chaseLimit: 14 },
+  },
+
   /** Short supply, a mission of 0.7.0 (REQ-WAR-008). Times are in seconds. */
   shortSupply: {
     /** How long after a harvester of Shinsei's is lost a new one comes out of the vehicle factory (AC-WAR-008.4). */
     newHarvester: 90,
   },
 
-  /** What missions 4 to 6 share (REQ-ENC-001, REQ-WAR-001). */
+  /** What missions 4 to 8 share (REQ-ENC-001, REQ-WAR-001, REQ-WAR-005). */
   encirclement: {
     /** How long the player can't go on for want of substrate or water before they are given some. */
     advance: 60,

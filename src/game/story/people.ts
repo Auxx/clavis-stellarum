@@ -6,13 +6,22 @@
 
 /**
  * The protagonist, the four people of D-32.1, the officer of the El Mandato patrol, the voice of their
- * towers, who speaks for Shinsei, and who runs the bar.
+ * towers, who speaks for Shinsei, who runs the bar, and a worker who fled to Shinsei.
  */
 export type PersonId =
-  'you' | 'brandt' | 'penrose' | 'dietz' | 'roux' | 'mandato' | 'broadcast' | 'seo' | 'vik';
+  | 'you'
+  | 'brandt'
+  | 'penrose'
+  | 'dietz'
+  | 'roux'
+  | 'mandato'
+  | 'broadcast'
+  | 'seo'
+  | 'vik'
+  | 'marsh';
 
 /** Those who can be talked to in the hub. */
-export type HubPersonId = Exclude<PersonId, 'you' | 'mandato' | 'broadcast' | 'seo'>;
+export type HubPersonId = Exclude<PersonId, 'you' | 'mandato' | 'broadcast' | 'seo' | 'marsh'>;
 
 export interface Person {
   /**
@@ -33,6 +42,7 @@ export const PEOPLE = {
   broadcast: { name: null, inHub: false },
   seo: { name: 'Mina Seo', inHub: false },
   vik: { name: 'Jonna Vik', inHub: true },
+  marsh: { name: 'Edda Marsh', inHub: false },
 } as const satisfies Readonly<
   Record<HubPersonId, Person & { inHub: true }> &
     Record<Exclude<PersonId, HubPersonId>, Person & { inHub: false }>

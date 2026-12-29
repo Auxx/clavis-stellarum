@@ -9,7 +9,7 @@ import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
 import { type EdgeGroup, enterFromEdge, type MapEdge } from '../story/reinforcements';
 import { mutateByChance } from '../units/living';
-import type { Point } from '../units/unit';
+import { isUnit, type Point, type Unit } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
 import { buildingsOfOutpost } from './guards';
 import { marchRaids } from './raid-behaviour';
@@ -363,11 +363,11 @@ export interface ScriptRaid {
   number: number;
   units: RaidForce;
   /**
-   * A building to go for, finished or not, whether it is one of the targets or not, or a place,
-   * to go for the target nearest to it.
+   * A building to go for, finished or not, or a unit, whether it is one of the targets or not, or a
+   * place, to go for the target nearest to it. Raiders follow a group of workers whoever has it.
    */
-  at: Point | Building;
-  /** What it takes once that has fallen: the nearest to the place, or to where the building stood. */
+  at: Point | Building | Unit;
+  /** What it takes once that is gone: the nearest to the place, or to where the building or unit was when the raid was sent. */
   targets: readonly RaidTarget[];
   /** What it takes once none of those is left, the nearest first too. Leave out for nothing. */
   lastTargets?: readonly RaidTarget[];
@@ -428,8 +428,8 @@ function sendScriptRaid(
   source: RaidEntry['source'],
   mutates = false,
 ): void {
-  const building = 'builtTicks' in at ? at : null;
-  const place = building ? middleOf(building) : { x: at.x, y: at.y };
+  const named = 'builtTicks' in at || 'hullAngle' in at ? at : null;
+  const place = named && !isUnit(named) ? middleOf(named) : { x: at.x, y: at.y };
   const entry: RaidEntry = {
     source,
     at: place,
@@ -438,8 +438,8 @@ function sendScriptRaid(
     waited: 0,
     ...(mutates && { mutates }),
   };
-  const targetId = building
-    ? building.id
+  const targetId = named
+    ? named.id
     : (nearestTarget(state, targets, place) ?? nearestTarget(state, lastTargets, place));
   addRaid(state, units, {
     faction,

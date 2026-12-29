@@ -36,6 +36,9 @@
     "vik": {
       "role": "Runs the bar, and is paying off the counter",
       "place": "Bar"
+    },
+    "marsh": {
+      "role": "Worker who fled to Shinsei's gardens"
     }
   },
   "charges": {
@@ -57,6 +60,8 @@
     "doors": "Doors",
     "waterLicence": "Licence to pump water",
     "takeoverCosts": "Legal costs of a takeover",
+    "workerTransport": "Transport of twelve workers",
+    "accountReopening": "Reopening of twelve accounts",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
     "air": {
@@ -867,6 +872,129 @@
       ]
     }
   },
+  "assetRecovery": {
+    "name": "Asset recovery",
+    "briefing": [
+      "Twelve workers have walked out of their contracts. They live with Shinsei now, in three settlements in the jungle, and they have stopped paying.",
+      "They ran away.",
+      "They are assets in the wrong place. You will correct the place.",
+      "Deploy a camp and find the settlements. They are on no map, so send your scout vehicles.",
+      "Each has guards. Remove them, and put soldiers beside the workers. They will then walk to your camp by themselves. Go with them, because Shinsei can take them back in the same way.",
+      "What if somebody hits one of them?",
+      "Nobody will. Shinsei have invested in them, and so have we. They are the safest people on this planet.",
+      "How much do they owe?",
+      "More than when they left."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "settlementsFound": "Find the three settlements",
+      "groupsBack": "Bring back three groups of workers",
+      "lastAttackBeaten": "Defend the camp against the last attack"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. Then find the settlements. Shinsei are not going to help.",
+        "Hello from Shinsei Biotech! Please keep to the paths. People live here, and they like it."
+      ],
+      "campDeployed": [
+        "Two scout vehicles, three settlements. Send them ahead, boss, and don't let them fight."
+      ],
+      "firstPackSeen": [
+        "Nippers, after the harvester again. At least somebody out here is glad we came."
+      ],
+      "firstSettlementSeen": [
+        "There's one. Little houses, gardens, washing on a line. Those are our work suits.",
+        "I know that engine. One like it brought me here. Everybody, stay by the houses."
+      ],
+      "settlementsTraced": [
+        "Accounts has traced a parcel. The settlements you have not found are on your map now."
+      ],
+      "firstRaidSetOut": [
+        "A raid has left Shinsei's camp for yours. There will be more, for as long as it stands."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way. The jungle keeps the heat off. Your fuel will still drop."
+      ],
+      "settlementsFound": [
+        "That is all three. Remove the guards, put soldiers beside the workers, and bring them in."
+      ],
+      "firstGroupJoined": [
+        "You don't have to point that at us. We'll walk. We remember the way.",
+        "They will find the camp by themselves. Stay with them. Shinsei will want them back."
+      ],
+      "pursuersSetOut": [
+        "Some of Shinsei's are coming out of their camp, fast. They want those workers back."
+      ],
+      "groupTakenBack": [
+        "They've got our workers! They're walking them home! Get somebody over there!"
+      ],
+      "firstGroupSafe": [
+        "Four people, all signed in. They wiped their feet. I'd forgotten that people do that.",
+        "My meter's back on. It starts where I left it. No, it doesn't. It starts higher."
+      ],
+      "secondGroupSafe": [
+        "That's eight. One of them asked me if the old canteen's still there. I said yes. It isn't."
+      ],
+      "barracksLost": [
+        "Their barracks is down! No more raids from there, and nobody left to fetch the workers."
+      ],
+      "centreLostBringingBack": [
+        "The camp centre's gone! Deploy another one, or the workers have nowhere to walk to."
+      ],
+      "groupsBack": [
+        "All twelve are back. Shinsei's last attack is coming, from the east, for your camp.",
+        "Half a minute, boss! Everyone back to the camp! Workers inside, turrets outside!"
+      ],
+      "lastAttackSeen": [
+        "Some of our settlers left without saying goodbye. We have all come to say it."
+      ],
+      "centreLostDefending": [
+        "The camp centre's gone! The workers got out. Hold on, there's nobody left behind these."
+      ],
+      "lastAttackBeaten": [
+        "That's the last of them. The workers watched from the door. Nobody cheered.",
+        "Could somebody water the gardens? Just until … No. Never mind.",
+        "Well done, Manager. Twelve accounts are open again. The rescue is on your bill."
+      ],
+      "missionLost": [
+        "The camp is lost. The workers' debt will be shared out among those who stayed."
+      ]
+    },
+    "hub": {
+      "dietz": [
+        "I walked next to one of them, all the way in. They asked me what I owe. So I told them.",
+        "What did they say?",
+        "\"Sorry.\" They said sorry, to me. I was the one with the rifle.",
+        "We had orders.",
+        "We did. So did whoever locked the airlock behind them the first time.",
+        "They gave me a tomato. I've had it on the shelf for two shifts. I don't know how you'd even put a price on it, and I'm scared somebody will."
+      ],
+      "penrose": [
+        "Twelve accounts to reopen! There's no form for coming back. Nobody's ever needed one.",
+        "What do they owe now?",
+        "Take account 6203, Edda Marsh. Left owing 212,000. There's the interest, the rent on an empty room, and all the air they'd have breathed if they'd been here.",
+        "They weren't here.",
+        "That's a separate charge. It comes to 388,000. I added it up three times, hoping I was bad at it.",
+        "They start here next shift. I've asked for help in these stores for six years. I didn't mean like this."
+      ],
+      "roux": [
+        "I asked the workers about the animals. They had nests within an hour's walk, and no walls. Nobody was ever bitten.",
+        "Shinsei had guards there.",
+        "The guards were for us. For the animals, they had a rule. Dig by hand, and never more than you plant.",
+        "Who told them that?",
+        "Nobody. They dug more, once, and in the next shift there were nippers standing round the garden. Only standing. So they put it back.",
+        "They put it back, and the animals left. I have a laboratory, Manager, and I never thought of trying that."
+      ],
+      "vik": [
+        "Some of the ones you brought back were in. They sat down at the table by the door, all on the same side of it.",
+        "What did they order?",
+        "Nothing. They asked if they could wash up. I said I'd have to pay them. They said, \"That's all right, then,\" and one of them cried a bit.",
+        "They've seen Shinsei's city. A garden on every roof, they say, and a sign in every garden. \"Please don't pick anything. It's licensed.\"",
+        "Would they go back?",
+        "They asked me if the back door's still locked. It always was. I seem to have mislaid the key, this shift. I'm getting forgetful."
+      ]
+    }
+  },
   "damage": {
     "penrose": [
       "You'll have seen the hole in the city. Shinsei's animals did that. Please don't stand near it. You're not insured, and neither is the hole.",
@@ -895,6 +1023,28 @@
           "Never overcharge when a flare is due. If one starts, every building goes dark."
         ]
       }
+    },
+    "mission7": {
+      "opening": [
+        "Account 7741. The board has declared war on Shinsei Biotech, the bio-engineering firm in the east. The declaration is backdated to last month, so that everything up to now is covered.",
+        "What changes for me?",
+        "The form. There is a separate one for wartime. It is longer, and the rates are not.",
+        "El Mandato will be watching us both, and waiting. Try to look as if this were going well."
+      ],
+      "radio": {
+        "shieldCarrierOffered": [
+          "The shield carrier's new. It covers units near it, until its shield goes dark for a while.",
+          "An overcharge makes every shield stronger. When it ends, all of them go dark at once."
+        ]
+      }
+    },
+    "mission8": {
+      "opening": [
+        "Account 7741. The board has set a date for the attack on Shinsei's city. The date is confidential. It is soon.",
+        "Who will lead it?",
+        "The form says \"the undersigned\". You will be asked to sign it.",
+        "There is time for one more contract before that. The board dislikes an empty calendar."
+      ]
     }
   }
 }

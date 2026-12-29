@@ -56,6 +56,13 @@ const FACES: Record<Exclude<PersonId, keyof typeof HELMETS | 'broadcast'>, Face>
     brow: { y: -8, slope: -0.4, colour: '#77747c' },
     mouth: 'M-5 11c2 2 6 2 10-1.500',
   },
+  marsh: {
+    skin: '#d2a07c',
+    shade: '#ad7b59',
+    eyes: 0.5,
+    brow: { y: -4.2, slope: -1.2, colour: '#8a7f78' },
+    mouth: 'M-5 12c3-1 7-1 10 0',
+  },
 };
 
 /** The main colour of a person's coat, and the one of its shaded side. */
@@ -68,6 +75,8 @@ const COATS: Record<Exclude<PersonId, 'broadcast'>, readonly [string, string]> =
   roux: ['#e9dcc6', '#c8b69b'],
   seo: ['#f4f1ea', '#d5d0c4'],
   vik: ['#7c4a52', '#5c343c'],
+  // A work suit that the star has bleached.
+  marsh: ['#a9b9c4', '#8494a1'],
 };
 
 /** What is behind those who aren't of Hartmann-Valois, in the colour of their faction. */
@@ -177,6 +186,17 @@ const CURLS = [
           <path fill="#e9dcc6" d="M14 26l12 4 2 26H15z" />
           <path stroke="#7db8f0" stroke-width="2" d="M15 47h12.500M15 51h12.800" />
         }
+        @case ('marsh') {
+          <!-- A worn collar, and the darker cloth where the badge was cut off, with its loose threads. -->
+          <path fill="#c3d0d8" d="M-15 24L0 38l15-14 4 6L2 46h-4l-17-16z" />
+          <path fill="#ad7b59" d="M-8 25L0 33l8-8z" />
+          <path fill="#5f7f99" d="M12 40h15v9H12z" />
+          <path
+            stroke="#dfe7ea"
+            stroke-width="1.4"
+            d="M12 42l-3-2M27 41l3-2M12 48l-3 2M27 48l3 3"
+          />
+        }
       }
 
       @if (helmet(); as helmet) {
@@ -269,6 +289,19 @@ const CURLS = [
             />
             <path fill="#c9c6cd" d="M-8-19c4-6 13-8 20-3-6-1-10 0-13 4-3 0-5 0-7-1z" />
           }
+          @case ('marsh') {
+            <!-- Grey hair below a straw hat with a wide brim. -->
+            <path fill="#8a7f78" d="M-17-10h5l-2 16-4 5zM17-10h-5l2 16 4 5z" />
+            <path fill="#d9b566" d="M-15-13c0-13 5-19 15-19s15 6 15 19z" />
+            <path fill="#8d6a2c" d="M-15.500-17h31l.5 5h-32z" />
+            <ellipse cy="-12" rx="29" ry="5" fill="#e6c67c" />
+            <path fill="#b8924a" d="M-29-12c6 4 16 5 29 5s23-1 29-5c-2 5-13 7-29 7s-27-2-29-7z" />
+            <path
+              d="M-10-28l-2 10M-3-31l-1 13M4-31l1 13M10-28l2 10"
+              stroke="#b8924a"
+              stroke-width="1.2"
+            />
+          }
           @case ('roux') {
             <path fill="#2c1c22" d="M-16-8c1-11 7-17 16-17s15 6 16 17c-6-7-10-8-16-8s-10 1-16 8z" />
             <path d="M-18-13h36" stroke="#4a3138" stroke-width="4" />
@@ -312,6 +345,16 @@ const CURLS = [
         @switch (who()) {
           @case ('penrose') {
             <path fill="#e4ddd6" d="M0 6c4-2 10 0 12 5-5-1-8 1-12 0-4 1-7-1-12 0 2-5 8-7 12-5z" />
+          }
+          @case ('marsh') {
+            <!-- Tired: the lines below the eyes. -->
+            <path
+              d="M-9.500 3c2 1.500 4 1.500 6 0M3.500 3c2 1.500 4 1.500 6 0"
+              fill="none"
+              stroke="#ad7b59"
+              stroke-width="1.500"
+              stroke-linecap="round"
+            />
           }
           @case ('dietz') {
             <path d="M4-14l7 12" stroke="#e9c4aa" stroke-width="1.8" stroke-linecap="round" />

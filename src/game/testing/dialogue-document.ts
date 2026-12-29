@@ -129,6 +129,26 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'The camp centre is lost during goal 4': 'campCentreLost',
     'Goal 4 is done': 'counterAttackBeaten',
   },
+  'Asset recovery': {
+    'The first settlement is seen': 'firstSettlementSeen',
+    "A settlement gets a mark because it isn't found": 'settlementsTraced',
+    'The first raid sets out': 'firstRaidSetOut',
+    'Goal 2 is done': 'settlementsFound',
+    'The first group comes over to the player': 'firstGroupJoined',
+    'Units set out for a group for the first time': 'pursuersSetOut',
+    'A group goes back to Shinsei for the first time': 'groupTakenBack',
+    'The first group is safe': 'firstGroupSafe',
+    'The second group is safe': 'secondGroupSafe',
+    "Shinsei's barracks is destroyed": 'barracksLost',
+    'The camp centre is lost during goal 3': 'centreLostBringingBack',
+    'Goal 3 is done': 'groupsBack',
+    'The last attack is seen': 'lastAttackSeen',
+    'The camp centre is lost during goal 4': 'centreLostDefending',
+    'Goal 4 is done': 'lastAttackBeaten',
+    // Only when it comes back.
+    'A group is alone for the first time': 'groupAlone',
+    'The chimera is seen': 'chimeraSeen',
+  },
   'Run on the bank': {
     'Goal 1 is done': 'cityPrepared',
     'A tamed beast is seen': 'beastSeen',
@@ -260,6 +280,8 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
   let passing = false;
   /** Whether the lines being read are a remark on the conversation below them. */
   let remark = false;
+  /** Whether a radio table may have something said about it above. */
+  let introduced = false;
   /** The rows of the table being read, with its heading. */
   let rows = 0;
 
@@ -337,9 +359,10 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         place = { in: 'goals', lines: part(`${label}, goals`) };
       } else if ((match = /^### Radio in (.+?)(, when it comes back)?$/.exec(line))) {
         thisMission(match[1]);
+        introduced = times !== '' || match[2] !== undefined;
         place = { in: 'radio', lines: part(`${label}, ${match[2] ? 'harder radio' : 'radio'}`) };
       } else if (
-        /^## Bar after mission(s 4 and 5| 6)$/.test(line) ||
+        /^## Bar after mission(s 4 and 5| 6|s 7 and 8)$/.test(line) ||
         line === '## A damaged building'
       ) {
         called = '';
@@ -407,7 +430,7 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
       }
       case 'radio': {
         // What is said above the table about a mission that comes back.
-        if (times && rows === 0 && !line.startsWith('|')) return;
+        if (introduced && rows === 0 && !line.startsWith('|')) return;
         const row = cells(['When', 'Who', 'Message']);
         if (!row) return;
         const [when = '', who = '', message = ''] = row;

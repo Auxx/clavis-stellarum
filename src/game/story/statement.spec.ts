@@ -169,6 +169,29 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     ]);
     expect(statement.newBalance).toBe(451_585);
   });
+
+  it('bills Asset recovery, with what it takes to bring twelve workers back', () => {
+    const statement = statementOf(
+      'assetRecovery',
+      431_165,
+      won(13.5 * 60, { flares: 3, unitsLost: 4 }),
+    );
+    expect(linesOf(statement)).toEqual([
+      ['interest', 6_036],
+      ['campCentre', 18_000],
+      ['managerRoom', 5_200],
+      ['roomWindow', 1_200],
+      ['largerDesk', 640],
+      ['workerTransport', 7_200],
+      ['accountReopening', 1_440],
+      ['air', 14, 980],
+      ['shade', 3, 450],
+      ['termination', 4, 2_600],
+      ['rounding', 4],
+      ['pay', -21_000],
+    ]);
+    expect(statement.newBalance).toBe(453_915);
+  });
 });
 
 describe('what goes by the number of the mission (AC-WAR-005.4)', () => {

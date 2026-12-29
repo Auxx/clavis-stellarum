@@ -8,6 +8,7 @@ import type { MapDefinition } from '../map/load-map';
 import type { MissionState } from '../mission';
 import type { BuildingType, Mutation, RaidForce, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
+import { ASSET_RECOVERY } from './asset-recovery';
 import { COLLATERAL, COLLATERAL_HARDER } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
@@ -262,4 +263,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   [COLLATERAL_HARDER.name]: COLLATERAL_HARDER,
   [HOSTILE_TAKEOVER.name]: HOSTILE_TAKEOVER,
   [RUN_ON_THE_BANK.name]: RUN_ON_THE_BANK,
+  [ASSET_RECOVERY.name]: ASSET_RECOVERY,
 };
