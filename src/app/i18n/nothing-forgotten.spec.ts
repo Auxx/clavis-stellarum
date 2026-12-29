@@ -150,6 +150,13 @@ const goals = () => [
     place: { x: 1, y: 1 },
   },
   { id: 'two', text: goalText(), done: true, amount: undefined, place: undefined },
+  ...[1, 6].map((left) => ({
+    id: `left-${left}`,
+    text: goalText(),
+    done: false,
+    amount: TestBed.inject(Texts).count('hud.goalList.harvestersLeft', left),
+    place: undefined,
+  })),
 ];
 
 /**

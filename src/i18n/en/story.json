@@ -66,6 +66,8 @@
     "accountReopening": "Reopening of twelve accounts",
     "drainLicence": "Licence to drain fuel",
     "holeLease": "Lease of a hole",
+    "propertyDamage": "Damage to future property",
+    "stocktaking": "Stocktaking",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
     "air": {
@@ -1185,6 +1187,110 @@
         "Is it back?",
         "Not on that side of the room.",
         "They say Shinsei's city hums as well. Louder than ours. A driver told me that people there go to sleep by it. I suppose you'll hear for yourself."
+      ]
+    }
+  },
+  "shortSupply": {
+    "name": "Short supply",
+    "briefing": [
+      "Everything in Shinsei's city is built from substrate, and all of it passes through three refineries in the jungle. The board would like it to stop.",
+      "Deploy a camp and destroy the refineries. Hijack them, if you prefer. Then go into their camp, and destroy the vehicle factory and every harvester that is left.",
+      "Why not the harvesters first?",
+      "Because the factory replaces them for as long as there is a refinery. You would be doing their stocktaking.",
+      "Their raids are paid for in the same way. Each refinery that you take makes them smaller.",
+      "What does the city live on after that?",
+      "On what it has in the cupboard. That is why the board has set a date."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "refineriesLost": "Destroy Shinsei's three refineries",
+      "suppliesCut": "Destroy their factory and harvesters"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. The refineries are east of you, the weakest one nearest.",
+        "Hello from Shinsei Biotech! Our fields are closed to visitors. They look best from there."
+      ],
+      "campDeployed": [
+        "They've got a field, a harvester and a queue at the refinery. It's like looking at us."
+      ],
+      "firstPackSeen": ["Nippers, after our harvester! I wonder if Shinsei's get bitten as well."],
+      "firstRaidSetOut": [
+        "A raid has left Shinsei's camp for yours. It was paid for in substrate."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way. The jungle keeps the heat off. Your fuel will still drop."
+      ],
+      "patrolSeen": [
+        "A patrol, between the field and the refinery. Same way every time. We can wait for it."
+      ],
+      "harvesterLost": [
+        "They'll have a new harvester soon. A new refinery, they won't. Just a thought."
+      ],
+      "refineryDestroyed": [
+        "One refinery fewer. Its harvesters will go on to the next one. So should you."
+      ],
+      "refineryHijacked": [
+        "One refinery, hijacked! That counts. There are flowers on it. I'm listing the flowers."
+      ],
+      "smallerRaidSetOut": [
+        "Another raid, and a smaller one. They are saving. Give them more reason to."
+      ],
+      "factoryLost": [
+        "That's their vehicle factory gone. No more new harvesters. It counts already."
+      ],
+      "harvestersFled": [
+        "That was the last refinery. Their harvesters are fleeing to the camp in the east.",
+        "No more raids, then. Let's catch what's still on the road, and get the rest at the camp."
+      ],
+      "onlyFactoryLeft": [
+        "No refinery and no harvester. Now the vehicle factory in their camp, in the east."
+      ],
+      "campSeen": [
+        "There's their camp, turrets and all. That's where the new harvesters come from."
+      ],
+      "campCentreLost": [
+        "The camp centre's gone! Get another one deployed. I'll say the first was a sample."
+      ],
+      "suppliesCut": [
+        "That's the lot, boss. One of the drivers walked off into the trees. I let them.",
+        "Substrate is currently out of stock. We thank our city for its patience.",
+        "Well done, Manager. Shinsei's city has begun to count its spoons."
+      ],
+      "missionLost": ["The camp is lost. Shinsei have harvested it. They call that recycling."]
+    },
+    "hub": {
+      "dietz": [
+        "Their drivers don't carry anything. No rifle, no plates. Just a flask, and a picture on the dashboard.",
+        "Did we hurt any?",
+        "They got out in time. They're quick. I think they'd practised.",
+        "One of them shouted at me. I thought it'd be about the war. It was about the harvester. They'd had it nine years, and it had a name.",
+        "What was it called?",
+        "I didn't ask, boss. I didn't want to know that I knew it."
+      ],
+      "penrose": [
+        "Do you know what I've been asked for? An estimate of how long a city lasts without deliveries. As a quartermaster, I'm the expert.",
+        "How long does it last?",
+        "The bulbs go first. Then the filters. Then people get very polite with each other, and then they stop.",
+        "You've seen that?",
+        "My second year here. A ship was late. We don't call it anything. There's a gap in the folder.",
+        "I wrote \"about a month\". Then I packed a crate of bulbs. I've nowhere to send it. I just felt better with it packed."
+      ],
+      "roux": [
+        "I have Shinsei's manual for harvesters. On the first page, it says, \"Leave a strip in the middle of each field, for regrowth.\"",
+        "I didn't see any strips.",
+        "Nobody leaves them. Nothing ever grew back, not a hand's width. But they still print the page.",
+        "Then why print it?",
+        "I think that somebody there is ashamed. It is more than I have found in our manual.",
+        "The animals are standing in those fields now. In the middle, in a row, where the strip should be. As if they had read it."
+      ],
+      "vik": [
+        "Somebody left this on the counter. It's a menu, from a place in Shinsei's city. Look at the prices.",
+        "They're all crossed out.",
+        "Crossed out, and written in again, higher, four times. In four different pens. That's since you were out there.",
+        "How did it get here?",
+        "The same way people used to leave. It works in both directions, it turns out.",
+        "Whoever runs that place wrote on the back. \"Is yours still open?\" I haven't answered. I don't know what I'd say after next month."
       ]
     }
   },

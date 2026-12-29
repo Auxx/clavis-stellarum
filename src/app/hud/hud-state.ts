@@ -97,7 +97,7 @@ export interface GoalView {
   id: string;
   text: string;
   done: boolean;
-  /** Its count, such as 1/2, its share, such as 45%, or its countdown, such as 1:05. */
+  /** Its count, such as 1/2, its share, such as 45%, the harvesters that are left, or its countdown, such as 1:05. */
   amount: string | undefined;
   /** Whether the player can end its countdown now (AC-WAR-003.2). Left out if not. */
   canEnd?: true;
@@ -322,20 +322,31 @@ export function constructingOf(
   return waiting && { type: waiting.type, percent: 0, count: waiting.walls, id: undefined };
 }
 
-/** Every goal so far, with its text by its id. `percentText` writes a share, where 1 is 100%. */
+/** How the amounts of goals are written in the chosen language. */
+export interface GoalAmounts {
+  /** A share, where 1 is 100%. */
+  percent: (share: number) => string;
+  /** How many harvesters are left. */
+  harvestersLeft: (count: number) => string;
+}
+
+/** Every goal so far, with its text by its id. `amounts` writes what a goal shows beside it. */
 export function goalsOf(
   { story }: Pick<MissionState, 'story'>,
   texts: Readonly<Record<string, string>>,
-  percentText: (share: number) => string,
+  amounts: GoalAmounts,
 ): GoalView[] {
-  return (story?.goals ?? []).map(({ id, done, count, percent, ticksLeft, canEnd, place }) => {
-    const left = ticksLeft === null ? undefined : countdown(ticksLeft);
-    const share = percent === undefined ? undefined : percentText(percent / 100);
+  return (story?.goals ?? []).map((goal) => {
+    const { id, done, count, percent, harvestersLeft, ticksLeft, canEnd, place } = goal;
+    const share = percent === undefined ? undefined : amounts.percent(percent / 100);
+    // None left is nothing to say: what is missing then is something else.
+    const left = harvestersLeft ? amounts.harvestersLeft(harvestersLeft) : undefined;
+    const time = ticksLeft === null ? undefined : countdown(ticksLeft);
     return {
       id,
       text: texts[id] ?? id,
       done,
-      amount: count ? `${count.now}/${count.needed}` : (share ?? left),
+      amount: count ? `${count.now}/${count.needed}` : (share ?? left ?? time),
       ...(canEnd && !done && { canEnd }),
       // A copy, because the mission changes its own.
       place: place ? { x: place.x, y: place.y } : undefined,

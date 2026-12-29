@@ -41,6 +41,8 @@ export const PLAIN_CHARGES = [
   'accountReopening',
   'drainLicence',
   'holeLease',
+  'propertyDamage',
+  'stocktaking',
   'towerStorage',
   'broadcastLicence',
   'rounding',

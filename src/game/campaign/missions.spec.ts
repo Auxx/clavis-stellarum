@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CAMPAIGN_MISSIONS,
   type CampaignMission,
@@ -244,30 +244,6 @@ describe('the number of a mission outside the campaign (AC-WAR-005.6)', () => {
     expect(earliestNumberOf('goals')).toBeNull();
     // Mission 1 never comes back.
     expect(earliestNumberOf('arrivalFee', true)).toBeNull();
-  });
-});
-
-describe('the real site, until all missions of 0.7.0 are in the game (D-58.13)', () => {
-  afterEach(() => {
-    vi.doUnmock('./last-mission');
-    vi.resetModules();
-  });
-
-  it('offers none after mission 6, and before it the same', async () => {
-    vi.resetModules();
-    vi.doMock('./last-mission', () => import('./last-mission.production'));
-    const real = await import('./missions');
-    for (const way of everyWay()) {
-      for (let won = 0; won < 6; won++) {
-        const before = way.slice(0, won);
-        expect(real.missionsAfter(before)).toEqual(missionsAfter(before));
-      }
-      expect(real.missionsAfter(way.slice(0, 6))).toEqual([]);
-      // Its play tests have the right number all the same.
-      expect(real.earliestNumberOf('runOnTheBank', true)).toBe(7);
-      // What comes back is remembered for the version that goes on.
-      expect(real.turnedDownAfter(way.slice(0, 6))).toBe(turnedDownAfter(way.slice(0, 6)));
-    }
   });
 });
 

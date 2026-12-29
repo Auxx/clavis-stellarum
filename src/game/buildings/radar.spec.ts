@@ -97,6 +97,7 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
     ['assetRecovery', true],
     ['assetRecoveryHarder', true],
     ['bigStrike', true],
+    ['shortSupply', true],
   ])('in %s: %s', (name, expected) => {
     const scenario = SCENARIOS[name];
     if (!scenario) throw new Error(`no scenario "${name}"`);
@@ -105,6 +106,6 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
   });
 
   it('is asked of every mission there is', () => {
-    expect(Object.keys(SCENARIOS)).toHaveLength(17);
+    expect(Object.keys(SCENARIOS)).toHaveLength(18);
   });
 });

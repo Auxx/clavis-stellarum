@@ -388,8 +388,12 @@ test('the harder Run on the bank gives less time, and counts six waves (AC-WAR-0
   await expect(goals(page).last()).toContainText(/Hold the city\s*0\/6/);
 });
 
-for (const name of ['assetRecovery', 'assetRecoveryHarder']) {
-  test(`${name} opens with its first goal (AC-WAR-006.1)`, async ({ page }) => {
+for (const [name, criterion] of [
+  ['assetRecovery', 'AC-WAR-006.1'],
+  ['assetRecoveryHarder', 'AC-WAR-006.1'],
+  ['shortSupply', 'AC-WAR-008.1'],
+] as const) {
+  test(`${name} opens with its first goal (${criterion})`, async ({ page }) => {
     await startMission(page, name);
     await expect(goals(page)).toHaveCount(1);
     await expect(goals(page)).toContainText('Deploy the mobile camp');

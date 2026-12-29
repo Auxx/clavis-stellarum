@@ -812,6 +812,18 @@ export const VALUES = {
         },
         pay: 21_000,
       },
+      shortSupply: {
+        interest: 0.014,
+        charges: {
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          propertyDamage: 9_900,
+          stocktaking: 860,
+        },
+        pay: 21_000,
+      },
     },
     /** Those of a mission whose harder version has others: it is only ever mission 6, or has a charge of its own. */
     harderMissions: {
@@ -1260,6 +1272,25 @@ export const VALUES = {
   shortSupply: {
     /** How long after a harvester of Shinsei's is lost a new one comes out of the vehicle factory (AC-WAR-008.4). */
     newHarvester: 90,
+    start: { substrate: 1200, water: 250 },
+    /** From when the camp centre stands to the first raid at the camp, and from one to the next. */
+    firstRaid: 240,
+    raidInterval: 180,
+    /** The raids by how many refineries Shinsei have when one sets out, from one to all three (AC-WAR-008.7). */
+    raids: [
+      { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 1 },
+      { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2 },
+      { ...NO_FORCE, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 3, mainTank: 1 },
+    ] satisfies RaidForce[] as [RaidForce, RaidForce, RaidForce],
+    /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
+    firstFlare: 240,
+    flareInterval: 210,
+    /** How far the guards of a refinery notice an enemy and chase it, from the refinery. */
+    refineryGuards: { alertRange: 7, chaseLimit: 11 },
+    /** The same for a patrol, from where it is on its way. */
+    patrol: { alertRange: 6, chaseLimit: 9 },
+    /** The same for the guards of the camp, from its middle. */
+    campGuards: { alertRange: 10, chaseLimit: 14 },
   },
 
   /** What missions 4 to 8 share (REQ-ENC-001, REQ-WAR-001, REQ-WAR-005). */

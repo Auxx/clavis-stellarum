@@ -601,6 +601,18 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        shortSupply: {
+          interest: 0.014,
+          charges: {
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            propertyDamage: 9_900,
+            stocktaking: 860,
+          },
+          pay: 21_000,
+        },
       },
       harderMissions: {
         collateral: {
@@ -837,6 +849,23 @@ describe('the values of The big strike (values.md)', () => {
 describe('the values of Short supply (values.md)', () => {
   it('has when a lost harvester is replaced', () => {
     expect(VALUES.shortSupply.newHarvester).toBe(90);
+  });
+
+  it('has the start, the times, the guards and the raids', () => {
+    const { start, firstRaid, raidInterval, firstFlare, flareInterval, raids } = VALUES.shortSupply;
+    expect(start).toEqual({ substrate: 1200, water: 250 });
+    expect([firstRaid, raidInterval, firstFlare, flareInterval]).toEqual([240, 180, 240, 210]);
+    const { refineryGuards, patrol, campGuards } = VALUES.shortSupply;
+    expect(refineryGuards).toEqual({ alertRange: 7, chaseLimit: 11 });
+    expect(patrol).toEqual({ alertRange: 6, chaseLimit: 9 });
+    expect(campGuards).toEqual({ alertRange: 10, chaseLimit: 14 });
+    const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+    // With one refinery, two and three.
+    expect(raids).toEqual([
+      { ...none, augmentedTrooper: 2, tamedBeast: 1 },
+      { ...none, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2 },
+      { ...none, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 3, mainTank: 1 },
+    ]);
   });
 });
 

@@ -1609,7 +1609,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
 - **D-45.8** Missions 7 and 8 follow D-45.7, and to make way, only as much goes as has to: of several upgrades, too, the one that was chosen first. The
   campaign behind the choice is one in which no attack on the city was turned down. Only the harder Run on the bank has none. There, a building that wasn't chosen
   took the damage, and neither it nor its research is offered, although a player may have done that research before the attack. On the real site these missions start
-  without the dialog as long as the campaign ends after mission 6 there (D-58.13), because it asks what a campaign on that site can have. _(My call.)_
+  had no dialog as long as the campaign ended after mission 6 there (D-58.13), because it asks what a campaign on that site can have. _(My call.)_
 
 ## D-46 Artwork screen
 
@@ -2098,7 +2098,7 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   missions are about that. _(My call.)_
 - **D-58.13** On the real site the campaign goes on ending after mission 6 until all missions of 0.7.0 are in the game. A choice of which one half is
   missing would damage the city by an attack that was never offered, or make a mission harder that nobody saw. The development build and
-  previews offer what is there. _(My call.)_
+  previews offer what is there. Since Short supply, the last of them, the real site offers missions 7 and 8 too. _(My call.)_
 - **D-58.14** Asset recovery has three settlements with one group of workers each, instead of four groups in three settlements, which was hard to
   follow (Aux, 2026-12-29).
 - **D-58.15** Asset recovery ends with a fight: once all groups are in the player's camp, Shinsei attack it one last time, with more units in the harder
@@ -2121,7 +2121,7 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   while the deposit is drained together, and whether packs come for fuel rigs. For raids that shrink it has the largest, and calls it that. It
   doesn't say at which share an attack comes, as it gives no times for raids and waves either. _(My call.)_
 - **D-58.23** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
-  ends after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
+  ended after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
 - **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
   dialogue and in `story.json`. Until the openings of missions 7 and 8 and the message about the shield carrier are written and agreed to, the game
   says nothing in their place. _(My call.)_
@@ -2204,6 +2204,16 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.59** A player who runs out of means in The big strike is given somebody who can fight first, and then a fuel plant and a fuel rig until the deposit is empty. _(My call.)_
 - **D-58.60** Attackers that went for another building because no fuel rig stood stay with it when a fuel rig is built again. Those that set out later go for the fuel
   rig. Every raid keeps its target until that is gone. _(My call.)_
+- **D-58.61** Each refinery of Short supply got two more gun turrets and one more main tank, because Aux won it in 12 minutes on 2026-12-29 and found it very
+  easy (Aux, 2026-12-29). A fourth fuel plant in the camp feeds the turrets _(my call)_. The script of the tests now needs 10 to 20 minutes instead of 8 to 12, and loses
+  12 to 41 units instead of 4 to 21. The nearest refinery still falls to the two tanks and the squads of the start, if they go there at once, but costs four of them.
+- **D-58.62** The patrols of Short supply are at the second and the third field. They walk round the ground between field and refinery, and Shinsei bring in as
+  much substrate with them as without. _(My call.)_
+- **D-58.63** Shinsei's camp in Short supply has a camp centre, four fuel plants, a barracks and the vehicle factory, but no gene clinic, because nothing in the mission is
+  about one. The middle stays open, so that the harvesters that flee there have room and can be reached. _(My call.)_
+- **D-58.64** Goal 3 of Short supply says "6 harvesters left" in words, because a number alone could also count the vehicle factory. With none left it says
+  nothing more. _(My call.)_
+- **D-58.65** The radio calls a raid smaller only after a larger one has set out. A player who takes a refinery before the first raid doesn't hear it then. _(My call.)_
 
 ## D-59 Shield carrier
 

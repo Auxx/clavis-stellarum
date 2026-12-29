@@ -26,7 +26,6 @@ import {
   radioIn,
   REBUILDING_TALK,
   roleKeyOf,
-  type StoryMission,
 } from './dialogue';
 import { PEOPLE, type PersonId } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
@@ -60,6 +59,7 @@ describe('dialogue', () => {
       'runOnTheBank',
       'assetRecovery',
       'bigStrike',
+      'shortSupply',
     ]);
   });
 
@@ -187,6 +187,7 @@ describe('dialogue', () => {
       ['towerDestroyed'],
       ['missionLost'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -205,6 +206,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -217,6 +219,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
       [],
@@ -250,6 +253,7 @@ describe('dialogue', () => {
       ['cityPrepared', 'cityHeld'],
       ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
       ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
+      ['campDeployed', 'suppliesCut'],
     ]);
   });
 });
@@ -271,9 +275,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       way.forEach((_, index) => {
         const number = index + 1;
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
-          // Not in the game yet.
-          if (!Object.hasOwn(DIALOGUE, mission)) continue;
-          const lines = briefingOf(mission as StoryMission, harder, number);
+          const lines = briefingOf(mission, harder, number);
           const name = `${mission} as ${number}`;
           expect(openingsIn(lines), name).toEqual(number < 6 ? [] : [`mission${number}`]);
           const opening = OPENINGS[number] ?? [];
@@ -288,6 +290,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
         ...[6, 7, 8].map((number) => `runOnTheBank as ${number}`),
         ...[7, 8].map((number) => `assetRecovery as ${number}`),
         'bigStrike as 8',
+        'shortSupply as 8',
       ]),
     );
   });
@@ -493,17 +496,14 @@ function compareWar(text: string): string[] {
   );
 }
 
-/** What is written for missions 7 and 8 and not in the game yet: each plan of theirs takes some of these away. */
-const LATE_NOT_YET = ['Short supply', 'mission 8'];
-
-/** The same for the document of missions 7 and 8, with what is in the game of them. */
+/** The same for the document of missions 7 and 8. */
 function compareLateWar(text: string): string[] {
   const { marsh } = story.people;
   const document = readDocument(text, {
     known: Object.entries(PEOPLE)
       .filter(([who]) => who !== 'marsh')
       .map(([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? ''),
-    notYet: LATE_NOT_YET,
+    notYet: ['mission 8'],
   });
   expect(document[0]).toEqual([
     'People',
@@ -523,6 +523,7 @@ function compareLateWar(text: string): string[] {
     [
       ['Asset recovery', withoutShared(versionsOf('assetRecovery').normal)],
       ['The big strike', DIALOGUE.bigStrike],
+      ['Short supply', DIALOGUE.shortSupply],
     ],
     story,
   ).flatMap(([part, lines]) => [
@@ -575,6 +576,7 @@ describe('the dialogue and its document (D-32.4)', () => {
     ['its radio', 'They mean it, boss.', 'Boss.', /^Asset recovery, harder radio, line 2/],
     ['The big strike', 'Which visitors?', 'Who?', /^The big strike, briefing, line 4/],
     ['its radio', 'Do not slow down.', 'Go on.', /^The big strike, radio, line/],
+    ['Short supply', 'You would be doing', 'You do', /^Short supply, briefing, line 4/],
     ['the harder takeover', 'It has beds.', 'It has a bed.', /^Hostile takeover, harder briefing/],
     ['its radio', 'at the usual times.', 'as usual.', /^Hostile takeover, harder radio, line 4/],
     ['the harder bank', 'So why am I needed?', 'Why me?', /^Run on the bank, harder briefing/],

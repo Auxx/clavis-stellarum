@@ -1,7 +1,6 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2, D-56.1). */
-import { LAST_MISSION } from './last-mission';
 
-/** The missions of the campaign. Those that aren't in the game yet have no dialogue. */
+/** The missions of the campaign. */
 export const CAMPAIGN_MISSIONS = [
   'arrivalFee',
   'firstInstalment',
@@ -63,11 +62,8 @@ const CHOICE = 2;
 export const FIRST_OF_WAR = 6;
 /** The number of the mission with which the shield carrier comes, whichever it is (D-58.2). */
 export const FIRST_WITH_SHIELDS = 7;
-/**
- * How many missions the rules of the choices cover, also while the real site ends the campaign
- * sooner (`LAST_MISSION`).
- */
-const MISSIONS = 8;
+/** How many missions a player wins until the campaign ends, for now. */
+const LAST_MISSION = 8;
 
 /** Whether the next mission is one in which Shinsei are in the war. */
 export function isAtWar(won: readonly CampaignMission[]): boolean {
@@ -100,11 +96,11 @@ interface Standing {
  * Goes through the campaign from its start, because what is new depends on what was offered before.
  * Undefined if one of the missions wasn't on offer when it was won.
  */
-function standingAfter(won: readonly CampaignMission[], last = LAST_MISSION): Standing | undefined {
+function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
   let newSoFar = 0;
   /** What was turned down, and then as many new ones as are needed to make a choice. */
   const offer = (number: number, turnedDown: CampaignMission | null): OfferedMission[] => {
-    if (number > last) return [];
+    if (number > LAST_MISSION) return [];
     const lesson = TUTORIAL[number - 1];
     if (lesson) return [{ mission: lesson, harder: false }];
     const from = newSoFar;
@@ -137,32 +133,30 @@ export function missionsAfter(won: readonly CampaignMission[]): readonly Offered
 export const CITY_ATTACK: CampaignMission = 'runOnTheBank';
 
 /** Whether winning these turns down an attack on the city, which damages a building (AC-HUB-012.2). */
-export function turnsDownCityAttack(won: readonly CampaignMission[], last = LAST_MISSION): boolean {
+export function turnsDownCityAttack(won: readonly CampaignMission[]): boolean {
   return won.some(
     (mission, index) =>
       mission !== CITY_ATTACK &&
-      standingAfter(won.slice(0, index), last)?.offered.some(
-        (other) => other.mission === CITY_ATTACK,
-      ),
+      standingAfter(won.slice(0, index))?.offered.some((other) => other.mission === CITY_ATTACK),
   );
 }
 
 /**
  * The missions to win to have this one on offer, by the shortest way. Of those of that length, it is
  * the first on which no attack on the city was turned down, where there is one (AC-APP-010.8).
- * Undefined if the campaign doesn't have the mission up to its `last` one.
+ * Undefined if the campaign doesn't have the mission.
  */
-export function wayTo(
-  wanted: { mission: string | undefined; harder: boolean },
-  last = LAST_MISSION,
-): readonly CampaignMission[] | undefined {
+export function wayTo(wanted: {
+  mission: string | undefined;
+  harder: boolean;
+}): readonly CampaignMission[] | undefined {
   const ways: CampaignMission[][] = [[]];
   let shortest: CampaignMission[] | undefined;
   for (let won = ways.shift(); won; won = ways.shift()) {
     if (shortest && won.length > shortest.length) break;
-    const offered = standingAfter(won, last)?.offered ?? [];
+    const offered = standingAfter(won)?.offered ?? [];
     if (offered.some((one) => one.mission === wanted.mission && one.harder === wanted.harder)) {
-      if (!turnsDownCityAttack(won, last)) return won;
+      if (!turnsDownCityAttack(won)) return won;
       shortest ??= won;
     }
     ways.push(...offered.map(({ mission }) => [...won, mission]));
@@ -175,7 +169,7 @@ export function wayTo(
  * what isn't a mission of the campaign, such as the practice battle.
  */
 export function earliestNumberOf(mission: string | undefined, harder = false): number | null {
-  const way = wayTo({ mission, harder }, MISSIONS);
+  const way = wayTo({ mission, harder });
   return way ? way.length + 1 : null;
 }
 
