@@ -1985,7 +1985,7 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   after mission 5. _(My call.)_
 - **D-56.11** On the map of the belt, Shinsei's land is in the east from the choice of mission 6 on. The way of Hostile takeover goes round El
   Mandato on the dark side to it, and the arrow of Run on the bank comes the same way to the player's city. _(My call.)_
-- **D-56.12** The card of Run on the bank says that the building finished first will be damaged if the player goes elsewhere, by
+- **D-56.12** _(What it calls the building: replaced by D-58.20.)_ The card of Run on the bank says that the building finished first will be damaged if the player goes elsewhere, by
   AC-HUB-012.2. Without a finished building it says nothing of that. _(My call.)_
 - **D-56.13** _(Replaced.)_ Until all missions of mission 6 were in the game, `?choice` opened a development page with both of its choices.
   Plan 0.6.0-17 removed it.

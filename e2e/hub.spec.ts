@@ -407,13 +407,18 @@ const later = (
   mission: CampaignMission,
   harder: boolean,
   sends: NonNullable<Scenario['sends']>,
+  more: Partial<Scenario> = {},
 ): NextMission => ({
   mission,
   harder,
   name: DIALOGUE.hostileTakeover.name,
   briefing: DIALOGUE.hostileTakeover.briefing,
   seen: true,
-  forces: forcesOf({ ...HOSTILE_TAKEOVER, sends: { raid: SENT, waves: [SENT], ...sends } }),
+  forces: forcesOf({
+    ...HOSTILE_TAKEOVER,
+    ...more,
+    sends: { raid: SENT, waves: [SENT], ...sends },
+  }),
 });
 const LATER_CHOICES = [
   [
@@ -422,7 +427,18 @@ const LATER_CHOICES = [
   ],
   [
     later('bigStrike', false, { drained: { attacks: [SENT, SENT, SENT, SENT], drawsPacks: true } }),
-    later('shortSupply', false, { raidShrinks: true }),
+    later(
+      'shortSupply',
+      false,
+      { raidShrinks: true },
+      {
+        units: [...HOSTILE_TAKEOVER.units, { type: 'harvester', faction: 'green', dx: 0, dy: 0 }],
+        buildings: [
+          ...(HOSTILE_TAKEOVER.buildings ?? []),
+          { type: 'substrateRefinery', faction: 'green', dx: 0, dy: 0 },
+        ],
+      },
+    ),
   ],
 ] as const;
 
