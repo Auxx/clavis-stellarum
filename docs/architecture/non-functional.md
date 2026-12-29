@@ -114,6 +114,14 @@ confirmed; they can be revisited cheaply.
   second of the screen with and without it, also at a phone's size with a CPU 4 times slower. On the reference desktop and
   phone Aux saw no difference with it either (AC-RAD-002.6, 2026-12-29).
 
+  Thicket made zooming and fast panning stutter (issue #244), because in Chromium each `closePath` takes
+  longer the more its path holds already, and a chunk of thicket has thousands of leaves in one path. Leaves now
+  end with a line to their first corner, which looks the same. In Short supply, on 2026-12-29, on a desktop with an
+  RTX 5080 in a window of 1920 × 1080 at 1.5 pixels to a CSS pixel, the longest frame went from 313 to 25 ms while
+  zooming, and from 144 to 7 ms while panning. The stress scenario has no thicket, so it didn't show this.
+  With the fog hidden, one frame of about 140 ms is left in each run, during a zoom. The GPU process is busy for about
+  120 ms then, with and without this change, probably because the browser prepares a shader for the first time.
+
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a
@@ -132,7 +140,8 @@ confirmed; they can be revisited cheaply.
   scenario, so the heat and the marks of shelter are not measured.
 - **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
-  speed and with a CPU 4 times slower. It uses an optimised build and stays out of
+  speed and with a CPU 4 times slower. It also zooms and pans over the jungle of Short supply on a desktop, where no
+  frame may take longer than 50 ms. _(My call.)_ It uses an optimised build and stays out of
   CI, where timings are unreliable. Add `--headed` on a computer with a graphics
   card, and keep the window visible. On a phone, open `?test&debug` on a
   pull request's preview (D-10.5), start "Stress" from the list (REQ-APP-008), and read the overlay in both views.
