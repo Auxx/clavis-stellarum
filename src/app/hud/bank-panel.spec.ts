@@ -2,7 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { BankPanel } from './bank-panel';
 import type { Bank } from './hud-state';
 
-const READY: Bank = { id: 7, percent: 100, refusal: null, seconds: 0, flareComing: false };
+const READY: Bank = {
+  id: 7,
+  percent: 100,
+  refusal: null,
+  seconds: 0,
+  flareComing: false,
+  shieldsDark: 0,
+};
 
 describe('BankPanel (REQ-BLD-008)', () => {
   function open(bank: Bank | undefined) {
@@ -20,6 +27,7 @@ describe('BankPanel (REQ-BLD-008)', () => {
       button: () => find<HTMLButtonElement>('overcharge'),
       state: () => find('bank-state')?.textContent,
       charge: () => find('bank-charge')?.textContent,
+      shields: () => find('bank-shields')?.textContent,
     };
   }
 
@@ -59,5 +67,18 @@ describe('BankPanel (REQ-BLD-008)', () => {
     button()?.click();
     expect(pressed).toEqual([]);
     expect(state()).toBe(text);
+  });
+
+  it('says that shields go dark afterwards while the player has a carrier (AC-UNT-017.5)', () => {
+    expect(open(READY).shields()).toBeUndefined();
+    const { button, state, shields, root } = open({ ...READY, shieldsDark: 25 });
+    expect(shields()).toBe('Afterwards all shields go dark for 25 s');
+    expect(state()).toBe('Ready');
+    // It is part of what is said of the button, too.
+    const ids = button()?.getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(ids.map((id) => root.querySelector(`#${id}`)?.textContent)).toEqual([
+      'Ready',
+      'Afterwards all shields go dark for 25 s',
+    ]);
   });
 });

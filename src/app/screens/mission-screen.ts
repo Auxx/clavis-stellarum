@@ -53,6 +53,7 @@ import { selectedWeapons } from '../hud/weapon-ranges';
 import {
   type HudSnapshot,
   bankOf,
+  hasShieldCarrier,
   buildMenuOf,
   constructingOf,
   fuelOf,
@@ -79,6 +80,7 @@ import {
 } from '../render/camera';
 import { CanvasRenderer } from '../render/canvas-renderer';
 import { Explosions } from '../render/effects';
+import { ShieldHits } from '../render/shield-marks';
 import { FrameLoop } from '../render/frame-loop';
 import { FrameStats } from '../render/frame-stats';
 import { GOAL_PULSE_MS } from '../render/goal-marks';
@@ -157,6 +159,7 @@ const EMPTY_HUD: HudSnapshot = {
   production: undefined,
   bank: undefined,
   surge: { phase: 'none' },
+  hasShield: false,
   buildMenu: false,
   constructing: undefined,
   goals: [],
@@ -679,7 +682,12 @@ export class MissionScreen {
         flareNotice(this.hud.flare(), this.hud.inTheOpen(), this.texts),
       ),
     );
-    effect(() => this.notifications.keep('surge', surgeNotice(this.hud.surge(), this.texts)));
+    effect(() =>
+      this.notifications.keep(
+        'surge',
+        surgeNotice(this.hud.surge(), this.texts, this.hud.hasShield()),
+      ),
+    );
     // The next radar starts anew, but what the player closed on a desktop stays closed. On a phone a
     // menu needs the room of the minimap.
     effect(() => {
@@ -734,6 +742,7 @@ export class MissionScreen {
     const renderer = this.createRenderer(canvas);
     const shots = new Shots();
     const explosions = new Explosions();
+    const shieldHits = new ShieldHits();
     const battleSounds = new BattleSounds(this.sounds, this.player);
     const motion = new UnitMotion();
     const buildingMotion = new BuildingMotion();
@@ -777,6 +786,7 @@ export class MissionScreen {
         marks: missionInput.marks.current,
         shots: shots.current,
         explosions: explosions.current,
+        shieldHits,
         motion,
         buildingMotion,
         recoil,
@@ -836,6 +846,7 @@ export class MissionScreen {
       ),
       bank: bankOf(state, 'blue', missionInput.selection.ids()),
       surge: surgeStatus(state, 'blue'),
+      hasShield: hasShieldCarrier(state, 'blue'),
       buildMenu: buildMenuOf(state, 'blue', missionInput.selection.ids()),
       constructing: constructingOf(
         state,
@@ -984,6 +995,7 @@ export class MissionScreen {
       shots.update(missionMs);
       recoil.update(missionMs);
       explosions.update(missionMs);
+      shieldHits.update(missionMs);
       // Can change without the size changing, when the window moves to another screen.
       if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
@@ -1026,6 +1038,7 @@ export class MissionScreen {
       shots.record(state.events, (shot) => isShellShotShown(state, this.player, shot, fogHidden));
       recoil.record(state.events);
       explosions.record(state, this.player, fogHidden);
+      shieldHits.record(state.events);
       battleSounds.record(state, frame?.camera, fogHidden);
       // Ticks of the same frame after the end change nothing, so they'd add the last step again.
       if (!this.result()) {

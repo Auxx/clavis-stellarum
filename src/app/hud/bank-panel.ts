@@ -5,7 +5,7 @@ import { nameKey } from './names';
 
 /**
  * How full the selected capacitor bank is (AC-BLD-008.3), and the button that starts an overcharge,
- * with why it can't be pressed or what to mind (AC-BLD-008.4, 008.8). It only shows what it is given
+ * with why it can't be pressed or what to mind (AC-BLD-008.4, 008.8, AC-UNT-017.5). It only shows what it is given
  * and says what was pressed.
  */
 @Component({
@@ -35,13 +35,16 @@ import { nameKey } from './names';
             type="button"
             class="button"
             data-testid="overcharge"
-            aria-describedby="bank-state"
+            [attr.aria-describedby]="now.shieldsDark > 0 ? 'bank-state bank-shields' : 'bank-state'"
             [disabled]="now.refusal !== null"
             (click)="overcharge.emit(now.id)"
           >
             {{ texts.text('hud.bank.overcharge') }}
           </button>
           <p id="bank-state" data-testid="bank-state">{{ state() }}</p>
+          @if (now.shieldsDark > 0) {
+            <p id="bank-shields" data-testid="bank-shields">{{ shields() }}</p>
+          }
         </section>
       </div>
     }
@@ -67,6 +70,13 @@ export class BankPanel {
 
   protected readonly texts = inject(Texts);
   protected readonly nameKey = nameKey;
+
+  /** What an overcharge does to shields once it ends. */
+  protected readonly shields = computed(() =>
+    this.texts.text('hud.bank.shieldsDark', {
+      seconds: this.texts.number(this.bank()?.shieldsDark ?? 0),
+    }),
+  );
 
   /** Why it can't start an overcharge, or that it can. */
   protected readonly state = computed(() => {

@@ -33,6 +33,7 @@ import {
   SHADOW_OPACITY,
 } from './palette';
 import { Recoil } from './recoil';
+import { ShieldHits } from './shield-marks';
 import { TurretAim } from './turret-aim';
 import type { Shot } from './shots';
 import type { FrameInput } from './renderer';
@@ -2343,6 +2344,85 @@ describe('CanvasRenderer overcharging (REQ-BLD-008)', () => {
       mission.surges.blue = { kind: 'overcharge', endTick: mission.tick + 1 };
     });
     expect(usual).toContain(INTERFACE_INK.overcharge);
+  });
+});
+
+describe('CanvasRenderer shields (AC-UNT-017.8)', () => {
+  const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
+
+  /** Draws a selected carrier that was just hit, and says what was painted. */
+  function draw(change: Partial<FrameInput> = {}, set?: (mission: MissionState) => void) {
+    const mission = noUnits();
+    mission.buildings = [];
+    set?.(mission);
+    const carrier = createUnit(mission, 'shieldCarrier', 'blue', 24, 24);
+    const { id } = carrier;
+    const shieldHits = new ShieldHits();
+    shieldHits.record([
+      { type: 'shieldHit', carrierId: id, targetId: id, faction: 'blue', x: 24, y: 24 },
+    ]);
+    shieldHits.update(0);
+    const screen = fakeCanvas();
+    const art = { draw: () => undefined, reach: () => 0.5 };
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
+    renderer.resize(160, 120, 1);
+    renderer.render({
+      camera,
+      state: mission,
+      alpha: 0,
+      marks: [],
+      box: undefined,
+      selected: new Set([id]),
+      motion: new UnitMotion(),
+      recoil: new Recoil(),
+      aim: new TurretAim(),
+      shots: [],
+      explosions: [],
+      shieldHits,
+      ...change,
+    });
+    return screen;
+  }
+
+  it('are drawn under the units, their rings and their health bars', () => {
+    const { order, shapeInks } = draw();
+    // The place of each shape among all that was painted.
+    const places = order.flatMap((kind, i) => (kind === 'shape' ? [i] : []));
+    const placeOf = (ink: string) => places[shapeInks.indexOf(ink)] ?? -1;
+    // The sprite of the unit is painted between the terrain and the end.
+    const firstSprite = order.indexOf('image', placeOf(INTERFACE_INK.shield));
+    expect(placeOf(INTERFACE_INK.shield)).toBeGreaterThan(-1);
+    expect(placeOf(INTERFACE_INK.shieldHit)).toBeGreaterThan(-1);
+    expect(placeOf(INTERFACE_INK.shield)).toBeLessThan(placeOf(INTERFACE_INK.select));
+    expect(placeOf(INTERFACE_INK.shieldHit)).toBeLessThan(firstSprite);
+    expect(firstSprite).toBeLessThan(order.lastIndexOf('rect'));
+    expect(order.lastIndexOf('image')).toBeGreaterThan(firstSprite);
+  });
+
+  it('are drawn under buildings, which they do not cover', () => {
+    const { order, shapeInks, images } = draw({}, (mission) => {
+      placeBuilding(mission, 'barracks', 'blue', 25, 24, { finished: true });
+    });
+    const shapes = order.flatMap((kind, i) => (kind === 'shape' ? [i] : []));
+    const pictures = order.flatMap((kind, i) => (kind === 'image' ? [i] : []));
+    // The middle of the barracks, which nothing else is drawn at.
+    const { width } = VALUES.buildings.barracks.size;
+    const at = images.findIndex(
+      ({ transform }) => transform[4] === 80 + (1 + width / 2) * camera.zoom,
+    );
+    expect(at).toBeGreaterThan(-1);
+    expect(shapes[shapeInks.indexOf(INTERFACE_INK.shield)]).toBeLessThan(pictures[at] ?? -1);
+  });
+
+  it('are left out on the artwork screen, where rings would cross its other units', () => {
+    expect(draw({ artOnly: true }).shapeInks).not.toContain(INTERFACE_INK.shield);
   });
 });
 

@@ -45,20 +45,28 @@ const noField = (x: number, faction: Faction = 'blue'): MissionEvent => ({
 
 describe('surgeNotice (AC-BLD-008.4, 008.7)', () => {
   it('counts down an overcharge, and a blackout as an alert', () => {
-    expect(surgeNotice({ phase: 'none' }, texts)).toBeUndefined();
-    expect(surgeNotice({ phase: 'overcharge', seconds: 12 }, texts)).toMatchObject({
+    expect(surgeNotice({ phase: 'none' }, texts, false)).toBeUndefined();
+    expect(surgeNotice({ phase: 'overcharge', seconds: 12 }, texts, false)).toMatchObject({
       urgency: 'info',
       text: 'Overcharge, 12 s left',
     });
-    expect(surgeNotice({ phase: 'blackout', seconds: 9 }, texts)).toMatchObject({
+    expect(surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false)).toMatchObject({
       urgency: 'alert',
       text: 'Blackout, 9 s left',
     });
   });
 
   it('is spoken without the number, so that the countdown is not read out', () => {
-    const spoken = (seconds: number) => surgeNotice({ phase: 'blackout', seconds }, texts)?.spoken;
+    const spoken = (seconds: number) =>
+      surgeNotice({ phase: 'blackout', seconds }, texts, false)?.spoken;
     expect(spoken(9)).toBe(spoken(8));
+  });
+
+  it('tells of shields in what is spoken, if the player has one (AC-UNT-017.5)', () => {
+    const spoken = (hasShield: boolean) =>
+      surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, hasShield)?.spoken;
+    expect(spoken(true)).toContain('gun turrets and shields are stronger');
+    expect(spoken(false)).not.toContain('shield');
   });
 });
 

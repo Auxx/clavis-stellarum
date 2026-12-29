@@ -2107,3 +2107,9 @@ For 0.7.0 (D-11.10). The requirements are REQ-UNT-017.
 - **D-59.8** A shield that is dark already when an overcharge ends starts its time anew with the others. So nobody gains from having one broken shortly before. _(My call.)_
 - **D-59.9** When several hits in one tick are more than a shield has left, it stops those of the units made first. Somebody has to come first, and units keep
   that order all through a mission. _(My call.)_
+- **D-59.10** The shield is a thin ring on the ground, closed at full strength. As it gets weaker it breaks into sixteen pieces that get shorter, all round, instead of
+  emptying from one side like a clock, so that the player sees how far it reaches until it is dark. An eighth of each is left just before that. It lies under buildings too, which it doesn't cover. _(My call.)_
+- **D-59.11** A hit that is stopped shows as a six-sided flash on the ground round the unit that was hit. It has corners because the marks of selected units are round. _(My call.)_
+- **D-59.12** The carrier has four arms on its roof, which stand out while the shield is up and lie folded while it is dark. The artwork screen shows them spread and leaves the
+  ring out, which would cross the units beside it. _(My call.)_
+- **D-59.13** An overcharged carrier has the two arrowheads of the buildings beside the place of its health bar, where a unit that heals has its plus. _(My call.)_

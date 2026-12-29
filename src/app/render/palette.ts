@@ -268,6 +268,9 @@ export const INTERFACE_INK = {
   towerReach: '#ff9c86',
   /** The same for green's gene clinic and its living units. */
   clinicReach: '#97f0c4',
+  /** The ring as far as a shield reaches, and the flash where it stops a hit (AC-UNT-017.8). */
+  shield: '#8fd0f5',
+  shieldHit: '#e4e9ea',
   /** The plus over a unit that is healing, which stands on `busyDisc` (AC-UNT-013.2). */
   healing: '#dcfff0',
 } as const;

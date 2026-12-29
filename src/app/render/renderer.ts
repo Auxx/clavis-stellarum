@@ -7,6 +7,7 @@ import type { FootprintOverlay } from './footprint-overlay';
 import type { GroundMarks } from './ground-marks';
 import type { Recoil } from './recoil';
 import type { SelectionBox } from './selection-box';
+import type { ShieldHits } from './shield-marks';
 import type { Shot } from './shots';
 import type { TargetMark } from './target-marks';
 import type { TurretAim } from './turret-aim';
@@ -24,6 +25,8 @@ export interface FrameInput {
   shots: readonly Shot[];
   /** The explosions that are being shown. */
   explosions: readonly Explosion[];
+  /** The hits that shields have just stopped, if any are kept. */
+  shieldHits?: ShieldHits | undefined;
   /** How far each unit has gone, for its legs, tracks and wheels. */
   motion: UnitMotion;
   /** How far the animations of buildings at work are. Without it they stand still. */

@@ -178,6 +178,7 @@
     "bankFull": "Capacitor bank full",
     "overcharge": "Overcharge, {{ seconds }} s left",
     "overchargeSpoken": "An overcharge is under way. Barracks and vehicle factories are faster, and gun turrets are stronger",
+    "overchargeSpokenShields": "An overcharge is under way. Barracks and vehicle factories are faster, and gun turrets and shields are stronger",
     "blackout": "Blackout, {{ seconds }} s left",
     "blackoutSpoken": "A flare has caused a blackout. Everything that needs fuel has stopped",
     "flare": {
@@ -284,6 +285,7 @@
       "charge": "{{ percent }}% full",
       "overcharge": "Overcharge",
       "ready": "Ready",
+      "shieldsDark": "Afterwards all shields go dark for {{ seconds }} s",
       "flareComing": "A flare is coming. If it starts during the overcharge, there is a blackout.",
       "notFull": "It must be full first",
       "flare": "Not during a flare",
