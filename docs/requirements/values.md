@@ -581,5 +581,30 @@ New in 0.6.0, for mission 6. Every mission also has the charges for air, shade a
 The victory bonus has a minus sign because it is a credit among the charges. Pay is written without one, as above, and is taken off too. The
 restructuring takes back the same amount as the bonus. The loan costs more interest from then on.
 Collateral as mission 5 keeps its charges of above, so its two versions differ, unlike those of The hot edge and The dark edge.
-The victory bonus and its restructuring are only on the statement of mission 6, whichever mission that is (AC-WAR-005.4). The charges of missions 7 and 8
-are written with their dialogue.
+The victory bonus and its restructuring are only on the statement of mission 6, whichever mission that is (AC-WAR-005.4).
+
+New in 0.7.0, for missions 7 and 8. The charges for air, shade and lost units come on top here too:
+
+| Charge                          | Asset recovery | The big strike | Short supply | Hostile takeover, _harder_ | Run on the bank, _harder_ |
+| ------------------------------- | -------------- | -------------- | ------------ | -------------------------- | ------------------------- |
+| Interest                        | 1.4%           | 1.4%           | 1.4%         | 1.4%                       | 1.4%                      |
+| Lease of camp centre            | 18,000         | 18,000         | 18,000       | 18,000                     | None                      |
+| Manager's room                  | 5,200          | 5,200          | 5,200        | 5,200                      | 5,200                     |
+| Window of the same              | 1,200          | 1,200          | 1,200        | 1,200                      | 1,200                     |
+| Larger desk                     | 640            | 640            | 640          | 640                        | 640                       |
+| Transport of twelve workers     | 7,200          | None           | None         | None                       | None                      |
+| Reopening of twelve accounts    | 1,440          | None           | None         | None                       | None                      |
+| Licence to drain fuel           | None           | 14,500         | None         | None                       | None                      |
+| Lease of a hole                 | None           | 2,300          | None         | None                       | None                      |
+| Damage to future property       | None           | None           | 9,900        | None                       | None                      |
+| Stocktaking                     | None           | None           | 860          | None                       | None                      |
+| Licence to pump water           | None           | None           | None         | 9,600                      | None                      |
+| Legal costs of a takeover       | None           | None           | None         | 3,300                      | None                      |
+| Closure of gene clinics         | None           | None           | None         | 4,100                      | None                      |
+| Manager's share of city defence | None           | None           | None         | None                       | 28,000                    |
+| Doors                           | None           | None           | None         | None                       | 1,180                     |
+| Removal of large animals        | None           | None           | None         | None                       | 2,600                     |
+| **Pay**                         | 21,000         | 21,000         | 21,000       | 21,000                     | 21,000                    |
+
+The harder Asset recovery has the same charges. The normal Run on the bank as mission 7 has those of mission 6 without the bonus and the restructuring. Before
+interest, each of these missions already costs more than it pays, so the debt grows with each (AC-STO-004.3).

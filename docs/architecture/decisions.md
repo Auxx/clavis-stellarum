@@ -1094,6 +1094,16 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - **Labels** of all places and buildings have their own spot beside their point, one for low screens and one for the others, so that four
     buildings fit. On a low screen the label of a building is only its name, except where somebody can be talked to or it is damaged. A label may still cover a part of another
     place's point there, because that place can be opened with its own label.
+- **D-32.19** The dialogue of missions 7 and 8 is a [document of its own](../product/dialogue/hartmann-valois-late-war.md), and adds these parts to the story: _(My call.)_
+  - The opening of mission 7 says who Shinsei are, because a player who played the harder Collateral as mission 6 hasn't met them. The briefing of Run on the bank
+    introduces them in fewer words than before, so that it fits as mission 6 and as mission 7.
+  - **Edda Marsh**, account 6203, speaks for the twelve workers on the radio. Afterwards they work in the stores with Penrose. They owed 212,000 credits when they
+    left, and owe 388,000 now.
+  - Dr Roux finds more signs that the wildlife is one. Animals leave the workers' gardens alone while nobody digs more than they plant. The
+    channels under the ice also lead to the fuel. Animals stand on the strips that Shinsei's harvesters leave.
+  - When the deposit is empty, the animals leave, and the glasses in the bar stop humming on one side of the room. Nobody says what the fuel does, which the
+    player learns after mission 9.
+  - The pay stays that of mission 6, and nothing in the statements goes by the number of the mission except the victory bonus.
 
 ## D-33 New units, wildlife and walls
 

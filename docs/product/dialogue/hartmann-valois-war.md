@@ -23,6 +23,8 @@ from here, so change it here first.
 - Shinsei sound like a company with something to sell. They are friendly, never threaten, and
   never answer what is said to them.
 - Dispatch still calls the player "Manager".
+- Run on the bank can also be mission 7. What is new then, and the harder versions of Hostile takeover and Run on the bank, are in the
+  [document of missions 7 and 8](hartmann-valois-late-war.md). The briefing of Run on the bank fits a player who has met Shinsei and one who hasn't.
 
 ## People
 
@@ -139,7 +141,7 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Ilse Brandt:** You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.
 - **You:** Restructured how?
 - **Ilse Brandt:** It is longer now.
-- **Ilse Brandt:** Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, and they breed animals. The animals are on their way to this city.
+- **Ilse Brandt:** Now, this city. Shinsei Biotech, the company in the east, breed animals. The animals are on their way here.
 - **Ilse Brandt:** They are fast, and one of them is enough for a squad of infantry. Turrets and tanks stop them. You have four minutes to put both in the way.
 - **You:** What do they want?
 - **Ilse Brandt:** Anything you have built in the city, and then the Dispatch tower. If the tower falls, the city is lost, and all the accounts with it.
@@ -311,14 +313,3 @@ city or was somewhere else.
 - **Tobiah Penrose:** It's no use to you until it's rebuilt. The rent goes on, of course. That's for the ground.
 - **You:** When will it be rebuilt?
 - **Tobiah Penrose:** As soon as somebody signs for it. I've found the form. I'm still working on the somebody.
-
-## Hub after mission 6
-
-### Ilse Brandt, after mission 6
-
-In place of a briefing, because 0.6.0 has no seventh mission. It fits any of the three.
-
-- **Ilse Brandt:** The board has declared war on Shinsei Biotech, the bio-engineering firm on this planet. The declaration is backdated to last month, so that everything up to now is covered.
-- **You:** What changes for me?
-- **Ilse Brandt:** The form. There is a separate one for wartime. It is longer, and the rates are not.
-- **Ilse Brandt:** El Mandato will be watching us both, and waiting. Your next contract is in the east. I will call you when it is ready to sign.
