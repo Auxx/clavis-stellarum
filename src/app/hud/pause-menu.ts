@@ -111,14 +111,24 @@ const QUESTIONS: Record<Choice, TextKey> = {
                 </button>
               </div>
             } @else {
-              <button
-                type="button"
-                class="button primary"
-                data-testid="pause-continue"
-                (click)="toggled.emit()"
-              >
-                {{ texts.text('hud.pause.continue') }}
-              </button>
+              <div class="choices">
+                <button
+                  type="button"
+                  class="button"
+                  data-testid="pause-restart"
+                  (click)="ask('restart')"
+                >
+                  {{ texts.text('hud.pause.restart') }}
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  data-testid="pause-leave"
+                  (click)="ask('leave')"
+                >
+                  {{ texts.text('hud.pause.leave') }}
+                </button>
+              </div>
               <div class="choices more">
                 @if (messages(); as all) {
                   <button
@@ -143,24 +153,14 @@ const QUESTIONS: Record<Choice, TextKey> = {
                   {{ texts.text('hud.pause.settings') }}
                 </button>
               </div>
-              <div class="choices">
-                <button
-                  type="button"
-                  class="button"
-                  data-testid="pause-restart"
-                  (click)="ask('restart')"
-                >
-                  {{ texts.text('hud.pause.restart') }}
-                </button>
-                <button
-                  type="button"
-                  class="button"
-                  data-testid="pause-leave"
-                  (click)="ask('leave')"
-                >
-                  {{ texts.text('hud.pause.leave') }}
-                </button>
-              </div>
+              <button
+                type="button"
+                class="button primary"
+                data-testid="pause-continue"
+                (click)="resume($event)"
+              >
+                {{ texts.text('hud.pause.continue') }}
+              </button>
             }
           </div>
         }
@@ -223,8 +223,8 @@ const QUESTIONS: Record<Choice, TextKey> = {
       flex: none;
     }
 
-    /* As high as Continue and the row below it, so that the answers come where "Restart" and
-       "Leave" were, and the dialog keeps its height. */
+    /* As high as the two rows above Continue, so that the answers come where Continue was, and
+       the dialog keeps its height. */
     #pause-question {
       display: grid;
       align-content: center;
@@ -308,12 +308,6 @@ const QUESTIONS: Record<Choice, TextKey> = {
       .panel:not(.with-goals, .with-messages) .controls {
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem 0.5rem;
-      }
-
-      /* Continue is the positive one, so it goes on the right (D-52.2). It is the first button
-         everywhere else, so only here the order differs from the one in the template. */
-      .panel:not(.with-goals, .with-messages) .more {
-        order: -1;
       }
 
       .panel:not(.with-goals, .with-messages) :is(.choices:not(.more), #pause-question) {
@@ -431,8 +425,8 @@ export class PauseMenu {
   private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>('toggleButton');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly messagesButton = viewChild<ElementRef<HTMLButtonElement>>('messagesButton');
-  /** When the question appeared. */
-  private askedMs = 0;
+  /** When what the dialog shows last changed under a press. */
+  private appearedMs = 0;
   /** Whether the focus belongs on the "Messages" button as soon as it is back. */
   private returning = false;
   /** Whether the space bar that is down was taken here. */
@@ -457,6 +451,7 @@ export class PauseMenu {
   }
 
   protected closeMessages(): void {
+    this.appearedMs = performance.now();
     this.returning = true;
     this.viewing.set(false);
   }
@@ -468,20 +463,30 @@ export class PauseMenu {
   }
 
   protected cancel(): void {
+    this.appearedMs = performance.now();
     this.toggleButton().nativeElement.focus();
     this.asking.set(undefined);
   }
 
   protected ask(choice: Choice): void {
-    this.askedMs = performance.now();
+    this.appearedMs = performance.now();
     this.asking.set(choice);
   }
 
   /** The second press of a double one on the button that asked does nothing (AC-APP-003.7). */
   protected confirm(choice: Choice, event: Event): void {
-    if (pressedTooSoon(event, this.askedMs)) return;
+    if (pressedTooSoon(event, this.appearedMs)) return;
     if (choice === 'restart') this.restart.emit();
     else this.leave.emit();
+  }
+
+  /**
+   * Continue appears where "Cancel" and "Back" were, so the second press of a double one on them
+   * does nothing (AC-MIS-004.7).
+   */
+  protected resume(event: Event): void {
+    if (pressedTooSoon(event, this.appearedMs)) return;
+    this.toggled.emit();
   }
 
   private onKeyDown(event: KeyboardEvent): void {

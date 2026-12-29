@@ -171,12 +171,12 @@ for (const { width, height } of [...PHONE_SIZES, { width: 1280, height: 720 }]) 
     await back.click();
     await expect(page.getByTestId('pause-messages')).toBeFocused();
     await expect(page.getByTestId('pause-toggle')).toHaveText('Continue');
-    // Cancel takes the place of the button that asked, so that a double press does no harm.
-    const restart = await boxOf(page.getByTestId('pause-restart'));
+    // The answers stay at the bottom, so Cancel comes where Continue was (D-57.2).
+    const resume = await boxOf(page.getByTestId('pause-continue'));
     await page.getByTestId('pause-restart').click();
     const cancel = await boxOf(page.getByTestId('pause-cancel'));
-    expect(Math.abs(cancel.y - restart.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(cancel.x - restart.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cancel.y - resume.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cancel.x - resume.x)).toBeLessThanOrEqual(1);
   });
 
   test(`a paused game lists the goals at ${width} × ${height} (AC-STO-003.5)`, async ({

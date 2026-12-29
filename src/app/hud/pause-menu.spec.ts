@@ -124,17 +124,29 @@ describe('PauseMenu', () => {
       expect(none.button('messages')?.textContent).toContain('0');
     });
 
-    it('has the button after Continue, as in the mock-up (D-35.10)', () => {
-      const { root } = withMessages(MESSAGES);
-      const ids = [...root.querySelectorAll<HTMLElement>('.panel button')].map(
+    const order = (root: HTMLElement) =>
+      [...root.querySelectorAll<HTMLElement>('.panel button')].map(
         (button) => button.dataset['testid'],
       );
-      expect(ids).toEqual([
-        'pause-continue',
-        'pause-messages',
-        'pause-settings',
+
+    it('has Continue last, below Restart, Leave, Messages and Settings (AC-MIS-004.6)', () => {
+      const { root } = withMessages(MESSAGES);
+      expect(order(root)).toEqual([
         'pause-restart',
         'pause-leave',
+        'pause-messages',
+        'pause-settings',
+        'pause-continue',
+      ]);
+    });
+
+    it('has the same order without messages (AC-MIS-004.6)', () => {
+      const { root } = withMessages(undefined);
+      expect(order(root)).toEqual([
+        'pause-restart',
+        'pause-leave',
+        'pause-settings',
+        'pause-continue',
       ]);
     });
 
@@ -403,6 +415,62 @@ describe('PauseMenu', () => {
         // A key presses a button with a click that has no pointer.
         press('confirm');
         expect(events).toEqual([choice]);
+      });
+    });
+
+    describe('and a double press on what was where Continue is (AC-MIS-004.7)', () => {
+      const WAYS_BACK = [
+        ['Cancel after Restart', 'restart', '[data-testid="pause-cancel"]'],
+        ['Cancel after Leave', 'leave', '[data-testid="pause-cancel"]'],
+        ['Back from the messages', 'messages', '[data-testid="messages-back"]'],
+      ] as const;
+
+      /** Paused with messages, gone into one of the views at 1000 ms, and back at 2000 ms. */
+      function goBack(opener: string, back: string) {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        onTestFinished(() => now.mockRestore());
+        const opened = open();
+        opened.fixture.componentRef.setInput('messages', [
+          { who: 'brandt', text: 'Welcome', tick: 20 },
+        ] satisfies MessageView[]);
+        opened.set(true);
+        opened.press(opener);
+        now.mockReturnValue(2000);
+        opened.root.querySelector<HTMLButtonElement>(back)?.click();
+        opened.fixture.detectChanges();
+        const tapAfter = (ms: number) => {
+          now.mockReturnValue(2000 + ms);
+          const event = new PointerEvent('click', { pointerType: 'touch', cancelable: true });
+          opened.button('continue')?.dispatchEvent(event);
+          return event;
+        };
+        return { ...opened, tapAfter };
+      }
+
+      it.each(WAYS_BACK)('ignores one with a pointer right after %s', (_, opener, back) => {
+        const { tapAfter, events } = goBack(opener, back);
+        // Prevented, so that it isn't heard either.
+        expect(tapAfter(100).defaultPrevented).toBe(true);
+        expect(events).toEqual([]);
+        expect(tapAfter(SETTLE_MS).defaultPrevented).toBe(false);
+        expect(events).toEqual(['toggle']);
+      });
+
+      it.each(WAYS_BACK)('takes the keyboard at once, after %s', (_, opener, back) => {
+        const { press, events } = goBack(opener, back);
+        // A key presses a button with a click that has no pointer.
+        press('continue');
+        expect(events).toEqual(['toggle']);
+      });
+
+      it('takes a pointer at once after pausing', () => {
+        const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+        onTestFinished(() => now.mockRestore());
+        const { button, events } = open(true);
+        button('continue')?.dispatchEvent(
+          new PointerEvent('click', { pointerType: 'touch', cancelable: true }),
+        );
+        expect(events).toEqual(['toggle']);
       });
     });
 
