@@ -689,6 +689,11 @@ export const VALUES = {
     airPerMinute: 70,
     shadePerFlare: 150,
     terminationPerUnit: 650,
+    /** On top of the charges of whichever is mission 6 (AC-WAR-005.4). */
+    firstOfWar: {
+      // A credit among the charges, which the restructuring takes back.
+      charges: { victoryBonus: -20_000, restructuring: 20_000 },
+    },
     missions: {
       arrivalFee: {
         /** The share of the old balance that is added to it. */
@@ -726,9 +731,6 @@ export const VALUES = {
       hostileTakeover: {
         interest: 0.014,
         charges: {
-          // A credit among the charges, which the restructuring takes back.
-          victoryBonus: -20_000,
-          restructuring: 20_000,
           campCentre: 18_000,
           managerRoom: 5_200,
           roomWindow: 1_200,
@@ -741,8 +743,6 @@ export const VALUES = {
       runOnTheBank: {
         interest: 0.014,
         charges: {
-          victoryBonus: -20_000,
-          restructuring: 20_000,
           managerRoom: 5_200,
           roomWindow: 1_200,
           largerDesk: 640,
@@ -752,13 +752,11 @@ export const VALUES = {
         pay: 21_000,
       },
     },
-    /** Those of a mission whose harder version has others, because it is another mission's number. */
+    /** Those of a mission whose harder version has others, because it is only ever mission 6. */
     harderMissions: {
       collateral: {
         interest: 0.014,
         charges: {
-          victoryBonus: -20_000,
-          restructuring: 20_000,
           campCentre: 18_000,
           managerRoom: 5_200,
           roomWindow: 1_200,

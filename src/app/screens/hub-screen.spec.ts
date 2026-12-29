@@ -13,6 +13,7 @@ import {
   type Research,
   type Visit,
 } from '../../game/campaign/visit';
+import { earliestNumberOf } from '../../game/campaign/missions';
 import type { PersonId } from '../../game/story/people';
 import story from '../../i18n/en/story.json';
 import { type BuildingStates, buildingStatesOf, CITY_BUILDINGS } from '../hub/city-buildings';
@@ -42,7 +43,11 @@ const ALL_OFFERS: Offers = {
 
 /** One mission to go on with. */
 const only = (mission: StoryMission, seen: boolean, harder = false) =>
-  nextMissionsOf([{ mission, harder }], seen ? [mission] : []);
+  nextMissionsOf(
+    [{ mission, harder }],
+    earliestNumberOf(mission, harder) ?? 1,
+    seen ? [mission] : [],
+  );
 /** A mission that need not be in the game yet, with the briefing of another. */
 const standIn = (mission: NextMission['mission'], from: StoryMission): NextMission => ({
   mission,

@@ -51,6 +51,7 @@
         @for (played of [place]; track played) {
           <app-mission-screen
             [scenario]="played.scenario"
+            [missionNumber]="played.missionNumber"
             [balance]="played.balance"
             [bonuses]="played.bonuses"
             [hubBuildings]="played.hubBuildings"

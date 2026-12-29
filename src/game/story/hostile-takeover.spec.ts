@@ -751,6 +751,11 @@ describe('Hostile takeover, played to its end (AC-WAR-001.1, AC-WAR-001.3)', () 
       for (const event of events) if (event.type === 'happened') seen.add(event.name);
     });
     expect(state.result?.outcome).toBe('won');
+    // Right after what is said about repair bots (AC-WAR-001.4).
+    expect(at(state, 'newMeansOffered')).toBe(at(state, 'factoryBuilt'));
+    expect(at(state, 'newMeansOffered')).not.toBeNull();
+    const order = [...seen];
+    expect(order.indexOf('newMeansOffered')).toBeGreaterThan(order.indexOf('factoryBuilt'));
     // A script needs a good part less than a player, as in The hot edge.
     const length = (state.result?.ticks ?? 0) / minutes;
     expect(length).toBeGreaterThan(9);

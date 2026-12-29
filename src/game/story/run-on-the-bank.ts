@@ -11,6 +11,7 @@ import { mutate } from '../units/living';
 import { type UnitType, VALUES } from '../values';
 import { advances, type Needs } from './advance';
 import { mobileCamps } from './camps';
+import { newMeans } from './new-means';
 import { type MapEdge, sendFromEdge } from './reinforcements';
 import type { MissionScript } from './script';
 import { timedFlares } from './timed-flares';
@@ -166,7 +167,7 @@ export const RUN_ON_THE_BANK_SCRIPT: MissionScript = {
   lost: towerGone,
   triggers: [
     { name: 'missionStarted', when: () => true },
-    { name: 'factoryBuilt', when: buildingFinished('vehicleFactory') },
+    ...newMeans(buildingFinished('vehicleFactory')),
 
     ...WAVES.map(({ name }, index) => ({
       name,

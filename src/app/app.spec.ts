@@ -3,12 +3,14 @@ import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/test
 import { By } from '@angular/platform-browser';
 import { forcesOf } from '../game/campaign/forces';
 import { COLLATERAL } from '../game/scenarios/collateral';
-import { DIALOGUE } from '../game/story/dialogue';
+import { DIALOGUE, OPENINGS } from '../game/story/dialogue';
 import { App } from './app';
 import { Campaign } from './campaign/campaign';
 import { NEW_SAVE } from './campaign/save';
 import oldSave from './campaign/testing/save-0.3.0-after-mission-2.json';
 import afterMission3 from './campaign/testing/save-0.3.0-after-mission-3.json';
+import afterCollateral from './campaign/testing/save-0.5.0-after-collateral.json';
+import afterTakeover from './campaign/testing/save-0.6.0-after-hostile-takeover.json';
 import { SAVE_STORAGE, type SaveStorage, SaveStore } from './campaign/save-store';
 import { GameScreen } from './hub/mini-games/game-screen';
 import { Texts } from './i18n/texts';
@@ -76,7 +78,7 @@ describe('App', () => {
     return { el, choose, mission: () => el.querySelector('app-mission-screen') };
   }
 
-  it('gives a mission of the campaign the research, and a practice battle none (AC-HUB-006.5)', async () => {
+  it('gives a mission of the campaign the research and its number, and a practice battle none (AC-HUB-006.5)', async () => {
     // This player has seen the briefing of mission 3.
     storage.read = () => Promise.resolve(oldSave);
     const { fixture, el } = await open();
@@ -84,15 +86,14 @@ describe('App', () => {
       el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
       await fixture.whenStable();
     };
-    const bonuses = () => {
-      const screen = fixture.debugElement.query(By.directive(MissionScreen));
-      return (screen.componentInstance as MissionScreen).bonuses();
-    };
+    const screen = () =>
+      fixture.debugElement.query(By.directive(MissionScreen)).componentInstance as MissionScreen;
     await press('continue');
     TestBed.inject(Campaign).chooseResearch('strongerWalls');
     await fixture.whenStable();
     await press('hub-start');
-    expect(bonuses()).toEqual(['strongerWalls']);
+    expect(screen().bonuses()).toEqual(['strongerWalls']);
+    expect(screen().missionNumber()).toBe(3);
     TestBed.inject(Campaign).toStart();
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -101,7 +102,8 @@ describe('App', () => {
     await press('practice-battle');
     await listed(el);
     await press('play-test-mission');
-    expect(bonuses()).toBeUndefined();
+    expect(screen().bonuses()).toBeUndefined();
+    expect(screen().missionNumber()).toBeNull();
   });
 
   describe('the sound of buttons (AC-SND-001.4)', () => {
@@ -290,6 +292,38 @@ describe('App', () => {
     }
     expect(start.mock.calls).toEqual([['darkEdge']]);
   });
+
+  it.each([
+    ['6', afterCollateral, OPENINGS[6] ?? []],
+    // That of mission 7 isn't written yet.
+    ['7', afterTakeover, []],
+  ])(
+    'opens the briefing of Run on the bank as mission %s with what is new then (AC-WAR-005.4)',
+    async (_, save, opening) => {
+      storage.read = () => Promise.resolve(save);
+      const { fixture, el } = await open();
+      const press = async (id: string) => {
+        el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
+        await fixture.whenStable();
+      };
+      // In the save before mission 7, Run on the bank was turned down, so it would come back harder.
+      const campaign = TestBed.inject(Campaign);
+      if (opening.length === 0) {
+        vi.spyOn(campaign, 'missions').mockReturnValue([
+          { mission: 'runOnTheBank', harder: false },
+          { mission: 'hotEdge', harder: false },
+        ]);
+      }
+      await press('continue');
+      campaign.warn();
+      await fixture.whenStable();
+      for (const id of ['hub-next', 'mission-runOnTheBank', 'choice-confirm']) await press(id);
+      const [first] = [...opening, ...DIALOGUE.runOnTheBank.briefing];
+      expect(first && el.querySelector('#conversation-text')?.textContent).toBe(
+        first && TestBed.inject(Texts).text(first.key),
+      );
+    },
+  );
 
   it('asks only once about starting without research (AC-HUB-005.3)', async () => {
     storage.read = () => Promise.resolve(oldSave);

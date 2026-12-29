@@ -494,6 +494,7 @@ describe('statements of account', () => {
       airPerMinute: 70,
       shadePerFlare: 150,
       terminationPerUnit: 650,
+      firstOfWar: { charges: { victoryBonus: -20_000, restructuring: 20_000 } },
       missions: {
         arrivalFee: {
           interest: 0,
@@ -530,8 +531,6 @@ describe('statements of account', () => {
         hostileTakeover: {
           interest: 0.014,
           charges: {
-            victoryBonus: -20_000,
-            restructuring: 20_000,
             campCentre: 18_000,
             managerRoom: 5_200,
             roomWindow: 1_200,
@@ -544,8 +543,6 @@ describe('statements of account', () => {
         runOnTheBank: {
           interest: 0.014,
           charges: {
-            victoryBonus: -20_000,
-            restructuring: 20_000,
             managerRoom: 5_200,
             roomWindow: 1_200,
             largerDesk: 640,
@@ -559,8 +556,6 @@ describe('statements of account', () => {
         collateral: {
           interest: 0.014,
           charges: {
-            victoryBonus: -20_000,
-            restructuring: 20_000,
             campCentre: 18_000,
             managerRoom: 5_200,
             roomWindow: 1_200,

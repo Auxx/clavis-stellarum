@@ -3,7 +3,7 @@
  * up to that mission by the rules of a visit, so that those alone say what is possible.
  */
 import type { Scenario } from '../scenarios/scenario';
-import { type CampaignMission, missionsAfter, type OfferedMission } from './missions';
+import { type CampaignMission, wayTo } from './missions';
 import {
   ADVANCED_RESEARCH,
   type CampaignProgress,
@@ -53,22 +53,6 @@ interface Job {
   readonly upgrade: boolean;
 }
 
-/**
- * The missions to win to have this one on offer. Which they were doesn't change what can be chosen,
- * so the shortest way will do. Undefined if the campaign doesn't have the mission.
- */
-function wayTo({ story, harder }: Scenario): readonly CampaignMission[] | undefined {
-  const isIt = (other: OfferedMission) =>
-    other.mission === story && other.harder === (harder === true);
-  const ways: CampaignMission[][] = [[]];
-  for (let won = ways.shift(); won; won = ways.shift()) {
-    const offered = missionsAfter(won);
-    if (offered.some(isIt)) return won;
-    ways.push(...offered.map(({ mission }) => [...won, mission]));
-  }
-  return undefined;
-}
-
 /** Every order of these. */
 const ordersOf = <T>(all: readonly T[]): T[][] =>
   all.length === 0
@@ -85,7 +69,8 @@ export function progressWith(
   scenario: Scenario,
   state: PlayTestState,
 ): CampaignProgress | undefined {
-  const way = wayTo(scenario);
+  // Which missions they were doesn't change what can be chosen, so the shortest way will do.
+  const way = wayTo({ mission: scenario.story, harder: scenario.harder === true });
   if (!way) return undefined;
   const jobs: Job[] = [
     ...state.buildings.map((building) => ({ building, upgrade: false })),

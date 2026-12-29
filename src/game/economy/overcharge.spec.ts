@@ -8,7 +8,7 @@ import type { Command } from '../commands';
 import type { MissionEvent } from '../events';
 import type { Faction } from '../faction';
 import { type MissionState, tick } from '../mission';
-import { SCENARIOS } from '../scenarios/scenario';
+import { canMakeOf, SCENARIOS } from '../scenarios/scenario';
 import { runTicks } from '../testing/run-ticks';
 import { missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
@@ -87,8 +87,8 @@ describe('who can construct a capacitor bank (AC-BLD-008.1)', () => {
 
   it('is offered in the practice battle and in no mission before 6', () => {
     const offered = Object.values(SCENARIOS)
-      .filter(({ canMake }) =>
-        (canMake?.buildings ?? CONSTRUCTIBLE_TYPES).includes('capacitorBank'),
+      .filter((scenario) =>
+        (canMakeOf(scenario, null)?.buildings ?? CONSTRUCTIBLE_TYPES).includes('capacitorBank'),
       )
       .map(({ name }) => name);
     expect(offered).toEqual([

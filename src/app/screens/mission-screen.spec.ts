@@ -2847,8 +2847,10 @@ describe('MissionScreen', () => {
     async function openStory(
       balance: number = VALUES.statements.openingBalance,
       scenario: Scenario = ARRIVAL_FEE,
+      missionNumber?: number,
     ) {
       const fixture = TestBed.createComponent(MissionScreen);
+      if (missionNumber) fixture.componentRef.setInput('missionNumber', missionNumber);
       fixture.componentRef.setInput('scenario', scenario);
       fixture.componentRef.setInput('balance', balance);
       await fixture.whenStable();
@@ -2890,6 +2892,25 @@ describe('MissionScreen', () => {
       expect(text('statement-old')).toContain('96,400');
       expect(root.querySelector('.interface-layer')?.hasAttribute('inert')).toBe(true);
       expect(root.querySelector('[data-testid="pause-toggle"]')).toBeNull();
+    });
+
+    it('plays and bills a mission by its number in the campaign (AC-WAR-005.2, 005.4)', async () => {
+      const played = async (missionNumber?: number) => {
+        const { fixture, state, win } = await openStory(460_000, RUN_ON_THE_BANK, missionNumber);
+        const charges: string[] = [];
+        fixture.componentInstance.won.subscribe(({ statement }) =>
+          charges.push(...statement.lines.map(({ charge }) => charge)),
+        );
+        win();
+        return {
+          shield: state.canMake.units.includes('shieldCarrier'),
+          bonus: charges.includes('victoryBonus'),
+          pay: charges.includes('pay'),
+        };
+      };
+      expect(await played()).toEqual({ shield: false, bonus: true, pay: true });
+      expect(await played(6)).toEqual({ shield: false, bonus: true, pay: true });
+      expect(await played(7)).toEqual({ shield: true, bonus: false, pay: true });
     });
 
     it('has the statement of mission 6 after the harder Collateral (REQ-WAR-004)', async () => {
