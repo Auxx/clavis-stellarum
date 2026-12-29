@@ -2204,11 +2204,12 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.59** A player who runs out of means in The big strike is given somebody who can fight first, and then a fuel plant and a fuel rig until the deposit is empty. _(My call.)_
 - **D-58.60** Attackers that went for another building because no fuel rig stood stay with it when a fuel rig is built again. Those that set out later go for the fuel
   rig. Every raid keeps its target until that is gone. _(My call.)_
-- **D-58.61** The script of the tests wins Short supply in 8 to 12 minutes, which is shorter than the other missions 7 and 8. It has all three refineries down
-  between 5½ and 7 minutes, so it meets a single raid and never a smaller one. The values stay as they were first guessed until somebody has played it. _(My call.)_
+- **D-58.61** Each refinery of Short supply got two more gun turrets and one more main tank, because Aux won it in 12 minutes on 2026-12-29 and found it very
+  easy (Aux, 2026-12-29). A fourth fuel plant in the camp feeds the turrets _(my call)_. The script of the tests now needs 10 to 20 minutes instead of 8 to 12, and loses
+  12 to 41 units instead of 4 to 21. The nearest refinery still falls to the two tanks and the squads of the start, if they go there at once, but costs four of them.
 - **D-58.62** The patrols of Short supply are at the second and the third field. They walk round the ground between field and refinery, and Shinsei bring in as
   much substrate with them as without. _(My call.)_
-- **D-58.63** Shinsei's camp in Short supply has a camp centre, three fuel plants, a barracks and the vehicle factory, but no gene clinic, because nothing in the mission is
+- **D-58.63** Shinsei's camp in Short supply has a camp centre, four fuel plants, a barracks and the vehicle factory, but no gene clinic, because nothing in the mission is
   about one. The middle stays open, so that the harvesters that flee there have room and can be reached. _(My call.)_
 - **D-58.64** Goal 3 of Short supply says "6 harvesters left" in words, because a number alone could also count the vehicle factory. With none left it says
   nothing more. _(My call.)_

@@ -339,18 +339,18 @@ describe('forcesOf', () => {
     expect(forcesOf(SHORT_SUPPLY)).toEqual({
       units: [
         { type: 'rocketInfantry', count: 4 },
-        { type: 'mainTank', count: 3 },
+        { type: 'mainTank', count: 6 },
         { type: 'harvester', count: 6 },
         { type: 'augmentedTrooper', count: 12 },
         { type: 'tamedBeast', count: 11 },
       ],
       buildings: [
         { type: 'campCentre', count: 1 },
-        { type: 'fuelPlant', count: 3 },
+        { type: 'fuelPlant', count: 4 },
         { type: 'substrateRefinery', count: 3 },
         { type: 'barracks', count: 1 },
         { type: 'vehicleFactory', count: 1 },
-        { type: 'gunTurret', count: 4 },
+        { type: 'gunTurret', count: 10 },
       ],
       // With all three refineries. It shrinks with each that is lost.
       raid: [

@@ -510,9 +510,9 @@ One fuel rig drains the deposit in 20 minutes, and three in less than 7.
 | The big strike: at 50%, from both                     | 3                  | 1               | 4            | 1          | None    | None        |
 | The big strike: at 70%, from the east                 | 3                  | 2               | 4            | 2          | None    | None        |
 | The big strike: last attack, from both                | 4                  | 2               | 5            | 2          | 1       | None        |
-| Short supply: first refinery                          | 2                  | None            | 1            | None       | None    | None        |
-| Short supply: second refinery                         | 2                  | 1               | 2            | None       | None    | 1           |
-| Short supply: third refinery                          | 3                  | 1               | 2            | 1          | None    | 1           |
+| Short supply: first refinery                          | 2                  | None            | 1            | 1          | None    | 2           |
+| Short supply: second refinery                         | 2                  | 1               | 2            | 1          | None    | 3           |
+| Short supply: third refinery                          | 3                  | 1               | 2            | 2          | None    | 3           |
 | Short supply: each patrol                             | 1                  | None            | 2            | None       | None    | None        |
 | Short supply: camp                                    | 3                  | 2               | 2            | 2          | None    | 2           |
 | Short supply: raid with three refineries              | 3                  | 1               | 3            | 1          | None    | None        |

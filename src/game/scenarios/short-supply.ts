@@ -17,25 +17,38 @@ const AT_REFINERIES: Readonly<
   Record<(typeof HARVESTED_FIELDS)[number]['name'], Pick<Garrison, 'buildings' | 'guards'>>
 > = {
   first: {
-    buildings: [],
+    buildings: [
+      ['gunTurret', 48, 16],
+      ['gunTurret', 48, 22],
+    ],
     guards: [
       ['augmentedTrooper', 47, 15],
       ['augmentedTrooper', 47, 22],
       ['tamedBeast', 49, 23],
+      ['mainTank', 51, 22],
     ],
   },
   second: {
-    buildings: [['gunTurret', 67, 60]],
+    buildings: [
+      ['gunTurret', 67, 60],
+      ['gunTurret', 71, 61],
+      ['gunTurret', 68, 66],
+    ],
     guards: [
       ['augmentedTrooper', 68, 59],
       ['augmentedTrooper', 67, 67],
       ['rocketInfantry', 69, 61],
       ['tamedBeast', 69, 68],
       ['tamedBeast', 71, 66],
+      ['mainTank', 72, 64],
     ],
   },
   third: {
-    buildings: [['gunTurret', 93, 12]],
+    buildings: [
+      ['gunTurret', 93, 12],
+      ['gunTurret', 97, 13],
+      ['gunTurret', 94, 18],
+    ],
     guards: [
       ['augmentedTrooper', 94, 11],
       ['augmentedTrooper', 93, 19],
@@ -44,6 +57,7 @@ const AT_REFINERIES: Readonly<
       ['tamedBeast', 97, 20],
       ['tamedBeast', 98, 13],
       ['mainTank', 97, 18],
+      ['mainTank', 98, 16],
     ],
   },
 };
@@ -90,6 +104,7 @@ const CAMP: Garrison = {
     ['fuelPlant', 116, 40],
     ['fuelPlant', 117, 44],
     ['fuelPlant', 115, 48],
+    ['fuelPlant', 111, 37],
     ['barracks', 106, 39],
     ['vehicleFactory', 110, 50],
     ['gunTurret', 99, 43],

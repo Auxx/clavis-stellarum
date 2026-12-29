@@ -71,8 +71,6 @@ and the question is removed. Suggestions waiting for a yes or no are in
   knows what to do needed 24 and 12 minutes on 2026-12-29 (D-58.54), and a mission should take 15 to 20 (AC-WAR-005.5).
 - Is an overcharge too easy to get in The big strike? With three fuel rigs a capacitor bank is full again after 14 seconds (D-58.55). A
   larger bank would change every mission.
-- Is Short supply too short and too easy? A script that knows what to do needed 8 to 12 minutes on 2026-12-29, met one raid and lost 3 to 20 units (D-58.61). Stronger guards at the
-  refineries, or an earlier first raid, would change that.
 
 ## Enemy AI
 
