@@ -2351,9 +2351,10 @@ describe('CanvasRenderer shields (AC-UNT-017.8)', () => {
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 160, height: 120 } };
 
   /** Draws a selected carrier that was just hit, and says what was painted. */
-  function draw(change: Partial<FrameInput> = {}) {
+  function draw(change: Partial<FrameInput> = {}, set?: (mission: MissionState) => void) {
     const mission = noUnits();
     mission.buildings = [];
+    set?.(mission);
     const carrier = createUnit(mission, 'shieldCarrier', 'blue', 24, 24);
     const { id } = carrier;
     const shieldHits = new ShieldHits();
@@ -2363,7 +2364,14 @@ describe('CanvasRenderer shields (AC-UNT-017.8)', () => {
     shieldHits.update(0);
     const screen = fakeCanvas();
     const art = { draw: () => undefined, reach: () => 0.5 };
-    const renderer = new CanvasRenderer(screen.canvas, fakeCanvasFactory, () => undefined, art);
+    const renderer = new CanvasRenderer(
+      screen.canvas,
+      fakeCanvasFactory,
+      () => undefined,
+      art,
+      'blue',
+      art,
+    );
     renderer.resize(160, 120, 1);
     renderer.render({
       camera,
@@ -2396,6 +2404,21 @@ describe('CanvasRenderer shields (AC-UNT-017.8)', () => {
     expect(placeOf(INTERFACE_INK.shieldHit)).toBeLessThan(firstSprite);
     expect(firstSprite).toBeLessThan(order.lastIndexOf('rect'));
     expect(order.lastIndexOf('image')).toBeGreaterThan(firstSprite);
+  });
+
+  it('are drawn under buildings, which they do not cover', () => {
+    const { order, shapeInks, images } = draw({}, (mission) => {
+      placeBuilding(mission, 'barracks', 'blue', 25, 24, { finished: true });
+    });
+    const shapes = order.flatMap((kind, i) => (kind === 'shape' ? [i] : []));
+    const pictures = order.flatMap((kind, i) => (kind === 'image' ? [i] : []));
+    // The middle of the barracks, which nothing else is drawn at.
+    const { width } = VALUES.buildings.barracks.size;
+    const at = images.findIndex(
+      ({ transform }) => transform[4] === 80 + (1 + width / 2) * camera.zoom,
+    );
+    expect(at).toBeGreaterThan(-1);
+    expect(shapes[shapeInks.indexOf(INTERFACE_INK.shield)]).toBeLessThan(pictures[at] ?? -1);
   });
 
   it('are left out on the artwork screen, where rings would cross its other units', () => {

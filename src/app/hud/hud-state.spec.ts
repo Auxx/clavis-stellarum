@@ -291,6 +291,29 @@ describe('the production of a mission', () => {
   });
 });
 
+describe('hasShield (AC-UNT-017.5)', () => {
+  it('stays as it was while an overcharge lasts, so that its notice is not read out twice', () => {
+    let snapshot: HudSnapshot = {
+      hasSelection: false,
+      hasUnits: false,
+      boxNext: false,
+      home: undefined,
+      ...NO_DEPLOY,
+    };
+    const hud = new HudState(() => snapshot);
+    const show = (change: Partial<HudSnapshot>) => {
+      snapshot = { ...snapshot, ...change };
+      hud.refresh();
+      return hud.hasShield();
+    };
+    expect(show({ hasShield: true })).toBe(true);
+    expect(show({ hasShield: false })).toBe(false);
+    show({ surge: { phase: 'overcharge', seconds: 9 } });
+    expect(show({ hasShield: true })).toBe(false);
+    expect(show({ surge: { phase: 'none' } })).toBe(true);
+  });
+});
+
 describe('bankOf (REQ-BLD-008)', () => {
   const { capacity } = VALUES.overcharge;
   function setUp(charge: number, options = { finished: true }) {

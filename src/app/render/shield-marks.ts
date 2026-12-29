@@ -13,7 +13,7 @@ import { RING_RADIUS } from './selection-marks';
 /** In how many pieces the ring breaks as the shield gets weaker. */
 const PIECES = 16;
 const PIECE = (Math.PI * 2) / PIECES;
-/** The least of each piece that stays, so that the reach shows until the shield is dark. */
+/** What is left of each piece just before the shield goes dark, so that its reach shows until then. */
 const LEAST = 0.12;
 /** In CSS pixels: the light line, and the dark one under it. */
 const LINE = 1.5;
@@ -51,6 +51,7 @@ export class ShieldHits {
   /** Call once per frame, before drawing, with the mission time since the frame before. */
   update(elapsedMs: number): void {
     const { ages } = this;
+    if (ages.size === 0) return;
     for (const [id, age] of ages) {
       const next = age === FRESH ? 0 : age + elapsedMs;
       if (next < SHIELD_HIT_MS) ages.set(id, next);
@@ -106,7 +107,7 @@ function traceRing(
     context.arc(x, y, radius, 0, Math.PI * 2);
     return;
   }
-  const half = (PIECE * Math.max(share, LEAST)) / 2;
+  const half = (PIECE * (LEAST + (1 - LEAST) * share)) / 2;
   for (let i = 0; i < PIECES; i++) {
     const middle = i * PIECE;
     context.moveTo(x + Math.cos(middle - half) * radius, y + Math.sin(middle - half) * radius);

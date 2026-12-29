@@ -49,11 +49,14 @@ describe('the ring of a shield (AC-UNT-017.8)', () => {
     expect(drawn(arcs)).toBeCloseTo(1);
   });
 
-  it('has gaps as large as the strength that is gone', () => {
+  it('has gaps that grow with all the strength that goes', () => {
     const test = carrierAt(10, 10);
-    for (const share of [0.9, 0.5, 0.25]) {
+    let before = 1;
+    for (const share of [0.9, 0.5, 0.25, 0.1, 0.02]) {
       test.shield.strength = share * strength;
-      expect(drawn(ring(test)), `${share}`).toBeCloseTo(share);
+      const now = drawn(ring(test));
+      expect(before - now, `${share}`).toBeGreaterThan(0.05);
+      before = now;
     }
   });
 

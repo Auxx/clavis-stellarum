@@ -15,6 +15,7 @@ import { RADAR } from '../../game/scenarios/radar';
 import { STRESS } from '../../game/scenarios/stress';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import { FACTIONS } from '../../game/faction';
+import { SHIELDS } from '../../game/scenarios/shields';
 import { UNIT_GALLERY } from '../../game/scenarios/unit-gallery';
 import story from '../../i18n/en/story.json';
 import { SCRIPTS } from '../../game/story/script';
@@ -630,6 +631,22 @@ describe('MissionScreen', () => {
       expect(state.buildings).not.toContain(centre);
       expect(shown()).toBe(false);
     });
+  });
+
+  it('has the hits that shields stop drawn for a moment (AC-UNT-017.8)', async () => {
+    scenario = SHIELDS;
+    await open();
+    resizeTo(400, 800);
+    let time = 0;
+    const hits = () => rendered.at(-1)?.shieldHits?.size ?? 0;
+    // Two gun turrets fire at once, and a little later their shots hit.
+    for (let i = 0; i < 20 && hits() === 0; i++) nextFrame((time += 100));
+    expect(hits()).toBeGreaterThan(0);
+    const { state } = rendered.at(-1) ?? {};
+    if (!state) throw new Error('no state');
+    state.buildings = [];
+    for (let i = 0; i < 5; i++) nextFrame((time += 100));
+    expect(hits()).toBe(0);
   });
 
   it('plays the scenario it is given', async () => {
@@ -1869,6 +1886,23 @@ describe('MissionScreen', () => {
         expect(notices()).toMatch(/Blackout, \d+ s left/);
         expect(notices()).not.toContain('Overcharge');
       });
+    });
+
+    it('tells of shields when an overcharge is spoken of, if the player has a carrier (AC-UNT-017.5)', async () => {
+      const { fixture, state, settle } = await openMission();
+      const spoken = () =>
+        fixture.debugElement.injector
+          .get(Notifications)
+          .current()
+          .map((notice) => notice.spoken ?? '')
+          .join();
+      createUnit(state, 'shieldCarrier', 'blue', 12, 36);
+      settle();
+      settle();
+      state.surges.blue = { kind: 'overcharge', endTick: state.tick + 600 };
+      settle();
+      settle();
+      expect(spoken()).toContain('gun turrets and shields are stronger');
     });
 
     describe('producing units (REQ-BLD-003)', () => {

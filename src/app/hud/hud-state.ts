@@ -437,7 +437,8 @@ export class HudState {
     this.production.set(snapshot.production);
     this.bank.set(snapshot.bank);
     this.surge.set(snapshot.surge);
-    this.hasShield.set(snapshot.hasShield);
+    // Not during an overcharge, or its notice would be read out again when a carrier comes or falls.
+    if (snapshot.surge.phase !== 'overcharge') this.hasShield.set(snapshot.hasShield);
     this.buildMenu.set(snapshot.buildMenu);
     this.constructing.set(snapshot.constructing);
     this.goals.set(snapshot.goals);
