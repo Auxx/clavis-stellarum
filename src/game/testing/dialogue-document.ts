@@ -129,6 +129,13 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'The camp centre is lost during goal 4': 'campCentreLost',
     'Goal 4 is done': 'counterAttackBeaten',
   },
+  'Hostile takeover, when it comes back': {
+    'A tamed beast is seen': 'beastSeen',
+    "A unit of Shinsei's heals in sight": 'healingSeen',
+    'A mutated unit is seen': 'mutantSeen',
+    'The first gene clinic is lost, and others are left': 'firstClinicLost',
+    'The gene clinic in the camp is lost': 'campClinicLost',
+  },
   'Asset recovery': {
     'The first settlement is seen': 'firstSettlementSeen',
     "A settlement gets a mark because it isn't found": 'settlementsTraced',

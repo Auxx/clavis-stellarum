@@ -2167,6 +2167,14 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   soon as the rebuild is chosen. The marker has both of its lines at every size, as for damage. _(My call.)_
 - **D-58.44** Penrose has no new mark when a rebuild is chosen after he was heard, although he says something else then. The mark stands for the news since the last
   mission (AC-HUB-002.2), and the save knows only whom the player has heard. _(My call.)_
+- **D-58.45** In the harder Hostile takeover, the guards of a pump with a gene clinic have the mutation that goes with their kind: thick skin for augmented troopers,
+  strong muscles for rocket infantry and quick legs for tamed beasts. So a player can learn what to expect at the second of these pumps, and every start is the
+  same. The guards in the camp have none, and earn theirs. _(My call.)_
+- **D-58.46** A raid is changed only by a gene clinic of the camp that it comes from. So the clinics at the pumps make their guards harder to beat, and the one
+  in the camp is what a player attacks to weaken the raids. Shinsei lose a clinic when it is hijacked too, for all that is said about it. _(My call.)_
+- **D-58.47** Four fuel plants are enough for everything of Shinsei's in that mission, also during a flare. With one plant lost, a flare stops all three clinics and the gun
+  turrets, as long as nearly all the rest stands. Each pump, clinic or turret that is lost needs no fuel any more, so later it takes two plants. That gives an early attack
+  on the fuel plants a point without being needed. _(My call.)_
 
 ## D-59 Shield carrier
 

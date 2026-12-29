@@ -801,7 +801,7 @@ export const VALUES = {
         pay: 21_000,
       },
     },
-    /** Those of a mission whose harder version has others, because it is only ever mission 6. */
+    /** Those of a mission whose harder version has others: it is only ever mission 6, or has a charge of its own. */
     harderMissions: {
       collateral: {
         interest: 0.014,
@@ -812,6 +812,19 @@ export const VALUES = {
           largerDesk: 640,
           towerStorage: 7_500,
           broadcastLicence: 240,
+        },
+        pay: 21_000,
+      },
+      hostileTakeover: {
+        interest: 0.014,
+        charges: {
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          waterLicence: 9_600,
+          takeoverCosts: 3_300,
+          patientComplaints: 4_100,
         },
         pay: 21_000,
       },
@@ -997,8 +1010,9 @@ export const VALUES = {
       rocketInfantry: 1,
       tamedBeast: 2,
     } satisfies RaidForce as RaidForce,
-    /** The first raid whose living units set out with a mutation, counting from 1 (AC-WAR-002.8). */
+    /** The first raid whose living units set out with a mutation, counting from 1 (AC-WAR-002.8, AC-WAR-009.2). */
     mutatedFrom: 3,
+    harderMutatedFrom: 1,
     /** How long after each hijacking Shinsei set out for that pump, and with whom (AC-WAR-002.6). */
     takeBackDelay: 40,
     takeBack: { ...NO_FORCE, augmentedTrooper: 1, tamedBeast: 2 } satisfies RaidForce as RaidForce,
@@ -1011,6 +1025,25 @@ export const VALUES = {
       rocketInfantry: 2,
       tamedBeast: 3,
       mainTank: 1,
+    } satisfies RaidForce as RaidForce,
+    /** The same three in the harder version (AC-WAR-009.3). */
+    harderRaid: {
+      ...NO_FORCE,
+      augmentedTrooper: 3,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+    } satisfies RaidForce as RaidForce,
+    harderTakeBack: {
+      ...NO_FORCE,
+      augmentedTrooper: 2,
+      tamedBeast: 3,
+    } satisfies RaidForce as RaidForce,
+    harderWave: {
+      ...NO_FORCE,
+      augmentedTrooper: 4,
+      rocketInfantry: 2,
+      tamedBeast: 4,
+      mainTank: 2,
     } satisfies RaidForce as RaidForce,
     /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
     firstFlare: 240,

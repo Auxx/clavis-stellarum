@@ -194,6 +194,21 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
   });
 });
 
+describe('the statement of the harder Hostile takeover (values.md)', () => {
+  it('has the complaints on top of what the normal one costs, and no victory bonus', () => {
+    const bill = (harder: boolean) =>
+      statementOf('hostileTakeover', 460_000, won(60), { harder, missionNumber: 7 });
+    expect(amountOf(bill(true), 'patientComplaints')).toBe(4_100);
+    expect(amountOf(bill(false), 'patientComplaints')).toBeUndefined();
+    expect(bill(true).lines.filter(({ charge }) => charge !== 'patientComplaints')).toEqual(
+      bill(false).lines,
+    );
+    // Without a number it is mission 7, the only one that it can be.
+    expect(statementOf('hostileTakeover', 460_000, won(60), { harder: true })).toEqual(bill(true));
+    expect(amountOf(bill(true), 'victoryBonus')).toBeUndefined();
+  });
+});
+
 describe('what goes by the number of the mission (AC-WAR-005.4)', () => {
   const WAR = [
     ['hostileTakeover', false],

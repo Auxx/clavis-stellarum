@@ -1,5 +1,6 @@
 import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
+import { buildingsOfOutpost } from '../enemy/guards';
 import { CAMP_MARK, type Deposit, DEPOSITS } from '../map/hostile-takeover-map';
 import { distanceToRect } from '../map/map-checks';
 import type { MissionState } from '../mission';
@@ -11,6 +12,7 @@ import { reachesIce } from './dark-edge';
 import { newMeans } from './new-means';
 import type { MissionScript } from './script';
 import {
+  CAMP_GUARDS,
   campSendsUnits,
   edgeAttacks,
   edgeAttackSeen,
@@ -40,14 +42,21 @@ const {
   firstRaid,
   raidInterval,
   raid,
+  harderRaid,
   mutatedFrom,
+  harderMutatedFrom,
   takeBackDelay,
   takeBack,
+  harderTakeBack,
   waveTimes,
   wave,
+  harderWave,
   firstFlare,
   flareInterval,
 } = VALUES.hostileTakeover;
+
+/** How many gene clinics the harder version has at the start: at two pumps and in the camp (AC-WAR-009.1). */
+const CLINICS_HARDER = 3;
 
 /** The guard group of a pump, by the name that the scenario gives it. */
 export const guardsOfPump = ({ name }: Pick<Deposit, 'name'>): string => `${name}Pump`;
@@ -71,11 +80,19 @@ const placesLeft = (state: MissionState) =>
   depositsLeft(state).map((deposit) => placeAt(state, deposit));
 
 const clinicsOf = (state: MissionState) => buildingsOf(state, 'green', 'geneClinic');
+/** The one in Shinsei's camp is gone, which is the one that changes the raids (AC-WAR-009.2). */
+const campClinicLost: Condition = (state) =>
+  buildingsOfOutpost(state, CAMP_GUARDS).every(({ type }) => type !== 'geneClinic');
+const isHarder: Condition = ({ harder }) => harder;
 
 /** Sends a raid out of Shinsei's camp, for the building nearest to the camp centre (AC-WAR-002.7). */
 function sendRaid(state: MissionState): void {
   const number = turnOf(state, 'campDeployed', firstRaid, raidInterval) + 1;
-  sendCampRaid(state, CAMP_MARK, { number, units: raid, mutates: number >= mutatedFrom });
+  sendCampRaid(state, CAMP_MARK, {
+    number,
+    units: state.harder ? harderRaid : raid,
+    mutates: number >= (state.harder ? harderMutatedFrom : mutatedFrom),
+  });
 }
 
 /**
@@ -85,7 +102,7 @@ function sendRaid(state: MissionState): void {
 function sendForPump(state: MissionState, deposit: Deposit): void {
   const pump = pumpsOn(state, deposit, 'blue').find(({ campId }) => campId === undefined);
   if (!pump) return;
-  sendFromCamp(state, { number: 1, units: takeBack, at: pump });
+  sendFromCamp(state, { number: 1, units: state.harder ? harderTakeBack : takeBack, at: pump });
 }
 
 /** For each pump, that the player hijacked it, and who comes for it after that (AC-WAR-002.6). */
@@ -153,7 +170,10 @@ function needsOf(state: MissionState): Needs | null {
   return needsToFight(state, ['fuelPlant', 'substrateRefinery', 'barracks']);
 }
 
-/** Hostile takeover, a mission 6 (REQ-WAR-002). What is said is in `DIALOGUE`. */
+/**
+ * Hostile takeover, which is mission 6 (REQ-WAR-002) or, harder, mission 7 (REQ-WAR-009). What is said is
+ * in `DIALOGUE`. Both versions follow this script. What only the harder one has is asked of the state.
+ */
 export const HOSTILE_TAKEOVER_SCRIPT: MissionScript = {
   goals: [
     [{ id: 'campDeployed', place: () => CAMP_MARK, done: buildingFinished('campCentre') }],
@@ -223,6 +243,15 @@ export const HOSTILE_TAKEOVER_SCRIPT: MissionScript = {
       name: 'clinicSeen',
       when: (state) => clinicsOf(state).some((clinic) => canSee(state, 'blue', clinic)),
     },
+    {
+      name: 'firstClinicLost',
+      when: all(
+        isHarder,
+        (state) => clinicsOf(state).length > 0,
+        (state) => clinicsOf(state).length < CLINICS_HARDER,
+      ),
+    },
+    { name: 'campClinicLost', when: all(isHarder, campClinicLost) },
     { name: 'clinicLost', when: (state) => clinicsOf(state).length === 0 },
     { name: 'shinseiCentreDestroyed', when: buildingLost('green', 'campCentre') },
 
@@ -231,7 +260,10 @@ export const HOSTILE_TAKEOVER_SCRIPT: MissionScript = {
       when: after(time, 'pumpsTaken'),
       // From the edge, so that they come without Shinsei's camp too (AC-WAR-002.9).
       then: (state: MissionState) =>
-        sendEdgeAttack(state, CAMP_MARK, { number: index + 1, units: wave }),
+        sendEdgeAttack(state, CAMP_MARK, {
+          number: index + 1,
+          units: state.harder ? harderWave : wave,
+        }),
     })),
     { name: 'firstWaveSeen', when: edgeAttackSeen },
     {

@@ -31,7 +31,7 @@ export interface RaidEntry {
   lastTargets: RaidTarget[];
   /** The ticks in which none of its units found a place at the edge. */
   waited: number;
-  /** Has each living unit that sets out get a mutation while a gene clinic works. Left out if not. */
+  /** Has each living unit that sets out get a mutation while a gene clinic of the outpost works. Left out if not. */
   mutates?: true;
 }
 
@@ -378,8 +378,8 @@ export interface OutpostRaid extends ScriptRaid {
   /** The name of the outpost's guard group. */
   outpost: string;
   /**
-   * Gives each living unit of Shinsei's one mutation as it comes out, if a gene clinic works at that moment
-   * (AC-WAR-002.8). Leave out for none.
+   * Gives each living unit of Shinsei's one mutation as it comes out, if a gene clinic of the outpost works at
+   * that moment (AC-WAR-002.8, AC-WAR-009.2). Leave out for none.
    */
   mutates?: boolean;
 }
@@ -539,7 +539,12 @@ function leaveBuildings(
     const unit = createAtExit(state, source, type);
     if (unit) {
       one.unitIds.push(unit.id);
-      if (one.entry?.mutates && unit.living && workingClinics(state).length > 0) {
+      // A clinic at another place changes nobody here (AC-WAR-009.2).
+      if (
+        one.entry?.mutates &&
+        unit.living &&
+        workingClinics(state).some((clinic) => from.includes(clinic))
+      ) {
         mutateByChance(state, unit, unit.living);
       }
     } else crowded.add(exit);
