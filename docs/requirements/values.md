@@ -460,6 +460,7 @@ New in 0.7.0, and first guesses until the missions can be played. The normal Run
 | Asset recovery and Short supply: from one flare to the next, seconds                                             | 210                       |
 | Asset recovery: a settlement that isn't found gets a mark after, from the camp centre, seconds                   | 300                       |
 | Asset recovery: from when a group first joins to the units that come for it, seconds                             | 30                        |
+| Asset recovery: from when the last group is safe to the last attack, seconds                                     | 30                        |
 | Asset recovery and Short supply: guards of a settlement or a refinery notice and chase within, tiles             | 7 and 11                  |
 | Asset recovery and Short supply: guards of the camp, the same, tiles                                             | 10 and 14                 |
 | Workers: an armed unit is beside them within, tiles                                                              | 2                         |
@@ -486,18 +487,20 @@ One fuel rig drains the deposit in 20 minutes, and three in less than 7.
 
 | Shinsei's units                                       | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
 | ----------------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |
-| Asset recovery: first settlement, one group           | 2                  | None            | None         | None       | None    | None        |
-| Asset recovery: second settlement, one group          | 2                  | 1               | 1            | None       | None    | None        |
-| Asset recovery: third settlement, two groups          | 3                  | 1               | 2            | 1          | None    | 1           |
+| Asset recovery: first settlement                      | 2                  | None            | None         | None       | None    | None        |
+| Asset recovery: second settlement                     | 2                  | 1               | 1            | None       | None    | None        |
+| Asset recovery: third settlement                      | 3                  | 1               | 2            | 1          | None    | 1           |
 | Asset recovery: camp                                  | 3                  | 2               | 2            | 2          | None    | 2           |
 | Asset recovery: raid                                  | 2                  | 1               | 2            | None       | None    | None        |
 | Asset recovery: for a group                           | 1                  | None            | 2            | None       | None    | None        |
+| Asset recovery: last attack                           | 4                  | 2               | 4            | 2          | None    | None        |
 | _Harder:_ first settlement                            | 2                  | 1               | None         | None       | None    | 1           |
 | _Harder:_ second settlement                           | 3                  | 1               | 2            | None       | None    | 1           |
 | _Harder:_ third settlement                            | 4                  | 2               | 2            | 2          | None    | 2           |
 | _Harder:_ camp                                        | 3                  | 2               | 2            | 3          | None    | 3           |
 | _Harder:_ raid                                        | 3                  | 1               | 2            | 1          | None    | None        |
 | _Harder:_ for a group                                 | 2                  | None            | 3            | None       | None    | None        |
+| _Harder:_ last attack                                 | 5                  | 3               | 5            | 3          | 1       | None        |
 | The big strike: at 10%, from the east                 | 2                  | None            | 3            | None       | None    | None        |
 | The big strike: at 30%, from the south                | 2                  | 1               | 3            | 1          | None    | None        |
 | The big strike: at 50%, from both                     | 3                  | 1               | 4            | 1          | None    | None        |

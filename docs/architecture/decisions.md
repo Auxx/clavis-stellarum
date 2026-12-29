@@ -2077,6 +2077,11 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.13** On the real site the campaign goes on ending after mission 6 until all missions of 0.7.0 are in the game. A choice of which one half is
   missing would damage the city by an attack that was never offered, or make a mission harder that nobody saw. The development build and
   previews offer what is there. _(My call.)_
+- **D-58.14** Asset recovery has three settlements with one group of workers each, instead of four groups in three settlements, which was hard to
+  follow (Aux, 2026-12-29).
+- **D-58.15** Asset recovery ends with a fight: once all groups are in the player's camp, Shinsei attack it one last time, with more units in the harder
+  version (Aux, 2026-12-29). The attack comes from the edge of the map, so that a player who destroyed Shinsei's camp gets the ending too. The
+  sizes and the 30 seconds before it are first guesses. _(My call.)_
 
 ## D-59 Shield carrier
 

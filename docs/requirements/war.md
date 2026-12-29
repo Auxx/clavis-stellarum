@@ -115,20 +115,25 @@ Workers who fled their debts live in three settlements in the jungle. The player
 - **AC-WAR-006.1** The goals are, in this order:
   1. Deploy the mobile camp
   2. Find the three settlements
-  3. Bring back the four groups of workers
+  3. Bring back the three groups of workers
+  4. Defend the camp against Shinsei's last attack
 - **AC-WAR-006.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2.
 - **AC-WAR-006.3** Goal 2 is a search, so it has no mark at first (AC-STO-003.8), and shows how many are found. A settlement that isn't found
   after the time in values.md gets a mark. Seeing one counts as finding it, also before goal 2.
 - **AC-WAR-006.4** A settlement is a few small houses with gardens. Units can't walk through the houses, and nobody can attack, hijack or construct
   anything there.
-- **AC-WAR-006.5** The settlements have one, one and two groups (REQ-UNT-018), and guards, from the weakest nearest to the player to the strongest.
+- **AC-WAR-006.5** Each settlement has one group (REQ-UNT-018), and guards, from the weakest nearest to the player to the strongest.
   They can be cleared in any order, and workers can be brought back before all settlements are found.
 - **AC-WAR-006.6** Goal 3 counts the groups that have reached a camp centre of the player's. Nobody takes those back.
 - **AC-WAR-006.7** Some time after a group first joins the player, a few of Shinsei's units set out from their camp for it, as long as its barracks stands. If
   the group is safe by then, they attack the player's camp.
 - **AC-WAR-006.8** Shinsei's camp is in the east, and is as in AC-WAR-002.7: raids come from it, and destroying it isn't a goal.
 - **AC-WAR-006.9** _Harder:_ the workers don't want to leave. A group that has none of the player's armed units near it goes back to its settlement
-  (AC-UNT-018.6). Guards, raids and those who come for a group are more, as in values.md.
+  (AC-UNT-018.6). Guards, raids, those who come for a group and the last attack are more, as in values.md.
+- **AC-WAR-006.10** When the last group is safe, the radio says that Shinsei's last attack is coming. It sets out after the time in values.md, from the
+  eastern edge of the map, so it also comes when Shinsei's camp is destroyed. It heads for the player's camp, and is larger than any raid.
+- **AC-WAR-006.11** From then on, no other raid sets out, and nobody sets out for a group. Goal 4 is done, and the mission won, when all units of the last
+  attack are destroyed. Units of earlier raids and guards don't count.
 
 ## REQ-WAR-007 The big strike
 
