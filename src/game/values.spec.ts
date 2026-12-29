@@ -603,6 +603,19 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        hostileTakeover: {
+          interest: 0.014,
+          charges: {
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            waterLicence: 9_600,
+            takeoverCosts: 3_300,
+            patientComplaints: 4_100,
+          },
+          pay: 21_000,
+        },
       },
     });
   });
@@ -656,6 +669,7 @@ describe('the values of Hostile takeover (values.md)', () => {
     expect(waveTimes).toEqual([60, 130]);
     expect([hostileTakeover.firstFlare, hostileTakeover.flareInterval]).toEqual([240, 210]);
     expect(hostileTakeover.mutatedFrom).toBe(3);
+    expect(hostileTakeover.harderMutatedFrom).toBe(1);
   });
 
   it('has who is sent, and when', () => {
@@ -668,6 +682,22 @@ describe('the values of Hostile takeover (values.md)', () => {
       rocketInfantry: 2,
       tamedBeast: 3,
       mainTank: 1,
+    });
+  });
+});
+
+describe('the values of the harder Hostile takeover (values.md)', () => {
+  it('has who is sent', () => {
+    const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+    const { harderRaid, harderTakeBack, harderWave } = VALUES.hostileTakeover;
+    expect(harderRaid).toEqual({ ...none, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 2 });
+    expect(harderTakeBack).toEqual({ ...none, augmentedTrooper: 2, tamedBeast: 3 });
+    expect(harderWave).toEqual({
+      ...none,
+      augmentedTrooper: 4,
+      rocketInfantry: 2,
+      tamedBeast: 4,
+      mainTank: 2,
     });
   });
 });

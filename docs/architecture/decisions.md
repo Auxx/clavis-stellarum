@@ -2161,6 +2161,13 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.41** A player of Asset recovery without anybody who can fight is given what a fuel plant, a refinery, a barracks and a squad cost, one after
   another, as in Hostile takeover, and the water with it, because the camp may stand without ice in reach. One without a camp centre is given nothing: they still have a mobile camp, or the
   mission is lost. _(My call.)_
+- **D-58.45** In the harder Hostile takeover, the guards of a pump with a gene clinic have the mutation that goes with their kind: thick skin for augmented troopers,
+  strong muscles for rocket infantry and quick legs for tamed beasts. So a player can learn what to expect at the second of these pumps, and every start is the
+  same. The guards in the camp have none, and earn theirs. _(My call.)_
+- **D-58.46** A raid is changed only by a gene clinic of the camp that it comes from. So the clinics at the pumps make their guards harder to beat, and the one
+  in the camp is what a player attacks to weaken the raids. Shinsei lose a clinic when it is hijacked too, for all that is said about it. _(My call.)_
+- **D-58.47** Four fuel plants are enough for everything of Shinsei's in that mission, also during a flare. With one plant lost, a flare stops all three clinics, and the gun
+  turrets with them. That gives an attack on the fuel plants a point without being needed. _(My call.)_
 
 ## D-59 Shield carrier
 

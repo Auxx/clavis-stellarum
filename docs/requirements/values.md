@@ -482,6 +482,7 @@ New in 0.7.0, and first guesses until the missions can be played. The normal Run
 | Short supply: a lost harvester is replaced after, seconds                                                        | 90                        |
 | Short supply: a patrol notices and chases within, tiles                                                          | 6 and 9                   |
 | Hostile takeover, _harder:_ the times                                                                            | As in mission 6           |
+| Hostile takeover, _harder:_ the first raid whose living units have a mutation                                    | 1                         |
 | Run on the bank, _harder:_ time to prepare, seconds                                                              | 180                       |
 | Run on the bank, _harder:_ from the start of the attack to each wave, seconds                                    | 0, 80, 170, 260, 350, 470 |
 

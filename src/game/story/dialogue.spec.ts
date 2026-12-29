@@ -22,6 +22,7 @@ import {
   NEW_MEANS,
   OPENINGS,
   type RadioEntry,
+  radioIn,
   roleKeyOf,
   type StoryMission,
 } from './dialogue';
@@ -34,7 +35,9 @@ const tutorial = [DIALOGUE.arrivalFee, DIALOGUE.firstInstalment, DIALOGUE.founda
 const TEXTS = textsByKey(story);
 /** The keys of everything that is said on the radio, of every goal, and of the rest. */
 const RADIO_KEYS = missions.flatMap(({ radio }) =>
-  radio.flatMap(({ lines }) => lines.map(({ key }) => key)),
+  radio.flatMap(({ lines, harderFirst }) =>
+    [...lines, ...(harderFirst ? [harderFirst] : [])].map(({ key }) => key),
+  ),
 );
 const OPENING_KEYS = Object.values(OPENINGS).flatMap((lines = []) => lines.map(({ key }) => key));
 const GOAL_KEYS = missions.flatMap(({ goals }) => goals.map(({ key }) => key));
@@ -60,7 +63,7 @@ describe('dialogue', () => {
   });
 
   it('has another briefing for the harder version, where there is one (AC-HUB-009.2)', () => {
-    for (const mission of ['hotEdge', 'darkEdge', 'collateral'] as const) {
+    for (const mission of ['hotEdge', 'darkEdge', 'collateral', 'hostileTakeover'] as const) {
       const { briefing, harderBriefing } = DIALOGUE[mission];
       expect(harderBriefing).toBeDefined();
       expect(briefingOf(mission, false, 4)).toBe(briefing);
@@ -68,6 +71,26 @@ describe('dialogue', () => {
     }
     const { foundation } = DIALOGUE;
     expect(briefingOf('foundation', true, 3)).toBe(foundation.briefing);
+  });
+
+  it('has other first messages at some times in the harder version, and the same after them', () => {
+    const [normal, harder] = [false, true].map((isHarder) =>
+      radioIn('hostileTakeover', isHarder).map(({ when, lines }) => [
+        when,
+        lines.map(({ key }) => key),
+      ]),
+    );
+    const at = 'hostileTakeover';
+    expect(Object.fromEntries(harder ?? [])).toEqual({
+      ...Object.fromEntries(normal ?? []),
+      beastSeen: [`${at}.harderRadio.beastSeen.0`, `${at}.radio.beastSeen.1`],
+      healingSeen: [`${at}.harderRadio.healingSeen.0`],
+      mutantSeen: [`${at}.harderRadio.mutantSeen.0`],
+    });
+    expect(normal).toContainEqual([
+      'beastSeen',
+      [`${at}.radio.beastSeen.0`, `${at}.radio.beastSeen.1`],
+    ]);
   });
 
   it('names each time for a radio message once in a mission', () => {
@@ -318,6 +341,19 @@ const withoutShared = (mission: MissionDialogue): MissionDialogue => ({
   ...mission,
   radio: mission.radio.filter((entry) => !isShared(entry)),
 });
+/** What only the harder Hostile takeover has, which is in the document of missions 7 and 8. */
+const { harderBriefing: takeoverBriefing = [], ...takeover } = DIALOGUE.hostileTakeover;
+const ONLY_HARDER_TAKEOVER = ['firstClinicLost', 'campClinicLost'];
+const isOnlyHarder = ({ when }: RadioEntry) => ONLY_HARDER_TAKEOVER.includes(when);
+const NORMAL_TAKEOVER = { ...takeover, radio: takeover.radio.filter((one) => !isOnlyHarder(one)) };
+/** The same with what is said in place of a first message. */
+const HARDER_TAKEOVER: MissionDialogue = {
+  ...takeover,
+  briefing: takeoverBriefing,
+  radio: radioIn('hostileTakeover', true).flatMap((entry) =>
+    isOnlyHarder(entry) || entry.harderFirst ? [{ ...entry, lines: entry.lines.slice(0, 1) }] : [],
+  ),
+};
 const { name, briefing, goals, radio, hub } = DIALOGUE.collateral;
 const collateral = { name, briefing, goals, hub };
 const inHarder = ({ when }: RadioEntry) => COMES_BACK.includes(when);
@@ -396,7 +432,7 @@ function compareWar(text: string): string[] {
   );
   const ofSixth = gameScript(
     [
-      ['Hostile takeover', withoutShared(DIALOGUE.hostileTakeover)],
+      ['Hostile takeover', withoutShared(NORMAL_TAKEOVER)],
       ['Run on the bank', withoutShared(DIALOGUE.runOnTheBank)],
     ],
     story,
@@ -418,7 +454,6 @@ function compareWar(text: string): string[] {
 const LATE_NOT_YET = [
   'The big strike',
   'Short supply',
-  'Hostile takeover, when it comes back',
   'Run on the bank, when it comes back',
   'Run on the bank as mission 8',
   'Rebuilding',
@@ -442,12 +477,21 @@ function compareLateWar(text: string): string[] {
   ]);
   const parts = document.map(([part]) => part);
   expect(parts).toEqual(expect.arrayContaining(LATE_PARTS_NOT_YET));
+  const recovery = gameScript([['Asset recovery', withoutShared(DIALOGUE.assetRecovery)]], story);
+  const comesBack = gameScript([['Hostile takeover', HARDER_TAKEOVER]], story).flatMap(
+    ([part, lines]): [string, string[]][] => {
+      const kind = /^Hostile takeover, (briefing|radio)$/.exec(part)?.[1];
+      return kind ? [[`Hostile takeover, harder ${kind}`, lines]] : [];
+    },
+  );
   return differences(
     document.filter(([part]) => part !== 'People' && !LATE_PARTS_NOT_YET.includes(part)),
     [
       ...newByNumber(7, 'shieldCarrierOffered'),
       ...newByNumber(8),
-      ...gameScript([['Asset recovery', withoutShared(DIALOGUE.assetRecovery)]], story),
+      ...recovery.filter(([part]) => !AT_THE_BAR.test(part)),
+      ...comesBack,
+      ...recovery.filter(([part]) => AT_THE_BAR.test(part)),
     ],
   );
 }
@@ -478,6 +522,8 @@ describe('the dialogue and its document (D-32.4)', () => {
   it.each([
     ['the bar', 'What did they order?', 'What was it?', /^Asset recovery, after it, Jonna Vik/],
     ['a goal', '2. Find the three settlements', '2. Find them', /^Asset recovery, goals, line 2/],
+    ['the harder takeover', 'It has beds.', 'It has a bed.', /^Hostile takeover, harder briefing/],
+    ['its radio', 'at the usual times.', 'as usual.', /^Hostile takeover, harder radio, line 4/],
   ])('notices a change to %s there', (_, from, to, message) => {
     expect(lateWar.split(from)).toHaveLength(2);
     expect(compareLateWar(lateWar.replace(from, to))).toEqual([expect.stringMatching(message)]);

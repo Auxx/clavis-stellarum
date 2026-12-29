@@ -1,7 +1,13 @@
 import { signal } from '@angular/core';
 import type { Command } from '../../game/commands';
 import type { MissionState } from '../../game/mission';
-import { DIALOGUE, type Line, type RadioEntry, type StoryMission } from '../../game/story/dialogue';
+import {
+  DIALOGUE,
+  type Line,
+  type RadioEntry,
+  radioIn,
+  type StoryMission,
+} from '../../game/story/dialogue';
 import type { Condition } from '../../game/story/triggers';
 import { VALUES } from '../../game/values';
 import { personName } from '../hud/names';
@@ -27,7 +33,7 @@ export function storyMissionNamed(name: string | undefined): StoryMission | unde
 /** What people say on the radio in this mission. Nothing in one without dialogue. */
 export function radioOf(state: MissionState): readonly RadioEntry[] {
   const mission = storyMissionOf(state);
-  return mission ? DIALOGUE[mission].radio : [];
+  return mission ? radioIn(mission, state.harder) : [];
 }
 
 /** How long it takes to read this text of a message, in real time (AC-STO-002.4). */

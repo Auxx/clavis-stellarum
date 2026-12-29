@@ -38,6 +38,7 @@ export type StoryKey =
   | `${StoryMission}.harderBriefing.${number}`
   | `${StoryMission}.goals.${string}`
   | `${StoryMission}.radio.${string}.${number}`
+  | `${StoryMission}.harderRadio.${string}.0`
   | `${StoryMission}.hub.${PersonId}.${number}`
   | `damage.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
@@ -71,6 +72,8 @@ interface RadioTime {
 export interface RadioEntry extends RadioTime {
   /** Messages that belong together, sent one after another (AC-STO-002.3). */
   lines: readonly Line[];
+  /** Said in place of the first of them when the mission comes back harder. Leave out for the same. */
+  harderFirst?: Line;
 }
 
 export interface MissionDialogue {
@@ -94,7 +97,14 @@ interface Speakers {
   /** The ids of the goals. */
   goals: readonly string[];
   /** An entry with `lines` is already complete, because other missions have it too. */
-  radio: readonly (RadioEntry | (RadioTime & { who: readonly PersonId[] }))[];
+  radio: readonly (
+    | RadioEntry
+    | (RadioTime & {
+        who: readonly PersonId[];
+        /** Who says something else in place of the first line when the mission comes back harder. */
+        harderFirst?: PersonId;
+      })
+  )[];
   hub: Readonly<Partial<Record<PersonId, readonly PersonId[]>>>;
 }
 
@@ -113,10 +123,13 @@ function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue 
     goals: goals.map((id) => ({ id, key: `${mission}.goals.${id}` })),
     radio: radio.map((entry) => {
       if ('lines' in entry) return entry;
-      const { who, ...time } = entry;
+      const { who, harderFirst, ...time } = entry;
       return {
         ...time,
         lines: linesOf(who, (index) => `${mission}.radio.${time.when}.${index}`),
+        ...(harderFirst && {
+          harderFirst: { who: harderFirst, key: `${mission}.harderRadio.${time.when}.0` },
+        }),
       };
     }),
     hub: Object.fromEntries(
@@ -214,6 +227,15 @@ export function briefingOf(
   const own = (harder && harderBriefing) || briefing;
   const opening = missionNumber === null ? undefined : openings[missionNumber];
   return opening ? [...opening, ...own] : own;
+}
+
+/** What people say on the radio in a mission, or in its harder version. */
+export function radioIn(mission: StoryMission, harder: boolean): readonly RadioEntry[] {
+  const { radio } = DIALOGUE[mission];
+  if (!harder) return radio;
+  return radio.map((entry) =>
+    entry.harderFirst ? { ...entry, lines: [entry.harderFirst, ...entry.lines.slice(1)] } : entry,
+  );
 }
 
 /** The dialogue of the missions, in the order in which they are played. */
@@ -406,6 +428,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
   }),
   hostileTakeover: dialogueOf('hostileTakeover', {
     briefing: ['brandt', 'brandt', 'you', 'brandt', 'brandt'],
+    harderBriefing: ['brandt', 'brandt', 'you', 'brandt', 'you', 'brandt', 'you', 'brandt'],
     goals: ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
     radio: [
       { when: 'missionStarted', who: ['brandt', 'seo'] },
@@ -414,10 +437,32 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       { when: 'factoryBuilt', who: ['penrose'] },
       ...NEW_MEANS,
       { when: 'firstRaidSetOut', who: ['brandt'] },
-      { when: 'beastSeen', who: ['dietz', 'roux'], tooLate: happened('counterAttackBeaten') },
-      { when: 'healingSeen', who: ['dietz'], tooLate: happened('counterAttackBeaten') },
+      {
+        when: 'beastSeen',
+        who: ['dietz', 'roux'],
+        harderFirst: 'dietz',
+        tooLate: happened('counterAttackBeaten'),
+      },
+      {
+        when: 'healingSeen',
+        who: ['dietz'],
+        harderFirst: 'dietz',
+        tooLate: happened('counterAttackBeaten'),
+      },
       { when: 'clinicSeen', who: ['roux'], tooLate: happened('clinicLost') },
-      { when: 'mutantSeen', who: ['roux'], tooLate: happened('clinicLost') },
+      {
+        when: 'mutantSeen',
+        who: ['roux'],
+        harderFirst: 'roux',
+        tooLate: happened('clinicLost'),
+      },
+      // Only the harder version has more than one.
+      { when: 'firstClinicLost', who: ['seo'], tooLate: happened('clinicLost') },
+      {
+        when: 'campClinicLost',
+        who: ['roux'],
+        tooLate: any(not(campSendsUnits), happened('counterAttackBeaten')),
+      },
       { when: 'clinicLost', who: ['seo'] },
       { when: 'firstPumpHijacked', who: ['penrose', 'seo'], tooLate: happened('pumpsTaken') },
       { when: 'pumpLost', who: ['penrose'], tooLate: happened('pumpsTaken') },

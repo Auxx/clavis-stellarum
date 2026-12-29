@@ -6,7 +6,7 @@ import { createBlockedGrid } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
 import { ASSET_RECOVERY } from '../scenarios/asset-recovery';
 import { DARK_EDGE, DARK_EDGE_HARDER } from '../scenarios/dark-edge';
-import { HOSTILE_TAKEOVER } from '../scenarios/hostile-takeover';
+import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
 import { SCENARIOS } from '../scenarios/scenario';
 import { reachesIce } from '../story/dark-edge';
 import { deepestOverlap, isOnFreeTile } from '../testing/units';
@@ -88,7 +88,13 @@ describe('the map of The dark edge (AC-TUT-001.1, AC-ENC-003.2)', () => {
   it('is dark, like those that Shinsei have a camp on, and no other', () => {
     expect(map.dark).toBe(true);
     const dark = Object.values(SCENARIOS).filter((one) => loadMap(one.map, 200).dark);
-    expect(dark).toEqual([DARK_EDGE, DARK_EDGE_HARDER, HOSTILE_TAKEOVER, ASSET_RECOVERY]);
+    expect(dark).toEqual([
+      DARK_EDGE,
+      DARK_EDGE_HARDER,
+      HOSTILE_TAKEOVER,
+      HOSTILE_TAKEOVER_HARDER,
+      ASSET_RECOVERY,
+    ]);
   });
 
   it('has no ground that nobody can get to', () => {
