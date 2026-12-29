@@ -21,17 +21,18 @@ import {
   boostsOf,
   type CampaignProgress,
   HUB_BUILDINGS,
+  type HubBuilding,
   isPossible,
+  type MiniGame,
   NEW_CAMPAIGN,
   offersOf,
   type Research,
   RESEARCH,
   RESEARCH_BUILDINGS,
+  standingBuildingsOf,
   withBuilding,
-  withMiniGameStarted,
-  withMiniGameWon,
   withMissionWon,
-  withResearch,
+  withRebuild,
   withUpgrade,
 } from './visit';
 
@@ -52,94 +53,194 @@ function mission(name: string): Scenario {
   return found;
 }
 
-const SIXTH_MISSION = 6;
+/** The earliest number of each mission, which a play test takes it to have (AC-WAR-005.6). */
+const EARLIEST: Readonly<Record<string, number>> = {
+  foundation: 3,
+  hotEdge: 4,
+  darkEdge: 4,
+  collateral: 5,
+  'hotEdge, harder': 5,
+  'darkEdge, harder': 5,
+  runOnTheBank: 6,
+  hostileTakeover: 6,
+  'collateral, harder': 6,
+  assetRecovery: 7,
+  'hostileTakeover, harder': 7,
+  'runOnTheBank, harder': 7,
+  bigStrike: 8,
+  shortSupply: 8,
+  'assetRecovery, harder': 8,
+};
 
-/** Scenarios of their own for the missions of mission 6, which aren't in the game yet. */
+const nameOf = ({ story, harder }: { story?: string | undefined; harder?: boolean | undefined }) =>
+  `${story ?? ''}${harder ? ', harder' : ''}`;
+
+/** A scenario of its own for a mission that may not be in the game yet. */
+function later(story: CampaignMission, harder?: true): Scenario {
+  return { ...mission('collateral'), name: `later-${story}`, story, ...(harder && { harder }) };
+}
+
 const SIXTH: readonly Scenario[] = [
-  sixth('hostileTakeover'),
-  sixth('runOnTheBank'),
-  sixth('collateral', true),
+  later('hostileTakeover'),
+  later('runOnTheBank'),
+  later('collateral', true),
 ];
 
-function sixth(story: CampaignMission, harder?: true): Scenario {
-  return { ...mission('collateral'), name: `sixth-${story}`, story, ...(harder && { harder }) };
-}
+/** Missions 7 and 8, which have so much to choose from that they are compared by their limits. */
+const SEVENTH_AND_EIGHTH: readonly Scenario[] = [
+  later('assetRecovery'),
+  later('hostileTakeover', true),
+  later('runOnTheBank', true),
+  later('bigStrike'),
+  later('shortSupply'),
+  later('assetRecovery', true),
+];
 
 /** A state as text, in which the order of what was chosen doesn't count. */
 const keyOf = ({ research, buildings, upgrades, boost }: PlayTestState) =>
   JSON.stringify([[...research].sort(), [...buildings].sort(), [...upgrades].sort(), boost]);
 
-/** Every way a visit can go, without winning a mini game. */
-function visitsFrom(progress: CampaignProgress): CampaignProgress[] {
-  const { research, buildings, upgrades } = offersOf(progress);
-  const studied = [progress, ...research.map((id) => withResearch(progress, id))];
-  return studied.flatMap((visit) => [
-    visit,
-    ...buildings.map((id) => withBuilding(visit, id)),
-    ...upgrades.map((id) => withUpgrade(visit, id)),
-  ]);
+const ALL_RESEARCH = Object.keys({ ...RESEARCH, ...ADVANCED_RESEARCH }) as Research[];
+const bitOf = (id: Research) => 1 << ALL_RESEARCH.indexOf(id);
+const namesOf = (mask: number) => ALL_RESEARCH.filter((id) => (mask & bitOf(id)) !== 0);
+const NEEDS = { ...RESEARCH, ...ADVANCED_RESEARCH };
+
+/** All that players can have with these buildings and upgrades: each research with each boost. */
+interface Kit {
+  readonly buildings: readonly HubBuilding[];
+  readonly upgrades: readonly HubBuilding[];
+  /** The sets of research, each as bits. */
+  readonly research: Set<number>;
+  readonly boosts: Set<MiniGame | null>;
 }
 
+/** Campaigns that can't be told apart by what comes after them, but for their research. */
+interface Campaigns {
+  /** One of them, without its research. */
+  readonly progress: CampaignProgress;
+  /** The sets of research that they have, each as bits. */
+  readonly research: Set<number>;
+}
+
+/** The sets of research after a visit, in which one more may or may not be done. */
+function studied(research: ReadonlySet<number>, offered: readonly Research[]): Set<number> {
+  const after = new Set(research);
+  for (const mask of research) for (const id of offered) after.add(mask | bitOf(id));
+  return after;
+}
+
+const levels: Campaigns[][] = [[{ progress: NEW_CAMPAIGN, research: new Set([0]) }]];
+
 /**
- * What players can have in a mission, found by playing every campaign up to it with every choice in
- * every visit. It knows nothing about how the dialog finds it.
+ * Every campaign before the mission of this number, with every choice in every visit. Research changes
+ * nothing but itself, so it is collected apart from the rest, which keeps this small.
  */
-function playedIn(scenario: Scenario): PlayTestState[] {
-  const { story } = scenario;
-  const harder = scenario.harder === true;
-  const found = new Map<string, PlayTestState>();
-  const seen = new Set<string>();
-  const waiting: CampaignProgress[] = [NEW_CAMPAIGN];
-  for (let progress = waiting.pop(); progress; progress = waiting.pop()) {
-    const offered = missionsAfter(progress.statements.map(({ mission }) => mission));
-    const visits = visitsFrom(progress);
-    if (offered.some((other) => other.mission === story && other.harder === harder)) {
-      for (const visit of visits) {
-        const games = offersOf(visit).miniGames;
-        for (const boost of [null, ...games]) {
-          const won = boost ? withMiniGameWon(withMiniGameStarted(visit, boost)) : visit;
-          const state = {
-            research: [...won.research, ...(won.visit.research ? [won.visit.research] : [])],
-            buildings: won.buildings,
-            upgrades: won.upgrades,
-            boost,
-          };
-          found.set(keyOf(state), state);
+function campaignsBefore(number: number): readonly Campaigns[] {
+  for (let level = levels.length; level < number; level++) {
+    const next = new Map<string, Campaigns>();
+    for (const { progress, research } of levels[level - 1] ?? []) {
+      const offers = offersOf(progress);
+      const after = studied(research, offers.research);
+      const visits = [
+        progress,
+        ...offers.buildings.map((id) => withBuilding(progress, id)),
+        ...offers.upgrades.map((id) => withUpgrade(progress, id)),
+        ...offers.rebuilds.map((id) => withRebuild(progress, id)),
+      ];
+      for (const { mission } of missionsAfter(progress.statements.map(({ mission }) => mission))) {
+        for (const visit of visits) {
+          const won = withMissionWon(visit, mission);
+          const then = { ...won, statements: [...won.statements, { mission }] };
+          const key = JSON.stringify([
+            missionsAfter(then.statements.map(({ mission }) => mission)),
+            then.buildings,
+            [...then.upgrades].sort(),
+            then.damaged,
+          ]);
+          const found = next.get(key) ?? { progress: then, research: new Set<number>() };
+          after.forEach((mask) => found.research.add(mask));
+          next.set(key, found);
         }
       }
-      continue;
     }
-    // Some of them can also come later, with more than that: 0.7.0-08.
-    if (progress.statements.length + 1 === SIXTH_MISSION) continue;
-    for (const visit of visits) {
-      for (const { mission } of offered) {
-        const won = withMissionWon(visit, mission);
-        const next = { ...won, statements: [...won.statements, { mission }] };
-        const key = JSON.stringify([
-          next.statements,
-          [...next.research].sort(),
-          next.buildings,
-          next.upgrades,
-        ]);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        waiting.push(next);
-      }
-    }
+    levels.push([...next.values()]);
   }
-  return [...found.values()];
+  return levels[number - 1] ?? [];
 }
 
+const kitKey = ({ buildings, upgrades }: Pick<PlayTestState, 'buildings' | 'upgrades'>) =>
+  JSON.stringify([[...buildings].sort(), [...upgrades].sort()]);
+
+const kitsByName = new Map<string, readonly Kit[]>();
+
 /**
- * Those of what players can have that the dialog is to offer. The bar gives nothing to a mission, so it
- * is left out before mission 6, and its upgrade everywhere.
+ * What players can have in a mission, found by playing every campaign up to its earliest number with
+ * every choice in every visit. It knows nothing about how the dialog finds it. Damage counts only
+ * for the harder Run on the bank, which can't be had without the attack that was turned down, and
+ * what is damaged gives nothing there. The bar gives nothing to a mission, so it is left out before
+ * mission 6, and its upgrade everywhere.
  */
+function kitsIn(scenario: Scenario): readonly Kit[] {
+  const name = nameOf(scenario);
+  const known = kitsByName.get(name);
+  if (known) return known;
+  const number = EARLIEST[name];
+  if (!number) throw new Error(`no number for ${name}`);
+  const kits = new Map<string, Kit>();
+  for (const { progress, research } of campaignsBefore(number)) {
+    const { damaged } = progress;
+    if (damaged.length > 0 && name !== 'runOnTheBank, harder') continue;
+    const offered = missionsAfter(progress.statements.map(({ mission }) => mission));
+    if (!offered.some((one) => nameOf({ ...one, story: one.mission }) === name)) continue;
+    const offers = offersOf(progress);
+    const buildings = standingBuildingsOf(progress);
+    const upgrades = progress.upgrades.filter((id) => !damaged.includes(id));
+    if (upgrades.includes('bar') || (number < 6 && buildings.includes('bar'))) continue;
+    const key = kitKey({ buildings, upgrades });
+    const kit = kits.get(key) ?? {
+      buildings,
+      upgrades,
+      research: new Set<number>(),
+      boosts: new Set<MiniGame | null>([null]),
+    };
+    const ofDamaged = ALL_RESEARCH.filter((id) => damaged.some((other) => other === NEEDS[id]));
+    for (const mask of studied(research, offers.research)) {
+      if (ofDamaged.every((id) => (mask & bitOf(id)) === 0)) kit.research.add(mask);
+    }
+    offers.miniGames.forEach((game) => kit.boosts.add(game));
+    kits.set(key, kit);
+  }
+  const found = [...kits.values()];
+  kitsByName.set(name, found);
+  return found;
+}
+
+/** Each thing that players can have in a mission. Far too many after mission 6. */
 function possibleIn(scenario: Scenario): PlayTestState[] {
-  const isSixth = SIXTH.includes(scenario);
-  return playedIn(scenario).filter(
-    ({ buildings, upgrades }) =>
-      (isSixth || !buildings.includes('bar')) && !upgrades.includes('bar'),
+  return kitsIn(scenario).flatMap(({ buildings, upgrades, research, boosts }) =>
+    [...research].flatMap((mask) =>
+      [...boosts].map((boost) => ({ research: namesOf(mask), buildings, upgrades, boost })),
+    ),
   );
+}
+
+/** The largest sets, in which there is room for no other research. */
+const maximalOf = (research: ReadonlySet<number>) =>
+  [...research].filter((mask) =>
+    ALL_RESEARCH.every((id) => (mask & bitOf(id)) !== 0 || !research.has(mask | bitOf(id))),
+  );
+
+/** The smallest sets that can't be had: each would be possible without any one of its research. */
+function minimalMissingFrom(research: ReadonlySet<number>): number[] {
+  const missing = new Set<number>();
+  for (const mask of research) {
+    for (const id of ALL_RESEARCH) {
+      const more = mask | bitOf(id);
+      if (research.has(more)) continue;
+      if (namesOf(more).every((other) => research.has(more & ~bitOf(other)))) missing.add(more);
+    }
+  }
+  return [...missing];
 }
 
 /** Everything that pressing the cards of the dialog leads to. */
@@ -230,7 +331,7 @@ describe('what can be chosen for a play test (AC-APP-010.2)', () => {
 });
 
 describe('what can be chosen for mission 6 (AC-APP-010.7)', () => {
-  const scenario = sixth('runOnTheBank');
+  const scenario = later('runOnTheBank');
   const two = { ...NOTHING, buildings: ['clinic', 'market'] } as const;
 
   it.each(SIXTH.map((one) => [one.name, one] as const))(
@@ -300,13 +401,33 @@ describe('the campaign made of the choice', () => {
     for (const state of possibleIn(scenario)) {
       const progress = progressWith(scenario, state);
       if (!progress || !isPossible(progress)) throw new Error(JSON.stringify(state));
-      const { boost } = state;
-      const chosen = [...state.research, ...(boost ? [boostsOf(progress)[boost]] : [])];
-      expect([...bonusesOf(progress)].sort()).toEqual(chosen.sort());
-      expect([...progress.buildings].sort()).toEqual([...state.buildings].sort());
-      expect(progress.upgrades).toEqual(state.upgrades);
+      expectChosen(progress, state);
     }
   });
+
+  // The largest of each kit stand for the rest, which only leaves things out.
+  it.each(SEVENTH_AND_EIGHTH.map((one) => [one.name, one] as const))(
+    'gives exactly what was chosen in %s, for the most that can be',
+    (_, scenario) => {
+      for (const { buildings, upgrades, research, boosts } of kitsIn(scenario)) {
+        const [most] = maximalOf(research);
+        for (const boost of boosts) {
+          const state = { research: namesOf(most ?? 0), buildings, upgrades, boost };
+          const progress = progressWith(scenario, state);
+          if (!progress || !isPossible(progress)) throw new Error(JSON.stringify(state));
+          expectChosen(progress, state);
+        }
+      }
+    },
+  );
+
+  function expectChosen(progress: CampaignProgress, state: PlayTestState) {
+    const { boost } = state;
+    const chosen = [...state.research, ...(boost ? [boostsOf(progress)[boost]] : [])];
+    expect([...bonusesOf(progress)].sort()).toEqual(chosen.sort());
+    expect([...standingBuildingsOf(progress)].sort()).toEqual([...state.buildings].sort());
+    expect([...progress.upgrades].sort()).toEqual([...state.upgrades].sort());
+  }
 
   it('is nothing for what no campaign can have', () => {
     const collateral = mission('collateral');
@@ -323,7 +444,7 @@ describe('the campaign made of the choice', () => {
 describe('choosing for a play test (AC-APP-010.3)', () => {
   const foundation = mission('foundation');
   const collateral = mission('collateral');
-  const six = sixth('hostileTakeover');
+  const six = later('hostileTakeover');
 
   it('starts with the general research that fits, and no building or boost (AC-APP-010.4)', () => {
     expect(firstStateOf(foundation)).toEqual({ ...NOTHING, research: ['flareProtection'] });
@@ -464,6 +585,151 @@ describe('choosing for a play test (AC-APP-010.3)', () => {
     'leads to everything that is possible in %s, and to nothing else',
     (_, scenario) => {
       expect(reachable(scenario).map(keyOf).sort()).toEqual(possibleIn(scenario).map(keyOf).sort());
+    },
+  );
+});
+
+describe('what can be chosen for missions 7 and 8 (AC-APP-010.8)', () => {
+  it.each(SEVENTH_AND_EIGHTH.map((one) => [nameOf(one), one] as const))(
+    'allows as much in %s as its number gives',
+    (name, scenario) => {
+      const kits = kitsIn(scenario);
+      const builds = Math.max(
+        ...kits.map(({ buildings, upgrades }) => buildings.length + upgrades.length),
+      );
+      const research = Math.max(
+        ...kits.flatMap((kit) => [...kit.research].map((mask) => namesOf(mask).length)),
+      );
+      const number = EARLIEST[name] ?? 0;
+      // The attack that was turned down damaged a building. So there is one build fewer, and one
+      // research fewer, because for a visit only that building's research was new.
+      const lost = name === 'runOnTheBank, harder' ? 1 : 0;
+      expect([research, builds]).toEqual([number - 2 - lost, number - 4 - lost]);
+    },
+  );
+
+  it('offers two builds for the harder Run on the bank, also of two buildings', () => {
+    const scenario = later('runOnTheBank', true);
+    const two = { ...NOTHING, buildings: ['clinic', 'market'] } as const;
+    const progress = progressWith(scenario, two);
+    expect(progress && standingBuildingsOf(progress)).toEqual(two.buildings);
+    expect(progress?.damaged).toHaveLength(1);
+    // Two research options of one building, which takes two visits after it is finished.
+    const both = { ...two, research: ['tougherInfantry', 'sharperInfantry'] } as const;
+    expect(progressWith(scenario, both)).toBeDefined();
+    const three = { ...NOTHING, buildings: ['clinic', 'market', 'bar'] } as const;
+    expect(progressWith(scenario, three)).toBeUndefined();
+  });
+
+  it('offers no research of the damaged building, which is not among the choices', () => {
+    const scenario = later('runOnTheBank', true);
+    const all = { ...NOTHING, buildings: ['workshop', 'market'] } as const;
+    const { research, boosts } = playTestOptionsOf(scenario, all);
+    expect(research).not.toContain('tougherInfantry');
+    expect(boosts).not.toContain('implantTuning');
+  });
+
+  it('takes only as much away as it must to make way, upgrades first', () => {
+    const eight = later('bigStrike');
+    const state = {
+      ...NOTHING,
+      buildings: ['clinic', 'workshop'],
+      upgrades: ['clinic', 'workshop'],
+    } as const;
+    expect(withPlayTestBuilding(eight, state, 'market')).toEqual({
+      ...NOTHING,
+      buildings: ['clinic', 'workshop', 'market'],
+      upgrades: ['workshop'],
+    });
+    expect(withPlayTestUpgrade(eight, state, 'market')).toEqual({
+      ...NOTHING,
+      buildings: ['clinic', 'workshop', 'market'],
+      upgrades: ['market'],
+    });
+    const full = {
+      ...NOTHING,
+      buildings: ['clinic', 'workshop', 'market', 'bar'],
+    } as const;
+    expect(withPlayTestUpgrade(eight, full, 'market')).toEqual({
+      ...NOTHING,
+      buildings: ['workshop', 'market', 'bar'],
+      upgrades: ['market'],
+    });
+  });
+
+  // The buildings and upgrades, which are few, are followed card by card.
+  it.each(SEVENTH_AND_EIGHTH.map((one) => [nameOf(one), one] as const))(
+    'leads to every building and upgrade that is possible in %s, and to nothing else',
+    (_, scenario) => {
+      const seen = new Map<string, PlayTestState>();
+      const waiting: PlayTestState[] = [NOTHING];
+      for (let state = waiting.pop(); state; state = waiting.pop()) {
+        const key = kitKey(state);
+        if (seen.has(key)) continue;
+        seen.set(key, state);
+        const now = state;
+        const options = playTestOptionsOf(scenario, now);
+        waiting.push(
+          ...options.buildings.map((id) => withPlayTestBuilding(scenario, now, id)),
+          ...options.upgrades.map((id) => withPlayTestUpgrade(scenario, now, id)),
+          withoutPlayTestBuildings(scenario, now),
+        );
+      }
+      const kits = new Map(kitsIn(scenario).map((kit) => [kitKey(kit), kit]));
+      expect([...seen.keys()].sort()).toEqual([...kits.keys()].sort());
+
+      // What was chosen beside them is kept only as far as it fits: tried with one large set of each.
+      for (const { buildings, upgrades, research, boosts } of kits.values()) {
+        const [most] = maximalOf(research);
+        const now = {
+          buildings,
+          upgrades,
+          research: namesOf(most ?? 0),
+          boost: [...boosts].at(-1) ?? null,
+        };
+        const options = playTestOptionsOf(scenario, now);
+        for (const next of [
+          ...options.buildings.map((id) => withPlayTestBuilding(scenario, now, id)),
+          ...options.upgrades.map((id) => withPlayTestUpgrade(scenario, now, id)),
+        ]) {
+          const kit = kits.get(kitKey(next));
+          const mask = next.research.reduce((all, id) => all | bitOf(id), 0);
+          expect(kit?.research.has(mask) && kit.boosts.has(next.boost)).toBe(true);
+        }
+      }
+    },
+  );
+
+  // There are too many sets of research to try each. Leaving one out is always possible, in the
+  // dialog as in a campaign. So if the largest sets are possible and the smallest ones that a campaign
+  // can't have are not, then the two agree on every set. The boosts don't depend on the research.
+  it.each(SEVENTH_AND_EIGHTH.map((one) => [nameOf(one), one] as const))(
+    'leads to every research and boost that is possible in %s, and to nothing else',
+    (_, scenario) => {
+      for (const { buildings, upgrades, research, boosts } of kitsIn(scenario)) {
+        const kit = { ...NOTHING, buildings, upgrades };
+        const options = playTestOptionsOf(scenario, kit);
+        const offered = namesOf([...research].reduce((all, mask) => all | mask, 0));
+        expect([...options.research].sort()).toEqual([...offered].sort());
+        expect(new Set([null, ...options.boosts])).toEqual(boosts);
+
+        for (const mask of minimalMissingFrom(research)) {
+          expect(progressWith(scenario, { ...kit, research: namesOf(mask) })).toBeUndefined();
+        }
+        for (const mask of maximalOf(research)) {
+          const pressed = namesOf(mask).reduce<PlayTestState>(
+            (state, id) => withPlayTestResearch(scenario, state, id),
+            kit,
+          );
+          expect(pressed.research).toEqual(namesOf(mask));
+        }
+        // A card that isn't picked always does something.
+        const [most] = maximalOf(research);
+        const full = { ...kit, research: namesOf(most ?? 0) };
+        for (const id of options.research.filter((other) => !full.research.includes(other))) {
+          expect(withPlayTestResearch(scenario, full, id).research).toContain(id);
+        }
+      }
     },
   );
 });

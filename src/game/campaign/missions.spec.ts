@@ -9,6 +9,7 @@ import {
   missionsAfter,
   type OfferedMission,
   turnedDownAfter,
+  wayTo,
 } from './missions';
 
 const first = (mission: CampaignMission) => ({ mission, harder: false });
@@ -214,6 +215,27 @@ describe('the number of a mission outside the campaign (AC-WAR-005.6)', () => {
     for (const [name, number] of earliest) {
       const [mission, isHarder] = name.split(' ');
       expect(earliestNumberOf(mission, isHarder === 'true'), name).toBe(number);
+    }
+  });
+
+  it('goes by a way without an attack on the city that was turned down, where there is one (AC-APP-010.8)', () => {
+    const wanted = new Set(
+      everyWay().flatMap((way) =>
+        way.flatMap((_, index) =>
+          missionsAfter(way.slice(0, index)).map((one) => JSON.stringify(one)),
+        ),
+      ),
+    );
+    for (const text of wanted) {
+      const one = JSON.parse(text) as OfferedMission;
+      const way = wayTo(one) ?? [];
+      const turnedDown = way.some(
+        (mission, index) =>
+          mission !== 'runOnTheBank' &&
+          missionsAfter(way.slice(0, index)).some((other) => other.mission === 'runOnTheBank'),
+      );
+      expect(turnedDown, text).toBe(one.mission === 'runOnTheBank' && one.harder);
+      expect(way.length + 1, text).toBe(earliestNumberOf(one.mission, one.harder));
     }
   });
 
