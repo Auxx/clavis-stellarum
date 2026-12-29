@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSET_RECOVERY } from '../scenarios/asset-recovery';
+import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from '../scenarios/asset-recovery';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
 import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
@@ -324,6 +324,52 @@ describe('forcesOf', () => {
           { type: 'mainTank', count: 2 },
           { type: 'augmentedTrooper', count: 4 },
           { type: 'tamedBeast', count: 4 },
+        ],
+      },
+      animals: [],
+      packs: true,
+      rigPacks: false,
+      flares: 'cutFuel',
+    });
+  });
+
+  it('has everything of the harder Asset recovery that is in values.md (AC-WAR-006.9)', () => {
+    expect(forcesOf(ASSET_RECOVERY_HARDER)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 6 },
+        { type: 'mainTank', count: 5 },
+        { type: 'augmentedTrooper', count: 12 },
+        { type: 'tamedBeast', count: 6 },
+      ],
+      buildings: [
+        { type: 'campCentre', count: 1 },
+        { type: 'fuelPlant', count: 3 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'gunTurret', count: 7 },
+        { type: 'geneClinic', count: 1 },
+      ],
+      raid: [
+        { type: 'rocketInfantry', count: 1 },
+        { type: 'mainTank', count: 1 },
+        { type: 'augmentedTrooper', count: 3 },
+        { type: 'tamedBeast', count: 2 },
+      ],
+      raidShrinks: false,
+      takeBack: [],
+      forGroup: [
+        { type: 'augmentedTrooper', count: 2 },
+        { type: 'tamedBeast', count: 3 },
+      ],
+      drained: { count: 0, units: [] },
+      waves: {
+        count: 1,
+        units: [
+          { type: 'rocketInfantry', count: 3 },
+          { type: 'mainTank', count: 3 },
+          { type: 'augmentedTrooper', count: 5 },
+          { type: 'tamedBeast', count: 5 },
+          { type: 'chimera', count: 1 },
         ],
       },
       animals: [],

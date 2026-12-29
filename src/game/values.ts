@@ -1066,6 +1066,9 @@ export const VALUES = {
     campGuards: { alertRange: 10, chaseLimit: 14 },
   },
 
+  /** What every chimera has that comes in a mission (values.md). */
+  chimeraMutations: ['thickSkin', 'fastHealing'] satisfies Mutation[] as Mutation[],
+
   /** Run on the bank, a mission 6 (REQ-WAR-003). Times are in seconds. */
   runOnTheBank: {
     start: { substrate: 1200, water: 250 },
@@ -1137,7 +1140,6 @@ export const VALUES = {
         },
       },
     ] satisfies Wave[] as Wave[],
-    chimeraMutations: ['thickSkin', 'fastHealing'] satisfies Mutation[] as Mutation[],
     /** Without a radar, the first flare is announced this long after the start, and then one at every interval. */
     firstFlare: 330,
     flareInterval: 240,
@@ -1168,6 +1170,27 @@ export const VALUES = {
       rocketInfantry: 2,
       tamedBeast: 4,
       mainTank: 2,
+    } satisfies RaidForce as RaidForce,
+    /** The same three in the harder version (AC-WAR-006.9). */
+    harderRaid: {
+      ...NO_FORCE,
+      augmentedTrooper: 3,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+      mainTank: 1,
+    } satisfies RaidForce as RaidForce,
+    harderForGroup: {
+      ...NO_FORCE,
+      augmentedTrooper: 2,
+      tamedBeast: 3,
+    } satisfies RaidForce as RaidForce,
+    harderLastAttack: {
+      ...NO_FORCE,
+      augmentedTrooper: 5,
+      rocketInfantry: 3,
+      tamedBeast: 5,
+      mainTank: 3,
+      chimera: 1,
     } satisfies RaidForce as RaidForce,
     /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
     firstFlare: 240,

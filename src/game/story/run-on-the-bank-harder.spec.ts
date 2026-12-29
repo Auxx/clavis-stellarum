@@ -13,7 +13,8 @@ import type { Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
 import { DIALOGUE, radioIn } from './dialogue';
 
-const { harderWaves, harderPrepare, chimeraMutations } = VALUES.runOnTheBank;
+const { chimeraMutations } = VALUES;
+const { harderWaves, harderPrepare } = VALUES.runOnTheBank;
 const TIMES = harderWaves.map(({ time }) => time);
 const NAMES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'].map(
   (one) => `${one}WaveSetOut`,

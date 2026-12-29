@@ -5,6 +5,7 @@ import { CAMP_MARK, SETTLEMENTS } from '../map/asset-recovery-map';
 import { distance } from '../map/map-checks';
 import { createMission, type MissionState, tick } from '../mission';
 import { ASSET_RECOVERY } from '../scenarios/asset-recovery';
+import type { Scenario } from '../scenarios/scenario';
 import type { Point, Unit } from '../units/unit';
 import type { UnitType } from '../values';
 import { canSee } from '../vision';
@@ -42,6 +43,9 @@ interface Play {
   tanks: readonly [number, number, number];
   ticks: number;
   seed?: number;
+  scenario?: Scenario;
+  /** Whether the army goes with a group once it has joined, which is so if left out, or only ever waits at its settlement. */
+  escorts?: boolean;
 }
 
 /**
@@ -52,10 +56,10 @@ interface Play {
  * when the mission is decided, or after so many ticks.
  */
 export function playAssetRecovery(
-  { tanks, ticks, seed = 1 }: Play,
+  { tanks, ticks, seed = 1, scenario = ASSET_RECOVERY, escorts = true }: Play,
   afterTick: (state: MissionState) => void = () => undefined,
 ): MissionState {
-  const state = createMission({ scenario: ASSET_RECOVERY, seed });
+  const state = createMission({ scenario, seed });
   const own = (...types: UnitType[]): Unit[] =>
     state.units.filter(({ faction, type }) => faction === FACTION && types.includes(type));
   const order = (units: readonly Unit[]) =>
@@ -124,7 +128,7 @@ export function playAssetRecovery(
     if (going?.index !== fetching || own('mainTank').length === 0) fetching = null;
     if (going && ready.length >= (tanks[going.index] ?? 0)) fetching = going.index;
     const goal = fetching === null ? undefined : going?.group;
-    const place = goal ?? MUSTER;
+    const place = (escorts ? goal : goal?.workers?.home) ?? MUSTER;
     const seen = [
       ...state.units.filter(({ faction, workers }) => faction !== FACTION && !workers),
       ...state.buildings.filter(({ faction }) => faction === 'green'),

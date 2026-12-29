@@ -13,6 +13,7 @@ import { VALUES } from '../values';
 import { isRevealed } from '../vision';
 import { advances, type Needs, needsToFight } from './advance';
 import { noCampLeft } from './camps';
+import { chimeraCame, chimeraSeen } from './chimeras';
 import { newMeans } from './new-means';
 import type { MissionScript } from './script';
 import {
@@ -43,11 +44,14 @@ const {
   firstRaid,
   raidInterval,
   raid,
+  harderRaid,
   markDelay,
   forGroupDelay,
   forGroup,
+  harderForGroup,
   lastAttackDelay,
   lastAttack,
+  harderLastAttack,
   firstFlare,
   flareInterval,
 } = VALUES.assetRecovery;
@@ -88,17 +92,22 @@ const groupWentOver =
   ({ events }) =>
     events.some((event) => event.type === 'workersWentOver' && event.faction === faction);
 
+/** A group of the player's has nobody beside it, and will turn round soon (AC-UNT-018.6). Only in the harder version. Also for the dialogue. */
+export const groupAlone: Condition = (state) =>
+  groupsOutside(state).some(({ workers }) => workers !== undefined && workers.aloneTicks > 0);
+
 /** Sends a raid out of Shinsei's camp (AC-WAR-006.8). */
 function sendRaid(state: MissionState): void {
   const number = turnOf(state, 'campDeployed', firstRaid, raidInterval) + 1;
-  sendCampRaid(state, CAMP_MARK, { number, units: raid });
+  sendCampRaid(state, CAMP_MARK, { number, units: state.harder ? harderRaid : raid });
 }
 
 /** Sends the units that come for a group, or for the camp if it is safe already (AC-WAR-006.7). */
 function sendForGroup(state: MissionState, settlement: Settlement): void {
   const group = groupOf(state, settlement);
-  if (group) sendFromCamp(state, { number: 1, units: forGroup, at: group });
-  else sendCampRaid(state, CAMP_MARK, { number: 1, units: forGroup });
+  const units = state.harder ? harderForGroup : forGroup;
+  if (group) sendFromCamp(state, { number: 1, units, at: group });
+  else sendCampRaid(state, CAMP_MARK, { number: 1, units });
 }
 
 const joined = ({ name }: Settlement) => `${name}GroupJoined`;
@@ -146,7 +155,10 @@ function needsOf(state: MissionState): Needs | null {
   return needsToFight(state, ['fuelPlant', 'substrateRefinery', 'barracks']);
 }
 
-/** Asset recovery, a mission 7 or 8 (REQ-WAR-006). What is said is in `DIALOGUE`. */
+/**
+ * Asset recovery, which is mission 7 or 8, or, harder, mission 8 (REQ-WAR-006). What is said is in `DIALOGUE`. Both
+ * versions follow this script, and what differs is asked of the state.
+ */
 export const ASSET_RECOVERY_SCRIPT: MissionScript = {
   goals: [
     [{ id: 'campDeployed', place: () => CAMP_MARK, done: buildingFinished('campCentre') }],
@@ -198,6 +210,7 @@ export const ASSET_RECOVERY_SCRIPT: MissionScript = {
     ...joinings,
     { name: 'firstGroupJoined', when: any(...SETTLEMENTS.map((one) => happened(joined(one)))) },
     { name: 'pursuersSetOut', when: any(...SETTLEMENTS.map((one) => happened(pursued(one)))) },
+    { name: 'groupAlone', when: groupAlone },
     { name: 'groupTakenBack', when: groupWentOver('green') },
     { name: 'firstGroupSafe', when: (state) => groupsSafe(state) >= 1 },
     { name: 'secondGroupSafe', when: (state) => groupsSafe(state) >= 2 },
@@ -234,9 +247,15 @@ export const ASSET_RECOVERY_SCRIPT: MissionScript = {
       name: 'lastAttackSetOut',
       when: after(lastAttackDelay, 'groupsBack'),
       // From the edge, so that it comes without Shinsei's camp too (AC-WAR-006.10).
-      then: (state) => sendEdgeAttack(state, CAMP_MARK, { number: 1, units: lastAttack }),
+      then: (state) =>
+        sendEdgeAttack(state, CAMP_MARK, {
+          number: 1,
+          units: state.harder ? harderLastAttack : lastAttack,
+        }),
     },
+    chimeraCame,
     { name: 'lastAttackSeen', when: edgeAttackSeen },
+    { name: 'chimeraSeen', when: chimeraSeen },
     {
       name: 'centreLostDefending',
       when: all(happened('groupsBack'), not(happened('lastAttackBeaten')), lastCentreLost),
