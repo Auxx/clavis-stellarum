@@ -24,6 +24,7 @@ import { canSee, isPlaceInSight } from '../vision';
 import { canTarget, chooseTarget, distanceTo, isInReach } from './choose-target';
 import { damageBuilding, fireAt } from './damage';
 import { fireShell } from './shells';
+import { type ShieldCover, shieldCoverOf } from './shields';
 import { aimTurrets, fireTurret } from './turrets';
 import { reportBuildingDamage, reportDamage } from './under-attack';
 import {
@@ -108,7 +109,8 @@ export function attack(state: MissionState): void {
   shooters.length = 0;
   targets.length = 0;
   // Everyone chooses before anyone fires, so that all who were alive at the start of the
-  // tick get to fire, and the order of the units in the state never decides a fight.
+  // tick get to fire, and the order of the units in the state never decides a fight. Only
+  // where a shield is used up does it say which of the tick's hits get through (D-59.9).
   const turretShots = aimTurrets(state, index);
   for (const unit of state.units) {
     const target = unit.health > 0 ? aim(state, index, unit) : undefined;
@@ -124,13 +126,14 @@ export function attack(state: MissionState): void {
   }
   // Before anyone fires too, and only once, because every shot asks.
   const towers = shooters.length > 0 ? helpingTowers(state) : [];
+  const cover = shooters.length > 0 || turretShots.length > 0 ? shieldCoverOf(state) : null;
   for (let i = 0; i < shooters.length; i++) {
     const shooter = shooters[i] as Unit;
     // For shells and shots, at units and buildings alike.
     const factor = towerDamageFactor(towers, shooter) * damageFactorOf(shooter);
-    shoot(state, shooter, targets[i] as Unit | Building, factor);
+    shoot(state, shooter, targets[i] as Unit | Building, factor, cover);
   }
-  for (const shot of turretShots) fireTurret(state, shot);
+  for (const shot of turretShots) fireTurret(state, shot, cover);
 }
 
 /**
@@ -310,7 +313,13 @@ function face(unit: Unit, target: Point): void {
  * Fires if the weapon is loaded, with the damage multiplied by a factor, and records the shot for
  * the interface.
  */
-function shoot(state: MissionState, shooter: Unit, target: Unit | Building, factor: number): void {
+function shoot(
+  state: MissionState,
+  shooter: Unit,
+  target: Unit | Building,
+  factor: number,
+  cover: ShieldCover | null,
+): void {
   const weapon = weaponOf(shooter);
   if (weapon === null) return;
   const shell = shellOf(weapon);
@@ -319,7 +328,7 @@ function shoot(state: MissionState, shooter: Unit, target: Unit | Building, fact
     fireShell(state, shooter, weapon, shell, target.id, pointOf(target), factor);
     reload(shooter, weapon, state.tick);
   } else if (isUnit(target)) {
-    if (!fireAt(state, shooter, target, factor)) return;
+    if (!fireAt(state, shooter, target, factor, cover)) return;
   } else {
     if (state.tick < shooter.nextShotTick || target.faction === shooter.faction) return;
     damageBuilding(state, weapon, shooter.faction, target, factor);

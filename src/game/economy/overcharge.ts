@@ -1,6 +1,7 @@
 import { overchargeSecondsOf } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
+import { darkenShields, restoreShields } from '../combat/shields';
 import { type Faction, FACTIONS } from '../faction';
 import type { MissionState } from '../mission';
 import { type BuildingType, VALUES } from '../values';
@@ -82,6 +83,7 @@ export function startOvercharge(state: MissionState, faction: Faction, buildingI
   bank.charge = 0;
   const endTick = state.tick + secondsToTicks(overchargeSecondsOf(state, faction));
   begin(state, faction, { kind: 'overcharge', endTick });
+  restoreShields(state, faction);
 }
 
 function banksOf(state: MissionState, faction: Faction): Building[] {
@@ -126,11 +128,15 @@ function fill(state: MissionState, faction: Faction): void {
 export function advanceOvercharges(state: MissionState): void {
   for (const faction of FACTIONS) {
     const surge = state.surges[faction];
-    if (surge && state.tick >= surge.endTick) state.surges[faction] = null;
+    if (surge && state.tick >= surge.endTick) {
+      state.surges[faction] = null;
+      if (surge.kind === 'overcharge') darkenShields(state, faction);
+    }
     if (isOvercharged(state, faction) && isFlareOn(state)) {
       const endTick = state.tick + secondsToTicks(VALUES.overcharge.blackout);
       begin(state, faction, { kind: 'blackout', endTick });
       for (const bank of banksOf(state, faction)) bank.charge = 0;
+      darkenShields(state, faction);
     }
     fill(state, faction);
   }

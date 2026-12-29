@@ -22,6 +22,7 @@ export const PRODUCES: Partial<Record<BuildingType, readonly UnitType[]>> = {
     'arcBot',
     'mech',
     'artillery',
+    'shieldCarrier',
   ],
 };
 
@@ -30,6 +31,7 @@ const UNIQUE_UNITS: Partial<Record<UnitType, Faction>> = {
   arcBot: 'blue',
   augmentedTrooper: 'green',
   tamedBeast: 'green',
+  shieldCarrier: 'blue',
 };
 
 /**

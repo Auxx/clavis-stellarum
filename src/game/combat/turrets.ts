@@ -8,6 +8,7 @@ import { isUnit, type Unit } from '../units/unit';
 import type { UnitIndex } from '../units/unit-index';
 import { chooseTarget } from './choose-target';
 import { damageToUnit } from './damage';
+import { hitUnit, type ShieldCover } from './shields';
 import { reportDamage } from './under-attack';
 import { ticksBetweenShots } from './weapons';
 
@@ -44,12 +45,16 @@ export function aimTurrets(state: MissionState, index: UnitIndex): TurretShot[] 
 }
 
 /** Fires a shot from `aimTurrets`, and records it for the interface. */
-export function fireTurret(state: MissionState, { turret, target }: TurretShot): void {
+export function fireTurret(
+  state: MissionState,
+  { turret, target }: TurretShot,
+  cover: ShieldCover | null,
+): void {
   const { id, faction } = turret;
   const from = middleOf(turret);
   const damage =
     damageToUnit(state, 'gunTurret', faction, target) * overchargedDamage(state, faction);
-  target.health = Math.max(0, target.health - damage);
+  hitUnit(target, damage, cover);
   turret.nextShotTick = state.tick + ticksBetweenShots('gunTurret');
   state.events.push({
     type: 'fired',

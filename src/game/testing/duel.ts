@@ -1,7 +1,7 @@
 import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
 import { TEST_MAP } from '../map/test-map';
-import { createMission, tick } from '../mission';
+import { createMission, type MissionState, tick } from '../mission';
 import type { ScenarioUnit } from '../scenarios/scenario';
 import type { Unit } from '../units/unit';
 import type { UnitType } from '../values';
@@ -29,13 +29,18 @@ export interface DuelResult {
 
 /**
  * Runs a fight between two small groups that stand in range and don't move
- * (AC-UNT-005.2 to 005.4, 007.2 and 011.7). Who fires at whom is decided by the attack system, as in
- * a mission.
+ * (AC-UNT-005.2 to 005.4, 007.2, 011.7 and 017.9). Who fires at whom is decided by the attack system, as in
+ * a mission. `prepare` changes the mission before it starts.
  */
-export function duel(blue: Fighter[], red: Fighter[], seed = 1): DuelResult {
+export function duel(
+  blue: Fighter[],
+  red: Fighter[],
+  seed = 1,
+  prepare?: (state: MissionState) => void,
+): DuelResult {
   const group = (types: Fighter[], faction: Faction, dx: number): ScenarioUnit[] =>
     types.map((type, dy) => ({ ...fighter(type), faction, dx, dy }));
-  return fight([...group(blue, 'blue', 0), ...group(red, 'red', DISTANCE)], seed);
+  return fight([...group(blue, 'blue', 0), ...group(red, 'red', DISTANCE)], seed, prepare);
 }
 
 /**
@@ -51,11 +56,16 @@ export function duelAround(one: UnitType, others: UnitType[], distance: number):
   return fight([{ type: one, faction: 'blue', dx: 0, dy: 0 }, ...round], 1);
 }
 
-function fight(placed: ScenarioUnit[], seed: number): DuelResult {
+function fight(
+  placed: ScenarioUnit[],
+  seed: number,
+  prepare?: (state: MissionState) => void,
+): DuelResult {
   const state = createMission({
     scenario: { name: 'duel', map: TEST_MAP, units: placed },
     seed,
   });
+  prepare?.(state);
   // Kept here, so that destroyed units are still in the result.
   const units = [...state.units];
   const standing = (faction: Faction) =>

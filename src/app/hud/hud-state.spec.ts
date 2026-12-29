@@ -560,6 +560,7 @@ describe('productionOf', () => {
         'arcBot',
         'mech',
         'artillery',
+        'shieldCarrier',
       ],
       settingPoint: true,
     });

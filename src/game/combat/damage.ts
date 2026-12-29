@@ -3,13 +3,14 @@ import type { Building } from '../buildings/building';
 import type { Side } from '../faction';
 import type { Unit } from '../units/unit';
 import { type TargetKind, type UnitType, VALUES, type WeaponType } from '../values';
+import { hitUnit, type ShieldCover } from './shields';
 import { reload, shellOf, weaponOf } from './weapons';
 
 export type Armour = 'light' | 'heavy';
 
 /**
  * Infantry, scout vehicles, artillery, bots, tamed beasts and nippers are lightly armoured, and other
- * vehicles, mechs, chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 016, REQ-WLD-002, 003).
+ * vehicles, mechs, chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 017, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {
   rifleInfantry: 'light',
@@ -25,6 +26,7 @@ const UNIT_ARMOUR: Record<UnitType, Armour> = {
   augmentedTrooper: 'light',
   tamedBeast: 'light',
   chimera: 'heavy',
+  shieldCarrier: 'heavy',
   nipper: 'light',
   slab: 'heavy',
 };
@@ -44,6 +46,7 @@ const UNIT_TARGET_KIND: Record<UnitType, TargetKind> = {
   augmentedTrooper: 'infantry',
   tamedBeast: 'infantry',
   chimera: 'heavy',
+  shieldCarrier: 'heavy',
   nipper: 'infantry',
   slab: 'heavy',
 };
@@ -113,13 +116,14 @@ export function damageBuilding(
  * Fires one shot at a unit on this tick, if the shooter has a loaded weapon and
  * the target is not of its own faction. Says whether a shot was fired. Whether
  * the target is in range, and whether both still have health, is for the caller
- * to check. The damage is multiplied by `factor`, as in `damageBuilding`.
+ * to check. The damage is multiplied by `factor`, as in `damageBuilding`, and `cover` may stop it.
  */
 export function fireAt(
   state: WithBonuses & { tick: number },
   shooter: Unit,
   target: Unit,
   factor = 1,
+  cover: ShieldCover | null = null,
 ): boolean {
   const { tick } = state;
   const weapon = weaponOf(shooter);
@@ -127,7 +131,7 @@ export function fireAt(
     return false;
   }
   const damage = damageToUnit(state, weapon, shooter.faction, target) * factor;
-  target.health = Math.max(0, target.health - damage);
+  hitUnit(target, damage, cover);
   reload(shooter, weapon, tick);
   return true;
 }

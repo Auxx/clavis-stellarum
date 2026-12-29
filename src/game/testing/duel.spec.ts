@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
-import { tick } from '../mission';
+import { secondsToTicks } from '../clock';
+import type { Faction } from '../faction';
+import { type MissionState, tick } from '../mission';
 import { mutate } from '../units/living';
 import { createUnit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
@@ -107,6 +109,51 @@ describe('matchups', () => {
     const tanks = (count: number) => Array<UnitType>(count).fill('mainTank');
     expect(duelAround('chimera', tanks(3), 1.4).winner).toBe('blue');
     expect(duelAround('chimera', tanks(5), 1.4).winner).toBe('red');
+  });
+});
+
+describe('matchups with a shield carrier (AC-UNT-017.9)', () => {
+  const tanks = (count: number) => Array<Fighter>(count).fill('mainTank');
+  const covered = [...tanks(2), 'shieldCarrier'] as const satisfies Fighter[];
+
+  it('has two main tanks with one beat two, and lose none', () => {
+    expect(beats([...covered], tanks(2))).toBe(true);
+    const { units } = duel([...covered], tanks(2));
+    expect(units.slice(0, 3).every(({ health }) => health > 0)).toBe(true);
+  });
+
+  it('has them lose against four', () => {
+    expect(beats(tanks(4), [...covered])).toBe(true);
+  });
+
+  it('has them beat three during an overcharge', () => {
+    const endTick = secondsToTicks(VALUES.overcharge.length) + 1;
+    const during = (faction: Faction) => (state: MissionState) => {
+      state.surges[faction] = { kind: 'overcharge', endTick };
+    };
+    expect(duel([...covered], tanks(3), 1, during('blue')).winner).toBe('blue');
+    expect(duel(tanks(3), [...covered], 1, during('red')).winner).toBe('red');
+  });
+
+  it('has three main tanks with one destroy two gun turrets, and nobody loses health', () => {
+    const state = missionOn(
+      'B...........',
+      ...Array<string>(9).fill('............'),
+      '...........R',
+    );
+    placeBuilding(state, 'fuelPlant', 'red', 9, 0, { finished: true });
+    const turrets = [3, 6].map((y) =>
+      placeBuilding(state, 'gunTurret', 'red', 7, y, { finished: true }),
+    );
+    const units = [
+      ...[3.5, 5, 6.5].map((y) => createUnit(state, 'mainTank', 'blue', 4.5, y)),
+      createUnit(state, 'shieldCarrier', 'blue', 3.5, 5),
+    ];
+    for (let i = 0; i < secondsToTicks(60) && turrets.some(({ health }) => health > 0); i++) {
+      tick(state);
+      for (const { type, health } of units) expect(health, type).toBe(VALUES.units[type].health);
+    }
+    expect(turrets.map(({ health }) => health)).toEqual([0, 0]);
   });
 });
 

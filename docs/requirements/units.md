@@ -242,8 +242,9 @@ New in 0.7.0, based on D-59. Blue's mid-game unique unit, a vehicle that puts a 
 - **AC-UNT-017.4** A shield that hasn't been hit for a while gets its strength back bit by bit. One that is used up goes **dark**: it covers nobody, and comes
   back at full strength after the time in values.md.
 - **AC-UNT-017.5** An overcharge brings all shields of the player's back at full strength, dark ones too, and halves what each hit takes from them. When it ends, also
-  by a blackout, all of them go dark. The "Overcharge" action says so while the player has a shield carrier.
-- **AC-UNT-017.6** Where shields overlap, each hit goes to the one with the most strength left.
+  by a blackout, all of them go dark for the full time, those that are dark already too. The "Overcharge" action says so while the player has a shield carrier.
+- **AC-UNT-017.6** Where shields overlap, each hit goes to the one with the most strength left. Of two that are as strong, that
+  of the carrier made first takes it.
 - **AC-UNT-017.7** A hit that the shield stops still counts as an attack on the unit: for "under attack" alerts, guards and animals.
 - **AC-UNT-017.8** The player sees how far a shield reaches, how strong it still is, when it is hit, and that it is dark, all without
   colour. It never hides a unit, a health bar or a mark.

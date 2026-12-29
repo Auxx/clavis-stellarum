@@ -48,6 +48,7 @@ describe('armourOf', () => {
       augmentedTrooper: 'light',
       tamedBeast: 'light',
       chimera: 'heavy',
+      shieldCarrier: 'heavy',
       nipper: 'light',
       slab: 'heavy',
     });
@@ -71,6 +72,7 @@ describe('targetKindOf', () => {
       augmentedTrooper: 'infantry',
       tamedBeast: 'infantry',
       chimera: 'heavy',
+      shieldCarrier: 'heavy',
       nipper: 'infantry',
       slab: 'heavy',
     });

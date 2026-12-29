@@ -588,7 +588,11 @@ describe('what a pack stops for (AC-WLD-002.2)', () => {
       const full = runner.health;
       sendPack(state, NEST, 4, runner.id);
       tick(state, [{ type: 'move', faction: 'blue', unitIds: [runner.id], x: 48, y: 10 }]);
-      runUntil(state, () => runner.health < full, 25);
+      // A bite that a shield carrier's shield stops has caught it too (AC-UNT-017.7).
+      const isBitten = () =>
+        runner.health < full ||
+        (runner.shield !== undefined && runner.shield.strength < VALUES.shields.strength);
+      runUntil(state, isBitten, 25);
       expect(runner.travel).not.toBeNull();
     },
   );

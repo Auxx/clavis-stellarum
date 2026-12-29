@@ -156,6 +156,7 @@ const UNIT_REACH: Record<UnitType, number> = {
   augmentedTrooper: 0.9,
   tamedBeast: 0.8,
   chimera: 1.75,
+  shieldCarrier: 0.8,
 };
 
 /** The same for its gear, which is smaller, so that the frames take less memory. */
@@ -175,6 +176,7 @@ const GEAR_REACH: Record<UnitType, number> = {
   augmentedTrooper: 0.65,
   tamedBeast: 0.55,
   chimera: 1.5,
+  shieldCarrier: 0.6,
 };
 
 /** The same for a turret without its gun, which makes up for the gun's own images. */
@@ -199,6 +201,7 @@ export const GEAR_TYPE: Record<UnitType, UnitType> = {
   augmentedTrooper: 'rifleInfantry',
   tamedBeast: 'tamedBeast',
   chimera: 'chimera',
+  shieldCarrier: 'shieldCarrier',
 };
 
 /**
@@ -222,6 +225,7 @@ export const MARK_HEIGHT: Record<UnitType, number> = {
   augmentedTrooper: 0.8,
   tamedBeast: 1.05,
   chimera: 1.95,
+  shieldCarrier: 1.05,
 };
 export const MARK_REACH = 0.3;
 
@@ -243,6 +247,7 @@ export const ART_SCALE: Record<UnitType, number> = {
   augmentedTrooper: 0.055,
   tamedBeast: 0.05,
   chimera: 0.075,
+  shieldCarrier: 0.05,
 };
 
 /**
@@ -456,6 +461,7 @@ const GEAR_LAP: Record<UnitType, number> = {
   augmentedTrooper: (Math.PI * 2) / 0.9,
   tamedBeast: 16,
   chimera: 20,
+  shieldCarrier: 3,
 };
 /** How near treads come to the ends of a track or wheel, in the art set's units. */
 const TREAD_MARGIN = 0.6;
@@ -798,6 +804,9 @@ function drawGear(
     case 'arcBot':
       for (const y of [-9, 5.2]) tread(g, -6.6, y, 12.4, 3.8, lap, frame);
       break;
+    case 'shieldCarrier':
+      for (const y of [-8.8, 4.8]) tread(g, -9.5, y, 19, 4, lap, frame);
+      break;
     case 'mech':
       drawMechLegs(g, frame);
       break;
@@ -1065,6 +1074,23 @@ function drawMobileCamp(g: Brush, shades: Shades): void {
   g.rect('top', 6.8, -5.8, 3.2, 11.6, 1.4, light);
   g.rect('top', 10.6, -4.4, 2.4, 8.8, 1, INK.glass);
   g.disc('top', 8.4, 0, 1.3, INK.amber);
+}
+
+/**
+ * The shield carrier, until it gets its real look: a plain hull between two tracks, with a mast
+ * that holds a dish on its roof. It has no muzzle, as it has no weapon (AC-UNT-017.1).
+ */
+function drawShieldCarrier(g: Brush, shades: Shades): void {
+  const [light, mid, dark] = shades;
+  g.rect('shade', -9, -5.6, 18, 11.2, [2, 4, 4, 2], dark);
+  g.rect('body', -9, -5.6, 18, 11.2, [2, 4, 4, 2], mid);
+  g.rect('top', 4.2, -3.6, 2.4, 7.2, 0.9, INK.glass);
+  g.rect('body', -7.8, -3.4, 2.6, 6.8, 0.8, INK.dark);
+  g.disc('top', -0.8, 0, 4.6, INK.stone);
+  g.disc('top', -0.8, 0, 3.6, INK.pale);
+  g.line('top', INK.dark, 0.9, [-4.4, 0], [2.8, 0]);
+  g.line('top', INK.dark, 0.9, [-0.8, -3.6], [-0.8, 3.6]);
+  g.disc('top', -0.8, 0, 1.6, light);
 }
 
 /**
@@ -1517,6 +1543,9 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       break;
     case 'artillery':
       drawArtillery(brush, shades);
+      break;
+    case 'shieldCarrier':
+      drawShieldCarrier(brush, shades);
       break;
     case 'nipper':
       drawNipper(brush, shades);

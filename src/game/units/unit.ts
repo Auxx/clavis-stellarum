@@ -1,6 +1,7 @@
 import { fullHealthOf, unitHealthOf, type WithBonuses } from '../bonuses';
 import type { Building } from '../buildings/building';
 import type { Harvest } from '../economy/harvesting';
+import { newShield, type Shield } from '../combat/shields';
 import { type Faction, isFaction, type Side } from '../faction';
 import type { Mutation, UnitType } from '../values';
 import { isAlive } from './unit-traits';
@@ -203,6 +204,8 @@ export interface Unit {
   calm?: true;
   /** For what is alive of Shinsei's (AC-UNT-013.1). Left out for other units. */
   living?: Living;
+  /** For a shield carrier, its shield (REQ-UNT-017). Left out for other units. */
+  shield?: Shield;
 }
 
 /** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */
@@ -272,6 +275,7 @@ export function createUnit<Owner extends Side>(
       changedTick: null,
     };
   }
+  if (type === 'shieldCarrier') unit.shield = newShield();
   if (faction === 'green' && isAlive(type)) {
     unit.living = {
       mutations: [],

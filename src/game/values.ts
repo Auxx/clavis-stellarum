@@ -20,6 +20,7 @@ export const UNIT_TYPES = [
   'augmentedTrooper',
   'tamedBeast',
   'chimera',
+  'shieldCarrier',
 ] as const;
 
 /** The animals (REQ-WLD-002, 003). They follow the same rules as units, but nobody can make them. */
@@ -288,6 +289,14 @@ export const VALUES = {
     tamedBeast: { substrate: 0, water: 60, buildTime: 14, health: 160, speed: 2.8, vision: 6 },
     // Only a mission brings one, so it has no cost and no time.
     chimera: { substrate: 0, water: 0, buildTime: 0, health: 1400, speed: 1.3, vision: 7 },
+    shieldCarrier: {
+      substrate: 250,
+      water: 20,
+      buildTime: 30,
+      health: 300,
+      speed: 1.6,
+      vision: 6,
+    },
     // Nobody makes an animal, so it has no cost and no time.
     nipper: { substrate: 0, water: 0, buildTime: 0, health: 45, speed: 2.6, vision: 6 },
     slab: { substrate: 0, water: 0, buildTime: 0, health: 400, speed: 0.7, vision: 4 },
@@ -443,6 +452,21 @@ export const VALUES = {
     blackout: 20,
     /** What a full bank does when it is destroyed. The reach is from its edge, in tiles. */
     explosion: { damage: 250, reach: 2.5 },
+  },
+
+  /** The shield of a shield carrier (REQ-UNT-017). Times are in seconds. */
+  shields: {
+    /** The damage that it stops until it goes dark. */
+    strength: 400,
+    /** How far it reaches, from the middle of the carrier to that of a unit, in tiles. */
+    reach: 3,
+    /** How long without a hit before it gets strength back. */
+    rest: 5,
+    strengthPerSecond: 20,
+    /** How long it stays dark. */
+    dark: 25,
+    /** The share of a hit that it loses during an overcharge. */
+    overchargedShare: 0.5,
   },
 
   /** How red's broadcast tower helps red's units (AC-BLD-007.2). */

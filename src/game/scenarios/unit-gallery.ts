@@ -11,7 +11,7 @@ const COLUMNS = 4;
  * there. Six tiles or more apart, so that they don't all fight at once.
  */
 const PLACES: Record<Faction, { left: number; first: number; step: number }> = {
-  blue: { left: -COLUMNS, first: -3, step: -3 },
+  blue: { left: -COLUMNS, first: 0, step: -3 },
   red: { left: -COLUMNS - 2, first: 15, step: 3 },
   green: { left: -COLUMNS, first: -15, step: -3 },
 };
