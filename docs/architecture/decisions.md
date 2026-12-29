@@ -2117,6 +2117,13 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the
   dialogue and in `story.json`. Until the openings of missions 7 and 8 and the message about the shield carrier are written and agreed to, the game
   says nothing in their place. _(My call.)_
+- **D-58.25** The deposit has three parts of 3 × 3 tiles that touch at an edge of one tile each. A fuel rig takes the middle of a part wherever it
+  stands there, and fits nowhere between two, so there is always room for three and never for four, without a rule that counts them. The shape is
+  `DEPOSIT_ROWS` in `src/game/scenarios/fuel-rig.ts`, and `f` on a map. _(My call.)_
+- **D-58.26** The camp centre nearest to the deposit constructs a fuel rig, however far away it is, and nothing else meanwhile (AC-BLD-002.6). A player
+  without a finished camp centre can't construct one. Those that are finished go on without it. _(My call.)_
+- **D-58.27** The fuel is amber, like what a capacitor bank holds, on ground that the flare has burnt. It shrinks in 9 steps from its edges, a few tiles at a
+  time, because each step draws the ground again. The burnt ground stays, and the drill stands still once it is empty. On the minimap the fuel is a bright yellow, lighter than ice. _(My call.)_
 - **D-58.28** Workers go into a camp centre as soon as they are within 1.5 tiles of it, also when the player sent them past it. They
   don't have to touch it, so units that stand all round it don't keep them out. _(My call.)_
 - **D-58.29** A group that the player has ordered somewhere stays there, and doesn't set out for the camp centre by itself again. That only

@@ -1,4 +1,5 @@
 import type { Faction } from '../faction';
+import type { MapData } from '../map/map-data';
 import type { BuildingType, CityBuildingType } from '../values';
 import { type Building } from './building';
 import { buildingsOf } from './queries';
@@ -18,6 +19,7 @@ export const NEEDS: Record<ConstructibleType, BuildingType> = {
   fuelPlant: 'campCentre',
   substrateRefinery: 'fuelPlant',
   waterPump: 'fuelPlant',
+  fuelRig: 'fuelPlant',
   capacitorBank: 'vehicleFactory',
   barracks: 'fuelPlant',
   vehicleFactory: 'substrateRefinery',
@@ -28,6 +30,11 @@ export const NEEDS: Record<ConstructibleType, BuildingType> = {
 
 /** In the order the construction menu lists them. */
 export const CONSTRUCTIBLE_TYPES = Object.keys(NEEDS) as ConstructibleType[];
+
+/** What a mission on this map offers that doesn't say: everything that can stand there (AC-BLD-010.2). */
+export function constructibleOn({ fuelLeft }: Pick<MapData, 'fuelLeft'>): ConstructibleType[] {
+  return CONSTRUCTIBLE_TYPES.filter((type) => type !== 'fuelRig' || fuelLeft !== null);
+}
 
 /** The buildings that only one faction constructs (AC-BLD-008.1). */
 const UNIQUE_BUILDINGS: Partial<Record<ConstructibleType, Faction>> = { capacitorBank: 'blue' };

@@ -40,6 +40,14 @@ export const PALETTE = {
   iceLight: '#e4f4fa',
   iceCrack: 'rgba(92,145,170,.55)',
 
+  /** The fuel deposit: the burnt ground, and the fuel on it, in the colour of what a capacitor bank holds. */
+  depositEdge: 'rgba(66,42,24,.45)',
+  depositBed: '#5b4030',
+  depositCrack: 'rgba(30,20,14,.5)',
+  fuelEdge: '#c9811c',
+  fuel: '#f2b430',
+  fuelLight: '#ffe07a',
+
   /** The ring and corners of the pickup point, painted on the ground. */
   groundPaint: '#e9dcae',
   /** The mound of a nest, thinning out round it, and its hole. */
@@ -374,6 +382,8 @@ export const MINIMAP_INK = {
   substrate: '#c8652f',
   ice: '#b5dcee',
   shelter: '#a9804c',
+  /** The fuel deposit, lighter than ice, so that it stands out from any ground. */
+  fuel: '#ffee58',
   /** On moss, which is darker than sand and as light as the two above. */
   substrateOnMoss: '#f79a4a',
   shelterOnMoss: '#4a3b26',

@@ -23,8 +23,8 @@ import { drawMark, MARK_REACH } from './unit-sprites';
  * the shadow of one building never falls over another one's roof.
  *
  * A gun turret's gun is a sprite of its own too, so that it can turn on its own
- * (D-9.5), and so are the dish of a radar, the drill of a survey rig and the light on a fuel
- * plant. Sizes below are in tiles, from the middle of the building's footprint.
+ * (D-9.5), and so are the dish of a radar, the drill of a survey rig or a fuel rig and the light on a
+ * fuel plant. Sizes below are in tiles, from the middle of the building's footprint.
  */
 
 /** What a sprite shows. The shadows are silhouettes that the renderer lays down first. */
@@ -120,6 +120,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   fuelPlant: 0.22,
   substrateRefinery: 0.22,
   waterPump: 0.16,
+  fuelRig: 0.42,
   barracks: 0.18,
   vehicleFactory: 0.26,
   radar: 0.2,
@@ -147,6 +148,9 @@ const NO_OFFSET = { x: 0, y: 0 } as const;
 
 /** Where the dish of a radar turns, from the middle of the radar downwards, in tiles. */
 export const DISH_Y = -0.22;
+
+/** Where the drill of a fuel rig turns, from the middle of the rig downwards, in tiles. */
+export const RIG_DRILL_Y = 0.1;
 
 /** How far a sprite reaches from the middle of its footprint, beyond half its longer side. */
 const REACH_BEYOND = 0.7;
@@ -777,7 +781,51 @@ function drawBroadcastTower(g: Painter, [light, mid, dark]: Shades): void {
   g.disc(-0.12, -0.74, 0.07, g.lamp);
 }
 
-/** The drill of the rig, seen from above: three blades. It lies in the housing, without a shadow. */
+/**
+ * The fuel rig: a tall derrick over the drill, with a pump house at its foot and a tank beside it. The round
+ * survey rig is low and has neither.
+ */
+function drawFuelRig(g: Painter, [light, mid, dark]: Shades): void {
+  // The tank, full of what comes up, and its pipe.
+  g.rect(0.3, 0.02, 0.4, 0.1, 0, INK.mid);
+  g.disc(0.68, -0.1, 0.27, INK.side);
+  g.disc(0.66, -0.16, 0.27, INK.pale);
+  g.disc(0.66, -0.16, 0.17, INK.charge);
+  // The table that the drill turns in.
+  g.disc(0, RIG_DRILL_Y, 0.3, INK.side);
+  g.disc(0, RIG_DRILL_Y, 0.25, INK.cell);
+  // The derrick, a lattice from its four feet up to the crown.
+  for (const side of [-1, 1]) {
+    g.poly(
+      INK.side,
+      [side * 0.38, -0.12],
+      [side * 0.3, -0.12],
+      [side * 0.06, -0.95],
+      [side * 0.14, -0.95],
+    );
+    g.poly(
+      INK.dark,
+      [side * 0.62, 0.4],
+      [side * 0.5, 0.4],
+      [side * 0.08, -0.95],
+      [side * 0.18, -0.95],
+    );
+  }
+  g.rect(-0.42, -0.24, 0.84, 0.06, 0, INK.dark);
+  g.rect(-0.3, -0.56, 0.6, 0.06, 0, INK.dark);
+  g.poly(INK.mid, [-0.4, -0.22], [-0.34, -0.2], [0.27, -0.52], [0.22, -0.55]);
+  g.poly(INK.mid, [0.4, -0.22], [0.34, -0.2], [-0.27, -0.52], [-0.22, -0.55]);
+  g.box(-0.26, -1.08, 0.52, 0.2, 0.07, 0.04, INK.hazard, dark);
+  g.rect(-0.26, -1.08, 0.52, 0.07, 0.03, light);
+  g.disc(0, -0.96, 0.06, g.lamp);
+  // The pump house.
+  g.box(-0.9, 0.38, 1.8, 0.46, 0.1, 0.08, INK.roof);
+  g.rect(-0.9, 0.5, 1.8, 0.16, 0, mid);
+  g.rect(-0.9, 0.5, 1.8, 0.05, 0, light);
+  for (const x of [-0.75, -0.06, 0.63]) g.light(x, 0.71);
+}
+
+/** The drill of a rig, seen from above: three blades. It lies in the housing, without a shadow. */
 function drawDrill(g: Painter): void {
   for (let i = 0; i < 3; i++) {
     const angle = (i * Math.PI * 2) / 3;
@@ -909,6 +957,7 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
       if (!isShadow) dim(context, look, GUN_REACH);
     }
     if (type === 'surveyRig' && !isShadow) drawDrill(g);
+    if (type === 'fuelRig' && !rising && !isShadow) drawDrill(g);
     return;
   }
   // A wall stands on the ground without a pad.
@@ -979,6 +1028,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'wall':
       drawWall(g, shades, joins);
+      break;
+    case 'fuelRig':
+      drawFuelRig(g, shades);
       break;
     case 'surveyRig':
       drawSurveyRig(g, shades);

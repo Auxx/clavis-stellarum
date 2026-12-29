@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { VALUES } from '../values';
 import {
   inBounds,
   isPassableTerrain,
@@ -52,6 +53,7 @@ const TERRAIN: Record<string, TileKind> = {
   i: TileKind.Ice,
   h: TileKind.Shelter,
   n: TileKind.Nest,
+  f: TileKind.FuelDeposit,
   B: TileKind.Ground,
   R: TileKind.Ground,
   '1': TileKind.Ground,
@@ -122,6 +124,7 @@ export function loadMap(definition: unknown, substratePerTile: number): MapData 
     height: rows.length,
     tiles,
     substrate,
+    fuelLeft: tiles.includes(TileKind.FuelDeposit) ? VALUES.fuelDeposit.fuel : null,
     blueStart,
     redStart: redStart ?? null,
     routeMarkers1,

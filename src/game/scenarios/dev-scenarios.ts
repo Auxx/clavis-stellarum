@@ -3,6 +3,7 @@ import { BONUSES_SCENARIO } from './bonuses';
 import { BUILDINGS } from './buildings';
 import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
+import { FUEL_RIG } from './fuel-rig';
 import { GOALS, LONG_GOALS } from './goals';
 import { JUNGLE } from './jungle';
 import { MECHS } from './mechs';
@@ -40,6 +41,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [RADAR.name]: RADAR,
   [OVERCHARGE.name]: OVERCHARGE,
   [SHIELDS.name]: SHIELDS,
+  [FUEL_RIG.name]: FUEL_RIG,
   [REPAIRS.name]: REPAIRS,
   [GOALS.name]: GOALS,
   [LONG_GOALS.name]: LONG_GOALS,

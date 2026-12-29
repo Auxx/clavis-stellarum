@@ -10,6 +10,7 @@ import {
 } from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
+import { showsFuel } from './deposit-look';
 import { FACTION_SHADES, GROUND_INK, PALETTE, SETTLEMENT_INK } from './palette';
 import { drawProp, drawTracks, PROP_REACH } from './prop-art';
 import { drawPlants, drawThicket } from './jungle-art';
@@ -60,6 +61,7 @@ export function drawTerrain(context: Context, map: MapData, range: TileRange): v
   drawGrains(context, around, ink);
   drawSubstrate(context, map, around);
   drawIce(context, map, around);
+  drawFuelDeposit(context, map, around);
   drawStones(context, map, around, ink);
   drawTracks(context, map.tracks, range);
   drawPlants(context, map, around);
@@ -268,6 +270,42 @@ function drawIce(context: Context, map: MapData, tiles: TileRange): void {
   });
   fill(context, shine, PALETTE.iceLight);
   stroke(context, cracks, PALETTE.iceCrack, 0.035);
+}
+
+/**
+ * The fuel deposit: ground that a flare has burnt, with a pool of fuel on it that shrinks from its edges
+ * (AC-BLD-010.5). The burnt ground stays when it is empty.
+ */
+function drawFuelDeposit(context: Context, map: MapData, tiles: TileRange): void {
+  if (map.fuelLeft === null) return;
+  fill(context, areaOf(map, TileKind.FuelDeposit, tiles), PALETTE.depositEdge);
+  fill(context, areaOf(map, TileKind.FuelDeposit, tiles, 0.12), PALETTE.depositBed);
+  const isFuel = (x: number, y: number) =>
+    inBounds(map, x, y) && showsFuel(map, tileIndex(map, x, y));
+  fill(context, areaWhere(isFuel, tiles, 0.14), PALETTE.fuelEdge);
+  fill(context, areaWhere(isFuel, tiles, 0.24), PALETTE.fuel, -0.02, -0.03);
+
+  const cracks = new Path2D();
+  const shine = new Path2D();
+  forEachTile(tiles, (tx, ty) => {
+    if (tileAt(map, tx, ty) !== TileKind.FuelDeposit) return;
+    const x = tx + 0.4 + chance(tx, ty, 141) * 0.2;
+    const y = ty + 0.4 + chance(tx, ty, 142) * 0.2;
+    if (isFuel(tx, ty)) {
+      const length = 0.16 + chance(tx, ty, 143) * 0.14;
+      shine.moveTo(x - length, y);
+      shine.quadraticCurveTo(x, y - length * 0.7, x + length, y - 0.02);
+      return;
+    }
+    const side = chance(tx, ty, 144) < 0.5 ? -1 : 1;
+    cracks.moveTo(x - 0.26 * side, y + 0.16);
+    cracks.lineTo(x - 0.06 * side, y + 0.02);
+    cracks.lineTo(x + 0.05 * side, y - 0.2);
+    cracks.moveTo(x - 0.06 * side, y + 0.02);
+    cracks.lineTo(x + 0.24 * side, y + 0.12);
+  });
+  stroke(context, cracks, PALETTE.depositCrack, 0.04);
+  stroke(context, shine, PALETTE.fuelLight, 0.05);
 }
 
 /** Draws cliffs. `isRock` says which tiles they are on. */

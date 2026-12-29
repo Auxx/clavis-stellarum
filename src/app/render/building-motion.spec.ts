@@ -96,6 +96,18 @@ describe('BuildingMotion (AC-APP-005.11)', () => {
     expect(gain('radar')).toBe(0);
   });
 
+  it('turns the drill of a fuel rig at full speed until the deposit is empty (AC-BLD-010.3)', () => {
+    const { mission, gain, flare } = setUp();
+    expect(gain('fuelRig')).toBe(0);
+    mission.map.fuelLeft = 10;
+    const full = 1 / ROUND_SECONDS.fuelRig;
+    expect(gain('fuelRig')).toBeCloseTo(full);
+    flare();
+    expect(gain('fuelRig')).toBeCloseTo(full);
+    mission.map.fuelLeft = 0;
+    expect(gain('fuelRig')).toBe(0);
+  });
+
   it('never jumps when the speed changes, however long it has run', () => {
     const { mission, turn, motion, flare } = setUp();
     placeBuilding(mission, 'fuelPlant', 'blue', 20, 20, FINISHED);

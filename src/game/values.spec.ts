@@ -35,12 +35,13 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it('lists the ten building types in REQ-BLD-002, the rig, the tower, the clinic and the city', () => {
+  it('lists the eleven building types in REQ-BLD-002, the survey rig, the tower, the clinic and the city', () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
       'substrateRefinery',
       'waterPump',
+      'fuelRig',
       'barracks',
       'vehicleFactory',
       'radar',
@@ -136,6 +137,19 @@ describe('value tables', () => {
       blackout: 20,
       explosion: { damage: 250, reach: 2.5 },
     });
+  });
+
+  it('has the values of a fuel rig and the deposit', () => {
+    expect(VALUES.buildings.fuelRig).toEqual({
+      substrate: 300,
+      buildTime: 25,
+      health: 1000,
+      fuelProduced: 50,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 6,
+    });
+    expect(VALUES.fuelDeposit).toEqual({ fuel: 1200, drainPerSecond: 1, room: 3 });
   });
 
   it('has unit values, with a main tank at 400 health', () => {

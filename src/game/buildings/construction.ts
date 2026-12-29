@@ -1,4 +1,5 @@
 import { constructionTicksOf } from '../bonuses';
+import { isDraining } from '../economy/fuel-deposit';
 import { missingFor, refund, type Cost, spend } from '../economy/resources';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
@@ -220,6 +221,10 @@ export function riseBuildings(state: MissionState): void {
     if (building.builtTicks < constructionTicksOf(state, type, faction)) continue;
     building.finished = true;
     if (building.type === 'substrateRefinery') addHarvester(state, building);
+    if (isDraining(state.map, building)) {
+      const { id } = building;
+      state.events.push({ type: 'drainingBegan', id, faction, ...middleOf(building) });
+    }
   }
 }
 

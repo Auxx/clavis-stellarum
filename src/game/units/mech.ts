@@ -30,7 +30,7 @@ export function isDeploying({ deployed }: Pick<Unit, 'deployed'>, tick: number):
 
 /**
  * Where each of some mechs would deploy, all at once (AC-UNT-011.2, 011.3). One can't on ice, substrate,
- * shelter or a nest, or on the tile of one before it in the list. Neither can one that, with those before
+ * a fuel deposit, shelter or a nest, or on the tile of one before it in the list. Neither can one that, with those before
  * it, would close the last way between two parts of the map.
  */
 export function checkMechs(state: MissionState, mechs: readonly Unit[]): MechPlace[] {

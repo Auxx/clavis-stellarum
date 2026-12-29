@@ -1,7 +1,7 @@
 import { type Bonus, constructionTicksOf, fullHealthOf } from './bonuses';
 import { type BuildingStore, placeBuilding } from './buildings/building';
 import { riseBuildings } from './buildings/construction';
-import { CONSTRUCTIBLE_TYPES, type ConstructibleType } from './buildings/availability';
+import { constructibleOn, type ConstructibleType } from './buildings/availability';
 import { earliestNumberOf } from './campaign/missions';
 import type { HubBuilding } from './campaign/visit';
 import { removeDestroyedBuildings } from './buildings/destruction';
@@ -22,6 +22,7 @@ import {
 } from './economy/flares';
 import { tellOfRandomFlares } from './economy/flare-warnings';
 import { advanceOvercharges, explodeBanks, type Surge } from './economy/overcharge';
+import { drainDeposit } from './economy/fuel-deposit';
 import { harvest } from './economy/harvesting';
 import { type Resources, startingResources } from './economy/resources';
 import { pumpWater } from './economy/water';
@@ -175,7 +176,7 @@ export function createMission({
     arrivals: [],
     bystanders: [],
     canMake: {
-      buildings: [...(canMake?.buildings ?? CONSTRUCTIBLE_TYPES)],
+      buildings: [...(canMake?.buildings ?? constructibleOn(map))],
       units: [...(canMake?.units ?? Object.values(PRODUCES).flat())],
     },
     spared: [...(scenario.spares ?? [])],
@@ -345,6 +346,8 @@ const SYSTEMS: readonly System[] = [
   drawPacks,
   // Before what is gone is removed, so a pump destroyed this tick adds nothing.
   pumpWater,
+  // The same goes for a fuel rig.
+  drainDeposit,
   // After all that fires, so that a flare and the shots of a tick add up.
   hurtUnitsInTheOpen,
   // After all other damage, which decides which banks fall.

@@ -31,6 +31,7 @@ The player constructs buildings near a camp centre.
   | Fuel plant         | Camp centre        |
   | Substrate refinery | Fuel plant         |
   | Water pump         | Fuel plant         |
+  | Fuel rig (0.7.0)   | Fuel plant         |
   | Barracks           | Fuel plant         |
   | Vehicle factory    | Substrate refinery |
   | Gun turret         | Barracks           |
@@ -40,7 +41,7 @@ The player constructs buildings near a camp centre.
 
 - **AC-BLD-002.3** A building can only be placed within the area around a camp
   centre, on free and revealed ground. A water pump can only be placed on an ice
-  deposit.
+  deposit, and a fuel rig only on the fuel deposit, at any distance (AC-BLD-010.2).
 - **AC-BLD-002.4** While placing, the player sees which tiles are allowed. On
   touch, they can drag the building into position and then confirm or cancel.
 - **AC-BLD-002.5** After confirming, the building rises in place over its build
@@ -55,7 +56,7 @@ The player constructs buildings near a camp centre.
   training queue (AC-BLD-003.4). Pressing the row cancels the construction.
 - **AC-BLD-002.15** A small space separates the buildings for resources (fuel plant, substrate refinery,
   water pump), those that train units (barracks, vehicle factory) and those for defence (radar, gun turret,
-  wall). The capacitor bank of 0.6.0 is with those for resources. Where a mission leaves out a whole group, there is no space for it.
+  wall). The capacitor bank of 0.6.0 and the fuel rig of 0.7.0 are with those for resources. Where a mission leaves out a whole group, there is no space for it.
 - **AC-BLD-002.12** Once a building is confirmed, the construction menu closes. It stays
   closed until the player selects a camp centre again. After cancelling, it comes back.
 - **AC-BLD-002.13** While placing, a light green tint lies over the tiles where the

@@ -118,6 +118,7 @@ describe('an order to hijack (AC-UNT-010.1)', () => {
     ['a camp centre (AC-UNT-010.4)', (state) => build(state, 'campCentre', 6, 5).id],
     ['a wall (AC-UNT-010.4)', (state) => build(state, 'wall', 6, 5).id],
     ['a survey rig', (state) => build(state, 'surveyRig', 6, 5).id],
+    ['a fuel rig (AC-BLD-010.6)', (state) => build(state, 'fuelRig', 6, 5).id],
     [
       'one that is rising (AC-UNT-010.4)',
       (state) => build(state, 'barracks', 6, 5, 'red', false).id,

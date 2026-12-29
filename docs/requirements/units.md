@@ -151,7 +151,7 @@ New in 0.6.0, based on D-8.4 and D-54. A slow robot that every faction has, and 
 - **AC-UNT-011.2** A selected mech has the "Deploy" action, as a mobile camp does (AC-BLD-001.1). The player sees the
   tile it will take before confirming. With several mechs selected, each deploys where it stands. It needs no
   camp nearby.
-- **AC-UNT-011.3** It can't deploy on ice, substrate or shelter, or where it would close the last way between two parts
+- **AC-UNT-011.3** It can't deploy on ice, substrate, a fuel deposit or shelter, or where it would close the last way between two parts
   of the map (AC-BLD-002.10). The player sees that the place isn't allowed.
 - **AC-UNT-011.4** Deploying takes the time in values.md. During it the mech can't fire, and it can't be undone.
 - **AC-UNT-011.5** Deployed, it has a much stronger gun with a longer range, turns only its gun, never moves again and

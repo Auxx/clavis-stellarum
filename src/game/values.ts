@@ -54,6 +54,7 @@ export const BUILDING_TYPES = [
   'fuelPlant',
   'substrateRefinery',
   'waterPump',
+  'fuelRig',
   'barracks',
   'vehicleFactory',
   'radar',
@@ -194,6 +195,16 @@ export const VALUES = {
     gatherTime: 10,
     unloadTime: 3,
     waterPerPumpPerSecond: 1,
+  },
+
+  /** The deposit of The big strike and the fuel rigs on it (REQ-BLD-010). */
+  fuelDeposit: {
+    /** How much is in a full one. */
+    fuel: 1200,
+    /** What one fuel rig drains, per second. */
+    drainPerSecond: 1,
+    /** How many fuel rigs it has room for, by the shape it has on the map. */
+    room: 3,
   },
 
   /**
@@ -341,6 +352,15 @@ export const VALUES = {
       fuelNeeded: 20,
       size: { width: 2, height: 2 },
       vision: 4,
+    },
+    fuelRig: {
+      substrate: 300,
+      buildTime: 25,
+      health: 1000,
+      fuelProduced: 50,
+      fuelNeeded: 0,
+      size: { width: 2, height: 2 },
+      vision: 6,
     },
     barracks: {
       substrate: 150,
