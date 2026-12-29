@@ -2082,6 +2082,11 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.15** Asset recovery ends with a fight: once all groups are in the player's camp, Shinsei attack it one last time, with more units in the harder
   version (Aux, 2026-12-29). The attack comes from the edge of the map, so that a player who destroyed Shinsei's camp gets the ending too. The
   sizes and the 30 seconds before it are first guesses. _(My call.)_
+- **D-58.16** The big strike ends when Shinsei's last attack is beaten, not when the deposit is empty. More fuel rigs meaning more attacks stays, as
+  D-58.7 says (Aux, 2026-12-29). The last attack comes once the deposit is empty instead of at 90%, so that it is always the end, however many fuel
+  rigs there are. _(When it comes: my call.)_
+- **D-58.17** How hard The big strike is with three fuel rigs, when something attacks about every 40 seconds, is decided by Aux in a play test when
+  the pull request of its plan is open. The values stay as they are until then (Aux, 2026-12-29).
 
 ## D-59 Shield carrier
 

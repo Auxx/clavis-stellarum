@@ -175,6 +175,6 @@ New in 0.7.0, only in The big strike (REQ-WAR-007), based on D-58.7 and D-58.8.
 - **AC-BLD-010.2** It can only stand on the fuel deposit, as a pump can only stand on ice, and there it needs no camp centre near. The deposit
   has room for three.
 - **AC-BLD-010.3** A finished one drains the deposit at a steady rate, so three are three times as fast as one. A flare or a lack of fuel doesn't slow it.
-- **AC-BLD-010.4** While it drains, it adds to the fuel production of its side, by the rules of a fuel plant (AC-ECO-005.3 included).
+- **AC-BLD-010.4** While it drains, it adds to the fuel production of its side, by the rules of a fuel plant (AC-ECO-005.3 included). It goes on doing so when the deposit is empty, so that the camp doesn't go dark before the last attack.
 - **AC-BLD-010.5** The deposit visibly shrinks as it is drained.
 - **AC-BLD-010.6** Opponents don't hijack it. Repair bots repair it.

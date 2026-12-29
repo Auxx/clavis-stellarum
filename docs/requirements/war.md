@@ -147,15 +147,18 @@ A flare has uncovered a huge deposit of fuel near the hot side. The player drain
   1. Deploy the mobile camp
   2. Build a fuel rig on the deposit
   3. Drain the deposit
+  4. Beat Shinsei's last attack
 - **AC-WAR-007.2** The map is sand, near the hot side. Flares hurt units, and there are shelters (AC-MAP-004.5). The deposit is in the middle, in the
   open, with room for three fuel rigs (REQ-BLD-010). Ways lead to it from every side.
 - **AC-WAR-007.3** Two calm slabs and a pack of nippers are at the deposit at the start. Nippers also come for harvesters (AC-WLD-005.1).
 - **AC-WAR-007.4** Goal 3 shows how much is drained, in percent. What is drained stays drained when a fuel rig is lost.
 - **AC-WAR-007.5** Attacks come each time a certain share is drained, by the table in values.md: Shinsei from the edges, and packs from the nests. Both head
   for the fuel rigs, or for the nearest building of the player's if none stands. They also fight each other where they meet.
-- **AC-WAR-007.6** Shinsei have no camp on this map. The last of their attacks has a chimera.
+- **AC-WAR-007.6** Shinsei have no camp on this map. The last of their attacks has a chimera, and is the largest.
 - **AC-WAR-007.7** The radio says where each attack of Shinsei's comes from before it can be seen.
-- **AC-WAR-007.8** The goal is done when the deposit is empty, whoever is still there.
+- **AC-WAR-007.8** Goal 3 is done when the deposit is empty, whoever is still there. The radio then says that Shinsei's last attack is coming. It sets out after
+  the time in values.md, and heads for the player's camp. No packs come for the fuel rigs any more.
+- **AC-WAR-007.9** Goal 4 is done, and the mission won, when all units of the last attack are destroyed. Units of earlier attacks and wildlife don't count.
 
 ## REQ-WAR-008 Short supply
 

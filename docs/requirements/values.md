@@ -470,7 +470,8 @@ New in 0.7.0, and first guesses until the missions can be played. The normal Run
 | The big strike: fuel in the deposit                                                                              | 1200                      |
 | The big strike: what one fuel rig drains, per second                                                             | 1                         |
 | The big strike: most fuel rigs                                                                                   | 3                         |
-| The big strike: attacks of Shinsei's when so much is drained                                                     | 10%, 30%, 50%, 70%, 90%   |
+| The big strike: attacks of Shinsei's when so much is drained                                                     | 10%, 30%, 50%, 70%        |
+| The big strike: from when the deposit is empty to the last attack, seconds                                       | 30                        |
 | The big strike: packs when so much is drained                                                                    | 20%, 40%, 60%, 80%        |
 | The big strike: size of those packs, nippers                                                                     | 5, 6, 2 × 5, 2 × 6        |
 | The big strike: size of the pack at the deposit, nippers                                                         | 5                         |
@@ -505,7 +506,7 @@ One fuel rig drains the deposit in 20 minutes, and three in less than 7.
 | The big strike: at 30%, from the south                | 2                  | 1               | 3            | 1          | None    | None        |
 | The big strike: at 50%, from both                     | 3                  | 1               | 4            | 1          | None    | None        |
 | The big strike: at 70%, from the east                 | 3                  | 2               | 4            | 2          | None    | None        |
-| The big strike: at 90%, from both                     | 4                  | 2               | 5            | 2          | 1       | None        |
+| The big strike: last attack, from both                | 4                  | 2               | 5            | 2          | 1       | None        |
 | Short supply: first refinery                          | 2                  | None            | 1            | None       | None    | None        |
 | Short supply: second refinery                         | 2                  | 1               | 2            | None       | None    | 1           |
 | Short supply: third refinery                          | 3                  | 1               | 2            | 1          | None    | 1           |
