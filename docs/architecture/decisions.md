@@ -2125,6 +2125,15 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.27** The fuel is amber, like what a capacitor bank holds, on ground that the flare has burnt. It shrinks in 9 steps from its edges, a few tiles at a
   time, because each step draws the ground again. The burnt ground stays, and the drill stands still once it is empty. On the minimap the fuel is a bright yellow, lighter than ice. _(My call.)_
 
+- **D-58.33** Each harvester of an opponent's that is lost has a time of its own, so two that are lost together come back together. A new one comes out of the vehicle
+  factory at no cost and goes to the nearest field, wherever the lost one worked. When the last vehicle factory or refinery is lost, one that was nearly due doesn't come either. _(My call.)_
+- **D-58.34** Every group of guards within whose chase limit a harvester of their side is hit goes after the attacker, patrols included, and not only the
+  nearest one as for a building. A harvester moves between them, and belongs to none. _(My call.)_
+- **D-58.35** Harvesters that have fled never go back to work, and keep their load. In a mission that names no place to flee to, they fill up and wait, as the
+  player's do without a refinery. _(My call.)_
+- **D-58.36** Packs that the player's harvesting draws (D-33.4) only go for the player's units, and for any of them once no harvester is left. They still bite an opponent's
+  harvester that is in their way. _(My call.)_
+
 ## D-59 Shield carrier
 
 For 0.7.0 (D-11.10). The requirements are REQ-UNT-017.

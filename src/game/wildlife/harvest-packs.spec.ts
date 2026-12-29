@@ -106,6 +106,28 @@ describe('packs for substrate (AC-WLD-005.1)', () => {
     expect(state.packs[0]?.targetId).toBe(camp.id);
   });
 
+  it("go for the player's harvester, past one of an opponent's that is nearer", () => {
+    const state = start();
+    const [theirs, near] = [LEFT, { x: 12, y: 15 }].map(({ x, y }) => {
+      const unit = createUnit(state, 'harvester', 'green', x + 0.5, y + 0.5);
+      unit.health = 1e6;
+      return unit;
+    });
+    const first = harvesterAt(state, { x: 14, y: 18 });
+    const next = harvesterAt(state, RIGHT);
+    unloadFrom(state, LEFT);
+    drawPacks(state);
+    expect(state.packs[0]?.targetId).toBe(first.id);
+    first.health = 0;
+    tick(state);
+    expect(state.packs[0]?.targetId).toBe(next.id);
+    // Without any of the player's units there is nobody to go for.
+    next.health = 0;
+    tick(state);
+    expect(state.packs[0]?.targetId).toBeNull();
+    expect([theirs?.health, near?.health]).toEqual([1e6, 1e6]);
+  });
+
   it('count what real harvesters unload, bit by bit, of the player only', () => {
     const state = start();
     placeBuilding(state, 'fuelPlant', 'blue', 2, 14, { finished: true });

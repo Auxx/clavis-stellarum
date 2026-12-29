@@ -6,6 +6,7 @@ import { inBounds, type TilePosition, TileKind } from '../map/map-data';
 import type { MissionState } from '../mission';
 import { findPath } from '../path/find-path';
 import { nearestTile } from '../path/nearest-tile';
+import { orderMove } from '../units/order-move';
 import {
   type FactionUnit,
   isFactionUnit,
@@ -19,7 +20,13 @@ import { VALUES } from '../values';
 import { isRevealed } from '../vision';
 import { noteUnloaded } from '../wildlife/harvest-packs';
 import { factionFuel } from './fuel';
-import { dockTiles, isAtRefinery, refineryOf, unloadingTurns } from './refinery-dock';
+import {
+  dockTiles,
+  isAtRefinery,
+  isWorkingRefinery,
+  refineryOf,
+  unloadingTurns,
+} from './refinery-dock';
 
 /** What a harvester is doing (AC-ECO-002.1). */
 export type HarvestPhase =
@@ -32,6 +39,8 @@ export type HarvestPhase =
   /** At a refinery, waiting for its turn. */
   | 'waiting'
   | 'unloading'
+  /** An opponent's, whose last refinery is gone: on its way to its refuge, or there (AC-WAR-008.5). */
+  | 'fleeing'
   /** Told to stop, so it does nothing until the next order. */
   | 'stopped';
 
@@ -57,7 +66,10 @@ export interface Harvest {
   progress: number;
   /** The load it had when it began to unload, of which `progress` says how much has moved. */
   unloadingLoad: number;
-  /** The first tick on which it looks for a field or refinery again, after finding none. */
+  /**
+   * The first tick on which it looks for a field or refinery again, after finding none, or
+   * sets out again when it is fleeing.
+   */
   retryTick: number;
   /** Whether the player has been told that there is no field left for it. */
   toldNoField: boolean;
@@ -80,6 +92,9 @@ const RETRY_TICKS = secondsToTicks(1);
  * through the whole map. The others wait for the next ticks.
  */
 const SEARCHES_PER_TICK = 1;
+
+/** How near its refuge a fleeing harvester has to get to stay there, in tiles. */
+const AT_REFUGE = 6;
 
 /** Rounding must not leave a crumb on a tile, or keep a load from being full. */
 const CRUMB = 1e-6;
@@ -173,6 +188,7 @@ export function harvest(state: MissionState): void {
     .filter(isFactionUnit)
     .filter(({ type, health }) => type === 'harvester' && health > 0);
   if (harvesters.length === 0) return;
+  flee(state, harvesters);
   const round: Round = {
     state,
     harvesters,
@@ -186,6 +202,33 @@ export function harvest(state: MissionState): void {
     const work = harvestOf(unit);
     if (unit.order === null) PHASES[work.phase](round, unit, work);
   }
+}
+
+/**
+ * Has the harvesters of an opponent make for their refuge once its last refinery is gone
+ * (AC-WAR-008.5). They keep their loads, and never go back to work, because no refinery comes back.
+ * One that was held up on the way sets out again.
+ */
+function flee(state: MissionState, harvesters: readonly FactionUnit[]): void {
+  const opponent = state.opponentHarvesting;
+  if (!opponent?.refuge) return;
+  const { faction, refuge } = opponent;
+  if (state.buildings.some((building) => isWorkingRefinery(building, faction))) return;
+  const settingOut: number[] = [];
+  for (const unit of harvesters) {
+    if (unit.faction !== faction) continue;
+    let work = harvestOf(unit);
+    if (work.phase === 'fleeing') {
+      if (unit.order !== null || isUnderway(unit) || state.tick < work.retryTick) continue;
+      if (Math.hypot(unit.x - refuge.x, unit.y - refuge.y) <= AT_REFUGE) continue;
+    } else {
+      work = restart(unit, 'fleeing');
+    }
+    work.retryTick = state.tick + RETRY_TICKS;
+    settingOut.push(unit.id);
+  }
+  // All at once, so that each gets a place of its own.
+  if (settingOut.length > 0) orderMove(state, settingOut, refuge.x, refuge.y);
 }
 
 const PHASES: Record<HarvestPhase, (round: Round, unit: FactionUnit, work: Harvest) => void> = {
@@ -205,6 +248,8 @@ const PHASES: Record<HarvestPhase, (round: Round, unit: FactionUnit, work: Harve
     }
   },
   unloading: unload,
+  // `flee` looks after it.
+  fleeing: () => undefined,
   stopped: () => undefined,
 };
 

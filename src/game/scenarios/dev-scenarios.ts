@@ -9,6 +9,7 @@ import { JUNGLE } from './jungle';
 import { MECHS } from './mechs';
 import { MOVEMENT } from './movement';
 import { MUTATIONS_SCENARIO } from './mutations';
+import { OPPONENT_HARVESTS } from './opponent-harvests';
 import { OVERCHARGE } from './overcharge';
 import { RADAR } from './radar';
 import { OUTPOSTS, RAIDS } from './raids';
@@ -41,6 +42,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [OVERCHARGE.name]: OVERCHARGE,
   [SHIELDS.name]: SHIELDS,
   [FUEL_RIG.name]: FUEL_RIG,
+  [OPPONENT_HARVESTS.name]: OPPONENT_HARVESTS,
   [REPAIRS.name]: REPAIRS,
   [GOALS.name]: GOALS,
   [LONG_GOALS.name]: LONG_GOALS,
