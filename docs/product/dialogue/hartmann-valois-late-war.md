@@ -21,6 +21,8 @@ from here, so change it here first.
 - What somebody says after a mission mentions no other mission from 4 on, because the player may not have played it.
 - What is said after Asset recovery fits both versions, and so does what is said after Hostile takeover and Run on the bank.
 - What the fuel does for the planet is only found out after mission 9. Dr Roux wonders about it after The big strike, and no more.
+- The harder versions of Hostile takeover and Run on the bank have the goals, the other radio messages and the conversations of the normal ones, which are in the
+  [document of mission 6](hartmann-valois-war.md).
 - The workers are never the joke. The humour is in what the corporation makes of them.
 
 ## People
@@ -38,7 +40,7 @@ cut off, a straw hat and a tired face, on the grey background of Hartmann-Valois
 
 ### Opening before mission 7
 
-- **Ilse Brandt:** Account 7741. The board has declared war on Shinsei Biotech, the bio-engineering firm in the jungle to the east. The declaration is backdated to last month, so that everything up to now is covered.
+- **Ilse Brandt:** Account 7741. The board has declared war on Shinsei Biotech, the bio-engineering firm in the east. The declaration is backdated to last month, so that everything up to now is covered.
 - **You:** What changes for me?
 - **Ilse Brandt:** The form. There is a separate one for wartime. It is longer, and the rates are not.
 - **Ilse Brandt:** El Mandato will be watching us both, and waiting. Try to look as if this were going well.
@@ -47,10 +49,10 @@ cut off, a straw hat and a tired face, on the grey background of Hartmann-Valois
 
 In Hostile takeover, this comes after what Penrose says there about repair bots.
 
-| When                            | Who            | Message                                                                                |
-| ------------------------------- | -------------- | -------------------------------------------------------------------------------------- |
-| The vehicle factory is finished | Tobiah Penrose | The shield carrier is new. It covers units near it until it's used up, and then rests. |
-| Right after                     | Ilse Brandt    | An overcharge makes every shield stronger. When it ends, all of them go dark at once.  |
+| When                            | Who            | Message                                                                                    |
+| ------------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| The vehicle factory is finished | Tobiah Penrose | The shield carrier's new. It covers units near it, until its shield goes dark for a while. |
+| Right after                     | Ilse Brandt    | An overcharge makes every shield stronger. When it ends, all of them go dark at once.      |
 
 ## Mission 8, whichever it is
 
@@ -78,9 +80,9 @@ In Hostile takeover, this comes after what Penrose says there about repair bots.
 ### Briefing before Asset recovery, when it comes back
 
 - **Ilse Brandt:** The twelve workers are still with Shinsei. You turned them down, and they have settled in. There are reports of singing.
-- **Ilse Brandt:** Find the three settlements, remove the guards, and bring the workers to your camp. There are more guards now, and turrets. Shinsei call it hospitality.
+- **Ilse Brandt:** Find the three settlements, remove the guards, and put soldiers beside the workers. They will then walk to your camp. There are more guards now, and turrets. Shinsei call it hospitality.
 - **You:** Do the workers want to come back?
-- **Ilse Brandt:** No. As soon as there is no soldier near them, they will turn round and go home. So stay beside them, all the way.
+- **Ilse Brandt:** No. As soon as there is no soldier near them, they will turn round and go home. So stay beside them, all the way. Shinsei will also send somebody to fetch them.
 - **You:** You said "home".
 - **Ilse Brandt:** I said "the settlement". Their rooms are here. The rent on them never stopped.
 
@@ -106,7 +108,7 @@ In Hostile takeover, this comes after what Penrose says there about repair bots.
 | The first flare is announced                    | Ilse Brandt    | Flare on its way. The jungle keeps the heat off. Your fuel will still drop.                |
 | Goal 2 is done                                  | Ilse Brandt    | That is all three. Remove the guards, put soldiers beside the workers, and bring them in.  |
 | The first group comes over to the player        | Edda Marsh     | You don't have to point that at us. We'll walk. We remember the way.                       |
-| Right after                                     | Ilse Brandt    | They will find the camp by themselves. Stay with them. Shinsei will send for them.         |
+| Right after                                     | Ilse Brandt    | They will find the camp by themselves. Stay with them. Shinsei will want them back.        |
 | Units set out for a group for the first time    | Anselm Dietz   | Some of Shinsei's are coming out of their camp, fast. They want those workers back.        |
 | A group goes back to Shinsei for the first time | Anselm Dietz   | They've got our workers! They're walking them home! Get somebody over there!               |
 | The first group is safe                         | Tobiah Penrose | Four people, all signed in. They wiped their feet. I'd forgotten that people do that.      |
@@ -120,19 +122,20 @@ In Hostile takeover, this comes after what Penrose says there about repair bots.
 | The camp centre is lost during goal 4           | Tobiah Penrose | The camp centre's gone! The workers got out. Hold on, there's nobody left behind these.    |
 | Goal 4 is done                                  | Anselm Dietz   | That's the last of them. The workers watched from the door. Nobody cheered.                |
 | Right after                                     | Edda Marsh     | Could somebody water the gardens? Just until … No. Never mind.                             |
-| Right after                                     | Ilse Brandt    | Well done, Manager. Twelve accounts are open again. They will be billed for the rescue.    |
+| Right after                                     | Ilse Brandt    | Well done, Manager. Twelve accounts are open again. The rescue is on your bill.            |
 | The mission is lost                             | Ilse Brandt    | The camp is lost. The workers' debt will be shared out among those who stayed.             |
 
 ### Radio in Asset recovery, when it comes back
 
-These come on top of the messages above. The one about the first group replaces both that are said there at that time.
+These come on top of the messages above. Those about the first group, and about one that goes back, replace what is said there at that time.
 
-| When                                     | Who          | Message                                                                                |
-| ---------------------------------------- | ------------ | -------------------------------------------------------------------------------------- |
-| The first group comes over to the player | Edda Marsh   | We'll walk while you're looking. That's all I can promise you.                         |
-| Right after                              | Anselm Dietz | They mean it, boss. The moment nobody's beside them, they'll turn round. Stay close.   |
-| A group is alone for the first time      | Anselm Dietz | They've stopped. They're looking back at the trees! Get somebody beside them!          |
-| The chimera is seen                      | Anselm Dietz | They've sent the biggest thing they've got! Everything on it, or it heals! Don't stop! |
+| When                                            | Who          | Message                                                                                |
+| ----------------------------------------------- | ------------ | -------------------------------------------------------------------------------------- |
+| The first group comes over to the player        | Edda Marsh   | We'll walk while you're looking. That's all I can promise you.                         |
+| Right after                                     | Anselm Dietz | They mean it, boss. The moment nobody's beside them, they'll turn round. Stay close.   |
+| A group is alone for the first time             | Anselm Dietz | They're looking back at the trees! Get somebody beside them, or they'll turn round!    |
+| A group goes back to Shinsei for the first time | Anselm Dietz | That group's going back to its settlement! We'll have to fetch them again, boss!       |
+| The chimera is seen                             | Anselm Dietz | They've sent the biggest thing they've got! Everything on it, or it heals! Don't stop! |
 
 ## Hub after Asset recovery
 
@@ -200,15 +203,15 @@ These come on top of the messages above. The one about the first group replaces 
 | Wildlife and Shinsei fight in sight            | Anselm Dietz   | The nippers are biting Shinsei's lot as well! They don't care whose side anybody's on!     |
 | The second pack for the fuel rigs is seen      | Dr Amélie Roux | Another pack, and a larger one. The less fuel there is, the more of them come.             |
 | The third attack sets out, at 50%              | Ilse Brandt    | Half of it is drained. Shinsei are coming from the east and the south at once.             |
-| The fourth attack sets out, at 70%             | Ilse Brandt    | Shinsei, from the east, with two tanks. The board asks you not to slow down.               |
+| The fourth attack sets out, at 70%             | Ilse Brandt    | Shinsei, from the east, with two tanks. Do not slow down.                                  |
 | The last packs for the fuel rigs are seen      | Dr Amélie Roux | These come from nests that I had marked as empty. I don't think they are hungry.           |
 | A fuel rig is lost before the deposit is empty | Tobiah Penrose | A fuel rig's gone! What it drained still counts. Build another while there's fuel left.    |
 | The camp centre is lost                        | Tobiah Penrose | The camp centre's gone! Get another one deployed. The fuel rigs will run without it.       |
 | Goal 3 is done                                 | Ilse Brandt    | The deposit is empty. Shinsei's last attack is coming for your camp, from both sides.      |
 | Right after                                    | Anselm Dietz   | Half a minute! Forget the fuel rigs, boss! East and south, everyone back to the camp!      |
 | The chimera is seen                            | Anselm Dietz   | There's something huge with them! Everything on it, and don't let it rest! It heals!       |
-| Goal 4 is done                                 | Anselm Dietz   | That's all of Shinsei's. Nobody's left out there, boss. When did it get so quiet?          |
-| Right after                                    | Dr Amélie Roux | The animals have gone. They are not hiding from a flare. They have just left.              |
+| Goal 4 is done                                 | Anselm Dietz   | That was the last attack. There's nobody behind them, boss. When did it get so quiet?      |
+| Right after                                    | Dr Amélie Roux | The nests are silent. Not as they are before a flare. Only silent.                         |
 | Right after                                    | Ilse Brandt    | Well done, Manager. The deposit is closed. Leave nothing in the hole. It is let.           |
 | The mission is lost                            | Ilse Brandt    | The camp is lost. The board will miss the fuel. It has asked me to mention you as well.    |
 
@@ -261,28 +264,29 @@ These come on top of the messages above. The one about the first group replaces 
 
 ### Radio in Short supply
 
-| When                                           | Who            | Message                                                                                   |
-| ---------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
-| The mission starts                             | Ilse Brandt    | Deploy the camp, Manager. The refineries are east of you, the weakest one nearest.        |
-| Right after                                    | Mina Seo       | Hello from Shinsei Biotech! Our fields are closed to visitors. They look best from there. |
-| The camp centre is finished                    | Anselm Dietz   | They've got a field, a harvester and a queue at the refinery. It's like looking at us.    |
-| The first pack is seen                         | Anselm Dietz   | Nippers, after our harvester! I wonder if Shinsei's get bitten as well.                   |
-| The first raid sets out                        | Ilse Brandt    | A raid has left Shinsei's camp for yours. It was paid for in substrate.                   |
-| The first flare is announced                   | Ilse Brandt    | Flare on its way. The jungle keeps the heat off. Your fuel will still drop.               |
-| A patrol is seen                               | Anselm Dietz   | A patrol, between the field and the refinery. Same way every time. We can wait for it.    |
-| The first harvester is destroyed during goal 2 | Tobiah Penrose | They'll have a new harvester soon. A new refinery, they won't. Just a thought.            |
-| The first refinery is destroyed                | Ilse Brandt    | One refinery fewer. Its harvesters will go on to the next one. So should you.             |
-| The first refinery is hijacked                 | Tobiah Penrose | One refinery, hijacked! That counts. There are flowers on it. I'm listing the flowers.    |
-| The first smaller raid sets out                | Ilse Brandt    | Another raid, and a smaller one. They are saving. Give them more reason to.               |
-| The vehicle factory is lost during goal 2      | Tobiah Penrose | That's their vehicle factory gone. No more new harvesters. It counts already.             |
-| Goal 2 is done                                 | Ilse Brandt    | That was the last refinery. Their harvesters are fleeing to the camp in the east.         |
-| Right after                                    | Anselm Dietz   | No more raids, then. Let's catch what's still on the road, and get the rest at the camp.  |
-| Shinsei's camp is seen                         | Anselm Dietz   | There's their camp, turrets and all. The harvesters are huddled up inside it.             |
-| The camp centre is lost                        | Tobiah Penrose | The camp centre's gone! Get another one deployed. I'll say the first was a sample.        |
-| Goal 3 is done                                 | Anselm Dietz   | That's the last harvester. The driver got out and walked off into the trees. I let them.  |
-| Right after                                    | Mina Seo       | Substrate is currently out of stock. We thank our city for its patience.                  |
-| Right after                                    | Ilse Brandt    | Well done, Manager. Shinsei's city has begun to count its spoons.                         |
-| The mission is lost                            | Ilse Brandt    | The camp is lost. Shinsei have harvested it. They call that recycling.                    |
+| When                                                      | Who            | Message                                                                                   |
+| --------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| The mission starts                                        | Ilse Brandt    | Deploy the camp, Manager. The refineries are east of you, the weakest one nearest.        |
+| Right after                                               | Mina Seo       | Hello from Shinsei Biotech! Our fields are closed to visitors. They look best from there. |
+| The camp centre is finished                               | Anselm Dietz   | They've got a field, a harvester and a queue at the refinery. It's like looking at us.    |
+| The first pack is seen                                    | Anselm Dietz   | Nippers, after our harvester! I wonder if Shinsei's get bitten as well.                   |
+| The first raid sets out                                   | Ilse Brandt    | A raid has left Shinsei's camp for yours. It was paid for in substrate.                   |
+| The first flare is announced                              | Ilse Brandt    | Flare on its way. The jungle keeps the heat off. Your fuel will still drop.               |
+| A patrol is seen                                          | Anselm Dietz   | A patrol, between the field and the refinery. Same way every time. We can wait for it.    |
+| A harvester is destroyed while the vehicle factory stands | Tobiah Penrose | They'll have a new harvester soon. A new refinery, they won't. Just a thought.            |
+| The first refinery is destroyed                           | Ilse Brandt    | One refinery fewer. Its harvesters will go on to the next one. So should you.             |
+| The first refinery is hijacked                            | Tobiah Penrose | One refinery, hijacked! That counts. There are flowers on it. I'm listing the flowers.    |
+| The first smaller raid sets out                           | Ilse Brandt    | Another raid, and a smaller one. They are saving. Give them more reason to.               |
+| The vehicle factory is lost during goal 2                 | Tobiah Penrose | That's their vehicle factory gone. No more new harvesters. It counts already.             |
+| Goal 2 is done, and harvesters are left                   | Ilse Brandt    | That was the last refinery. Their harvesters are fleeing to the camp in the east.         |
+| Right after                                               | Anselm Dietz   | No more raids, then. Let's catch what's still on the road, and get the rest at the camp.  |
+| Goal 2 is done, and only the vehicle factory is left      | Ilse Brandt    | No refinery and no harvester. Now the vehicle factory in their camp, in the east.         |
+| Shinsei's camp is seen                                    | Anselm Dietz   | There's their camp, turrets and all. That's where the new harvesters come from.           |
+| The camp centre is lost                                   | Tobiah Penrose | The camp centre's gone! Get another one deployed. I'll say the first was a sample.        |
+| Goal 3 is done                                            | Anselm Dietz   | That's the lot, boss. One of the drivers walked off into the trees. I let them.           |
+| Right after                                               | Mina Seo       | Substrate is currently out of stock. We thank our city for its patience.                  |
+| Right after                                               | Ilse Brandt    | Well done, Manager. Shinsei's city has begun to count its spoons.                         |
+| The mission is lost                                       | Ilse Brandt    | The camp is lost. Shinsei have harvested it. They call that recycling.                    |
 
 ## Hub after Short supply
 
@@ -306,16 +310,14 @@ These come on top of the messages above. The one about the first group replaces 
 
 ### Dr Amélie Roux, after Short supply
 
-- **Dr Amélie Roux:** Shinsei's harvesters all leave a strip in the middle of the field. It is in their manual, on the first page. "For regrowth."
-- **You:** Does it grow back?
-- **Dr Amélie Roux:** Never. Not a hand's width, in all their years here. They measure it, and they write down zero, and they go on leaving the strip.
-- **You:** Then why do it?
+- **Dr Amélie Roux:** I have Shinsei's manual for harvesters. On the first page, it says, "Leave a strip in the middle of each field, for regrowth."
+- **You:** I didn't see any strips.
+- **Dr Amélie Roux:** Nobody leaves them. Nothing ever grew back, not a hand's width. But they still print the page.
+- **You:** Then why print it?
 - **Dr Amélie Roux:** I think that somebody there is ashamed. It is more than I have found in our manual.
-- **Dr Amélie Roux:** The strips are where the animals stand now. All along the middle, in a row. As if it had been left for them.
+- **Dr Amélie Roux:** The animals are standing in those fields now. In the middle, in a row, where the strip should be. As if they had read it.
 
 ## Hostile takeover, when it comes back
-
-Its goals, its other radio messages and the conversations after it are those of [Hostile takeover](hartmann-valois-war.md#hostile-takeover).
 
 ### Briefing before Hostile takeover, when it comes back
 
@@ -330,18 +332,18 @@ Its goals, its other radio messages and the conversations after it are those of 
 
 ### Radio in Hostile takeover, when it comes back
 
-These come on top of the messages of [Hostile takeover](hartmann-valois-war.md#radio-in-hostile-takeover). The one about a mutated unit replaces the
-one there, because the guards are mutated from the start. "Shinsei lose the gene clinic" comes when the last of the three is gone.
+These come on top of the messages of [Hostile takeover](hartmann-valois-war.md#radio-in-hostile-takeover). Those about a tamed beast, healing and a mutated unit replace the first
+message there at that time: the player may know Shinsei's units from mission 6, and the guards are mutated from the start. "Shinsei lose the gene clinic" comes when the last of the three is gone.
 
 | When                                               | Who            | Message                                                                             |
 | -------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| A tamed beast is seen                              | Anselm Dietz   | Tamed beast, coming fast! Get a tank in front of the squads!                        |
+| A unit of Shinsei's heals in sight                 | Anselm Dietz   | They're healing, boss! Finish them off before they walk away!                       |
 | A mutated unit is seen                             | Dr Amélie Roux | That one has been changed already. The gene clinics do it, before we even arrive.   |
 | The first gene clinic is lost, and others are left | Mina Seo       | This clinic has closed. Our other clinics are happy to see you, at the usual times. |
 | The gene clinic in the camp is lost                | Dr Amélie Roux | That was the clinic in their camp. The raids that come now will not be changed.     |
 
 ## Run on the bank, when it comes back
-
-Its goals, its other radio messages and the conversations after it are those of [Run on the bank](hartmann-valois-war.md#run-on-the-bank).
 
 ### Briefing before Run on the bank, when it comes back
 
@@ -354,21 +356,23 @@ Its goals, its other radio messages and the conversations after it are those of 
 
 ### Radio in Run on the bank, when it comes back
 
-These replace the messages of [Run on the bank](hartmann-valois-war.md#radio-in-run-on-the-bank) at the same time, and all others there stay. Right after the start come the same two as there.
+These replace the first message of [Run on the bank](hartmann-valois-war.md#radio-in-run-on-the-bank) at the same time, or are new. All others there stay. Right after the start come the same two as there.
 
-| When                       | Who          | Message                                                                                 |
-| -------------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| The mission starts         | Ilse Brandt  | Three minutes, Manager. The Dispatch tower must stand. The rest is already written off. |
-| The third wave sets out    | Ilse Brandt  | Third wave, from the east and the south at once. They have brought a tank.              |
-| The fourth wave sets out   | Ilse Brandt  | Fourth wave, from the east, with two tanks. The second witness has just confirmed it.   |
-| The fifth wave sets out    | Ilse Brandt  | Fifth wave, from both sides. It is larger than any before it. One more after this.      |
-| The sixth wave sets out    | Ilse Brandt  | The last wave, from both sides, for the Dispatch tower. I am in the tower. Again.       |
-| The second chimera is seen | Anselm Dietz | There's another one! Same as before, boss! Everything on it, until it stops moving!     |
+| When                               | Who          | Message                                                                                 |
+| ---------------------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| The mission starts                 | Ilse Brandt  | Three minutes, Manager. The Dispatch tower must stand. The rest is already written off. |
+| A tamed beast is seen              | Anselm Dietz | Here come the collars! Keep the squads behind the turrets!                              |
+| A unit of Shinsei's heals in sight | Anselm Dietz | They're healing, boss! Finish them off before they get back in line!                    |
+| The third wave sets out            | Ilse Brandt  | Third wave, from the east and the south at once. They have brought a tank.              |
+| The fourth wave sets out           | Ilse Brandt  | Fourth wave, from the east, with two tanks. The second witness has just confirmed it.   |
+| The fifth wave sets out            | Ilse Brandt  | Fifth wave, from both sides. It is larger than any before it. One more after this.      |
+| The sixth wave sets out            | Ilse Brandt  | The last wave, from both sides, for the Dispatch tower. I am in the tower. Again.       |
+| The second chimera is seen         | Anselm Dietz | There's another one! Same as before, boss! Everything on it, until it stops moving!     |
 
 ## Bar after missions 7 and 8
 
-What is said after Hostile takeover and Run on the bank is in the [document of mission 6](hartmann-valois-war.md#bar-after-mission-6). It fits after missions 7 and 8
-too. The rumours here are about Shinsei's city, which is what comes next in every campaign.
+What is said after Hostile takeover and Run on the bank is in the [document of mission 6](hartmann-valois-war.md#bar-after-mission-6). It fits after mission 7
+too. Only Run on the bank as mission 8 has another one, because the workers who want to leave are no longer to come then. The rumours here are about Shinsei's city, which is what comes next in every campaign.
 
 ### Jonna Vik, after Asset recovery
 
@@ -396,6 +400,15 @@ too. The rumours here are about Shinsei's city, which is what comes next in ever
 - **You:** How did it get here?
 - **Jonna Vik:** The same way people used to leave. It works in both directions, it turns out.
 - **Jonna Vik:** Whoever runs that place wrote on the back. "Is yours still open?" I haven't answered. I don't know what I'd say after next month.
+
+### Jonna Vik, after Run on the bank as mission 8
+
+- **Jonna Vik:** One of those animals got as far as my door. It didn't come in. It stood there with its little light on, as if it were waiting for a table.
+- **You:** What did you do?
+- **Jonna Vik:** I put out some water. Then somebody shot it. I've been told I can't charge for the water.
+- **Jonna Vik:** The collar came off. There's an address on it, in Shinsei's city. A street, a number, and "If found, please return".
+- **You:** Are you going to?
+- **Jonna Vik:** I hear you'll be passing.
 
 ## Rebuilding
 

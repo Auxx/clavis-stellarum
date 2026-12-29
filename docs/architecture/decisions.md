@@ -1099,9 +1099,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
     introduces them in fewer words than before, so that it fits as mission 6 and as mission 7.
   - **Edda Marsh**, account 6203, speaks for the twelve workers on the radio. Afterwards they work in the stores with Penrose. They owed 212,000 credits when they
     left, and owe 388,000 now.
-  - Dr Roux finds more signs that the wildlife is one. Animals leave the workers' gardens alone while nobody digs more than they plant. The
-    channels under the ice also lead to the fuel. Animals stand on the strips that Shinsei's harvesters leave.
-  - When the deposit is empty, the animals leave, and the glasses in the bar stop humming on one side of the room. Nobody says what the fuel does, which the
+  - Dr Roux finds more signs that the wildlife is one. Animals leave the workers' gardens alone while nobody digs more than they plant. Thin
+    channels in the ground lead to where the fuel was. Animals stand in the middle of Shinsei's empty fields, where their manual asks for a strip to be left.
+  - When the deposit is empty, the nests go silent, and the glasses in the bar stop humming on one side of the room. Nobody says what the fuel does, which the
     player learns after mission 9.
   - The pay stays that of mission 6, and nothing in the statements goes by the number of the mission except the victory bonus.
 

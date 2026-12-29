@@ -600,7 +600,7 @@ New in 0.7.0, for missions 7 and 8. The charges for air, shade and lost units co
 | Stocktaking                     | None           | None           | 860          | None                       | None                      |
 | Licence to pump water           | None           | None           | None         | 9,600                      | None                      |
 | Legal costs of a takeover       | None           | None           | None         | 3,300                      | None                      |
-| Closure of gene clinics         | None           | None           | None         | 4,100                      | None                      |
+| Complaints from patients        | None           | None           | None         | 4,100                      | None                      |
 | Manager's share of city defence | None           | None           | None         | None                       | 28,000                    |
 | Doors                           | None           | None           | None         | None                       | 1,180                     |
 | Removal of large animals        | None           | None           | None         | None                       | 2,600                     |

@@ -141,7 +141,7 @@ The player has the new role from the briefing of mission 6 on. Portraits:
 - **Ilse Brandt:** You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.
 - **You:** Restructured how?
 - **Ilse Brandt:** It is longer now.
-- **Ilse Brandt:** Now, this city. Shinsei Biotech, the company in the east, breed animals. The animals are on their way here.
+- **Ilse Brandt:** Now, this city. Shinsei Biotech breed animals in the east, and the animals are on their way here.
 - **Ilse Brandt:** They are fast, and one of them is enough for a squad of infantry. Turrets and tanks stop them. You have four minutes to put both in the way.
 - **You:** What do they want?
 - **Ilse Brandt:** Anything you have built in the city, and then the Dispatch tower. If the tower falls, the city is lost, and all the accounts with it.
@@ -280,7 +280,8 @@ are about its tower.
 
 ## Bar after mission 6
 
-What is said after Collateral is above. The rumour here is about mission 7, in which workers have fled to Shinsei.
+What is said after Collateral is above. The rumour here is about the workers who flee to Shinsei, which leads to Asset recovery. As mission 8, Run on the bank has
+[another conversation](hartmann-valois-late-war.md#jonna-vik-after-run-on-the-bank-as-mission-8).
 
 ### Jonna Vik, after Hostile takeover
 
