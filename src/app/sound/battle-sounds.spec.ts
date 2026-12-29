@@ -260,12 +260,16 @@ describe('BattleSounds', () => {
       expect(names()).toContain('shieldHit');
       expect(names()).toContain('shieldDown');
       expect(names()).not.toContain('hit');
+      for (let i = 0; i < 60; i++) {
+        tick(state);
+        sounds.record(state, CAMERA);
+      }
+      expect(names()).toContain('hit');
     });
 
     it.each([
       ['shieldDown', 'shieldDown'],
       ['shieldUp', 'shieldUp'],
-      ['workersWentOver', 'workersJoin'],
       ['drainingBegan', 'fuelRig'],
     ] as const)(
       'plays %s as %s, whoever it belongs to, if the player sees it (AC-SND-001.7)',
@@ -281,6 +285,36 @@ describe('BattleSounds', () => {
         expect(hear(event('blue'))).toEqual([name]);
       },
     );
+
+    it('plays workers that the player wins or loses, although a loss is out of sight by then (AC-SND-001.7)', () => {
+      const wentOver = (faction: Faction, x = 34): MissionEvent[] => [
+        { type: 'workersWentOver', id: 1, faction, x, y: 32 },
+      ];
+      state = coveredMissionOn(...OPEN);
+      expect(hear(wentOver('blue'))).toEqual(['workersJoin']);
+      // Beyond the edge of the screen.
+      expect(hear(wentOver('blue', 50))).toEqual([]);
+      expect(hear(wentOver('green', 50))).toEqual([]);
+
+      createUnit(state, 'workers', 'blue', 32, 32);
+      createUnit(state, 'augmentedTrooper', 'green', 33, 32);
+      look(state);
+      played = [];
+      for (let i = 0; i < 400 && !names().includes('workersJoin'); i++) {
+        tick(state);
+        sounds.record(state, CAMERA);
+      }
+      expect(names()).toContain('workersJoin');
+      expect(state.units.find(({ type }) => type === 'workers')?.faction).toBe('green');
+    });
+
+    it('plays a fuel rig of which only a part is on the screen (AC-SND-001.7)', () => {
+      const began = (x: number): MissionEvent[] => [
+        { type: 'drainingBegan', id: 1, faction: 'blue', x, y: 32 },
+      ];
+      expect(hear(began(22), { camera: ASIDE })).toEqual(['fuelRig']);
+      expect(hear(began(20), { camera: ASIDE })).toEqual([]);
+    });
 
     it('plays shields that go dark or come back at once a single time (AC-SND-001.7)', () => {
       const each = (type: 'shieldDown' | 'shieldUp', ...places: number[]): MissionEvent[] =>

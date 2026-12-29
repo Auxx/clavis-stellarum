@@ -1705,7 +1705,8 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.23** `implant5` and `implant6` go on with the scale of the first four, G, B flat, C and E flat, with an F and a G. _(My call.)_
 - **D-48.24** A hit on a unit that a shield covers makes no `hit` in the tick in which the shield stopped any of it, also when a part got through. The shot is
   still heard. A shield is also heard when it stops a bite, a shell or a hit on infantry, which is silent otherwise. _(My call.)_
-- **D-48.25** Shields, workers that go over and a fuel rig that begins to drain are heard whoever they belong to, if the player sees them. Shields that come
+- **D-48.25** Shields and a fuel rig that begins to drain are heard whoever they belong to, if the player sees them. Workers are heard whenever they go over on
+  the screen, because the player either wins or loses them, and those that are lost no longer see for the player. Shields that come
   back at once are heard once too, as those that go dark are. _(My call.)_
 - **D-48.26** The sounds of 0.7.0 (AC-SND-001.7) were chosen by Aux from three versions of each, on 2026-12-29. A shield sounds like glass when it is hit and
   when it goes dark, and hums when it comes back. Workers are heard by their hurried steps, and a fuel rig by its pounding. A hit on a shield is a little quieter than

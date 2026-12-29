@@ -97,7 +97,8 @@ export class BattleSounds {
         playAt(event.type, event);
         break;
       case 'workersWentOver':
-        playAt('workersJoin', event);
+        // Always the player's: they win a group or lose it. One that is lost doesn't see for them any more.
+        playAt('workersJoin', { ...event, faction: this.player });
         break;
       case 'drainingBegan':
         playAt('fuelRig', { ...event, buildingType: 'fuelRig' });
