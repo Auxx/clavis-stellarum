@@ -82,6 +82,8 @@ export interface Bank {
   seconds: number;
   /** Whether the player was told of a flare that hasn't started. */
   flareComing: boolean;
+  /** How long shields go dark after an overcharge, in seconds, or 0 while the player has no shield carrier. */
+  shieldsDark: number;
 }
 
 /** The fuel level as the interface shows it: what the buildings produce against what they need. */
@@ -142,6 +144,8 @@ export interface HudSnapshot {
   bank: Bank | undefined;
   /** The player's overcharge or blackout, with its countdown (AC-BLD-008.4, 008.7). */
   surge: SurgeStatus;
+  /** Whether the player has a shield carrier, whose shield an overcharge helps too (AC-UNT-017.5). */
+  hasShield: boolean;
   /** Whether the construction menu shows (AC-BLD-002.1). */
   buildMenu: boolean;
   /** What the selected camp centre is constructing, which disables its menu (AC-BLD-002.11). */
@@ -242,6 +246,11 @@ export function productionOf(
   };
 }
 
+/** Whether a faction has a shield carrier, also one whose shield is dark. */
+export function hasShieldCarrier(state: MissionState, faction: Faction): boolean {
+  return state.units.some((unit) => unit.shield && unit.faction === faction);
+}
+
 /** What the panel of a capacitor bank shows, if a finished one of the faction is all that is selected. */
 export function bankOf(
   state: MissionState,
@@ -259,6 +268,7 @@ export function bankOf(
     refusal: overchargeRefusal(state, bank),
     seconds: surge.phase === 'none' ? 0 : surge.seconds,
     flareComing: flareStatus(state).phase === 'coming',
+    shieldsDark: hasShieldCarrier(state, faction) ? VALUES.shields.dark : 0,
   };
 }
 
@@ -387,6 +397,7 @@ export class HudState {
   readonly production = signal<Production | undefined>(undefined, { equal: sameProduction });
   readonly bank = signal<Bank | undefined>(undefined, { equal: same });
   readonly surge = signal<SurgeStatus>({ phase: 'none' }, { equal: same });
+  readonly hasShield = signal(false);
   readonly buildMenu = signal(false);
   readonly constructing = signal<Construction | undefined>(undefined, { equal: same });
   readonly goals = signal<readonly GoalView[]>([], { equal: sameGoals });
@@ -426,6 +437,7 @@ export class HudState {
     this.production.set(snapshot.production);
     this.bank.set(snapshot.bank);
     this.surge.set(snapshot.surge);
+    this.hasShield.set(snapshot.hasShield);
     this.buildMenu.set(snapshot.buildMenu);
     this.constructing.set(snapshot.constructing);
     this.goals.set(snapshot.goals);

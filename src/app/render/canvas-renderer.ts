@@ -50,6 +50,7 @@ import { WallJoins } from './wall-joins';
 import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
 import { drawShelterMarks } from './shelter-marks';
+import { drawShieldHits, drawShields } from './shield-marks';
 import { drawSelectionBox } from './selection-box';
 import {
   drawBuildingHealthBars,
@@ -177,6 +178,7 @@ export class CanvasRenderer implements Renderer {
     const seconds = frame.lessMotion ? undefined : (state.tick + frame.alpha) / TICK_RATE;
     this.glow.draw(context, state.map, camera, this.pixelRatio, seconds);
     drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
+    if (!frame.artOnly) this.drawShieldMarks(frame);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow. Round those of enemies as the player knows them.
     drawBuildingRings(context, this.known, selected, camera, this.pixelRatio);
@@ -240,7 +242,7 @@ export class CanvasRenderer implements Renderer {
     // Over the fog, because it shows what the player's own buildings are doing, and under the
     // bars, which say more.
     drawBusySigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
-    drawOverchargeSigns(context, state, this.playerFaction, camera, this.pixelRatio);
+    drawOverchargeSigns(context, state, this.playerFaction, camera, frame.alpha, this.pixelRatio);
     // With the bars, beside which they stand, and only over units that are seen.
     drawHealingSigns(
       context,
@@ -280,6 +282,16 @@ export class CanvasRenderer implements Renderer {
     drawGoalMarks(context, state, camera, frame.alpha, this.pixelRatio, frame.goalPulse);
     if (box) drawSelectionBox(context, box, this.pixelRatio);
     context.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** Draws the shields and what they have just stopped, on the ground under all that stands on it. */
+  private drawShieldMarks({ state, camera, alpha, fogHidden, shieldHits }: FrameInput): void {
+    const { context, playerFaction, pixelRatio } = this;
+    const all = fogHidden === true;
+    drawShields(context, state, playerFaction, camera, alpha, pixelRatio, all);
+    if (!shieldHits) return;
+    drawShieldHits(context, state, playerFaction, shieldHits, camera, alpha, pixelRatio, all);
+    context.globalAlpha = 1;
   }
 
   /**

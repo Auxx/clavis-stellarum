@@ -39,6 +39,7 @@ const NO_DEPLOY = {
   production: undefined,
   bank: undefined,
   surge: { phase: 'none' },
+  hasShield: false,
   buildMenu: false,
   constructing: undefined,
   goals: [],
@@ -307,6 +308,7 @@ describe('bankOf (REQ-BLD-008)', () => {
       refusal: 'not full',
       seconds: 0,
       flareComing: false,
+      shieldsDark: 0,
     });
     bank.charge = capacity;
     expect(read()).toMatchObject({ percent: 100, refusal: null });
@@ -322,6 +324,14 @@ describe('bankOf (REQ-BLD-008)', () => {
     expect(read()).toMatchObject({ refusal: 'under way', seconds: 4 });
     state.surges.blue = { kind: 'blackout', endTick: 61 };
     expect(read()).toMatchObject({ refusal: 'blackout', seconds: 4 });
+  });
+
+  it('says how long shields go dark, if the player has a shield carrier (AC-UNT-017.5)', () => {
+    const { state, read } = setUp(capacity);
+    createUnit(state, 'shieldCarrier', 'red', 8, 30);
+    expect(read()?.shieldsDark).toBe(0);
+    createUnit(state, 'shieldCarrier', 'blue', 8, 34);
+    expect(read()?.shieldsDark).toBe(VALUES.shields.dark);
   });
 
   it("is for one finished bank of the player's only", () => {

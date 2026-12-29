@@ -1,5 +1,6 @@
 import { harvesterLoadOf, type WithBonuses } from '../../game/bonuses';
 import { TICK_RATE } from '../../game/clock';
+import { isDark } from '../../game/combat/shields';
 import { hasTurret, isCharged } from '../../game/combat/weapons';
 import type { Side } from '../../game/faction';
 import { isCalm, type Unit } from '../../game/units/unit';
@@ -604,19 +605,31 @@ export function bedPulse(tick: number, alpha: number): number {
 
 /**
  * The frame of a layer of a unit's hull: how far a slab has stood up or a mech has deployed, whether an arc bot is
- * charged, and how many crystals a harvester shows. Those are only in its top, so its other layers
- * have one frame, as other hulls do.
+ * charged or the shield of a carrier is up, and how many crystals a harvester shows. Those are only in
+ * its top, so its other layers have one frame, as other hulls do.
  */
 export function hullFrame(
   state: WithBonuses & { tick: number },
   unit: Pick<
     Unit,
-    'type' | 'faction' | 'grazing' | 'nextShotTick' | 'burstShotsLeft' | 'harvest' | 'deployed'
+    | 'type'
+    | 'faction'
+    | 'grazing'
+    | 'nextShotTick'
+    | 'burstShotsLeft'
+    | 'harvest'
+    | 'deployed'
+    | 'shield'
   >,
   layer: SpriteLayer,
 ): number {
   if (unit.type === 'mech') return mechFrame(deployStep(unit, state.tick), 'hull', layer);
   if (unit.type === 'arcBot') return isCharged(unit, state.tick) ? CHARGED : EMPTY;
+  if (unit.type === 'shieldCarrier') {
+    // Only its top and the shadow of that change.
+    if (layer !== 'top' && layer !== 'shadow') return FOLDED;
+    return unit.shield && !isDark(unit.shield) ? SPREAD : FOLDED;
+  }
   if (unit.type === 'harvester') {
     if (layer !== 'top' || !unit.harvest) return 0;
     return crystalsShown(unit.harvest.load, harvesterLoadOf(state, unit.faction));
@@ -1076,21 +1089,53 @@ function drawMobileCamp(g: Brush, shades: Shades): void {
   g.disc('top', 8.4, 0, 1.3, INK.amber);
 }
 
+/** The frames of what is on a shield carrier's roof: folded while its shield is dark, and spread. */
+const FOLDED = 0;
+const SPREAD = 1;
+/** The middle of the mast on its roof, in the art set's units. */
+const MAST = { x: -1.6 };
+
 /**
- * The shield carrier, until it gets its real look: a plain hull between two tracks, with a mast
- * that holds a dish on its roof. It has no muzzle, as it has no weapon (AC-UNT-017.1).
+ * The shield carrier: a flat hull between two tracks, with a mast on its roof that carries four long
+ * arms. While the shield is up they stand out over the tracks like a cross, each with a plate at its
+ * end, round a bright lamp. While it is dark they lie folded along the roof and the lamp is a dark
+ * hole. So the two differ in shape, and not only in colour (AC-UNT-017.8). It has no muzzle, as it has
+ * no weapon.
  */
-function drawShieldCarrier(g: Brush, shades: Shades): void {
+function drawShieldCarrier(g: Brush, shades: Shades, frame: number): void {
   const [light, mid, dark] = shades;
-  g.rect('shade', -9, -5.6, 18, 11.2, [2, 4, 4, 2], dark);
-  g.rect('body', -9, -5.6, 18, 11.2, [2, 4, 4, 2], mid);
-  g.rect('top', 4.2, -3.6, 2.4, 7.2, 0.9, INK.glass);
-  g.rect('body', -7.8, -3.4, 2.6, 6.8, 0.8, INK.dark);
-  g.disc('top', -0.8, 0, 4.6, INK.stone);
-  g.disc('top', -0.8, 0, 3.6, INK.pale);
-  g.line('top', INK.dark, 0.9, [-4.4, 0], [2.8, 0]);
-  g.line('top', INK.dark, 0.9, [-0.8, -3.6], [-0.8, 3.6]);
-  g.disc('top', -0.8, 0, 1.6, light);
+  g.rect('shade', -10, -5.6, 20, 11.2, [2, 3, 3, 2], dark);
+  g.rect('body', -10, -5.6, 20, 11.2, [2, 3, 3, 2], mid);
+  g.rect('body', -7.6, -4.2, 12, 8.4, 1.2, INK.mid);
+  g.rect('top', 6.6, -4, 2, 8, 0.8, INK.glass);
+  const { x } = MAST;
+  for (const end of [-1, 1]) {
+    for (const side of [-1, 1]) {
+      if (frame === SPREAD) {
+        const [tipX, tipY] = [x + end * 7.4, side * 8.6];
+        g.line('top', INK.dark, 1.8, [x, 0], [tipX, tipY]);
+        // The plate, across the end of the arm.
+        g.line(
+          'top',
+          INK.light,
+          2.2,
+          [tipX - end * 2.4, tipY + side * 2.1],
+          [tipX + end * 2.4, tipY - side * 2.1],
+        );
+      } else {
+        g.line('top', INK.dark, 1.4, [x, side * 1.3], [x + end * 5.4, side * 1.3]);
+        g.rect('top', x + end * 5 - 0.9, side * 1.7 - 1.3, 1.8, 2.6, 0.4, INK.stone);
+      }
+    }
+  }
+  g.disc('top', x, 0, 3.4, INK.dark);
+  if (frame === SPREAD) {
+    g.disc('top', x, 0, 2.7, light);
+    g.disc('top', x, 0, 1.6, ARC_INK.core);
+  } else {
+    g.disc('top', x, 0, 2.5, INK.stone);
+    g.disc('top', x, 0, 1.6, INK.markUnder);
+  }
 }
 
 /**
@@ -1545,7 +1590,7 @@ export function drawUnitSprite(context: CanvasRenderingContext2D, key: SpriteKey
       drawArtillery(brush, shades);
       break;
     case 'shieldCarrier':
-      drawShieldCarrier(brush, shades);
+      drawShieldCarrier(brush, shades, key.frame);
       break;
     case 'nipper':
       drawNipper(brush, shades);

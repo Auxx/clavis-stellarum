@@ -14,6 +14,7 @@ import { OUTPOSTS, RAIDS } from './raids';
 import { REPAIRS } from './repairs';
 import type { Scenario } from './scenario';
 import { SHELTER } from './shelter';
+import { SHIELDS } from './shields';
 import { STRESS } from './stress';
 import { UNIT_GALLERY } from './unit-gallery';
 import { WALLS } from './walls';
@@ -37,6 +38,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [OUTPOSTS.name]: OUTPOSTS,
   [RADAR.name]: RADAR,
   [OVERCHARGE.name]: OVERCHARGE,
+  [SHIELDS.name]: SHIELDS,
   [REPAIRS.name]: REPAIRS,
   [GOALS.name]: GOALS,
   [LONG_GOALS.name]: LONG_GOALS,

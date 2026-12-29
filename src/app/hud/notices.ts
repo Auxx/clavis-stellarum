@@ -120,14 +120,25 @@ export function flareNotice(
   };
 }
 
-/** Counts down an overcharge or a blackout (AC-BLD-008.4, 008.7). */
-export function surgeNotice(status: SurgeStatus, texts: Texts): Notice | undefined {
+/**
+ * Counts down an overcharge or a blackout (AC-BLD-008.4, 008.7). What is spoken of an overcharge tells of
+ * shields too, if the player has one (AC-UNT-017.5).
+ */
+export function surgeNotice(
+  status: SurgeStatus,
+  texts: Texts,
+  hasShield: boolean,
+): Notice | undefined {
   if (status.phase === 'none') return undefined;
   const seconds = texts.number(status.seconds);
   return {
     urgency: status.phase === 'blackout' ? 'alert' : 'info',
     text: texts.text(`notices.${status.phase}`, { seconds }),
-    spoken: texts.text(`notices.${status.phase}Spoken`),
+    spoken: texts.text(
+      status.phase === 'overcharge' && hasShield
+        ? 'notices.overchargeSpokenShields'
+        : `notices.${status.phase}Spoken`,
+    ),
   };
 }
 

@@ -786,6 +786,31 @@ describe('the arc bot (REQ-UNT-009)', () => {
   });
 });
 
+describe('the shield carrier (AC-UNT-017.8)', () => {
+  const up = { type: 'shieldCarrier', faction: 'blue', nextShotTick: 0 } as const;
+  const shield = { strength: 1, hitTick: null, darkUntil: null };
+  const frameOf = (darkUntil: number | null, layer: SpriteLayer = 'top') =>
+    hullFrame({ tick: 10, bonuses: [] }, { ...up, shield: { ...shield, darkUntil } }, layer);
+  const partOf = (layer: SpriteLayer, darkUntil: number | null) =>
+    record(keyOf('shieldCarrier', layer, 'hull', 0, 'blue', frameOf(darkUntil, layer)));
+  const across = ({ points }: ReturnType<typeof record>) =>
+    Math.max(...points.map(([, y]) => y)) - Math.min(...points.map(([, y]) => y));
+
+  it('spreads its arms while the shield is up, and folds them while it is dark', () => {
+    expect(across(partOf('top', null))).toBeGreaterThan(1.5 * across(partOf('top', 20)));
+  });
+
+  it('has a shadow with the same arms', () => {
+    expect(partOf('shadow', null).points).not.toEqual(partOf('shadow', 20).points);
+  });
+
+  it('has one hull under them, so that there are few sprites', () => {
+    for (const layer of ['shade', 'body'] as const) {
+      expect(frameOf(20, layer), layer).toBe(frameOf(null, layer));
+    }
+  });
+});
+
 describe("a harvester's load (AC-APP-005.9)", () => {
   const { harvesterLoad } = VALUES.economy;
   const sixth = harvesterLoad / 6;
