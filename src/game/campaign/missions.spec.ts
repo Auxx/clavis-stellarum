@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { type CampaignMission, isAtWar, missionsAfter, turnedDownAfter } from './missions';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  type CampaignMission,
+  isAtWar,
+  missionsAfter,
+  type OfferedMission,
+  turnedDownAfter,
+} from './missions';
 
 const first = (mission: CampaignMission) => ({ mission, harder: false });
 const harder = (mission: CampaignMission) => ({ mission, harder: true });
@@ -54,11 +60,73 @@ describe('the missions on offer (AC-HUB-003.3, REQ-HUB-009)', () => {
     },
   );
 
-  it('are none after mission 6, whichever it was (AC-HUB-005.6)', () => {
+  /** The mission of this number on a way, and the one that was turned down for it. */
+  const choiceOf = (way: readonly CampaignMission[], number: number) => {
+    const offered = missionsAfter(way.slice(0, number - 1));
+    const nameOf = ({ mission, harder }: OfferedMission) =>
+      harder ? `${mission}, harder` : mission;
+    const [won, turnedDown] = [true, false].map((isWon) =>
+      offered.filter(({ mission }) => (mission === way[number - 1]) === isWon).map(nameOf),
+    );
+    return `${turnedDown?.join() ?? ''} by ${won?.join() ?? ''}`;
+  };
+
+  // The tables of the requirements. What is new comes first.
+  it.each<[string, number, Record<string, readonly OfferedMission[]>]>([
+    [
+      'AC-HUB-009.5',
+      7,
+      {
+        'hostileTakeover by runOnTheBank': [first('assetRecovery'), harder('hostileTakeover')],
+        'hostileTakeover by collateral, harder': [first('runOnTheBank'), harder('hostileTakeover')],
+        'runOnTheBank by hostileTakeover': [first('assetRecovery'), harder('runOnTheBank')],
+        'collateral, harder by hostileTakeover': [first('runOnTheBank'), first('assetRecovery')],
+      },
+    ],
+    [
+      'AC-HUB-009.6',
+      8,
+      {
+        'assetRecovery by hostileTakeover, harder': [first('bigStrike'), harder('assetRecovery')],
+        'assetRecovery by runOnTheBank, harder': [first('bigStrike'), harder('assetRecovery')],
+        'assetRecovery by runOnTheBank': [first('bigStrike'), harder('assetRecovery')],
+        'runOnTheBank by hostileTakeover, harder': [first('assetRecovery'), harder('runOnTheBank')],
+        'runOnTheBank by assetRecovery': [first('bigStrike'), harder('runOnTheBank')],
+        'hostileTakeover, harder by assetRecovery': [first('bigStrike'), first('shortSupply')],
+        'runOnTheBank, harder by assetRecovery': [first('bigStrike'), first('shortSupply')],
+        'hostileTakeover, harder by runOnTheBank': [first('assetRecovery'), first('bigStrike')],
+      },
+    ],
+  ])('are those of the table on every way (%s)', (_, number, table) => {
+    const seen = new Set<string>();
+    for (const way of everyWay()) {
+      const choice = choiceOf(way, number - 1);
+      seen.add(choice);
+      expect(missionsAfter(way.slice(0, number - 1)), way.join()).toEqual(table[choice]);
+    }
+    // Each row can be played.
+    expect([...seen].sort()).toEqual(Object.keys(table).sort());
+  });
+
+  it('are two from mission 4 on, and none after mission 8, on every way (AC-HUB-005.6)', () => {
     const ways = everyWay();
-    // Two edges, then two missions, then two.
-    expect(ways).toHaveLength(8);
-    for (const way of ways) expect(way).toHaveLength(6);
+    // Five choices between two.
+    expect(ways).toHaveLength(2 ** 5);
+    for (const way of ways) {
+      expect(way).toHaveLength(8);
+      expect(new Set(way).size, way.join()).toBe(8);
+      for (let won = 3; won < 8; won++) expect(missionsAfter(way.slice(0, won))).toHaveLength(2);
+      expect(missionsAfter(way)).toEqual([]);
+    }
+  });
+
+  it('have Short supply only after Collateral as mission 5 and Asset recovery as 7 (D-58.1)', () => {
+    for (const way of everyWay()) {
+      const isOffered = missionsAfter(way.slice(0, 7)).some(
+        ({ mission }) => mission === 'shortSupply',
+      );
+      expect(isOffered, way.join()).toBe(way[4] === 'collateral' && way[6] === 'assetRecovery');
+    }
   });
 
   it('are none after missions that were never offered', () => {
@@ -101,7 +169,6 @@ describe('the mission that is turned down (D-4.2)', () => {
     },
   );
 
-  // What 0.7.0 goes on with.
   it.each<[readonly CampaignMission[], CampaignMission | null]>([
     [['collateral', 'hostileTakeover'], 'runOnTheBank'],
     [['collateral', 'runOnTheBank'], 'hostileTakeover'],
@@ -110,6 +177,28 @@ describe('the mission that is turned down (D-4.2)', () => {
     [['darkEdge', 'hostileTakeover'], null],
   ])('is right after missions 5 and 6, %j', (won, turnedDown) => {
     expect(comesBackAfter('hotEdge', ...won)).toBe(turnedDown);
+  });
+});
+
+describe('the real site, until all missions of 0.7.0 are in the game (D-58.13)', () => {
+  afterEach(() => {
+    vi.doUnmock('./last-mission');
+    vi.resetModules();
+  });
+
+  it('offers none after mission 6, and before it the same', async () => {
+    vi.resetModules();
+    vi.doMock('./last-mission', () => import('./last-mission.production'));
+    const real = await import('./missions');
+    for (const way of everyWay()) {
+      for (let won = 0; won < 6; won++) {
+        const before = way.slice(0, won);
+        expect(real.missionsAfter(before)).toEqual(missionsAfter(before));
+      }
+      expect(real.missionsAfter(way.slice(0, 6))).toEqual([]);
+      // What comes back is remembered for the version that goes on.
+      expect(real.turnedDownAfter(way.slice(0, 6))).toBe(turnedDownAfter(way.slice(0, 6)));
+    }
   });
 });
 

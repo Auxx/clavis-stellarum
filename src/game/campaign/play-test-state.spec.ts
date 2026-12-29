@@ -52,6 +52,8 @@ function mission(name: string): Scenario {
   return found;
 }
 
+const SIXTH_MISSION = 6;
+
 /** Scenarios of their own for the missions of mission 6, which aren't in the game yet. */
 const SIXTH: readonly Scenario[] = [
   sixth('hostileTakeover'),
@@ -107,6 +109,8 @@ function playedIn(scenario: Scenario): PlayTestState[] {
       }
       continue;
     }
+    // Some of them can also come later, with more than that: 0.7.0-08.
+    if (progress.statements.length + 1 === SIXTH_MISSION) continue;
     for (const visit of visits) {
       for (const { mission } of offered) {
         const won = withMissionWon(visit, mission);

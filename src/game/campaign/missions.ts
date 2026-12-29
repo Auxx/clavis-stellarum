@@ -1,4 +1,5 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2, D-56.1). */
+import { LAST_MISSION } from './last-mission';
 
 /** The missions of the campaign. Those that aren't in the game yet have no dialogue. */
 export const CAMPAIGN_MISSIONS = [
@@ -10,13 +11,19 @@ export const CAMPAIGN_MISSIONS = [
   'collateral',
   'hostileTakeover',
   'runOnTheBank',
+  'assetRecovery',
+  'bigStrike',
+  'shortSupply',
 ] as const;
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
-/** The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). */
+/**
+ * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). The last three
+ * have none yet: 0.7.0-07.
+ */
 export type ChoiceMission = Exclude<
   CampaignMission,
-  'arrivalFee' | 'firstInstalment' | 'foundation'
+  'arrivalFee' | 'firstInstalment' | 'foundation' | 'assetRecovery' | 'bigStrike' | 'shortSupply'
 >;
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
@@ -45,11 +52,12 @@ const NEW_MISSIONS: readonly CampaignMission[] = [
   'collateral',
   'hostileTakeover',
   'runOnTheBank',
+  'assetRecovery',
+  'bigStrike',
+  'shortSupply',
 ];
 /** How many missions there are to choose from at a time. */
 const CHOICE = 2;
-/** How many missions a player wins until the campaign ends, for now. */
-const LAST_MISSION = 6;
 
 /** The number of the mission with which the war with Shinsei Biotech begins, whichever it is. */
 const FIRST_OF_WAR = 6;

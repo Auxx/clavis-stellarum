@@ -35,6 +35,7 @@ const ALL_OFFERS: Offers = {
   research: ['flareProtection', 'strongerWalls'],
   buildings: HUB_BUILDINGS,
   upgrades: [],
+  rebuilds: [],
   miniGames: [],
 };
 

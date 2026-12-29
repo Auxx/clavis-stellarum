@@ -85,10 +85,12 @@ const OPEN_FROM = { research: 2, building: 3, miniGame: 3 } as const;
 /** What was done in this visit. It can still be changed, except for the mini game. */
 export interface Visit {
   readonly research: Research | null;
-  /** Under construction. A visit builds one thing: this or an upgrade (AC-HUB-010.1). */
+  /** Under construction. A visit builds one thing: this, an upgrade or a rebuild (AC-HUB-013.1). */
   readonly building: HubBuilding | null;
   /** The finished building that is being upgraded. */
   readonly upgrade: HubBuilding | null;
+  /** The damaged building that is being rebuilt. It still counts as damaged (AC-HUB-013.3). */
+  readonly rebuild: HubBuilding | null;
   /** The one attempt, which counts from its start (AC-HUB-008.4). */
   readonly miniGame: { readonly game: MiniGame; readonly won: boolean } | null;
 }
@@ -110,7 +112,13 @@ export interface CampaignProgress {
   readonly visit: Visit;
 }
 
-export const NEW_VISIT: Visit = { research: null, building: null, upgrade: null, miniGame: null };
+export const NEW_VISIT: Visit = {
+  research: null,
+  building: null,
+  upgrade: null,
+  rebuild: null,
+  miniGame: null,
+};
 
 /** A campaign before mission 1 is won. */
 export const NEW_CAMPAIGN: CampaignProgress = {
@@ -129,11 +137,19 @@ export interface Offers {
   readonly buildings: readonly HubBuilding[];
   /** The finished buildings that can be upgraded. */
   readonly upgrades: readonly HubBuilding[];
+  /** The damaged buildings, which can be rebuilt. */
+  readonly rebuilds: readonly HubBuilding[];
   /** None once one was started. */
   readonly miniGames: readonly MiniGame[];
 }
 
-export const NO_OFFERS: Offers = { research: [], buildings: [], upgrades: [], miniGames: [] };
+export const NO_OFFERS: Offers = {
+  research: [],
+  buildings: [],
+  upgrades: [],
+  rebuilds: [],
+  miniGames: [],
+};
 
 /** The names in a table of what needs which building that need none, or one of these. */
 function unlocked<Name extends string>(
@@ -169,6 +185,7 @@ export function offersOf(progress: CampaignProgress): Offers {
         : [],
     buildings: canBuild ? HUB_BUILDINGS.filter((building) => !buildings.includes(building)) : [],
     upgrades: canBuild ? working.filter((building) => !upgrades.includes(building)) : [],
+    rebuilds: canBuild ? damaged : [],
     miniGames: number >= OPEN_FROM.miniGame && !visit.miniGame ? unlocked(MINI_GAMES, working) : [],
   };
 }
@@ -192,17 +209,24 @@ export function withResearch<P extends CampaignProgress>(progress: P, research: 
     : progress;
 }
 
-/** Chooses the new building of this visit, in place of what was built before, an upgrade included. */
+/** Chooses the new building of this visit, in place of any other build. */
 export function withBuilding<P extends CampaignProgress>(progress: P, building: HubBuilding): P {
   return offersOf(progress).buildings.includes(building)
-    ? withVisit(progress, { building, upgrade: null })
+    ? withVisit(progress, { building, upgrade: null, rebuild: null })
     : progress;
 }
 
-/** Upgrades a finished building in this visit, in place of a new one. */
+/** Upgrades a finished building in this visit, in place of any other build. */
 export function withUpgrade<P extends CampaignProgress>(progress: P, upgrade: HubBuilding): P {
   return offersOf(progress).upgrades.includes(upgrade)
-    ? withVisit(progress, { building: null, upgrade })
+    ? withVisit(progress, { building: null, upgrade, rebuild: null })
+    : progress;
+}
+
+/** Rebuilds a damaged building in this visit, in place of any other build (D-5.26). */
+export function withRebuild<P extends CampaignProgress>(progress: P, rebuild: HubBuilding): P {
+  return offersOf(progress).rebuilds.includes(rebuild)
+    ? withVisit(progress, { building: null, upgrade: null, rebuild })
     : progress;
 }
 
@@ -223,19 +247,19 @@ export function withMiniGameWon<P extends CampaignProgress>(progress: P): P {
 const CITY_ATTACK: CampaignMission = 'runOnTheBank';
 
 /**
- * The finished buildings that are damaged by winning a mission: those that were destroyed in an attack
- * on the city, or the first one if the player turned that down (AC-HUB-012.1, 012.2). One that is
- * under construction isn't there yet.
+ * The buildings that are damaged by winning a mission: those that were destroyed in an attack on the
+ * city, or the first one if the player turned that down (AC-HUB-012.1, 012.2). Only what stands can be:
+ * not what is under construction, and not what is damaged already, also while it is rebuilt (D-5.27).
  */
 function damagedBy(
   progress: CampaignProgress,
   mission: CampaignMission,
   destroyed: readonly HubBuilding[],
 ): readonly HubBuilding[] {
-  const { buildings } = progress;
-  if (mission === CITY_ATTACK) return destroyed;
+  const standing = standingBuildingsOf(progress);
+  if (mission === CITY_ATTACK) return standing.filter((building) => destroyed.includes(building));
   const offered = missionsAfter(wonMissions(progress));
-  return offered.some((other) => other.mission === CITY_ATTACK) ? buildings.slice(0, 1) : [];
+  return offered.some((other) => other.mission === CITY_ATTACK) ? standing.slice(0, 1) : [];
 }
 
 /**
@@ -256,7 +280,9 @@ export function withMissionWon<P extends CampaignProgress>(
     buildings: visit.building ? [...buildings, visit.building] : buildings,
     upgrades: visit.upgrade ? [...upgrades, visit.upgrade] : upgrades,
     damaged: buildings.filter(
-      (building) => damaged.includes(building) || newlyDamaged.includes(building),
+      (building) =>
+        newlyDamaged.includes(building) ||
+        (damaged.includes(building) && building !== visit.rebuild),
     ),
     visit: NEW_VISIT,
   };
@@ -303,11 +329,12 @@ const isSameList = (one: readonly string[], other: readonly string[]) =>
 
 /** Whether the choices of the last visit can be made in this new one, and lead to the goal. */
 function isReachedBy(progress: CampaignProgress, goal: CampaignProgress): boolean {
-  const { research, building, upgrade, miniGame } = goal.visit;
+  const { research, building, upgrade, rebuild, miniGame } = goal.visit;
   let now = progress;
   if (research) now = withResearch(now, research);
   if (building) now = withBuilding(now, building);
   if (upgrade) now = withUpgrade(now, upgrade);
+  if (rebuild) now = withRebuild(now, rebuild);
   if (miniGame) now = withMiniGameStarted(now, miniGame.game);
   if (miniGame?.won) now = withMiniGameWon(now);
   const { visit } = now;
@@ -320,6 +347,7 @@ function isReachedBy(progress: CampaignProgress, goal: CampaignProgress): boolea
     visit.research === research &&
     visit.building === building &&
     visit.upgrade === upgrade &&
+    visit.rebuild === rebuild &&
     visit.miniGame?.game === miniGame?.game &&
     visit.miniGame?.won === miniGame?.won
   );
@@ -337,12 +365,15 @@ function canBecome(progress: CampaignProgress, goal: CampaignProgress): boolean 
   const research = goal.research[progress.research.length];
   const now = research ? withResearch(progress, research) : progress;
   // When something was built matters: for its research, its upgrade and its damage. So try each way.
+  // A rebuilt building leaves no trace but the build that it took, so any damage may have been rebuilt.
   const building = goal.buildings[progress.buildings.length];
   const upgrade = goal.upgrades[progress.upgrades.length];
   const visits = new Set([now]);
   if (building) visits.add(withBuilding(now, building));
   if (upgrade) visits.add(withUpgrade(now, upgrade));
+  for (const damaged of now.damaged) visits.add(withRebuild(now, damaged));
   return [...visits].some((visit) => {
+    // What else was destroyed would only have to be rebuilt.
     const won = withMissionWon(visit, mission, goal.damaged);
     return canBecome({ ...won, statements: [...won.statements, { mission }] }, goal);
   });
