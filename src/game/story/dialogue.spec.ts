@@ -37,9 +37,7 @@ const tutorial = [DIALOGUE.arrivalFee, DIALOGUE.firstInstalment, DIALOGUE.founda
 const TEXTS = textsByKey(story);
 /** The keys of everything that is said on the radio, of every goal, and of the rest. */
 const RADIO_KEYS = missions.flatMap(({ radio }) =>
-  radio.flatMap(({ lines, harderFirst }) =>
-    [...lines, ...(harderFirst ? [harderFirst] : [])].map(({ key }) => key),
-  ),
+  radio.flatMap(({ lines, harderFirst = [] }) => [...lines, ...harderFirst].map(({ key }) => key)),
 );
 const OPENING_KEYS = Object.values(OPENINGS).flatMap((lines = []) => lines.map(({ key }) => key));
 const GOAL_KEYS = missions.flatMap(({ goals }) => goals.map(({ key }) => key));
@@ -71,6 +69,7 @@ describe('dialogue', () => {
       'collateral',
       'hostileTakeover',
       'runOnTheBank',
+      'assetRecovery',
     ] as const) {
       const { briefing, harderBriefing } = DIALOGUE[mission];
       expect(harderBriefing).toBeDefined();
@@ -108,6 +107,15 @@ describe('dialogue', () => {
       { who: 'brandt', key: `${at}.harderRadio.missionStarted.0` },
       { who: 'dietz', key: `${at}.radio.missionStarted.1` },
       { who: 'penrose', key: `${at}.radio.missionStarted.2` },
+    ]);
+  });
+
+  it('replaces both messages about the first group in the harder Asset recovery', () => {
+    const at = 'assetRecovery';
+    const joined = radioIn(at, true).find(({ when }) => when === 'firstGroupJoined');
+    expect(joined?.lines).toEqual([
+      { who: 'marsh', key: `${at}.harderRadio.firstGroupJoined.0` },
+      { who: 'dietz', key: `${at}.harderRadio.firstGroupJoined.1` },
     ]);
   });
 
@@ -363,6 +371,7 @@ const withoutShared = (mission: MissionDialogue): MissionDialogue => ({
 const ONLY_HARDER = {
   hostileTakeover: ['firstClinicLost', 'campClinicLost'],
   runOnTheBank: ['sixthWaveSetOut', 'secondChimeraSeen'],
+  assetRecovery: ['groupAlone', 'chimeraSeen'],
 } as const;
 /** A mission of the war as each of the two documents has it: the harder version is only what differs there. */
 function versionsOf(mission: keyof typeof ONLY_HARDER) {
@@ -372,9 +381,11 @@ function versionsOf(mission: keyof typeof ONLY_HARDER) {
     ...own,
     briefing: harderBriefing,
     radio: radioIn(mission, true).flatMap((entry) =>
-      isOnlyHarder(entry) || entry.harderFirst
-        ? [{ ...entry, lines: entry.lines.slice(0, 1) }]
-        : [],
+      isOnlyHarder(entry)
+        ? [entry]
+        : entry.harderFirst
+          ? [{ ...entry, lines: entry.harderFirst }]
+          : [],
     ),
   };
   return { normal: { ...own, radio: own.radio.filter((one) => !isOnlyHarder(one)) }, harder };
@@ -478,8 +489,6 @@ function compareWar(text: string): string[] {
 
 /** What is written for missions 7 and 8 and not in the game yet: each plan of theirs takes some of these away. */
 const LATE_NOT_YET = ['The big strike', 'Short supply', 'mission 8'];
-/** The same within the chapter of a mission that is in the game. */
-const LATE_PARTS_NOT_YET = ['Asset recovery, harder briefing', 'Asset recovery, harder radio'];
 
 /** The same for the document of missions 7 and 8, with what is in the game of them. */
 function compareLateWar(text: string): string[] {
@@ -494,26 +503,31 @@ function compareLateWar(text: string): string[] {
     'People',
     [`${PEOPLE.marsh.name} | ${marsh.role} | not in the hub`],
   ]);
-  const parts = document.map(([part]) => part);
-  expect(parts).toEqual(expect.arrayContaining(LATE_PARTS_NOT_YET));
-  const recovery = gameScript([['Asset recovery', withoutShared(DIALOGUE.assetRecovery)]], story);
-  const comesBack = gameScript(
-    [
-      ['Hostile takeover', versionsOf('hostileTakeover').harder],
-      ['Run on the bank', versionsOf('runOnTheBank').harder],
-    ],
+  /** What a mission has when it comes back. */
+  const comesBack = (name: string, mission: keyof typeof ONLY_HARDER) =>
+    gameScript([[name, versionsOf(mission).harder]], story).flatMap(
+      ([part, lines]): [string, string[]][] => {
+        const kind = /, (briefing|radio)$/.exec(part)?.[1];
+        return kind ? [[`${name}, harder ${kind}`, lines]] : [];
+      },
+    );
+  // Both versions are in one chapter, each part of the harder one after the same of the normal one.
+  const again = comesBack('Asset recovery', 'assetRecovery');
+  const recovery = gameScript(
+    [['Asset recovery', withoutShared(versionsOf('assetRecovery').normal)]],
     story,
-  ).flatMap(([part, lines]): [string, string[]][] => {
-    const [, mission, kind] = /^(.+), (briefing|radio)$/.exec(part) ?? [];
-    return mission && kind ? [[`${mission}, harder ${kind}`, lines]] : [];
-  });
+  ).flatMap(([part, lines]) => [
+    [part, lines] as [string, string[]],
+    ...again.filter(([other]) => other.replace('harder ', '') === part),
+  ]);
   return differences(
-    document.filter(([part]) => part !== 'People' && !LATE_PARTS_NOT_YET.includes(part)),
+    document.filter(([part]) => part !== 'People'),
     [
       ...newByNumber(7, 'shieldCarrierOffered'),
       ...newByNumber(8),
       ...recovery.filter(([part]) => !AT_THE_BAR.test(part)),
-      ...comesBack,
+      ...comesBack('Hostile takeover', 'hostileTakeover'),
+      ...comesBack('Run on the bank', 'runOnTheBank'),
       ...recovery.filter(([part]) => AT_THE_BAR.test(part)),
       ['Run on the bank as mission 8, after it, Jonna Vik', spokenIn(EIGHTH_BANK_TALK)],
       ['Rebuilding, Tobiah Penrose', spokenIn(REBUILDING_TALK)],
@@ -548,6 +562,8 @@ describe('the dialogue and its document (D-32.4)', () => {
     ['the bar', 'What did they order?', 'What was it?', /^Asset recovery, after it, Jonna Vik/],
     ['rebuilding', 'Who signed?', 'Who?', /^Rebuilding, Tobiah Penrose, line 2/],
     ['a goal', '2. Find the three settlements', '2. Find them', /^Asset recovery, goals, line 2/],
+    ['the harder recovery', 'reports of singing', 'songs', /^Asset recovery, harder briefing/],
+    ['its radio', 'They mean it, boss.', 'Boss.', /^Asset recovery, harder radio, line 2/],
     ['the harder takeover', 'It has beds.', 'It has a bed.', /^Hostile takeover, harder briefing/],
     ['its radio', 'at the usual times.', 'as usual.', /^Hostile takeover, harder radio, line 4/],
     ['the harder bank', 'So why am I needed?', 'Why me?', /^Run on the bank, harder briefing/],

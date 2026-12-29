@@ -940,6 +940,14 @@
       "How much do they owe?",
       "More than when they left."
     ],
+    "harderBriefing": [
+      "The twelve workers are still with Shinsei. You turned them down, and they have settled in. There are reports of singing.",
+      "Find the three settlements, remove the guards, and put soldiers beside the workers. They will then walk to your camp. There are more guards now, and turrets. Shinsei call it hospitality.",
+      "Do the workers want to come back?",
+      "No. As soon as there is no soldier near them, they will turn round and go home. So stay beside them, all the way. Shinsei will also send somebody to fetch them.",
+      "You said \"home\".",
+      "I said \"the settlement\". Their rooms are here. The rent on them never stopped."
+    ],
     "goals": {
       "campDeployed": "Deploy the mobile camp",
       "settlementsFound": "Find the three settlements",
@@ -977,6 +985,9 @@
         "You don't have to point that at us. We'll walk. We remember the way.",
         "They will find the camp by themselves. Stay with them. Shinsei will want them back."
       ],
+      "groupAlone": [
+        "They're looking back at the trees! Get somebody beside them, or they'll turn round!"
+      ],
       "pursuersSetOut": [
         "Some of Shinsei's are coming out of their camp, fast. They want those workers back."
       ],
@@ -1003,6 +1014,9 @@
       "lastAttackSeen": [
         "Some of our settlers left without saying goodbye. We have all come to say it."
       ],
+      "chimeraSeen": [
+        "They've sent the biggest thing they've got! Everything on it, or it heals! Don't stop!"
+      ],
       "centreLostDefending": [
         "The camp centre's gone! The workers got out. Hold on, there's nobody left behind these."
       ],
@@ -1013,6 +1027,15 @@
       ],
       "missionLost": [
         "The camp is lost. The workers' debt will be shared out among those who stayed."
+      ]
+    },
+    "harderRadio": {
+      "firstGroupJoined": [
+        "We'll walk while you're looking. That's all I can promise you.",
+        "They mean it, boss. The moment nobody's beside them, they'll turn round. Stay close."
+      ],
+      "groupTakenBack": [
+        "That group's going back to its settlement! We'll have to fetch them again, boss!"
       ]
     },
     "hub": {

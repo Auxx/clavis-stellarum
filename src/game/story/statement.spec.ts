@@ -191,6 +191,9 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
       ['pay', -21_000],
     ]);
     expect(statement.newBalance).toBe(453_915);
+    // The harder version costs the same (values.md).
+    const harder = statementOf('assetRecovery', 431_165, won(60), { harder: true });
+    expect(harder).toEqual(statementOf('assetRecovery', 431_165, won(60), { missionNumber: 8 }));
   });
 });
 

@@ -388,11 +388,13 @@ test('the harder Run on the bank gives less time, and counts six waves (AC-WAR-0
   await expect(goals(page).last()).toContainText(/Hold the city\s*0\/6/);
 });
 
-test('Asset recovery opens with its first goal (AC-WAR-006.1)', async ({ page }) => {
-  await startMission(page, 'assetRecovery');
-  await expect(goals(page)).toHaveCount(1);
-  await expect(goals(page)).toContainText('Deploy the mobile camp');
-});
+for (const name of ['assetRecovery', 'assetRecoveryHarder']) {
+  test(`${name} opens with its first goal (AC-WAR-006.1)`, async ({ page }) => {
+    await startMission(page, name);
+    await expect(goals(page)).toHaveCount(1);
+    await expect(goals(page)).toContainText('Deploy the mobile camp');
+  });
+}
 
 for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
   test(`Run on the bank opens with a countdown that a key ends at ${size.width} × ${size.height} (AC-WAR-003.2)`, async ({

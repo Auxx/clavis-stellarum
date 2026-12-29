@@ -651,8 +651,7 @@ describe('the values of Run on the bank', () => {
   });
 
   it('has the times and the waves (values.md)', () => {
-    const { start, prepare, waves, chimeraMutations, firstFlare, flareInterval } =
-      VALUES.runOnTheBank;
+    const { start, prepare, waves, firstFlare, flareInterval } = VALUES.runOnTheBank;
     expect(start).toEqual({ substrate: 1200, water: 250 });
     expect([prepare, firstFlare, flareInterval]).toEqual([240, 330, 240]);
     expect(waves.map(({ time }) => time)).toEqual([0, 90, 190, 290, 420]);
@@ -666,7 +665,7 @@ describe('the values of Run on the bank', () => {
       [2, 2, 6, 0, 0],
       [3, 1, 6, 2, 1],
     ]);
-    expect(chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
+    expect(VALUES.chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
   });
 
   it('has the times and the waves of the harder version (values.md)', () => {
@@ -755,6 +754,26 @@ describe('the values of Asset recovery (values.md)', () => {
       rocketInfantry: 2,
       tamedBeast: 4,
       mainTank: 2,
+    });
+  });
+
+  it('has more who are sent in the harder version (AC-WAR-006.9)', () => {
+    const { harderRaid, harderForGroup, harderLastAttack } = assetRecovery;
+    expect(harderRaid).toEqual({
+      ...none,
+      augmentedTrooper: 3,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+      mainTank: 1,
+    });
+    expect(harderForGroup).toEqual({ ...none, augmentedTrooper: 2, tamedBeast: 3 });
+    expect(harderLastAttack).toEqual({
+      ...none,
+      augmentedTrooper: 5,
+      rocketInfantry: 3,
+      tamedBeast: 5,
+      mainTank: 3,
+      chimera: 1,
     });
   });
 });

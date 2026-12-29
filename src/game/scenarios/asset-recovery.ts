@@ -8,12 +8,25 @@ import type { Scenario } from './scenario';
 /** Blue's start, `B` on the map. */
 const START = { x: 9, y: 42 };
 
-const { start, raid, forGroup, lastAttack, settlementGuards, campGuards } = VALUES.assetRecovery;
+const {
+  start,
+  raid,
+  harderRaid,
+  forGroup,
+  harderForGroup,
+  lastAttack,
+  harderLastAttack,
+  settlementGuards,
+  campGuards,
+} = VALUES.assetRecovery;
 
-/** What stands round each settlement, from the weakest to the strongest (AC-WAR-006.5). */
-const AT_SETTLEMENTS: Readonly<
+/** What stands round each settlement, by its name. */
+type AtSettlements = Readonly<
   Record<(typeof SETTLEMENTS)[number]['name'], Pick<Garrison, 'buildings' | 'guards'>>
-> = {
+>;
+
+/** From the weakest to the strongest (AC-WAR-006.5). */
+const AT_SETTLEMENTS: AtSettlements = {
   west: {
     buildings: [],
     guards: [
@@ -40,6 +53,28 @@ const AT_SETTLEMENTS: Readonly<
       ['tamedBeast', 87, 12],
       ['tamedBeast', 96, 15],
       ['mainTank', 88, 13],
+    ],
+  },
+};
+
+/** The same in the harder version, with a turret at each settlement (AC-WAR-006.9). */
+const HARDER_AT_SETTLEMENTS: AtSettlements = {
+  west: {
+    buildings: [['gunTurret', 38, 14]],
+    guards: [...AT_SETTLEMENTS.west.guards, ['rocketInfantry', 43, 15]],
+  },
+  south: {
+    buildings: [['gunTurret', 52, 70]],
+    guards: [...AT_SETTLEMENTS.south.guards, ['augmentedTrooper', 58, 74], ['tamedBeast', 53, 73]],
+  },
+  east: {
+    // The second turret is at the way from the camp.
+    buildings: [...AT_SETTLEMENTS.east.buildings, ['gunTurret', 98, 13]],
+    guards: [
+      ...AT_SETTLEMENTS.east.guards,
+      ['augmentedTrooper', 94, 16],
+      ['rocketInfantry', 88, 16],
+      ['mainTank', 97, 17],
     ],
   },
 };
@@ -73,19 +108,64 @@ const CAMP: Garrison = {
   ],
 };
 
-const held = heldBy(
-  [
-    ...SETTLEMENTS.map(({ name, houses }): Garrison => ({
-      name: guardsOfSettlement({ name }),
-      middle: { x: houses.x + 2, y: houses.y + 2 },
-      range: settlementGuards,
-      ...AT_SETTLEMENTS[name],
-    })),
-    CAMP,
+/** The same in the harder version, whose fuel lasts through a flare, but not with a plant lost. */
+const HARDER_CAMP: Garrison = {
+  ...CAMP,
+  buildings: [
+    ...CAMP.buildings,
+    // At the way from the east settlement.
+    ['gunTurret', 110, 31],
   ],
-  START,
-  'green',
-);
+  guards: [...CAMP.guards, ['mainTank', 112, 32]],
+};
+
+/** The mission with Shinsei in these places. */
+function assetRecovery(atSettlements: AtSettlements, camp: Garrison): Omit<Scenario, 'name'> {
+  const held = heldBy(
+    [
+      ...SETTLEMENTS.map(({ name, houses }): Garrison => ({
+        name: guardsOfSettlement({ name }),
+        middle: { x: houses.x + 2, y: houses.y + 2 },
+        range: settlementGuards,
+        ...atSettlements[name],
+      })),
+      camp,
+    ],
+    START,
+    'green',
+  );
+  return {
+    map: ASSET_RECOVERY_MAP,
+    story: 'assetRecovery',
+    resources: start,
+    units: [
+      { type: 'mobileCamp', faction: 'blue', dx: 0, dy: 0 },
+      { type: 'scoutVehicle', faction: 'blue', dx: 3, dy: 0 },
+      { type: 'scoutVehicle', faction: 'blue', dx: 3, dy: -2 },
+      { type: 'mainTank', faction: 'blue', dx: 1, dy: -3 },
+      { type: 'rifleInfantry', faction: 'blue', dx: 2, dy: 2 },
+      { type: 'rifleInfantry', faction: 'blue', dx: 0, dy: 2 },
+      { type: 'rocketInfantry', faction: 'blue', dx: -1, dy: -2 },
+      { type: 'repairBot', faction: 'blue', dx: -2, dy: 0 },
+      ...SETTLEMENTS.map(
+        ({ home }) =>
+          ({
+            type: 'workers',
+            faction: 'green',
+            dx: home.x - START.x,
+            dy: home.y - START.y,
+          }) as const,
+      ),
+      ...held.units,
+    ],
+    buildings: held.buildings,
+    guardGroups: held.guardGroups,
+    // They only cut fuel, this far from the hot side (AC-WAR-006.2).
+    flares: 'announced',
+    harvestingDrawsPacks: true,
+    canMake: canMakeInWar,
+  };
+}
 
 /**
  * Asset recovery, a mission 7 or 8 of the Hartmann-Valois campaign (REQ-WAR-006). To play it outside the
@@ -93,34 +173,15 @@ const held = heldBy(
  */
 export const ASSET_RECOVERY: Scenario = {
   name: 'assetRecovery',
-  map: ASSET_RECOVERY_MAP,
-  story: 'assetRecovery',
-  resources: start,
-  units: [
-    { type: 'mobileCamp', faction: 'blue', dx: 0, dy: 0 },
-    { type: 'scoutVehicle', faction: 'blue', dx: 3, dy: 0 },
-    { type: 'scoutVehicle', faction: 'blue', dx: 3, dy: -2 },
-    { type: 'mainTank', faction: 'blue', dx: 1, dy: -3 },
-    { type: 'rifleInfantry', faction: 'blue', dx: 2, dy: 2 },
-    { type: 'rifleInfantry', faction: 'blue', dx: 0, dy: 2 },
-    { type: 'rocketInfantry', faction: 'blue', dx: -1, dy: -2 },
-    { type: 'repairBot', faction: 'blue', dx: -2, dy: 0 },
-    ...SETTLEMENTS.map(
-      ({ home }) =>
-        ({
-          type: 'workers',
-          faction: 'green',
-          dx: home.x - START.x,
-          dy: home.y - START.y,
-        }) as const,
-    ),
-    ...held.units,
-  ],
-  buildings: held.buildings,
-  guardGroups: held.guardGroups,
-  // They only cut fuel, this far from the hot side (AC-WAR-006.2).
-  flares: 'announced',
-  harvestingDrawsPacks: true,
-  canMake: canMakeInWar,
+  ...assetRecovery(AT_SETTLEMENTS, CAMP),
   sends: { raid, forGroup, waves: [lastAttack] },
+};
+
+/** The same for when it comes back as mission 8, with workers who don't want to leave (AC-WAR-006.9). */
+export const ASSET_RECOVERY_HARDER: Scenario = {
+  name: 'assetRecoveryHarder',
+  harder: true,
+  workersGoBack: true,
+  ...assetRecovery(HARDER_AT_SETTLEMENTS, HARDER_CAMP),
+  sends: { raid: harderRaid, forGroup: harderForGroup, waves: [harderLastAttack] },
 };
