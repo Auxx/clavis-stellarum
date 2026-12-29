@@ -6,7 +6,7 @@ The war with Shinsei Biotech, up to the attack on its city. REQ-WAR-001 to 004 a
 missions 7 and 8, new in 0.7.0 (D-11.10, D-58). They are based on the
 [campaign outline](../product/campaigns/hartmann-valois.md). Numbers are in [values.md](values.md). The layouts, the
 numbers of units and the steps are _(My call.)_. What people say is in
-the [dialogue](../product/dialogue/hartmann-valois-war.md).
+the dialogue [of mission 6](../product/dialogue/hartmann-valois-war.md) and [of missions 7 and 8](../product/dialogue/hartmann-valois-late-war.md).
 
 ## REQ-WAR-001 What the three of mission 6 have in common
 
