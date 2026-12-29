@@ -16,11 +16,16 @@ import {
 import {
   DAMAGE_TALK,
   DIALOGUE,
+  EIGHTH_BANK_TALK,
   type Line,
   REBUILDING_TALK,
   type StoryMission,
 } from '../../game/story/dialogue';
-import { type CampaignMission, isFieldManager } from '../../game/campaign/missions';
+import {
+  type CampaignMission,
+  isFieldManager,
+  isTheirCityNext,
+} from '../../game/campaign/missions';
 import {
   type Boost,
   HUB_BUILDINGS,
@@ -830,6 +835,8 @@ export class HubScreen {
 
   /** What somebody has to say now, if anything. */
   private linesOf(person: HubPersonId): readonly Line[] | undefined {
+    const isEighthBank = this.last() === 'runOnTheBank' && isTheirCityNext(this.won());
+    if (person === 'vik' && isEighthBank) return EIGHTH_BANK_TALK;
     const lines = DIALOGUE[this.last()].hub[person];
     const first = person === 'penrose' ? this.damageTalk() : [];
     return first.length > 0 ? [...first, ...(lines ?? [])] : lines;

@@ -616,6 +616,18 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        runOnTheBank: {
+          interest: 0.014,
+          charges: {
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            cityDefence: 28_000,
+            doors: 1_180,
+            animalRemoval: 2_600,
+          },
+          pay: 21_000,
+        },
       },
     });
   });
@@ -655,6 +667,23 @@ describe('the values of Run on the bank', () => {
       [3, 1, 6, 2, 1],
     ]);
     expect(chimeraMutations).toEqual(['thickSkin', 'fastHealing']);
+  });
+
+  it('has the times and the waves of the harder version (values.md)', () => {
+    const { harderPrepare, harderWaves } = VALUES.runOnTheBank;
+    expect(harderPrepare).toBe(180);
+    expect(harderWaves.map(({ time }) => time)).toEqual([0, 80, 170, 260, 350, 470]);
+    const types = ['augmentedTrooper', 'rocketInfantry', 'tamedBeast', 'mainTank', 'chimera'];
+    expect(
+      harderWaves.map(({ units }) => types.map((type) => units[type as keyof typeof units] ?? 0)),
+    ).toEqual([
+      [0, 0, 5, 0, 0],
+      [2, 1, 5, 0, 0],
+      [2, 2, 6, 1, 0],
+      [3, 1, 6, 2, 1],
+      [4, 2, 8, 2, 0],
+      [4, 2, 8, 3, 1],
+    ]);
   });
 });
 

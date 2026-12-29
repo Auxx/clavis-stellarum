@@ -97,6 +97,7 @@ describe('who can construct a capacitor bank (AC-BLD-008.1)', () => {
       'hostileTakeover',
       'hostileTakeoverHarder',
       'runOnTheBank',
+      'runOnTheBankHarder',
       'assetRecovery',
     ]);
   });

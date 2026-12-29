@@ -7,6 +7,11 @@ import { type Condition, type HappenedStore, record } from './triggers';
 /** The most goals the player has at once (AC-STO-003.1). */
 export const MAX_GOALS = 3;
 
+/** A number of a goal, or how to tell it for a mission whose harder version has another. It never changes in a mission. */
+type ByVersion = number | ((state: MissionState) => number);
+const numberIn = (state: MissionState, number: ByVersion): number =>
+  typeof number === 'number' ? number : number(state);
+
 /** A goal as a script has it: what it takes, and where it is. */
 export type GoalRule = {
   /** Unlike that of any other goal or trigger of the script. */
@@ -23,9 +28,9 @@ export type GoalRule = {
   (
     | { done: Condition }
     /** Done once the player has the number needed. */
-    | { count: (state: MissionState) => number; needed: number }
+    | { count: (state: MissionState) => number; needed: ByVersion }
     /** Done this many seconds after it came up, or when the player ends the countdown if they can. */
-    | { seconds: number; canEnd?: true }
+    | { seconds: ByVersion; canEnd?: true }
   );
 
 /** A goal of the player, as far as it has got. Plain data (A-1.13). */
@@ -65,7 +70,7 @@ export function bringUpGoals(state: MissionState, story: GoalStore, steps: GoalS
       id: rule.id,
       done: false,
       count: null,
-      ticksLeft: 'seconds' in rule ? secondsToTicks(rule.seconds) : null,
+      ticksLeft: 'seconds' in rule ? secondsToTicks(numberIn(state, rule.seconds)) : null,
       ...('canEnd' in rule && { canEnd: true }),
       place: null,
       otherPlaces: [],
@@ -78,7 +83,8 @@ export function bringUpGoals(state: MissionState, story: GoalStore, steps: GoalS
 /** Brings the count and the place of a goal up to date. */
 function refresh(state: MissionState, goal: Goal, rule: GoalRule): void {
   if ('count' in rule) {
-    goal.count = { now: Math.min(rule.count(state), rule.needed), needed: rule.needed };
+    const needed = numberIn(state, rule.needed);
+    goal.count = { now: Math.min(rule.count(state), needed), needed };
   }
   // A copy, because the script may give a unit, which moves on.
   const place = rule.place?.(state);
@@ -94,7 +100,7 @@ export function endCountdown({ story }: { story: GoalStore | null }, id: string)
 
 function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
   if ('done' in rule) return rule.done(state);
-  if ('count' in rule) return goal.count !== null && goal.count.now >= rule.needed;
+  if ('count' in rule) return goal.count !== null && goal.count.now >= goal.count.needed;
   return goal.ticksLeft === 0;
 }
 

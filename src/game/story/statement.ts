@@ -36,6 +36,7 @@ export const PLAIN_CHARGES = [
   'waterLicence',
   'takeoverCosts',
   'patientComplaints',
+  'animalRemoval',
   'workerTransport',
   'accountReopening',
   'towerStorage',

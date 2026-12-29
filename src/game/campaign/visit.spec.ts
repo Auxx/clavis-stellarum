@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BONUSES } from '../bonuses';
+import { createMission, tick } from '../mission';
+import { RUN_ON_THE_BANK_HARDER } from '../scenarios/run-on-the-bank';
 import { type CampaignMission, missionsAfter } from './missions';
 import {
   ADVANCED_RESEARCH,
@@ -375,6 +377,44 @@ describe('rebuilding (REQ-HUB-013)', () => {
     expect(win(rebuilding, 'runOnTheBank').damaged).toEqual([]);
     expect(win(rebuilding, 'runOnTheBank', ['clinic']).damaged).toEqual([]);
     expect(win(rebuilding, 'runOnTheBank', ['market']).damaged).toEqual(['market']);
+  });
+});
+
+describe('the city in the harder Run on the bank (AC-WAR-010.3, 010.4)', () => {
+  const built = win(withBuilding(visitAfter(3), 'clinic'), 'hotEdge');
+  // The attack comes only twice, so the damage is put before the first time, as above.
+  const damaged = {
+    ...win(withBuilding(built, 'market'), 'darkEdge'),
+    damaged: ['clinic'] as const,
+  };
+  const rebuilding = withRebuild(damaged, 'clinic');
+  const rebuilt = win(rebuilding, 'collateral');
+  const play = (progress: CampaignProgress) =>
+    createMission({
+      scenario: RUN_ON_THE_BANK_HARDER,
+      seed: 1,
+      hubBuildings: standingBuildingsOf(progress),
+    });
+  const inCity = (progress: CampaignProgress) =>
+    play(progress)
+      .buildings.map(({ type }) => type)
+      .filter((type) => HUB_BUILDINGS.some((one) => one === type));
+
+  it('has no building that is damaged or being rebuilt, and has it again afterwards', () => {
+    expect(inCity(damaged)).toEqual(['market']);
+    expect(inCity(rebuilding)).toEqual(['market']);
+    expect(inCity(rebuilt)).toEqual(['clinic', 'market']);
+  });
+
+  it('can lose one that was rebuilt, which is damaged again', () => {
+    const state = play(rebuilt);
+    tick(state);
+    for (const one of state.buildings) if (one.type === 'clinic') one.health = 0;
+    tick(state);
+    expect(state.hubBuildingsDestroyed).toEqual(['clinic']);
+    const after = win(rebuilt, 'runOnTheBank', state.hubBuildingsDestroyed);
+    expect(after).toMatchObject({ buildings: ['clinic', 'market'], damaged: ['clinic'] });
+    expect(offersOf(after).rebuilds).toEqual(['clinic']);
   });
 });
 

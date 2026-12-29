@@ -379,6 +379,15 @@ test('the harder Hostile takeover opens with the same goal (REQ-WAR-009)', async
   await expect(goals(page)).toContainText('Deploy the mobile camp');
 });
 
+test('the harder Run on the bank gives less time, and counts six waves (AC-WAR-010.1)', async ({
+  page,
+}) => {
+  await startMission(page, 'runOnTheBankHarder');
+  await expect(goals(page)).toContainText(/Prepare the city for the attack\s*[23]:\d\d/);
+  await page.getByRole('button', { name: 'Start now' }).click();
+  await expect(goals(page).last()).toContainText(/Hold the city\s*0\/6/);
+});
+
 test('Asset recovery opens with its first goal (AC-WAR-006.1)', async ({ page }) => {
   await startMission(page, 'assetRecovery');
   await expect(goals(page)).toHaveCount(1);

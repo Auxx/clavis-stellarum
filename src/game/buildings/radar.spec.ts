@@ -93,6 +93,7 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
     ['hostileTakeover', true],
     ['hostileTakeoverHarder', true],
     ['runOnTheBank', true],
+    ['runOnTheBankHarder', true],
     ['assetRecovery', true],
   ])('in %s: %s', (name, expected) => {
     const scenario = SCENARIOS[name];
@@ -102,6 +103,6 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
   });
 
   it('is asked of every mission there is', () => {
-    expect(Object.keys(SCENARIOS)).toHaveLength(14);
+    expect(Object.keys(SCENARIOS)).toHaveLength(15);
   });
 });

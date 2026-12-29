@@ -552,6 +552,22 @@ describe('HubScreen', () => {
       }
     });
 
+    it('has other news after Run on the bank as mission 8 (D-58.24)', () => {
+      for (const [count, expected] of [
+        [7, story.runOnTheBank.hub.vik],
+        [8, story.byNumber.mission8.runOnTheBank.vik],
+      ] as const) {
+        const { fixture, press, text, goOn } = open('runOnTheBank', undefined, false, [], DONE);
+        fixture.componentRef.setInput('won', Array(count).fill('runOnTheBank'));
+        fixture.detectChanges();
+        press('hub-bar');
+        for (const line of expected) {
+          expect(text()).toBe(line);
+          goOn(1);
+        }
+      }
+    });
+
     it('is a place under construction before that', () => {
       const visit = { building: 'bar' } as const;
       const { find } = open('foundation', [HOT, DARK], false, [], { offers: ALL_OFFERS, visit });

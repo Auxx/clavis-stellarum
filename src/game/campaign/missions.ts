@@ -81,6 +81,10 @@ const LAST_BEFORE_THEIR_CITY = 8;
 export const isTurnedDownForGood = (won: readonly CampaignMission[]): boolean =>
   won.length + 1 >= LAST_BEFORE_THEIR_CITY;
 
+/** Whether the attack on that city is what comes next. */
+export const isTheirCityNext = (won: readonly CampaignMission[]): boolean =>
+  won.length >= LAST_BEFORE_THEIR_CITY;
+
 /** Whether the first of those is won, before which the player became a field manager (D-32.16). */
 export const isFieldManager = (won: readonly CampaignMission[]): boolean =>
   won.length >= FIRST_OF_WAR;
