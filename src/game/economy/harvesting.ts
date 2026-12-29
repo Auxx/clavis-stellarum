@@ -96,6 +96,12 @@ const SEARCHES_PER_TICK = 1;
 /** How near its refuge a fleeing harvester has to get to stay there, in tiles. */
 const AT_REFUGE = 6;
 
+/**
+ * How long after it set out a fleeing harvester that stands short of its refuge tries again. Much longer than
+ * for a field, because one that finds the refuge crowded or closed off tries for the rest of the mission.
+ */
+const REFUGE_RETRY_TICKS = secondsToTicks(10);
+
 /** Rounding must not leave a crumb on a tile, or keep a load from being full. */
 const CRUMB = 1e-6;
 
@@ -224,7 +230,7 @@ function flee(state: MissionState, harvesters: readonly FactionUnit[]): void {
     } else {
       work = restart(unit, 'fleeing');
     }
-    work.retryTick = state.tick + RETRY_TICKS;
+    work.retryTick = state.tick + REFUGE_RETRY_TICKS;
     settingOut.push(unit.id);
   }
   // All at once, so that each gets a place of its own.

@@ -359,7 +359,7 @@ const SYSTEMS: readonly System[] = [
   riseBuildings,
   // Units made here start moving next tick.
   produceUnits,
-  // After the shots, so that a harvester or building lost in this tick counts. New ones move next tick.
+  // After the shots, so that what they destroyed in this tick counts. New ones move next tick.
   replaceHarvesters,
   // After the shots, so that nothing destroyed delivers, and before what is gone is removed.
   harvest,

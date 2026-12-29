@@ -910,6 +910,8 @@ describe("the last refinery of an opponent's (AC-WAR-008.5)", () => {
     // Until some carry a load and one unloads.
     runTicks(state, secondsToTicks(20));
     runUntil(state, () => harvesters.some((unit) => phaseOf(unit) === 'unloading'));
+    const loads = harvesters.map(loadOf);
+    expect(Math.max(...loads)).toBeGreaterThan(0);
     for (const refinery of refineries) {
       if (how === 'destroyed') refinery.health = 0;
       else refinery.faction = 'blue';
@@ -920,7 +922,11 @@ describe("the last refinery of an opponent's (AC-WAR-008.5)", () => {
     runTicks(state, secondsToTicks(60));
     for (const unit of harvesters) expect(fromRefuge(unit)).toBeLessThan(6);
     const places = harvesters.map(({ x, y }) => ({ x, y }));
-    runTicks(state, secondsToTicks(60));
+    for (let i = 0; i < secondsToTicks(60); i++) {
+      tick(state);
+      expect(harvesters.every(({ order, travel }) => !order && !travel)).toBe(true);
+    }
+    expect(harvesters.map(loadOf)).toEqual(loads);
     expect(harvesters.map(({ x, y }) => ({ x, y }))).toEqual(places);
     expect(state.map.substrate.reduce((a, b) => a + b, 0)).toBe(inFields);
     expect(state.units).toHaveLength(6);

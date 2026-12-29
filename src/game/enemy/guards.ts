@@ -41,7 +41,7 @@ export interface GuardGroup extends Point {
   chaseLimit: number;
   /**
    * The ids of the enemy units that its guards are after: those that came near or damaged one of
-   * its buildings or guards, until they are destroyed or get away.
+   * its buildings or guards or a harvester near it, until they are destroyed or get away.
    */
   targetIds: number[];
   /**
@@ -69,7 +69,8 @@ export interface Patrol {
  * Guards defend the place of their group (AC-MIS-002.5, AC-ENC-001.6), with or without a
  * camp centre there. They attack an enemy unit that comes near its middle and that their faction
  * sees, one that damages a guard or building of the group, and one that damages a harvester of their
- * faction's within the chase limit (D-58.34). They go back to their posts when none is left. If their faction can't see it, they go to where it is. They give up a chase beyond a limit from the
+ * faction's within the chase limit (D-58.34). They go back to their posts when none is left. If their
+ * faction can't see it, they go to where it is. They give up a chase beyond a limit from the
  * middle, so that they can't be pulled across the map. A patrol does the same from where it is on its
  * way, and then goes on with it (AC-WAR-004.2). Only units with a post are guards. Must
  * run after `attack`, which records who fired at whom.
@@ -143,6 +144,11 @@ function groupOf(groups: readonly GuardGroup[], building: Building): GuardGroup 
 function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string, number[]> {
   const attackers = new Map<string, number[]>();
   if (state.guardGroups.length === 0) return attackers;
+  // Those of factions with guards, which are few, so that a hit doesn't search all units.
+  const harvesters = state.units.filter(
+    ({ type, faction }) =>
+      type === 'harvester' && state.guardGroups.some((group) => group.faction === faction),
+  );
   const add = (name: string, shooterId: number) => {
     const shooters = attackers.get(name);
     if (shooters) shooters.push(shooterId);
@@ -160,8 +166,8 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
       if (group) add(group.name, shooterId);
       return;
     }
-    const hit = state.units.find(({ id }) => id === targetId);
-    if (hit?.type !== 'harvester') return;
+    const hit = harvesters.find(({ id }) => id === targetId);
+    if (!hit) return;
     for (const group of state.guardGroups) {
       if (group.faction === hit.faction && distance(hit, group) <= group.chaseLimit) {
         add(group.name, shooterId);

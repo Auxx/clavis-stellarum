@@ -544,6 +544,35 @@ describe("guards near a harvester of their faction's (plan 0.7.0-11)", () => {
     expect(group.targetIds).toEqual([nipper.id]);
   });
 
+  it('go after whoever destroys it with one hit', () => {
+    const { state, group, harvester, attacker } = attacked();
+    harvester.health = 1;
+    while (state.units.includes(harvester) && state.tick < 20) tick(state);
+    expect(state.units).not.toContain(harvester);
+    expect(group.targetIds).toEqual([attacker.id]);
+  });
+
+  it('stay when another unit without a post is hit', () => {
+    const { state, group, harvester, attacker } = attacked();
+    state.units = state.units.filter((unit) => unit !== harvester);
+    const raider = createUnit(state, 'mainTank', 'green', harvester.x, harvester.y);
+    orderAttack(state, attacker, raider);
+    const full = raider.health;
+    runTicks(state, 3);
+    expect(raider.health).toBeLessThan(full);
+    expect(group.targetIds).toEqual([]);
+  });
+
+  it('stay when it is hit just beyond their chase limit by somebody within it', () => {
+    const { state, group, harvester, attacker } = attacked();
+    putAt(harvester, FIELD.x + LIMITS.chaseLimit + 0.5);
+    putAt(attacker, FIELD.x + LIMITS.chaseLimit - 2);
+    const full = harvester.health;
+    runTicks(state, 3);
+    expect(harvester.health).toBeLessThan(full);
+    expect(group.targetIds).toEqual([]);
+  });
+
   it('stay when it is hit beyond their chase limit', () => {
     const { state, group, guard, harvester } = attacked({ apart: 12 });
     const full = harvester.health;
