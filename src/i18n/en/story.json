@@ -550,12 +550,6 @@
       "That nobody there is in debt."
     ],
     "harderBriefing": [
-      "Account 7741. You have been promoted to field manager. Your pay rises by half.",
-      "And the room?",
-      "The room stays as it is. The desk is larger, and the rent is larger.",
-      "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
-      "Restructured how?",
-      "It is longer now.",
       "Now, El Mandato. They have a broadcast tower on the ridge, and it sees every convoy we send. The board wants the tower, and wants it whole.",
       "Deploy a camp nearby and build a vehicle factory. Send a repair bot to the tower and hijack it. Then hold it for four minutes, until it is ours on paper.",
       "How well is it guarded?",
@@ -580,12 +574,6 @@
       ],
       "factoryBuilt": [
         "That factory makes repair bots. Take two. One's for the tower, one's for my nerves."
-      ],
-      "newMeansOffered": [
-        "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
-        "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
-        "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
-        "Never overcharge when a flare is due. If one starts, every building goes dark."
       ],
       "patrolSeen": [
         "That's a patrol. They always walk the same way round. Let's catch them on their own."
@@ -666,12 +654,6 @@
   "hostileTakeover": {
     "name": "Hostile takeover",
     "briefing": [
-      "Account 7741. You have been promoted to field manager. Your pay rises by half.",
-      "And the room?",
-      "The room stays as it is. The desk is larger, and the rent is larger.",
-      "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
-      "Restructured how?",
-      "It is longer now.",
       "Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, in the jungle, and they have three water pumps there.",
       "Deploy a camp and build a vehicle factory. Then take over the pumps with repair bots. Your people will not fire at them. The board does not buy scrap.",
       "Do Shinsei know that they're selling?",
@@ -692,11 +674,7 @@
       "campDeployed": ["Everything here glows, boss. I keep thinking somebody's left a light on."],
       "firstPackSeen": ["Nippers, going for the harvester! Nice to see something I know."],
       "factoryBuilt": [
-        "That factory makes repair bots. Each pump uses one up, so you'll need three in all.",
-        "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
-        "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
-        "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
-        "Never overcharge when a flare is due. If one starts, every building goes dark."
+        "That factory makes repair bots. Each pump uses one up, so you'll need three in all."
       ],
       "firstRaidSetOut": [
         "A raid has left Shinsei's camp for yours. There will be more, for as long as it stands."
@@ -791,12 +769,6 @@
   "runOnTheBank": {
     "name": "Run on the bank",
     "briefing": [
-      "Account 7741. You have been promoted to field manager. Your pay rises by half.",
-      "And the room?",
-      "The room stays as it is. The desk is larger, and the rent is larger.",
-      "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
-      "Restructured how?",
-      "It is longer now.",
       "Now, Shinsei Biotech. They are a company from Earth, like us. They landed in the east, and they breed animals. The animals are on their way to this city.",
       "They are fast, and one of them is enough for a squad of infantry. Turrets and tanks stop them. You have four minutes to put both in the way.",
       "What do they want?",
@@ -813,12 +785,6 @@
         "Four minutes, Manager. The Dispatch tower must stand. Everything else is replaceable.",
         "They'll come from the east and the south, boss. We need turrets on both sides.",
         "Ready early? You can start the attack yourself. Unused minutes aren't refunded."
-      ],
-      "factoryBuilt": [
-        "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
-        "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
-        "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
-        "Never overcharge when a flare is due. If one starts, every building goes dark."
       ],
       "cityPrepared": [
         "First wave, from the east. Close the doors. Doors are billed individually.",
@@ -910,5 +876,25 @@
       "When will it be rebuilt?",
       "As soon as somebody signs for it. I've found the form. I'm still working on the somebody."
     ]
+  },
+  "byNumber": {
+    "mission6": {
+      "opening": [
+        "Account 7741. You have been promoted to field manager. Your pay rises by half.",
+        "And the room?",
+        "The room stays as it is. The desk is larger, and the rent is larger.",
+        "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
+        "Restructured how?",
+        "It is longer now."
+      ],
+      "radio": {
+        "newMeansOffered": [
+          "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
+          "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
+          "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
+          "Never overcharge when a flare is due. If one starts, every building goes dark."
+        ]
+      }
+    }
   }
 }

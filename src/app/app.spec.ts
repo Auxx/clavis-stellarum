@@ -76,7 +76,7 @@ describe('App', () => {
     return { el, choose, mission: () => el.querySelector('app-mission-screen') };
   }
 
-  it('gives a mission of the campaign the research, and a practice battle none (AC-HUB-006.5)', async () => {
+  it('gives a mission of the campaign the research and its number, and a practice battle none (AC-HUB-006.5)', async () => {
     // This player has seen the briefing of mission 3.
     storage.read = () => Promise.resolve(oldSave);
     const { fixture, el } = await open();
@@ -84,15 +84,14 @@ describe('App', () => {
       el.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)?.click();
       await fixture.whenStable();
     };
-    const bonuses = () => {
-      const screen = fixture.debugElement.query(By.directive(MissionScreen));
-      return (screen.componentInstance as MissionScreen).bonuses();
-    };
+    const screen = () =>
+      fixture.debugElement.query(By.directive(MissionScreen)).componentInstance as MissionScreen;
     await press('continue');
     TestBed.inject(Campaign).chooseResearch('strongerWalls');
     await fixture.whenStable();
     await press('hub-start');
-    expect(bonuses()).toEqual(['strongerWalls']);
+    expect(screen().bonuses()).toEqual(['strongerWalls']);
+    expect(screen().missionNumber()).toBe(3);
     TestBed.inject(Campaign).toStart();
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -101,7 +100,8 @@ describe('App', () => {
     await press('practice-battle');
     await listed(el);
     await press('play-test-mission');
-    expect(bonuses()).toBeUndefined();
+    expect(screen().bonuses()).toBeUndefined();
+    expect(screen().missionNumber()).toBeNull();
   });
 
   describe('the sound of buttons (AC-SND-001.4)', () => {

@@ -34,7 +34,7 @@ import { firstStateOf } from '../../game/campaign/play-test-state';
 import { DEV_SCENARIOS } from '../../game/scenarios/dev-scenarios';
 import { type Scenario, SCENARIOS } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
-import { DIALOGUE } from '../../game/story/dialogue';
+import { briefingOf, DIALOGUE } from '../../game/story/dialogue';
 import { PEOPLE, type PersonId } from '../../game/story/people';
 import { COUNTED_CHARGES, PLAIN_CHARGES, type Statement } from '../../game/story/statement';
 import { VALUES } from '../../game/values';
@@ -620,7 +620,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       const lines = Object.keys(PEOPLE).map((who) => ({ who, key: LINE.key }));
       expect(show(Conversation, { lines, action: '' }).found()).toEqual([]);
       // With the player's role after each promotion.
-      for (const { briefing } of [DIALOGUE.hotEdge, DIALOGUE.runOnTheBank]) {
+      for (const briefing of [DIALOGUE.hotEdge.briefing, briefingOf('runOnTheBank', false, 6)]) {
         expect(show(Conversation, { lines: briefing, action: '' }).found()).toEqual([]);
       }
     });
@@ -748,7 +748,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       const hub = show(HubScreen, {
         last: 'firstInstalment',
         won: ['arrivalFee', 'firstInstalment'],
-        next: nextMissionsOf([{ mission: 'foundation', harder: false }], ['foundation']),
+        next: nextMissionsOf([{ mission: 'foundation', harder: false }], 3, ['foundation']),
         debt: 411_440,
         buildings: buildingStatesOf(['market'], 'clinic'),
         read: [],
@@ -1045,7 +1045,13 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
     if (hasSkipped(task.file.tasks)) skip('some tests of this file were left out');
     // A name for every type of unit and building, which the build sees to. What is said in the
     // missions, which a test of the dialogue compares with the English file.
-    const elsewhere = new Set(['names', 'namesInSentence', 'damage', ...Object.keys(DIALOGUE)]);
+    const elsewhere = new Set([
+      'names',
+      'namesInSentence',
+      'damage',
+      'byNumber',
+      ...Object.keys(DIALOGUE),
+    ]);
     const unused = keysOf(english).filter(
       (key) => !asked.has(key) && !elsewhere.has(key.split('.')[0] ?? ''),
     );

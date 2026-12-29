@@ -1,11 +1,12 @@
 import { TICK_RATE } from '../clock';
+import { earliestNumberOf, FIRST_OF_WAR } from '../campaign/missions';
 import { type MissionResult, resultTime } from '../mission-result';
 import { VALUES } from '../values';
 import type { StoryMission } from './dialogue';
 
-type MissionCharge = {
-  [M in StoryMission]: keyof (typeof VALUES.statements.missions)[M]['charges'];
-}[StoryMission];
+type MissionCharge =
+  | { [M in StoryMission]: keyof (typeof VALUES.statements.missions)[M]['charges'] }[StoryMission]
+  | keyof typeof VALUES.statements.firstOfWar.charges;
 
 /** What a line can be for. The app looks up the words by these names (D-38.5). */
 export const PLAIN_CHARGES = [
@@ -58,16 +59,27 @@ export interface Statement {
 
 /**
  * The statement of a mission that was won, from the balance before it (AC-STO-004.1, 004.2). `harder` is
- * whether it was its harder version, which can have other charges.
+ * whether it was its harder version, which can have other charges. `missionNumber` is which mission of the
+ * campaign it was, for what goes by that (AC-WAR-005.4). The earliest that it can be if left out.
  */
 export function statementOf(
   mission: StoryMission,
   oldBalance: number,
   result: MissionResult,
-  harder = false,
+  {
+    harder = false,
+    missionNumber = earliestNumberOf(mission, harder),
+  }: { harder?: boolean | undefined; missionNumber?: number | null | undefined } = {},
 ): Statement {
-  const { airPerMinute, shadePerFlare, terminationPerUnit, roundUpTo, missions, harderMissions } =
-    VALUES.statements;
+  const {
+    airPerMinute,
+    shadePerFlare,
+    terminationPerUnit,
+    roundUpTo,
+    firstOfWar,
+    missions,
+    harderMissions,
+  } = VALUES.statements;
   const { interest, charges, pay } =
     harder && mission === 'collateral' ? harderMissions.collateral : missions[mission];
   const lines: StatementLine[] = [];
@@ -81,7 +93,8 @@ export function statementOf(
     charge: 'interest',
     amount: Math.round((oldBalance * Math.round(interest * 10_000)) / 10_000),
   });
-  for (const [name, amount] of Object.entries(charges)) {
+  const byNumber = missionNumber === FIRST_OF_WAR ? firstOfWar.charges : {};
+  for (const [name, amount] of Object.entries({ ...byNumber, ...charges })) {
     charge({ charge: name as MissionCharge, amount });
   }
   // From the ticks, which are whole, so that a full minute doesn't begin the next one.

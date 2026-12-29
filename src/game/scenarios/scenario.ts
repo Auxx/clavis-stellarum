@@ -106,6 +106,12 @@ export type RaidTarget = { building: BuildingType | 'any' } | { unit: UnitType |
 /** The names under which the app looks up the text of a scenario's goal (D-38.5). */
 export type GoalName = 'practiceBattle';
 
+/** The buildings and units that the player can make. */
+export interface CanMake {
+  readonly buildings: readonly ConstructibleType[];
+  readonly units: readonly UnitType[];
+}
+
 /** How a mission starts: the map and who is on it. */
 export interface Scenario {
   name: string;
@@ -173,9 +179,10 @@ export interface Scenario {
   harvestingDrawsPacks?: boolean;
   /**
    * The buildings and units that the player can make (AC-TUT-001.2). Commands for others are
-   * refused, for its opponents too (D-34.12). Leave out for everything there is.
+   * refused, for its opponents too (D-34.12). A function where it depends on the number of the mission
+   * in the campaign, which is null outside it (D-58.2). Leave out for everything there is.
    */
-  canMake?: { buildings: readonly ConstructibleType[]; units: readonly UnitType[] };
+  canMake?: CanMake | ((missionNumber: number | null) => CanMake);
   /**
    * Enemy buildings that the player's units and turrets never fire at. An order to is refused
    * (AC-ENC-004.4). Leave out for none.
@@ -205,6 +212,14 @@ export interface Scenario {
    * still be repeated (D-10.6).
    */
   script?: (state: MissionState) => readonly Command[];
+}
+
+/** What the player can make in a scenario as this mission of the campaign. Undefined for everything. */
+export function canMakeOf(
+  { canMake }: Pick<Scenario, 'canMake'>,
+  missionNumber: number | null,
+): CanMake | undefined {
+  return typeof canMake === 'function' ? canMake(missionNumber) : canMake;
 }
 
 /**

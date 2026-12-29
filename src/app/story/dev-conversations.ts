@@ -1,16 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DIALOGUE, type Line, type MissionDialogue } from '../../game/story/dialogue';
+import { earliestNumberOf } from '../../game/campaign/missions';
+import { briefingOf, DIALOGUE, type Line, type StoryMission } from '../../game/story/dialogue';
 import type { PersonId } from '../../game/story/people';
 import { personName } from '../hud/names';
 import { Texts } from '../i18n/texts';
 import { Conversation } from './conversation';
+import { storyMissionNamed } from './radio';
 
-/** The dialogue of the mission that the address asks for with `?conversation=name`. */
-export function conversationsOf(search: string): MissionDialogue | undefined {
-  const name = new URLSearchParams(search).get('conversation') ?? '';
-  const missions: Record<string, MissionDialogue> = DIALOGUE;
-  return Object.hasOwn(missions, name) ? missions[name] : undefined;
+/** The mission that the address asks for with `?conversation=name`. */
+export function conversationsOf(search: string): StoryMission | undefined {
+  return storyMissionNamed(new URLSearchParams(search).get('conversation') ?? undefined);
 }
+
+/** A briefing as it is when the mission is the earliest that it can be. */
+const earliestBriefing = (mission: StoryMission, harder: boolean) =>
+  briefingOf(mission, harder, earliestNumberOf(mission, harder));
 
 interface Talk {
   id: string;
@@ -30,7 +34,7 @@ interface Talk {
   imports: [Conversation],
   template: `
     <main>
-      <h1>Conversations: {{ mission && texts.text(mission.name) }}</h1>
+      <h1>Conversations: {{ name && texts.text(name) }}</h1>
       @for (talk of talks; track talk.id) {
         <button
           type="button"
@@ -73,25 +77,26 @@ interface Talk {
 export class DevConversations {
   protected readonly texts = inject(Texts);
   protected readonly mission = conversationsOf(window.location.search);
+  protected readonly name = this.mission && DIALOGUE[this.mission].name;
   protected readonly talks: readonly Talk[] = this.mission
     ? [
         {
           id: 'briefing',
           title: 'Briefing',
-          lines: this.mission.briefing,
+          lines: earliestBriefing(this.mission, false),
           action: 'Start mission',
         },
-        ...(this.mission.harderBriefing
+        ...(DIALOGUE[this.mission].harderBriefing
           ? [
               {
                 id: 'harder-briefing',
                 title: 'Briefing when it comes back',
-                lines: this.mission.harderBriefing,
+                lines: earliestBriefing(this.mission, true),
                 action: 'Start mission',
               },
             ]
           : []),
-        ...Object.entries(this.mission.hub).map(([who, lines]) => ({
+        ...Object.entries(DIALOGUE[this.mission].hub).map(([who, lines]) => ({
           id: who,
           title: personName(who as PersonId, this.texts),
           lines,

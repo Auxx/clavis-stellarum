@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ARRIVAL_FEE } from '../../game/scenarios/arrival-fee';
+import { RUN_ON_THE_BANK } from '../../game/scenarios/run-on-the-bank';
 import type { Scenario } from '../../game/scenarios/scenario';
 import { TEST_MISSION } from '../../game/scenarios/test-mission';
 import type { CampaignMission } from '../../game/campaign/missions';
@@ -728,6 +729,45 @@ describe('Campaign', () => {
       expect(campaign.place()).toMatchObject({ hubBuildings: [] });
       campaign.practise(TEST_MISSION, [], ['bar']);
       expect(campaign.place()).toMatchObject({ hubBuildings: ['bar'] });
+    });
+
+    it('plays a mission with its number, also when it is played again (D-58.2)', async () => {
+      const { campaign, open } = await afterThird(WITH_EIGHTH);
+      const number = (played: Campaign) => {
+        const place = played.place();
+        return place.at === 'mission' ? place.missionNumber : undefined;
+      };
+      for (const mission of ['hotEdge', 'darkEdge', 'collateral'] as const) {
+        campaign.startMission(mission);
+        campaign.won(laterBill(mission), []);
+        campaign.leaveMission();
+      }
+      // Run on the bank is mission 7 here, and not the earliest that it can be.
+      campaign.startMission('runOnTheBank');
+      expect(number(campaign)).toBe(7);
+      campaign.restart();
+      expect(number(campaign)).toBe(7);
+      campaign.leaveMission();
+      campaign.startMission('runOnTheBank');
+      expect(number(campaign)).toBe(7);
+      // After closing the page too.
+      const again = (await open()).campaign;
+      again.startMission('runOnTheBank');
+      expect(number(again)).toBe(7);
+      // Its statement doesn't count until the next mission.
+      again.won(laterBill('runOnTheBank'), []);
+      expect(number(again)).toBe(7);
+      expect(again.missionNumber()).toBe(8);
+    });
+
+    it('plays a play test as the earliest mission that it can be (AC-WAR-005.6)', async () => {
+      const { campaign } = await afterThird();
+      campaign.practise(RUN_ON_THE_BANK);
+      expect(campaign.place()).toMatchObject({ missionNumber: 6 });
+      campaign.practise({ ...RUN_ON_THE_BANK, harder: true });
+      expect(campaign.place()).toMatchObject({ missionNumber: 7 });
+      campaign.practise(TEST_MISSION);
+      expect(campaign.place()).toMatchObject({ missionNumber: null });
     });
 
     it("starts a mission with all research, this visit's too (AC-HUB-006.3)", async () => {

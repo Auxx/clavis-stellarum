@@ -38,7 +38,9 @@ export type StoryKey =
   | `${StoryMission}.goals.${string}`
   | `${StoryMission}.radio.${string}.${number}`
   | `${StoryMission}.hub.${PersonId}.${number}`
-  | `damage.${PersonId}.${number}`;
+  | `damage.${PersonId}.${number}`
+  | `byNumber.mission${number}.opening.${number}`
+  | `byNumber.mission${number}.radio.${string}.${number}`;
 
 export interface Line {
   who: PersonId;
@@ -73,6 +75,7 @@ export interface RadioEntry extends RadioTime {
 export interface MissionDialogue {
   /** The key of the mission's name. */
   name: StoryKey;
+  /** Without what it opens with, which goes by the number of the mission: see `briefingOf`. */
   briefing: readonly Line[];
   /** The briefing when the mission comes back harder (AC-HUB-009.2), if it can. */
   harderBriefing?: readonly Line[];
@@ -89,7 +92,8 @@ interface Speakers {
   harderBriefing?: readonly PersonId[];
   /** The ids of the goals. */
   goals: readonly string[];
-  radio: readonly (RadioTime & { who: readonly PersonId[] })[];
+  /** An entry with `lines` is already complete, because other missions have it too. */
+  radio: readonly (RadioEntry | (RadioTime & { who: readonly PersonId[] }))[];
   hub: Readonly<Partial<Record<PersonId, readonly PersonId[]>>>;
 }
 
@@ -106,10 +110,14 @@ function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue 
       harderBriefing: linesOf(harderBriefing, (index) => `${mission}.harderBriefing.${index}`),
     }),
     goals: goals.map((id) => ({ id, key: `${mission}.goals.${id}` })),
-    radio: radio.map(({ who, ...time }) => ({
-      ...time,
-      lines: linesOf(who, (index) => `${mission}.radio.${time.when}.${index}`),
-    })),
+    radio: radio.map((entry) => {
+      if ('lines' in entry) return entry;
+      const { who, ...time } = entry;
+      return {
+        ...time,
+        lines: linesOf(who, (index) => `${mission}.radio.${time.when}.${index}`),
+      };
+    }),
     hub: Object.fromEntries(
       conversations.map(([person, who]) => [
         person,
@@ -126,10 +134,11 @@ const BEFORE_PROMOTION: readonly string[] = [
   'foundation',
 ] satisfies StoryMission[];
 
-/** Those that are only ever mission 6 or later, after the promotion that their briefings tell of. */
-const AS_FIELD_MANAGER: readonly string[] = [
-  'hostileTakeover',
-  'runOnTheBank',
+/** Between that promotion and the next, which whichever is mission 6 opens with. */
+const BEFORE_FIELD_MANAGER: readonly string[] = [
+  'hotEdge',
+  'darkEdge',
+  'collateral',
 ] satisfies StoryMission[];
 
 /**
@@ -144,15 +153,53 @@ export function roleKeyOf(
   const [mission = '', part] = key.split('.');
   if (who !== 'you' || BEFORE_PROMOTION.includes(mission)) return `people.${who}.role`;
   // Collateral only comes back as mission 6.
-  const isSixth =
-    AS_FIELD_MANAGER.includes(mission) || (mission === 'collateral' && part === 'harderBriefing');
-  return sixthWon || isSixth ? 'people.you.fieldRole' : 'people.you.promotedRole';
+  const comesBack = mission === 'collateral' && part === 'harderBriefing';
+  const isManager = BEFORE_FIELD_MANAGER.includes(mission) && !comesBack;
+  return isManager && !sixthWon ? 'people.you.promotedRole' : 'people.you.fieldRole';
 }
 
-/** What is said before a mission, or before its harder version. */
-export function briefingOf(mission: StoryMission, harder: boolean): readonly Line[] {
+/** What a briefing opens with, by the number of the mission. */
+export type Openings = Readonly<Partial<Record<number, readonly Line[]>>>;
+
+/**
+ * What is new by the number of the mission and not by the mission, so that nobody hears it twice
+ * (AC-WAR-005.4). Those of missions 7 and 8 aren't written yet: 0.7.0-12.
+ */
+export const OPENINGS: Openings = {
+  6: (['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'] as const).map((who, index) => ({
+    who,
+    key: `byNumber.mission6.opening.${index}`,
+  })),
+};
+
+/**
+ * What the radio says about what is new by the number, in every mission of the war with Shinsei. Which of
+ * them happens is up to `newMeans`. That of the shield carrier isn't written yet: 0.7.0-12.
+ */
+export const NEW_MEANS: readonly RadioEntry[] = [
+  {
+    when: 'newMeansOffered',
+    lines: (['penrose', 'dietz', 'penrose', 'brandt'] as const).map((who, index) => ({
+      who,
+      key: `byNumber.mission6.radio.newMeansOffered.${index}`,
+    })),
+  },
+];
+
+/**
+ * What is said before a mission, or before its harder version: first what is new by its number in the
+ * campaign, and then what the mission is about.
+ */
+export function briefingOf(
+  mission: StoryMission,
+  harder: boolean,
+  missionNumber: number | null,
+  openings: Openings = OPENINGS,
+): readonly Line[] {
   const { briefing, harderBriefing } = DIALOGUE[mission];
-  return (harder && harderBriefing) || briefing;
+  const own = (harder && harderBriefing) || briefing;
+  const opening = missionNumber === null ? undefined : openings[missionNumber];
+  return opening ? [...opening, ...own] : own;
 }
 
 /** The dialogue of the missions, in the order in which they are played. */
@@ -311,27 +358,14 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
   }),
   collateral: dialogueOf('collateral', {
     briefing: ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
-    harderBriefing: [
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-      'brandt',
-      'you',
-      'brandt',
-      'you',
-      'brandt',
-    ],
+    harderBriefing: ['brandt', 'brandt', 'you', 'brandt', 'you', 'brandt'],
     goals: ['campDeployed', 'factoryBuilt', 'towerHijacked', 'towerHeld'],
     radio: [
       { when: 'missionStarted', who: ['brandt', 'broadcast'] },
       { when: 'campDeployed', who: ['dietz'], tooLate: not(campInSight) },
       { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('towerHijacked') },
       { when: 'factoryBuilt', who: ['penrose'], tooLate: happened('towerHijacked') },
-      { when: 'newMeansOffered', who: ['penrose', 'dietz', 'penrose', 'brandt'] },
+      ...NEW_MEANS,
       { when: 'patrolSeen', who: ['dietz'], tooLate: patrolsGone },
       { when: 'mechSeen', who: ['dietz'], tooLate: happened('mechDestroyed') },
       { when: 'mechDestroyed', who: ['mandato'], tooLate: happened('towerHeld') },
@@ -357,25 +391,14 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
     },
   }),
   hostileTakeover: dialogueOf('hostileTakeover', {
-    briefing: [
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-    ],
+    briefing: ['brandt', 'brandt', 'you', 'brandt', 'brandt'],
     goals: ['campDeployed', 'factoryBuilt', 'pumpsTaken', 'counterAttackBeaten'],
     radio: [
       { when: 'missionStarted', who: ['brandt', 'seo'] },
       { when: 'campDeployed', who: ['dietz'] },
       { when: 'firstPackSeen', who: ['dietz'], tooLate: noPackLeft },
-      { when: 'factoryBuilt', who: ['penrose', 'penrose', 'dietz', 'penrose', 'brandt'] },
+      { when: 'factoryBuilt', who: ['penrose'] },
+      ...NEW_MEANS,
       { when: 'firstRaidSetOut', who: ['brandt'] },
       { when: 'beastSeen', who: ['dietz', 'roux'], tooLate: happened('counterAttackBeaten') },
       { when: 'healingSeen', who: ['dietz'], tooLate: happened('counterAttackBeaten') },
@@ -406,20 +429,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
     },
   }),
   runOnTheBank: dialogueOf('runOnTheBank', {
-    briefing: [
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-      'you',
-      'brandt',
-      'brandt',
-      'brandt',
-      'you',
-      'brandt',
-      'you',
-      'brandt',
-    ],
+    briefing: ['brandt', 'brandt', 'you', 'brandt', 'you', 'brandt'],
     goals: ['cityPrepared', 'cityHeld'],
     radio: [
       // Or it would hold up the news of the first wave when the player ends the countdown early.
@@ -428,7 +438,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
         who: ['brandt', 'dietz', 'penrose'],
         tooLate: happened('cityPrepared'),
       },
-      { when: 'factoryBuilt', who: ['penrose', 'dietz', 'penrose', 'brandt'] },
+      ...NEW_MEANS,
       { when: 'cityPrepared', who: ['brandt', 'seo'] },
       { when: 'beastSeen', who: ['dietz'], tooLate: happened('cityHeld') },
       { when: 'secondWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },

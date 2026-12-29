@@ -3,6 +3,7 @@ import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md
 import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
 import war from '../../../docs/product/dialogue/hartmann-valois-war.md?raw';
 import story from '../../i18n/en/story.json';
+import { type CampaignMission, missionsAfter } from '../campaign/missions';
 import {
   differences,
   gameScript,
@@ -16,8 +17,13 @@ import {
   DAMAGE_TALK,
   DIALOGUE,
   type Line,
+  type MissionDialogue,
+  NEW_MEANS,
+  type Openings,
+  OPENINGS,
   type RadioEntry,
   roleKeyOf,
+  type StoryMission,
 } from './dialogue';
 import { PEOPLE, type PersonId } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
@@ -30,6 +36,7 @@ const TEXTS = textsByKey(story);
 const RADIO_KEYS = missions.flatMap(({ radio }) =>
   radio.flatMap(({ lines }) => lines.map(({ key }) => key)),
 );
+const OPENING_KEYS = Object.values(OPENINGS).flatMap((lines = []) => lines.map(({ key }) => key));
 const GOAL_KEYS = missions.flatMap(({ goals }) => goals.map(({ key }) => key));
 const OTHER_KEYS = missions.flatMap(({ name, briefing, harderBriefing = [], hub }) => [
   name,
@@ -55,11 +62,11 @@ describe('dialogue', () => {
     for (const mission of ['hotEdge', 'darkEdge', 'collateral'] as const) {
       const { briefing, harderBriefing } = DIALOGUE[mission];
       expect(harderBriefing).toBeDefined();
-      expect(briefingOf(mission, false)).toBe(briefing);
-      expect(briefingOf(mission, true)).toBe(harderBriefing);
+      expect(briefingOf(mission, false, 4)).toBe(briefing);
+      expect(briefingOf(mission, true, 5)).toBe(harderBriefing);
     }
     const { foundation } = DIALOGUE;
-    expect(briefingOf('foundation', true)).toBe(foundation.briefing);
+    expect(briefingOf('foundation', true, 3)).toBe(foundation.briefing);
   });
 
   it('names each time for a radio message once in a mission', () => {
@@ -72,13 +79,14 @@ describe('dialogue', () => {
 
   it('has the player promoted again in mission 6 (D-32.16)', () => {
     const { hostileTakeover, runOnTheBank, collateral } = DIALOGUE;
+    const opening = OPENINGS[6] ?? [];
     const { harderBriefing = [] } = collateral;
     expect(harderBriefing.length).toBeGreaterThan(0);
     const only = [hostileTakeover, runOnTheBank].flatMap(({ briefing, hub }) => [
       briefing,
       hub.roux ?? [],
     ]);
-    for (const lines of [...only, harderBriefing]) {
+    for (const lines of [...only, harderBriefing, opening]) {
       const own = lines.filter(({ who }) => who === 'you');
       expect([...new Set(own.map((line) => roleKeyOf(line)))]).toEqual(['people.you.fieldRole']);
     }
@@ -187,6 +195,69 @@ describe('dialogue', () => {
   });
 });
 
+describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
+  /** Those of missions 7 and 8 are made up, until they are written. */
+  const ALL_OPENINGS: Openings = {
+    ...OPENINGS,
+    7: [{ who: 'brandt', key: 'byNumber.mission7.opening.0' }],
+    8: [{ who: 'brandt', key: 'byNumber.mission8.opening.0' }],
+  };
+  const openingsIn = (lines: readonly Line[]) => [
+    ...new Set(lines.map(({ key }) => /^byNumber\.(\w+)\./.exec(key)?.[1]).filter(Boolean)),
+  ];
+
+  function everyWay(won: readonly CampaignMission[] = []): (readonly CampaignMission[])[] {
+    const offered = missionsAfter(won);
+    if (offered.length === 0) return [won];
+    return offered.flatMap(({ mission }) => everyWay([...won, mission]));
+  }
+
+  it('is one opening from mission 6 on, that of its number, on every way through the campaign', () => {
+    const heard = new Set<string>();
+    for (const way of everyWay()) {
+      way.forEach((_, index) => {
+        const number = index + 1;
+        for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
+          // Not in the game yet.
+          if (!Object.hasOwn(DIALOGUE, mission)) continue;
+          const lines = briefingOf(mission as StoryMission, harder, number, ALL_OPENINGS);
+          const name = `${mission} as ${number}`;
+          expect(openingsIn(lines), name).toEqual(number < 6 ? [] : [`mission${number}`]);
+          const opening = ALL_OPENINGS[number] ?? [];
+          expect(lines.slice(0, opening.length), name).toEqual(opening);
+          expect(lines.length, name).toBeGreaterThan(opening.length);
+          heard.add(name);
+        }
+      });
+    }
+    expect([...heard]).toEqual(
+      expect.arrayContaining([6, 7, 8].map((number) => `runOnTheBank as ${number}`)),
+    );
+  });
+
+  it('tells of the promotion and the victory bonus nowhere else', () => {
+    const told = (word: string) => [...TEXTS].filter(([, text]) => text.includes(word));
+    for (const word of ['promoted to field manager', 'victory bonus']) {
+      const keys = told(word).map(([key]) => key);
+      expect(keys, word).toHaveLength(1);
+      expect(OPENING_KEYS, word).toEqual(expect.arrayContaining(keys));
+    }
+  });
+
+  it('is what the player heard before mission 6 until now', () => {
+    const { hostileTakeover } = story;
+    const heard = briefingOf('hostileTakeover', false, 6).map(({ key }) => TEXTS.get(key));
+    expect(heard).toHaveLength(11);
+    expect(heard[0]).toMatch(/^Account 7741\. You have been promoted to field manager\./);
+    expect(heard[5]).toBe('It is longer now.');
+    expect(heard.slice(6)).toEqual(hostileTakeover.briefing);
+  });
+
+  it('is nothing outside the campaign', () => {
+    expect(briefingOf('runOnTheBank', false, null)).toBe(DIALOGUE.runOnTheBank.briefing);
+  });
+});
+
 describe('the keys of the text (AC-APP-007.1)', () => {
   it('are made from the mission, the part and the place in it', () => {
     const { arrivalFee } = DIALOGUE;
@@ -210,6 +281,7 @@ describe('the keys of the text (AC-APP-007.1)', () => {
       ...COUNTED_CHARGES.flatMap((charge) => [`charges.${charge}.one`, `charges.${charge}.other`]),
     ];
     const keys = [
+      ...OPENING_KEYS,
       ...OTHER_KEYS,
       ...DAMAGE_KEYS,
       ...GOAL_KEYS,
@@ -218,7 +290,8 @@ describe('the keys of the text (AC-APP-007.1)', () => {
       ...charges,
     ];
 
-    expect([...TEXTS.keys()].sort()).toEqual(keys.sort());
+    // The missions of the war with Shinsei share what is new by their number.
+    expect([...TEXTS.keys()].sort()).toEqual([...new Set(keys)].sort());
   });
 });
 
@@ -236,7 +309,13 @@ function compare(text: string, english: object = story): string[] {
 }
 
 /** What is said only when Collateral comes back, by when, which is in the document of mission 6. */
-const COMES_BACK = ['newMeansOffered', 'patrolSeen', 'mechSeen', 'mechDestroyed'];
+const COMES_BACK = ['patrolSeen', 'mechSeen', 'mechDestroyed'];
+/** What is there once for all of mission 6. */
+const isShared = (entry: RadioEntry) => NEW_MEANS.includes(entry);
+const withoutShared = (mission: MissionDialogue): MissionDialogue => ({
+  ...mission,
+  radio: mission.radio.filter((entry) => !isShared(entry)),
+});
 const { name, briefing, goals, radio, hub } = DIALOGUE.collateral;
 const collateral = { name, briefing, goals, hub };
 const inHarder = ({ when }: RadioEntry) => COMES_BACK.includes(when);
@@ -244,7 +323,10 @@ const inHarder = ({ when }: RadioEntry) => COMES_BACK.includes(when);
 const ENCIRCLEMENT = [
   ['The hot edge', DIALOGUE.hotEdge],
   ['The dark edge', DIALOGUE.darkEdge],
-  ['Collateral', { ...collateral, radio: radio.filter((entry) => !inHarder(entry)) }],
+  [
+    'Collateral',
+    { ...collateral, radio: radio.filter((entry) => !inHarder(entry) && !isShared(entry)) },
+  ],
 ] as const;
 const AT_THE_BAR = /, Jonna Vik$/;
 
@@ -293,16 +375,27 @@ function compareWar(text: string): string[] {
         ? [['Collateral, harder radio', lines] as [string, string[]]]
         : [],
   );
+  const byNumber = gameScript(
+    [['Mission 6', { ...DIALOGUE.collateral, briefing: OPENINGS[6] ?? [], radio: NEW_MEANS }]],
+    story,
+  ).flatMap(([part, lines]): [string, string[]][] =>
+    part === 'Mission 6, briefing'
+      ? [['Mission 6, opening', lines]]
+      : part === 'Mission 6, radio'
+        ? [[part, lines]]
+        : [],
+  );
   const ofSixth = gameScript(
     [
-      ['Hostile takeover', DIALOGUE.hostileTakeover],
-      ['Run on the bank', DIALOGUE.runOnTheBank],
+      ['Hostile takeover', withoutShared(DIALOGUE.hostileTakeover)],
+      ['Run on the bank', withoutShared(DIALOGUE.runOnTheBank)],
     ],
     story,
   );
   return differences(
     document.filter(([part]) => part !== 'People'),
     [
+      ...byNumber,
       ...ofSixth.filter(([part]) => !AT_THE_BAR.test(part)),
       ...comesBack,
       ...gameScript(ENCIRCLEMENT, story).filter(([part]) => AT_THE_BAR.test(part)),
@@ -333,6 +426,8 @@ describe('the dialogue and its document (D-32.4)', () => {
 
   it.each([
     ['the bar', "What's in it?", 'What is it?', /^The hot edge, after it, Jonna Vik, line 2/],
+    ['the opening of mission 6', 'It is longer now.', 'It is long.', /^Mission 6, opening, line 6/],
+    ['its new means', 'The mech is new.', 'A mech.', /^Mission 6, radio, line 1/],
     ['a briefing', 'No. There is a copy.', 'No.', /^Run on the bank, briefing, line/],
     [
       'the harder Collateral',

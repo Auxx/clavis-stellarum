@@ -60,7 +60,14 @@ const NEW_MISSIONS: readonly CampaignMission[] = [
 const CHOICE = 2;
 
 /** The number of the mission with which the war with Shinsei Biotech begins, whichever it is. */
-const FIRST_OF_WAR = 6;
+export const FIRST_OF_WAR = 6;
+/** The number of the mission with which the shield carrier comes, whichever it is (D-58.2). */
+export const FIRST_WITH_SHIELDS = 7;
+/**
+ * How many missions the rules of the choices cover, also while the real site ends the campaign
+ * sooner (`LAST_MISSION`).
+ */
+const MISSIONS = 8;
 
 /** Whether the next mission is one in which Shinsei are in the war. */
 export function isAtWar(won: readonly CampaignMission[]): boolean {
@@ -82,11 +89,11 @@ interface Standing {
  * Goes through the campaign from its start, because what is new depends on what was offered before.
  * Undefined if one of the missions wasn't on offer when it was won.
  */
-function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
+function standingAfter(won: readonly CampaignMission[], last = LAST_MISSION): Standing | undefined {
   let newSoFar = 0;
   /** What was turned down, and then as many new ones as are needed to make a choice. */
   const offer = (number: number, turnedDown: CampaignMission | null): OfferedMission[] => {
-    if (number > LAST_MISSION) return [];
+    if (number > last) return [];
     const lesson = TUTORIAL[number - 1];
     if (lesson) return [{ mission: lesson, harder: false }];
     const from = newSoFar;
@@ -113,6 +120,34 @@ function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
 /** The missions to choose from after winning these, in this order. None after the last one. */
 export function missionsAfter(won: readonly CampaignMission[]): readonly OfferedMission[] {
   return standingAfter(won)?.offered ?? [];
+}
+
+/**
+ * The missions to win to have this one on offer, by the shortest way. Undefined if the campaign
+ * doesn't have it up to its `last` mission.
+ */
+export function wayTo(
+  wanted: { mission: string | undefined; harder: boolean },
+  last = LAST_MISSION,
+): readonly CampaignMission[] | undefined {
+  const ways: CampaignMission[][] = [[]];
+  for (let won = ways.shift(); won; won = ways.shift()) {
+    const offered = standingAfter(won, last)?.offered ?? [];
+    if (offered.some((one) => one.mission === wanted.mission && one.harder === wanted.harder)) {
+      return won;
+    }
+    ways.push(...offered.map(({ mission }) => [...won, mission]));
+  }
+  return undefined;
+}
+
+/**
+ * The lowest number that a mission can have, which it has outside the campaign (AC-WAR-005.6). Null for
+ * what isn't a mission of the campaign, such as the practice battle.
+ */
+export function earliestNumberOf(mission: string | undefined, harder = false): number | null {
+  const way = wayTo({ mission, harder }, MISSIONS);
+  return way ? way.length + 1 : null;
 }
 
 /** The mission that was turned down by winning the last of these, if it is to come back harder. */

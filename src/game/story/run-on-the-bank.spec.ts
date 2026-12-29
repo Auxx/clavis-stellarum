@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type Building, middleOf } from '../buildings/building';
+import { type Building, middleOf, placeBuilding } from '../buildings/building';
 import { mayConstruct } from '../buildings/construction';
 import { forcesOf } from '../campaign/forces';
 import { HUB_BUILDINGS, type HubBuilding } from '../campaign/visit';
 import { secondsToTicks } from '../clock';
 import { DISPATCH_TOWER, HUB_BUILDING_PLACES } from '../map/run-on-the-bank-map';
 import { createMission, type MissionState, tick } from '../mission';
+import { COLLATERAL } from '../scenarios/collateral';
 import { RUN_ON_THE_BANK } from '../scenarios/run-on-the-bank';
 import { SCENARIOS } from '../scenarios/scenario';
 import { countOf } from '../testing/raid-setup';
@@ -100,13 +101,55 @@ describe('the start of Run on the bank (REQ-WAR-003)', () => {
   });
 
   it('has the same units as missions 4 and 5, and what is new in 0.6.0 (AC-WAR-001.2)', () => {
-    const before = SCENARIOS['collateral']?.canMake;
-    expect(RUN_ON_THE_BANK.canMake?.units).toEqual([...(before?.units ?? []), 'mech', 'artillery']);
-    expect(RUN_ON_THE_BANK.canMake?.buildings).toEqual([
-      ...(before?.buildings ?? []),
-      'capacitorBank',
-    ]);
+    const before = createMission({ scenario: COLLATERAL, seed: 1 }).canMake;
+    const { missionNumber, canMake } = start();
+    expect(missionNumber).toBe(6);
+    expect(canMake.units).toEqual([...before.units, 'mech', 'artillery']);
+    expect(canMake.buildings).toEqual([...before.buildings, 'capacitorBank']);
   });
+
+  it.each([7, 8])('has the shield carrier too as mission %d (AC-WAR-005.2)', (missionNumber) => {
+    const sixth = start().canMake;
+    const { canMake } = createMission({ scenario: RUN_ON_THE_BANK, seed: 1, missionNumber });
+    expect(canMake.units).toEqual([...sixth.units, 'shieldCarrier']);
+    expect(canMake.buildings).toEqual(sixth.buildings);
+  });
+
+  it.each([
+    [6, 'newMeansOffered'],
+    [7, 'shieldCarrierOffered'],
+    [8, null],
+  ])(
+    'offers the radio what is new as mission %d once, with the first vehicle factory: %s (AC-WAR-005.3)',
+    (missionNumber, expected) => {
+      const state = createMission({ scenario: RUN_ON_THE_BANK, seed: 1, missionNumber });
+      const names = ['newMeansOffered', 'shieldCarrierOffered'];
+      const told: string[] = [];
+      const listen = (ticks: number) => {
+        for (let left = ticks; left > 0; left--) {
+          tick(state);
+          for (const event of state.events) {
+            if (event.type === 'happened' && names.includes(event.name)) told.push(event.name);
+          }
+        }
+      };
+      listen(5);
+      expect(told).toEqual([]);
+      const factory = placeBuilding(state, 'vehicleFactory', 'blue', 30, 28, {
+        finished: true,
+      });
+      listen(5);
+      expect(told).toEqual(expected ? [expected] : []);
+      // Another one is no news.
+      destroy([factory]);
+      listen(5);
+      placeBuilding(state, 'vehicleFactory', 'blue', 30, 28, {
+        finished: true,
+      });
+      listen(5);
+      expect(told).toHaveLength(expected ? 1 : 0);
+    },
+  );
 
   it('has a script that knows every goal and message of the dialogue', () => {
     const names = Object.keys(start().story?.happened ?? {});

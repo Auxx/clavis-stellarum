@@ -105,7 +105,9 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
   });
 
   it('bills Collateral as mission 6 for what is new then too (values.md)', () => {
-    const statement = statementOf('collateral', 460_000, won(17 * 60, { flares: 2 }), true);
+    const statement = statementOf('collateral', 460_000, won(17 * 60, { flares: 2 }), {
+      harder: true,
+    });
     expect(linesOf(statement)).toEqual([
       ['interest', 6_440],
       ['victoryBonus', -20_000],
@@ -123,7 +125,7 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     expect(statement.newBalance).toBe(479_710);
     expect(statement.mission).toBe('collateral');
     // The harder versions of the edges have the same charges.
-    const edge = (harder: boolean) => statementOf('hotEdge', 431_165, won(60), harder);
+    const edge = (harder: boolean) => statementOf('hotEdge', 431_165, won(60), { harder });
     expect(edge(true)).toEqual(edge(false));
   });
 
@@ -166,6 +168,39 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
       ['pay', -21_000],
     ]);
     expect(statement.newBalance).toBe(451_585);
+  });
+});
+
+describe('what goes by the number of the mission (AC-WAR-005.4)', () => {
+  const WAR = [
+    ['hostileTakeover', false],
+    ['runOnTheBank', false],
+    ['collateral', true],
+  ] as const;
+  const bill = (mission: StoryMission, harder: boolean, missionNumber?: number) =>
+    statementOf(mission, 460_000, won(60), { harder, missionNumber });
+
+  it.each(WAR)('is the victory bonus of %s (harder: %s) only as mission 6', (mission, harder) => {
+    const sixth = bill(mission, harder, 6);
+    expect(amountOf(sixth, 'victoryBonus')).toBe(-20_000);
+    expect(amountOf(sixth, 'restructuring')).toBe(20_000);
+    // The earliest that it can be, as in a play test.
+    expect(bill(mission, harder)).toEqual(sixth);
+    for (const number of [7, 8]) {
+      const later = bill(mission, harder, number);
+      expect(later.lines).toEqual(
+        sixth.lines.filter(({ charge }) => !['victoryBonus', 'restructuring'].includes(charge)),
+      );
+      // The two cancel each other out, so the debt grows as much (AC-STO-004.3).
+      expect(later.newBalance).toBe(sixth.newBalance);
+      expect(later.newBalance).toBeGreaterThan(later.oldBalance);
+    }
+  });
+
+  it('is nothing before mission 6', () => {
+    for (const mission of ['foundation', 'hotEdge', 'collateral'] as const) {
+      expect(amountOf(bill(mission, false), 'victoryBonus')).toBeUndefined();
+    }
   });
 });
 

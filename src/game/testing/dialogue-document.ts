@@ -103,10 +103,15 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'The tower is destroyed': 'towerDestroyed',
   },
   'Collateral, when it comes back': {
-    'The vehicle factory is finished': 'newMeansOffered',
     'A patrol is seen': 'patrolSeen',
     'A deployed mech is seen': 'mechSeen',
     'The first deployed mech is destroyed': 'mechDestroyed',
+  },
+  'Mission 6': {
+    'The vehicle factory is finished': 'newMeansOffered',
+  },
+  'Mission 7': {
+    'The vehicle factory is finished': 'shieldCarrierOffered',
   },
   'Hostile takeover': {
     'The vehicle factory is finished': 'factoryBuilt',
@@ -125,7 +130,6 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'Goal 4 is done': 'counterAttackBeaten',
   },
   'Run on the bank': {
-    'The vehicle factory is finished': 'factoryBuilt',
     'Goal 1 is done': 'cityPrepared',
     'A tamed beast is seen': 'beastSeen',
     "A unit of Shinsei's heals in sight": 'healingSeen',
@@ -311,6 +315,14 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         label = `Mission ${mission}`;
         part(`${label}, name`).push(match[2] ?? '');
         place = { in: 'mission' };
+      } else if ((match = /^## Mission (\d+), whichever it is$/.exec(line))) {
+        // What is new by the number of the mission (D-58.2).
+        called = `mission ${match[1]}`;
+        label = times = `Mission ${match[1]}`;
+        place = { in: 'prose' };
+      } else if ((match = /^### Opening before (.+)$/.exec(line))) {
+        thisMission(match[1]);
+        place = { in: 'briefing', lines: part(`${label}, opening`) };
       } else if ((match = /^## Hub after (.+)$/.exec(line))) {
         thisMission(match[1]);
         place = { in: 'hub' };

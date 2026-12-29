@@ -7,7 +7,7 @@ import { isOvercharged } from '../economy/overcharge';
 import type { MissionEvent } from '../events';
 import type { Faction, Side } from '../faction';
 import { type MissionState, tick } from '../mission';
-import { SCENARIOS } from '../scenarios/scenario';
+import { canMakeOf, SCENARIOS } from '../scenarios/scenario';
 import { addGuard, addGuardGroup } from '../testing/guards';
 import { runTicks } from '../testing/run-ticks';
 import { missionOn } from '../testing/units';
@@ -121,13 +121,21 @@ describe('the shield carrier (AC-UNT-017.1, AC-UNT-001.1)', () => {
     expect(unitsMadeIn(state, 'green', 'vehicleFactory')).not.toContain('shieldCarrier');
   });
 
-  it('is offered in the practice battle, and in no mission of the campaign yet', () => {
-    const offered = Object.values(SCENARIOS)
-      .filter(({ canMake }) =>
-        (canMake?.units ?? Object.values(PRODUCES).flat()).includes('shieldCarrier'),
-      )
-      .map(({ name }) => name);
-    expect(offered).toEqual(['test-mission']);
+  it('is offered in the practice battle, and from mission 7 on, whichever that is', () => {
+    const offeredIn = (missionNumber: number | null) =>
+      Object.values(SCENARIOS)
+        .filter((scenario) =>
+          (canMakeOf(scenario, missionNumber)?.units ?? Object.values(PRODUCES).flat()).includes(
+            'shieldCarrier',
+          ),
+        )
+        .map(({ name }) => name);
+    for (const number of [null, 1, 6]) expect(offeredIn(number)).toEqual(['test-mission']);
+    for (const number of [7, 8]) {
+      expect(offeredIn(number)).toEqual(
+        expect.arrayContaining(['test-mission', 'hostileTakeover', 'runOnTheBank']),
+      );
+    }
   });
 
   it('starts with a full shield, which no other unit has', () => {
