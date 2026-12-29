@@ -1791,7 +1791,8 @@ From the issues Aux wrote on 2026-12-26 for the 0.5.0 milestone.
   width in a small one, and at the right in a wide one, such as the settings.
 - **D-52.2** The positive action is the one that does what the dialog or its question is about, also when that is leaving or giving
   up. The negative one changes nothing or goes away. In a menu such as "Game paused", Continue is the positive one and the
-  other choices are neutral. Where buttons are stacked, the rule doesn't apply. _(My call.)_
+  other choices are neutral. Where buttons are stacked, the rule doesn't apply. For the pause menu,
+  D-57.1 says how they are stacked. _(My call.)_
 - **D-52.3** The actions over the map aren't a dialog, so there Cancel stays nearest to the corner, right of Confirm (D-35.4).
   _(My call.)_
 - **D-52.4** "Leave" used to swap the two buttons, so that Cancel came under the finger and a double press did no harm. Instead, the
@@ -2011,3 +2012,15 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   (AC-ENC-001.1), and a mobile camp if only deposits without a pump are left and none is in reach. _(My call.)_
 - **D-56.31** Each living unit gets its mutation as it comes out of the barracks, so a clinic that is lost while a raid sets out changes only those
   who are still inside. The units that come for a pump and those of the counter-attack have none. _(My call.)_
+
+## D-57 After playing 0.6.0
+
+From the issues Aux wrote from 2026-12-28 on for the 0.6.0 milestone.
+
+- **D-57.1** In the pause menu, the buttons that are used more are lower, because the bottom of a phone is easier to reach. Continue
+  is in the bottom row, and Restart and Leave are in the top one (Aux). Messages and Settings stay between them. It is the
+  same on every screen, so that the menu is learnt once. _(The last two sentences: my call.)_
+- **D-57.2** The answers to "Restart the mission?" and "Leave the mission?" stay at the bottom, below the question, for the same
+  reason. _(My call.)_
+- **D-57.3** Continue ignores a press right after "Cancel" or "Back", because it appears where they were. A double press would otherwise
+  end the pause unasked. _(My call.)_

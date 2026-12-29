@@ -66,6 +66,10 @@ Both outcomes are _(My call.)_.
   asks for confirmation.
 - **AC-MIS-004.5** The Escape key pauses and continues the mission too, when
   nothing is selected and it has nothing else to end (D-29.7).
+- **AC-MIS-004.6** In the pause menu, Continue is at the bottom, where a thumb reaches it, and restarting and
+  leaving are at the top (D-57.1).
+- **AC-MIS-004.7** A double press on "Cancel" or on "Back" in the pause menu never continues the mission.
+  _(My call.)_
 
 ## REQ-MIS-005 Length
 
