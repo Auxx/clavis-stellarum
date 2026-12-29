@@ -158,7 +158,13 @@ describe('the way home (AC-WAR-006.9, AC-UNT-018.6)', () => {
     const west = groupOf(state, WEST);
     remove(state, join(state, west));
     run(state, WORKERS.timeToGoBack - 1);
+    const said = DIALOGUE.assetRecovery.radio.find(({ when }) => when === 'groupAlone');
+    expect(at(state, 'groupAlone')).not.toBeNull();
+    expect(said?.tooLate?.(state)).toBe(false);
     const other = createUnit(state, 'mainTank', 'blue', west.x + 2, west.y);
+    tick(state);
+    // Dietz no longer warns of it then (D-58.53).
+    expect(said?.tooLate?.(state)).toBe(true);
     escort(state, west, other, 120);
     expect(at(state, 'groupTakenBack')).toBeNull();
     expect(at(state, 'firstGroupSafe')).not.toBeNull();
@@ -278,17 +284,19 @@ describe('the harder Asset recovery, played to its end (AC-WAR-005.1, AC-WAR-006
     }
   }, 20_000);
 
+  /** An army that is large enough, but never goes with a group. */
+  const alone = { tanks: [3, 7, 10], ticks: 14 * minutes, escorts: false } as const;
+
   it('is not won by somebody who lets the groups walk alone', () => {
-    const state = playAssetRecovery({
-      scenario: ASSET_RECOVERY_HARDER,
-      tanks: [3, 7, 10],
-      ticks: 18 * minutes,
-      escorts: false,
-    });
+    const state = playAssetRecovery({ ...alone, scenario: ASSET_RECOVERY_HARDER });
     expect(at(state, 'firstGroupJoined')).not.toBeNull();
     expect(at(state, 'groupTakenBack')).not.toBeNull();
     expect(at(state, 'firstGroupSafe')).toBeNull();
     expect(state.result?.outcome).not.toBe('won');
+  }, 20_000);
+
+  it('is won in the normal version by the same player', () => {
+    expect(playAssetRecovery(alone).result?.outcome).toBe('won');
   }, 20_000);
 
   it('has a script that knows every message of the dialogue', () => {

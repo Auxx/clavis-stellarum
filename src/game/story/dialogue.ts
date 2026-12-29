@@ -3,6 +3,7 @@
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
+import { groupAlone } from './asset-recovery';
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
@@ -586,11 +587,7 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
         tooLate: happened('groupsBack'),
       },
       // Only in the harder version do they turn round by themselves.
-      {
-        when: 'groupAlone',
-        who: ['dietz'],
-        tooLate: any(happened('groupTakenBack'), happened('groupsBack')),
-      },
+      { when: 'groupAlone', who: ['dietz'], tooLate: not(groupAlone) },
       { when: 'pursuersSetOut', who: ['dietz'], tooLate: happened('groupsBack') },
       {
         when: 'groupTakenBack',

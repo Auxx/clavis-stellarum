@@ -92,8 +92,8 @@ const groupWentOver =
   ({ events }) =>
     events.some((event) => event.type === 'workersWentOver' && event.faction === faction);
 
-/** A group of the player's has nobody beside it, and will turn round soon (AC-UNT-018.6). Only in the harder version. */
-const groupAlone: Condition = (state) =>
+/** A group of the player's has nobody beside it, and will turn round soon (AC-UNT-018.6). Only in the harder version. Also for the dialogue. */
+export const groupAlone: Condition = (state) =>
   groupsOutside(state).some(({ workers }) => workers !== undefined && workers.aloneTicks > 0);
 
 /** Sends a raid out of Shinsei's camp (AC-WAR-006.8). */

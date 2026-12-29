@@ -2181,12 +2181,12 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   without, and the Dispatch tower is left with between a quarter and three quarters of its health. Without tanks it loses, and with 4 it is close: with three hub buildings
   it only wins if it has a shield carrier. With 6 tanks or more, a carrier changes little, so it doesn't make the mission easy. _(My call.)_
 - **D-58.50** What Vik says after Run on the bank as mission 8 goes by the number of the mission, like the openings (D-58.24), because only the harder version can be mission 8. _(My call.)_
-- **D-58.51** The harder Asset recovery is won by the script of the tests in 11 to 13 minutes, a minute or two more than the normal one, and it loses two to three times as many
-  units. If its army waits at the settlement instead of going with a group, no group ever arrives. The last attack stays as it was first guessed. _(My call.)_
+- **D-58.51** The harder Asset recovery is won by the script of the tests in 11 to 13 minutes, mostly up to a minute more than the normal one, and it loses about one and a half to three
+  times as many units. If its army waits at the settlement instead of going with a group, no group ever arrives. The last attack stays as it was first guessed. _(My call.)_
 - **D-58.52** Shinsei's three fuel plants there feed seven gun turrets and the gene clinic, also during a flare. With one plant lost, a flare stops all of them, those at the
   settlements too, as in the harder Hostile takeover (D-58.47). _(My call.)_
-- **D-58.53** Dietz warns of a group that is alone as soon as the ring over it begins to fill, so that there is time to get to it. If it has gone back before his turn
-  comes, he leaves the warning out and only says that. _(My call.)_
+- **D-58.53** Dietz warns of a group that is alone as soon as the ring over it begins to fill, so that there is time to get to it. If somebody is beside it
+  again before his turn comes, or it has gone back, he leaves the warning out. _(My call.)_
 
 ## D-59 Shield carrier
 
