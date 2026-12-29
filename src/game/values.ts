@@ -1183,6 +1183,27 @@ export const VALUES = {
       tamedBeast: 4,
       mainTank: 2,
     } satisfies RaidForce as RaidForce,
+    /** The same three in the harder version (AC-WAR-006.9). */
+    harderRaid: {
+      ...NO_FORCE,
+      augmentedTrooper: 3,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+      mainTank: 1,
+    } satisfies RaidForce as RaidForce,
+    harderForGroup: {
+      ...NO_FORCE,
+      augmentedTrooper: 2,
+      tamedBeast: 3,
+    } satisfies RaidForce as RaidForce,
+    harderLastAttack: {
+      ...NO_FORCE,
+      augmentedTrooper: 5,
+      rocketInfantry: 3,
+      tamedBeast: 5,
+      mainTank: 3,
+      chimera: 1,
+    } satisfies RaidForce as RaidForce,
     /** Without a radar, the first flare is announced this long after the camp centre stands, and then one at every interval. */
     firstFlare: 240,
     flareInterval: 210,

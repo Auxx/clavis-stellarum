@@ -1,5 +1,4 @@
 import type { ConstructibleType } from '../buildings/availability';
-
 import type { Command } from '../commands';
 import { isFull, overchargeRefusal } from '../economy/overcharge';
 import { flareStatus } from '../economy/flares';

@@ -768,6 +768,26 @@ describe('the values of Asset recovery (values.md)', () => {
       mainTank: 2,
     });
   });
+
+  it('has more who are sent in the harder version (AC-WAR-006.9)', () => {
+    const { harderRaid, harderForGroup, harderLastAttack } = assetRecovery;
+    expect(harderRaid).toEqual({
+      ...none,
+      augmentedTrooper: 3,
+      rocketInfantry: 1,
+      tamedBeast: 2,
+      mainTank: 1,
+    });
+    expect(harderForGroup).toEqual({ ...none, augmentedTrooper: 2, tamedBeast: 3 });
+    expect(harderLastAttack).toEqual({
+      ...none,
+      augmentedTrooper: 5,
+      rocketInfantry: 3,
+      tamedBeast: 5,
+      mainTank: 3,
+      chimera: 1,
+    });
+  });
 });
 
 describe('the values of The big strike (values.md)', () => {

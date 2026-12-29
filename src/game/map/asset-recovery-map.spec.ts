@@ -4,7 +4,7 @@ import { checkDeploy } from '../buildings/deploy';
 import { buildingsOfOutpost } from '../enemy/guards';
 import { createMission } from '../mission';
 import { findPath } from '../path/find-path';
-import { ASSET_RECOVERY } from '../scenarios/asset-recovery';
+import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from '../scenarios/asset-recovery';
 import { guardsOfSettlement } from '../story/asset-recovery';
 import { CAMP_GUARDS } from '../story/shinsei-camp';
 import { deepestOverlap, isOnFreeTile } from '../testing/units';
@@ -44,7 +44,7 @@ const all = map.tiles.map((_, i) => ({ x: i % map.width, y: Math.floor(i / map.w
 const reached = floodFill(map, map.blueStart);
 const ground = all.filter((tile) => isReached(map, reached, tile));
 const mark = { x: Math.floor(CAMP_MARK.x), y: Math.floor(CAMP_MARK.y) };
-const start = () => createMission({ scenario: ASSET_RECOVERY, seed: 1 });
+const start = (scenario = ASSET_RECOVERY) => createMission({ scenario, seed: 1 });
 const { blocked } = start();
 
 /** The shortest way between two places, as points less than a tile apart. */
@@ -175,9 +175,9 @@ describe('the three settlements (AC-WAR-006.3 to 006.5)', () => {
   );
 });
 
-describe("Shinsei's places", () => {
+describe.each([ASSET_RECOVERY, ASSET_RECOVERY_HARDER])("Shinsei's places in $name", (scenario) => {
   it('has everybody on free tiles, and the buildings apart on the right ground', () => {
-    const state = start();
+    const state = start(scenario);
     expect(state.units.filter((unit) => !isOnFreeTile(state, unit))).toEqual([]);
     expect(deepestOverlap(state.units)).toBe(0);
     const taken = new Set<number>();
@@ -192,7 +192,7 @@ describe("Shinsei's places", () => {
   });
 
   it('are within the chase of their guards, and leave a camp at the mark alone', () => {
-    const state = start();
+    const state = start(scenario);
     const groups = [CAMP_GUARDS, ...SETTLEMENTS.map(guardsOfSettlement)];
     expect(state.guardGroups.map(({ name }) => name).sort()).toEqual([...groups].sort());
     for (const group of state.guardGroups) {
@@ -210,6 +210,7 @@ describe("Shinsei's places", () => {
   });
 
   it('leave the east edge open, with a way to the mark', () => {
+    const { blocked } = start(scenario);
     const edge = ground.filter(({ x }) => x === map.width - 1);
     expect(edge.length).toBeGreaterThan(5);
     for (const tile of edge) {

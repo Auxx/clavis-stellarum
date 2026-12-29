@@ -55,8 +55,10 @@ export function sendEdgeAttack(
     edge,
     at: campOf(state, mark),
     targets: ANY_BUILDING,
-    // Or they would vanish, or never set out, while the player has only a mobile camp.
+    // Or they would stand still while the player has only a mobile camp.
     lastTargets: [{ unit: 'any' }],
+    // While their only camp centre is still rising, there is nothing to go for.
+    comesAnyway: true,
   });
 }
 

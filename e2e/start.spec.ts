@@ -106,56 +106,37 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
   });
 }
 
-for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
-  test(`Run on the bank has all of its cards in reach at ${size.width} × ${size.height} (AC-APP-010.7)`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(size);
-    await openPlayTests(page);
-    await page.getByTestId('play-runOnTheBank').click();
-    const dialog = page.getByRole('dialog', { name: 'Run on the bank' });
-    await dialog.getByRole('button', { name: 'Clinic' }).first().click();
-    await dialog.getByRole('button', { name: 'Market' }).first().click();
-    const body = await boxOf(page.getByTestId('choice-body'));
-    const cards = await dialog.locator('app-choice-card button').all();
-    expect(cards.length).toBeGreaterThan(6);
-    for (const card of cards) {
-      await card.scrollIntoViewIfNeeded();
-      const box = await boxOf(card);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.x).toBeGreaterThanOrEqual(body.x);
-      expect(box.x + box.width).toBeLessThanOrEqual(body.x + body.width);
-    }
-    const start = await boxOf(page.getByTestId('choice-confirm'));
-    expect(start.y + start.height).toBeLessThanOrEqual(size.height);
-  });
-}
-
-for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
-  test(`The big strike has all of its cards in reach with four builds at ${size.width} × ${size.height} (AC-APP-010.7)`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(size);
-    await openPlayTests(page);
-    await page.getByTestId('play-bigStrike').click();
-    const dialog = page.getByRole('dialog', { name: 'The big strike' });
-    // Four, which is as many as there are before mission 8.
-    for (const name of ['Clinic', 'Market', 'Workshop', 'Bar']) {
-      await dialog.getByRole('button', { name }).first().click();
-    }
-    const body = await boxOf(page.getByTestId('choice-body'));
-    const cards = await dialog.locator('app-choice-card button').all();
-    expect(cards.length).toBeGreaterThan(9);
-    for (const card of cards) {
-      await card.scrollIntoViewIfNeeded();
-      const box = await boxOf(card);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.x).toBeGreaterThanOrEqual(body.x);
-      expect(box.x + box.width).toBeLessThanOrEqual(body.x + body.width);
-    }
-    const start = await boxOf(page.getByTestId('choice-confirm'));
-    expect(start.y + start.height).toBeLessThanOrEqual(size.height);
-  });
+/** The longest dialogs, with as many buildings chosen as there can be before the mission. */
+const WITH_MANY_CARDS = [
+  ['runOnTheBank', 'Run on the bank', ['Clinic', 'Market']],
+  ['assetRecoveryHarder', 'Asset recovery, harder', ['Clinic', 'Market', 'Workshop', 'Bar']],
+] as const;
+for (const [scenario, name, builds] of WITH_MANY_CARDS) {
+  for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
+    test(`${name} has all of its cards in reach at ${size.width} × ${size.height} (AC-APP-010.7)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await openPlayTests(page);
+      await page.getByTestId(`play-${scenario}`).click();
+      const dialog = page.getByRole('dialog', { name });
+      for (const build of builds) {
+        await dialog.getByRole('button', { name: build }).first().click();
+      }
+      const body = await boxOf(page.getByTestId('choice-body'));
+      const cards = await dialog.locator('app-choice-card button').all();
+      expect(cards.length).toBeGreaterThan(6);
+      for (const card of cards) {
+        await card.scrollIntoViewIfNeeded();
+        const box = await boxOf(card);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(body.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(body.x + body.width);
+      }
+      const start = await boxOf(page.getByTestId('choice-confirm'));
+      expect(start.y + start.height).toBeLessThanOrEqual(size.height);
+    });
+  }
 }
 
 for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {

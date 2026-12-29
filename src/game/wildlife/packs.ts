@@ -58,7 +58,8 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
  * unit without one (AC-WLD-002.1, 002.2). With `prey`, it goes on to the nearest unit of that type
  * when its target is gone, and only takes another if there is none. With `hunts`, it only looks for
  * units of that faction. With `razes`, it goes for buildings of the player's instead, those of that type
- * first. With `via`, it goes through those places first. Throws if there is no nest at the place, or if the size isn't that of a pack, because that is a mistake in the mission.
+ * first. With `via`, it goes through those places first. Throws if there is no nest at the place, or if
+ * the size isn't that of a pack, because that is a mistake in the mission.
  */
 export function sendPack(
   state: MissionState,

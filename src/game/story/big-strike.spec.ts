@@ -465,6 +465,31 @@ describe('the last attack (AC-WAR-007.6, AC-WAR-007.8, AC-WAR-007.9)', () => {
   });
 });
 
+describe('the last attack without anything to go for (AC-WAR-007.9)', () => {
+  it('comes while the only camp centre is still rising, and then goes for that', () => {
+    const state = withCamp(1);
+    drainTo(state, 100);
+    tick(state);
+    destroy([...raiders(state), ...state.packs.flatMap(({ unitIds }) => unitsOf(state, unitIds))]);
+    const mobile = createUnit(state, 'mobileCamp', 'blue', 9.5, 33.5);
+    destroy(own(state));
+    run(state, lastAttackDelay - 1);
+    destroy([
+      mobile,
+      ...raiders(state),
+      ...state.packs.flatMap(({ unitIds }) => unitsOf(state, unitIds)),
+    ]);
+    const camp = placeBuilding(state, 'campCentre', 'blue', 21, 32, { finished: false });
+    run(state, 3);
+    expect(camp.finished).toBe(false);
+    expectForce(raiders(state, LAST), lastAttack);
+    expect(at(state, 'lastAttackBeaten')).toBeNull();
+    run(state, COSTS.campCentre.buildTime);
+    expect(camp.finished).toBe(true);
+    expect(state.raids.active.map(({ targetId }) => targetId)).toEqual([camp.id, camp.id]);
+  });
+});
+
 describe('a player who has nothing left (AC-WAR-005.1)', () => {
   /** Leaves the player without means and harvesters, and gives what they are given. */
   function given(state: MissionState) {
@@ -548,5 +573,6 @@ describe('The big strike, played to its end (AC-WAR-005.1)', () => {
     run(state, 25 * 60);
     expect(drainedPercent(state.map)).toBeLessThan(100);
     expect(at(state, 'depositDrained')).toBeNull();
+    expect(state.result?.outcome).toBe('lost');
   }, 30_000);
 });

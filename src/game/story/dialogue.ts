@@ -3,6 +3,7 @@
  * as `src/i18n/en/story.json`, under the key that each line has here (D-38.5). The master copy of both
  * is in docs/product/dialogue/ (D-32.4): change it there first. A test keeps them the same.
  */
+import { groupAlone } from './asset-recovery';
 import { campCentreStands } from './camps';
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
 import { bothCampsStand } from './hot-edge';
@@ -40,7 +41,7 @@ export type StoryKey =
   | `${StoryMission}.harderBriefing.${number}`
   | `${StoryMission}.goals.${string}`
   | `${StoryMission}.radio.${string}.${number}`
-  | `${StoryMission}.harderRadio.${string}.0`
+  | `${StoryMission}.harderRadio.${string}.${number}`
   | `${StoryMission}.hub.${PersonId}.${number}`
   | `damage.${PersonId}.${number}`
   | `rebuilding.${PersonId}.${number}`
@@ -76,8 +77,8 @@ interface RadioTime {
 export interface RadioEntry extends RadioTime {
   /** Messages that belong together, sent one after another (AC-STO-002.3). */
   lines: readonly Line[];
-  /** Said in place of the first of them when the mission comes back harder. Leave out for the same. */
-  harderFirst?: Line;
+  /** Said in place of as many of the first of them when the mission comes back harder. Leave out for the same. */
+  harderFirst?: readonly Line[];
 }
 
 export interface MissionDialogue {
@@ -105,8 +106,8 @@ interface Speakers {
     | RadioEntry
     | (RadioTime & {
         who: readonly PersonId[];
-        /** Who says something else in place of the first line when the mission comes back harder. */
-        harderFirst?: PersonId;
+        /** Who says something else in place of the first lines when the mission comes back harder. */
+        harderFirst?: readonly PersonId[];
       })
   )[];
   hub: Readonly<Partial<Record<PersonId, readonly PersonId[]>>>;
@@ -132,7 +133,10 @@ function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue 
         ...time,
         lines: linesOf(who, (index) => `${mission}.radio.${time.when}.${index}`),
         ...(harderFirst && {
-          harderFirst: { who: harderFirst, key: `${mission}.harderRadio.${time.when}.0` },
+          harderFirst: linesOf(
+            harderFirst,
+            (index) => `${mission}.harderRadio.${time.when}.${index}`,
+          ),
         }),
       };
     }),
@@ -237,9 +241,12 @@ export function briefingOf(
 export function radioIn(mission: StoryMission, harder: boolean): readonly RadioEntry[] {
   const { radio } = DIALOGUE[mission];
   if (!harder) return radio;
-  return radio.map((entry) =>
-    entry.harderFirst ? { ...entry, lines: [entry.harderFirst, ...entry.lines.slice(1)] } : entry,
-  );
+  return radio.map((entry) => {
+    const { harderFirst, lines } = entry;
+    return harderFirst
+      ? { ...entry, lines: [...harderFirst, ...lines.slice(harderFirst.length)] }
+      : entry;
+  });
 }
 
 /** The dialogue of the missions, in the order in which they are played. */
@@ -444,20 +451,20 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       {
         when: 'beastSeen',
         who: ['dietz', 'roux'],
-        harderFirst: 'dietz',
+        harderFirst: ['dietz'],
         tooLate: happened('counterAttackBeaten'),
       },
       {
         when: 'healingSeen',
         who: ['dietz'],
-        harderFirst: 'dietz',
+        harderFirst: ['dietz'],
         tooLate: happened('counterAttackBeaten'),
       },
       { when: 'clinicSeen', who: ['roux'], tooLate: happened('clinicLost') },
       {
         when: 'mutantSeen',
         who: ['roux'],
-        harderFirst: 'roux',
+        harderFirst: ['roux'],
         tooLate: happened('clinicLost'),
       },
       // Only the harder version has more than one.
@@ -500,31 +507,36 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       {
         when: 'missionStarted',
         who: ['brandt', 'dietz', 'penrose'],
-        harderFirst: 'brandt',
+        harderFirst: ['brandt'],
         tooLate: happened('cityPrepared'),
       },
       ...NEW_MEANS,
       { when: 'cityPrepared', who: ['brandt', 'seo'] },
-      { when: 'beastSeen', who: ['dietz'], harderFirst: 'dietz', tooLate: happened('cityHeld') },
+      { when: 'beastSeen', who: ['dietz'], harderFirst: ['dietz'], tooLate: happened('cityHeld') },
       { when: 'secondWaveSetOut', who: ['brandt'], tooLate: happened('cityHeld') },
-      { when: 'healingSeen', who: ['dietz'], harderFirst: 'dietz', tooLate: happened('cityHeld') },
+      {
+        when: 'healingSeen',
+        who: ['dietz'],
+        harderFirst: ['dietz'],
+        tooLate: happened('cityHeld'),
+      },
       {
         when: 'thirdWaveSetOut',
         who: ['brandt'],
-        harderFirst: 'brandt',
+        harderFirst: ['brandt'],
         tooLate: happened('cityHeld'),
       },
       {
         when: 'fourthWaveSetOut',
         who: ['brandt'],
-        harderFirst: 'brandt',
+        harderFirst: ['brandt'],
         tooLate: happened('cityHeld'),
       },
       { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
       {
         when: 'fifthWaveSetOut',
         who: ['brandt'],
-        harderFirst: 'brandt',
+        harderFirst: ['brandt'],
         tooLate: happened('cityHeld'),
       },
       // Only the harder version has a sixth wave and a second chimera.
@@ -552,9 +564,9 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
   }),
-  // What is said before and during its harder version comes with that (0.7.0-16).
   assetRecovery: dialogueOf('assetRecovery', {
     briefing: ['brandt', 'you', 'brandt', 'brandt', 'brandt', 'you', 'brandt', 'you', 'brandt'],
+    harderBriefing: ['brandt', 'brandt', 'you', 'brandt', 'you', 'brandt'],
     goals: ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
     radio: [
       { when: 'missionStarted', who: ['brandt', 'seo'] },
@@ -570,9 +582,21 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       { when: 'firstRaidSetOut', who: ['brandt'], tooLate: happened('groupsBack') },
       { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
       { when: 'settlementsFound', who: ['brandt'], tooLate: happened('groupsBack') },
-      { when: 'firstGroupJoined', who: ['marsh', 'brandt'], tooLate: happened('groupsBack') },
+      {
+        when: 'firstGroupJoined',
+        who: ['marsh', 'brandt'],
+        harderFirst: ['marsh', 'dietz'],
+        tooLate: happened('groupsBack'),
+      },
+      // Only in the harder version do they turn round by themselves.
+      { when: 'groupAlone', who: ['dietz'], tooLate: not(groupAlone) },
       { when: 'pursuersSetOut', who: ['dietz'], tooLate: happened('groupsBack') },
-      { when: 'groupTakenBack', who: ['dietz'], tooLate: happened('groupsBack') },
+      {
+        when: 'groupTakenBack',
+        who: ['dietz'],
+        harderFirst: ['dietz'],
+        tooLate: happened('groupsBack'),
+      },
       { when: 'firstGroupSafe', who: ['penrose', 'marsh'], tooLate: happened('groupsBack') },
       { when: 'secondGroupSafe', who: ['dietz'], tooLate: happened('groupsBack') },
       { when: 'barracksLost', who: ['dietz'], tooLate: happened('groupsBack') },
@@ -583,6 +607,8 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       },
       { when: 'groupsBack', who: ['brandt', 'dietz'], tooLate: happened('lastAttackSeen') },
       { when: 'lastAttackSeen', who: ['seo'], tooLate: happened('lastAttackBeaten') },
+      // Only the harder version has one.
+      { when: 'chimeraSeen', who: ['dietz'], tooLate: happened('lastAttackBeaten') },
       {
         when: 'centreLostDefending',
         who: ['penrose'],
