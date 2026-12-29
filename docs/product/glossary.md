@@ -143,6 +143,7 @@ rather than alphabetically.
 | Thicket         | Plants that nothing can cross or be built on. It plays the same as rock                                            | Trees, bush              |
 | Ice deposit     | A patch of ice, the only place for a water pump                                                                    | Ice field, water deposit |
 | Substrate field | A patch of substrate that harvesters gather from, until it is used up                                              | Ore field                |
+| Fuel deposit    | The patch of burnt ground with fuel on it in The big strike, the only place for a **fuel rig**                     | Oil field                |
 | Rock overhang   | A rock that sticks out and gives shelter                                                                           | Cave                     |
 | Wreck           | The remains of a ship, which give shelter                                                                          |                          |
 | Fog             | What hides ground the player hasn't seen, and dims ground they don't see now                                       | Fog of war, shroud       |

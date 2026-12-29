@@ -223,6 +223,18 @@ export interface ShieldUp {
   y: number;
 }
 
+/**
+ * A fuel rig was finished in this tick and begins to drain the deposit (AC-BLD-010.3). The position is that of
+ * its middle, in tiles. Not recorded for one that finds the deposit empty.
+ */
+export interface DrainingBegan {
+  type: 'drainingBegan';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
 /** A goal was done or a trigger went off, by its name in the mission's script. */
 export interface StoryHappened {
   type: 'happened';
@@ -253,4 +265,5 @@ export type MissionEvent =
   | ShieldHit
   | ShieldDown
   | ShieldUp
+  | DrainingBegan
   | StoryHappened;

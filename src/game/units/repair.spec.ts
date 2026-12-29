@@ -332,11 +332,12 @@ describe('a repair bot without an order (AC-UNT-008.2)', () => {
     expect(between(bot, home)).toBeLessThan(0.5);
   });
 
-  it('repairs a damaged building near it', () => {
+  // A fuel rig too (AC-BLD-010.6).
+  it.each(['barracks', 'fuelRig'] as const)('repairs a damaged %s near it', (type) => {
     const state = openGround();
     add(state, 'repairBot', 5.5, 5.5);
-    const barracks = build(state, 'barracks', 9, 5, 20);
-    runUntil(state, () => barracks.health === FULL_BARRACKS, 300);
+    const building = build(state, type, 9, 5, 20);
+    runUntil(state, () => building.health === VALUES.buildings[type].health, 300);
   });
 
   it('leaves alone what is farther than 4 tiles from its place', () => {

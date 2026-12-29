@@ -1,3 +1,4 @@
+import type { ConstructibleType } from '../../game/buildings/availability';
 import type { FlareStatus } from '../../game/economy/flares';
 import type { SurgeStatus } from '../../game/economy/overcharge';
 import type { MissionEvent } from '../../game/events';
@@ -154,6 +155,14 @@ export function siteNotice(site: Site | undefined, texts: Texts): Notice | undef
   };
 }
 
+/** What to say instead of "Can't build on this ground" for a building that stands on one kind of it. */
+const ON_GROUND: Partial<
+  Record<ConstructibleType, 'notices.refusal.waterPumpOnIce' | 'notices.refusal.fuelRigOnDeposit'>
+> = {
+  waterPump: 'notices.refusal.waterPumpOnIce',
+  fuelRig: 'notices.refusal.fuelRigOnDeposit',
+};
+
 /** Why the building that is being placed can't go where it is (AC-BLD-002.4). */
 export function placingNotice(
   placing: PlacingStatus | undefined,
@@ -161,10 +170,10 @@ export function placingNotice(
 ): Notice | undefined {
   if (!placing?.refusal) return undefined;
   const { type, refusal } = placing;
-  const onIce = type === 'waterPump' && refusal === 'terrain';
+  const onGround = refusal === 'terrain' ? ON_GROUND[type] : undefined;
   return {
     urgency: 'info',
     title: texts.text(nameKey(type)),
-    text: texts.text(onIce ? 'notices.refusal.waterPumpOnIce' : `notices.refusal.${refusal}`),
+    text: texts.text(onGround ?? `notices.refusal.${refusal}`),
   };
 }

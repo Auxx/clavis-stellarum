@@ -49,24 +49,33 @@ describe('the shade of an object', () => {
 describe('drawing an object', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  /** The colours that a range of a map with one object is filled with, in order. */
+  /** The colours that a range of a map with one object is filled with, in order. Filling nothing doesn't count. */
   function inksOf(
     rows: string[],
     kind: 'overhang' | 'wreck',
     minX: number,
     maxX: number,
     looks: { dark?: boolean; jungle?: boolean } = {},
+    fuelLeft?: number,
   ) {
     // jsdom has no Path2D or canvas. Any call on these does nothing.
     const ignore = () => undefined;
     // A plain function, because it is called with `new`.
     vi.stubGlobal('Path2D', function () {
-      return new Proxy({}, { get: () => ignore });
+      const path = { isEmpty: true };
+      return new Proxy(path, {
+        get: (_, name) => (name === 'isEmpty' ? path.isEmpty : () => void (path.isEmpty = false)),
+      });
     });
     const inks: string[] = [];
-    const state: Record<string, unknown> = { fill: () => inks.push(String(state['fillStyle'])) };
+    const state: Record<string, unknown> = {
+      fill: (path?: { isEmpty: boolean }) => {
+        if (!path?.isEmpty) inks.push(String(state['fillStyle']));
+      },
+    };
     const context = new Proxy(state, { get: (target, key) => target[String(key)] ?? ignore });
     const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 1 }], ...looks }, 0);
+    if (fuelLeft !== undefined) map.fuelLeft = fuelLeft;
     drawTerrain(context as unknown as CanvasRenderingContext2D, map, {
       minX,
       minY: 0,
@@ -118,6 +127,17 @@ describe('drawing an object', () => {
     expect(inksOf([...WRECK], 'wreck', 16, 31)).not.toContain(PALETTE.wreck);
     // Its shade ends on tile 6, and its scrap on the next one.
     expect(inksOf([...WRECK], 'wreck', 7, 15)).toContain(PALETTE.wreck);
+  });
+
+  it('draws the fuel on the burnt ground of the deposit, which is left when it is empty (AC-BLD-010.5)', () => {
+    const rows = [...OVERHANG, row('fff'), row('fff'), row('fff')];
+    const full = inksOf(rows, 'overhang', 0, 15);
+    expect(full).toContain(PALETTE.fuel);
+    expect(full.indexOf(PALETTE.depositBed)).toBeLessThan(full.indexOf(PALETTE.fuel));
+    const empty = inksOf(rows, 'overhang', 0, 15, {}, 0);
+    expect(empty).toContain(PALETTE.depositBed);
+    expect(empty).not.toContain(PALETTE.fuel);
+    expect(inksOf(OVERHANG, 'overhang', 0, 15)).not.toContain(PALETTE.depositBed);
   });
 
   it('draws a nest where it reaches, and nowhere else (AC-WLD-004.1)', () => {

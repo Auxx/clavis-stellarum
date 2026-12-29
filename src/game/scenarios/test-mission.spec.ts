@@ -172,9 +172,9 @@ describe('the test mission', () => {
 });
 
 describe('what the practice battle has (AC-TUT-001.7, AC-TUT-005.2)', () => {
-  it('lets the player make everything there is', () => {
+  it('lets the player make everything there is, but no fuel rig without a deposit (AC-BLD-010.2)', () => {
     const { canMake } = createMission({ scenario: TEST_MISSION, seed: 1 });
-    expect(canMake.buildings).toEqual(CONSTRUCTIBLE_TYPES);
+    expect(canMake.buildings).toEqual(CONSTRUCTIBLE_TYPES.filter((type) => type !== 'fuelRig'));
     expect(canMake.units).toEqual(Object.values(PRODUCES).flat());
   });
 

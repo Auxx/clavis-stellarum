@@ -299,6 +299,11 @@ describe('placingNotice (AC-BLD-002.4)', () => {
     const notice = placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' }, texts);
     expect(notice?.text).toBe('Water pumps go on ice');
   });
+
+  it('says where a fuel rig goes (AC-BLD-010.2)', () => {
+    const notice = placingNotice({ type: 'fuelRig', byTouch: true, refusal: 'terrain' }, texts);
+    expect(notice?.text).toBe('Fuel rigs go on the fuel deposit');
+  });
 });
 
 describe('the text of the notices (AC-APP-007.1)', () => {
@@ -315,6 +320,7 @@ describe('the text of the notices (AC-APP-007.1)', () => {
       siteNotice({ id: 4, type: 'fuelPlant', percent: 25, cancellable: true }, texts),
       placingNotice({ type: 'barracks', byTouch: true, refusal: 'cost' }, texts),
       placingNotice({ type: 'waterPump', byTouch: true, refusal: 'terrain' }, texts),
+      placingNotice({ type: 'fuelRig', byTouch: true, refusal: 'terrain' }, texts),
     ];
     const all = notices
       .flatMap((n) => [n?.title, n?.text, n?.spoken])

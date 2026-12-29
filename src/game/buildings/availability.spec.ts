@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { missionOn } from '../testing/units';
 import type { BuildingType } from '../values';
-import { availability, CONSTRUCTIBLE_TYPES } from './availability';
+import { availability, CONSTRUCTIBLE_TYPES, constructibleOn } from './availability';
 import { placeBuilding } from './building';
 
 const OPEN = ['B..........', '...........', '..........R'];
@@ -21,6 +21,7 @@ describe('availability (AC-BLD-002.2)', () => {
         'fuelPlant',
         'substrateRefinery',
         'waterPump',
+        'fuelRig',
         'capacitorBank',
         'barracks',
         'vehicleFactory',
@@ -35,6 +36,7 @@ describe('availability (AC-BLD-002.2)', () => {
     ['fuelPlant', 'campCentre'],
     ['substrateRefinery', 'fuelPlant'],
     ['waterPump', 'fuelPlant'],
+    ['fuelRig', 'fuelPlant'],
     ['barracks', 'fuelPlant'],
     ['vehicleFactory', 'substrateRefinery'],
     ['radar', 'barracks'],
@@ -67,5 +69,14 @@ describe('availability (AC-BLD-002.2)', () => {
     const state = setUp({ type: 'substrateRefinery' });
     expect(availability(state, 'blue', 'vehicleFactory').available).toBe(true);
     expect(availability(state, 'blue', 'barracks').available).toBe(false);
+  });
+});
+
+describe('what a map offers by itself (AC-BLD-010.2)', () => {
+  it('has a fuel rig only with a deposit', () => {
+    expect(constructibleOn({ fuelLeft: null })).toEqual(
+      CONSTRUCTIBLE_TYPES.filter((type) => type !== 'fuelRig'),
+    );
+    expect(constructibleOn({ fuelLeft: 0 })).toEqual(CONSTRUCTIBLE_TYPES);
   });
 });

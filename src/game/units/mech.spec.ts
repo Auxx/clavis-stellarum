@@ -99,6 +99,7 @@ describe('where a mech can deploy (AC-UNT-011.3)', () => {
     ['substrate', TileKind.Substrate],
     ['shelter', TileKind.Shelter],
     ['a nest', TileKind.Nest],
+    ['the fuel deposit (AC-BLD-010.2)', TileKind.FuelDeposit],
   ])('is not on %s, and the mech stays as it was', (_, kind) => {
     const state = missionOn(...OPEN);
     const mech = add(state, 'mech', 5.5, 5.5);

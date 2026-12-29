@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { VALUES } from '../values';
 import { loadMap } from './load-map';
 import {
   inBounds,
@@ -80,6 +81,16 @@ describe('nests (AC-WLD-004.1)', () => {
     expect(tileAt(map, 1, 0)).toBe(TileKind.Nest);
     expect(isPassableTerrain(map, 1, 0)).toBe(true);
     expect(loadMap(small, 1).nests).toEqual([]);
+  });
+});
+
+describe('the fuel deposit (AC-BLD-010.2)', () => {
+  it('is full, and ground of its own kind that units can cross', () => {
+    const map = loadMap({ name: 'x', rows: ['Bf.', '.f.'] }, 1);
+    expect(tileAt(map, 1, 0)).toBe(TileKind.FuelDeposit);
+    expect(isPassableTerrain(map, 1, 0)).toBe(true);
+    expect(map.fuelLeft).toBe(VALUES.fuelDeposit.fuel);
+    expect(loadMap(small, 1).fuelLeft).toBeNull();
   });
 });
 

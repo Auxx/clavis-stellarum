@@ -13,7 +13,7 @@ export interface DeployCheck {
   footprint: TileRect;
   /**
    * The tiles of the footprint that are rock, under a building, off the map, or ice, substrate,
-   * shelter or a nest, which a camp centre may not cover (D-18.8, D-19.3, AC-MAP-004.2, AC-WLD-004.1).
+   * a fuel deposit, shelter or a nest, which a camp centre may not cover (D-18.8, D-19.3, AC-MAP-004.2, AC-WLD-004.1).
    */
   blocked: TilePosition[];
   /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */

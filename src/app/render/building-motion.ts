@@ -6,10 +6,10 @@ import type { MissionState } from '../../game/mission';
 import type { BuildingType } from '../../game/values';
 
 /** The buildings that move while they work (AC-APP-005.11). */
-export type WorkingType = 'fuelPlant' | 'waterPump' | 'radar';
+export type WorkingType = 'fuelPlant' | 'waterPump' | 'radar' | 'fuelRig';
 
 export function isWorkingType(type: BuildingType): type is WorkingType {
-  return type === 'fuelPlant' || type === 'waterPump' || type === 'radar';
+  return type === 'fuelPlant' || type === 'waterPump' || type === 'radar' || type === 'fuelRig';
 }
 
 /** How long one round of each animation takes at full speed, in seconds of the mission. */
@@ -17,6 +17,7 @@ export const ROUND_SECONDS: Record<WorkingType, number> = {
   fuelPlant: 3,
   waterPump: 2.5,
   radar: 4,
+  fuelRig: 1.6,
 };
 
 interface Work {
@@ -36,6 +37,7 @@ function idle(): Record<WorkingType, Work> {
     fuelPlant: { seconds: 0, step: 0 },
     waterPump: { seconds: 0, step: 0 },
     radar: { seconds: 0, step: 0 },
+    fuelRig: { seconds: 0, step: 0 },
   };
 }
 
@@ -46,7 +48,7 @@ function startOf(id: number): number {
 }
 
 /**
- * How far the animations of fuel plants, water pumps and radars are (D-47.3). All of a faction's
+ * How far the animations of fuel plants, water pumps, radars and fuel rigs are (D-47.3). All of a faction's
  * buildings of one kind work at the same share of their full speed, so it is added up once for
  * each kind. It is only shown and no part of the mission, so it is kept here, like how far
  * units have gone (D-9.15). Nothing changes between ticks, so a pause stops the animations.
@@ -61,11 +63,13 @@ export class BuildingMotion {
   /** Call after every tick. */
   record(state: MissionState): void {
     for (const faction of FACTIONS) {
-      const { fuelPlant, waterPump, radar } = this.work[faction];
+      const { fuelPlant, waterPump, radar, fuelRig } = this.work[faction];
       add(fuelPlant, productionFactorOf(state, faction));
       add(waterPump, factionFuel(state, faction).efficiency);
       // It works or it doesn't, and never slowly (D-50.4).
       add(radar, radarWorks(state, faction) ? 1 : 0);
+      // Neither a flare nor a lack of fuel slows it, but an empty deposit stops it (AC-BLD-010.3).
+      add(fuelRig, state.map.fuelLeft ? 1 : 0);
     }
   }
 
