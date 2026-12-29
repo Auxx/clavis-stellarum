@@ -11,7 +11,7 @@ import { playRunOnTheBank } from '../testing/run-on-the-bank-player';
 import { runTicks } from '../testing/run-ticks';
 import type { Unit } from '../units/unit';
 import { type BuildingType, VALUES } from '../values';
-import { DIALOGUE } from './dialogue';
+import { DIALOGUE, radioIn } from './dialogue';
 
 const { harderWaves, harderPrepare, chimeraMutations } = VALUES.runOnTheBank;
 const TIMES = harderWaves.map(({ time }) => time);
@@ -50,6 +50,13 @@ function runToWave(state: MissionState, number: number, seconds: number): void {
   const since = at(state, 'cityPrepared') as number;
   const until = since + secondsToTicks((TIMES[number - 1] as number) + seconds);
   runTicks(state, until - state.tick);
+}
+
+/** Whether the radio would drop what is said at this time, if its turn came now. */
+function isDropped(state: MissionState, name: string): boolean {
+  const entry = radioIn('runOnTheBank', true).find(({ when }) => when === name);
+  if (!entry) throw new Error(`nothing is said at ${name}`);
+  return entry.tooLate?.(state) ?? false;
 }
 
 /** Destroys everybody who came, and those who still wait at the edge. */
@@ -154,10 +161,13 @@ describe('the six waves (AC-WAR-010.1)', () => {
       runToWave(state, index + 1, 8);
       expect(goal(state, 'cityHeld')?.count).toEqual({ now: index, needed: 6 });
       expect(at(state, 'cityHeld')).toBeNull();
+      // What is said about a wave is still sent while it is there (AC-STO-002.5).
+      if (index > 0) expect(isDropped(state, NAMES[index] as string)).toBe(false);
       beat(state);
       expect(goal(state, 'cityHeld')?.count).toEqual({ now: index + 1, needed: 6 });
     });
     expect(at(state, 'cityHeld')).not.toBeNull();
+    expect(isDropped(state, 'sixthWaveSetOut')).toBe(true);
     run(state, VALUES.story.lastWords + 1);
     expect(state.result?.outcome).toBe('won');
   });
@@ -233,6 +243,7 @@ describe('the two chimeras (AC-WAR-010.2)', () => {
     show();
     expect(at(state, 'chimeraSeen')).toBe(first);
     expect(at(state, 'secondChimeraSeen')).not.toBeNull();
+    expect(isDropped(state, 'secondChimeraSeen')).toBe(false);
   });
 
   it('are spoken about as the first if nobody saw that one', () => {
@@ -273,23 +284,33 @@ describe('what the waves head for (AC-WAR-010.3)', () => {
 
 describe('the harder Run on the bank, played to its end (AC-WAR-005.1, AC-WAR-005.5)', () => {
   const THREE: readonly HubBuilding[] = ['clinic', 'workshop', 'market'];
-  const played = (options: Partial<Parameters<typeof playRunOnTheBank>[0]>) =>
-    playRunOnTheBank({
-      scenario: RUN_ON_THE_BANK_HARDER,
-      hubBuildings: [],
-      tanks: 8,
-      ticks: secondsToTicks(16 * 60),
-      ...options,
-    });
+  const played = (
+    options: Partial<Parameters<typeof playRunOnTheBank>[0]>,
+    afterTick?: (state: MissionState) => void,
+  ) =>
+    playRunOnTheBank(
+      {
+        scenario: RUN_ON_THE_BANK_HARDER,
+        hubBuildings: [],
+        tanks: 8,
+        ticks: secondsToTicks(16 * 60),
+        ...options,
+      },
+      afterTick,
+    );
 
   it.each([
-    { name: 'no hub building', options: {} },
-    { name: 'three hub buildings', options: { hubBuildings: THREE } },
-    { name: 'a shield carrier', options: { shield: true } },
+    { name: 'no hub building', options: {}, carriers: 0 },
+    { name: 'three hub buildings', options: { hubBuildings: THREE }, carriers: 0 },
+    { name: 'a shield carrier', options: { shield: true }, carriers: 1 },
   ])(
     'is won with $name and no research or boost, in 12 to 15 minutes',
-    ({ options }) => {
-      const state = played(options);
+    ({ options, carriers }) => {
+      let most = 0;
+      const state = played(options, ({ units }) => {
+        most = Math.max(most, units.filter(({ type }) => type === 'shieldCarrier').length);
+      });
+      expect(most).toBe(carriers);
       const minutes = state.tick / secondsToTicks(60);
       expect(state.result?.outcome).toBe('won');
       expect(state.bonuses).toEqual([]);
