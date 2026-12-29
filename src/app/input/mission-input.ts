@@ -61,6 +61,8 @@ export class MissionInput {
   /** Whether the box that is being drawn began as a line of walls, which may have ended since. */
   private boxPlaces = false;
   private drawnBox: SelectionBox | undefined;
+  /** The player's own units, for the selection. Reused in every frame. */
+  private readonly ownUnits: Unit[] = [];
   /** The mobile camp, or the mechs, whose place the player is looking at before confirming. */
   private deployingIds: ReadonlySet<number> = NOBODY;
   /** Who was last told to deploy, and the tick the mission was at then. */
@@ -162,7 +164,10 @@ export class MissionInput {
       const { units, vision } = view.state;
       // An enemy's as remembered, or losing the selection would tell that it is gone (D-27.4).
       const { remembered } = vision[this.player];
-      this.selection.dropMissing(units, buildingsOf(view.state, this.player), remembered);
+      // Workers can go over to another side (AC-UNT-018.2), and no other unit of one is ever selected.
+      this.ownUnits.length = 0;
+      for (const unit of units) if (unit.faction === this.player) this.ownUnits.push(unit);
+      this.selection.dropMissing(this.ownUnits, buildingsOf(view.state, this.player), remembered);
     }
     // The preview follows whom it shows, and ends with them or with their selection.
     if (this.deployingIds.size > 0 && this.deploying().length === 0) this.cancelDeploy();
@@ -427,6 +432,8 @@ export class MissionInput {
     const closest = closestAt(selectablesOf(view, this.player), view.camera, screen);
     if (!closest || closest.faction === this.player) return undefined;
     const { id, x, y } = closest;
+    // Nobody attacks workers, so units go to them (AC-UNT-018.1).
+    if (closest.type === 'workers') return { kind: 'ground', x, y };
     if (closest.kind === 'unit') return { kind: 'enemy', id, x, y };
     // By what the player knows, which may be out of date.
     const known = view.state.vision[this.player].remembered.find((building) => building.id === id);

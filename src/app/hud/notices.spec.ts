@@ -124,6 +124,23 @@ describe('postEvents', () => {
     ]);
   });
 
+  it('tells the player of workers who go over to Shinsei, and not of those who join (AC-UNT-018.8)', () => {
+    const notifications = new Notifications();
+    const wentOver = (faction: Faction): MissionEvent => ({
+      type: 'workersWentOver',
+      id: 3,
+      faction,
+      x: 6,
+      y: 7,
+    });
+    postEvents(notifications, [wentOver('blue')], 'blue', texts);
+    expect(notifications.current()).toEqual([]);
+    postEvents(notifications, [wentOver('green')], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      { urgency: 'alert', text: 'Workers have gone over to Shinsei', place: { x: 6, y: 7 } },
+    ]);
+  });
+
   it('says once why an attack was refused, and what to do instead (AC-ENC-004.4)', () => {
     const notifications = new Notifications();
     const refused = (faction: Faction): MissionEvent => ({

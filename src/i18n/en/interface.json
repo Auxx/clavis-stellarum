@@ -85,6 +85,7 @@
       "thicket": "Thicket",
       "overhang": "Rock overhang",
       "wreck": "Wreck",
+      "settlement": "Settlement",
       "beacon": "Beacon",
       "rover": "Rover",
       "surveyTeam": "Survey team",
@@ -107,6 +108,7 @@
     "tamedBeast": "Tamed beast",
     "chimera": "Chimera",
     "shieldCarrier": "Shield carrier",
+    "workers": "Workers",
     "nipper": "Nipper",
     "slab": "Slab",
     "campCentre": "Camp centre",
@@ -144,6 +146,7 @@
     "tamedBeast": "tamed beast",
     "chimera": "chimera",
     "shieldCarrier": "shield carrier",
+    "workers": "workers",
     "nipper": "nipper",
     "slab": "slab",
     "campCentre": "camp centre",
@@ -169,6 +172,7 @@
   "notices": {
     "underAttack": "{{ name }} under attack",
     "hijacked": "{{ name }} hijacked",
+    "workersLost": "Workers have gone over to Shinsei",
     "mechsNotDeployed": {
       "one": "A mech can't deploy where it stands",
       "other": "{{ count }} mechs can't deploy where they stand"

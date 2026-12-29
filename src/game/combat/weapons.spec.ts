@@ -33,6 +33,7 @@ describe('weaponOf', () => {
       tamedBeast: 'tamedBeast',
       chimera: 'chimera',
       shieldCarrier: null,
+      workers: null,
       nipper: 'nipper',
       slab: 'slab',
     });

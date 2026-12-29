@@ -224,6 +224,30 @@ export interface ShieldUp {
 }
 
 /**
+ * A group of workers went over to another side in this tick (AC-UNT-018.2, 018.6). The faction is that which
+ * has it now. The position is in tiles.
+ */
+export interface WorkersWentOver {
+  type: 'workersWentOver';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
+/**
+ * A group of workers went into a camp centre of its faction in this tick, and is gone from the map
+ * (AC-UNT-018.5). It isn't `destroyed`. The position is in tiles.
+ */
+export interface WorkersSafe {
+  type: 'workersSafe';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
+/**
  * A fuel rig was finished in this tick and begins to drain the deposit (AC-BLD-010.3). The position is that of
  * its middle, in tiles. Not recorded for one that finds the deposit empty.
  */
@@ -265,5 +289,7 @@ export type MissionEvent =
   | ShieldHit
   | ShieldDown
   | ShieldUp
+  | WorkersWentOver
+  | WorkersSafe
   | DrainingBegan
   | StoryHappened;

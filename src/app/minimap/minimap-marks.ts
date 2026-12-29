@@ -16,13 +16,14 @@ const CROSS_WIDTH = 1.5;
 const UNIT_RADIUS = 0.75;
 /** The radius of a goal's mark, against that of a unit. */
 const GOAL_RADIUS = 1.6;
-/** The dark middle of an enemy's building, against its shorter side. */
+/** The dark middle of an enemy's building against its shorter side, and of workers' mark. */
 const HOLE = 0.36;
 
 /**
  * What stands and moves on the minimap, in a shape for each kind, so that nothing depends on
  * colour alone (AC-RAD-002.3): the player's units are circles, enemy units triangles, buildings
- * squares, those of enemies with a dark middle, animals crosses, and goals diamonds. It shows what
+ * squares, those of enemies with a dark middle, animals crosses, and goals diamonds. Workers who are
+ * with Shinsei are nobody's enemy: circles with a dark middle. It shows what
  * the renderer does: units in sight, and enemy buildings as last seen (AC-RAD-002.2).
  */
 export class MinimapMarks {
@@ -101,6 +102,15 @@ export class MinimapMarks {
       context.strokeStyle = MINIMAP_INK.units.wildlife;
       context.lineWidth = CROSS_WIDTH;
       context.stroke();
+      return;
+    }
+    if (unit.workers) {
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      fillWithEdge(context, MINIMAP_INK.units[faction]);
+      context.beginPath();
+      context.arc(x, y, radius * HOLE, 0, Math.PI * 2);
+      context.fillStyle = MINIMAP_INK.edge;
+      context.fill();
       return;
     }
     context.moveTo(x - radius * 1.3, y - radius);

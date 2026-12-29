@@ -20,6 +20,7 @@ export const UNIT_RADIUS: Record<UnitType, number> = {
   tamedBeast: 0.34,
   chimera: 0.68,
   shieldCarrier: 0.45,
+  workers: 0.4,
   nipper: 0.3,
   slab: 0.65,
 };
@@ -44,6 +45,7 @@ export const TURN_RATE: Record<UnitType, number> = {
   tamedBeast: 12,
   chimera: 3,
   shieldCarrier: 4,
+  workers: 12,
   nipper: 14,
   slab: 3,
 };

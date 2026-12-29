@@ -163,8 +163,11 @@ describe('a calm slab (AC-WLD-003.1, 003.2)', () => {
   });
 });
 
+/** Animals take no notice of workers (AC-UNT-018.1). */
+const NOTICED_TYPES = UNIT_TYPES.filter((type) => type !== 'workers');
+
 describe('provoking a slab (AC-WLD-003.1, 003.3)', () => {
-  it.each(FACTIONS.flatMap((faction) => UNIT_TYPES.map((type) => [faction, type] as const)))(
+  it.each(FACTIONS.flatMap((faction) => NOTICED_TYPES.map((type) => [faction, type] as const)))(
     'is done by a unit within 2 tiles, and not by one farther away: %s %s',
     (faction, type) => {
       const { state, slab } = setUp();
@@ -536,7 +539,7 @@ describe('a slab giving up (AC-WLD-003.4)', () => {
 });
 
 describe('getting away from a slab', () => {
-  it.each(UNIT_TYPES.filter((type) => type !== 'mobileCamp'))(
+  it.each(NOTICED_TYPES.filter((type) => type !== 'mobileCamp'))(
     'is done by a %s that runs from it (AC-WLD-003.5)',
     (type) => {
       expect(VALUES.units[type].speed).toBeGreaterThan(VALUES.units.slab.speed);

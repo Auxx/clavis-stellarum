@@ -2,7 +2,7 @@ import { type Building, distanceToBuilding } from '../buildings/building';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { queryRadius } from '../spatial-grid';
-import { isCalm, isUnit, type Point, type Unit } from '../units/unit';
+import { isCalm, isLeftInPeace, isUnit, type Point, type Unit } from '../units/unit';
 import type { UnitIndex } from '../units/unit-index';
 import type { BuildingType, WeaponType } from '../values';
 import { canSee } from '../vision';
@@ -26,15 +26,15 @@ export function isSpared(
 
 /**
  * Whether a shooter may fire at a target on its own: an enemy that it can see and that still
- * stands. A calm animal is nobody's enemy, and has none (AC-WLD-003.2, AC-WLD-005.3), and neither is
- * a building that the mission has the player spare.
+ * stands. A calm animal is nobody's enemy, and has none (AC-WLD-003.2, AC-WLD-005.3), and neither are
+ * workers (AC-UNT-018.1) or a building that the mission has the player spare.
  */
 export function canTarget(state: MissionState, shooter: Shooter, target: Unit | Building): boolean {
   return (
     target.faction !== shooter.faction &&
     target.health > 0 &&
     !isCalm(shooter) &&
-    !(isUnit(target) ? isCalm(target) : isSpared(state, shooter.faction, target.type)) &&
+    !(isUnit(target) ? isLeftInPeace(target) : isSpared(state, shooter.faction, target.type)) &&
     canSee(state, shooter.faction, target)
   );
 }

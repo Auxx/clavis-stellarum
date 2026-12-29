@@ -27,6 +27,7 @@ describe('value types', () => {
       'tamedBeast',
       'chimera',
       'shieldCarrier',
+      'workers',
     ]);
   });
 
@@ -205,6 +206,17 @@ describe('value tables', () => {
       health: 150,
       speed: 1.2,
       vision: 5,
+    });
+  });
+
+  it('has the values of the workers (REQ-UNT-018)', () => {
+    expect(VALUES.units.workers).toMatchObject({ substrate: 0, water: 0, speed: 1.4, vision: 5 });
+    expect(VALUES.workers).toEqual({
+      beside: 2,
+      near: 4,
+      timeToGoOver: 3,
+      timeToGoBack: 5,
+      door: 1.5,
     });
   });
 

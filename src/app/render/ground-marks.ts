@@ -39,7 +39,7 @@ export const PRINT_WIDTH = 3.6;
 /**
  * What each vehicle leaves, in the art set's units: how far the middles of its tracks or
  * wheels are from its own, and the radius of its scorch mark. A mech walks, so it only leaves the
- * latter. Infantry leave nothing.
+ * latter. Infantry and workers leave nothing.
  */
 const VEHICLES: Partial<Record<UnitType, { side?: number; scorch: number }>> = {
   mainTank: { side: 6.7, scorch: 11 },

@@ -1,11 +1,6 @@
 import { flareStatus } from '../../game/economy/flares';
 import type { Faction } from '../../game/faction';
-import {
-  MAP_OBJECT_KINDS,
-  type MapObjectKind,
-  objectTiles,
-  TileKind,
-} from '../../game/map/map-data';
+import { objectTiles, SHELTER_KINDS, type ShelterKind, TileKind } from '../../game/map/map-data';
 import type { MissionState } from '../../game/mission';
 import { isRevealed } from '../../game/vision';
 import type { Camera } from './camera';
@@ -29,7 +24,7 @@ interface ShelterShape {
   arrowY: number;
 }
 
-function traceShelter(kind: MapObjectKind): ShelterShape {
+function traceShelter(kind: ShelterKind): ShelterShape {
   const tiles = objectTiles({ kind, x: 0, y: 0 }).filter((tile) => tile.kind === TileKind.Shelter);
   const has = (x: number, y: number) => tiles.some((tile) => tile.x === x && tile.y === y);
   const edges: number[] = [];
@@ -61,8 +56,8 @@ function traceShelter(kind: MapObjectKind): ShelterShape {
 }
 
 const SHAPES = Object.fromEntries(
-  MAP_OBJECT_KINDS.map((kind) => [kind, traceShelter(kind)]),
-) as Record<MapObjectKind, ShelterShape>;
+  SHELTER_KINDS.map((kind) => [kind, traceShelter(kind)]),
+) as Record<ShelterKind, ShelterShape>;
 
 /** Sizes in CSS pixels, so that the marks read at every zoom. */
 const OUTLINE_WIDTH = 2;
@@ -144,6 +139,7 @@ export function drawShelterMarks(
   DASH[1] = period - DASH[0];
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const object of state.map.objects) {
+    if (object.kind === 'settlement') continue;
     const shape = SHAPES[object.kind];
     const left = (object.x - centre.x) * zoom + viewport.width / 2;
     const top = (object.y - centre.y) * zoom + viewport.height / 2;

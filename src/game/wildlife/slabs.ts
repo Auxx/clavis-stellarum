@@ -136,7 +136,7 @@ function lookRound(index: UnitIndex, slab: Slab, range: number) {
   let isAnyoneInSight = false;
   for (const id of nearby) {
     const unit = index.byId.get(id) as Unit;
-    if (!isFactionUnit(unit) || unit.health <= 0) continue;
+    if (!isFactionUnit(unit) || unit.health <= 0 || unit.workers) continue;
     const apart = distance(unit, slab);
     if (apart <= vision) isAnyoneInSight = true;
     if (apart <= range) near.push(unit);

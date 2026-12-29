@@ -21,7 +21,11 @@ export interface TilePosition {
 }
 
 /** The large objects whose shade is shelter: a rock overhang and a wreck (AC-MAP-004.1). */
-export const MAP_OBJECT_KINDS = ['overhang', 'wreck'] as const;
+export const SHELTER_KINDS = ['overhang', 'wreck'] as const;
+export type ShelterKind = (typeof SHELTER_KINDS)[number];
+
+/** All large objects: those with shelter, and a settlement, whose houses throw none (AC-WAR-006.4). */
+export const MAP_OBJECT_KINDS = [...SHELTER_KINDS, 'settlement'] as const;
 export type MapObjectKind = (typeof MAP_OBJECT_KINDS)[number];
 
 /** A large object on the map. `x` and `y` are the top-left tile of its shape. */
@@ -30,7 +34,7 @@ export interface MapObject extends TilePosition {
 }
 
 /**
- * The tiles of each kind of object: `#` for the object itself, which is rock, and `h` for its
+ * The tiles of each kind of object: `#` for the object itself, which blocks as rock does, and `h` for its
  * shade. The star never moves, so the shade is always at the lower right (D-9.3).
  */
 const OBJECT_SHAPES: Record<MapObjectKind, readonly string[]> = {
@@ -45,6 +49,14 @@ const OBJECT_SHAPES: Record<MapObjectKind, readonly string[]> = {
     '#####.',
     '#####h',
     '.hhhhh',
+  ],
+  // Its gardens are fenced in, so that nobody walks or constructs between the houses.
+  // prettier-ignore
+  settlement: [
+    '####.',
+    '#####',
+    '#####',
+    '.###.',
   ],
 };
 
@@ -119,7 +131,7 @@ export interface MapData {
   routeMarkers2: TilePosition[];
   /** Tiles marked `n`, the nests that packs come from. */
   nests: TilePosition[];
-  /** The rock overhangs and wrecks. Their tiles are in `tiles` too. */
+  /** The rock overhangs, wrecks and settlements. Their tiles are in `tiles` too. */
   objects: MapObject[];
   /** What lies about. The tiles that it blocks are not rock in `tiles`: see `propTiles`. */
   props: MapProp[];

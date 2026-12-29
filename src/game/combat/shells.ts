@@ -71,7 +71,7 @@ export function landShells(state: MissionState): void {
 
 /**
  * Damages every enemy round the place, and nothing of the shell's own side (AC-UNT-012.4). What nobody
- * takes for an enemy is spared too: a calm animal, unless the shell was meant for it, and a
+ * takes for an enemy is spared too: a calm animal, unless the shell was meant for it, workers, and a
  * building that the mission has the player spare (AC-ENC-004.4).
  */
 function land(state: MissionState, shell: Shell, cover: ShieldCover | null): void {
@@ -80,7 +80,7 @@ function land(state: MissionState, shell: Shell, cover: ShieldCover | null): voi
   const { damageMultiplier } = VALUES.weapons[weapon];
   const hitIds: number[] = [];
   for (const unit of state.units) {
-    if (unit.faction === faction || unit.health <= 0) continue;
+    if (unit.faction === faction || unit.health <= 0 || unit.workers) continue;
     if (Math.hypot(unit.x - x, unit.y - y) > radius) continue;
     if (isCalm(unit) && unit.id !== targetId) continue;
     hitUnit(unit, damage * damageMultiplier[targetKindFor(weapon, unit)], cover);

@@ -2124,6 +2124,16 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   without a finished camp centre can't construct one. Those that are finished go on without it. _(My call.)_
 - **D-58.27** The fuel is amber, like what a capacitor bank holds, on ground that the flare has burnt. It shrinks in 9 steps from its edges, a few tiles at a
   time, because each step draws the ground again. The burnt ground stays, and the drill stands still once it is empty. On the minimap the fuel is a bright yellow, lighter than ice. _(My call.)_
+- **D-58.28** Workers go into a camp centre as soon as they are within 1.5 tiles of it, also when the player sent them past it. They
+  don't have to touch it, so units that stand all round it don't keep them out. _(My call.)_
+- **D-58.29** A group that the player has ordered somewhere stays there, and doesn't set out for the camp centre by itself again. That only
+  begins anew when it changes sides. Its settlement is the place where it is when the mission starts. _(My call.)_
+- **D-58.30** What counts as an armed unit beside workers is a unit with a weapon, a deployed mech included. Gun turrets and animals don't count. _(My call.)_
+- **D-58.31** The gardens of a settlement are fenced in and block the way as its houses do. So nobody walks over them, and nothing can be constructed there. It
+  gives no shelter. _(My call.)_
+- **D-58.32** Over each group of workers stands a sign in place of the health bar and the mark of an enemy: a tick for a group that is with the player and a leaf for
+  one that is with Shinsei. While a group is going over, a ring in the colour of the other side fills round it. On the
+  minimap a group with Shinsei is round with a dark middle, and not a triangle like an enemy. _(My call.)_
 
 ## D-59 Shield carrier
 

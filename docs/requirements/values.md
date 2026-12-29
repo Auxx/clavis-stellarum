@@ -467,6 +467,7 @@ New in 0.7.0, and first guesses until the missions can be played. The normal Run
 | Workers: an armed unit of their own side is near within, tiles                                                   | 4                         |
 | Workers: time until they go over, seconds                                                                        | 3                         |
 | Workers, _harder:_ time alone until they go back, seconds                                                        | 5                         |
+| Workers: go into a camp centre within this distance of its edge, tiles                                           | 1.5                       |
 | The big strike: fuel in the deposit                                                                              | 1200                      |
 | The big strike: what one fuel rig drains, per second                                                             | 1                         |
 | The big strike: most fuel rigs                                                                                   | 3                         |
