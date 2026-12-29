@@ -1097,6 +1097,12 @@ export const VALUES = {
     campGuards: { alertRange: 10, chaseLimit: 14 },
   },
 
+  /** Short supply, a mission of 0.7.0 (REQ-WAR-008). Times are in seconds. */
+  shortSupply: {
+    /** How long after a harvester of Shinsei's is lost a new one comes out of the vehicle factory (AC-WAR-008.4). */
+    newHarvester: 90,
+  },
+
   /** What missions 4 to 8 share (REQ-ENC-001, REQ-WAR-001, REQ-WAR-005). */
   encirclement: {
     /** How long the player can't go on for want of substrate or water before they are given some. */

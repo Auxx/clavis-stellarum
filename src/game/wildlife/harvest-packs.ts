@@ -48,8 +48,9 @@ export function noteUnloaded(
 
 /**
  * Has the packs that are due appear at the nest nearest to their field, after the harvesters
- * there (AC-WLD-005.1). One that would make too many nippers comes later, and those behind it
- * too (AC-WLD-005.2). Must run after `harvest`.
+ * there (AC-WLD-005.1). They hunt only the player's units, not an opponent's harvesters. One that
+ * would make too many nippers comes later, and those behind it too (AC-WLD-005.2). Must run after
+ * `harvest`.
  */
 export function drawPacks(state: MissionState): void {
   const { harvestPacks } = state;
@@ -62,8 +63,8 @@ export function drawPacks(state: MissionState): void {
     const nest = nearestNest(state, { ...field, width: 1, height: 1 });
     if (!nest) return;
     const middle = { x: field.x + 0.5, y: field.y + 0.5 };
-    const target = nearestUnit(state, middle, 'harvester');
-    const pack = sendPack(state, nest, size, target?.id ?? null, 'harvester');
+    const target = nearestUnit(state, middle, 'harvester', PLAYER);
+    const pack = sendPack(state, nest, size, target?.id ?? null, 'harvester', { hunts: PLAYER });
     harvestPacks.firstIds.push(pack.unitIds[0] as number);
   }
 }

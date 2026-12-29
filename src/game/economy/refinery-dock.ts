@@ -21,10 +21,13 @@ export function refineryOf(
   faction: Faction,
   id: number | null,
 ): Building | undefined {
-  return state.buildings.find((building) => building.id === id && isWorking(building, faction));
+  return state.buildings.find(
+    (building) => building.id === id && isWorkingRefinery(building, faction),
+  );
 }
 
-function isWorking(building: Building, faction: Faction): boolean {
+/** Whether a building is a refinery of a faction that takes loads: finished and standing. */
+export function isWorkingRefinery(building: Building, faction: Faction): boolean {
   return (
     building.type === 'substrateRefinery' &&
     building.faction === faction &&
@@ -45,7 +48,8 @@ export function dockTiles(
 ): Map<number, number> {
   const tiles = new Map<number, number>();
   for (const building of state.buildings) {
-    if (!isWorking(building, faction) || (onlyId !== null && building.id !== onlyId)) continue;
+    if (!isWorkingRefinery(building, faction) || (onlyId !== null && building.id !== onlyId))
+      continue;
     for (const { x, y } of ringAround(building, 1)) {
       if (!inBounds(state.map, x, y)) continue;
       const index = tileIndex(state.map, x, y);

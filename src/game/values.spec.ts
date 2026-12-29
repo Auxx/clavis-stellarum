@@ -700,6 +700,12 @@ describe('the values of Asset recovery (values.md)', () => {
   });
 });
 
+describe('the values of Short supply (values.md)', () => {
+  it('has when a lost harvester is replaced', () => {
+    expect(VALUES.shortSupply.newHarvester).toBe(90);
+  });
+});
+
 describe('the values of mission 2', () => {
   it('has a survey rig that costs nothing and needs no fuel (values.md)', () => {
     expect(VALUES.buildings.surveyRig).toEqual({

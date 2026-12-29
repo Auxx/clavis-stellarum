@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeBuilding } from '../buildings/building';
 import { orderAttack } from '../combat/attack';
+import type { Faction } from '../faction';
 import { type MissionState, tick } from '../mission';
 import { blockRect } from '../path/blocked-grid';
 import { addGuard, addGuardGroup } from '../testing/guards';
@@ -9,7 +10,7 @@ import { coveredMissionOn, missionOn } from '../testing/units';
 import { createUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
-import type { GuardGroup } from './guards';
+import { createPatrol, type GuardGroup } from './guards';
 
 /** 60 x 20 tiles of open ground. Blue starts on the left and red's camp is on the right. */
 const ROWS = Array.from({ length: 20 }, (_, y) =>
@@ -508,5 +509,101 @@ describe("two groups of red's guards (AC-ENC-001.6)", () => {
     tick(state);
     expect(west.group.targetIds).toEqual([]);
     expect(east.group.targetIds).toEqual([second.id]);
+  });
+});
+
+describe("guards near a harvester of their faction's (plan 0.7.0-11)", () => {
+  const FIELD = { x: 20.5, y: 10.5 };
+  const LIMITS = { alertRange: 5, chaseLimit: 10 };
+
+  /** A group whose alert range the attacker stays out of, and a harvester that it hits. */
+  function attacked({ apart = 0, faction = 'green' }: { apart?: number; faction?: Faction } = {}) {
+    const state = missionOn(...ROWS);
+    const group = addGuardGroup(state, 'field', FIELD, LIMITS, faction);
+    const guard = addGuard(state, group, 'mainTank', FIELD.x, FIELD.y);
+    const harvester = createUnit(state, 'harvester', 'green', FIELD.x + 5 + apart, FIELD.y);
+    const attacker = createUnit(state, 'mainTank', 'blue', FIELD.x + 8.5 + apart, FIELD.y);
+    orderAttack(state, attacker, harvester);
+    return { state, group, guard, harvester, attacker };
+  }
+
+  it('go after whoever hits it, further away than they notice an enemy', () => {
+    const { state, group, guard, harvester, attacker } = attacked();
+    const full = harvester.health;
+    runTicks(state, 3);
+    expect(harvester.health).toBeLessThan(full);
+    expect(group.targetIds).toEqual([attacker.id]);
+    expect(guard.order).toMatchObject({ type: 'attack', targetId: attacker.id });
+  });
+
+  it('go after a nipper that bites it', () => {
+    const { state, group, harvester, attacker } = attacked();
+    state.units = state.units.filter((unit) => unit !== attacker);
+    const nipper = createUnit(state, 'nipper', 'wildlife', harvester.x + 0.9, harvester.y);
+    runTicks(state, 10);
+    expect(group.targetIds).toEqual([nipper.id]);
+  });
+
+  it('go after whoever destroys it with one hit', () => {
+    const { state, group, harvester, attacker } = attacked();
+    harvester.health = 1;
+    while (state.units.includes(harvester) && state.tick < 20) tick(state);
+    expect(state.units).not.toContain(harvester);
+    expect(group.targetIds).toEqual([attacker.id]);
+  });
+
+  it('stay when another unit without a post is hit', () => {
+    const { state, group, harvester, attacker } = attacked();
+    state.units = state.units.filter((unit) => unit !== harvester);
+    const raider = createUnit(state, 'mainTank', 'green', harvester.x, harvester.y);
+    orderAttack(state, attacker, raider);
+    const full = raider.health;
+    runTicks(state, 3);
+    expect(raider.health).toBeLessThan(full);
+    expect(group.targetIds).toEqual([]);
+  });
+
+  it('stay when it is hit just beyond their chase limit by somebody within it', () => {
+    const { state, group, harvester, attacker } = attacked();
+    putAt(harvester, FIELD.x + LIMITS.chaseLimit + 0.5);
+    putAt(attacker, FIELD.x + LIMITS.chaseLimit - 2);
+    const full = harvester.health;
+    runTicks(state, 3);
+    expect(harvester.health).toBeLessThan(full);
+    expect(group.targetIds).toEqual([]);
+  });
+
+  it('stay when it is hit beyond their chase limit', () => {
+    const { state, group, guard, harvester } = attacked({ apart: 12 });
+    const full = harvester.health;
+    runTicks(state, 10);
+    expect(harvester.health).toBeLessThan(full);
+    expect(group.targetIds).toEqual([]);
+    expect(guard.order).toBeNull();
+  });
+
+  it('come as a patrol too, together with those of the field', () => {
+    const { state, group, attacker } = attacked();
+    const patrol = addGuardGroup(state, 'patrol', { x: 24.5, y: 14.5 }, LIMITS, 'green');
+    patrol.patrol = createPatrol(
+      [
+        { x: 24.5, y: 14.5 },
+        { x: 14.5, y: 14.5 },
+      ],
+      patrol,
+    );
+    addGuard(state, patrol, 'rifleInfantry', 24.5, 14.5);
+    // Nobody sees the attacker by coming near: it stands out of the alert range of both.
+    patrol.alertRange = 1;
+    runTicks(state, 3);
+    expect(group.targetIds).toEqual([attacker.id]);
+    expect(patrol.targetIds).toEqual([attacker.id]);
+  });
+
+  it("leave a harvester of another faction's alone", () => {
+    const { state, group } = attacked({ faction: 'red' });
+    group.alertRange = 1;
+    runTicks(state, 3);
+    expect(group.targetIds).toEqual([]);
   });
 });
