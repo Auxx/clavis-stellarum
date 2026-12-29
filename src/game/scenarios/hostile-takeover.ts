@@ -66,20 +66,20 @@ const MUTATED: Garrison['mutations'] = {
   tamedBeast: 'quickLegs',
 };
 
-/** The same in the harder version, with a gene clinic at the middle and the east pump (AC-WAR-009.1). */
+/** The same in the harder version, with a gene clinic at the middle and the east pump, in reach of most guards (AC-WAR-009.1). */
 const HARDER_AT_PUMPS: AtPumps = {
   west: {
     buildings: [],
     guards: [...AT_PUMPS.west.guards, ['augmentedTrooper', 41, 18], ['tamedBeast', 36, 17]],
   },
   middle: {
-    buildings: [...AT_PUMPS.middle.buildings, ['geneClinic', 57, 44]],
+    buildings: [...AT_PUMPS.middle.buildings, ['geneClinic', 51, 42]],
     guards: [...AT_PUMPS.middle.guards, ['augmentedTrooper', 47, 48], ['tamedBeast', 55, 43]],
     mutations: MUTATED,
   },
   east: {
-    // The second turret is at the way from the west, and the clinic behind the pump in reach of most guards.
-    buildings: [...AT_PUMPS.east.buildings, ['gunTurret', 66, 10], ['geneClinic', 72, 8]],
+    // The second turret is at the way from the west.
+    buildings: [...AT_PUMPS.east.buildings, ['gunTurret', 66, 10], ['geneClinic', 68, 14]],
     guards: [...AT_PUMPS.east.guards, ['rocketInfantry', 66, 13], ['tamedBeast', 70, 17]],
     mutations: MUTATED,
   },
@@ -114,7 +114,7 @@ const CAMP: Garrison = {
   ],
 };
 
-/** The same in the harder version, with the fuel for all three clinics, but not once a plant is lost in a flare. */
+/** The same in the harder version, with the fuel for all three clinics, but not in a flare with a plant lost while the rest stands. */
 const HARDER_CAMP: Garrison = {
   ...CAMP,
   buildings: [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Building, middleOf, placeBuilding } from '../buildings/building';
+import { type Building, distanceToBuilding, middleOf, placeBuilding } from '../buildings/building';
 import { workingClinics } from '../buildings/gene-clinic';
 import { secondsToTicks } from '../clock';
 import { flareStatus } from '../economy/flares';
@@ -121,28 +121,20 @@ describe('the start of the harder Hostile takeover (REQ-WAR-009)', () => {
     expect(found(CAMP_GUARDS)).toEqual(Array(7).fill(0));
   });
 
-  it('has a clinic at the two pumps and in the camp, within reach of the pump (AC-WAR-009.1)', () => {
+  it('has a clinic at the two pumps and in the camp, in reach of most guards (AC-WAR-009.1)', () => {
     const state = start();
     expect(buildings(state, 'green', 'geneClinic')).toHaveLength(3);
     expect(campClinic(state)).toBeDefined();
     pumpClinics(state).forEach((clinic, index) => {
-      const pump = pumpOn(state, [MIDDLE, EAST][index] as Deposit);
-      const [a, b] = [middleOf(clinic), middleOf(pump)];
-      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(geneClinic.reach + 1);
+      const guards = guardsAt(state, guardsOfPump([MIDDLE, EAST][index] as Deposit));
+      const living = guards.filter((unit) => unit.living);
+      const near = living.filter((unit) => distanceToBuilding(clinic, unit) <= geneClinic.reach);
+      expect(near.length).toBeGreaterThan(living.length / 2);
     });
   });
 });
 
 describe('the fuel of the clinics (AC-WAR-009.1)', () => {
-  /** In the middle of the first flare, with so many fuel plants of Shinsei's lost before. */
-  function inFlare(lost: number): MissionState {
-    const state = withoutGuards();
-    destroy(buildings(state, 'green', 'fuelPlant').slice(0, lost));
-    run(state, hostileTakeover.firstFlare + VALUES.flares.warning + 3);
-    expect(flareStatus(state).phase).toBe('under way');
-    return state;
-  }
-
   it('is enough for all three, also during a flare', () => {
     expect(buildings(start(), 'green', 'fuelPlant')).toHaveLength(4);
     expect(workingClinics(withoutGuards())).toHaveLength(3);
@@ -152,25 +144,23 @@ describe('the fuel of the clinics (AC-WAR-009.1)', () => {
     expect(workingClinics(state)).toHaveLength(3);
   });
 
-  it('stops all of them in a flare once a plant is lost, and only then', () => {
-    // The turrets count, so that all of Shinsei's needs are there.
-    const withTurrets = (lost: number) => {
-      const state = start();
-      placeBuilding(state, 'campCentre', 'blue', 16, 29, { finished: true });
-      buildings(state, 'blue').forEach((one) => (one.health = 1e9));
-      destroy(buildings(state, 'green', 'fuelPlant').slice(0, lost));
-      run(state, hostileTakeover.firstFlare - 1);
-      expect(workingClinics(state), 'before').toHaveLength(3);
-      run(state, VALUES.flares.warning + 4);
-      expect(flareStatus(state).phase).toBe('under way');
-      return state;
-    };
-    expect(workingClinics(withTurrets(0))).toHaveLength(3);
-    expect(workingClinics(withTurrets(1))).toEqual([]);
-  });
-
-  it('stops all of them when most plants are lost', () => {
-    expect(workingClinics(inFlare(3))).toEqual([]);
+  it.each([
+    ['go on while all plants stand', 0, 0, 3],
+    ['stop once a plant is lost', 1, 0, 0],
+    // Three pumps need no fuel of theirs any more once the player has them.
+    ['go on with a plant lost when all pumps are too', 1, 3, 3],
+    ['stop with two plants and all pumps lost', 2, 3, 0],
+  ])('in a flare, %s (D-58.47)', (_, plants, pumps, working) => {
+    const state = start();
+    placeBuilding(state, 'campCentre', 'blue', 16, 29, { finished: true });
+    buildings(state, 'blue').forEach((one) => (one.health = 1e9));
+    destroy(buildings(state, 'green', 'fuelPlant').slice(0, plants));
+    destroy(buildings(state, 'green', 'waterPump').slice(0, pumps));
+    run(state, hostileTakeover.firstFlare - 1);
+    expect(workingClinics(state), 'before').toHaveLength(3);
+    run(state, VALUES.flares.warning + 4);
+    expect(flareStatus(state).phase).toBe('under way');
+    expect(workingClinics(state)).toHaveLength(working);
   });
 });
 

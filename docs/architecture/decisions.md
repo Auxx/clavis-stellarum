@@ -2166,8 +2166,9 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   same. The guards in the camp have none, and earn theirs. _(My call.)_
 - **D-58.46** A raid is changed only by a gene clinic of the camp that it comes from. So the clinics at the pumps make their guards harder to beat, and the one
   in the camp is what a player attacks to weaken the raids. Shinsei lose a clinic when it is hijacked too, for all that is said about it. _(My call.)_
-- **D-58.47** Four fuel plants are enough for everything of Shinsei's in that mission, also during a flare. With one plant lost, a flare stops all three clinics, and the gun
-  turrets with them. That gives an attack on the fuel plants a point without being needed. _(My call.)_
+- **D-58.47** Four fuel plants are enough for everything of Shinsei's in that mission, also during a flare. With one plant lost, a flare stops all three clinics and the gun
+  turrets, as long as nearly all the rest stands. Each pump, clinic or turret that is lost needs no fuel any more, so later it takes two plants. That gives an early attack
+  on the fuel plants a point without being needed. _(My call.)_
 
 ## D-59 Shield carrier
 
