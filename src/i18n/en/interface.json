@@ -520,7 +520,7 @@
       "lead": "Choose one building. It is ready once you have won the next mission.",
       "leadUpgrades": "Choose one building or upgrade. It is ready once you have won the next mission.",
       "confirm": "Build it",
-      "leadRebuilds": "Choose one building to rebuild, build or upgrade. It is ready once you have won the next mission.",
+      "leadRebuilds": "Choose one of these. It is ready once you have won the next mission.",
       "confirmUpgrade": "Upgrade it",
       "confirmRebuild": "Rebuild it",
       "new": "New building",

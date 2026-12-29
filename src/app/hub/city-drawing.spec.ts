@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HUB_BUILDINGS } from '../../game/campaign/visit';
+import { HUB_BUILDINGS, NEW_CAMPAIGN, NEW_VISIT, withMissionWon } from '../../game/campaign/visit';
 import { Texts } from '../i18n/texts';
 import { CityBrush } from './city-brush';
 import {
@@ -385,7 +385,23 @@ describe('rebuilding (AC-HUB-013.5)', () => {
 
   it('leaves no trace once the building is whole', () => {
     for (const id of HUB_BUILDINGS) {
-      expect(poles(buildingStatesOf([id], null, { upgrades: [id] })), id).toBe(0);
+      const had = { buildings: [id], upgrades: [id] };
+      const visit = { ...NEW_VISIT, rebuild: id };
+      const won = withMissionWon(
+        { ...NEW_CAMPAIGN, ...had, damaged: [id], visit },
+        'assetRecovery',
+      );
+      const { buildings, upgrades, damaged } = won;
+      const { building, upgrade, rebuild } = won.visit;
+      const after = buildingStatesOf(buildings, building, { upgrades, upgrade, damaged, rebuild });
+      const never = buildingStatesOf([id], null, { upgrades: [id] });
+      for (const layer of ['back', 'square']) {
+        const [now, whole] = [after, never].map(
+          (states) => draw(layer, { buildings: states }).steps,
+        );
+        expect(now, `${id}, ${layer}`).toEqual(whole);
+      }
+      expect(CITY_LAYERS.filter((layer) => layer.isNeeded?.(after))).toEqual([]);
     }
   });
 });

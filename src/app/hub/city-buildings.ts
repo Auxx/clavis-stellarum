@@ -90,7 +90,7 @@ export interface CityBuilding extends Standing {
   /** Where smoke comes out when it is damaged. */
   readonly smoke: Metres;
   /** Where scaffolding stands while it is rebuilt: in front of what is broken. */
-  readonly repairs: Box;
+  readonly scaffolding: Box;
   /** Draws it finished, without the ground that it stands on. */
   draw(brush: CityBrush, text: CityText, lights: Lights): void;
   /** Draws what an upgrade adds. */
@@ -168,7 +168,7 @@ const clinic: CityBuilding = {
   marker: [8, 13, 130],
   part: { x: 1, z: 133, w: 6.6, d: 9, from: 23, to: 29.5 },
   smoke: [9.5, 21, 131],
-  repairs: { x: 6.4, z: 127.6, w: 7, d: 2, to: 27.5 },
+  scaffolding: { x: 6.4, z: 127.6, w: 7, d: 2, to: 27.5 },
   draw(brush, text, { ink, glow }) {
     const { x, z, w, d, h } = clinic;
     const [middle, end] = [x + w / 2, x + w];
@@ -256,7 +256,7 @@ const workshop: CityBuilding = {
   part: { x: 50.5, z: 146, w: 9.5, d: 6, from: 0, to: 25 },
   partBehind: true,
   smoke: [58.5, 16, 143],
-  repairs: { x: 56.6, z: 137.6, w: 9.6, d: 2, to: 21.5 },
+  scaffolding: { x: 56.6, z: 137.6, w: 9.6, d: 2, to: 21.5 },
   draw(brush, text, { ink, glow }) {
     const { x, z, w, d, h } = workshop;
     const [end, back, eaves] = [x + w, z + d, h - 5];
@@ -374,7 +374,7 @@ const market: CityBuilding = {
   marker: [42, 8, 92],
   part: { x: 26, z: 94, w: 14, d: 12, from: 10, to: 15 },
   smoke: [28, 10, 92],
-  repairs: { x: 18.6, z: 89, w: 11.4, d: 3, from: 7, to: 17.5 },
+  scaffolding: { x: 18.6, z: 89, w: 11.4, d: 3, from: 7, to: 17.5 },
   draw(brush, text, { ink, glow }) {
     const { x, z, w, d, h } = market;
     const [middle, end, back] = [x + w / 2, x + w, z + d];
@@ -502,7 +502,7 @@ const bar: CityBuilding = {
   marker: [-33, 6, 99.8],
   part: { x: -36.5, z: 96, w: 5.6, d: 6.5, from: 6, to: 11 },
   smoke: [-28, 6, 95],
-  repairs: { x: -30.6, z: 89.6, w: 9.2, d: 2, to: 14.6 },
+  scaffolding: { x: -30.6, z: 89.6, w: 9.2, d: 2, to: 14.6 },
   draw(brush, _text, lights) {
     const { ink, glow } = lights;
     const { x, z, w, d, h } = bar;
@@ -698,7 +698,7 @@ function drawScaffold(brush: CityBrush, { x, z, w, d, from = 0, to }: Box): void
  * Scaffolding in front of a damaged building while it is rebuilt: floors of planks to work on, with
  * sheets over some of its openings. Its lamps are the only light, because the building has none.
  */
-function drawRepairs(brush: CityBrush, { x, z, w, d, from = 0, to }: Box): void {
+function drawRebuild(brush: CityBrush, { x, z, w, d, from = 0, to }: Box): void {
   const [end, back] = [x + w, z + d];
   const [near, far] = ['#d9a066', '#8a5a4a'];
   const [bays, storeys] = [Math.round(w / 3.2), Math.round((to - from) / 4)];
@@ -765,7 +765,7 @@ export function drawBuilding(
   if (!damaged) return;
   brush.seed(400 + seed);
   building.drawDamage(brush);
-  if (rebuilding) drawRepairs(brush, building.repairs);
+  if (rebuilding) drawRebuild(brush, building.scaffolding);
 }
 
 /** The boxes that the shadow of a building comes from. None while its place is empty. */

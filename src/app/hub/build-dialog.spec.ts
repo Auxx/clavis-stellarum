@@ -97,7 +97,7 @@ describe('BuildDialog', () => {
     expect(cards[1]).toMatch(/Mini game: Implant tuning.*Advanced research.*Stronger boost/);
     expect(cards[2]).toMatch(/New building.*Bar/);
     expect(cards[3]).toMatch(/Upgrade.*Workshop/);
-    expect(root.querySelector('#choice-lead')?.textContent).toContain('rebuild');
+    expect(root.querySelector('#choice-lead')?.textContent).toContain('Choose one of these.');
     press('build-clinic');
     expect(root.querySelector('[data-testid="choice-confirm"]')?.textContent.trim()).toBe(
       'Rebuild it',

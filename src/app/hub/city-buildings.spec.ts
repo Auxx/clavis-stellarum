@@ -106,7 +106,7 @@ describe('the scaffolding of a rebuild (AC-HUB-013.5)', () => {
       .slice(0, edge)
       .filter(({ name }) => name === 'moveTo' || name === 'lineTo')
       .map(({ values }) => values as [number, number]);
-    const { x, z, w, from = 0, to } = building.repairs;
+    const { x, z, w, from = 0, to } = building.scaffolding;
     const [foot, top] = [project(x, from, z), project(x + w, to, z)];
     expect(corners.length).toBeGreaterThan(3);
     for (const [across, down] of corners) {
