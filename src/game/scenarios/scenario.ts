@@ -196,8 +196,17 @@ export interface Scenario {
   sends?: {
     /** What each raid sends. Leave out for no raids. */
     readonly raid?: RaidForce;
+    /** Whether raids get smaller as the mission goes on. `raid` is then the largest. */
+    readonly raidShrinks?: true;
     /** Who comes for each building that the player hijacks. Leave out for nobody. */
     readonly takeBack?: RaidForce;
+    /** Who comes for each group of workers that joins the player. Leave out for nobody. */
+    readonly forGroup?: RaidForce;
+    /**
+     * What comes each time a share of the fuel deposit is drained: attacks, each with what it sends,
+     * and whether packs come for the fuel rigs too. Leave out for a mission without a deposit.
+     */
+    readonly drained?: { readonly attacks: readonly RaidForce[]; readonly drawsPacks: boolean };
     /** The waves that end the mission, each with what it sends. Leave out for none. */
     readonly waves?: readonly RaidForce[];
   };

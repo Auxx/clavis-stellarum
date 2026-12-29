@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { type CampaignSave, NEW_SAVE, writeSave } from '../src/app/campaign/save';
+import type { NextMission } from '../src/app/hub/next-mission';
 import { TICK_RATE } from '../src/game/clock';
 import { firstStateOf } from '../src/game/campaign/play-test-state';
 import type { HubBuilding } from '../src/game/campaign/visit';
@@ -400,6 +401,24 @@ export async function setBuildings(page: Page, city: City) {
     },
     city,
   );
+}
+
+/**
+ * Puts missions on offer in the hub, also those that aren't in the game yet. Goes through Angular's
+ * tools for debugging, which only a development build has.
+ */
+export async function offerMissions(page: Page, missions: readonly NextMission[]) {
+  await page.evaluate((missions) => {
+    const { ng } = window as unknown as {
+      ng: {
+        getComponent(el: Element | null): { nextMissions: () => readonly object[] };
+        applyChanges(component: object): void;
+      };
+    };
+    const app = ng.getComponent(document.querySelector('app-root'));
+    app.nextMissions = () => missions;
+    ng.applyChanges(app);
+  }, missions);
 }
 
 /** Goes through a conversation to its end. */

@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CAMPAIGN_MISSIONS,
   type CampaignMission,
   earliestNumberOf,
   isAtWar,
+  isChoiceMission,
+  isTurnedDownForGood,
   missionsAfter,
   type OfferedMission,
   turnedDownAfter,
@@ -252,5 +255,27 @@ describe('the war with Shinsei', () => {
     expect(isAtWar(fifth.slice(0, 4))).toBe(false);
     expect(isAtWar(fifth)).toBe(true);
     expect(isAtWar([...fifth, 'runOnTheBank'])).toBe(true);
+  });
+});
+
+describe('isChoiceMission', () => {
+  it('is every mission but those of the tutorial', () => {
+    expect(TUTORIAL.some(isChoiceMission)).toBe(false);
+    const others = CAMPAIGN_MISSIONS.filter((mission) => !TUTORIAL.some((one) => one === mission));
+    expect(others.every(isChoiceMission)).toBe(true);
+  });
+});
+
+describe('isTurnedDownForGood', () => {
+  it('begins with mission 8, the last before the attack on the city of Shinsei Biotech', () => {
+    const seventh = [
+      ...TUTORIAL,
+      'hotEdge',
+      'collateral',
+      'hostileTakeover',
+      'assetRecovery',
+    ] as const;
+    expect(isTurnedDownForGood(seventh.slice(0, 6))).toBe(false);
+    expect(isTurnedDownForGood(seventh)).toBe(true);
   });
 });

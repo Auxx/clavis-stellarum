@@ -3,6 +3,7 @@ import { BONUSES } from '../bonuses';
 import { type CampaignMission, missionsAfter } from './missions';
 import {
   ADVANCED_RESEARCH,
+  buildingAtRiskOf,
   type CampaignProgress,
   bonusesOf,
   hasInformant,
@@ -726,5 +727,28 @@ describe('puzzleSizeOf', () => {
     [6, 'medium'],
   ] as const)('gives the size after %i missions won (AC-HUB-008.5)', (won, size) => {
     expect(puzzleSizeOf(won)).toBe(size);
+  });
+});
+
+describe('buildingAtRiskOf', () => {
+  const both = win(
+    withBuilding(win(withBuilding(visitAfter(3), 'clinic'), 'hotEdge'), 'bar'),
+    'collateral',
+  );
+
+  it('is the one finished first of those that are not damaged, or nothing (D-5.27)', () => {
+    expect(buildingAtRiskOf(visitAfter(5))).toBeNull();
+    expect(buildingAtRiskOf(both)).toBe('clinic');
+    const damaged = { ...both, damaged: ['clinic'] as const };
+    expect(buildingAtRiskOf(damaged)).toBe('bar');
+    expect(buildingAtRiskOf({ ...both, damaged: ['clinic', 'bar'] })).toBeNull();
+    // Still damaged while it is rebuilt, and what is under construction isn't there yet.
+    expect(buildingAtRiskOf(withRebuild(damaged, 'clinic'))).toBe('bar');
+    expect(buildingAtRiskOf(withBuilding(visitAfter(5), 'market'))).toBeNull();
+  });
+
+  it('is the one that is damaged by turning down Run on the bank', () => {
+    const damaged = { ...both, damaged: ['clinic'] as const };
+    expect(win(damaged, 'hostileTakeover').damaged).toEqual(['clinic', buildingAtRiskOf(damaged)]);
   });
 });

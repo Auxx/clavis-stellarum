@@ -545,6 +545,8 @@ describe('Campaign', () => {
       const { campaign } = await resumed(old, WITH_EIGHTH);
       expect(campaign.missions().map(({ mission }) => mission)).toEqual(missions);
       expect(campaign.damaged()).toEqual(damaged);
+      // The other one of the two (D-5.27).
+      expect(campaign.atRisk()).toBe(damaged[0] === 'clinic' ? 'market' : 'clinic');
       expect(campaign.offers().rebuilds).toEqual(damaged);
       expect(campaign.offers().buildings).toEqual(['workshop', 'bar']);
       expect(campaign.visit()).toEqual(NEW_SAVE.visit);

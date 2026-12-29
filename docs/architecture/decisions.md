@@ -1985,7 +1985,7 @@ For 0.6.0 (D-11.9). The requirements are in [war.md](../requirements/war.md).
   after mission 5. _(My call.)_
 - **D-56.11** On the map of the belt, Shinsei's land is in the east from the choice of mission 6 on. The way of Hostile takeover goes round El
   Mandato on the dark side to it, and the arrow of Run on the bank comes the same way to the player's city. _(My call.)_
-- **D-56.12** The card of Run on the bank says that the building finished first will be damaged if the player goes elsewhere, by
+- **D-56.12** _(What it calls the building: replaced by D-58.20.)_ The card of Run on the bank says that the building finished first will be damaged if the player goes elsewhere, by
   AC-HUB-012.2. Without a finished building it says nothing of that. _(My call.)_
 - **D-56.13** _(Replaced.)_ Until all missions of mission 6 were in the game, `?choice` opened a development page with both of its choices.
   Plan 0.6.0-17 removed it.
@@ -2089,6 +2089,15 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   the pull request of its plan is open. The values stay as they are until then (Aux, 2026-12-29).
 - **D-58.18** Short supply ends with the player's attack on Shinsei's camp, where the last harvesters flee to, and not with a hunt for the last one in the jungle. The
   other new missions end with an attack on the player, so this one is turned round. The mission stays in 0.7.0, although few players see it (Aux, 2026-12-29).
+- **D-58.19** The choice of mission 8 says that the mission turned down won't come back, because the war with Shinsei is over after mission 9. That
+  of mission 7 no longer says that Shinsei are in the war now. _(My call.)_
+- **D-58.20** The card of Run on the bank names the building that would be damaged, instead of calling it the one finished first, because
+  another one may be damaged already (D-5.27). _(My call.)_
+- **D-58.21** On the map of the belt, The big strike leads to the hot side halfway to Shinsei, Short supply goes over the hot side to the north of
+  their land, and Asset recovery goes round the dark side, further into the jungle than Hostile takeover. _(My call.)_
+- **D-58.22** The informant's list (D-56.9) also has who comes for each group of workers, Shinsei's harvesters among the units, all attacks that come
+  while the deposit is drained together, and whether packs come for fuel rigs. For raids that shrink it has the largest, and calls it that. It
+  doesn't say at which share an attack comes, as it gives no times for raids and waves either. _(My call.)_
 - **D-58.23** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
   ends after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
 - **D-58.24** What is said by the number of a mission is written once, for all missions that can have it, and stands apart from them in the

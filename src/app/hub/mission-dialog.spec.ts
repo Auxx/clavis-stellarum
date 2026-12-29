@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import type { Forces } from '../../game/campaign/forces';
+import { forcesOf } from '../../game/campaign/forces';
 import { type CampaignMission, missionsAfter } from '../../game/campaign/missions';
+import type { HubBuilding } from '../../game/campaign/visit';
+import { HOSTILE_TAKEOVER } from '../../game/scenarios/hostile-takeover';
 import { DIALOGUE } from '../../game/story/dialogue';
 import { MissionDialog } from './mission-dialog';
 import type { NextMission } from './next-mission';
@@ -20,13 +22,13 @@ describe('MissionDialog', () => {
     offered: readonly NextMission[],
     current: CampaignMission | null = null,
     won: readonly CampaignMission[] = ['arrivalFee', 'firstInstalment', 'foundation'],
-    hasBuilding = true,
+    atRisk: HubBuilding | null = 'clinic',
   ) {
     const fixture = TestBed.createComponent(MissionDialog);
     fixture.componentRef.setInput('offered', offered);
     fixture.componentRef.setInput('current', current);
     fixture.componentRef.setInput('won', won);
-    fixture.componentRef.setInput('hasBuilding', hasBuilding);
+    fixture.componentRef.setInput('atRisk', atRisk);
     const heard: string[] = [];
     fixture.componentInstance.briefed.subscribe(({ mission }) => heard.push(`brief ${mission}`));
     fixture.componentInstance.started.subscribe(({ mission }) => heard.push(`start ${mission}`));
@@ -86,7 +88,9 @@ describe('MissionDialog', () => {
       const [takeover, bank] = [find('mission-hostileTakeover'), find('mission-runOnTheBank')];
       expect(takeover?.textContent).toContain("take over Shinsei Biotech's water pumps");
       expect(bank?.textContent).toContain('Defend the central city');
-      expect(bank?.textContent).toContain('the building you finished first will be damaged');
+      expect(bank?.textContent).toContain(
+        'the city holds without you, but the clinic will be damaged',
+      );
       expect(root.querySelectorAll('[data-testid="mission-cost"]')).toHaveLength(1);
       expect(lead()).toContain('Shinsei Biotech are in the war now');
       expect(hasShinsei(takeover)).toBe(true);
@@ -106,22 +110,69 @@ describe('MissionDialog', () => {
     });
   });
 
-  it('warns of damage only a player with a finished building (AC-HUB-012.2)', () => {
-    const { root } = open([offer('runOnTheBank')], null, [], false);
+  describe('for missions 7 and 8 (AC-HUB-009.5, AC-HUB-009.6)', () => {
+    const FIFTH = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'collateral'] as const;
+    const openAfter = (...choices: CampaignMission[]) => {
+      const won = [...FIFTH, ...choices];
+      const offered = missionsAfter(won).map(({ mission, harder }) => offer(mission, { harder }));
+      const { find, lead } = open(offered, null, won);
+      const card = (mission: CampaignMission) => find(`mission-${mission}`)?.textContent;
+      return { card, lead };
+    };
+
+    it('has the harder Hostile takeover, and Asset recovery', () => {
+      const { card, lead } = openAfter('runOnTheBank');
+      expect(card('hostileTakeover')).toContain('Harder now: Shinsei Biotech have gene clinics');
+      expect(card('assetRecovery')).toContain('Find the workers who fled to Shinsei Biotech');
+      expect(card('assetRecovery')).not.toContain('Harder');
+      expect(lead()).toContain('the mission you turned down');
+    });
+
+    it('has the harder Run on the bank, and what it costs to turn it down again', () => {
+      const { card } = openAfter('hostileTakeover');
+      expect(card('runOnTheBank')).toContain('Harder now: six waves');
+      expect(card('runOnTheBank')).toContain('will be damaged');
+    });
+
+    it('has the harder Asset recovery, and The big strike', () => {
+      const { card } = openAfter('runOnTheBank', 'hostileTakeover');
+      expect(card('assetRecovery')).toContain('Harder now: the workers go back');
+      expect(card('bigStrike')).toContain('Drain a huge fuel deposit');
+    });
+
+    it('has The big strike and Short supply, and says that neither comes back', () => {
+      const { card, lead } = openAfter('runOnTheBank', 'assetRecovery');
+      expect(card('bigStrike')).toContain('Drain a huge fuel deposit');
+      expect(card('shortSupply')).toContain('Destroy the refineries and harvesters');
+      expect(lead()).toContain("won't come back");
+    });
+
+    it('does not say that the war is new when mission 7 is chosen', () => {
+      const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'darkEdge'] as const;
+      const seventh = [...won, 'hostileTakeover'] as const;
+      const offered = missionsAfter(seventh).map(({ mission }) => offer(mission));
+      expect(offered.map(({ mission }) => mission)).toEqual(['runOnTheBank', 'assetRecovery']);
+      const { lead } = open(offered, null, seventh);
+      expect(lead()).toBe('The mission you turn down comes back once, harder.');
+    });
+  });
+
+  it('names the building that would be damaged, in both versions (AC-HUB-009.7, D-5.27)', () => {
+    for (const harder of [false, true]) {
+      const { root } = open([offer('runOnTheBank', { harder })], null, [], 'bar');
+      expect(root.querySelector('[data-testid="mission-cost"]')?.textContent).toContain(
+        'but the bar will be damaged',
+      );
+    }
+  });
+
+  it('warns of damage only a player with a building that stands (AC-HUB-012.2)', () => {
+    const { root } = open([offer('runOnTheBank')], null, [], null);
     expect(root.querySelector('[data-testid="mission-cost"]')).toBeNull();
   });
 
   it('lists what the informant knows on the card of its mission, if there is one (AC-HUB-011.4)', () => {
-    const forces: Forces = {
-      units: [{ type: 'tamedBeast', count: 6 }],
-      buildings: [],
-      raid: [],
-      takeBack: [],
-      waves: { count: 0, units: [] },
-      animals: [],
-      packs: false,
-      flares: 'cutFuel',
-    };
+    const forces = forcesOf(HOSTILE_TAKEOVER);
     const { find } = open([offer('hostileTakeover', { forces }), offer('runOnTheBank')]);
     const listOn = (id: string) => find(id)?.querySelector('app-informant-list');
     expect(listOn('mission-hostileTakeover')?.textContent).toContain('tamed beast');

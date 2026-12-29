@@ -58,6 +58,41 @@ describe('BeltMap', () => {
     expect(Math.abs(startOf(bank.head) - (city?.x ?? 0))).toBeLessThan(30);
   });
 
+  it("leads Asset recovery and Short supply into Shinsei's land, each to its own place (0.7.0)", () => {
+    const ends = (['hostileTakeover', 'assetRecovery', 'shortSupply'] as const).map(
+      (mission) => open(mission, [], true).end,
+    );
+    for (const { x, y } of ends) {
+      // Where the jungle is drawn.
+      expect(x).toBeGreaterThan(262);
+      expect(x).toBeLessThan(325);
+      expect(y).toBeGreaterThan(60);
+      expect(y).toBeLessThan(150);
+    }
+    expect(new Set(ends.map(({ x, y }) => `${x} ${y}`)).size).toBe(3);
+  });
+
+  it('leads The big strike to the hot side, between the two corporations', () => {
+    const { end, places } = open('bigStrike', [], true);
+    expect(end.x).toBeGreaterThan((places[0]?.x ?? 0) + 60);
+    expect(end.x).toBeLessThan(open('hostileTakeover').end.x - 60);
+    expect(end.y).toBeLessThan(open('collateral').end.y - 30);
+  });
+
+  it('keeps the camps that the player holds apart', () => {
+    const { places } = open(
+      'bigStrike',
+      ['hotEdge', 'darkEdge', 'collateral', 'hostileTakeover', 'assetRecovery'],
+      true,
+    );
+    expect(places).toHaveLength(6);
+    for (const [index, one] of places.entries()) {
+      for (const other of places.slice(index + 1)) {
+        expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(24);
+      }
+    }
+  });
+
   it('shows no land for the city, which the player holds anyway', () => {
     expect(open('collateral', ['runOnTheBank', 'hostileTakeover'], true).held).toEqual([
       'city',

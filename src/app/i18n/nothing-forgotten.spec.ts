@@ -644,6 +644,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         won: ['arrivalFee'],
         debt: 411_440,
         buildings: NO_BUILDINGS,
+        atRisk: null,
         read: [],
         offers: NO_OFFERS,
         visit: NEW_VISIT,
@@ -687,25 +688,44 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         units: amounts,
         buildings: [{ type: 'wall', count: 1 }],
         raid: amounts,
+        raidShrinks: true,
         takeBack: amounts,
+        forGroup: amounts,
+        drained: { count: 2, units: amounts },
         waves: { count: 2, units: amounts },
         animals: [{ type: 'slab', count: 1 }],
         packs: true,
+        rigPacks: true,
         flares: 'hurtUnits',
       };
-      const sixth = (['hostileTakeover', 'runOnTheBank'] as const).map((mission) => ({
+      const sixth = (
+        ['hostileTakeover', 'runOnTheBank', 'assetRecovery', 'bigStrike', 'shortSupply'] as const
+      ).map((mission) => ({
         ...FIRST_INSTALMENT,
         mission,
+        harder: true,
       }));
       const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'collateral'];
       for (const known of [
         forces,
-        { ...forces, animals: [], packs: false, flares: 'cutFuel' },
+        {
+          ...forces,
+          raidShrinks: false,
+          animals: [],
+          packs: false,
+          rigPacks: false,
+          flares: 'cutFuel',
+        },
       ] as const) {
         const offered = sixth.map((mission) => ({ ...mission, forces: known }));
         expect(
-          show(MissionDialog, { offered, current: null, won, hasBuilding: true }).found(),
+          show(MissionDialog, { offered, current: null, won, atRisk: 'clinic' }).found(),
         ).toEqual([]);
+      }
+      // What the dialog opens with goes by the number of the mission.
+      for (const more of [[], ['hostileTakeover'], ['hostileTakeover', 'runOnTheBank']]) {
+        const inputs = { offered: missions, current: null, atRisk: null };
+        expect(show(MissionDialog, { ...inputs, won: [...won, ...more] }).found()).toEqual([]);
       }
       for (const harder of [false, true]) {
         for (const seen of [false, true]) {
@@ -714,7 +734,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
             offered,
             current: null,
             won: ['hotEdge'],
-            hasBuilding: true,
+            atRisk: 'clinic',
           });
           expect(dialog.found()).toEqual([]);
           dialog.press('mission-darkEdge');
@@ -727,6 +747,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         next: missions,
         debt: 411_440,
         buildings: NO_BUILDINGS,
+        atRisk: null,
         read: [],
         offers: NO_OFFERS,
         visit: NEW_VISIT,
@@ -751,6 +772,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         next: nextMissionsOf([{ mission: 'foundation', harder: false }], 3, ['foundation']),
         debt: 411_440,
         buildings: buildingStatesOf(['market'], 'clinic'),
+        atRisk: null,
         read: [],
         offers,
         visit: NEW_VISIT,
@@ -798,6 +820,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         next: [FIRST_INSTALMENT],
         debt: 411_440,
         buildings: buildingStatesOf(['bar'], null),
+        atRisk: null,
         read: [],
         offers: NO_OFFERS,
         visit: NEW_VISIT,
@@ -830,6 +853,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         next: [FIRST_INSTALMENT],
         debt: 411_440,
         buildings: buildingStatesOf(['clinic', 'workshop'], null),
+        atRisk: null,
         read: [],
         offers,
         visit: NEW_VISIT,
