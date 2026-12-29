@@ -76,7 +76,10 @@ export function forcesOf(scenario: Scenario): Forces | undefined {
   const { sends, buildings = [], harvestingDrawsPacks = false, flaresHurtUnits } = scenario;
   if (!sends) return undefined;
   const { raid, raidShrinks = false, takeBack, forGroup, drained, waves = [] } = sends;
-  const units = scenario.units.filter(({ faction, bystander }) => faction !== 'blue' && !bystander);
+  // Workers are nobody's force, whoever has them (REQ-UNT-018).
+  const units = scenario.units.filter(
+    ({ type, faction, bystander }) => faction !== 'blue' && type !== 'workers' && !bystander,
+  );
   const enemyBuildings = buildings.filter(({ faction }) => faction !== 'blue');
   return {
     units: unitsIn(units.filter(({ faction }) => faction !== 'wildlife')),

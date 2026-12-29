@@ -1,7 +1,7 @@
 import { placeBuilding } from '../../game/buildings/building';
 import type { MissionState } from '../../game/mission';
 import { coveredMissionOn, missionOn } from '../../game/testing/units';
-import { createUnit } from '../../game/units/unit';
+import { createUnit, type Unit } from '../../game/units/unit';
 import { look, rememberBuildings } from '../../game/vision';
 import { MINIMAP_INK } from '../render/palette';
 import { fakeCanvas } from '../render/testing/fake-canvas';
@@ -86,6 +86,22 @@ describe('the marks of the minimap', () => {
     expect(found).toContainEqual(['square', MINIMAP_INK.buildings.blue, 210, 40]);
     const triangle = found.find(([shape]) => shape === 'triangle');
     expect(triangle?.slice(1, 3)).toEqual([MINIMAP_INK.units.red, 100]);
+  });
+
+  it('show workers who are with Shinsei round with a dark middle, and not as an enemy (AC-RAD-002.3)', () => {
+    const state = missionOn(...ROWS);
+    const workers: Unit = createUnit(state, 'workers', 'green', 10, 7);
+    look(state);
+    /** How many dark discs lie over the marks. */
+    const holes = () => {
+      const { marks, screen } = draw(state);
+      expect(marks.map(({ shape }) => shape)).toEqual(['circle']);
+      const discs = screen.shapes.filter(({ steps }) => steps.some((one) => one.startsWith('arc')));
+      return new Set(discs.map(({ steps }) => steps.join())).size - 1;
+    };
+    expect(holes()).toBe(1);
+    workers.faction = 'blue';
+    expect(holes()).toBe(0);
   });
 
   it('show each enemy in its own colour (D-53.9)', () => {

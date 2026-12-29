@@ -9,7 +9,7 @@ import { reload, shellOf, weaponOf } from './weapons';
 export type Armour = 'light' | 'heavy';
 
 /**
- * Infantry, scout vehicles, artillery, bots, tamed beasts and nippers are lightly armoured, and other
+ * Infantry, workers, scout vehicles, artillery, bots, tamed beasts and nippers are lightly armoured, and other
  * vehicles, mechs, chimeras and slabs heavily (REQ-UNT-001, REQ-UNT-014 to 017, REQ-WLD-002, 003).
  */
 const UNIT_ARMOUR: Record<UnitType, Armour> = {

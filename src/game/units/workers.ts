@@ -1,7 +1,6 @@
 import { distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf, nearestBuilding } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
-import { dropTargets } from '../combat/destruction';
 import { goTo } from '../combat/fight-on-the-way';
 import { weaponOf } from '../combat/weapons';
 import type { Faction } from '../faction';
@@ -78,9 +77,8 @@ export function leadWorkers(state: MissionState): void {
   }
   if (!safe) return;
   const gone = safe;
-  // They are no lost unit, so there is no event that they were destroyed.
+  // They are no lost unit, so there is no event that they were destroyed. Nor does anybody have them as a target.
   state.units = state.units.filter(({ id }) => !gone.has(id));
-  dropTargets(state, gone);
 }
 
 /** The finished camp centres of the player that still stand. */

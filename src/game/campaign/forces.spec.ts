@@ -51,6 +51,11 @@ describe('forcesOf', () => {
     });
   });
 
+  it('leaves out workers, who fight for nobody (REQ-UNT-018)', () => {
+    const units = [...JUNGLE.units, { type: 'workers', faction: 'green', ...START } as const];
+    expect(forcesOf({ ...JUNGLE, units })).toEqual(forcesOf(JUNGLE));
+  });
+
   it('has the units of one raid, and those of all waves together', () => {
     const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
     const forces = forcesOf({

@@ -346,6 +346,16 @@ describe('where workers walk (AC-UNT-018.3, 018.4)', () => {
     expect(workers.x).toBeLessThan(x);
   });
 
+  it('keeps to one that it has set out for, although another becomes nearer', () => {
+    build('campCentre', 34, 9);
+    const workers = joined(20.5);
+    runTicks(state, 30);
+    build('campCentre', 15, 9);
+    const { x } = workers;
+    runTicks(state, 60);
+    expect(workers.x).toBeGreaterThan(x);
+  });
+
   it('nowhere without one that is finished, and on their way once there is one', () => {
     placeBuilding(state, 'campCentre', 'blue', 2, 9, { finished: false });
     const workers = joined();
