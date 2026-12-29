@@ -861,7 +861,9 @@ export class MissionScreen {
         missionInput.selection.ids(),
         placement.pending(),
       ),
-      goals: goalsOf(state, goalTextsOf(scenario, storyMission, this.texts)),
+      goals: goalsOf(state, goalTextsOf(scenario, storyMission, this.texts), (share) =>
+        this.texts.percent(share),
+      ),
     });
     this.raidReading = () => ({ next: nextRaids(state), onTheWay: raidsOnTheWay(state) });
     this.weaponReading = () => selectedWeapons(state, missionInput.selection.ids());

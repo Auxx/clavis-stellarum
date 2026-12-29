@@ -112,6 +112,21 @@ describe('a count (AC-STO-003.2)', () => {
   });
 });
 
+describe('a goal told in percent (AC-STO-003.2)', () => {
+  it('has it from when it comes up, and is done at 100', () => {
+    const state = missionWithScript({
+      goals: [[from('a', 1)], [{ id: 'part', percent: ({ tick }) => Math.min(97 + tick, 100) }]],
+    });
+    runTicks(state, 1);
+    expect(goalsOf(state)[1]).toMatchObject({ done: false, percent: 98, count: null });
+    runTicks(state, 1);
+    expect(goalsOf(state)[1]).toMatchObject({ done: false, percent: 99 });
+    runTicks(state, 1);
+    expect(goalsOf(state)[1]).toMatchObject({ done: true, percent: 100 });
+    expect(goalsOf(state)[0]).not.toHaveProperty('percent');
+  });
+});
+
 describe('a countdown (AC-STO-003.2)', () => {
   it('runs in mission time from when its goal comes up, and is done at 0', () => {
     const state = missionWithScript({ goals: [[from('a', 5)], [{ id: 'wait', seconds: 2 }]] });

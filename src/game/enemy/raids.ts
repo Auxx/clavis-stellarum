@@ -33,6 +33,8 @@ export interface RaidEntry {
   waited: number;
   /** Has each living unit that sets out get a mutation while a gene clinic of the outpost works. Left out if not. */
   mutates?: true;
+  /** Has them come in without a target too, and wait at the edge until there is one. Left out if not. */
+  comesAnyway?: true;
 }
 
 /** One raid on its way. Plain data (A-1.13). */
@@ -235,7 +237,7 @@ export function nearestRaidTarget(state: MissionState): number | null {
  * none. A building counts once it is finished, but never a wall, whatever the targets say
  * (AC-BLD-006.6). Of two equally near, the unit, then the lower id.
  */
-function nearestTarget(
+export function nearestTarget(
   state: MissionState,
   targets: readonly RaidTarget[],
   from: Point,
@@ -299,7 +301,12 @@ export function raid(state: MissionState): void {
     if (waiting.length === 0) continue;
     // Without a target nobody sets out any more, or they would come at once with the next one.
     // A script may have named a building that is none of its targets, which counts while it stands.
-    if (nearestTargetOf(one) === null && !(entry && isStanding(state, one.targetId))) {
+    // An attack that has to be beaten comes all the same, or it would count as beaten.
+    if (
+      nearestTargetOf(one) === null &&
+      !entry?.comesAnyway &&
+      !(entry && isStanding(state, one.targetId))
+    ) {
       one.waiting = [];
     } else if (!entry) {
       leaveBuildings(state, one, buildingsOf(state, one.faction), crowded);
@@ -371,6 +378,8 @@ export interface ScriptRaid {
   targets: readonly RaidTarget[];
   /** What it takes once none of those is left, the nearest first too. Leave out for nothing. */
   lastTargets?: readonly RaidTarget[];
+  /** Has them come in without any target too, and wait where they are until there is one. Leave out to have none set out. */
+  comesAnyway?: boolean;
 }
 
 /** A raid that a script sends out of an outpost. */
@@ -423,7 +432,7 @@ export function sendRaidFromOutpost(state: MissionState, raid: OutpostRaid): voi
 
 function sendScriptRaid(
   state: MissionState,
-  { number, units, at, targets, lastTargets = [] }: ScriptRaid,
+  { number, units, at, targets, lastTargets = [], comesAnyway = false }: ScriptRaid,
   faction: Faction,
   source: RaidEntry['source'],
   mutates = false,
@@ -437,6 +446,7 @@ function sendScriptRaid(
     lastTargets: lastTargets.map((target) => ({ ...target })),
     waited: 0,
     ...(mutates && { mutates }),
+    ...(comesAnyway && { comesAnyway }),
   };
   const targetId = named
     ? named.id

@@ -67,6 +67,10 @@ and the question is removed. Suggestions waiting for a yes or no are in
   for The hot edge.
 - How long does Collateral take a player, and is it hard enough? A script that knows what to do needed 11 minutes with
   five tanks on 2026-12-26, lost with two, and let the tower drop to a quarter of its health with four.
+- How long does The big strike take a player, with one fuel rig and with three, and is either clearly better? A script that
+  knows what to do needed 24 and 12 minutes on 2026-12-29 (D-58.54), and a mission should take 15 to 20 (AC-WAR-005.5).
+- Is an overcharge too easy to get in The big strike? With three fuel rigs a capacitor bank is full again after 14 seconds (D-58.55). A
+  larger bank would change every mission.
 
 ## Enemy AI
 

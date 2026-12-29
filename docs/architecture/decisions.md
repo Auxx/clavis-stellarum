@@ -2187,6 +2187,23 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
   settlements too, as in the harder Hostile takeover (D-58.47). _(My call.)_
 - **D-58.53** Dietz warns of a group that is alone as soon as the ring over it begins to fill, so that there is time to get to it. If somebody is beside it
   again before his turn comes, or it has gone back, he leaves the warning out. _(My call.)_
+- **D-58.54** The script of the tests wins The big strike with one, two and three fuel rigs, in about 24, 15 and 12 minutes. With three it has fewer tanks when
+  each attack comes, but it needs them for half as long. With six tanks or more at a time it loses no fuel rig before the deposit is empty. With four it loses about
+  five, and with two about ten and up to six minutes, but it still wins, so the attacks may be too weak. They stay as they were first guessed until Aux
+  has played it (D-58.17). _(My call.)_
+- **D-58.55** A capacitor bank always fills between two flares there: in about 50 seconds with one fuel rig, 20 with two and 14 with three, of the 200 there are.
+  It would with as little as 10 fuel to spare, so no value of this mission changes that, only the size of a bank in every mission. What the fuel rigs change
+  is how often there is an overcharge. The values stay, and the play test shows whether it is too often. _(My call.)_
+- **D-58.56** The packs for the fuel rigs come from the three nests in turn, so that no side of the deposit is safe. They run past units, as other packs run past
+  buildings, but bite who is in their way. _(My call.)_
+- **D-58.57** The pack at the deposit rests until a unit of the player's comes within 6 tiles or somebody hits one of them. Otherwise it would set out for the camp at the
+  start. A fuel rig beside it doesn't wake it, so a player can drain without a fight until the pack is met. _(My call.)_
+- **D-58.58** The last attack goes for the building nearest to the player's camp centre. Without any building it goes for units, so that the mission doesn't end by itself
+  while the player has only a mobile camp. If their only camp centre is still rising, the attack comes in and waits at the edge until that is finished. It is the same
+  in Asset recovery, where the attack used to count as beaten. _(My call.)_
+- **D-58.59** A player who runs out of means in The big strike is given somebody who can fight first, and then a fuel plant and a fuel rig until the deposit is empty. _(My call.)_
+- **D-58.60** Attackers that went for another building because no fuel rig stood stay with it when a fuel rig is built again. Those that set out later go for the fuel
+  rig. Every raid keeps its target until that is gone. _(My call.)_
 
 ## D-59 Shield carrier
 

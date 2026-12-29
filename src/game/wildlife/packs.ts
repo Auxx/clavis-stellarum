@@ -4,6 +4,7 @@ import { secondsToTicks } from '../clock';
 import { findStanding, fightOnTheWay, goForTarget, goTo } from '../combat/fight-on-the-way';
 import { forEachHit } from '../combat/hits';
 import { weaponOf } from '../combat/weapons';
+import { nearestTarget } from '../enemy/raids';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
 import type { MissionState } from '../mission';
@@ -14,7 +15,7 @@ import { clearanceOf, isTooNearRock } from '../units/rock-clearance';
 import { createUnit, isFactionUnit, isUnit, type Point, settle, type Unit } from '../units/unit';
 import { indexUnits, type UnitIndex } from '../units/unit-index';
 import { UNIT_RADIUS } from '../units/unit-sizes';
-import { type UnitType, VALUES } from '../values';
+import { type BuildingType, type UnitType, VALUES } from '../values';
 
 /** A group of nippers that hunts together (REQ-WLD-002). Plain data (A-1.13). */
 export interface Pack {
@@ -26,6 +27,16 @@ export interface Pack {
   prey: UnitType | null;
   /** Who attacked the pack, and the tick of the last hit. The pack turns on them first. */
   attacker: { id: number; tick: number } | null;
+  /**
+   * The type of building of the player's that it goes for as long as there is a finished one. After that it
+   * takes the nearest building, and units only once there is none (AC-WAR-007.5). Left out for one that hunts units.
+   */
+  razes?: BuildingType;
+  /**
+   * How near somebody has to come, in tiles, or hit one of them, to wake it. Until then it stays where it is.
+   * Left out for one that hunts already.
+   */
+  wakesWithin?: number;
   /** Whose units it goes for, or left out for those of any faction. */
   hunts?: Faction;
   /** What a mission's script calls it, so that it can ask for it later. Left out if it has no name. */
@@ -46,8 +57,9 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
  * Has a pack of nippers appear at a nest and go for a unit or building, or for the nearest
  * unit without one (AC-WLD-002.1, 002.2). With `prey`, it goes on to the nearest unit of that type
  * when its target is gone, and only takes another if there is none. With `hunts`, it only looks for
- * units of that faction. With `via`, it goes through those places first. Throws if there is no nest at
- * the place, or if the size isn't that of a pack, because that is a mistake in the mission.
+ * units of that faction. With `razes`, it goes for buildings of the player's instead, those of that type
+ * first. With `via`, it goes through those places first. Throws if there is no nest at the place, or if
+ * the size isn't that of a pack, because that is a mistake in the mission.
  */
 export function sendPack(
   state: MissionState,
@@ -55,7 +67,14 @@ export function sendPack(
   size: number,
   targetId: number | null = null,
   prey: UnitType | null = null,
-  { hunts, name, via }: Pick<Pack, 'hunts' | 'name'> & { via?: readonly Point[] } = {},
+  {
+    hunts,
+    name,
+    razes,
+    via,
+  }: Pick<Pack, 'hunts' | 'name' | 'razes'> & {
+    via?: readonly Point[];
+  } = {},
 ): Pack {
   if (!state.map.nests.some(({ x, y }) => x === nest.x && y === nest.y)) {
     throw new Error(`Map "${state.map.name}" has no nest at ${nest.x}, ${nest.y}`);
@@ -65,13 +84,16 @@ export function sendPack(
     throw new Error(`A pack has ${min} to ${max} nippers, not ${size}`);
   }
   const middle = { x: nest.x + 0.5, y: nest.y + 0.5 };
+  const index = indexUnits(state);
   const target =
-    findStanding(state, indexUnits(state), targetId) ?? nearestPrey(state, middle, { prey, hunts });
+    findStanding(state, index, targetId) ??
+    nearestPrey(state, index, middle, { prey, hunts, razes });
   const pack: Pack = {
     unitIds: [],
     targetId: target?.id ?? null,
     prey,
     attacker: null,
+    ...(razes && { razes }),
     ...(hunts && { hunts }),
     ...(name && { name }),
     // A copy, because the places are taken off it as the pack reaches them.
@@ -90,6 +112,27 @@ export function sendPack(
   }
   state.packs.push(pack);
   return pack;
+}
+
+/**
+ * Makes a pack of nippers that are on the map already. It rests where it is until somebody comes near
+ * or hits one of them, and then hunts like any other (AC-WAR-007.3).
+ */
+export function restPack(
+  state: MissionState,
+  nippers: readonly Unit[],
+  { wakesWithin, hunts }: Pick<Pack, 'hunts'> & Required<Pick<Pack, 'wakesWithin'>>,
+): void {
+  if (nippers.length === 0) return;
+  state.packs.push({
+    unitIds: nippers.map(({ id }) => id),
+    targetId: null,
+    prey: null,
+    attacker: null,
+    wakesWithin,
+    ...(hunts && { hunts }),
+    waitedTicks: 0,
+  });
 }
 
 /**
@@ -150,8 +193,9 @@ function noticeAttackers(state: MissionState, index: UnitIndex): void {
 
 function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   const nippers = pack.unitIds.map((id) => index.byId.get(id) as Unit);
+  if (rests(state, pack, nippers)) return;
   if (!findStanding(state, index, pack.targetId)) {
-    pack.targetId = nearestPrey(state, middleOfAll(nippers), pack)?.id ?? null;
+    pack.targetId = nearestPrey(state, index, middleOfAll(nippers), pack)?.id ?? null;
   }
   const attacker = findStanding(state, index, pack.attacker?.id ?? null);
   const wanted = attacker ?? findStanding(state, index, pack.targetId);
@@ -178,6 +222,19 @@ function huntTogether(state: MissionState, index: UnitIndex, pack: Pack): void {
   }
   const to = place ?? (prey && placeOf(prey));
   keepTogether(pack, nippers, to && fighting.length === 0 ? to : null, VALUES.packs);
+}
+
+/** Whether a pack still waits for somebody to come. Wakes it if somebody has, or has hit one of them. */
+function rests(state: MissionState, pack: Pack, nippers: readonly Unit[]): boolean {
+  const { wakesWithin, attacker, hunts } = pack;
+  if (wakesWithin === undefined) return false;
+  const isNear = nippers.some((nipper) => {
+    const nearest = nearestUnit(state, nipper, undefined, hunts);
+    return nearest !== undefined && distance(nearest, nipper) <= wakesWithin;
+  });
+  if (!attacker && !isNear) return true;
+  delete pack.wakesWithin;
+  return false;
 }
 
 /** Takes the places that a pack has reached off its way, so that it never goes back to them. */
@@ -230,12 +287,23 @@ function enemyOf(
   return order?.type === 'attack' ? findStanding(state, index, order.targetId) : undefined;
 }
 
-/** The nearest unit of the type a pack goes for, or else the nearest of any type. */
+/** The nearest of what a pack goes for: buildings first if it razes them, or else the nearest unit. */
 function nearestPrey(
   state: MissionState,
+  index: UnitIndex,
   from: Point,
-  { prey, hunts }: { prey: UnitType | null; hunts?: Faction | undefined },
-): Unit | undefined {
+  {
+    prey,
+    hunts,
+    razes,
+  }: { prey: UnitType | null; hunts?: Faction | undefined; razes?: BuildingType | undefined },
+): Unit | Building | undefined {
+  if (razes) {
+    const id =
+      nearestTarget(state, [{ building: razes }], from) ??
+      nearestTarget(state, [{ building: 'any' }], from);
+    if (id !== null) return findStanding(state, index, id);
+  }
   return (
     (prey && nearestUnit(state, from, prey, hunts)) || nearestUnit(state, from, undefined, hunts)
   );

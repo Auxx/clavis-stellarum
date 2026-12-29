@@ -9,6 +9,7 @@ import type { MissionState } from '../mission';
 import type { BuildingType, Mutation, RaidForce, UnitType } from '../values';
 import { ARRIVAL_FEE } from './arrival-fee';
 import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from './asset-recovery';
+import { BIG_STRIKE } from './big-strike';
 import { COLLATERAL, COLLATERAL_HARDER } from './collateral';
 import { DARK_EDGE, DARK_EDGE_HARDER } from './dark-edge';
 import { FIRST_INSTALMENT } from './first-instalment';
@@ -267,4 +268,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   [RUN_ON_THE_BANK_HARDER.name]: RUN_ON_THE_BANK_HARDER,
   [ASSET_RECOVERY.name]: ASSET_RECOVERY,
   [ASSET_RECOVERY_HARDER.name]: ASSET_RECOVERY_HARDER,
+  [BIG_STRIKE.name]: BIG_STRIKE,
 };

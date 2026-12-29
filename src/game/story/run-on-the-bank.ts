@@ -9,7 +9,7 @@ import type { MissionState } from '../mission';
 import type { RaidTarget } from '../scenarios/scenario';
 import { type UnitType, VALUES } from '../values';
 import { advances, type Needs } from './advance';
-import { mobileCamps } from './camps';
+import { campCentreLost, mobileCamps } from './camps';
 import { chimeraCame, chimeraSeen } from './chimeras';
 import { newMeans } from './new-means';
 import { type MapEdge, sendFromEdge } from './reinforcements';
@@ -119,21 +119,6 @@ const healingSeen: Condition = unitSeen(({ living }) => living?.healing === true
 
 const hubBuildingLost: Condition = ({ events }) =>
   events.some((event) => destroyedHubBuilding(event) !== undefined);
-
-/** The player has a camp centre, also one that is still rising. Also for the dialogue. */
-export const campCentreStands: Condition = (state) =>
-  buildingsOf(state, 'blue', 'campCentre').length > 0;
-
-/** The last camp centre of the player's was destroyed in this tick. */
-const campCentreLost: Condition = (state) =>
-  !campCentreStands(state) &&
-  state.events.some(
-    (event) =>
-      event.type === 'destroyed' &&
-      event.kind === 'building' &&
-      event.faction === 'blue' &&
-      event.buildingType === 'campCentre',
-  );
 
 /** Nobody is left who can fight where they are needed, which a deployed mech can't. */
 const nobodyCanFight: Condition = ({ units }) =>
