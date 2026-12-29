@@ -5,7 +5,7 @@ import {
   inBounds,
   isInShelter,
   isPassableTerrain,
-  MAP_OBJECT_KINDS,
+  SHELTER_KINDS,
   type MapObjectKind,
   type MapPropKind,
   objectTiles,
@@ -161,7 +161,7 @@ describe('rock overhangs and wrecks (REQ-MAP-004)', () => {
     expect(isInShelter(map, { x: -1, y: 99 })).toBe(false);
   });
 
-  it.each(MAP_OBJECT_KINDS)('has the shade of the %s at its lower right (AC-MAP-004.1)', (kind) => {
+  it.each(SHELTER_KINDS)('has the shade of the %s at its lower right (AC-MAP-004.1)', (kind) => {
     const tiles = objectTiles({ kind, x: 0, y: 0 });
     const of = (wanted: TileKind) => tiles.filter((tile) => tile.kind === wanted);
     const rock = of(TileKind.Rock);
@@ -215,6 +215,28 @@ describe('rock overhangs and wrecks (REQ-MAP-004)', () => {
   it('rejects an unknown kind and a place that is no whole tile', () => {
     expect(load((map) => (map.objects = [{ kind: 'tree', x: 1, y: 1 }]))).toThrow();
     expect(load((map) => map.objects.push(at('wreck', 1.5, 1)))).toThrow();
+  });
+});
+
+describe('a settlement (AC-WAR-006.4)', () => {
+  const map = () =>
+    loadMap(
+      {
+        name: 'x',
+        rows: ['B......', '.####..', '.#####.', '.#####.', '..###..', '.......'],
+        objects: [{ kind: 'settlement', x: 1, y: 1 }],
+      },
+      1,
+    );
+
+  it('blocks movement and throws no shade', () => {
+    const tiles = objectTiles({ kind: 'settlement', x: 1, y: 1 });
+    expect(tiles.length).toBeGreaterThan(10);
+    for (const { x, y, kind } of tiles) {
+      expect(kind).toBe(TileKind.Rock);
+      expect(isPassableTerrain(map(), x, y)).toBe(false);
+    }
+    expect(isPassableTerrain(map(), 5, 1)).toBe(true);
   });
 });
 

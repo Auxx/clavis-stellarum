@@ -20,4 +20,5 @@ export const UNIT_KIND: Readonly<Record<UnitType, UnitKind>> = {
   tamedBeast: 'animal',
   chimera: 'animal',
   shieldCarrier: 'vehicle',
+  workers: 'infantry',
 };

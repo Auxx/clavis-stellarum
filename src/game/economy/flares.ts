@@ -146,10 +146,11 @@ export function bringFlareForward(state: MissionState, seconds: number): void {
 
 /**
  * Whether a flare would hurt a unit where it stands: a light one outside shelter (AC-ECO-006.1),
- * and never an animal (AC-WLD-001.3).
+ * and never an animal (AC-WLD-001.3) or workers (AC-UNT-018.1).
  */
 function isInTheOpen(state: MissionState, unit: Unit): boolean {
-  return isFactionUnit(unit) && armourOf(unit.type) === 'light' && !isInShelter(state.map, unit);
+  if (!isFactionUnit(unit) || unit.workers) return false;
+  return armourOf(unit.type) === 'light' && !isInShelter(state.map, unit);
 }
 
 /**

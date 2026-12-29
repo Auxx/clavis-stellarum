@@ -10,7 +10,7 @@ import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
 import { keepTogether } from '../units/keep-together';
-import { isCalm, type Point, startTravel, type Unit } from '../units/unit';
+import { isLeftInPeace, type Point, startTravel, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
 
@@ -186,7 +186,7 @@ function findTargets(
   const { faction, alertRange, chaseLimit } = group;
   const wanted = new Set([...group.targetIds, ...attackers]);
   return state.units.filter((unit) => {
-    if (unit.faction === faction || unit.health <= 0 || isCalm(unit)) return false;
+    if (unit.faction === faction || unit.health <= 0 || isLeftInPeace(unit)) return false;
     const apart = distance(unit, group);
     if (wanted.has(unit.id)) return apart <= chaseLimit;
     return apart <= alertRange && canSee(state, faction, unit);

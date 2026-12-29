@@ -18,7 +18,7 @@ import {
   CITY_BUILDING_TYPES,
   UNIT_TYPES,
 } from '../values';
-import { createArtwork } from './artwork';
+import { createArtwork, shownFactions } from './artwork';
 
 /** The name below a unit. */
 function nameOf(unit: Unit): string {
@@ -32,7 +32,9 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
 
   it('has every unit and finished building in all colours, and every animal', () => {
     const mechs = FACTIONS.map((faction) => `${faction} mech`);
-    const expected = FACTIONS.flatMap((faction) => UNIT_TYPES.map((type) => `${faction} ${type}`));
+    const expected = UNIT_TYPES.flatMap((type) =>
+      shownFactions(type).map((faction) => `${faction} ${type}`),
+    );
     const animals = ['wildlife nipper', 'wildlife slab', 'wildlife slab'];
     expect(units.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
       [...expected, ...mechs, ...animals].sort(),
@@ -46,6 +48,10 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
       ).sort(),
     );
     expect(buildings.every(({ finished }) => finished)).toBe(true);
+  });
+
+  it('has workers of those who can have them (AC-UNT-018.2)', () => {
+    expect(shownFactions('workers')).toEqual(['blue', 'green']);
   });
 
   it('has a calm slab, and one that stands', () => {

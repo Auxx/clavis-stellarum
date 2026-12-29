@@ -27,6 +27,7 @@ const UNIT_WEAPONS: Record<UnitType, WeaponType | null> = {
   tamedBeast: 'tamedBeast',
   chimera: 'chimera',
   shieldCarrier: null,
+  workers: null,
   nipper: 'nipper',
   slab: 'slab',
 };

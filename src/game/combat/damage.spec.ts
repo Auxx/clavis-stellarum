@@ -49,6 +49,7 @@ describe('armourOf', () => {
       tamedBeast: 'light',
       chimera: 'heavy',
       shieldCarrier: 'heavy',
+      workers: 'light',
       nipper: 'light',
       slab: 'heavy',
     });
@@ -73,6 +74,7 @@ describe('targetKindOf', () => {
       tamedBeast: 'infantry',
       chimera: 'heavy',
       shieldCarrier: 'heavy',
+      workers: 'infantry',
       nipper: 'infantry',
       slab: 'heavy',
     });

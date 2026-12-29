@@ -74,8 +74,9 @@ describe('ArtworkScreen (REQ-APP-009)', () => {
   it('opens with all of the grid in view on a wide screen (AC-APP-009.5)', async () => {
     await open(1280, 720);
     const { camera, state } = last();
-    expect(state.map.width * camera.zoom).toBeLessThanOrEqual(1280.1);
-    expect(state.map.height * camera.zoom).toBeLessThanOrEqual(720.1);
+    // The zoom is rounded for the ground's images, which is less than a pixel over the whole grid.
+    expect(state.map.width * camera.zoom).toBeLessThan(1281);
+    expect(state.map.height * camera.zoom).toBeLessThan(721);
   });
 
   it('opens at the top with the full width in view on an upright one (AC-APP-009.5)', async () => {

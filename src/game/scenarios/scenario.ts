@@ -168,6 +168,11 @@ export interface Scenario {
    */
   flaresHurtUnits?: boolean;
   /**
+   * Has workers that the player leaves alone go back to Shinsei by themselves (AC-UNT-018.6). Leave
+   * out for workers who stay with the player until somebody takes them.
+   */
+  workersGoBack?: true;
+  /**
    * `'announced'` for a mission with only the flares that its script announces
    * (AC-TUT-001.7). Random ones if left out (AC-ECO-005.1).
    */

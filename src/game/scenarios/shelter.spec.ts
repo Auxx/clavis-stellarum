@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isInShelter, MAP_OBJECT_KINDS } from '../map/map-data';
+import { isInShelter, SHELTER_KINDS } from '../map/map-data';
 import { createMission } from '../mission';
 import { applyCommands } from '../commands';
 import { runTicks } from '../testing/run-ticks';
@@ -20,7 +20,7 @@ describe('the shelter scenario', () => {
 
   it('has every kind of object that throws a shade', () => {
     const kinds = new Set(start().map.objects.map(({ kind }) => kind));
-    expect([...kinds].sort()).toEqual([...MAP_OBJECT_KINDS].sort());
+    expect([...kinds].sort()).toEqual([...SHELTER_KINDS].sort());
   });
 
   it('has every unit type inside and outside the shade, on free tiles', () => {

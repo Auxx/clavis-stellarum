@@ -28,6 +28,7 @@ const VEHICLES = [
   'shieldCarrier',
 ] as const;
 const ON_FOOT = [
+  'workers',
   'rifleInfantry',
   'rocketInfantry',
   'augmentedTrooper',

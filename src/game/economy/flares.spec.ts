@@ -283,7 +283,8 @@ const SHELTER_MAP = [
 ];
 const SHADE = { x: 4.5, y: 4.5 };
 const OPEN = { x: 4.5, y: 7.5 };
-const LIGHT_TYPES = UNIT_TYPES.filter((type) => armourOf(type) === 'light');
+// Nothing hurts workers (AC-UNT-018.1).
+const LIGHT_TYPES = UNIT_TYPES.filter((type) => armourOf(type) === 'light' && type !== 'workers');
 const HEAVY_TYPES = UNIT_TYPES.filter((type) => armourOf(type) === 'heavy');
 
 /** A mission in which the first tick is the first of a flare. */

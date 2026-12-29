@@ -46,6 +46,7 @@ const NAMED_HERE: Record<NamedHere, TextKey> = {
   thicket: 'artwork.names.thicket',
   overhang: 'artwork.names.overhang',
   wreck: 'artwork.names.wreck',
+  settlement: 'artwork.names.settlement',
   beacon: 'artwork.names.beacon',
   rover: 'artwork.names.rover',
   surveyTeam: 'artwork.names.surveyTeam',

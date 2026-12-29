@@ -51,6 +51,7 @@ import { standDeployed } from './units/mech';
 import { hijack } from './units/hijack';
 import { repair } from './units/repair';
 import { createUnit, type Unit, type UnitStore } from './units/unit';
+import { leadWorkers } from './units/workers';
 import { hasShowpiece, isShowpiece } from './units/unit-traits';
 import { type BuildingType, type UnitType, VALUES } from './values';
 import { createVision, look, rememberBuildings, type VisionStore } from './vision';
@@ -93,6 +94,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   waitingFlares: number;
   /** Whether a flare damages light units in the open, from the scenario (REQ-ECO-006). */
   flaresHurtUnits: boolean;
+  /** Whether workers that the player leaves alone go back to Shinsei by themselves (AC-UNT-018.6). */
+  workersGoBack: boolean;
   /** The overcharge or blackout of each faction, or null (REQ-BLD-008). How full a bank is, it holds itself. */
   surges: Record<Faction, Surge | null>;
   /** The shells in the air, also those of units that are gone (AC-UNT-012.4). */
@@ -172,6 +175,7 @@ export function createMission({
     randomFlares,
     waitingFlares: 0,
     flaresHurtUnits: scenario.flaresHurtUnits ?? false,
+    workersGoBack: scenario.workersGoBack ?? false,
     surges: { blue: null, red: null, green: null },
     shells: [],
     arrivals: [],
@@ -339,6 +343,9 @@ const SYSTEMS: readonly System[] = [
   // that is back stops the shots of its tick.
   advanceShields,
   moveUnits,
+  // After movement, so that distances are judged from where the units are now, and before `look`,
+  // because workers see for whoever has them.
+  leadWorkers,
   // Before everything that asks who is in sight.
   look,
   // After movement, so that ranges are judged from where the units are now.

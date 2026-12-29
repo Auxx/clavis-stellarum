@@ -19,7 +19,8 @@ import { deployMechs } from './units/mech';
 import { orderMove } from './units/order-move';
 import { orderHijack } from './units/hijack';
 import { endOwnWork, orderRepair } from './units/repair';
-import { isFactionUnit, isUnit, settle, type Unit } from './units/unit';
+import { endOwnWay } from './units/workers';
+import { isFactionUnit, isUnit, type Point, settle, type Unit } from './units/unit';
 import type { BuildingType, UnitType } from './values';
 import { canSee, isPlaceInSight } from './vision';
 
@@ -39,7 +40,8 @@ export type Command =
   /**
    * Fire at an enemy unit or building, going after it (AC-UNT-004.1). The building may be one
    * that is only remembered (AC-CTL-002.7). Units without a weapon ignore it. Refused for a building
-   * that the player has to spare, and then they go on with what they did (AC-ENC-004.4).
+   * that the player has to spare, and then they go on with what they did (AC-ENC-004.4). Nobody attacks
+   * workers, so it is a move to where they are, for units without a weapon too (AC-UNT-018.1).
    */
   | (UnitCommand & { type: 'attack'; targetId: number })
   /**
@@ -165,15 +167,7 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
     );
     switch (command.type) {
       case 'move':
-        orderMove(
-          state,
-          units.map(({ id }) => id),
-          command.x,
-          command.y,
-        );
-        // Once they are there, harvesters go on harvesting.
-        units.forEach(resumeHarvesting);
-        units.forEach(endOwnWork);
+        move(state, units, command);
         break;
       case 'gather':
         units.forEach((unit) => orderGather(state, unit, command.x, command.y));
@@ -195,6 +189,7 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
           settle(unit);
           stopHarvesting(unit);
           endOwnWork(unit);
+          endOwnWay(unit);
         });
         break;
       case 'deploy':
@@ -207,6 +202,19 @@ export function applyCommands(state: MissionState, commands: readonly Command[])
         break;
     }
   }
+}
+
+function move(state: MissionState, units: readonly Unit[], { x, y }: Point): void {
+  orderMove(
+    state,
+    units.map(({ id }) => id),
+    x,
+    y,
+  );
+  // Once they are there, harvesters go on harvesting.
+  units.forEach(resumeHarvesting);
+  units.forEach(endOwnWork);
+  units.forEach(endOwnWay);
 }
 
 /** Whether a building is one to spare, which is then told (AC-ENC-004.4). */
@@ -245,6 +253,10 @@ function attack(
     state.units.find(({ id }) => id === targetId) ??
     state.buildings.find(({ id }) => id === targetId);
   if (target && target.faction !== faction && target.health > 0 && canSee(state, faction, target)) {
+    if (isUnit(target) && target.workers) {
+      move(state, units, target);
+      return;
+    }
     if (!isUnit(target) && refuseAttack(state, faction, target)) return;
     for (const unit of armed) orderAttack(state, unit, target);
     return;

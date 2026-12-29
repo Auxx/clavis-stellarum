@@ -3,7 +3,7 @@ import { flareLight } from '../../game/economy/flares';
 import { factionFuel, type FuelBalance } from '../../game/economy/fuel';
 import type { Building } from '../../game/buildings/building';
 import { type Faction, FACTIONS } from '../../game/faction';
-import { isCalm, soldiersShown, type Unit } from '../../game/units/unit';
+import { isCalm, isLeftInPeace, soldiersShown, type Unit } from '../../game/units/unit';
 import { BuildingMotion, isWorkingType } from './building-motion';
 import {
   BUILDING_ART,
@@ -63,6 +63,7 @@ import { drawShells } from './shells';
 import { drawShots } from './shots';
 import { levelFor, type SpriteArt, SpriteCache, type SpriteLayer } from './sprite-cache';
 import { drawTargetMarks } from './target-marks';
+import { drawWorkerSigns } from './worker-signs';
 import { type BuildingType, VALUES } from '../../game/values';
 import { canSee, isPlaceInSight } from '../../game/vision';
 import { JungleGlow } from './jungle-glow';
@@ -254,6 +255,17 @@ export class CanvasRenderer implements Renderer {
       this.pixelRatio,
       frame.fogHidden === true,
     );
+    if (!frame.artOnly) {
+      drawWorkerSigns(
+        context,
+        state,
+        this.playerFaction,
+        camera,
+        frame.alpha,
+        this.pixelRatio,
+        frame.fogHidden === true,
+      );
+    }
     // Over the fog too, and on an enemy's building as it was last seen (D-47.4). The artwork
     // screen shows buildings as they are with enough fuel (AC-APP-009.4).
     if (!frame.artOnly) {
@@ -658,8 +670,8 @@ export class CanvasRenderer implements Renderer {
 
     for (const unit of visible) {
       if (frame.artOnly) break;
-      // A calm slab passes for a boulder (AC-WLD-003.2).
-      if (unit.faction === this.playerFaction || isCalm(unit)) continue;
+      // A calm slab passes for a boulder (AC-WLD-003.2), and workers are nobody's enemy.
+      if (unit.faction === this.playerFaction || isLeftInPeace(unit)) continue;
       const x = (blend(unit.prevX, unit.x, alpha) - centre.x) * scale + originX;
       const y = (blend(unit.prevY, unit.y, alpha) - centre.y) * scale + originY;
       const mark = this.sprites.get(level, unit.type, unit.faction, 0, 'mark', 'body');

@@ -5,6 +5,7 @@ import { newShield, type Shield } from '../combat/shields';
 import { type Faction, isFaction, type Side } from '../faction';
 import type { Mutation, UnitType } from '../values';
 import { isAlive } from './unit-traits';
+import { newWorkers, type Workers } from './workers';
 
 /** Go to a place, in tiles. */
 export interface MoveOrder {
@@ -206,6 +207,8 @@ export interface Unit {
   living?: Living;
   /** For a shield carrier, its shield (REQ-UNT-017). Left out for other units. */
   shield?: Shield;
+  /** For a group of workers, where they belong and who is about to have them (REQ-UNT-018). Left out for other units. */
+  workers?: Workers;
 }
 
 /** A unit of a faction, and not an animal. Only these can be ordered and use what a camp has. */
@@ -221,6 +224,14 @@ export function isFactionUnit(unit: Unit): unit is FactionUnit {
  */
 export function isCalm(unit: Pick<Unit, 'grazing' | 'calm'>): boolean {
   return unit.calm === true || unit.grazing?.mood === 'calm';
+}
+
+/**
+ * Whether nobody attacks it by themselves, and nothing notices it as an enemy: what is calm, and workers,
+ * who can't be attacked at all (AC-UNT-018.1).
+ */
+export function isLeftInPeace(unit: Pick<Unit, 'grazing' | 'calm' | 'workers'>): boolean {
+  return unit.workers !== undefined || isCalm(unit);
 }
 
 /** The part of the mission state that holds units. */
@@ -276,7 +287,8 @@ export function createUnit<Owner extends Side>(
     };
   }
   if (type === 'shieldCarrier') unit.shield = newShield();
-  if (faction === 'green' && isAlive(type)) {
+  if (type === 'workers') unit.workers = newWorkers({ x, y });
+  if (faction === 'green' && isAlive(type) && type !== 'workers') {
     unit.living = {
       mutations: [],
       earned: 0,

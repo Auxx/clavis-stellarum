@@ -38,6 +38,8 @@ const RADIUS: Record<UnitType, number> = {
   tamedBeast: 0.65,
   chimera: 1.7,
   shieldCarrier: 0.9,
+  // Nothing destroys them.
+  workers: 0,
 };
 
 /** As far as it does damage, from the middle of the bank (AC-BLD-008.9). */

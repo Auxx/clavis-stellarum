@@ -109,6 +109,7 @@ export function fakeCanvas(width = 0, height = 0): FakeCanvas {
     },
     moveTo: step('moveTo'),
     lineTo: step('lineTo'),
+    quadraticCurveTo: step('quadraticCurveTo'),
     arc: step('arc'),
     ellipse: step('ellipse'),
     roundRect: step('roundRect'),

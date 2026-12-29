@@ -152,7 +152,7 @@ function distanceBetween(a: Building, b: Building): number {
 
 /**
  * Has each full bank that was destroyed in this tick damage everything near it, whoever it belongs
- * to (AC-BLD-008.9). One that this destroys explodes too, and as each is destroyed only once, it
+ * to (AC-BLD-008.9), but not workers (AC-UNT-018.1). One that this destroys explodes too, and as each is destroyed only once, it
  * ends. Must run after all other damage, and before what is destroyed is removed.
  */
 export function explodeBanks(state: MissionState): void {
@@ -165,6 +165,7 @@ export function explodeBanks(state: MissionState): void {
     const { id, faction } = bank;
     state.events.push({ type: 'exploded', id, faction, ...middleOf(bank) });
     for (const unit of state.units) {
+      if (unit.workers) continue;
       if (distanceToBuilding(bank, unit) <= reach) unit.health = Math.max(0, unit.health - damage);
     }
     for (const building of state.buildings) {

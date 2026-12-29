@@ -381,6 +381,29 @@ describe('MissionInput', () => {
       expect(input.marks.current).toMatchObject([{ x: 35, y: 33 }]);
     });
 
+    it('moves to workers instead, and is heard as a move (AC-UNT-018.1)', () => {
+      enemy.health = 0;
+      if (!frame) throw new Error('no frame');
+      createUnit(frame.state, 'workers', 'green', 34, 33);
+      tap(tank);
+      heard.length = 0;
+      tap({ x: 34, y: 33 });
+      expect(sent).toEqual([moveTo(34, 33, tank.id)]);
+      expect(input.marks.current).toMatchObject([{ kind: 'move', x: 34, y: 33 }]);
+      expect(heard).toEqual(['move']);
+    });
+
+    it('lets go of workers who go over to Shinsei (AC-UNT-018.2)', () => {
+      if (!frame) throw new Error('no frame');
+      const workers: Unit = createUnit(frame.state, 'workers', 'blue', 26, 33);
+      tap(workers);
+      input.update(16);
+      expect(selected()).toEqual([workers.id]);
+      workers.faction = 'green';
+      input.update(16);
+      expect(selected()).toEqual([]);
+    });
+
     it('moves there when the enemy is destroyed', () => {
       tap(tank);
       enemy.health = 0;
