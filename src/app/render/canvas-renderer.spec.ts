@@ -2664,15 +2664,23 @@ describe('CanvasRenderer ground marks (AC-APP-005.6)', () => {
     context.fillRect = () => {
       if (context.fillStyle === DUSK_TINT) painted.push('dusk');
       if (context.fillStyle === FLARE_TINT) painted.push('flare');
-      if (context.fillStyle === PALETTE.tyreMark) painted.push('marks');
     };
     const art = (name: string) => ({
       draw: (target: CanvasRenderingContext2D) => names.set(target.canvas, name),
       reach: () => 0.5,
     });
+    // Tyre marks are drawn on canvases of their own first.
+    const factory: typeof fakeCanvasFactory = (width, height) => {
+      const canvas = fakeCanvasFactory(width, height);
+      const target = canvas.getContext('2d') as CanvasRenderingContext2D;
+      target.fillRect = () => {
+        if (target.fillStyle === PALETTE.tyreMark) names.set(canvas, 'marks');
+      };
+      return canvas;
+    };
     const renderer = new CanvasRenderer(
       screen.canvas,
-      fakeCanvasFactory,
+      factory,
       () => undefined,
       art('unit'),
       'blue',

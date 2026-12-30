@@ -6,7 +6,8 @@ import { createUnit, type Unit } from '../../game/units/unit';
 import { UNIT_TYPES, type UnitType, VALUES } from '../../game/values';
 import { look } from '../../game/vision';
 import {
-  drawGroundMarks,
+  drawScorchMarks,
+  drawTyreMarks,
   GroundMarks,
   SCORCH_LIMIT,
   TYRE_OPACITY,
@@ -275,14 +276,15 @@ describe('GroundMarks: scorch marks (AC-APP-005.6)', () => {
   });
 });
 
-describe('drawGroundMarks', () => {
+describe('drawing ground marks', () => {
   // The middle of the screen is (24, 24), at 20 pixels per tile.
   const camera = { centre: { x: 24, y: 24 }, zoom: 20, viewport: { width: 400, height: 300 } };
 
   function draw(marks: GroundMarks, tick: number, pixelRatio = 1) {
     const screen = fakeCanvas();
     const context = screen.canvas.getContext('2d') as CanvasRenderingContext2D;
-    drawGroundMarks(context, marks, tick, camera, pixelRatio);
+    drawTyreMarks(() => context, marks, camera, pixelRatio);
+    drawScorchMarks(context, marks.scorches, tick, camera, pixelRatio);
     return { shapes: screen.shapes, prints: screen.rects, inks: screen.rectInks, context };
   }
 

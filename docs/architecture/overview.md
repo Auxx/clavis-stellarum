@@ -144,7 +144,9 @@ tested by the first playable slice (D-11.1).
 - **A-1.12** Sprites are pre-rendered at the current zoom level (D-9.11) and reused.
   Terrain is drawn once per zoom level, in chunks of 16 × 16 tiles, and cached.
   Chunks that haven't been on screen for long can be dropped to save memory. The glow of a jungle
-  pulses, so it is drawn over them in every frame (D-53.25). _(My call.)_
+  pulses, so it is drawn over them in every frame (D-53.25). Tyre marks are kept in chunks of their own, of
+  8 × 8 tiles, to which new marks are added. A chunk is drawn anew when marks in it have faded, at most
+  4 times a second. _(My call.)_
 - **A-1.13** The whole state of a mission is plain data, separate from drawing
   and input, so that saving can be added later without rewriting the game logic.
   _(My call.)_

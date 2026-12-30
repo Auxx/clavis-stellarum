@@ -40,6 +40,11 @@ export class FrameLoop {
      * events of the last tick, so this is the place to take them.
      */
     private readonly afterTick?: () => void,
+    /**
+     * Frames that come sooner than this after the last one are left out, ticks and drawing, so that
+     * a phone with a fast screen stays cooler (AC-APP-004.5).
+     */
+    private readonly leastFrameMs = 0,
   ) {}
 
   /** How fast the mission runs, where 1 is real time (AC-APP-006.8). */
@@ -82,6 +87,7 @@ export class FrameLoop {
   private readonly onFrame = (nowMs: number): void => {
     // Requested first, so that `stop` can still cancel it while drawing.
     this.handle = this.scheduler.request(this.onFrame);
+    if (this.lastMs !== undefined && nowMs - this.lastMs < this.leastFrameMs) return;
     const elapsedMs = nowMs - (this.lastMs ?? nowMs);
     this.lastMs = nowMs;
     const { ticks, alpha, droppedMs } = this.clock.advance(nowMs);

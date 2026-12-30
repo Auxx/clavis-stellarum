@@ -168,7 +168,17 @@ export class GroundMarks {
    * It grows faster while many vehicles drive. All marks age by it, so none ever gets stronger
    * again when they stop, and an older mark is never stronger than a newer one.
    */
-  private wear = 0;
+  private worn = 0;
+  private count = 0;
+
+  get wear(): number {
+    return this.worn;
+  }
+
+  /** How many pairs of tyre marks there have ever been. */
+  get made(): number {
+    return this.count;
+  }
 
   /** How much is left of a tyre mark, from 1 to 0. */
   tyreStrength(mark: TyreMark): number {
@@ -219,6 +229,7 @@ export class GroundMarks {
       const angle = blendAngle(unit.prevHullAngle, unit.hullAngle, at);
       const scale = ART_SCALE[unit.type];
       const mark = this.tyres.add();
+      this.count++;
       mark.x = blend(unit.prevX, unit.x, at);
       mark.y = blend(unit.prevY, unit.y, at);
       mark.cos = Math.cos(angle);
@@ -228,7 +239,7 @@ export class GroundMarks {
       mark.halfWidth = (PRINT_WIDTH / 2) * scale;
       mark.wear = this.wear;
     }
-    this.wear += 1 / tyreLifetime(driving);
+    this.worn += 1 / tyreLifetime(driving);
     while (this.tyres.length > 0 && this.tyreStrength(this.tyres.at(0)) <= 0) {
       this.tyres.dropOldest();
     }
@@ -256,37 +267,27 @@ export class GroundMarks {
 }
 
 /**
- * Draws the marks on screen, as they are in this tick. Draw them after the terrain and before
- * the light of a flare, which reddens them with the ground. Leaves the transform changed.
+ * Draws the tyre marks on screen from the one at `first` on, as they are in this tick, and returns the
+ * `wear` at which the first of them will look different, or infinity if it drew none. It asks for the
+ * context only if there is something to draw. Leaves the transform changed.
  */
-export function drawGroundMarks(
-  context: CanvasRenderingContext2D,
-  marks: GroundMarks,
-  tick: number,
-  camera: Camera,
-  pixelRatio: number,
-): void {
-  drawTyreMarks(context, marks, camera, pixelRatio);
-  drawScorchMarks(context, marks.scorches, tick, camera, pixelRatio);
-  context.globalAlpha = 1;
-}
-
-function drawTyreMarks(
-  context: CanvasRenderingContext2D,
+export function drawTyreMarks(
+  contextOf: () => CanvasRenderingContext2D,
   marks: GroundMarks,
   { centre, zoom, viewport }: Camera,
   pixelRatio: number,
-): void {
+  first = 0,
+): number {
   const { tyres } = marks;
   const { length } = tyres;
-  if (length === 0) return;
   const middleX = viewport.width / 2;
   const middleY = viewport.height / 2;
   const scale = zoom * pixelRatio;
-  context.fillStyle = PALETTE.tyreMark;
+  let context: CanvasRenderingContext2D | undefined;
+  let nextFade = Infinity;
   // Newer marks are never fainter, so those of one step follow each other.
   let lastStep = 0;
-  for (let i = 0; i < length; i++) {
+  for (let i = first; i < length; i++) {
     const mark = tyres.at(i);
     const strength = marks.tyreStrength(mark);
     if (strength <= 0) continue;
@@ -302,6 +303,13 @@ function drawTyreMarks(
     if (Math.abs(x - middleX) > middleX + reach || Math.abs(y - middleY) > middleY + reach) {
       continue;
     }
+    if (!context) {
+      context = contextOf();
+      context.fillStyle = PALETTE.tyreMark;
+    }
+    // The strength at which it falls to the next step.
+    const fadesAt = (TYRE_FADE_FROM * (step - 1)) / (TYRE_STEPS - 1);
+    nextFade = Math.min(nextFade, mark.wear + 1 - fadesAt);
     if (step !== lastStep) {
       lastStep = step;
       context.globalAlpha = (TYRE_OPACITY * step) / TYRE_STEPS;
@@ -314,9 +322,12 @@ function drawTyreMarks(
     context.fillRect(-halfLength, side - halfWidth, halfLength * 2, halfWidth * 2);
     context.fillRect(-halfLength, -side - halfWidth, halfLength * 2, halfWidth * 2);
   }
+  if (context) context.globalAlpha = 1;
+  return nextFade;
 }
 
-function drawScorchMarks(
+/** Draws the scorch marks on screen, as they are in this tick. Leaves the transform changed. */
+export function drawScorchMarks(
   context: CanvasRenderingContext2D,
   scorches: GroundMarks['scorches'],
   tick: number,
@@ -360,6 +371,7 @@ function drawScorchMarks(
       disc(context, Math.cos(angle) * 1.2, Math.sin(angle) * 1.1, 0.08, PALETTE.scorch);
     }
   }
+  context.globalAlpha = 1;
 }
 
 function disc(

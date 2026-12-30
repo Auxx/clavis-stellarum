@@ -36,7 +36,7 @@ import { drawFuelSigns } from './fuel-signs';
 import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGoalMarks } from './goal-marks';
-import { drawGroundMarks } from './ground-marks';
+import { drawScorchMarks } from './ground-marks';
 import { drawHealingSigns } from './healing-signs';
 import { drawDusk, drawFlareLight } from './lighting';
 import { drawOverchargeSigns } from './overcharge-signs';
@@ -75,6 +75,7 @@ import {
   get2d,
   TerrainCache,
 } from './terrain-cache';
+import { TyreLayer } from './tyre-layer';
 import {
   ART_SCALE,
   deployStep,
@@ -119,6 +120,7 @@ const LAYER_OFFSET = {
 export class CanvasRenderer implements Renderer {
   private readonly context: CanvasRenderingContext2D;
   private readonly terrain: TerrainCache;
+  private readonly tyres: TyreLayer;
   private readonly glow: JungleGlow;
   private readonly sprites: SpriteCache;
   private readonly buildingSprites: BuildingSpriteCache;
@@ -152,6 +154,7 @@ export class CanvasRenderer implements Renderer {
   ) {
     this.context = get2d(canvas);
     this.terrain = new TerrainCache(canvasFactory, drawTiles);
+    this.tyres = new TyreLayer(canvasFactory);
     this.glow = new JungleGlow(canvasFactory);
     this.sprites = new SpriteCache(canvasFactory, art);
     this.fog = new Fog(canvasFactory, playerFaction);
@@ -172,7 +175,9 @@ export class CanvasRenderer implements Renderer {
     context.fillRect(0, 0, canvas.width, canvas.height);
     this.terrain.draw(context, state.map, camera, this.pixelRatio);
     if (frame.groundMarks) {
-      drawGroundMarks(context, frame.groundMarks, state.tick, camera, this.pixelRatio);
+      const { groundMarks } = frame;
+      this.tyres.draw(context, groundMarks, state.tick, state.map, camera, this.pixelRatio);
+      drawScorchMarks(context, groundMarks.scorches, state.tick, camera, this.pixelRatio);
     }
     // On the terrain and its marks only, so that units and buildings keep their own colours.
     drawDusk(context, state.map.dark, canvas.width, canvas.height);

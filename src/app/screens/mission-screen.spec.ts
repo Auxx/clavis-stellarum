@@ -33,7 +33,13 @@ import { isHeardButton } from '../sound/button-sounds';
 import type { SoundName } from '../sound/sound-list';
 import { type PlayOptions, Sounds } from '../sound/sounds';
 import { Minimap } from '../minimap/minimap';
-import { LESS_MOTION, MINIMAP_IN_CORNER, MissionScreen, RENDERER_FACTORY } from './mission-screen';
+import {
+  LEAST_FRAME_MS,
+  LESS_MOTION,
+  MINIMAP_IN_CORNER,
+  MissionScreen,
+  RENDERER_FACTORY,
+} from './mission-screen';
 import { PRESS_DELAY_MS } from './result-screen';
 
 describe('MissionScreen', () => {
@@ -102,6 +108,7 @@ describe('MissionScreen', () => {
         { provide: RENDERER_FACTORY, useValue: () => renderer },
         { provide: TOUCH_DEVICE, useValue: true },
         { provide: LESS_MOTION, useValue: () => lessMotion },
+        { provide: LEAST_FRAME_MS, useValue: 0 },
         { provide: MINIMAP_IN_CORNER, useFactory: () => desktop },
       ],
     });
