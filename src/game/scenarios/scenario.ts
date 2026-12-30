@@ -220,7 +220,7 @@ export interface Scenario {
     /** Whether raids get smaller as the mission goes on. `raid` is then the largest. */
     readonly raidShrinks?: true;
     /**
-     * Makes all flares great ones, which the script sets off (REQ-ECO-007): the raid that comes once before
+     * For a mission whose flares are all great ones, which its script sets off (REQ-ECO-007): the raid that comes once before
      * the first, if any, and the one that comes with each. Such a mission has `flaresHurtUnits` too.
      */
     readonly greatFlares?: { readonly before?: RaidForce; readonly each: RaidForce };

@@ -150,6 +150,13 @@ describe('forcesOf', () => {
     expect(without?.greatFlares.before).toEqual([]);
   });
 
+  it('tells of great flares only where flares hurt units, as it says', () => {
+    const wrong = Object.values(SCENARIOS).filter(
+      ({ sends, flaresHurtUnits }) => sends?.greatFlares && !flaresHurtUnits,
+    );
+    expect(wrong.map(({ name }) => name)).toEqual([]);
+  });
+
   it("says whether an opponent's radar calls guards, and not the player's (REQ-RAD-005)", () => {
     expect(forcesOf({ ...JUNGLE, radarCallsGuards: 'green' })?.radarCallsGuards).toBe(true);
     expect(forcesOf({ ...JUNGLE, radarCallsGuards: 'blue' })?.radarCallsGuards).toBe(false);

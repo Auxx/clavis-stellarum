@@ -80,7 +80,7 @@ describe('BeltMap', () => {
     expect(end.y).toBeLessThan(open('collateral').end.y - 30);
   });
 
-  it("leads both attacks to the same mark on Shinsei's city, from the north and from the south (AC-WAR-011.13)", () => {
+  it("leads both attacks to the same mark on Shinsei's city, from the north and from the south (D-60.21)", () => {
     const shock = open('shockTreatment', [], true);
     const gardens = open('throughTheGardens', [], true);
     expect(shock.end).toEqual(gardens.end);
