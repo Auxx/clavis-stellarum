@@ -157,6 +157,44 @@ describe('MissionDialog', () => {
     });
   });
 
+  describe('for mission 9 (AC-HUB-009.8)', () => {
+    const EIGHTH = [
+      'arrivalFee',
+      'firstInstalment',
+      'foundation',
+      'hotEdge',
+      'collateral',
+      'hostileTakeover',
+      'assetRecovery',
+      'bigStrike',
+    ] as const;
+    const openNinth = () => {
+      const offered = missionsAfter(EIGHTH).map(({ mission, harder }) =>
+        offer(mission, { harder }),
+      );
+      return open(offered, null, EIGHTH);
+    };
+
+    it('has both attacks on the city, a short one by the clock and a long one', () => {
+      const { root, find } = openNinth();
+      expect(root.querySelectorAll('app-choice-card')).toHaveLength(2);
+      const shock = find('mission-shockTreatment')?.textContent;
+      expect(shock).toContain('while a great flare turns off its gun turrets');
+      expect(shock).toContain('A short, hard fight by the clock');
+      expect(shock).toContain('Great flares, which hurt units and turn off your camp too');
+      const gardens = find('mission-throughTheGardens')?.textContent;
+      expect(gardens).toContain('one camp at a time');
+      expect(gardens).toContain('A long advance');
+      expect(root.textContent).not.toContain('Harder');
+    });
+
+    it("says that both attack the same city, and that the other way won't come back", () => {
+      expect(openNinth().lead()).toBe(
+        "Two ways to attack the same city. The one you turn down won't come back.",
+      );
+    });
+  });
+
   it('names the building that would be damaged, in both versions (AC-HUB-009.7, D-5.27)', () => {
     for (const harder of [false, true]) {
       const { root } = open([offer('runOnTheBank', { harder })], null, [], 'bar');

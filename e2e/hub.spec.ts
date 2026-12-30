@@ -517,10 +517,25 @@ const LATER_CHOICES = [
       },
     ),
   ],
+  // Mission 9, with everything of the city and more than either of them sends.
+  [
+    later(
+      'shockTreatment',
+      false,
+      { greatFlares: { before: SENT, each: SENT } },
+      { flaresHurtUnits: true, radarCallsGuards: 'green' },
+    ),
+    later(
+      'throughTheGardens',
+      false,
+      { gardenPacks: [[5], [6], [5, 5]] },
+      { radarCallsGuards: 'green' },
+    ),
+  ],
 ] as const;
 
 for (const size of [...PHONE_SIZES, { width: 1440, height: 900 }]) {
-  test(`the choices of missions 7 and 8 can be read and made at ${size.width} × ${size.height} (AC-HUB-009.5 to 009.7, AC-HUB-011.4)`, async ({
+  test(`the choices of missions 7 to 9 can be read and made at ${size.width} × ${size.height} (AC-HUB-009.5 to 009.8, AC-HUB-011.4)`, async ({
     page,
   }) => {
     await page.setViewportSize(size);

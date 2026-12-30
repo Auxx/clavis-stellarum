@@ -2290,3 +2290,6 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
 - **D-60.20** Guards go after artillery that hits their place from beyond their chase limit (Aux, 2026-12-30). Before, it could destroy the edge of a place undisturbed, and nobody came to help either, even with a working radar. They chase it as far beyond
   the limit as it can stand and still hit a building there, and only once it has hit something or come near. This counts for all guards in every mission, with a radar or without, and for patrols. Other units have to come as near as before, so artillery can lure guards past
   units that wait for them. _(The distance, and that it counts everywhere: my call.)_
+- **D-60.21** The choice of mission 9 says how long and how hard each attack is, beside what to expect there. On the map of the belt both ways end at one mark on Shinsei's city, from the hot side and from the dark side. The informant's list
+  (D-56.9) also has the raid before the first great flare and the one with each, that all flares are great ones, a radar that calls guards, and how many nippers come for all gardens together. That guards fall back isn't in it, nor
+  when anything comes: that is for the mission to show. _(My call.)_

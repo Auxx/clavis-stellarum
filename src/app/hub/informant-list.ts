@@ -52,10 +52,14 @@ export class InformantList {
     const { texts } = this;
     const { units, buildings, raid, raidShrinks, takeBack, forGroup } = this.forces();
     const { drained, waves, animals, packs, rigPacks, flares } = this.forces();
+    const { greatFlares, radarCallsGuards, gardenPacks } = this.forces();
     const wildlife = [
       ...this.amounts(animals),
       ...(packs ? [texts.text('hub.informant.packs')] : []),
       ...(rigPacks ? [texts.text('hub.informant.rigPacks')] : []),
+      ...(gardenPacks > 0
+        ? [texts.text('hub.informant.gardenPacks', { count: texts.number(gardenPacks) })]
+        : []),
     ];
     return [
       {
@@ -72,6 +76,21 @@ export class InformantList {
         id: 'raid',
         label: texts.text(raidShrinks ? 'hub.informant.largestRaid' : 'hub.informant.raid'),
         text: texts.list(this.amounts(raid)),
+      },
+      {
+        id: 'beforeGreatFlare',
+        label: texts.text('hub.informant.beforeGreatFlare'),
+        text: texts.list(this.amounts(greatFlares.before)),
+      },
+      {
+        id: 'withGreatFlare',
+        label: texts.text('hub.informant.withGreatFlare'),
+        text: texts.list(this.amounts(greatFlares.each)),
+      },
+      {
+        id: 'radar',
+        label: texts.text('hub.informant.radar'),
+        text: radarCallsGuards ? texts.text('hub.informant.callsGuards') : '',
       },
       {
         id: 'takeBack',

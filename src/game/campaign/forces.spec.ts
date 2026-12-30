@@ -45,11 +45,14 @@ describe('forcesOf', () => {
       raidShrinks: false,
       takeBack: [],
       forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: { count: 0, units: [] },
       animals: [],
       packs: false,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'cutFuel',
     });
   });
@@ -126,6 +129,37 @@ describe('forcesOf', () => {
     expect(forces).toMatchObject({ rigPacks: true, packs: false });
   });
 
+  it('has great flares, and the raids before the first and with each of them (REQ-WAR-012)', () => {
+    const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+    const before = { ...none, augmentedTrooper: 2 };
+    const each = { ...none, rocketInfantry: 1, tamedBeast: 4 };
+    const shock = { ...JUNGLE, flaresHurtUnits: true };
+    const forces = forcesOf({ ...shock, sends: { greatFlares: { before, each } } });
+    expect(forces).toMatchObject({
+      flares: 'great',
+      raid: [],
+      greatFlares: {
+        before: [{ type: 'augmentedTrooper', count: 2 }],
+        each: [
+          { type: 'rocketInfantry', count: 1 },
+          { type: 'tamedBeast', count: 4 },
+        ],
+      },
+    });
+    const without = forcesOf({ ...shock, sends: { greatFlares: { each } } });
+    expect(without?.greatFlares.before).toEqual([]);
+  });
+
+  it("says whether an opponent's radar calls guards, and not the player's (REQ-RAD-005)", () => {
+    expect(forcesOf({ ...JUNGLE, radarCallsGuards: 'green' })?.radarCallsGuards).toBe(true);
+    expect(forcesOf({ ...JUNGLE, radarCallsGuards: 'blue' })?.radarCallsGuards).toBe(false);
+  });
+
+  it('has the nippers of all packs that come for gardens together (AC-WAR-013.9)', () => {
+    const forces = forcesOf({ ...JUNGLE, sends: { gardenPacks: [[5], [6], [5, 5]] } });
+    expect(forces).toMatchObject({ gardenPacks: 21, packs: false, rigPacks: false });
+  });
+
   it('says whether raids shrink', () => {
     const raid = { rifleInfantry: 0, rocketInfantry: 1, mainTank: 0 };
     const forces = forcesOf({ ...JUNGLE, sends: { raid, raidShrinks: true } });
@@ -185,6 +219,8 @@ describe('forcesOf', () => {
       raidShrinks: false,
       takeBack: [],
       forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: {
         count: 3,
@@ -197,6 +233,7 @@ describe('forcesOf', () => {
       animals: [],
       packs: false,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'hurtUnits',
     });
   });
@@ -229,6 +266,8 @@ describe('forcesOf', () => {
         { type: 'tamedBeast', count: 2 },
       ],
       forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: {
         count: 2,
@@ -242,6 +281,7 @@ describe('forcesOf', () => {
       animals: [],
       packs: true,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'cutFuel',
     });
   });
@@ -274,6 +314,8 @@ describe('forcesOf', () => {
         { type: 'tamedBeast', count: 3 },
       ],
       forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: {
         count: 2,
@@ -287,6 +329,7 @@ describe('forcesOf', () => {
       animals: [],
       packs: true,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'cutFuel',
     });
   });
@@ -318,6 +361,8 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 1 },
         { type: 'tamedBeast', count: 2 },
       ],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: {
         count: 1,
@@ -331,6 +376,7 @@ describe('forcesOf', () => {
       animals: [],
       packs: true,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'cutFuel',
     });
   });
@@ -362,11 +408,14 @@ describe('forcesOf', () => {
       raidShrinks: true,
       takeBack: [],
       forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: { count: 0, units: [] },
       animals: [],
       packs: true,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'cutFuel',
     });
   });
@@ -399,6 +448,8 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 2 },
         { type: 'tamedBeast', count: 3 },
       ],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: { count: 0, units: [] },
       waves: {
         count: 1,
@@ -413,6 +464,7 @@ describe('forcesOf', () => {
       animals: [],
       packs: true,
       rigPacks: false,
+      gardenPacks: 0,
       flares: 'cutFuel',
     });
   });
@@ -425,6 +477,8 @@ describe('forcesOf', () => {
       raidShrinks: false,
       takeBack: [],
       forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: false,
       drained: {
         count: 4,
         units: [
@@ -450,6 +504,7 @@ describe('forcesOf', () => {
       ],
       packs: true,
       rigPacks: true,
+      gardenPacks: 0,
       flares: 'hurtUnits',
     });
   });
