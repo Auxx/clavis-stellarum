@@ -186,6 +186,6 @@ New in 0.8.0, based on D-60.2. The building that a city stands or falls with.
 
 - **AC-BLD-011.1** Nobody can construct or hijack it. It needs no fuel, and nobody repairs it.
 - **AC-BLD-011.2** It is the largest building on the map, and can be told from all others at the smallest zoom on a phone, without colour.
-- **AC-BLD-011.3** Its look changes at two thirds and at one third of its health.
+- **AC-BLD-011.3** Its look changes at two thirds and at one third of its health. Out of sight it looks as the player last saw it.
 - **AC-BLD-011.4** Destroyed, it leaves a ruin that stays for the rest of the mission. Units can walk through it, and nothing can be constructed there.
 - **AC-BLD-011.5** Its rules belong to any faction, so that El Mandato's city can have one later. Only Shinsei's is drawn in this version.

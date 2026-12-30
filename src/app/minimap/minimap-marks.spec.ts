@@ -134,6 +134,33 @@ describe('the marks of the minimap', () => {
     expect(holes('red')).toBe(1);
   });
 
+  it('show a ruin as an outline, once its place is known, and under what is remembered there', () => {
+    const state = missionOn(...ROWS);
+    const office = placeBuilding(state, 'headOffice', 'green', 20, 3, FINISHED);
+    look(state);
+    rememberBuildings(state);
+    state.ruins.push({ type: 'headOffice', faction: 'green', x: 20, y: 3 });
+    const { screen } = draw(state);
+    const body = screen.rectInks.indexOf(MINIMAP_INK.buildings.green);
+    expect(body).toBeGreaterThan(0);
+    // The two lines of the ruin come before the building, and stay inside its edge.
+    const edge = screen.rects[body - 1];
+    for (const ruin of screen.rects.slice(0, body - 1)) {
+      expect(ruin.x - 1.75).toBeGreaterThanOrEqual(edge?.x ?? Infinity);
+      expect(ruin.width + 3.5).toBeLessThanOrEqual(edge?.width ?? 0);
+    }
+
+    state.buildings.splice(state.buildings.indexOf(office), 1);
+    rememberBuildings(state);
+    const rects = draw(state).screen.rects;
+    expect(rects).toHaveLength(2);
+    expect(rects[0]?.width).toBeGreaterThan(35);
+
+    state.vision.blue.revealed.fill(false);
+    expect(draw(state).screen.rects).toHaveLength(0);
+    expect(draw(state, { fogHidden: true }).screen.rects).toHaveLength(2);
+  });
+
   it('are at least 4 pixels wide, also where a tile is smaller (AC-RAD-002.3)', () => {
     const state = missionOn(...ROWS);
     createUnit(state, 'mainTank', 'blue', 5, 5);

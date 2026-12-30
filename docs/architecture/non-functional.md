@@ -168,7 +168,7 @@ confirmed; they can be revisited cheaply.
   scenario, so the heat and the marks of shelter are not measured.
 - **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
-  speed and with a CPU 4 times slower. It also zooms and pans over the jungle of Short supply on a desktop, where no
+  speed and with a CPU 4 times slower. It also zooms and pans over the jungle of Short supply and over Shinsei's city on a desktop, where no
   frame may take longer than 50 ms, or 100 ms with the older renderer (NF-4.1). _(My call.)_ It uses an optimised build and stays out of
   CI, where timings are unreliable. Add `--headed` on a computer with a graphics
   card, and keep the window visible. On a phone, open `?test&debug` on a

@@ -1,6 +1,12 @@
 import { flareStatus } from '../../game/economy/flares';
 import type { Faction } from '../../game/faction';
-import { objectTiles, SHELTER_KINDS, type ShelterKind, TileKind } from '../../game/map/map-data';
+import {
+  objectTiles,
+  SHELTER_KINDS,
+  type ShelterKind,
+  throwsShade,
+  TileKind,
+} from '../../game/map/map-data';
 import type { MissionState } from '../../game/mission';
 import { isRevealed } from '../../game/vision';
 import type { Camera } from './camera';
@@ -139,7 +145,7 @@ export function drawShelterMarks(
   DASH[1] = period - DASH[0];
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   for (const object of state.map.objects) {
-    if (object.kind === 'settlement') continue;
+    if (!throwsShade(object)) continue;
     const shape = SHAPES[object.kind];
     const left = (object.x - centre.x) * zoom + viewport.width / 2;
     const top = (object.y - centre.y) * zoom + viewport.height / 2;

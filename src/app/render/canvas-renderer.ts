@@ -25,6 +25,7 @@ import {
   lightOpacity,
   lightX,
   RIG_DRILL_Y,
+  officeLookOf,
   rigLookOf,
   stepOf,
 } from './building-sprites';
@@ -49,7 +50,12 @@ import { drawMuzzleFlashes } from './muzzle-flash';
 import { PALETTE, SHADOW_OPACITY } from './palette';
 import { drawRepairs } from './repair-sparks';
 import { WallJoins } from './wall-joins';
-import { collectShownBuildings, type ShownBuilding, shownFuel } from './remembered-buildings';
+import {
+  collectShownBuildings,
+  type ShownBuilding,
+  shownFuel,
+  shownHealthLeft,
+} from './remembered-buildings';
 import type { FrameInput, Renderer } from './renderer';
 import { drawShelterMarks } from './shelter-marks';
 import { drawShieldHits, drawShields } from './shield-marks';
@@ -180,12 +186,13 @@ export class CanvasRenderer implements Renderer {
       this.tyres.draw(context, groundMarks, state.tick, state.map, camera, this.pixelRatio);
       drawScorchMarks(context, groundMarks.scorches, state.tick, camera, this.pixelRatio);
     }
-    drawRuinMarks(context, state.ruins, camera, this.pixelRatio);
     // On the terrain and its marks only, so that units and buildings keep their own colours.
     drawDusk(context, state.map.dark, canvas.width, canvas.height);
     // Over the dusk, which would swallow it, and under all that stands on the map.
     const seconds = frame.lessMotion ? undefined : (state.tick + frame.alpha) / TICK_RATE;
     this.glow.draw(context, state.map, camera, this.pixelRatio, seconds);
+    // In its own colours as buildings are, and over the glow of the plants that grew under the building.
+    drawRuinMarks(context, state.ruins, camera, this.pixelRatio, this.buildingSprites);
     drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
     if (!frame.artOnly) this.drawShieldMarks(frame);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
@@ -377,6 +384,7 @@ export class CanvasRenderer implements Renderer {
       const isRig = type === 'surveyRig' && 'health' in building;
       let look: FuelLook = 'full';
       if (isRig) look = rigLookOf(building);
+      else if (type === 'headOffice') look = officeLookOf(shownHealthLeft(state, building));
       else if (step === BUILDING_STEPS && !artOnly)
         look = fuelLookOf(type, shownFuel(building, fuel[faction]));
       const { width, height } = VALUES.buildings[type].size;

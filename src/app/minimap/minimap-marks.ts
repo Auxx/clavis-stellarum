@@ -1,9 +1,10 @@
 import type { Building } from '../../game/buildings/building';
+import type { Ruin } from '../../game/buildings/ruins';
 import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
-import { canSee } from '../../game/vision';
+import { canSee, isRevealed } from '../../game/vision';
 import { INTERFACE_INK, MINIMAP_INK } from '../render/palette';
 import { collectShownBuildings, type ShownBuilding } from '../render/remembered-buildings';
 
@@ -18,6 +19,8 @@ const UNIT_RADIUS = 0.75;
 const GOAL_RADIUS = 1.6;
 /** The dark middle of an enemy's building against its shorter side, and of workers' mark. */
 const HOLE = 0.36;
+/** The outline of a ruin. */
+const RUIN_LINE = 1.5;
 
 /**
  * What stands and moves on the minimap, in a shape for each kind, so that nothing depends on
@@ -43,6 +46,10 @@ export class MinimapMarks {
   ): void {
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     const { known, player } = this;
+    // Under the buildings: a head office that the player hasn't seen fall is still remembered there.
+    for (const ruin of state.ruins) {
+      if (fogHidden || isRevealed(state, player, ruin)) drawRuin(context, ruin, scale);
+    }
     collectShownBuildings(state, player, known, this.byFaction, fogHidden);
     for (const building of known) drawBuilding(context, building, scale, player);
 
@@ -140,6 +147,21 @@ function drawBuilding(
   const hole = Math.min(width, height) * HOLE;
   context.fillStyle = MINIMAP_INK.edge;
   context.fillRect(left + (width - hole) / 2, top + (height - hole) / 2, hole, hole);
+}
+
+/** A ruin is a square as its building was, but only its outline, with nothing of its owner's colour. */
+function drawRuin(context: CanvasRenderingContext2D, { type, x, y }: Ruin, scale: number): void {
+  const { width, height } = VALUES.buildings[type].size;
+  // Inside the edge that its building had, so that nothing shows round one that is only remembered.
+  const size = Math.max(Math.max(width, height) * scale, LEAST_BUILDING) - RUIN_LINE;
+  const left = (x + width / 2) * scale - size / 2;
+  const top = (y + height / 2) * scale - size / 2;
+  context.strokeStyle = MINIMAP_INK.edge;
+  context.lineWidth = RUIN_LINE + 2 * EDGE;
+  context.strokeRect(left, top, size, size);
+  context.strokeStyle = MINIMAP_INK.ruin;
+  context.lineWidth = RUIN_LINE;
+  context.strokeRect(left, top, size, size);
 }
 
 function drawGoal(context: CanvasRenderingContext2D, x: number, y: number, radius: number): void {

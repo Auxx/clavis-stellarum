@@ -92,6 +92,30 @@ describe('the ground of the minimap (AC-RAD-002.1, AC-RAD-002.2)', () => {
     expect(light(MINIMAP_INK.rock) - light(MINIMAP_INK.thicket)).toBeGreaterThan(40);
   });
 
+  it('shows the houses of a city apart from rock and everything else, by how light they are (AC-WAR-011.4)', () => {
+    for (const dark of [false, true]) {
+      const { state, ground, inkAt } = setUp();
+      state.map.dark = dark;
+      state.map.objects.push({ kind: 'flats', x: 10, y: 2 }, { kind: 'settlement', x: 20, y: 2 });
+      for (const [x, kind] of [
+        [5, TileKind.Shelter],
+        [6, TileKind.Thicket],
+        [7, TileKind.FuelDeposit],
+        [10, TileKind.Rock],
+        [20, TileKind.Rock],
+      ] as const) {
+        state.map.tiles[tileIndex(state.map, x, x < 10 ? 0 : 2)] = kind;
+      }
+      state.map.fuelLeft = VALUES.fuelDeposit.fuel;
+      ground.update(state);
+      const house = light(inkAt(10, 2));
+      const others = [0, 1, 2, 3, 5, 6, 7].map((x) => light(inkAt(x)));
+      for (const other of others) expect(Math.abs(house - other)).toBeGreaterThan(12);
+      // A settlement stays as it was.
+      expect(inkAt(20, 2)).toBe(MINIMAP_INK.rock);
+    }
+  });
+
   it('shows open ground where a field has run out', () => {
     const { state, ground, inkAt } = setUp();
     ground.update(state);

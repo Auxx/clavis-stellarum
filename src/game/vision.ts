@@ -1,5 +1,5 @@
 import { towersWork } from './buildings/broadcast-tower';
-import { type Building, footprintOf } from './buildings/building';
+import { type Building, footprintOf, healthLeft } from './buildings/building';
 import { factionFuel, type FuelBalance } from './economy/fuel';
 import type { UnitDestroyed } from './events';
 import { type Faction, FACTIONS, type Side } from './faction';
@@ -16,6 +16,8 @@ export interface RememberedBuilding extends Pick<
 > {
   /** The fuel its faction had then, which shows in how it looks (AC-ECO-004.5). */
   fuel: FuelBalance;
+  /** The share of its health that it had then, which shows in how a head office looks (AC-BLD-011.3). */
+  healthLeft: number;
 }
 
 /** What one side sees, has seen and remembers. Plain data (A-1.13). */
@@ -190,7 +192,17 @@ export function changeSides(state: MissionState, building: Building, faction: Fa
   watch(state, next, 1);
   const { x, y, builtTicks, finished } = building;
   const fuel = factionFuel(state, faction);
-  state.vision[loser].remembered.push({ id, type, faction, x, y, builtTicks, finished, fuel });
+  state.vision[loser].remembered.push({
+    id,
+    type,
+    faction,
+    x,
+    y,
+    builtTicks,
+    finished,
+    fuel,
+    healthLeft: healthLeft(state, building),
+  });
 }
 
 /**
@@ -276,6 +288,7 @@ function remember(state: MissionState, viewer: Faction, vision: Vision): void {
       known.builtTicks = builtTicks;
       known.finished = finished;
       known.fuel = { ...fuel };
+      known.healthLeft = healthLeft(state, building);
       continue;
     }
     // Whatever was remembered in its place must be gone.
@@ -291,6 +304,7 @@ function remember(state: MissionState, viewer: Faction, vision: Vision): void {
       builtTicks,
       finished,
       fuel: { ...fuel },
+      healthLeft: healthLeft(state, building),
     });
   }
 }

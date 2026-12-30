@@ -153,6 +153,35 @@ for (const { width, height } of PHONE_SIZES) {
   });
 }
 
+for (const { width, height } of PHONE_SIZES) {
+  test(`the minimap of a map taller than wide can be read at ${width} × ${height} (AC-RAD-003.2)`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'The narrow and low screens are phones');
+    await page.setViewportSize({ width, height });
+    await startMission(page, 'shinseiCity');
+    await mapButton(page).tap();
+    await slidIn(page);
+    const box = await boxOf(minimap(page));
+    expect(box.width / box.height).toBeCloseTo(88 / 128, 1);
+    // 1.4 pixels for a tile were too few.
+    expect(box.width / 88).toBeGreaterThan(1.7);
+    // Two tiles of the battle at least are left above it.
+    expect(box.y).toBeGreaterThan(44 + 80);
+
+    // The scout vehicle, which the view goes to.
+    const scout = await placeOn(page, { x: 44.5 / 88, y: 111.5 / 128 });
+    await page.touchscreen.tap(scout.x, scout.y);
+    const bar = (await page.locator('.right-side').boundingBox())?.y ?? 0;
+    const upper = (await boxOf(page.locator('.minimap'))).y;
+    await page.touchscreen.tap(width / 2, (bar + upper) / 2);
+    await postNotices(page, NOTICE, NOTICE, NOTICE, NOTICE);
+    await expectClear(page, ['action-map', 'notifications', 'action-stop', 'action-clear']);
+    await expectApart(page.getByTestId('action-stop'), page.getByTestId('notifications'));
+  });
+}
+
 for (const size of [
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },

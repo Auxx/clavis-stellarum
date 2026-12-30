@@ -16,8 +16,8 @@ import {
 } from './map-data';
 
 /**
- * A map as written in code (A-1.21): a name, one string per row, and the rock overhangs,
- * wrecks and settlements, each with the top-left tile of its shape. The rows show the tiles of those too, so
+ * A map as written in code (A-1.21): a name, one string per row, and the large
+ * objects, each with the top-left tile of its shape. The rows show the tiles of those too, so
  * that they are a picture of the whole map, and loading checks that both agree.
  */
 export const mapDefinitionSchema = z.object({
