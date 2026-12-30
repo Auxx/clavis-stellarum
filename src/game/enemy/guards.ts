@@ -29,6 +29,11 @@ const REAIM = 1;
  */
 const RETURN_TICKS = TICK_RATE;
 
+/** From the middle of the largest building to its corner, in tiles. Ranges count from the edge of a building. */
+const BUILDING_REACH = Math.max(
+  ...Object.values(VALUES.buildings).map(({ size }) => Math.hypot(size.width, size.height) / 2),
+);
+
 /** How far a place in the shade has to be from others for a patrol to go there, in tiles. */
 const SHADE_ROOM = 0.9;
 
@@ -77,9 +82,9 @@ export interface Patrol {
  * sees, one that damages a guard or building of the group, and one that damages a harvester of their
  * faction's within the chase limit (D-58.34). They go back to their posts when none is left. If their
  * faction can't see it, they go to where it is. They give up a chase beyond a limit from the
- * middle, so that they can't be pulled across the map. That limit is further for artillery (D-60.20). A patrol does the same from where it is on its
- * way, and then goes on with it (AC-WAR-004.2). Only units with a post are guards. Must
- * run after `attack`, which records who fired at whom.
+ * middle, so that they can't be pulled across the map. For artillery the limit is further (D-60.20). A
+ * patrol does the same from where it is on its way, and then goes on with it (AC-WAR-004.2). Only units
+ * with a post are guards. Must run after `attack`, which records who fired at whom.
  *
  * While a radar calls them (REQ-RAD-005), a group with nobody to fight at its own place helps a group of
  * its faction within `VALUES.guardCalls.range` that has. Its guards are then held by the chase limit of that
@@ -204,7 +209,8 @@ function groupOf(groups: readonly GuardGroup[], building: Building): GuardGroup 
 /**
  * Who damaged in this tick what each group defends, by the group's name: a guard or building of its
  * own, or a harvester of its faction's near it, which every group that would chase that far comes for.
- * A hit on a guard that has gone to help counts for the group that it helps too.
+ * A hit on a guard that has gone to help counts for the group that it helps, and for its own only while it is
+ * still near its own place.
  */
 function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string, number[]> {
   const attackers = new Map<string, number[]>();
@@ -223,9 +229,9 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
     const guard = guards.find(({ id }) => id === targetId);
     const name = guard?.guardPost?.group;
     if (guard && name !== undefined) {
-      add(name, shooterId);
-      const helps = state.guardCalls && state.guardGroups.find((one) => one.name === name)?.helps;
-      if (helps && goesToHelp(guard)) add(helps, shooterId);
+      const group = state.guardGroups.find((one) => one.name === name);
+      if (!group || isAtOwnPlace(group, guard)) add(name, shooterId);
+      if (group?.helps && goesToHelp(guard)) add(group.helps, shooterId);
       return;
     }
     const building = state.buildings.find(({ id }) => id === targetId);
@@ -246,11 +252,21 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
 }
 
 /**
+ * Whether a hit on a guard is an attack on the place of its group: near it, or while the group is after somebody
+ * who attacked it. A guard that is away to help, or on its way back from there, would else bring everybody out.
+ */
+function isAtOwnPlace(group: GuardGroup, guard: Unit): boolean {
+  return group.targetIds.length > 0 || distance(guard, group) <= group.chaseLimit;
+}
+
+/**
  * How far from the middle of a group its guards chase a unit: up to the chase limit, and artillery as much
- * further as it fires, or it could destroy the edge of their place undisturbed (D-60.20).
+ * further as it can stand and still hit a building there, or it could destroy the edge of their place
+ * undisturbed (D-60.20).
  */
 function chaseLimitFor(state: MissionState, { chaseLimit }: GuardGroup, { type }: Unit): number {
-  return type === 'artillery' ? chaseLimit + rangeOf(state, 'artillery') : chaseLimit;
+  if (type !== 'artillery') return chaseLimit;
+  return chaseLimit + rangeOf(state, 'artillery') + BUILDING_REACH;
 }
 
 /** The enemy units that the guards of a group are after now. */

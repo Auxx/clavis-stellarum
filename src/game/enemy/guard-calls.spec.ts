@@ -271,6 +271,51 @@ describe('who helps while the radar works (AC-RAD-005.1)', () => {
   });
 });
 
+describe('artillery that hits a helper (D-60.17, D-60.20)', () => {
+  it('is an enemy of the group that it helps, and brings out neither its own chimera nor a third group', () => {
+    const { state, west, middle, east, intruder } = helping();
+    const chimera = addGuard(state, middle.group, 'chimera', MIDDLE.x + 2, MIDDLE.y);
+    const [tank] = middle.guards as [Unit];
+    // Within its longer limit from the middle, too.
+    const artillery = createUnit(state, 'artillery', 'blue', WEST.x + 7, WEST.y + 9);
+    expect(apart(artillery, MIDDLE)).toBeLessThan(
+      LIMITS.chaseLimit + VALUES.weapons.artillery.range,
+    );
+    artillery.health = 1e6;
+    orderAttack(state, artillery, tank);
+    for (let i = 0; !west.group.targetIds.includes(artillery.id); i++) {
+      if (i > 200) throw new Error('nothing is hit');
+      tank.health = VALUES.units.mainTank.health;
+      tick(state);
+      expectAfter(middle, intruder);
+    }
+    for (let i = 0; i < 200; i++) {
+      tank.health = VALUES.units.mainTank.health;
+      tick(state);
+      expect(middle.group.targetIds).toEqual([]);
+      expect(chimera.order).toBeNull();
+    }
+    expectAtPosts(east);
+  });
+
+  it('brings nobody out either while the helper is on its way back', () => {
+    const { state, middle, east, intruder } = helping();
+    intruder.health = 0;
+    const [tank] = middle.guards as [Unit];
+    const artillery = createUnit(state, 'artillery', 'blue', tank.x, tank.y + 9);
+    orderAttack(state, artillery, tank);
+    const full = tank.health;
+    for (let i = 0; tank.health === full; i++) {
+      if (i > 200) throw new Error('it was not hit');
+      expect(apart(tank, MIDDLE)).toBeGreaterThan(LIMITS.chaseLimit);
+      tank.x = tank.prevX;
+      tick(state);
+    }
+    expect(middle.group.targetIds).toEqual([]);
+    expectAtPosts(east);
+  });
+});
+
 describe('until when they help (AC-RAD-005.1, 005.2)', () => {
   it('is until the tick after the radar is destroyed', () => {
     const { state, radar, middle, west, intruder } = helping();

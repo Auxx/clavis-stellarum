@@ -2279,9 +2279,10 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   units of others that pass. They no longer hold workers, so the player can take a group that stands among them, and no group goes back to that side. _(My call.)_
 - **D-60.16** A patrol sets out for the shade 20 seconds before any flare, a great one too, although that is announced 60 seconds ahead. No patrol meets a great flare in 0.8.0, so AC-WAR-004.6 is only about the others. _(My call.)_
 - **D-60.17** Who helps whom, in the small (AC-RAD-005.1). The distance is measured between the middles of two groups. A group helps the nearest one that has an enemy at its own place, and stays with it until none is left there. Nobody comes
-  for a group that only helps, so a fight at one end of the city doesn't empty the other. Its own place comes first. A helper chases as far as the group that it helps, and whoever hits it there is that group's enemy too.
+  for a group that only helps, so a fight at one end of the city doesn't empty the other. Its own place comes first. A helper chases as far as the group that it helps, and whoever hits it there is that group's enemy, and not that of its own group, which would bring out its chimera and the groups near it.
   Others come to help a patrol, although a patrol helps nobody. _(My call.)_
 - **D-60.18** Guards act on a change of the radar at once, but on no more than one a second, so that they don't swing to and fro when its fuel comes and goes. The scenario names the side whose radar calls guards, and no mission before mission 9
   does. _(My call.)_
 - **D-60.20** Guards go after artillery that hits their place from beyond their chase limit (Aux, 2026-12-30). Before, it could destroy the edge of a place undisturbed, and nobody came to help either, even with a working radar. They chase it as far beyond
-  the limit as it fires, and only once it has hit something or come near. This counts for all guards in every mission, with a radar or without, and for patrols. Other units have to come as near as before. _(The distance, and that it counts everywhere: my call.)_
+  the limit as it can stand and still hit a building there, and only once it has hit something or come near. This counts for all guards in every mission, with a radar or without, and for patrols. Other units have to come as near as before, so artillery can lure guards past
+  units that wait for them. _(The distance, and that it counts everywhere: my call.)_
