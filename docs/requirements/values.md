@@ -150,6 +150,8 @@ _(My call.)_
 | An enemy unit that red sees this near makes the guards attack | 10     |
 | The guards give up a chase beyond                             | 15     |
 
+Guards everywhere chase artillery as much further as it fires, which is 10 tiles (D-60.20).
+
 ## Red's raids
 
 Times count from when the player first has a target for the raids

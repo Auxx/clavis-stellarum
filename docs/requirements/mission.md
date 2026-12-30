@@ -34,7 +34,7 @@ rebuild, except in Short supply, where Shinsei harvest (AC-WAR-008.3). _(My call
   attacks what it meets on the way.
 - **AC-MIS-002.4** Raids alternate between the routes across the map.
 - **AC-MIS-002.5** Red's guards attack anyone red sees near the camp and anyone who attacks
-  it, and return to their place afterwards.
+  it, and return to their place afterwards. They chase artillery further than other units (D-60.20).
 - **AC-MIS-002.6** Raids only come while the player has a target for them. The
   raid timer starts when a target enters the game, which for a building is when
   it is finished. It stops when the last target is gone, and starts again with

@@ -770,7 +770,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-23.1** Guards belong to a group, which has a middle, a distance at which it notices enemies and
   a limit to its chase. They go after a unit within the first distance that red sees, or that damages a
   guard or building of the group. They keep after it until it is destroyed or beyond the limit, and a
-  guard that gets that far itself turns back. Units that fire from further away are not chased. The
+  guard that gets that far itself turns back. Units that fire from further away are not chased, except artillery since 0.8.0 (D-60.20). The
   practice battle has one group round red's camp centre, with 10 and 15 tiles. _(My call.)_
 - **D-23.2** All guards of a group go after an intruder together, each after the nearest one. A guard
   stays with its target while others come nearer, as a unit with an attack order does. _(My call.)_
@@ -2283,3 +2283,5 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   Others come to help a patrol, although a patrol helps nobody. _(My call.)_
 - **D-60.18** Guards act on a change of the radar at once, but on no more than one a second, so that they don't swing to and fro when its fuel comes and goes. The scenario names the side whose radar calls guards, and no mission before mission 9
   does. _(My call.)_
+- **D-60.20** Guards go after artillery that hits their place from beyond their chase limit (Aux, 2026-12-30). Before, it could destroy the edge of a place undisturbed, and nobody came to help either, even with a working radar. They chase it as far beyond
+  the limit as it fires, and only once it has hit something or come near. This counts for all guards in every mission, with a radar or without, and for patrols. Other units have to come as near as before. _(The distance, and that it counts everywhere: my call.)_

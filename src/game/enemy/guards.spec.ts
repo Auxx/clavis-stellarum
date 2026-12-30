@@ -607,3 +607,65 @@ describe("guards near a harvester of their faction's (plan 0.7.0-11)", () => {
     expect(group.targetIds).toEqual([]);
   });
 });
+
+describe('guards and artillery beyond their chase limit (D-60.20)', () => {
+  const PLACE = { x: 45.5, y: 10.5 };
+  const LIMITS = { alertRange: 6, chaseLimit: 10 };
+  const FURTHEST = LIMITS.chaseLimit + VALUES.weapons.artillery.range;
+
+  /** A tank that guards a plant, which a unit of the player's fires at from this far from its middle. */
+  function shelled(type: 'artillery' | 'mainTank', apart: number) {
+    const state = missionOn(...ROWS);
+    const group = addGuardGroup(state, 'place', PLACE, LIMITS);
+    const guard = addGuard(state, group, 'mainTank', PLACE.x, PLACE.y);
+    const plant = placeBuilding(state, 'fuelPlant', 'red', 36, 10, { finished: true });
+    const shooter = createUnit(state, type, 'blue', PLACE.x - apart, 11);
+    orderAttack(state, shooter, plant);
+    for (let i = 0; plant.health === VALUES.buildings.fuelPlant.health; i++) {
+      if (i > 200) throw new Error('it was not hit');
+      tick(state);
+    }
+    return { state, group, guard, shooter };
+  }
+
+  it('go after it, all the way until it is destroyed, and go back', () => {
+    const { state, group, guard, shooter } = shelled('artillery', 18);
+    expect(group.targetIds).toEqual([shooter.id]);
+    let furthest = 0;
+    for (let i = 0; state.units.includes(shooter); i++) {
+      if (i > 1200) throw new Error('it is still there');
+      tick(state);
+      furthest = Math.max(furthest, away(guard, PLACE));
+    }
+    expect(furthest).toBeGreaterThan(LIMITS.chaseLimit);
+    runTicks(state, 400);
+    expect(fromPost(guard)).toBeLessThan(0.5);
+  });
+
+  it('give it up beyond the limit and its range together', () => {
+    const { state, group, guard, shooter } = shelled('artillery', 18);
+    putAt(shooter, PLACE.x - FURTHEST + 0.1);
+    tick(state);
+    expect(group.targetIds).toEqual([shooter.id]);
+    putAt(shooter, PLACE.x - FURTHEST - 0.1);
+    tick(state);
+    expect(group.targetIds).toEqual([]);
+    expect(guard.order?.type).not.toBe('attack');
+  });
+
+  it('do not go after it when it only stands there', () => {
+    const state = missionOn(...ROWS);
+    const group = addGuardGroup(state, 'place', PLACE, LIMITS);
+    const guard = addGuard(state, group, 'mainTank', PLACE.x, PLACE.y);
+    createUnit(state, 'artillery', 'blue', PLACE.x - 15, 11);
+    runTicks(state, 60);
+    expect(group.targetIds).toEqual([]);
+    expect(guard.order).toBeNull();
+  });
+
+  it('do not go after another unit that fires from there', () => {
+    const { group, guard } = shelled('mainTank', LIMITS.chaseLimit + 1.5);
+    expect(group.targetIds).toEqual([]);
+    expect(guard.order).toBeNull();
+  });
+});

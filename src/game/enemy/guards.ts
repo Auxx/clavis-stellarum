@@ -3,6 +3,7 @@ import { buildingsOf } from '../buildings/queries';
 import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
 import { forEachHit } from '../combat/hits';
+import { rangeOf } from '../combat/weapons';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
 import { isInShelter, objectTiles, TileKind } from '../map/map-data';
@@ -39,7 +40,7 @@ export interface GuardGroup extends Point {
   faction: Faction;
   /** Its guards attack an enemy that comes this near its middle and that their faction sees. */
   alertRange: number;
-  /** They give up a chase of a unit that gets this far from it. Beyond the alert range. */
+  /** They give up a chase of a unit that gets this far from it, artillery excepted. Beyond the alert range. */
   chaseLimit: number;
   /**
    * The ids of the enemy units that its guards are after: those that came near or damaged one of
@@ -76,7 +77,7 @@ export interface Patrol {
  * sees, one that damages a guard or building of the group, and one that damages a harvester of their
  * faction's within the chase limit (D-58.34). They go back to their posts when none is left. If their
  * faction can't see it, they go to where it is. They give up a chase beyond a limit from the
- * middle, so that they can't be pulled across the map. A patrol does the same from where it is on its
+ * middle, so that they can't be pulled across the map. That limit is further for artillery (D-60.20). A patrol does the same from where it is on its
  * way, and then goes on with it (AC-WAR-004.2). Only units with a post are guards. Must
  * run after `attack`, which records who fired at whom.
  *
@@ -103,6 +104,9 @@ export function defend(state: MissionState): void {
     const own = guards.filter(({ guardPost }) => guardPost?.group === group.name);
     const helped = state.guardCalls ? chooseHelped(state.guardCalls, group, found) : undefined;
     const theirs = helped && found.get(helped);
+    // As far as the furthest of them may be, so that nobody turns round on the way to artillery.
+    let limit = group.chaseLimit;
+    for (const target of targets) limit = Math.max(limit, chaseLimitFor(state, group, target));
     if (group.patrol) {
       leadPatrol(
         state,
@@ -116,7 +120,7 @@ export function defend(state: MissionState): void {
       if (guard.health <= 0 || guard.deployed) continue;
       // Their targets are within the chase limit of their own group, which is the one that counts here.
       if (theirs && goesToHelp(guard)) engage(state, guard, theirs);
-      else if (distance(guard, group) > group.chaseLimit) goBack(guard);
+      else if (distance(guard, group) > limit) goBack(guard);
       else if (targets.length > 0) engage(state, guard, targets);
       else if (guard.order) goBack(guard);
       else if (
@@ -241,20 +245,28 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
   return attackers;
 }
 
+/**
+ * How far from the middle of a group its guards chase a unit: up to the chase limit, and artillery as much
+ * further as it fires, or it could destroy the edge of their place undisturbed (D-60.20).
+ */
+function chaseLimitFor(state: MissionState, { chaseLimit }: GuardGroup, { type }: Unit): number {
+  return type === 'artillery' ? chaseLimit + rangeOf(state, 'artillery') : chaseLimit;
+}
+
 /** The enemy units that the guards of a group are after now. */
 function findTargets(
   state: MissionState,
   group: GuardGroup,
   attackers: readonly number[] = [],
 ): Unit[] {
-  const { faction, alertRange, chaseLimit } = group;
+  const { faction, alertRange } = group;
   const wanted = new Set([...group.targetIds, ...attackers]);
   return state.units.filter((unit) => {
     if (!isEnemy(state, faction, unit.faction) || unit.health <= 0 || isLeftInPeace(unit)) {
       return false;
     }
     const apart = distance(unit, group);
-    if (wanted.has(unit.id)) return apart <= chaseLimit;
+    if (wanted.has(unit.id)) return apart <= chaseLimitFor(state, group, unit);
     return apart <= alertRange && canSee(state, faction, unit);
   });
 }

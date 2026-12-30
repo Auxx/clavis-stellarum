@@ -188,6 +188,22 @@ describe('who helps while the radar works (AC-RAD-005.1)', () => {
     expect(canSee(state, 'green', artillery)).toBe(true);
   });
 
+  it('comes for artillery that fires from beyond the chase limit too (D-60.20)', () => {
+    const { state, west, middle } = setUp();
+    const target = placeBuilding(state, 'fuelPlant', 'green', 19, 20, { finished: true });
+    // As far from the middle of the place as it can get here, on a slant.
+    const artillery = createUnit(state, 'artillery', 'blue', WEST.x - 7, WEST.y + 12);
+    expect(apart(artillery, WEST)).toBeGreaterThan(LIMITS.chaseLimit);
+    artillery.health = 1e6;
+    orderAttack(state, artillery, target);
+    for (let i = 0; west.group.targetIds.length === 0; i++) {
+      if (i > 200) throw new Error('nothing is hit');
+      tick(state);
+    }
+    expectAfter(west, artillery);
+    expectAfter(middle, artillery);
+  });
+
   it('is not a group that is busy itself', () => {
     const { state, west, middle } = setUp();
     const first = intruderAt(state, near(WEST, -8));
