@@ -33,7 +33,7 @@ from here, so change it here first.
 - **Ilse Brandt:** Account 7741. The attack on Shinsei's city is next. The board has agreed on a word for it. It is a merger.
 - **You:** Don't both sides have to sign a merger?
 - **Ilse Brandt:** Both sides that are left.
-- **Ilse Brandt:** The city stands or falls with its head office. Destroy that, and nobody in there is paid to go on fighting. The houses are not a target. They have been valued.
+- **Ilse Brandt:** The city stands or falls with its head office. Destroy that, and nobody in there is paid to go on fighting. The houses are not a target. The board intends to collect the rent.
 - **Ilse Brandt:** El Mandato have sent observers. They will fight whoever wins, and they are taking notes. Do not give them anything to write down.
 
 ### Radio in mission 9
@@ -44,9 +44,8 @@ These come in both missions, on top of the messages of each.
 | --------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
 | The city is seen                              | Anselm Dietz   | There it is. Flats, glasshouses, street lights. Somebody's left a bicycle out.             |
 | Shinsei's radar is seen                       | Anselm Dietz   | See that dish? While it turns, whoever we attack can call in all the others.               |
-| Right after                                   | Tobiah Penrose | A radar like that is greedy. One fuel plant fewer in the city, and it stops turning.       |
-| Shinsei lose the radar                        | Anselm Dietz   | Their radar's gone! They can't call each other now. One group at a time, boss.             |
-| Shinsei lose the barracks                     | Anselm Dietz   | That's their barracks down! There'll be no more raids on us from here.                     |
+| Right after                                   | Tobiah Penrose | A radar like that is greedy. Take enough of the city's fuel plants, and it stops turning.  |
+| Shinsei lose the radar                        | Anselm Dietz   | They've lost their radar! They can't call each other now. One group at a time, boss.       |
 | The chimera is seen                           | Anselm Dietz   | Something huge, guarding the head office! It heals if you let it rest, so don't!           |
 | The head office has less than half its health | Mina Seo       | Our head office is being renovated. Please excuse the noise, and take a brochure.          |
 | The city gives up                             | Anselm Dietz   | Hold your fire! They've stopped. All of them. They're just standing there.                 |
@@ -81,24 +80,24 @@ These come in both missions, on top of the messages of each.
 
 ### Radio in Shock treatment
 
-| When                                   | Who            | Message                                                                                 |
-| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
-| The mission starts                     | Ilse Brandt    | Deploy the camp, Manager. The city is in the south. The star has been notified.         |
-| Right after                            | Mina Seo       | Hello from Shinsei's city! We still have flats with a garden. Ask about our rates!      |
-| The camp centre is finished            | Tobiah Penrose | Camp centre, signed for. If you ask me, make mechs. They don't need fuel to shoot.      |
-| Right after                            | Ilse Brandt    | The great flare is on the clock. When it comes, be in the shade near the city.          |
-| The first raid sets out                | Ilse Brandt    | A raid has left the city for your camp. It is a small one. The next will not be.        |
-| A unit reaches a shelter near the city | Anselm Dietz   | There's room for all of us under here. This is where we wait for it, boss.              |
-| The first great flare is announced     | Ilse Brandt    | Great flare in one minute. While it lasts, nobody has any fuel. Stay in the shade.      |
-| Right after                            | Anselm Dietz   | A raid's leaving the city, too. They'll be at our camp just when its turrets go dark.   |
-| The first great flare starts           | Anselm Dietz   | There go their turrets! Radar, clinic, the lot! Now, boss! Tanks to the front!          |
-| Right after                            | Tobiah Penrose | Our camp's dark as well. Turrets, factory, kettle. Whatever still shoots, keep it here. |
-| Right after                            | Mina Seo       | Our city is saving energy at the moment. Thank you for doing the same!                  |
-| The first great flare ends             | Anselm Dietz   | Their lights are back on, and so are the turrets! Finish it, or get back to the shade!  |
-| Right after                            | Ilse Brandt    | The next great flare is less than four minutes away. This one will not be refunded.     |
-| The second great flare is announced    | Ilse Brandt    | Another great flare in one minute. The board asks what was wrong with the first.        |
-| The camp centre is lost                | Tobiah Penrose | The camp centre's gone! Get another one deployed. I haven't told Dispatch yet.          |
-| The mission is lost                    | Ilse Brandt    | The camp is lost. Shinsei will be letting the ground by next shift, with a garden.      |
+| When                                                                | Who            | Message                                                                                |
+| ------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------- |
+| The mission starts                                                  | Ilse Brandt    | Deploy the camp, Manager. The city is in the south. The star has been notified.        |
+| Right after                                                         | Mina Seo       | Hello from Shinsei's city! We still have flats with a garden. Ask about our rates!     |
+| The camp centre is finished                                         | Tobiah Penrose | Camp centre, signed for. If you ask me, make mechs. They don't need fuel to shoot.     |
+| Right after                                                         | Ilse Brandt    | The great flare is on the clock. When it comes, be in the shade near the city.         |
+| The first raid sets out                                             | Ilse Brandt    | A raid has left the city for your camp. It is a small one. The next will not be.       |
+| A unit reaches a shelter near the city before the first great flare | Anselm Dietz   | There's room for all of us under here. This is where we wait for it, boss.             |
+| The first great flare is announced                                  | Ilse Brandt    | Great flare in one minute. While it lasts, nobody has any fuel. Stay in the shade.     |
+| Right after                                                         | Anselm Dietz   | A raid's leaving the city, too. They'll be at our camp just when its turrets go dark.  |
+| The first great flare starts                                        | Anselm Dietz   | There go their turrets! Radar, clinic, the lot! Now, boss! Tanks to the front!         |
+| Right after                                                         | Tobiah Penrose | Our camp's dark as well. Turrets, factory, kettle. I hope you left some mechs at home. |
+| Right after                                                         | Mina Seo       | Our city is saving energy at the moment. Thank you for doing the same!                 |
+| The first great flare ends                                          | Anselm Dietz   | Their lights are back on, and so are the turrets! Finish it, or get back to the shade! |
+| Right after                                                         | Ilse Brandt    | The next great flare is less than four minutes away. This one will not be refunded.    |
+| The second great flare is announced                                 | Ilse Brandt    | Another great flare in one minute. The board asks what was wrong with the first.       |
+| The camp centre is lost                                             | Tobiah Penrose | The camp centre's gone! Get another one deployed. I haven't told Dispatch yet.         |
+| The mission is lost                                                 | Ilse Brandt    | The camp is lost. Shinsei will be letting the ground by next shift, with a garden.     |
 
 ## Through the gardens
 
@@ -123,27 +122,28 @@ These come in both missions, on top of the messages of each.
 
 ### Radio in Through the gardens
 
-| When                                                     | Who            | Message                                                                                 |
-| -------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
-| The mission starts                                       | Ilse Brandt    | Deploy the camp, Manager. The first garden is north of you. It is the weakest.          |
-| Right after                                              | Mina Seo       | Welcome to Shinsei's gardens! Tours are free. Please leave your vehicles at the gate.   |
-| The camp centre is finished                              | Tobiah Penrose | One camp centre, signed for, three to go. A vehicle factory makes the mobile camps.     |
-| The first pack is seen                                   | Anselm Dietz   | Nippers, after the harvester! You'd think they'd like it better in a garden.            |
-| A slab is seen                                           | Anselm Dietz   | One of the big animals, right beside the way. Go round it, boss. It was here first.     |
-| The first garden is seen                                 | Anselm Dietz   | There's the garden. Turrets, guards, a gene clinic. And somebody's raked the paths.     |
-| The first raid sets out                                  | Ilse Brandt    | A raid has left the city. It will go for whichever of your camps is nearest to it.      |
-| The first flare is announced                             | Ilse Brandt    | Flare on its way. The jungle keeps the heat off. Both sides will be short of fuel.      |
-| Guards fall back for the first time                      | Anselm Dietz   | They're falling back! Don't let them go, boss! We'll only have to fight them again!     |
-| Right after                                              | Dr Amélie Roux | Whoever was hurt will be changed at the next gene clinic. They will come back stronger. |
-| The first gene clinic is lost before its garden is taken | Ilse Brandt    | The gene clinic is gone. Now put a camp centre in that garden, and the garden is ours.  |
-| The first garden is taken                                | Ilse Brandt    | One garden is taken. Two are left. The wildlife is coming to look at the camp.          |
-| Right after                                              | Mina Seo       | You have picked a garden! Please water it twice a shift, and talk to it now and then.   |
-| The second garden is taken                               | Dr Amélie Roux | Each new camp draws more animals than the last. I don't think it is the camp they mind. |
-| Goal 2 is done                                           | Ilse Brandt    | All three gardens are ours. The city is in front of you. Destroy the head office.       |
-| Right after                                              | Mina Seo       | Our gardens are fully booked. Our city still has rooms, with a view of your tanks!      |
-| The city loses a fuel plant                              | Tobiah Penrose | That's one of their fuel plants gone. In the next flare, all their turrets will stop.   |
-| A camp centre is lost while another one stands           | Tobiah Penrose | We've lost a camp centre! A garden that's taken stays taken. So does the lease.         |
-| The mission is lost                                      | Ilse Brandt    | The last camp is lost. Shinsei have already planted something on it.                    |
+| When                                                                 | Who            | Message                                                                                  |
+| -------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
+| The mission starts                                                   | Ilse Brandt    | Deploy the camp, Manager. The first garden is north of you. It is the weakest.           |
+| Right after                                                          | Mina Seo       | Welcome to Shinsei's gardens! Tours are free. Please leave your vehicles at the gate.    |
+| The camp centre is finished                                          | Tobiah Penrose | One camp centre, signed for, three to go. A vehicle factory makes the mobile camps.      |
+| The first pack that goes for a harvester is seen                     | Anselm Dietz   | Nippers, after the harvester! You'd think they'd like it better in a garden.             |
+| A slab is seen                                                       | Anselm Dietz   | One of the big animals, right on the way. Go round it, boss. It was here first.          |
+| The first garden is seen                                             | Anselm Dietz   | There's the garden. Turrets, guards, a gene clinic. And somebody's raked the paths.      |
+| The first raid sets out                                              | Ilse Brandt    | A raid has left the city. It will go for whichever of your camps is nearest to it.       |
+| The first flare is announced                                         | Ilse Brandt    | Flare on its way. The jungle keeps the heat off. Both sides will be short of fuel.       |
+| Guards fall back for the first time                                  | Anselm Dietz   | They're falling back! Don't let them go, boss! We'll only have to fight them again!      |
+| Right after                                                          | Dr Amélie Roux | Whoever was hurt may be changed at the next gene clinic, and come back stronger.         |
+| The first gene clinic of a garden is lost before the garden is taken | Ilse Brandt    | Shinsei have lost that gene clinic. Now put a camp centre there, and the garden is ours. |
+| The first garden is taken                                            | Ilse Brandt    | One garden is taken. Two are left. The wildlife is coming to look at the camp.           |
+| Right after                                                          | Mina Seo       | You have picked a garden! Please water it twice a shift, and talk to it now and then.    |
+| The second garden is taken                                           | Dr Amélie Roux | Each new camp draws more animals than the last. I don't think it is the camp they mind.  |
+| Shinsei lose the barracks                                            | Anselm Dietz   | That's their barracks down! There'll be no more raids on us from here.                   |
+| The third garden is taken                                            | Ilse Brandt    | All three gardens are ours. The city is in front of you. Destroy the head office.        |
+| Right after                                                          | Mina Seo       | Our gardens are fully booked. Our city still has rooms, with a view of your tanks!       |
+| The city loses a fuel plant                                          | Tobiah Penrose | That's one of their fuel plants gone. A few more, and a flare will stop their turrets.   |
+| A camp centre is lost while another one stands                       | Tobiah Penrose | We've lost a camp centre! A garden that's taken stays taken. So does the lease.          |
+| The mission is lost                                                  | Ilse Brandt    | The last camp is lost. Shinsei have already planted something on it.                     |
 
 ## Hub after mission 9
 
@@ -184,7 +184,7 @@ In place of a briefing, until there is a mission 10. It fits both missions.
 
 - **Tobiah Penrose:** I've had to open an account for the star.
 - **You:** Does it owe us money?
-- **Tobiah Penrose:** We owe it. "Use of a great flare", 8,800. It's on your statement. The star hasn't sent an invoice, so the board has written one on its behalf.
+- **Tobiah Penrose:** We owe it. "Use of a great flare", 8,800. It's a flat rate, used or not. The star hasn't sent an invoice, so the board has written one on its behalf.
 - **You:** And who gets the money?
 - **Tobiah Penrose:** The board. It's looking after it, until the star asks.
 - **Tobiah Penrose:** It's the only account in the building that isn't overdue. I've put it at the front of the drawer. I look at it when the others get too much.
@@ -195,9 +195,9 @@ In place of a briefing, until there is a mission 10. It fits both missions.
 
 - **Anselm Dietz:** One of theirs got past us at the first garden. I'll be honest, boss. I saw them go, and I didn't say anything.
 - **You:** Did you see them again?
-- **Anselm Dietz:** In the city, when it all stopped. Bigger, with plates growing on their arms. They put the rifle down, looked at me and said, "You again."
+- **Anselm Dietz:** In the city, when it all stopped. Bigger, with plates growing out of their shoulders. They put the rifle down, looked at me and said, "You again."
 - **You:** What did you say?
-- **Anselm Dietz:** "You again." So we sat down. They said the arms itch. The clinic sees to it, once a month, or it gets bad. Then they asked me who runs the clinic now.
+- **Anselm Dietz:** "You again." So we sat down. They said the plates itch. Once a month, somebody has to see to them, or it gets bad. Then they asked me who does that now.
 - **Anselm Dietz:** I said that we do. They looked so relieved, boss. I haven't told them what we're like.
 
 ### Tobiah Penrose, after Through the gardens
@@ -206,7 +206,7 @@ In place of a briefing, until there is a mission 10. It fits both missions.
 - **You:** What do they owe?
 - **Tobiah Penrose:** The arrival fee.
 - **You:** They were there before us.
-- **Tobiah Penrose:** That's what they said. But it doesn't say who has to do the arriving. We arrived, so they pay. I read it three times, hoping that it was badly written.
+- **Tobiah Penrose:** That's what they said. But it doesn't say who has to do the arriving. We arrived, so they pay. I looked for the mistake. It's the best sentence in the whole contract.
 - **Tobiah Penrose:** One of them put "gardener" under "Occupation". We don't have a number for that. I wrote "air plant". It's nearly true, if you don't say it too fast.
 
 ## Bar after mission 9
@@ -224,9 +224,9 @@ The rumours here are about El Mandato, who come next. Either conversation can be
 
 ### Jonna Vik, after Through the gardens
 
-- **Jonna Vik:** Hear that? That's the radio. It used to get Shinsei as well. They had a programme about soil. I never listened to it, and now I miss it.
+- **Jonna Vik:** That's the radio you're hearing. It used to get Shinsei as well. They had a programme about soil. It was all about worms. We don't even have worms.
 - **You:** What does it get now?
-- **Jonna Vik:** El Mandato. "Good shift, friends." On every channel, and louder than last month. There must be more of those towers out there than anybody's counted.
+- **Jonna Vik:** El Mandato. "Good shift, friends." On every channel, and louder than last month. There must be more broadcast towers out there than anybody's counted.
 - **You:** You could turn it off.
 - **Jonna Vik:** I did. Then the regulars asked me to turn it on again. They don't believe a word of it, they say.
 - **Jonna Vik:** They just like it that somebody says "good shift".

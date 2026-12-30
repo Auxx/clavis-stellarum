@@ -71,6 +71,10 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - How long does The big strike take a player, with one fuel rig and with three, and is either clearly better? A script that
   knows what to do needed 24 and 12 minutes on 2026-12-29 (D-58.54), and a mission should take 15 to 20 (AC-WAR-005.5).
 - Is 20 to 25 minutes too long for Through the gardens on a phone? A mission in progress isn't saved (NF-3.4), and the reference phone gets warm (NF-4.1).
+- How many fuel plants does Shinsei's city need in Through the gardens? AC-WAR-013.10 wants its turrets to stop in a flare once one of six plants is lost. That holds only while everything stands: with the
+  three clinics of the gardens gone, 430 fuel is needed, and with their turrets gone too, 290. A flare with five plants leaves 250, which is enough for either (AC-ECO-004.4). The radar goes on too, because five plants make 500
+  without a flare. Fewer plants would do it, or gardens that don't count (found with plan 0.8.0-11; plan 0.8.0-13 has to answer it).
+- Do raids in Shock treatment end when the city's barracks is lost, as in Through the gardens (AC-WAR-013.8)? AC-WAR-012.5 doesn't say, so nobody says it on the radio there (plan 0.8.0-12).
 - Is an overcharge too easy to get in The big strike? With three fuel rigs a capacitor bank is full again after 14 seconds (D-58.55). A
   larger bank would change every mission.
 
