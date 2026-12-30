@@ -138,6 +138,10 @@ export interface Scenario {
   /** The groups of guards. Leave out for none. */
   guardGroups?: readonly ScenarioGuardGroup[];
   /**
+   * Whose working radar has its groups of guards help each other (REQ-RAD-005). Leave out for none.
+   */
+  radarCallsGuards?: Faction;
+  /**
    * What the raids that come by a timer head for: whatever matches one of these. Raids only come while the
    * player has such a target (AC-MIS-002.6). Leave out for no raids.
    */
