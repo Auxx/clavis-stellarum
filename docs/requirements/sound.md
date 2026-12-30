@@ -59,6 +59,15 @@ New in 0.5.0 (D-11.7), based on D-48 and D-52.6. The sounds are in [src/sounds](
   A shield carrier counts as a vehicle when it is selected, and workers as infantry. Several shields that go dark at once, as after an overcharge, are
   heard once, and so are several that come back at once.
 
+- **AC-SND-001.8** New in 0.8.0, these sounds play in a mission too. _(My call.)_
+
+  | When                                             | File             | Group |
+  | ------------------------------------------------ | ---------------- | ----- |
+  | A great flare begins, instead of `flare`         | `greatFlare`     | Game  |
+  | The head office falls, instead of `buildingLost` | `headOfficeLost` | Game  |
+
+  Both are heard wherever the player looks.
+
 ## REQ-SND-002 Notifications
 
 They belong to the notifications group.

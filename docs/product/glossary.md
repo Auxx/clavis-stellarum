@@ -41,6 +41,7 @@ rather than alphabetically.
 | Tamed beast         | A native animal that Shinsei steers with an implant. It belongs to Shinsei, not to the wildlife                                | Zergling, pet           |
 | Flare               | A burst from the star that cuts fuel production for a while, and hurts exposed units near the hot side                         |                         |
 | Shelter             | The shade of a rock overhang or a wreck, which protects units from a flare                                                     | Cover                   |
+| Great flare         | A far stronger flare that stops all fuel production, for everybody. Only in Shock treatment                                    | Superflare              |
 | Raid                | A group of an opponent's units sent to attack the player. A large one can come in several **waves**                            | Attack wave             |
 
 ## City hub
@@ -49,6 +50,8 @@ rather than alphabetically.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------ |
 | Central city      | A faction's main settlement, and the target its opponents try to destroy                                         | Capital, main base |
 | Dispatch tower    | The tower in the player's central city that Brandt works in. Run on the bank is lost with it                     |                    |
+| Head office       | The building that an opponent's city stands or falls with. The player's city has the **Dispatch tower** instead  | Headquarters       |
+| Give up           | What a city does when its head office is destroyed. Its units stop fighting                                      | Surrender          |
 | Hub               | The screen that shows the player's central city between missions                                                 | Lobby, menu        |
 | Visit             | One stay in the hub between two missions                                                                         | Turn               |
 | Hub building      | A building placed in the central city, as opposed to a mission building                                          |                    |
@@ -75,23 +78,24 @@ rather than alphabetically.
 
 ## Camps and buildings
 
-| Term             | Meaning                                                                                                                        | Avoid             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| Red's outpost    | A small group of El Mandato's buildings and guards away from its city. In code an `outpost`; not the Outpost of the whole game |                   |
-| Mobile camp      | The vehicle that deploys into a camp centre                                                                                    | MCV               |
-| Camp centre      | The building a mobile camp becomes, which can't move again                                                                     | Construction yard |
-| Area             | The ground round a camp centre where it can construct                                                                          | Build radius      |
-| Camp             | A camp centre and the mission buildings near it                                                                                | Base, colony      |
-| Mission building | A building constructed in a camp during a mission, as opposed to a hub building                                                |                   |
-| Fuel plant       | The mission building that raises fuel production                                                                               | Power plant       |
-| Fuelled          | Said of a building that slows down or goes dark when fuel production falls short                                               | Powered           |
-| Radar            | The mission building that gives the minimap and earlier warnings of flares, new in 0.5.0                                       |                   |
-| Minimap          | The small picture of the whole map that a radar gives, to see and move around by                                               | Overview map      |
-| Slowed, stopped  | What a lack of fuel does to a building. Never "without power" in the interface                                                 | Unpowered         |
-| Fuel rig         | The mission building that drains the fuel deposit in The big strike. Not the **survey rig** of mission 2                       | Drill             |
-| Settlement       | A place in the jungle where workers live who fled to Shinsei. Not a **camp**                                                   | Village           |
-| Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                             |                   |
-| Capacitor bank   | Blue's unique mission building, which stores spare fuel for **overcharging**. **Bank** for short, where that is clear          | Battery           |
+| Term             | Meaning                                                                                                                                     | Avoid             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Red's outpost    | A small group of El Mandato's buildings and guards away from its city. In code an `outpost`; not the Outpost of the whole game              |                   |
+| Mobile camp      | The vehicle that deploys into a camp centre                                                                                                 | MCV               |
+| Camp centre      | The building a mobile camp becomes, which can't move again                                                                                  | Construction yard |
+| Area             | The ground round a camp centre where it can construct                                                                                       | Build radius      |
+| Camp             | A camp centre and the mission buildings near it                                                                                             | Base, colony      |
+| Mission building | A building constructed in a camp during a mission, as opposed to a hub building                                                             |                   |
+| Fuel plant       | The mission building that raises fuel production                                                                                            | Power plant       |
+| Fuelled          | Said of a building that slows down or goes dark when fuel production falls short                                                            | Powered           |
+| Radar            | The mission building that gives the minimap and earlier warnings of flares, new in 0.5.0                                                    |                   |
+| Minimap          | The small picture of the whole map that a radar gives, to see and move around by                                                            | Overview map      |
+| Slowed, stopped  | What a lack of fuel does to a building. Never "without power" in the interface                                                              | Unpowered         |
+| Fuel rig         | The mission building that drains the fuel deposit in The big strike. Not the **survey rig** of mission 2                                    | Drill             |
+| Settlement       | A place in the jungle where workers live who fled to Shinsei. Not a **camp**                                                                | Village           |
+| Gene clinic      | Green's unique mission building. Not the **clinic** or the **gene lab** in the hub                                                          |                   |
+| Garden           | One of the three clearings of Shinsei's on the way to their city in Through the gardens. It is **taken** with a camp centre of the player's |                   |
+| Capacitor bank   | Blue's unique mission building, which stores spare fuel for **overcharging**. **Bank** for short, where that is clear                       | Battery           |
 
 ## Units
 
@@ -118,6 +122,7 @@ rather than alphabetically.
 | Augmented trooper | Green's early unique unit, a squad of settlers with implants                                                     | Mutant                |
 | Chimera           | Green's showpiece, a war animal grown in a laboratory                                                            | Boss                  |
 | Guard             | An opponent's unit that defends a place and returns to it                                                        | Defender              |
+| Fall back         | What living guards do when the gene clinic of their garden is lost: they join those of the next one              | Retreat               |
 | Load              | The substrate that a harvester carries                                                                           | Cargo                 |
 
 ## Faction rules

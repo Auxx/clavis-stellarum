@@ -179,3 +179,13 @@ New in 0.7.0, only in The big strike (REQ-WAR-007), based on D-58.7 and D-58.8.
 - **AC-BLD-010.4** While it drains, it adds to the fuel production of its side, by the rules of a fuel plant (AC-ECO-005.3 included). It goes on doing so when the deposit is empty, so that the camp doesn't go dark before the last attack.
 - **AC-BLD-010.5** The deposit visibly shrinks as it is drained.
 - **AC-BLD-010.6** Opponents don't hijack it. Repair bots repair it.
+
+## REQ-BLD-011 Head office
+
+New in 0.8.0, based on D-60.2. The building that a city stands or falls with.
+
+- **AC-BLD-011.1** Nobody can construct or hijack it. It needs no fuel, and nobody repairs it.
+- **AC-BLD-011.2** It is the largest building on the map, and can be told from all others at the smallest zoom on a phone, without colour.
+- **AC-BLD-011.3** Its look changes at two thirds and at one third of its health.
+- **AC-BLD-011.4** Destroyed, it leaves a ruin that stays for the rest of the mission. Units can walk through it, and nothing can be constructed there.
+- **AC-BLD-011.5** Its rules belong to any faction, so that El Mandato's city can have one later. Only Shinsei's is drawn in this version.

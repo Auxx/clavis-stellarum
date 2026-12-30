@@ -4,7 +4,7 @@
 
 The central city, based on D-5 and D-11.4. REQ-HUB-001 to 004 are its first version in 0.3.0, and
 REQ-HUB-005 to 009 are what 0.4.0 adds (D-11.6). REQ-HUB-010 to 012 are new in 0.6.0 (D-11.9), and
-REQ-HUB-013 in 0.7.0 (D-11.10). The
+REQ-HUB-013 in 0.7.0 (D-11.10). Mission 9 in REQ-HUB-005 and 009 is new in 0.8.0 (D-11.11). The
 [prototype](../../prototypes/tutorial/) shows how it looks and works, and
 [another](../../prototypes/hub/) shows the same for these (D-5.15).
 
@@ -66,6 +66,7 @@ REQ-HUB-013 in 0.7.0 (D-11.10). The
   | Mission 5   | Yes      | Yes        | The same                                              |
   | Mission 6   | Yes      | Yes        | The same, new in 0.7.0                                |
   | Mission 7   | Yes      | Yes        | The same, new in 0.7.0                                |
+  | Mission 8   | Yes      | Yes        | The same, new in 0.8.0                                |
 
 - **AC-HUB-005.2** The hub shows what can still be done in this visit. What isn't open yet isn't
   mentioned.
@@ -74,7 +75,7 @@ REQ-HUB-013 in 0.7.0 (D-11.10). The
 - **AC-HUB-005.4** Research and the building can be changed until the next mission is won, also after
   losing it (D-5.14).
 - **AC-HUB-005.5** All of it is usable as in AC-HUB-001.3, and nothing depends on colour or sound alone.
-- **AC-HUB-005.6** After the last mission there is, which is mission 5 until 0.6.0, then mission 6, and from 0.7.0 on mission 8, the hub offers no research, building or mini game while there is no next
+- **AC-HUB-005.6** After the last mission there is, which is mission 5 until 0.6.0, then mission 6, from 0.7.0 on mission 8, and from 0.8.0 on mission 9, the hub offers no research, building or mini game while there is no next
   mission. The visit is still open in the save, so that a later version can go on from it. _(My
   call.)_
 
@@ -155,6 +156,8 @@ REQ-HUB-013 in 0.7.0 (D-11.10). The
 
 - **AC-HUB-009.7** The card of Run on the bank says which building will be damaged if the player goes elsewhere (AC-HUB-012.2), in both
   versions.
+- **AC-HUB-009.8** For mission 9, new in 0.8.0, they are always Shock treatment and Through the gardens. What was turned down for mission 8 is gone, and the one of the two that isn't played never comes back. The dialog
+  says so.
 
 ## REQ-HUB-010 Upgrades
 

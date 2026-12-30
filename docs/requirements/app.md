@@ -153,7 +153,8 @@ A screen to judge the artwork by eye, for whoever tests the game. Based on D-46.
 - **AC-APP-009.2** The screen shows a map of open ground with every unit and finished building in the
   colours of every faction, every animal, a nest, thicket, and every large object and prop. The slab is there
   calm and standing. The buildings of the central city are there in blue only,
-  because only the player has them, and workers in blue and green only (AC-UNT-018.2).
+  because only the player has them, and workers in blue and green only (AC-UNT-018.2). The head office is there in
+  green only, with its ruin.
 - **AC-APP-009.3** The name of each is below it, at the same size at every zoom.
 - **AC-APP-009.4** Everything stands still. Buildings look as they do with enough fuel, and nothing has
   the mark of an enemy.
@@ -193,3 +194,4 @@ then. Based on D-45.5. _(The details: my call.)_
   and three finished builds, and mission 8 up to six and four, where a build is a building or an upgrade. For the harder Run on the bank it is one build
   fewer, because the first attack, which was turned down, damaged one. That also leaves four research options, because the
   damaged building's research isn't offered. Damage itself can't be chosen. _(My call.)_
+- **AC-APP-010.9** From 0.8.0 on, mission 9 offers up to seven research options and five finished builds. _(My call.)_

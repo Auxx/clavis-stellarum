@@ -51,8 +51,9 @@ barracks and vehicle factory. The second fuel plant has to come from harvesting.
 | Dispatch tower     | None      | None       | 2500   | None         | 3 × 3 | 10     |
 | Hub building       | None      | None       | 900    | None         | 2 × 2 | 4      |
 | Fuel rig           | 300       | 25         | 1000   | Produces 50  | 2 × 2 | 6      |
+| Head office        | None      | None       | 3000   | None         | 4 × 4 | 10     |
 
-- The radar is new in 0.5.0, the fuel rig in 0.7.0, and the four above it in 0.6.0.
+- The radar is new in 0.5.0, the head office in 0.8.0, the fuel rig in 0.7.0, and the four above that in 0.6.0.
 - The camp centre's build time is the time a mobile camp takes to deploy.
 - Buildings can be constructed within 8 tiles of the edge of a camp centre.
 - A pocket that a building may cut off is at most 16 tiles (AC-BLD-002.10).
@@ -534,6 +535,53 @@ One fuel rig drains the deposit in 20 minutes, and three in less than 7.
 
 Every chimera has the mutations thick skin and fast healing, as in mission 6.
 
+## Mission 9
+
+New in 0.8.0, and first guesses until the missions can be played.
+
+| Value                                                                                      | Amount       |
+| ------------------------------------------------------------------------------------------ | ------------ |
+| Substrate and water at the start of Shock treatment                                        | 2000 and 350 |
+| Substrate and water at the start of Through the gardens                                    | 1500 and 300 |
+| Great flare: warning, seconds                                                              | 60           |
+| Great flare: length, seconds                                                               | 75           |
+| Great flare: fuel production                                                               | 0%           |
+| Great flare: damage per second to light units in the open                                  | 1            |
+| Shock treatment: from the camp centre to the start of the first great flare, seconds       | 420          |
+| Shock treatment: from the start of one great flare to the next, seconds                    | 300          |
+| Shock treatment: from the camp centre to the raid before the first great flare, seconds    | 200          |
+| Guards of a part of the city notice and chase within, tiles                                | 9 and 13     |
+| Guards of another group come to help within, with a working radar, tiles                   | 30           |
+| A unit searches the ruins within, from their edge, tiles                                   | 2            |
+| Through the gardens: guards of a garden notice and chase within, tiles                     | 8 and 12     |
+| Through the gardens: a camp centre takes a garden within, from the garden's middle, tiles  | 8            |
+| Through the gardens: from when a garden is taken to the packs that come for it, seconds    | 40           |
+| Through the gardens: size of those packs, nippers                                          | 5, 6, 2 × 5  |
+| Through the gardens: from the first camp centre to the first raid, seconds                 | 240          |
+| Through the gardens: from one raid to the next, seconds                                    | 200          |
+| Through the gardens: from the first camp centre to the first flare's announcement, seconds | 240          |
+| Through the gardens: from one flare to the next, seconds                                   | 210          |
+| Fuel plants in the city: Shock treatment, Through the gardens                              | 4 and 6      |
+
+A great flare costs a unit in the open 75 health: more than half of a squad of rifle infantry, and three quarters of one of rocket infantry.
+
+| Shinsei's units                              | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
+| -------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |
+| Shock treatment: north way in                | 3                  | 1               | 2            | 1          | None    | 4           |
+| Shock treatment: west way in                 | 3                  | 1               | 2            | 1          | None    | 4           |
+| Shock treatment: head office                 | 4                  | 2               | 3            | 2          | 1       | 4           |
+| Shock treatment: raid before the first flare | 2                  | None            | 2            | None       | None    | None        |
+| Shock treatment: raid with each great flare  | 3                  | 1               | 4            | None       | None    | None        |
+| Through the gardens: first garden            | 3                  | None            | 1            | None       | None    | 2           |
+| Through the gardens: second garden           | 3                  | 1               | 2            | 1          | None    | 2           |
+| Through the gardens: third garden            | 4                  | 1               | 3            | 1          | None    | 3           |
+| Through the gardens: city                    | 4                  | 2               | 3            | 3          | 1       | 8           |
+| Through the gardens: raid                    | 2                  | 1               | 2            | 1          | None    | None        |
+
+The chimera has the mutations thick skin and fast healing, as in the missions before. In Through the gardens, 6 fuel plants feed 15 gun turrets, 4 gene clinics, a barracks, a vehicle factory and a radar, which
+need 520. A flare leaves 300 of the 600, which is enough for the turrets (AC-ECO-004.4). With one plant lost it leaves 250, which isn't.
+In both missions the radar stops as soon as one plant is lost, because there is less fuel than the city needs then (AC-RAD-001.2).
+
 ## Statements of account
 
 Amounts are in credits, and are only story (AC-STO-004.5). The campaign starts with a balance of 96,400.
@@ -611,3 +659,21 @@ New in 0.7.0, for missions 7 and 8. The charges for air, shade and lost units co
 
 The harder Asset recovery has the same charges. The normal Run on the bank as mission 7 has those of mission 6 without the bonus and the restructuring. Before
 interest, each of these missions already costs more than it pays, so the debt grows with each (AC-STO-004.3).
+
+New in 0.8.0, for mission 9. The charges for air, shade and lost units come on top here too:
+
+| Charge                     | Shock treatment | Through the gardens |
+| -------------------------- | --------------- | ------------------- |
+| Interest                   | 1.4%            | 1.4%                |
+| Lease of camp centre       | 18,000          | None                |
+| Lease of four camp centres | None            | 64,000              |
+| Manager's room             | 5,200           | 5,200               |
+| Window of the same         | 1,200           | 1,200               |
+| Larger desk                | 640             | 640                 |
+| Use of a great flare       | 8,800           | None                |
+| Damage to plants           | None            | 3,100               |
+| Confidentiality            | 4,900           | 4,900               |
+| Victory party, compulsory  | 260             | 260                 |
+| **Pay**                    | 21,000          | 21,000              |
+
+Before interest, both already cost more than they pay, so the debt grows (AC-STO-004.3). The words are only settled with the dialogue (plan 0.8.0-11).

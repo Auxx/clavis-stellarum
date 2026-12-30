@@ -94,3 +94,16 @@ Based on D-7.8. In a mission near the hot side, a flare slowly damages light uni
   of the player's units are in the open.
 - **AC-ECO-006.5** One whole flare never destroys a unit that had full health.
 - **AC-ECO-006.6** Damage from a flare raises no "under attack" alert.
+
+## REQ-ECO-007 Great flares
+
+New in 0.8.0, only in Shock treatment (REQ-WAR-012), based on D-60.4. A **great flare** is far stronger than the others.
+
+- **AC-ECO-007.1** While it lasts, no fuel is produced at all, for every faction and however many fuel plants there are. So everything that needs fuel stops: gun turrets, radars, gene clinics and production.
+  What needs none goes on, such as deployed mechs and shields.
+- **AC-ECO-007.2** It is announced 60 seconds ahead, with a countdown, with a radar or without.
+- **AC-ECO-007.3** Between two of them, the player can always see how long it is until the next one.
+- **AC-ECO-007.4** It hurts light units in the open as in REQ-ECO-006, at the lower rate in values.md, so that AC-ECO-006.5 holds although it is longer.
+- **AC-ECO-007.5** It looks stronger than a flare. The light rises and falls slowly and never flickers, and units, health bars and marks stay easy to see.
+- **AC-ECO-007.6** One that starts during an overcharge ends it with a blackout, as any flare does (AC-BLD-008.7).
+- **AC-ECO-007.7** Everything in the interface that tells of a flare calls this one a great flare.

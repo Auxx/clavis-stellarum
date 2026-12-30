@@ -474,6 +474,14 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   Mission 9, the debt office and playing as Shinsei or El Mandato come later. The victory bonus that disappears in a restructuring was
   on the list too, but is in the game since 0.6.0 (D-32.16).
 
+- **D-11.11** Version 0.8.0 is the end of Shinsei Biotech: mission 9, with both ways to attack its city (Aux, 2026-12-30). It has:
+  - Shock treatment and Through the gardens (D-60), of which a player plays one.
+  - Shinsei's city, with parts that El Mandato's city can use later.
+  - Great flares, a radar for Shinsei, and guards who fall back.
+  - What is found in the ruins, and new conversations in the hub.
+
+  There is no pass over the difficulty of missions 4 to 8, because they feel good so far (Aux, 2026-12-30). The debt office, the sunlance and the war with El Mandato come later. _(The last sentence: my call.)_
+
 ## D-12 Camera
 
 - **D-12.1** Missions start at 40 CSS pixels per tile on phones. For desktops
@@ -2241,3 +2249,23 @@ For 0.7.0 (D-11.10). The requirements are REQ-UNT-017.
 - **D-59.12** The carrier has four arms on its roof, which stand out while the shield is up and lie folded while it is dark. The artwork screen shows them spread and leaves the
   ring out, which would cross the units beside it. _(My call.)_
 - **D-59.13** An overcharged carrier has the two arrowheads of the buildings beside the place of its health bar, where a unit that heals has its plus. _(My call.)_
+
+## D-60 Mission 9
+
+For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-ECO-007 and REQ-RAD-005.
+
+- **D-60.1** Both missions attack the same city, drawn once and set into two maps. So the player who hears of the other way knows the place, and the work on it counts twice. _(My call.)_
+- **D-60.2** The city falls with one building, the head office, and not with the last one standing. A search for the last turret would be a dull end to a war. _(My call.)_
+- **D-60.3** When it falls, Shinsei's units give up instead of fighting to the last, and houses can't be attacked at all. The player ends a company and not its people, and the ruins can be searched in peace, which gives
+  the story its moment. _(My call.)_
+- **D-60.4** The campaign outline wants a flare that turns off the turrets of both sides. An ordinary flare does that only to a side that is short of fuel (AC-ECO-004.4), so a player with enough plants would lose nothing. A great flare
+  stops all fuel production instead. It comes every few minutes, so that a failed attack isn't the end of the mission. _(My call.)_
+- **D-60.5** Shinsei's radar calls the guards of the whole city together. Without that, a player could take the city apart one group at a time with artillery, and there would be little reason to wait for the great flare. It also
+  gives the outline's "blinds green's radar" a meaning that the player notices. _(My call.)_
+- **D-60.6** A raid sets out with each great flare, because the player's camp is dark too and would otherwise be in no danger. _(My call.)_
+- **D-60.7** In Through the gardens, taking a garden needs a camp centre there and not only a won fight. That is what makes the advance go "one camp at a time". _(My call.)_
+- **D-60.8** Guards who are left fall back to the next garden and are mutated there by the rule that exists already (D-53.3, D-53.4). So the veterans are often ones that the player has met. _(My call.)_
+- **D-60.9** On the real site the campaign goes on ending after mission 8 until both missions are in the game, for the reason in D-58.13. With one of them missing there would be no choice, and the other would be lost for that
+  campaign. _(My call.)_
+- **D-60.10** What is found in the ruins is the same in both missions, and is told on the radio and in the hub. No choice comes from it yet: the corporation buries it, and mission 12 is where it matters. _(The last sentence: my call.)_
+- **D-60.11** After mission 9 the player is still a field manager. The promotion to regional director belongs to mission 10, which the campaign outline begins with it. _(My call.)_

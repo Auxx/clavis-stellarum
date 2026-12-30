@@ -1,9 +1,9 @@
-# Missions 6 to 8
+# Missions 6 to 9
 
 > Status: **Draft**
 
-The war with Shinsei Biotech, up to the attack on its city. REQ-WAR-001 to 004 are mission 6, from 0.6.0 (D-11.9). REQ-WAR-005 to 010 are
-missions 7 and 8, new in 0.7.0 (D-11.10, D-58). They are based on the
+The war with Shinsei Biotech, with the attack on its city at the end. REQ-WAR-001 to 004 are mission 6, from 0.6.0 (D-11.9). REQ-WAR-005 to 010 are
+missions 7 and 8, new in 0.7.0 (D-11.10, D-58), and REQ-WAR-011 to 013 are mission 9, new in 0.8.0 (D-11.11, D-60). They are based on the
 [campaign outline](../product/campaigns/hartmann-valois.md). Numbers are in [values.md](values.md). The layouts, the
 numbers of units and the steps are _(My call.)_. What people say is in
 the dialogue [of mission 6](../product/dialogue/hartmann-valois-war.md) and [of missions 7 and 8](../product/dialogue/hartmann-valois-late-war.md).
@@ -204,3 +204,73 @@ It can be mission 7 or 8. It has the map, the goals and the start of REQ-WAR-003
   (AC-UNT-016.1).
 - **AC-WAR-010.3** Each wave goes for a hub building by AC-WAR-003.6. One that is damaged, or being rebuilt, isn't on the map.
 - **AC-WAR-010.4** Hub buildings that are destroyed are damaged afterwards (AC-HUB-012.1), also if they were rebuilt before.
+
+## REQ-WAR-011 What both attacks on Shinsei's city have in common
+
+Mission 9 is one of two ways to attack the same city: Shock treatment (REQ-WAR-012) or Through the gardens (REQ-WAR-013).
+
+- **AC-WAR-011.1** AC-WAR-001.1 counts here too: goals one after another, no way to get stuck, an opponent that follows a script, and a
+  mission that can be won without research, boosts or hub buildings.
+- **AC-WAR-011.2** The player can make everything of mission 7. Nothing new comes with mission 9.
+- **AC-WAR-011.3** The city is the same place in both missions, with the same streets: a head office (REQ-BLD-011) in the middle, fuel plants, a barracks, a vehicle
+  factory, a gene clinic and a radar round it, and gun turrets at the ways in. It has no camp centre, and Shinsei construct nothing new.
+- **AC-WAR-011.4** Between them stand houses and glasshouses. Units can't walk through them, and nobody can attack, hijack or construct anything there, as in a settlement (AC-WAR-006.4).
+- **AC-WAR-011.5** Shinsei's radar works by REQ-RAD-005, so an attack on one part of the city brings the guards of the others, until the radar is lost or dark.
+- **AC-WAR-011.6** When the head office is destroyed, the **city gives up**. All of Shinsei's units and gun turrets stop fighting for good and stay where they are, those of raids too. The
+  player's units don't fire at them any more, and an order to is refused with a notice. Shinsei send nobody else.
+- **AC-WAR-011.7** The last goal is then to search the ruins of the head office. It is done when a unit of the player's is within the distance in values.md. If the player has no
+  unit left that can move, it is done at once.
+- **AC-WAR-011.8** From the moment the city gives up, the mission can't be lost, and no new packs come.
+- **AC-WAR-011.9** The radio says what is found there, and what the corporation does with it. It is the same in both missions, and told in the hub afterwards too.
+- **AC-WAR-011.10** The head office can be destroyed before its goal comes up. All goals before the last then count as done.
+- **AC-WAR-011.11** The mission is lost as in AC-MIS-003.2, without a camp centre and a mobile camp.
+- **AC-WAR-011.12** The performance targets of REQ-APP-004 hold in both missions, also on the reference phone once it is warm (NF-4.1). Neither map is larger than 128 × 88 tiles, and
+  a raid that would give Shinsei more than 40 units at once doesn't set out.
+
+## REQ-WAR-012 Shock treatment
+
+A fast attack from the hot edge. A great flare (REQ-ECO-007) turns the city's defences off for a short time, and the player's own as well.
+
+| At the start                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------- |
+| One mobile camp, two squads of rifle infantry, two squads of rocket infantry, three main tanks, one scout vehicle, one repair bot |
+
+- **AC-WAR-012.1** The goals are, in this order:
+  1. Deploy the mobile camp
+  2. Get ready for the great flare
+  3. Destroy Shinsei's head office
+  4. Search the ruins
+- **AC-WAR-012.2** Goal 2 is a countdown to the first great flare, which begins with the finished camp centre. It can't be ended early.
+- **AC-WAR-012.3** The map is sand, near the hot side, with thicket round the city in the south-east. Flares hurt units, and there are shelters (AC-MAP-004.5). One of them has room for the
+  whole force of the start within 20 tiles of each way into the city, so that an attack can wait there.
+- **AC-WAR-012.4** All flares are great ones. They come again and again at the times in values.md, so a player whose first attack fails gets another chance.
+- **AC-WAR-012.5** When a great flare is announced, a raid sets out from the city for the player's camp, and gets there about when the turrets go dark. So the camp needs somebody who can defend it without fuel, such as
+  deployed mechs. One smaller raid comes before the first great flare. There are no others.
+- **AC-WAR-012.6** The city can be attacked at any time. The force with which the script of the tests wins during a great flare fails between two of them.
+- **AC-WAR-012.7** A player who knows the game wins in 12 to 15 minutes, with the first or the second great flare.
+
+## REQ-WAR-013 Through the gardens
+
+A slow advance through the jungle, one camp at a time, against wildlife and mutated veterans.
+
+| At the start                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------- |
+| One mobile camp, two squads of rifle infantry, one squad of rocket infantry, two main tanks, one scout vehicle, two repair bots |
+
+- **AC-WAR-013.1** The goals are, in this order:
+  1. Deploy the mobile camp
+  2. Take the three gardens
+  3. Destroy Shinsei's head office
+  4. Search the ruins
+- **AC-WAR-013.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2. The player starts in the west, and the city is in the east. The three gardens lie between them, one behind another, each with two ways in.
+- **AC-WAR-013.3** A garden is a clearing with a gene clinic, gun turrets, guards, an ice deposit and a substrate field. The nearest is the weakest.
+- **AC-WAR-013.4** A garden is **taken** when its gene clinic is destroyed or hijacked and a finished camp centre of the player's stands within the distance in values.md. It stays taken, whatever happens to that camp
+  centre. Goal 2 counts them, and they can be taken in any order.
+- **AC-WAR-013.5** The player makes the further mobile camps in a vehicle factory. One who can't pay for any is given the means, as in AC-ENC-001.1.
+- **AC-WAR-013.6** When the gene clinic of a garden is lost, its living guards that are left **fall back** to the next garden towards the city whose gene clinic still stands, or else to the city, and defend that. They heal on
+  the way, and get the mutations that they have earned at the clinic there (AC-UNT-013.4). So whoever lets them go meets them again, stronger.
+- **AC-WAR-013.7** The living guards of the second garden have one mutation from the start, and those of the third garden and of the city two.
+- **AC-WAR-013.8** Raids come from the city, and head for the player's camp centre that is nearest to it. They end when the city's barracks is lost.
+- **AC-WAR-013.9** Some time after each garden is taken, packs come for the camp there, more with each garden. Two calm slabs stand on the ways. Wildlife also fights Shinsei where they meet.
+- **AC-WAR-013.10** Fuel for all of Shinsei's gun turrets and gene clinics comes from the plants in the city. With one plant lost, a flare stops them all.
+- **AC-WAR-013.11** A player who knows the game wins in 20 to 25 minutes, which is longer than other missions. _(My call.)_

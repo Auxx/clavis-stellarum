@@ -13,6 +13,7 @@ index per version or milestone:
 | Milestone | Index                                                  | About                                               |
 | --------- | ------------------------------------------------------ | --------------------------------------------------- |
 | 0.7.0     | [2026-12-29-0.7.0-index.md](2026-12-29-0.7.0-index.md) | Missions 7 and 8, the shield carrier and rebuilding |
+| 0.8.0     | [2026-12-30-0.8.0-index.md](2026-12-30-0.8.0-index.md) | Mission 9, both attacks on Shinsei's city           |
 
 When all plans of a milestone are finished, they are deleted. What still matters from them is in the requirements, the decisions and the open questions.
 To read one, use `git ls-tree --name-only <commit> docs/plans/` and `git show <commit>:docs/plans/<file>` with the last commit that has them:

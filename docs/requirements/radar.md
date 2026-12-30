@@ -35,3 +35,14 @@ New in 0.5.0 (D-11.7), based on D-50. The minimap looks and works as in the [pro
 - **AC-RAD-004.2** The radar changes only when the player is told, not when the flare comes. So a flare that a mission sets off when something happens, as in the tutorial, keeps its own warning.
 - **AC-RAD-004.3** A warning that has begun goes on when the radar stops working. A radar that starts working less than 40 seconds before a flare warns of it at once.
 - **AC-RAD-004.4** The warning, its sound and the marks of shelter (AC-MAP-004.4) all begin at the same time.
+
+## REQ-RAD-005 An opponent's radar
+
+New in 0.8.0, only in Shinsei's city (AC-WAR-011.5), based on D-60.5.
+
+- **AC-RAD-005.1** While an opponent's radar works (AC-RAD-001.2), its groups of guards help each other: when one of them is attacked or has seen an enemy, the others within the distance in values.md of it come too, and go back
+  to their posts afterwards.
+- **AC-RAD-005.2** Without a working radar, each group only defends its own place, as in every other mission.
+- **AC-RAD-005.3** The chimera and patrols stay where they are.
+- **AC-RAD-005.4** The radio tells the player what the radar does when it is first seen, and its dish shows whether it works (AC-RAD-001.3).
+- **AC-RAD-005.5** Hijacked, it gives the player what their own radar gives.
