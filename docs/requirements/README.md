@@ -43,7 +43,7 @@ cheaply.
 | [saving.md](saving.md)             | SAV  | Saving and the start screen                         |
 | [radar.md](radar.md)               | RAD  | The radar, its minimap and earlier flare warnings   |
 | [offline.md](offline.md)           | OFF  | Offline use, new versions and installing            |
-| [settings.md](settings.md)         | SET  | Volumes and full screen                             |
+| [settings.md](settings.md)         | SET  | Volumes, full screen and resolution                 |
 | [sound.md](sound.md)               | SND  | Which sounds play, and when                         |
 | [values.md](values.md)             |      | Costs, strengths and timings to start balancing     |
 

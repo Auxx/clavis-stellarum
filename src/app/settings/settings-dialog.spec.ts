@@ -30,7 +30,11 @@ describe('SettingsDialog', () => {
     return { fixture, root, find, box, press, left: () => left };
   }
 
-  afterEach(() => document.body.replaceChildren());
+  afterEach(() => {
+    document.body.replaceChildren();
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
 
   it('is a dialog with a name, left with its button or with Escape (AC-SET-001.1)', () => {
     const { root, find, press, left } = open();
@@ -109,6 +113,30 @@ describe('SettingsDialog', () => {
       const { root, box } = open();
       expect(box()).toBeNull();
       expect(root.textContent).not.toContain('Screen');
+    });
+  });
+
+  describe('lower resolution (REQ-SET-005)', () => {
+    it('is a checkbox that is off at first, says what it is for, and is remembered', () => {
+      vi.stubGlobal('devicePixelRatio', 3);
+      fakeFullScreen({ enabled: false });
+      const first = open();
+      const box = first.find<HTMLInputElement>('low-resolution');
+      expect(box?.labels?.[0]?.textContent.trim()).toBe('Lower resolution');
+      const why = document.getElementById(box?.getAttribute('aria-describedby') ?? '');
+      expect(why?.textContent).toContain('less sharp');
+      expect(box?.checked).toBe(false);
+      box?.click();
+      first.fixture.destroy();
+      expect(open().find<HTMLInputElement>('low-resolution')?.checked).toBe(true);
+    });
+
+    it('is not there on a screen where it changes nothing (AC-SET-005.4)', () => {
+      vi.stubGlobal('devicePixelRatio', 2);
+      fakeFullScreen();
+      const { find, box } = open();
+      expect(box()).not.toBeNull();
+      expect(find('low-resolution')).toBeNull();
     });
   });
 

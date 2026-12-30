@@ -59,6 +59,9 @@ follows the proposed army size of up to 40 units per faction. _(My call.)_
   logic and the number of units.
 - **AC-APP-004.4** The load in AC-APP-004.1 can be started directly, without
   playing up to it.
+- **AC-APP-004.5** On phones and tablets a mission draws at most 60 frames per second, also on a
+  faster screen, so that the device stays cooler. They are evenly spaced, so a screen with
+  90 gets 45. _(My call.)_
 
 ## REQ-APP-005 Look
 

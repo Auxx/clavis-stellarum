@@ -4,6 +4,7 @@ import { Texts } from '../i18n/texts';
 import { CampaignSettings } from './campaign-settings';
 import { FullScreen } from './full-screen';
 import { GameSettings } from './game-settings';
+import { Resolution } from './resolution';
 import { SoundSettings } from './sound-settings';
 
 /**
@@ -26,18 +27,34 @@ import { SoundSettings } from './sound-settings';
         <h3 id="settings-sound">{{ texts.text('settings.sound.title') }}</h3>
         <app-sound-settings />
       </section>
-      @if (fullScreen.available) {
+      @if (fullScreen.available || resolution.matters) {
         <section aria-labelledby="settings-screen">
           <h3 id="settings-screen">{{ texts.text('settings.screen.title') }}</h3>
-          <label>
-            <input
-              type="checkbox"
-              data-testid="full-screen"
-              [checked]="fullScreen.on()"
-              (change)="switchFull($event)"
-            />
-            {{ texts.text('settings.screen.full') }}
-          </label>
+          @if (fullScreen.available) {
+            <label>
+              <input
+                type="checkbox"
+                data-testid="full-screen"
+                [checked]="fullScreen.on()"
+                (change)="switchFull($event)"
+              />
+              {{ texts.text('settings.screen.full') }}
+            </label>
+          }
+          @if (resolution.matters) {
+            <label>
+              <input
+                #lowBox
+                type="checkbox"
+                data-testid="low-resolution"
+                aria-describedby="low-resolution-why"
+                [checked]="resolution.low()"
+                (change)="resolution.setLow(lowBox.checked)"
+              />
+              {{ texts.text('settings.screen.lowResolution') }}
+            </label>
+            <p id="low-resolution-why">{{ texts.text('settings.screen.lowResolutionWhy') }}</p>
+          }
         </section>
       }
       <app-campaign-settings (imported)="left.emit()" />
@@ -80,6 +97,12 @@ import { SoundSettings } from './sound-settings';
       cursor: pointer;
     }
 
+    p {
+      margin: 0;
+      color: rgb(var(--ui-light) / 80%);
+      font-size: 0.875rem;
+    }
+
     input:focus-visible {
       outline: 2px solid var(--ui-text);
       outline-offset: 2px;
@@ -89,6 +112,7 @@ import { SoundSettings } from './sound-settings';
 export class SettingsDialog {
   protected readonly texts = inject(Texts);
   protected readonly fullScreen = inject(FullScreen);
+  protected readonly resolution = inject(Resolution);
   /** The player closed it, with its button or Escape. */
   readonly left = output();
 

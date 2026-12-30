@@ -95,6 +95,7 @@ import { BattleSounds } from '../sound/battle-sounds';
 import { selectionSound } from '../sound/selection-sound';
 import { NotificationSounds } from '../sound/notification-sounds';
 import { Sounds } from '../sound/sounds';
+import { Resolution } from '../settings/resolution';
 import { Radio, radioOf, type SentMessage, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
 import { StatementScreen } from './statement-screen';
@@ -104,6 +105,17 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
   'RENDERER_FACTORY',
   { providedIn: 'root', factory: () => (canvas) => new CanvasRenderer(canvas) },
 );
+
+/**
+ * The least time between two frames of a mission, in milliseconds (AC-APP-004.5). Phones and tablets draw
+ * at most 60 frames a second. It is less than the 16.7 ms between those, because the times of frames
+ * vary a little, and more than two frames of a screen with 144. Frames stay evenly spaced, so a screen
+ * with 90 gets 45.
+ */
+export const LEAST_FRAME_MS = new InjectionToken<number>('LEAST_FRAME_MS', {
+  providedIn: 'root',
+  factory: () => (window.matchMedia('(pointer: coarse)').matches ? 15 : 0),
+});
 
 /** Whether the device asks for less motion now, which can change during a mission. */
 export const LESS_MOTION = new InjectionToken<() => boolean>('LESS_MOTION', {
@@ -611,6 +623,8 @@ export class MissionScreen {
   protected readonly texts = inject(Texts);
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly lessMotion = inject(LESS_MOTION);
+  private readonly leastFrameMs = inject(LEAST_FRAME_MS);
+  private readonly resolution = inject(Resolution);
   private readonly debugSettings = inject(DebugSettings);
   private readonly sounds = inject(Sounds);
   private readonly destroyRef = inject(DestroyRef);
@@ -781,7 +795,7 @@ export class MissionScreen {
     const { placement } = missionInput;
 
     const resize = (viewport: Viewport): FrameInput => {
-      pixelRatio = window.devicePixelRatio;
+      pixelRatio = this.resolution.pixelRatio();
       renderer.resize(viewport.width, viewport.height, pixelRatio);
       const camera = frame
         ? { ...frame.camera, viewport }
@@ -825,6 +839,7 @@ export class MissionScreen {
         if (intent.type === 'boxEnd' || moved || cleared) this.hud.refresh();
       },
       placement,
+      () => this.resolution.pixelRatio(),
     );
 
     this.readHud = () => ({
@@ -1006,8 +1021,9 @@ export class MissionScreen {
       recoil.update(missionMs);
       explosions.update(missionMs);
       shieldHits.update(missionMs);
-      // Can change without the size changing, when the window moves to another screen.
-      if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
+      // Can change without the size changing, when the window moves to another screen, or in the
+      // settings.
+      if (this.resolution.pixelRatio() !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
       frame.box = missionInput.box;
       frame.selected = missionInput.selection.ids();
@@ -1043,33 +1059,41 @@ export class MissionScreen {
       renderer.render(frame);
       this.minimap()?.draw(frame, rings, elapsedMs);
     };
-    const loop = new FrameLoop(state, draw, undefined, this.stats, undefined, () => {
-      const fogHidden = this.debugSettings.hideFog();
-      shots.record(state.events, (shot) => isShellShotShown(state, this.player, shot, fogHidden));
-      recoil.record(state.events);
-      explosions.record(state, this.player, fogHidden);
-      shieldHits.record(state.events);
-      battleSounds.record(state, frame?.camera, fogHidden);
-      // Ticks of the same frame after the end change nothing, so they'd add the last step again.
-      if (!this.result()) {
-        motion.record(state.units);
-        buildingMotion.record(state);
-        // The player is blue for now.
-        groundMarks.record(state, motion, 'blue');
-        aim.record(state, this.player, this.debugSettings.hideFog());
-      }
-      // Also while the minimap is closed, so that it still rings when it opens after an alert.
-      rings.record(state);
-      postEvents(this.notifications, state.events, this.player, this.texts);
-      radio.afterTick();
-      runScript();
-      // The mission is over: it stops, and the last frames still show what happened.
-      if (state.result && !this.result()) {
-        loop.pause();
-        this.lossMessage.set(radio.lossMessage());
-        this.end(state.result);
-      }
-    });
+    const loop = new FrameLoop(
+      state,
+      draw,
+      undefined,
+      this.stats,
+      undefined,
+      () => {
+        const fogHidden = this.debugSettings.hideFog();
+        shots.record(state.events, (shot) => isShellShotShown(state, this.player, shot, fogHidden));
+        recoil.record(state.events);
+        explosions.record(state, this.player, fogHidden);
+        shieldHits.record(state.events);
+        battleSounds.record(state, frame?.camera, fogHidden);
+        // Ticks of the same frame after the end change nothing, so they'd add the last step again.
+        if (!this.result()) {
+          motion.record(state.units);
+          buildingMotion.record(state);
+          // The player is blue for now.
+          groundMarks.record(state, motion, 'blue');
+          aim.record(state, this.player, this.debugSettings.hideFog());
+        }
+        // Also while the minimap is closed, so that it still rings when it opens after an alert.
+        rings.record(state);
+        postEvents(this.notifications, state.events, this.player, this.texts);
+        radio.afterTick();
+        runScript();
+        // The mission is over: it stops, and the last frames still show what happened.
+        if (state.result && !this.result()) {
+          loop.pause();
+          this.lossMessage.set(radio.lossMessage());
+          this.end(state.result);
+        }
+      },
+      this.leastFrameMs,
+    );
     const radio = new Radio(
       state,
       radioOf(state),

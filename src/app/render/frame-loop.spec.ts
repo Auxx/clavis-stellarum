@@ -89,6 +89,29 @@ describe('FrameLoop', () => {
     expect(elapsed.at(-1)).toBe(0);
   });
 
+  it('leaves out frames that come too soon, and loses no time by it (AC-APP-004.5)', () => {
+    /** The times of the frames drawn in a second of a screen with this many, and its last tick. */
+    const second = (rate: number) => {
+      const { state, scheduler, frame } = setUp();
+      let drawn = 0;
+      let elapsed = 0;
+      const draw = (_alpha: number, elapsedMs: number) => {
+        drawn++;
+        elapsed += elapsedMs;
+      };
+      const loop = new FrameLoop(state, draw, scheduler, undefined, undefined, undefined, 15);
+      loop.start();
+      for (let i = 0; i <= rate; i++) frame(1000 + (i * 1000) / rate);
+      return { drawn: drawn - 1, elapsed: Math.round(elapsed), tick: state.tick };
+    };
+    expect(second(60)).toMatchObject({ drawn: 60, elapsed: 1000 });
+    expect(second(120)).toMatchObject({ drawn: 60, elapsed: 1000 });
+    expect(second(90)).toMatchObject({ drawn: 45, elapsed: 1000 });
+    expect(second(144)).toMatchObject({ drawn: 48, elapsed: 1000 });
+    expect(second(30)).toMatchObject({ drawn: 30, elapsed: 1000 });
+    expect(second(120).tick).toBe(second(60).tick);
+  });
+
   it('stops for good, even when stopped while drawing', () => {
     const { loop, frame, waiting, state } = setUp();
     loop.start();

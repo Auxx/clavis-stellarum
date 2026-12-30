@@ -518,6 +518,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
 
     it('the settings', async () => {
       fakeFullScreen();
+      // For the lower resolution, which only a sharp screen has.
+      vi.stubGlobal('devicePixelRatio', 3);
       expect(show(SettingsDialog).found()).toEqual([]);
       const install = TestBed.inject(Install);
       for (const way of ['button', 'homeScreen', 'dock'] as const) {

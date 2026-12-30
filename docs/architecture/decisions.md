@@ -1737,6 +1737,9 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26. The requirements are in
 - **D-49.8** The sliders are called "Game sounds", "Interface sounds" and "Notifications", go in steps of 5%, and are drawn
   by the game, because browsers make the empty part of a slider white. "Mute all" has a box that is ticked while it is on.
   While it is on, letting go of a slider plays no sample. By keyboard, each step plays one. A slider that is let go where it was plays none. _(My call.)_
+- **D-49.9** The player can lower the resolution of missions, which is off by default (Aux, 2026-12-30). A Pixel 10 Pro gets so hot after
+  about six minutes of a mission that it slows its processor (NF-4.1). The limit is 2 pixels to a CSS pixel, which is 56% fewer than on
+  a screen with 3. _(The limit: my call.)_
 
 ## D-50 Radar
 

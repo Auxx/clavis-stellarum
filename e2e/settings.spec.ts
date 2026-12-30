@@ -3,6 +3,7 @@ import { writeSave } from '../src/app/campaign/save';
 import {
   AFTER_MISSION_3,
   boxOf,
+  missionCanvas,
   openHub,
   openPlayTests,
   PHONE_SIZES,
@@ -239,4 +240,29 @@ test('the goals of the pause menu fit beside an open menu on a low phone (AC-APP
   await expect(goals).toBeVisible();
   const [needed, shown] = await goals.evaluate((ul) => [ul.scrollWidth, ul.clientWidth]);
   expect(needed).toBeLessThanOrEqual(shown ?? 0);
+});
+
+test('a lower resolution counts at once in a paused mission, and is remembered (REQ-SET-005)', async ({
+  page,
+}) => {
+  await startMission(page);
+  const ratio = () =>
+    missionCanvas(page).evaluate((el) =>
+      Number(((el as HTMLCanvasElement).width / el.clientWidth).toFixed(1)),
+    );
+  const sharp = await page.evaluate(() => devicePixelRatio);
+  await page.getByTestId('pause-toggle').click();
+  await page.getByTestId('pause-settings').click();
+  await expect(dialog(page)).toBeVisible();
+  const box = page.getByTestId('low-resolution');
+  if (sharp <= 2) {
+    await expect(box).toHaveCount(0);
+    return;
+  }
+  await expect(box).not.toBeChecked();
+  expect(await ratio()).toBeCloseTo(sharp, 0);
+  await box.check();
+  await expect.poll(ratio).toBe(2);
+  await startMission(page);
+  await expect.poll(ratio).toBe(2);
 });
