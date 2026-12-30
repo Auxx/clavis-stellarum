@@ -79,6 +79,8 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - In the full game, does the enemy play by the same rules as the player, or
   follow scripted raids? The first playable version uses a script.
 - How do difficulty levels differ?
+- Should guards go after artillery that hits their place from just beyond their chase limit? Now they don't, and so nobody comes to help either, even with a working radar (D-60.5): artillery 13.1 tiles from the middle of a group
+  that chases within 13 destroyed a fuel plant undisturbed. Until this is decided, the city of mission 9 should have no building so far out from the middle of its group that artillery, with its range of 10, can do that.
 
 ## Testing
 

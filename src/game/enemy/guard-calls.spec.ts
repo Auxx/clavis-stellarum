@@ -9,6 +9,7 @@ import { createMission, type MissionState, tick } from '../mission';
 import { SCENARIOS } from '../scenarios/scenario';
 import { addGuard, addGuardGroup } from '../testing/guards';
 import { runTicks } from '../testing/run-ticks';
+import { standDeployed } from '../units/mech';
 import { createUnit, type Point, type Unit } from '../units/unit';
 import { type UnitType, VALUES } from '../values';
 import { canSee } from '../vision';
@@ -344,6 +345,20 @@ describe('going back (AC-RAD-005.1)', () => {
     runTicks(state, 2);
     expectAfter(middle, intruder);
   });
+
+  it('is also when a building of their own place is hit from beyond their alert range', () => {
+    const { state, middle } = helping();
+    const target = placeBuilding(state, 'fuelPlant', 'green', 51, 14, { finished: true });
+    const shooter = createUnit(state, 'mainTank', 'blue', MIDDLE.x + 11, MIDDLE.y);
+    shooter.health = 1e6;
+    orderAttack(state, shooter, target);
+    for (let i = 0; target.health === VALUES.buildings.fuelPlant.health; i++) {
+      if (i > 60) throw new Error('it was not hit');
+      tick(state);
+    }
+    expect(middle.group.targetIds).toEqual([shooter.id]);
+    expectGoingHome(middle);
+  });
 });
 
 describe('who stays (AC-RAD-005.3)', () => {
@@ -361,6 +376,32 @@ describe('who stays (AC-RAD-005.3)', () => {
     tick(state);
     expect(chimera.order).toMatchObject({ type: 'attack', targetId: second.id });
   });
+
+  it.each(['chimera', 'mech'] as const)(
+    'is a %s, and a hit on it is no attack on the group that the others help',
+    (type) => {
+      const { state, west } = setUp();
+      // The two are near enough for one attacker to be within the chase limit of both.
+      state.guardGroups = [west.group];
+      state.units = [...west.guards];
+      const close = post(state, 'close', near(WEST, 22));
+      const stays = addGuard(state, close.group, type, WEST.x + 14, WEST.y);
+      if (type === 'mech') expect(standDeployed(state, stays)).toBe(true);
+      const intruder = intruderAt(state, near(WEST, -8));
+      tick(state);
+      expect(close.group.helps).toBe('west');
+      const shooter = createUnit(state, 'mainTank', 'blue', WEST.x + 11, WEST.y);
+      shooter.health = 1e6;
+      orderAttack(state, shooter, stays);
+      const full = stays.health;
+      for (let i = 0; stays.health === full; i++) {
+        if (i > 60) throw new Error('it was not hit');
+        tick(state);
+      }
+      expect(close.group.targetIds).toEqual([shooter.id]);
+      expect(west.group.targetIds).toEqual([intruder.id]);
+    },
+  );
 
   it('is a patrol, which others do come to help', () => {
     const { state, west, middle } = setUp();
@@ -405,13 +446,24 @@ describe('a radar that calls nobody (AC-RAD-005.2)', () => {
     expectNoHelp(others);
   });
 
+  it("is Shinsei's, for a group of another opponent's", () => {
+    const { state, middle } = setUp();
+    state.guardGroups = [middle.group];
+    state.units = [...middle.guards];
+    const others = addGuardGroup(state, 'red', WEST, LIMITS, 'red');
+    const intruder = intruderAt(state, near(WEST, -8));
+    runTicks(state, 60);
+    expect(others.targetIds).toEqual([intruder.id]);
+    expectAtPosts(middle);
+  });
+
   it('is one that does not work', () => {
     const all = setUp();
     all.state.buildings = all.state.buildings.filter((one: Building) => one !== all.plant);
     expectNoHelp(all);
   });
 
-  it('is that of every mission before Shinsei’s city', () => {
+  it('is that of every mission before mission 9', () => {
     for (const [name, { radarCallsGuards }] of Object.entries(SCENARIOS)) {
       expect(radarCallsGuards, name).toBeUndefined();
     }
