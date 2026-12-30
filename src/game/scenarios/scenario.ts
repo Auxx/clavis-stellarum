@@ -219,6 +219,11 @@ export interface Scenario {
     readonly raid?: RaidForce;
     /** Whether raids get smaller as the mission goes on. `raid` is then the largest. */
     readonly raidShrinks?: true;
+    /**
+     * For a mission whose flares are all great ones, which its script sets off (REQ-ECO-007): the raid that comes once before
+     * the first, if any, and the one that comes with each. Such a mission has `flaresHurtUnits` too.
+     */
+    readonly greatFlares?: { readonly before?: RaidForce; readonly each: RaidForce };
     /** Who comes for each building that the player hijacks. Leave out for nobody. */
     readonly takeBack?: RaidForce;
     /** Who comes for each group of workers that joins the player. Leave out for nobody. */
@@ -228,6 +233,8 @@ export interface Scenario {
      * and whether packs come for the fuel rigs too. Leave out for a mission without a deposit.
      */
     readonly drained?: { readonly attacks: readonly RaidForce[]; readonly drawsPacks: boolean };
+    /** The sizes of the packs that come for each garden in turn once it is taken. Leave out for none. */
+    readonly gardenPacks?: readonly (readonly number[])[];
     /** The waves that end the mission, each with what it sends. Leave out for none. */
     readonly waves?: readonly RaidForce[];
   };

@@ -19,6 +19,7 @@ describe('BeltMap', () => {
       held: held.map((place) => place.dataset['held']),
       places: held.map((place) => middleOf(place.querySelector('circle'))),
       end: middleOf(root.querySelector('circle.way')),
+      ways: root.querySelectorAll('circle.way, path.way').length,
       way: root.querySelector('path.way')?.getAttribute('d'),
       head: root.querySelector('path.head')?.getAttribute('d'),
       hasShinsei: root.querySelector('[data-shinsei]') !== null,
@@ -79,13 +80,41 @@ describe('BeltMap', () => {
     expect(end.y).toBeLessThan(open('collateral').end.y - 30);
   });
 
+  it("leads both attacks to the same mark on Shinsei's city, from the north and from the south (D-60.21)", () => {
+    const shock = open('shockTreatment', [], true);
+    const gardens = open('throughTheGardens', [], true);
+    expect(shock.end).toEqual(gardens.end);
+    expect(shock.ways).toBe(2);
+    expect(gardens.ways).toBe(2);
+    /** The heights of the start of a way, its two bends and its end. */
+    const heightsOf = (way: string | null | undefined) =>
+      [...(way ?? '').matchAll(/\d+ (\d+)/g)].map(([, y]) => Number(y));
+    const [, ...north] = heightsOf(shock.way);
+    const [, ...south] = heightsOf(gardens.way);
+    expect(north).toHaveLength(3);
+    expect(south).toHaveLength(3);
+    for (const y of north) expect(y).toBeLessThan(shock.end.y);
+    for (const y of south) expect(y).toBeGreaterThan(shock.end.y);
+    // Between the places in their land that earlier missions led to.
+    expect(shock.end.y).toBeGreaterThan(open('shortSupply').end.y + 20);
+    expect(shock.end.y).toBeLessThan(open('assetRecovery').end.y - 20);
+  });
+
   it('keeps the camps that the player holds apart', () => {
     const { places } = open(
       'bigStrike',
-      ['hotEdge', 'darkEdge', 'collateral', 'hostileTakeover', 'assetRecovery'],
+      [
+        'hotEdge',
+        'darkEdge',
+        'collateral',
+        'hostileTakeover',
+        'assetRecovery',
+        'shortSupply',
+        'shockTreatment',
+      ],
       true,
     );
-    expect(places).toHaveLength(6);
+    expect(places).toHaveLength(8);
     for (const [index, one] of places.entries()) {
       for (const other of places.slice(index + 1)) {
         expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(24);

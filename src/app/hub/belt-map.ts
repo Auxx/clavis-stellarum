@@ -24,6 +24,9 @@ const WAYS: Readonly<Record<ChoiceMission, Way>> = {
   bigStrike: { path: 'M52 82C70 56 104 46 141 46', end: { x: 151, y: 46 } },
   // Over the hot side, to the fields north of the pumps.
   shortSupply: { path: 'M52 82C84 30 210 28 283 61', end: { x: 292, y: 66 } },
+  // Down on the city of Shinsei from the hot side, and up from the dark side through the jungle.
+  shockTreatment: { path: 'M52 82C84 22 296 22 296 82', end: { x: 296, y: 92 } },
+  throughTheGardens: { path: 'M52 100C84 156 296 156 296 102', end: { x: 296, y: 92 } },
 };
 /** The player's city, in the west of the belt. */
 const CITY = { x: 40, y: 91, size: 13 };

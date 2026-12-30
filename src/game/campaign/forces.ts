@@ -25,6 +25,13 @@ export interface Forces {
   readonly raid: readonly Amount<ForceType>[];
   /** Whether that is only the largest, because raids get smaller as the mission goes on. */
   readonly raidShrinks: boolean;
+  /** The raid that comes once before the first great flare, and the one with each. Empty if none come. */
+  readonly greatFlares: {
+    readonly before: readonly Amount<ForceType>[];
+    readonly each: readonly Amount<ForceType>[];
+  };
+  /** Whether the opponent's radar has its groups of guards help each other (REQ-RAD-005). */
+  readonly radarCallsGuards: boolean;
   /** Who comes for each building that the player hijacks. Empty if nobody does. */
   readonly takeBack: readonly Amount<ForceType>[];
   /** Who comes for each group of workers that joins the player. Empty if nobody does. */
@@ -39,7 +46,10 @@ export interface Forces {
   readonly packs: boolean;
   /** Whether packs come for fuel rigs. */
   readonly rigPacks: boolean;
-  readonly flares: 'hurtUnits' | 'cutFuel';
+  /** How many nippers come for the gardens that the player takes, in all. */
+  readonly gardenPacks: number;
+  /** Great ones hurt units too. */
+  readonly flares: 'great' | 'hurtUnits' | 'cutFuel';
 }
 
 /** All kinds in the order in which they are listed, so that two missions can be compared. */
@@ -74,8 +84,10 @@ const attacksOf = (forces: readonly RaidForce[]): Attacks => ({
 /** Undefined for a mission that doesn't say what the opponent sends later, so that nothing is left out. */
 export function forcesOf(scenario: Scenario): Forces | undefined {
   const { sends, buildings = [], harvestingDrawsPacks = false, flaresHurtUnits } = scenario;
+  const { radarCallsGuards } = scenario;
   if (!sends) return undefined;
   const { raid, raidShrinks = false, takeBack, forGroup, drained, waves = [] } = sends;
+  const { greatFlares, gardenPacks = [] } = sends;
   // Workers are nobody's force, whoever has them (REQ-UNT-018).
   const units = scenario.units.filter(
     ({ type, faction, bystander }) => faction !== 'blue' && type !== 'workers' && !bystander,
@@ -89,6 +101,11 @@ export function forcesOf(scenario: Scenario): Forces | undefined {
     ),
     raid: sentBy(raid ? [raid] : []),
     raidShrinks,
+    greatFlares: {
+      before: sentBy(greatFlares?.before ? [greatFlares.before] : []),
+      each: sentBy(greatFlares ? [greatFlares.each] : []),
+    },
+    radarCallsGuards: radarCallsGuards !== undefined && radarCallsGuards !== 'blue',
     takeBack: sentBy(takeBack ? [takeBack] : []),
     forGroup: sentBy(forGroup ? [forGroup] : []),
     drained: attacksOf(drained?.attacks ?? []),
@@ -96,6 +113,7 @@ export function forcesOf(scenario: Scenario): Forces | undefined {
     animals: unitsIn(units.filter(({ faction }) => faction === 'wildlife')),
     packs: harvestingDrawsPacks,
     rigPacks: drained?.drawsPacks ?? false,
-    flares: flaresHurtUnits ? 'hurtUnits' : 'cutFuel',
+    gardenPacks: gardenPacks.flat().reduce((sum, size) => sum + size, 0),
+    flares: greatFlares ? 'great' : flaresHurtUnits ? 'hurtUnits' : 'cutFuel',
   };
 }

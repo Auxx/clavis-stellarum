@@ -19,7 +19,7 @@ const harder = (mission: CampaignMission) => ({ mission, harder: true });
 
 const TUTORIAL = ['arrivalFee', 'firstInstalment', 'foundation'] as const;
 const EDGES = ['hotEdge', 'darkEdge'] as const;
-/** Both ways to attack the city of Shinsei Biotech, neither of which has a card yet: 0.8.0-09. */
+/** Both ways to attack the city of Shinsei Biotech. */
 const THEIR_CITY = ['shockTreatment', 'throughTheGardens'] as const;
 const otherEdge = (edge: (typeof EDGES)[number]) => (edge === 'hotEdge' ? 'darkEdge' : 'hotEdge');
 
@@ -282,10 +282,9 @@ describe('the war with Shinsei', () => {
 });
 
 describe('isChoiceMission', () => {
-  it('is every mission but those of the tutorial, and those that have no card yet', () => {
+  it('is every mission but those of the tutorial', () => {
     expect(TUTORIAL.some(isChoiceMission)).toBe(false);
-    expect(THEIR_CITY.some(isChoiceMission)).toBe(false);
-    const without: readonly CampaignMission[] = [...TUTORIAL, ...THEIR_CITY];
+    const without: readonly CampaignMission[] = TUTORIAL;
     const others = CAMPAIGN_MISSIONS.filter((mission) => !without.includes(mission));
     expect(others.every(isChoiceMission)).toBe(true);
   });
