@@ -676,6 +676,7 @@
       "leadAgain": "One of these is the mission you turned down.",
       "leadOn": "The mission you turn down comes back once, harder.",
       "leadLast": "The mission you turn down this time won't come back.",
+      "leadCity": "Two ways to attack the same city. The one you turn down won't come back.",
       "back": "Back",
       "briefing": "Hear the briefing",
       "hotEdge": {
@@ -723,6 +724,18 @@
         "wildlife": "Much wildlife",
         "flares": "Some flares"
       },
+      "shockTreatment": {
+        "goal": "Attack Shinsei Biotech's city from the hot side, while a great flare turns off its gun turrets.",
+        "length": "A short, hard fight by the clock",
+        "flares": "Great flares, which hurt units and turn off your camp too"
+      },
+      "throughTheGardens": {
+        "goal": "Fight your way through the jungle, one camp at a time, and then attack Shinsei Biotech's city.",
+        "length": "A long advance",
+        "enemy": "Three guarded gardens on the way",
+        "wildlife": "Much wildlife",
+        "flares": "Some flares"
+      },
       "shortSupply": {
         "goal": "Destroy the refineries and harvesters that supply Shinsei Biotech's city.",
         "enemy": "A large camp in the east",
@@ -738,6 +751,10 @@
       "buildings": "Buildings",
       "raid": "Each raid",
       "largestRaid": "Largest raid",
+      "beforeGreatFlare": "Before the first great flare",
+      "withGreatFlare": "With each great flare",
+      "radar": "Radar",
+      "callsGuards": "calls guards from other places to help",
       "takeBack": "For each hijacked pump",
       "forGroup": "For each group of workers",
       "drained": {
@@ -751,8 +768,10 @@
       "wildlife": "Wildlife",
       "packs": "packs of nippers that come for harvesters",
       "rigPacks": "packs of nippers that come for fuel rigs",
+      "gardenPacks": "packs of nippers that come for each garden you take ({{ count }} nippers in all)",
       "noWildlife": "none",
       "flares": "Flares",
+      "great": "great ones, which stop all fuel production and hurt units in the open",
       "hurtUnits": "hurt units in the open",
       "cutFuel": "only cut fuel production"
     },

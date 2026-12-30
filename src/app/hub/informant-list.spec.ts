@@ -9,11 +9,14 @@ const NOTHING: Forces = {
   raidShrinks: false,
   takeBack: [],
   forGroup: [],
+  greatFlares: { before: [], each: [] },
+  radarCallsGuards: false,
   drained: { count: 0, units: [] },
   waves: { count: 0, units: [] },
   animals: [],
   packs: false,
   rigPacks: false,
+  gardenPacks: 0,
   flares: 'cutFuel',
 };
 
@@ -72,6 +75,32 @@ describe('InformantList', () => {
       'For each group of workers: 2 × tamed beast',
       'All 4 attacks while you drain the deposit: 10 × augmented trooper',
       'Wildlife: packs of nippers that come for harvesters, packs of nippers that come for fuel rigs',
+      'Flares: only cut fuel production',
+    ]);
+  });
+
+  it('knows of great flares, what comes with them, and a radar that calls guards', () => {
+    expect(
+      rowsOf({
+        greatFlares: {
+          before: [{ type: 'augmentedTrooper', count: 2 }],
+          each: [{ type: 'tamedBeast', count: 4 }],
+        },
+        radarCallsGuards: true,
+        flares: 'great',
+      }),
+    ).toEqual([
+      'Before the first great flare: 2 × augmented trooper',
+      'With each great flare: 4 × tamed beast',
+      'Radar: calls guards from other places to help',
+      'Wildlife: none',
+      'Flares: great ones, which stop all fuel production and hurt units in the open',
+    ]);
+  });
+
+  it('knows of packs for each garden', () => {
+    expect(rowsOf({ gardenPacks: 21 })).toEqual([
+      'Wildlife: packs of nippers that come for each garden you take (21 nippers in all)',
       'Flares: only cut fuel production',
     ]);
   });

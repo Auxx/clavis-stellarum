@@ -13,6 +13,7 @@ import {
   isAtWar,
   isChoiceMission,
   isFieldManager,
+  isTheirCityNext,
   isTurnedDownForGood,
 } from '../../game/campaign/missions';
 import type { HubBuilding } from '../../game/campaign/visit';
@@ -27,6 +28,7 @@ import type { NextMission } from './next-mission';
 const ICONS = {
   sun: 'M12 8a4 4 0 1 0 .01 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5',
   paw: 'M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5zM6 10v.01M10 6v.01M14 6v.01M18 10v.01',
+  clock: 'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2',
   flag: 'M6 21V4h12l-3 4 3 4H6',
 } as const;
 
@@ -35,7 +37,7 @@ interface Card {
   goal: TextKey;
   /** What to expect. */
   expect: readonly { icon: keyof typeof ICONS; text: TextKey }[];
-  /** What has changed when it comes back. The last two never do. */
+  /** What has changed when it comes back. The last four never do. */
   harder?: TextKey;
   /** What it costs to turn it down now, for a player with a building that stands (AC-HUB-012.2). */
   cost?: TextKey;
@@ -107,6 +109,22 @@ const CARDS: Readonly<Record<ChoiceMission, Card>> = {
       { icon: 'flag', text: 'hub.missions.shortSupply.enemy' },
       { icon: 'paw', text: 'hub.missions.shortSupply.wildlife' },
       { icon: 'sun', text: 'hub.missions.shortSupply.flares' },
+    ],
+  },
+  shockTreatment: {
+    goal: 'hub.missions.shockTreatment.goal',
+    expect: [
+      { icon: 'clock', text: 'hub.missions.shockTreatment.length' },
+      { icon: 'sun', text: 'hub.missions.shockTreatment.flares' },
+    ],
+  },
+  throughTheGardens: {
+    goal: 'hub.missions.throughTheGardens.goal',
+    expect: [
+      { icon: 'clock', text: 'hub.missions.throughTheGardens.length' },
+      { icon: 'flag', text: 'hub.missions.throughTheGardens.enemy' },
+      { icon: 'paw', text: 'hub.missions.throughTheGardens.wildlife' },
+      { icon: 'sun', text: 'hub.missions.throughTheGardens.flares' },
     ],
   },
 };
@@ -227,6 +245,7 @@ export class MissionDialog {
   protected readonly war = computed(() => isAtWar(this.won()));
   protected readonly lead = computed((): TextKey => {
     const won = this.won();
+    if (isTheirCityNext(won)) return 'hub.missions.leadCity';
     if (isTurnedDownForGood(won)) return 'hub.missions.leadLast';
     if (this.offered().some(({ harder }) => harder)) return 'hub.missions.leadAgain';
     if (isFieldManager(won)) return 'hub.missions.leadOn';

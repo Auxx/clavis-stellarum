@@ -3,6 +3,7 @@ import { buildingsOf } from '../buildings/queries';
 import { canTarget } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
 import { forEachHit } from '../combat/hits';
+import { rangeOf } from '../combat/weapons';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
 import { isInShelter, objectTiles, TileKind } from '../map/map-data';
@@ -13,6 +14,7 @@ import { keepTogether } from '../units/keep-together';
 import { isLeftInPeace, type Point, startTravel, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
+import { type GuardCalls, updateGuardCalls } from './guard-calls';
 import { hasGivenUp, isEnemy } from './gave-up';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
@@ -27,6 +29,11 @@ const REAIM = 1;
  */
 const RETURN_TICKS = TICK_RATE;
 
+/** From the middle of the largest building to its corner, in tiles. Ranges count from the edge of a building. */
+const BUILDING_REACH = Math.max(
+  ...Object.values(VALUES.buildings).map(({ size }) => Math.hypot(size.width, size.height) / 2),
+);
+
 /** How far a place in the shade has to be from others for a patrol to go there, in tiles. */
 const SHADE_ROOM = 0.9;
 
@@ -38,13 +45,16 @@ export interface GuardGroup extends Point {
   faction: Faction;
   /** Its guards attack an enemy that comes this near its middle and that their faction sees. */
   alertRange: number;
-  /** They give up a chase of a unit that gets this far from it. Beyond the alert range. */
+  /** They give up a chase of a unit that gets this far from it, artillery excepted. Beyond the alert range. */
   chaseLimit: number;
   /**
    * The ids of the enemy units that its guards are after: those that came near or damaged one of
-   * its buildings or guards or a harvester near it, until they are destroyed or get away.
+   * its buildings or guards or a harvester near it, until they are destroyed or get away. Only those of
+   * its own place, and not those of a group that it helps.
    */
   targetIds: number[];
+  /** The name of the group that its guards have gone to help (REQ-RAD-005). Left out while they help none. */
+  helps?: string;
   /**
    * For guards that walk a way instead of standing at posts (AC-WAR-004.2). The middle of the group is then
    * where they are on it, and the post of each is where it goes next. Left out for other guards.
@@ -72,20 +82,36 @@ export interface Patrol {
  * sees, one that damages a guard or building of the group, and one that damages a harvester of their
  * faction's within the chase limit (D-58.34). They go back to their posts when none is left. If their
  * faction can't see it, they go to where it is. They give up a chase beyond a limit from the
- * middle, so that they can't be pulled across the map. A patrol does the same from where it is on its
- * way, and then goes on with it (AC-WAR-004.2). Only units with a post are guards. Must
- * run after `attack`, which records who fired at whom.
+ * middle, so that they can't be pulled across the map. For artillery the limit is further (D-60.20). A
+ * patrol does the same from where it is on its way, and then goes on with it (AC-WAR-004.2). Only units
+ * with a post are guards. Must run after `attack`, which records who fired at whom.
+ *
+ * While a radar calls them (REQ-RAD-005), a group with nobody to fight at its own place helps a group of
+ * its faction within `VALUES.guardCalls.range` that has. Its guards are then held by the chase limit of that
+ * group and not their own, and whoever hits them is that group's attacker too. Patrols and the chimera don't
+ * go to help, though a patrol is helped.
  */
 export function defend(state: MissionState): void {
+  if (state.guardCalls) updateGuardCalls(state);
   // Also those destroyed in this tick, so that the others go after who did it.
   const guards = state.units.filter((unit) => unit.guardPost);
   const attackers = findAttackers(state, guards);
+  // Those of every group come first, so that a group knows who else needs help.
+  const found = new Map<GuardGroup, Unit[]>();
   for (const group of state.guardGroups) {
     // They stay where they are (AC-WAR-011.6).
     if (hasGivenUp(state, group.faction)) continue;
-    const own = guards.filter(({ guardPost }) => guardPost?.group === group.name);
     const targets = findTargets(state, group, attackers.get(group.name));
     group.targetIds = targets.map(({ id }) => id);
+    found.set(group, targets);
+  }
+  for (const [group, targets] of found) {
+    const own = guards.filter(({ guardPost }) => guardPost?.group === group.name);
+    const helped = state.guardCalls ? chooseHelped(state.guardCalls, group, found) : undefined;
+    const theirs = helped && found.get(helped);
+    // As far as the furthest of them may be, so that nobody turns round on the way to artillery.
+    let limit = group.chaseLimit;
+    for (const target of targets) limit = Math.max(limit, chaseLimitFor(state, group, target));
     if (group.patrol) {
       leadPatrol(
         state,
@@ -97,7 +123,9 @@ export function defend(state: MissionState): void {
     for (const guard of own) {
       // A deployed mech stays, and fires at whoever comes in range.
       if (guard.health <= 0 || guard.deployed) continue;
-      if (distance(guard, group) > group.chaseLimit) goBack(guard);
+      // Their targets are within the chase limit of their own group, which is the one that counts here.
+      if (theirs && goesToHelp(guard)) engage(state, guard, theirs);
+      else if (distance(guard, group) > limit) goBack(guard);
       else if (targets.length > 0) engage(state, guard, targets);
       else if (guard.order) goBack(guard);
       else if (
@@ -109,6 +137,44 @@ export function defend(state: MissionState): void {
       }
     }
   }
+}
+
+/**
+ * The group that the guards of a group go to help now, and undefined if none. It stays with the one that it
+ * helps while that one has targets, and else takes the nearest, the first of them if several are equally near.
+ * `found` has the targets of each group at its own place.
+ */
+function chooseHelped(
+  calls: GuardCalls,
+  group: GuardGroup,
+  found: ReadonlyMap<GuardGroup, readonly Unit[]>,
+): GuardGroup | undefined {
+  if (group.faction !== calls.faction) return undefined;
+  let helped: GuardGroup | undefined;
+  if (calls.on && !group.patrol && found.get(group)?.length === 0) {
+    let nearestDistance = Infinity;
+    for (const [other, targets] of found) {
+      if (other.faction !== group.faction || targets.length === 0) continue;
+      const apart = distance(group, other);
+      if (apart > VALUES.guardCalls.range) continue;
+      if (other.name === group.helps) {
+        helped = other;
+        break;
+      }
+      if (apart < nearestDistance) {
+        helped = other;
+        nearestDistance = apart;
+      }
+    }
+  }
+  if (helped) group.helps = helped.name;
+  else delete group.helps;
+  return helped;
+}
+
+/** Whether a guard leaves its place to help another group. The chimera doesn't (AC-RAD-005.3). */
+function goesToHelp({ type, deployed }: Unit): boolean {
+  return type !== 'chimera' && !deployed;
 }
 
 /** The buildings that belong to the outpost of a guard group, which are of its faction. */
@@ -143,6 +209,8 @@ function groupOf(groups: readonly GuardGroup[], building: Building): GuardGroup 
 /**
  * Who damaged in this tick what each group defends, by the group's name: a guard or building of its
  * own, or a harvester of its faction's near it, which every group that would chase that far comes for.
+ * A hit on a guard that has gone to help counts for the group that it helps, and for its own only while it is
+ * still near its own place.
  */
 function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string, number[]> {
   const attackers = new Map<string, number[]>();
@@ -158,9 +226,12 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
     else attackers.set(name, [shooterId]);
   };
   forEachHit(state.events, (targetId, shooterId) => {
-    const name = guards.find(({ id }) => id === targetId)?.guardPost?.group;
-    if (name !== undefined) {
-      add(name, shooterId);
+    const guard = guards.find(({ id }) => id === targetId);
+    const name = guard?.guardPost?.group;
+    if (guard && name !== undefined) {
+      const group = state.guardGroups.find((one) => one.name === name);
+      if (!group || isAtOwnPlace(group, guard)) add(name, shooterId);
+      if (group?.helps && goesToHelp(guard)) add(group.helps, shooterId);
       return;
     }
     const building = state.buildings.find(({ id }) => id === targetId);
@@ -180,20 +251,38 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
   return attackers;
 }
 
+/**
+ * Whether a hit on a guard is an attack on the place of its group: near it, or while the group is after somebody
+ * who attacked it. A guard that is away to help, or on its way back from there, would else bring everybody out.
+ */
+function isAtOwnPlace(group: GuardGroup, guard: Unit): boolean {
+  return group.targetIds.length > 0 || distance(guard, group) <= group.chaseLimit;
+}
+
+/**
+ * How far from the middle of a group its guards chase a unit: up to the chase limit, and artillery as much
+ * further as it can stand and still hit a building there, or it could destroy the edge of their place
+ * undisturbed (D-60.20).
+ */
+function chaseLimitFor(state: MissionState, { chaseLimit }: GuardGroup, { type }: Unit): number {
+  if (type !== 'artillery') return chaseLimit;
+  return chaseLimit + rangeOf(state, 'artillery') + BUILDING_REACH;
+}
+
 /** The enemy units that the guards of a group are after now. */
 function findTargets(
   state: MissionState,
   group: GuardGroup,
   attackers: readonly number[] = [],
 ): Unit[] {
-  const { faction, alertRange, chaseLimit } = group;
+  const { faction, alertRange } = group;
   const wanted = new Set([...group.targetIds, ...attackers]);
   return state.units.filter((unit) => {
     if (!isEnemy(state, faction, unit.faction) || unit.health <= 0 || isLeftInPeace(unit)) {
       return false;
     }
     const apart = distance(unit, group);
-    if (wanted.has(unit.id)) return apart <= chaseLimit;
+    if (wanted.has(unit.id)) return apart <= chaseLimitFor(state, group, unit);
     return apart <= alertRange && canSee(state, faction, unit);
   });
 }

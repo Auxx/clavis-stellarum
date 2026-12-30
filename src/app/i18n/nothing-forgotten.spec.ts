@@ -703,15 +703,26 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         raidShrinks: true,
         takeBack: amounts,
         forGroup: amounts,
+        greatFlares: { before: amounts, each: amounts },
+        radarCallsGuards: true,
         drained: { count: 2, units: amounts },
         waves: { count: 2, units: amounts },
         animals: [{ type: 'slab', count: 1 }],
         packs: true,
         rigPacks: true,
+        gardenPacks: 21,
         flares: 'hurtUnits',
       };
       const sixth = (
-        ['hostileTakeover', 'runOnTheBank', 'assetRecovery', 'bigStrike', 'shortSupply'] as const
+        [
+          'hostileTakeover',
+          'runOnTheBank',
+          'assetRecovery',
+          'bigStrike',
+          'shortSupply',
+          'shockTreatment',
+          'throughTheGardens',
+        ] as const
       ).map((mission) => ({
         ...FIRST_INSTALMENT,
         mission,
@@ -720,12 +731,14 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       const won = ['arrivalFee', 'firstInstalment', 'foundation', 'hotEdge', 'collateral'];
       for (const known of [
         forces,
+        { ...forces, flares: 'great' },
         {
           ...forces,
           raidShrinks: false,
           animals: [],
           packs: false,
           rigPacks: false,
+          gardenPacks: 0,
           flares: 'cutFuel',
         },
       ] as const) {
@@ -735,7 +748,12 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         ).toEqual([]);
       }
       // What the dialog opens with goes by the number of the mission.
-      for (const more of [[], ['hostileTakeover'], ['hostileTakeover', 'runOnTheBank']]) {
+      for (const more of [
+        [],
+        ['hostileTakeover'],
+        ['hostileTakeover', 'runOnTheBank'],
+        ['hostileTakeover', 'runOnTheBank', 'bigStrike'],
+      ]) {
         const inputs = { offered: missions, current: null, atRisk: null };
         expect(show(MissionDialog, { ...inputs, won: [...won, ...more] }).found()).toEqual([]);
       }

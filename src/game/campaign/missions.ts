@@ -19,13 +19,10 @@ export const CAMPAIGN_MISSIONS = [
 ] as const;
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
-/**
- * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). The two of mission 9
- * have none yet: 0.8.0-09.
- */
+/** The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). */
 export type ChoiceMission = Exclude<
   CampaignMission,
-  'arrivalFee' | 'firstInstalment' | 'foundation' | 'shockTreatment' | 'throughTheGardens'
+  'arrivalFee' | 'firstInstalment' | 'foundation'
 >;
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
@@ -36,6 +33,8 @@ const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   assetRecovery: true,
   bigStrike: true,
   shortSupply: true,
+  shockTreatment: true,
+  throughTheGardens: true,
 };
 
 export function isChoiceMission(mission: CampaignMission): mission is ChoiceMission {
