@@ -31,7 +31,7 @@ import {
   withUpgrade,
 } from './visit';
 
-/** One way through the campaign, with mission 8 as its last. */
+/** One way through the campaign, with mission 9 as its last. */
 const WAY: readonly CampaignMission[] = [
   'arrivalFee',
   'firstInstalment',
@@ -41,6 +41,7 @@ const WAY: readonly CampaignMission[] = [
   'hostileTakeover',
   'assetRecovery',
   'bigStrike',
+  'shockTreatment',
 ];
 
 /** Wins a mission, with its statement, which the app adds. */
@@ -53,7 +54,7 @@ const win = (
   statements: [...progress.statements, { mission }],
 });
 
-/** The visit after a mission, 1 to 8, with nothing chosen in those before. */
+/** The visit after a mission, 1 to 9, with nothing chosen in those before. */
 const visitAfter = (mission: number) =>
   WAY.slice(0, mission).reduce((progress, next) => win(progress, next), NEW_CAMPAIGN);
 
@@ -80,6 +81,7 @@ describe('what is open in a visit (AC-HUB-005.1)', () => {
     [5, FROM_THIRD],
     [6, FROM_THIRD],
     [7, FROM_THIRD],
+    [8, FROM_THIRD],
   ])('is what the table says after mission %i', (mission, offers) => {
     expect(offersOf(visitAfter(mission))).toEqual(offers);
   });
@@ -113,8 +115,8 @@ describe('what is open in a visit (AC-HUB-005.1)', () => {
     expect(offersOf(progress).buildings).toEqual(['clinic', 'workshop', 'bar']);
   });
 
-  it('is nothing after mission 8, though the visit is there (AC-HUB-005.6)', () => {
-    const progress = win(withBuilding(visitAfter(7), 'clinic'), 'bigStrike');
+  it('is nothing after mission 9, though the visit is there (AC-HUB-005.6)', () => {
+    const progress = win(withBuilding(visitAfter(8), 'clinic'), 'throughTheGardens');
     expect(offersOf(progress)).toEqual(NO_OFFERS);
     expect(progress.visit).toEqual(NEW_VISIT);
     expect(progress.buildings).toEqual(['clinic']);
@@ -538,7 +540,8 @@ describe('a campaign that is possible', () => {
    * Goes every way through the campaign. Every choice there can be is tried in each visit, but only
    * some of them lead on to the next, or there would be millions of ways: the first general research
    * and the last of what the buildings add, and all builds. After mission 6, only one campaign goes on
-   * of those with the same city and the same missions on offer.
+   * of those with the same city and the same missions on offer. After mission 8, only that one is tested, because
+   * there are many times as many.
    */
   it('is every one that can be played', () => {
     const seen = { visits: 0, rebuilt: 0, ends: new Set<string>(), late: new Set<string>() };
@@ -548,14 +551,14 @@ describe('a campaign that is possible', () => {
     const play = (progress: CampaignProgress) => {
       const { buildings, upgrades, damaged, statements } = progress;
       const missions = missionsAfter(statements.map(({ mission }) => mission));
+      const key = JSON.stringify([statements.length, missions, buildings, upgrades, damaged]);
+      const isRepeated = statements.length >= 6 && seen.late.has(key);
+      if (isRepeated && statements.length >= 8) return;
       seen.visits++;
       expectPossible(progress);
       if (missions.length === 0) seen.ends.add(damaged.join());
-      if (statements.length >= 6) {
-        const key = JSON.stringify([statements.length, missions, buildings, upgrades, damaged]);
-        if (seen.late.has(key)) return;
-        seen.late.add(key);
-      }
+      if (isRepeated) return;
+      seen.late.add(key);
       const offers = offersOf(progress);
       for (const research of offers.research) expectPossible(withResearch(progress, research));
       for (const game of offers.miniGames) {
@@ -594,7 +597,7 @@ describe('a campaign that is possible', () => {
   const fourth = visitAfter(4);
   const fifth = visitAfter(5);
   const sixth = visitAfter(6);
-  const eighth = visitAfter(8);
+  const ninth = visitAfter(9);
   const visit = (changes: Partial<CampaignProgress['visit']>) => ({ ...NEW_VISIT, ...changes });
   /** After mission 6, with two buildings that stood in it and a bar that was under construction. */
   const endOf = (mission: CampaignMission) =>
@@ -635,7 +638,7 @@ describe('a campaign that is possible', () => {
     ['a mission out of turn', { ...third, statements: third.statements.slice(1) }],
     [
       'a mission after the last',
-      { ...eighth, statements: [...eighth.statements, { mission: 'shortSupply' }] },
+      { ...ninth, statements: [...ninth.statements, { mission: 'throughTheGardens' }] },
     ],
     ['no mission turned down', { ...fourth, turnedDown: null }],
     ['a mission turned down that was won', { ...fourth, turnedDown: 'hotEdge' }],
@@ -731,12 +734,13 @@ describe('a campaign that is possible', () => {
       'rebuilding and an upgrade in one visit',
       { ...endOf('hostileTakeover'), visit: visit({ rebuild: 'clinic', upgrade: 'market' }) },
     ],
-    ['research after the last mission', { ...eighth, visit: visit({ research: 'strongerWalls' }) }],
-    ['a building after the last mission', { ...eighth, visit: visit({ building: 'clinic' }) }],
+    ['mission 9 turned down', { ...ninth, turnedDown: 'throughTheGardens' }],
+    ['research after the last mission', { ...ninth, visit: visit({ research: 'strongerWalls' }) }],
+    ['a building after the last mission', { ...ninth, visit: visit({ building: 'clinic' }) }],
     [
       'rebuilding after the last mission',
       {
-        ...eighth,
+        ...ninth,
         buildings: ['clinic'],
         damaged: ['clinic'],
         visit: visit({ rebuild: 'clinic' }),

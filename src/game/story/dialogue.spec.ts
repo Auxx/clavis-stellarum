@@ -26,6 +26,7 @@ import {
   radioIn,
   REBUILDING_TALK,
   roleKeyOf,
+  type StoryMission,
 } from './dialogue';
 import { PEOPLE, type PersonId } from './people';
 import { COUNTED_CHARGES, PLAIN_CHARGES } from './statement';
@@ -275,7 +276,9 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       way.forEach((_, index) => {
         const number = index + 1;
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
-          const lines = briefingOf(mission, harder, number);
+          // Those of mission 9 have none yet: 0.8.0-12 and 0.8.0-13.
+          if (!Object.hasOwn(DIALOGUE, mission)) continue;
+          const lines = briefingOf(mission as StoryMission, harder, number);
           const name = `${mission} as ${number}`;
           expect(openingsIn(lines), name).toEqual(number < 6 ? [] : [`mission${number}`]);
           const opening = OPENINGS[number] ?? [];
