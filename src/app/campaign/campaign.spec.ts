@@ -604,7 +604,10 @@ describe('Campaign', () => {
       expect(again.campaign.missions()).toEqual([]);
       expect(again.campaign.offers()).toEqual(NO_OFFERS);
       expect(again.campaign.damaged()).toEqual(['clinic', 'market']);
+      again.campaign.chooseRebuild('clinic');
+      expect(await again.campaign.startMiniGame('supplyHack')).toBe(false);
       expect(again.campaign.visit()).toEqual(NEW_SAVE.visit);
+      expect(again.stored.data).toMatchObject({ visit: NEW_SAVE.visit });
     });
 
     it('is not offered a harder version that is not in the game, although it has dialogue', async () => {

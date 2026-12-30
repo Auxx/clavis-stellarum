@@ -1,5 +1,5 @@
 import { TICK_RATE } from '../../game/clock';
-import { type CampaignMission, turnedDownAfter } from '../../game/campaign/missions';
+import { type CampaignMission, turnedDownAfter, wayTo } from '../../game/campaign/missions';
 import { DIALOGUE, type StoryMission } from '../../game/story/dialogue';
 import { statementOf } from '../../game/story/statement';
 import afterMission1 from './testing/save-0.3.0-after-mission-1.json';
@@ -370,5 +370,16 @@ describe('loading (AC-SAV-001.6)', () => {
     ['an unknown briefing', stored({ briefingsSeen: ['nowhere'] })],
   ])("can't read %s", (_, data) => {
     expect(readSave(data)).toEqual({ status: 'unreadable' });
+  });
+});
+
+// Here, because the game's own tests have no clock (A-1.32).
+describe('the way to a mission', () => {
+  it('takes no time that a player would notice, also for the last mission and for none', () => {
+    const start = performance.now();
+    expect(wayTo({ mission: 'throughTheGardens', harder: false })).toHaveLength(8);
+    expect(wayTo({ mission: 'goals', harder: false })).toBeUndefined();
+    // Less than a millisecond. The rest is for a machine that is busy.
+    expect(performance.now() - start).toBeLessThan(100);
   });
 });
