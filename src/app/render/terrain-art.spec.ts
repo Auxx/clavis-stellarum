@@ -1,7 +1,7 @@
 import { loadMap } from '../../game/map/load-map';
 import { type MapObjectKind, objectTiles, SHELTER_KINDS, TileKind } from '../../game/map/map-data';
 import type { Point } from './camera';
-import { GROUND_INK, JUNGLE_INK, PALETTE, SETTLEMENT_INK } from './palette';
+import { CITY_INK, GARDEN_INK, GROUND_INK, JUNGLE_INK, PALETTE, SETTLEMENT_INK } from './palette';
 import { drawTerrain, OBJECT_SHADES } from './terrain-art';
 
 /** Points along the curve that is drawn for a loop, which bends towards each corner. */
@@ -129,6 +129,26 @@ describe('drawing an object', () => {
     for (const ink of [SETTLEMENT_INK.wall, SETTLEMENT_INK.crop]) expect(inks).toContain(ink);
     expect(inks).not.toContain(PALETTE.shade);
   });
+
+  it.each([
+    ['terrace', 6, 2, CITY_INK.door],
+    ['flats', 3, 3, CITY_INK.wall],
+    ['glasshouse', 3, 2, CITY_INK.glassLight],
+    ['glassDome', 3, 3, CITY_INK.shine],
+  ] as const)(
+    'draws the %s of a city, which throws no shade (AC-WAR-011.4)',
+    (kind, width, height, ink) => {
+      const rows = [
+        row('B'),
+        ...Array<string>(height).fill(row(`.${'#'.repeat(width)}`)),
+        row('R'),
+      ];
+      const inks = inksOf(rows, kind, 0, 15);
+      expect(inks).toContain(ink);
+      expect(inks).toContain(GARDEN_INK.shrub[0]);
+      expect(inks).not.toContain(PALETTE.shade);
+    },
+  );
 
   it('draws it only where it reaches', () => {
     expect(inksOf([...WRECK], 'wreck', 16, 31)).not.toContain(PALETTE.wreck);

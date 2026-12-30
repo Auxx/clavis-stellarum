@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { longestJungleFrame } from './jungle-frames';
+import { JUNGLES, longestJungleFrame } from './jungle-frames';
 
 /** More than with the newer renderer, because this one is slower at drawing terrain. */
 const LONGEST_FRAME_MS = 100;
@@ -17,11 +17,13 @@ test.use({
 });
 
 test.describe('a jungle, with the older renderer', { tag: '@perf' }, () => {
-  test('has no long frames while the camera zooms and moves (NF-4.4)', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'It needs a mouse');
-    expect(await longestJungleFrame(page)).toBeLessThanOrEqual(LONGEST_FRAME_MS);
-  });
+  for (const jungle of JUNGLES) {
+    test(`has no long frames while the camera zooms and moves over ${jungle} (NF-4.4)`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'It needs a mouse');
+      expect(await longestJungleFrame(page, jungle)).toBeLessThanOrEqual(LONGEST_FRAME_MS);
+    });
+  }
 });

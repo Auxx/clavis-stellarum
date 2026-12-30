@@ -2283,6 +2283,10 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   Others come to help a patrol, although a patrol helps nobody. _(My call.)_
 - **D-60.18** Guards act on a change of the radar at once, but on no more than one a second, so that they don't swing to and fro when its fuel comes and goes. The scenario names the side whose radar calls guards, and no mission before mission 9
   does. _(My call.)_
+- **D-60.19** How the city looks. Aux chose the head office with terraces from three sketches (2026-12-30): steps of beds round a glass roof with a leaf. The rest is _(My call.)_ Its houses are a row of houses, a block of flats, a
+  glasshouse and a glass dome. They are large objects of the map, like a settlement, but on the minimap they have a colour of their own, which differs from rock and open ground in how light it is, because the streets are what a player
+  looks for there. A ruin is an outline on the minimap, once its place is discovered. The damage of a head office out of sight is what the player last saw. On a phone on its side, a map taller than wide gets a higher minimap: at
+  640 × 360 a tile had 1.4 pixels, and has about 1.7 now.
 - **D-60.20** Guards go after artillery that hits their place from beyond their chase limit (Aux, 2026-12-30). Before, it could destroy the edge of a place undisturbed, and nobody came to help either, even with a working radar. They chase it as far beyond
   the limit as it can stand and still hit a building there, and only once it has hit something or come near. This counts for all guards in every mission, with a radar or without, and for patrols. Other units have to come as near as before, so artillery can lure guards past
   units that wait for them. _(The distance, and that it counts everywhere: my call.)_

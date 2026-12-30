@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { VALUES } from '../values';
 import { loadMap } from './load-map';
+import { boundingRect } from './map-checks';
 import {
+  CITY_OBJECT_KINDS,
   inBounds,
   isInShelter,
   isPassableTerrain,
@@ -238,6 +240,22 @@ describe('a settlement (AC-WAR-006.4)', () => {
     }
     expect(isPassableTerrain(map(), 5, 1)).toBe(true);
   });
+});
+
+describe('what stands in a city (AC-WAR-011.4)', () => {
+  it.each(CITY_OBJECT_KINDS)(
+    '%s fills a rectangle, blocks movement and throws no shade',
+    (kind) => {
+      const tiles = objectTiles({ kind, x: 0, y: 0 });
+      const { width, height } = boundingRect(tiles);
+      expect(tiles).toHaveLength(width * height);
+      expect(new Set(tiles.map((tile) => tile.kind))).toEqual(new Set([TileKind.Rock]));
+      const rows = Array.from({ length: height }, () => `.${'#'.repeat(width)}`);
+      rows.push(`B${'.'.repeat(width)}`);
+      const map = loadMap({ name: 'x', rows, objects: [{ kind, x: 1, y: 0 }] }, 1);
+      for (const { x, y } of tiles) expect(isPassableTerrain(map, x + 1, y)).toBe(false);
+    },
+  );
 });
 
 describe('props and tracks', () => {

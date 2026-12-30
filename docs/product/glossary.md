@@ -150,6 +150,8 @@ rather than alphabetically.
 | Substrate field | A patch of substrate that harvesters gather from, until it is used up                                              | Ore field                |
 | Fuel deposit    | The patch of burnt ground with fuel on it in The big strike, the only place for a **fuel rig**                     | Oil field                |
 | Rock overhang   | A rock that sticks out and gives shelter                                                                           | Cave                     |
+| Houses          | The rows of houses, blocks of flats and glasshouses of a city, which nothing can cross, attack or be built on      |                          |
+| Ruin            | What a destroyed head office leaves. Units can walk through it, but nothing can be built there                     |                          |
 | Wreck           | The remains of a ship, which give shelter                                                                          |                          |
 | Fog             | What hides ground the player hasn't seen, and dims ground they don't see now                                       | Fog of war, shroud       |
 | Rally point     | Where the new units of a building go                                                                               | Gathering point          |

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { startMission, viewportOf } from './helpers';
+import { boxOf, startMission, viewportOf } from './helpers';
 
 /** Notes how long each frame takes from now on, and returns what gives the longest so far. */
 async function watchFrames(page: Page) {
@@ -18,13 +18,25 @@ async function watchFrames(page: Page) {
 }
 
 /**
- * Zooms and pans fast over the jungle of Short supply, where most terrain is drawn anew, and returns
- * the longest frame in milliseconds. It needs a mouse.
+ * Where most terrain is drawn anew: the jungle of Short supply, and Shinsei's city, which is at the
+ * far end of its map.
  */
-export async function longestJungleFrame(page: Page): Promise<number> {
-  await startMission(page, 'shortSupply', { debug: true });
+export const JUNGLES = ['shortSupply', 'shinseiCity'] as const;
+
+/** Zooms and pans fast over a jungle, and returns the longest frame in milliseconds. It needs a mouse. */
+export async function longestJungleFrame(
+  page: Page,
+  jungle: (typeof JUNGLES)[number],
+): Promise<number> {
+  await startMission(page, jungle, { debug: true });
   await page.waitForTimeout(3000);
   const { width, height } = viewportOf(page);
+  if (jungle === 'shinseiCity') {
+    // Its head office, on the minimap.
+    const map = await boxOf(page.locator('app-minimap'));
+    await page.mouse.click(map.x + map.width * 0.5, map.y + map.height * (22 / 128));
+    await page.waitForTimeout(500);
+  }
   const longestFrame = await watchFrames(page);
 
   await page.mouse.move(width / 2, height / 2);
@@ -58,7 +70,7 @@ export async function longestJungleFrame(page: Page): Promise<number> {
   }
   const longest = await longestFrame();
   console.log(
-    `Jungle: longest frame ${zooming.toFixed(1)} ms zooming, ${longest.toFixed(1)} ms in all`,
+    `${jungle}: longest frame ${zooming.toFixed(1)} ms zooming, ${longest.toFixed(1)} ms in all`,
   );
   return longest;
 }

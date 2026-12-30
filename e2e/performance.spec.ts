@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startMission, viewportOf } from './helpers';
-import { longestJungleFrame } from './jungle-frames';
+import { JUNGLES, longestJungleFrame } from './jungle-frames';
 
 /** What `docs/requirements/app.md` asks for with 80 units (AC-APP-004.1). */
 const LEAST_FPS = { phone: 30, desktop: 60 };
@@ -80,13 +80,15 @@ async function measure(page: Page, view: View, slowdown: number) {
 
 test.describe('a jungle', { tag: '@perf' }, () => {
   // The stress scenario has no thicket and a still camera, so it misses what new terrain costs.
-  test('has no long frames while the camera zooms and moves (NF-4.4)', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'It needs a mouse');
-    expect(await longestJungleFrame(page)).toBeLessThanOrEqual(LONGEST_FRAME_MS);
-  });
+  for (const jungle of JUNGLES) {
+    test(`has no long frames while the camera zooms and moves over ${jungle} (NF-4.4)`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'It needs a mouse');
+      expect(await longestJungleFrame(page, jungle)).toBeLessThanOrEqual(LONGEST_FRAME_MS);
+    });
+  }
 });
 
 test.describe('the stress scenario', { tag: '@perf' }, () => {

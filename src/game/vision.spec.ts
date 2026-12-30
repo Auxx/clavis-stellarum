@@ -404,6 +404,23 @@ describe('remembered buildings (AC-MAP-003.3)', () => {
     expect(remembered(state)).toMatchObject([{ id: other.id }]);
   });
 
+  it('remembers how damaged it was (AC-BLD-011.3)', () => {
+    const state = setUp();
+    const office = put(state, 'headOffice', 'green', 13, 12);
+    const scout = createUnit(state, 'harvester', 'blue', 10.5, 12.5);
+    const healthLeft = () => remembered(state)[0]?.healthLeft;
+    jump(state, scout, 10.5);
+    expect(healthLeft()).toBe(1);
+    office.health /= 2;
+    jump(state, scout, 10.5);
+    expect(healthLeft()).toBe(0.5);
+    // Out of sight, it stays as it was.
+    jump(state, scout, 30.5);
+    office.health /= 2;
+    jump(state, scout, 31.5);
+    expect(healthLeft()).toBe(0.5);
+  });
+
   it('remembers how much fuel it got', () => {
     const state = setUp();
     const scout = createUnit(state, 'harvester', 'blue', 10.5, 12.5);

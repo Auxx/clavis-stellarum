@@ -12,6 +12,7 @@ import {
   PLANT_LIGHT,
   SHADOW_INK,
 } from './palette';
+import { drawHeadOffice, drawHeadOfficeRuin } from './head-office-art';
 import type { CanvasFactory } from './terrain-cache';
 import { drawMark, MARK_REACH } from './unit-sprites';
 
@@ -27,8 +28,11 @@ import { drawMark, MARK_REACH } from './unit-sprites';
  * fuel plant. Sizes below are in tiles, from the middle of the building's footprint.
  */
 
-/** What a sprite shows. The shadows are silhouettes that the renderer lays down first. */
-export type BuildingPart = 'shadow' | 'body' | 'gun' | 'gunShadow' | 'light' | 'mark';
+/**
+ * What a sprite shows. The shadows are silhouettes that the renderer lays down first. The ruin is what is
+ * left when a head office is destroyed.
+ */
+export type BuildingPart = 'shadow' | 'body' | 'gun' | 'gunShadow' | 'light' | 'mark' | 'ruin';
 
 /** Everything that makes one sprite differ from another. */
 export interface BuildingKey {
@@ -98,6 +102,16 @@ const RIG_BROKEN = 0.5;
 /** How a survey rig looks, which shows its damage instead of fuel. */
 export function rigLookOf({ health }: Pick<Building, 'health'>): FuelLook {
   return health < VALUES.buildings.surveyRig.health * RIG_BROKEN ? 'dark' : 'full';
+}
+
+/** The shares of its health at which the look of a head office changes (AC-BLD-011.3). */
+const OFFICE_DAMAGED = 2 / 3;
+const OFFICE_WRECKED = 1 / 3;
+
+/** How a head office looks for the share of its health that is left. It needs no fuel either. */
+export function officeLookOf(healthLeft: number): FuelLook {
+  if (healthLeft > OFFICE_DAMAGED) return 'full';
+  return healthLeft > OFFICE_WRECKED ? 'slowed' : 'dark';
 }
 
 /** How fast the drill of a survey rig turns, in radians per second of the mission. */
@@ -281,13 +295,13 @@ export function idleGunAngle(id: number): number {
   return (id * goldenAngle) % (Math.PI * 2);
 }
 
-type Shades = (typeof FACTION_SHADES)[Faction];
+export type Shades = (typeof FACTION_SHADES)[Faction];
 
 /**
  * Draws shapes for one sprite. A shadow sprite draws every raised shape in one
  * colour, moved to where the shadow falls, and skips what lies flat on the ground.
  */
-class Painter {
+export class Painter {
   constructor(
     private readonly context: CanvasRenderingContext2D,
     private readonly shadow: { x: number; y: number } | undefined,
@@ -550,14 +564,6 @@ function drawGeneClinic(g: Painter, [light, mid, dark]: Shades): void {
   }
   g.light(-0.8, 0.66);
   g.light(0.62, 0.66);
-}
-
-/** The head office, as a placeholder: a plain block in two steps, in the faction's shades. */
-function drawHeadOffice(g: Painter, [light, mid, dark]: Shades): void {
-  g.box(-1.9, -1.9, 3.8, 3.6, 0.2, 0.16, INK.roof);
-  g.box(-1.2, -1.3, 2.4, 2.2, 0.24, 0.12, mid, dark);
-  g.rect(-0.9, -1, 1.8, 1.6, 0.08, light);
-  for (let x = -1.6; x < 1.6; x += 0.6) g.light(x, 1.5);
 }
 
 /**
@@ -947,6 +953,10 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
     return;
   }
   const shades = FACTION_SHADES[faction];
+  if (part === 'ruin') {
+    if (type === 'headOffice') drawHeadOfficeRuin(new Painter(context, undefined, look), shades);
+    return;
+  }
   const isShadow = part === 'shadow' || part === 'gunShadow';
   const length = SHADOW_LENGTH[type];
   let shadow: { x: number; y: number } | undefined;
@@ -986,8 +996,9 @@ export function drawBuildingSprite(context: CanvasRenderingContext2D, key: Build
     context.clip();
   }
   drawBuilding(g, type, shades, key.joins);
-  // A broken rig shows that by its holes.
-  if (!isShadow && !rising && type !== 'surveyRig') dim(context, look, buildingReach(key));
+  // A broken rig shows that by its holes, and so does a head office.
+  const showsDamage = type === 'surveyRig' || type === 'headOffice';
+  if (!isShadow && !rising && !showsDamage) dim(context, look, buildingReach(key));
   if (rising) {
     context.restore();
     if (!isShadow) drawScaffold(g, type);
@@ -1076,7 +1087,15 @@ export const BUILDING_ART: BuildingArt = {
   reach: buildingReach,
 };
 
-const PARTS: readonly BuildingPart[] = ['shadow', 'body', 'gun', 'gunShadow', 'light', 'mark'];
+const PARTS: readonly BuildingPart[] = [
+  'shadow',
+  'body',
+  'gun',
+  'gunShadow',
+  'light',
+  'mark',
+  'ruin',
+];
 /** The ways a wall can join up with those beside it. */
 const WALL_SHAPES = 16;
 const LOOKS: readonly FuelLook[] = ['full', 'slowed', 'dark'];

@@ -98,6 +98,14 @@ export function footprintOf({ type, x, y }: Pick<Building, 'type' | 'x' | 'y'>):
   return { x, y, width, height };
 }
 
+/** The share of its full health that a building has left. */
+export function healthLeft(
+  state: WithBonuses,
+  { type, faction, health }: Pick<Building, 'type' | 'faction' | 'health'>,
+): number {
+  return health / buildingHealthOf(state, type, faction);
+}
+
 /** The middle of a building, in tiles. */
 export function middleOf(building: Pick<Building, 'type' | 'x' | 'y'>): Point {
   const { x, y, width, height } = footprintOf(building);

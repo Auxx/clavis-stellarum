@@ -24,8 +24,15 @@ export interface TilePosition {
 export const SHELTER_KINDS = ['overhang', 'wreck'] as const;
 export type ShelterKind = (typeof SHELTER_KINDS)[number];
 
-/** All large objects: those with shelter, and a settlement, whose houses throw none (AC-WAR-006.4). */
-export const MAP_OBJECT_KINDS = [...SHELTER_KINDS, 'settlement'] as const;
+/**
+ * What stands between the buildings of Shinsei's city (AC-WAR-011.4): a row of houses, a block of flats, and
+ * a long and a round glasshouse. They fill a rectangle, so that they can stand wall to wall along a street.
+ */
+export const CITY_OBJECT_KINDS = ['terrace', 'flats', 'glasshouse', 'glassDome'] as const;
+export type CityObjectKind = (typeof CITY_OBJECT_KINDS)[number];
+
+/** All large objects: those with shelter, and a settlement and those of a city, which throw none (AC-WAR-006.4). */
+export const MAP_OBJECT_KINDS = [...SHELTER_KINDS, 'settlement', ...CITY_OBJECT_KINDS] as const;
 export type MapObjectKind = (typeof MAP_OBJECT_KINDS)[number];
 
 /** A large object on the map. `x` and `y` are the top-left tile of its shape. */
@@ -58,7 +65,21 @@ const OBJECT_SHAPES: Record<MapObjectKind, readonly string[]> = {
     '#####',
     '.###.',
   ],
+  terrace: ['######', '######'],
+  flats: ['###', '###', '###'],
+  glasshouse: ['###', '###'],
+  glassDome: ['###', '###', '###'],
 };
+
+/** Whether an object is one of those with shelter. */
+export function throwsShade(object: MapObject): object is MapObject & { kind: ShelterKind } {
+  return SHELTER_KINDS.some((kind) => kind === object.kind);
+}
+
+/** The same for those of a city. */
+export function isOfCity(object: MapObject): object is MapObject & { kind: CityObjectKind } {
+  return CITY_OBJECT_KINDS.some((kind) => kind === object.kind);
+}
 
 /** The tiles an object takes, its shade included, wherever they are. */
 export function objectTiles({ kind, x, y }: MapObject): (TilePosition & { kind: TileKind })[] {
@@ -131,7 +152,7 @@ export interface MapData {
   routeMarkers2: TilePosition[];
   /** Tiles marked `n`, the nests that packs come from. */
   nests: TilePosition[];
-  /** The rock overhangs, wrecks and settlements. Their tiles are in `tiles` too. */
+  /** The rock overhangs, wrecks, settlements and what stands in a city. Their tiles are in `tiles` too. */
   objects: MapObject[];
   /** What lies about. The tiles that it blocks are not rock in `tiles`: see `propTiles`. */
   props: MapProp[];

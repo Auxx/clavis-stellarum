@@ -1,5 +1,5 @@
 import { towersWork } from './buildings/broadcast-tower';
-import { type Building, footprintOf } from './buildings/building';
+import { type Building, footprintOf, healthLeft } from './buildings/building';
 import { factionFuel, type FuelBalance } from './economy/fuel';
 import type { UnitDestroyed } from './events';
 import { type Faction, FACTIONS, type Side } from './faction';
@@ -16,6 +16,8 @@ export interface RememberedBuilding extends Pick<
 > {
   /** The fuel its faction had then, which shows in how it looks (AC-ECO-004.5). */
   fuel: FuelBalance;
+  /** The share of its health that it had then, which shows in how a head office looks (AC-BLD-011.3). */
+  healthLeft: number;
 }
 
 /** What one side sees, has seen and remembers. Plain data (A-1.13). */
@@ -74,6 +76,23 @@ export function isTileInSight(state: MissionState, faction: Side, x: number, y: 
 export function isRevealed(state: MissionState, faction: Faction, { x, y }: TilePosition): boolean {
   if (!inBounds(state.map, x, y)) return false;
   return state.vision[faction].revealed[tileIndex(state.map, x, y)] as boolean;
+}
+
+/** Whether a faction has ever seen any part of where a building stands or stood. */
+export function isPlaceRevealed(
+  state: MissionState,
+  faction: Faction,
+  building: Pick<Building, 'type' | 'x' | 'y'>,
+): boolean {
+  const { map } = state;
+  const { revealed } = state.vision[faction];
+  const { width, height } = VALUES.buildings[building.type].size;
+  for (let y = building.y; y < building.y + height; y++) {
+    for (let x = building.x; x < building.x + width; x++) {
+      if (inBounds(map, x, y) && revealed[tileIndex(map, x, y)]) return true;
+    }
+  }
+  return false;
 }
 
 /** Whether any part of a building, or of where one stood, is in sight. */
@@ -190,7 +209,17 @@ export function changeSides(state: MissionState, building: Building, faction: Fa
   watch(state, next, 1);
   const { x, y, builtTicks, finished } = building;
   const fuel = factionFuel(state, faction);
-  state.vision[loser].remembered.push({ id, type, faction, x, y, builtTicks, finished, fuel });
+  state.vision[loser].remembered.push({
+    id,
+    type,
+    faction,
+    x,
+    y,
+    builtTicks,
+    finished,
+    fuel,
+    healthLeft: healthLeft(state, building),
+  });
 }
 
 /**
@@ -276,6 +305,7 @@ function remember(state: MissionState, viewer: Faction, vision: Vision): void {
       known.builtTicks = builtTicks;
       known.finished = finished;
       known.fuel = { ...fuel };
+      known.healthLeft = healthLeft(state, building);
       continue;
     }
     // Whatever was remembered in its place must be gone.
@@ -291,6 +321,7 @@ function remember(state: MissionState, viewer: Faction, vision: Vision): void {
       builtTicks,
       finished,
       fuel: { ...fuel },
+      healthLeft: healthLeft(state, building),
     });
   }
 }

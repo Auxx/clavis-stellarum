@@ -20,6 +20,7 @@ import { REPAIRS } from './repairs';
 import type { Scenario } from './scenario';
 import { SHELTER } from './shelter';
 import { SHIELDS } from './shields';
+import { SHINSEI_CITY } from './shinsei-city';
 import { STRESS } from './stress';
 import { UNIT_GALLERY } from './unit-gallery';
 import { WALLS } from './walls';
@@ -59,6 +60,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [WILDLIFE.name]: WILDLIFE,
   [WORKERS.name]: WORKERS,
   [HEAD_OFFICE.name]: HEAD_OFFICE,
+  [SHINSEI_CITY.name]: SHINSEI_CITY,
   [BONUSES_SCENARIO.name]: BONUSES_SCENARIO,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,

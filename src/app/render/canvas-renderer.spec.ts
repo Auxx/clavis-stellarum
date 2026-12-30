@@ -1022,6 +1022,30 @@ describe('CanvasRenderer buildings', () => {
     expect(bodyLook(sprites(), 'surveyRig')).toBe('dark');
   });
 
+  it('shows the damage of a head office, out of sight as it was last seen (AC-BLD-011.3)', () => {
+    const { mission, buildings, sprites } = setUp([
+      { type: 'headOffice', faction: 'green', x: 24, y: 22 },
+    ]);
+    const [office] = buildings;
+    if (!office) throw new Error('no office');
+    const whole = office.health;
+    expect(bodyLook(sprites(), 'headOffice')).toBe('full');
+    office.health = whole / 2;
+    expect(bodyLook(sprites(), 'headOffice')).toBe('slowed');
+    mission.vision.blue.watchers.fill(0);
+    office.health = whole / 5;
+    expect(bodyLook(sprites(), 'headOffice')).toBe('slowed');
+    mission.vision.blue.watchers.fill(1);
+    expect(bodyLook(sprites(), 'headOffice')).toBe('dark');
+  });
+
+  it('draws the ruin of a head office where it stood (AC-BLD-011.4)', () => {
+    const { mission, sprites } = setUp([]);
+    mission.ruins.push({ type: 'headOffice', faction: 'green', x: 22, y: 22 });
+    const ruin = sprites().filter(({ key }) => key?.part === 'ruin');
+    expect(ruin).toMatchObject([{ key: { type: 'headOffice', faction: 'green' }, x: 80, y: 60 }]);
+  });
+
   it('drops the shadow of a gun the same way whichever way the gun points (D-9.3)', () => {
     const drawn = setUp([
       { type: 'gunTurret', x: 21, y: 22 },

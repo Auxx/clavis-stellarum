@@ -1,15 +1,18 @@
 import {
   inBounds,
+  isOfCity,
   type MapData,
   type MapObject,
   type ShelterKind,
   objectTiles,
+  throwsShade,
   tileAt,
   tileIndex,
   TileKind,
 } from '../../game/map/map-data';
 import { VALUES } from '../../game/values';
 import type { Point, TileRange } from './camera';
+import { drawCityObject } from './city-art';
 import { showsFuel } from './deposit-look';
 import { FACTION_SHADES, GROUND_INK, PALETTE, SETTLEMENT_INK } from './palette';
 import { drawProp, drawTracks, PROP_REACH } from './prop-art';
@@ -414,16 +417,22 @@ function smoothPath(corners: readonly Point[]): Path2D {
   return path;
 }
 
-function drawShade(context: Context, { kind, x, y }: MapObject): void {
-  // The houses of a settlement are too low to give shelter.
-  if (kind === 'settlement') return;
+function drawShade(context: Context, object: MapObject): void {
+  // Houses are too low to give shelter.
+  if (!throwsShade(object)) return;
+  const { kind, x, y } = object;
   const shade = smoothPath(OBJECT_SHADES[kind]);
   fill(context, shade, PALETTE.shade, x, y);
   // Nearer to the object it is deeper.
   fill(context, shade, PALETTE.shadeEdge, x - 0.25, y - 0.29);
 }
 
-function drawObject(context: Context, { kind, x, y }: MapObject): void {
+function drawObject(context: Context, object: MapObject): void {
+  if (isOfCity(object)) {
+    drawCityObject(context, object);
+    return;
+  }
+  const { kind, x, y } = object;
   context.save();
   context.translate(x, y);
   if (kind === 'overhang') drawOverhang(context);
