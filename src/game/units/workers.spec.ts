@@ -131,7 +131,7 @@ describe('nobody hurts workers (AC-UNT-018.1)', () => {
     const soldier = add('rifleInfantry', 'blue', 5.5, 20.5);
     const { health } = workers;
     state.flaresHurtUnits = true;
-    state.flare = { startTick: 1, endTick: 200, told: true };
+    state.flare = { startTick: 1, endTick: 200, told: true, strength: 'ordinary' };
     runTicks(state, 100);
     expect(soldier.health).toBeLessThan(VALUES.units.rifleInfantry.health);
     expect(workers.health).toBe(health);

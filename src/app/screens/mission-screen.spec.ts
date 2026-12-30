@@ -1904,7 +1904,12 @@ describe('MissionScreen', () => {
         settle();
         expect(find('overcharge')).toBeNull();
         expect(notices()).toMatch(/Overcharge, \d+ s left/);
-        state.flare = { startTick: state.tick + 1, endTick: state.tick + 600, told: true };
+        state.flare = {
+          startTick: state.tick + 1,
+          endTick: state.tick + 600,
+          told: true,
+          strength: 'ordinary',
+        };
         settle(60);
         settle();
         expect(notices()).toMatch(/Blackout, \d+ s left/);

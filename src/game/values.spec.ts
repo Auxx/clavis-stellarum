@@ -425,6 +425,16 @@ describe('value tables', () => {
     expect(VALUES.flares.damagePerSecond).toBe(2);
   });
 
+  it('has great flares, which are told as early without a radar as with one', () => {
+    expect(VALUES.greatFlares).toEqual({
+      warning: 60,
+      radarWarning: 60,
+      length: 75,
+      fuelFraction: 0,
+      damagePerSecond: 1,
+    });
+  });
+
   it('has raids 1 to 4 at their times, with raid 3 at 540 seconds', () => {
     expect(VALUES.raids.scheduled.map((raid) => raid.time)).toEqual([240, 390, 540, 690]);
     expect(VALUES.raids.scheduled[2]).toEqual({

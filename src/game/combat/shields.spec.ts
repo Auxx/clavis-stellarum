@@ -110,6 +110,7 @@ function flareNow(): void {
     startTick: state.tick + 1,
     endTick: state.tick + 1 + secondsToTicks(VALUES.flares.length),
     told: true,
+    strength: 'ordinary',
   };
 }
 

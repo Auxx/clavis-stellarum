@@ -2,7 +2,7 @@ import { radarWorks } from '../buildings/radar';
 import { secondsToTicks } from '../clock';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
-import { VALUES } from '../values';
+import { flareValuesOf } from './flare-strength';
 
 /** Whose radar counts. El Mandato are told nothing. */
 const PLAYER: Faction = 'blue';
@@ -14,7 +14,7 @@ const PLAYER: Faction = 'blue';
 export function isTimeToTell(state: MissionState): boolean {
   const { flare, tick } = state;
   if (!flare || flare.told) return false;
-  const { warning, radarWarning } = VALUES.flares;
+  const { warning, radarWarning } = flareValuesOf(flare.strength);
   const left = flare.startTick - tick;
   if (left <= secondsToTicks(warning)) return true;
   return left <= secondsToTicks(radarWarning) && radarWorks(state, PLAYER);

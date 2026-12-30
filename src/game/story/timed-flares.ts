@@ -1,6 +1,6 @@
+import { type FlareStrength, flareValuesOf } from '../economy/flare-strength';
 import { isTimeToTell, tellOfFlare } from '../economy/flare-warnings';
 import { dropFlare, planFlare } from '../economy/flares';
-import { VALUES } from '../values';
 import { all, type Condition, every, happened, not, type Trigger } from './triggers';
 
 interface TimedFlares {
@@ -12,6 +12,8 @@ interface TimedFlares {
   interval: number;
   /** The goal after which no more are announced. */
   until: string;
+  /** How strong they are. Ordinary if left out. */
+  strength?: FlareStrength;
 }
 
 /** A flare is planned that the player doesn't know of. */
@@ -22,8 +24,14 @@ const flareUntold: Condition = ({ flare }) => flare !== null && !flare.told;
  * it, and `flareCalled` happens when the player is told (REQ-RAD-004). One that they don't know of
  * yet when the last goal for them is done never comes.
  */
-export function timedFlares({ since, first, interval, until }: TimedFlares): Trigger[] {
-  const { warning, radarWarning, length } = VALUES.flares;
+export function timedFlares({
+  since,
+  first,
+  interval,
+  until,
+  strength = 'ordinary',
+}: TimedFlares): Trigger[] {
+  const { warning, radarWarning, length } = flareValuesOf(strength);
   const planned = first - (radarWarning - warning);
   if (planned < 0) throw new Error(`The first flare after "${since}" is too early to plan`);
   // Only one can be planned or under way at a time.
@@ -35,7 +43,7 @@ export function timedFlares({ since, first, interval, until }: TimedFlares): Tri
       name: 'flarePlanned',
       when: all(not(happened(until)), every(interval, planned, since)),
       until: () => true,
-      then: planFlare,
+      then: (state) => planFlare(state, strength),
     },
     // Before the next one, so that none is told in the tick in which the goal is done.
     {

@@ -340,7 +340,7 @@ describe('bankOf (REQ-BLD-008)', () => {
 
   it('tells of a flare once it was announced, and of what is under way', () => {
     const { state, read } = setUp(capacity);
-    state.flare = { startTick: 100, endTick: 700, told: false };
+    state.flare = { startTick: 100, endTick: 700, told: false, strength: 'ordinary' };
     expect(read()?.flareComing).toBe(false);
     state.flare.told = true;
     expect(read()).toMatchObject({ flareComing: true, refusal: null });

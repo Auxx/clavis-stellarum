@@ -198,4 +198,39 @@ describe('timedFlares', () => {
     expect(every(69)).toThrow(/too close/);
     expect(every(70)).not.toThrow();
   });
+
+  describe('of great ones (AC-ECO-007.2)', () => {
+    const great = (interval: number) =>
+      timedFlares({ since: 'start', first: 30, interval, until: 'goal', strength: 'great' });
+
+    it.each([false, true])(
+      'tells of each 60 seconds before it starts, with a radar: %s',
+      (radar) => {
+        const state = missionWithScript({
+          goals: [[{ id: 'goal', done: after(1000) }]],
+          triggers: [{ name: 'start', when: () => true }, ...great(300)],
+        });
+        state.randomFlares = false;
+        state.flare = null;
+        tick(state);
+        if (radar) addRadar(state);
+        const strengths = new Set<string | undefined>();
+        const seen = watch(state, 400, () => {
+          if (isFlareOn(state)) strengths.add(state.flare?.strength);
+        });
+        expect(seen.told).toEqual([30, 330].map(secondsToTicks));
+        expect(seen.started).toEqual([90, 390].map(secondsToTicks));
+        expect([...strengths]).toEqual(['great']);
+      },
+    );
+
+    it('can be told at once, and refuses those that would be planned before the last one is over', () => {
+      expect(() =>
+        timedFlares({ since: 'start', first: 0, interval: 300, until: 'goal', strength: 'great' }),
+      ).not.toThrow();
+      // 60 seconds ahead, and 75 long.
+      expect(() => great(134)).toThrow(/too close/);
+      expect(() => great(135)).not.toThrow();
+    });
+  });
 });

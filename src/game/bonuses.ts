@@ -9,6 +9,7 @@
  * Nothing here allocates, because the renderer asks in every frame.
  */
 import { secondsToTicks, TICK_RATE } from './clock';
+import { type FlareStrength, flareValuesOf } from './economy/flare-strength';
 import type { Side } from './faction';
 import type { Unit } from './units/unit';
 import { isInfantry } from './units/unit-traits';
@@ -122,8 +123,12 @@ export function shotDamageOf(state: WithBonuses, weapon: WeaponType, side: Side)
 }
 
 /** The health a light unit in the open loses per second of a flare. */
-export function flareDamageOf(state: WithBonuses, side: Side): number {
-  return VALUES.flares.damagePerSecond * factor(state, 'flareProtection', side);
+export function flareDamageOf(
+  state: WithBonuses,
+  side: Side,
+  strength: FlareStrength = 'ordinary',
+): number {
+  return flareValuesOf(strength).damagePerSecond * factor(state, 'flareProtection', side);
 }
 
 /** The substrate that makes a harvester full. */

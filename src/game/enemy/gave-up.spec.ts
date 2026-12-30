@@ -267,7 +267,12 @@ describe('the units of a side that gave up (AC-WAR-011.6)', () => {
     const theirs = add(state, 'scoutVehicle', 20.5, 8.5, 'green');
     const own = add(state, 'scoutVehicle', 35.5, 8.5);
     fall(state, office);
-    state.flare = { startTick: state.tick, endTick: state.tick + secondsToTicks(10), told: true };
+    state.flare = {
+      startTick: state.tick,
+      endTick: state.tick + secondsToTicks(10),
+      told: true,
+      strength: 'ordinary',
+    };
     runTicks(state, secondsToTicks(5));
     expect(own.health).toBeLessThan(VALUES.units.scoutVehicle.health);
     expect(theirs.health).toBe(VALUES.units.scoutVehicle.health);
