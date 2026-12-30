@@ -17,6 +17,8 @@ These requirements describe several versions, and what 0.4.0 adds (D-11.6):
   (REQ-BLD-008 and 009), the jungle (REQ-MAP-005), and in the hub upgrades, the bar and damage (REQ-HUB-010 to 012).
 - **0.7.0**, the rest of the war with Shinsei before the attack on its city (D-11.10). It adds missions 7 and 8 (REQ-WAR-005 to 010), the shield carrier
   (REQ-UNT-017), workers (REQ-UNT-018), the fuel rig (REQ-BLD-010) and rebuilding in the hub (REQ-HUB-013).
+- **0.8.0**, the end of Shinsei Biotech (D-11.11). It adds mission 9 with two ways to attack the city (REQ-WAR-011 to 013), the head office (REQ-BLD-011), great
+  flares (REQ-ECO-007) and a radar for the opponent (REQ-RAD-005).
 
 Requirements are numbered **REQ-AREA-NNN** and their acceptance criteria
 **AC-AREA-NNN.N**. Numbers are never reused. Rules marked _(My call.)_ were
@@ -36,7 +38,7 @@ cheaply.
 | [mission.md](mission.md)           | MIS  | The enemy, winning, losing and pausing              |
 | [tutorial.md](tutorial.md)         | TUT  | The three tutorial missions and the practice battle |
 | [encirclement.md](encirclement.md) | ENC  | Missions 4 and 5                                    |
-| [war.md](war.md)                   | WAR  | Missions 6 to 8, the war with Shinsei Biotech       |
+| [war.md](war.md)                   | WAR  | Missions 6 to 9, the war with Shinsei Biotech       |
 | [story.md](story.md)               | STO  | The campaign, radio messages, goals and statements  |
 | [hub.md](hub.md)                   | HUB  | The first version of the hub                        |
 | [wildlife.md](wildlife.md)         | WLD  | Nippers, slabs and nests                            |
@@ -73,7 +75,7 @@ add placeholders for them.
   requirements are REQ-HUB-005 to 009, REQ-ENC, REQ-UNT-009 and 010, REQ-BLD-007 and, for
   translations, REQ-APP-007.
 - Missions 4 to 12, and the other two campaigns. Missions 4 and 5 are planned for 0.4.0, mission 6 for 0.6.0, and
-  missions 7 and 8 for 0.7.0.
+  missions 7 and 8 for 0.7.0, and mission 9 for 0.8.0.
 - Offline use, installing the app, and exporting saves. They are planned for 0.5.0 (D-11.7).
 - Shinsei Biotech, unique units and buildings, overcharging and mutation. They are planned for 0.6.0, and the shield carrier for
   0.7.0, but not the sunlance and El Mandato's unique units.

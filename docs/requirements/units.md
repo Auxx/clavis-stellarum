@@ -137,7 +137,7 @@ New in 0.4.0, based on D-8.5. The practice battle has it too.
   or gets another order, nothing has happened.
 - **AC-UNT-010.3** The building then belongs to the player with the health it has, and the repair bot is used
   up. It isn't counted as a lost unit. _(The last sentence: my call.)_
-- **AC-UNT-010.4** Camp centres, walls and buildings that are still rising can't be hijacked. _(My call.)_
+- **AC-UNT-010.4** Camp centres, walls, a head office (AC-BLD-011.1) and buildings that are still rising can't be hijacked. _(My call.)_
 - **AC-UNT-010.5** A hijacked building works like the player's own, wherever it stands, and needs fuel like
   one. A production building makes what the mission lets the player make.
 - **AC-UNT-010.6** Red doesn't hijack in this version. _(My call.)_

@@ -10,9 +10,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
 ## Missions
 
 - Is there a skirmish mode as well as the campaigns?
-- What are the goals of missions 9 and later? Those of missions 1 to 3 are in
+- What are the goals of missions 10 and later? Those of missions 1 to 3 are in
   [tutorial.md](../requirements/tutorial.md), those of 4 and 5 in
-  [encirclement.md](../requirements/encirclement.md), and those of 6 to 8 in [war.md](../requirements/war.md).
+  [encirclement.md](../requirements/encirclement.md), and those of 6 to 9 in [war.md](../requirements/war.md).
 
 ## Radio messages
 
@@ -44,6 +44,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
 
 ## Hub
 
+- When do the mini games get their large size (D-5.24)? Mission 9 keeps the medium one until this is decided.
 - When does the debt office come? It was meant for 0.6.0 (D-11.7), but its research is for the sunlance, which comes in mission
   10 (D-5.23).
 
@@ -69,6 +70,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
   five tanks on 2026-12-26, lost with two, and let the tower drop to a quarter of its health with four.
 - How long does The big strike take a player, with one fuel rig and with three, and is either clearly better? A script that
   knows what to do needed 24 and 12 minutes on 2026-12-29 (D-58.54), and a mission should take 15 to 20 (AC-WAR-005.5).
+- Is 20 to 25 minutes too long for Through the gardens on a phone? A mission in progress isn't saved (NF-3.4), and the reference phone gets warm (NF-4.1).
 - Is an overcharge too easy to get in The big strike? With three fuel rigs a capacitor bank is full again after 14 seconds (D-58.55). A
   larger bank would change every mission.
 
