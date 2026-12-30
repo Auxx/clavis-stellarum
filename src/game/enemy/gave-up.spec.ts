@@ -238,6 +238,41 @@ describe('the units of a side that gave up (AC-WAR-011.6)', () => {
     expect(group.faction).toBe('blue');
   });
 
+  it('get no workers back that the player leaves alone', () => {
+    const { state, office } = city();
+    state.workersGoBack = true;
+    const group = add(state, 'workers', 20.5, 8.5);
+    fall(state, office);
+    runTicks(state, secondsToTicks(VALUES.workers.timeToGoBack) + 1);
+    expect(group.faction).toBe('blue');
+  });
+
+  it('are workers too, who walk no farther', () => {
+    const { state, office } = city();
+    const group = add(state, 'workers', 20.5, 8.5, 'green');
+    if (!group.workers) throw new Error('No workers');
+    group.workers.home = { x: 40.5, y: 8.5 };
+    group.workers.onOwnWay = true;
+    runTicks(state, 20);
+    expect(group.x).toBeGreaterThan(20.5);
+    fall(state, office);
+    const places = placesOf([group]);
+    runTicks(state, 40);
+    expect(placesOf([group])).toEqual(places);
+  });
+
+  it("aren't hurt by a flare, which they can't take shelter from any more", () => {
+    const { state, office } = city();
+    state.flaresHurtUnits = true;
+    const theirs = add(state, 'scoutVehicle', 20.5, 8.5, 'green');
+    const own = add(state, 'scoutVehicle', 35.5, 8.5);
+    fall(state, office);
+    state.flare = { startTick: state.tick, endTick: state.tick + secondsToTicks(10), told: true };
+    runTicks(state, secondsToTicks(5));
+    expect(own.health).toBeLessThan(VALUES.units.scoutVehicle.health);
+    expect(theirs.health).toBe(VALUES.units.scoutVehicle.health);
+  });
+
   it('leaves everybody else to fight on', () => {
     const { state, office } = city();
     add(state, 'mainTank', 20.5, 8.5, 'red').health = 1e6;
@@ -337,6 +372,21 @@ describe('nobody else comes from a side that gave up (AC-WAR-011.6)', () => {
     const group = { units: ['rifleInfantry'], edge: 'west', to: { x: 5, y: 10 } } as const;
     sendFromEdge(state, { faction: 'green', ...group });
     sendFromEdge(state, { faction: 'blue', ...group });
+    state.vision.blue.watchers.fill(0);
+    runTicks(state, 5);
+    expect(of(state, 'green')).toEqual([]);
+    expect(of(state, 'blue')).toHaveLength(1);
+  });
+
+  it('nor those who were on their way in already', () => {
+    const { state, office } = city();
+    const group = { units: ['rifleInfantry'], edge: 'west', to: { x: 5, y: 10 } } as const;
+    sendFromEdge(state, { faction: 'green', ...group });
+    sendFromEdge(state, { faction: 'blue', ...group });
+    expect(state.arrivals).toHaveLength(2);
+    // Nobody comes in where the player sees it, so both still wait when the office falls.
+    state.vision.blue.watchers.fill(1);
+    fall(state, office);
     state.vision.blue.watchers.fill(0);
     runTicks(state, 5);
     expect(of(state, 'green')).toEqual([]);
@@ -520,6 +570,15 @@ describe('wildlife and a side that gave up (AC-WAR-011.6)', () => {
     runTicks(state, 200);
     expect(tank.health).toBeLessThan(VALUES.units.mainTank.health);
     expect(beast.health).toBeGreaterThanOrEqual(before);
+  });
+
+  it('has a pack no longer turn on one of its units that shot at it', () => {
+    const { state, office } = city();
+    const squad = add(state, 'rifleInfantry', 14.5, 18.5, 'green');
+    const pack = sendPack(state, { x: 10, y: 20 }, 4);
+    pack.attacker = { id: squad.id, tick: state.tick };
+    fall(state, office);
+    expect(pack.attacker).toBeNull();
   });
 
   it('has a slab calm down, and not mind who gave up', () => {

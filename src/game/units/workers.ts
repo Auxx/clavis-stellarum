@@ -110,7 +110,8 @@ function count(state: MissionState, group: Unit, workers: Workers): void {
     else isGuarded ||= apart <= near;
   }
   workers.takenTicks = isHeld && !isGuarded ? workers.takenTicks + 1 : 0;
-  const isLeftAlone = state.workersGoBack && group.faction === PLAYER && !isGuarded;
+  const isLeftAlone =
+    state.workersGoBack && group.faction === PLAYER && !isGuarded && !hasGivenUp(state, HOST);
   workers.aloneTicks = isLeftAlone ? workers.aloneTicks + 1 : 0;
 }
 
