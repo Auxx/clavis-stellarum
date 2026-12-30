@@ -319,10 +319,15 @@ describe('a great flare and overcharging (AC-ECO-007.6)', () => {
     greatFlareIn(2);
     tick(state);
     expect(overchargeRefusal(state, bank)).toBeNull();
-    for (const ticks of [1, LENGTH - 1]) {
+    for (const ticks of [1, LENGTH - 2]) {
       runTicks(state, ticks);
       expect(overchargeRefusal(state, bank)).toBe('flare');
     }
+    // Its last tick.
+    tick(state, [overcharge(bank)]);
+    expect(surgeStatus(state, 'blue')).toEqual({ phase: 'none' });
+    expect(isFlareOn(state)).toBe(true);
+    expect(bank.charge).toBe(VALUES.overcharge.capacity);
     tick(state, [overcharge(bank)]);
     // It was asked for in the first tick after it.
     expect(surgeStatus(state, 'blue').phase).toBe('overcharge');

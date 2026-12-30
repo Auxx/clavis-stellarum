@@ -2277,3 +2277,4 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   explodes, do nothing between them. A flare doesn't hurt those units either, because they can't take shelter any more. A repair bot can still hijack their buildings. Wildlife leaves them alone as well. _(My call.)_
 - **D-60.15** The side that gave up also stops training, repairing, hijacking and harvesting, but its living units still heal. Its units stay exactly where they stopped, even if two stand too close together, and make way only for
   units of others that pass. They no longer hold workers, so the player can take a group that stands among them, and no group goes back to that side. _(My call.)_
+- **D-60.16** A patrol sets out for the shade 20 seconds before any flare, a great one too, although that is announced 60 seconds ahead. No patrol meets a great flare in 0.8.0, so AC-WAR-004.6 is only about the others. _(My call.)_

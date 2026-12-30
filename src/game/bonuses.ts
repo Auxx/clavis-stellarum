@@ -123,11 +123,7 @@ export function shotDamageOf(state: WithBonuses, weapon: WeaponType, side: Side)
 }
 
 /** The health a light unit in the open loses per second of a flare. */
-export function flareDamageOf(
-  state: WithBonuses,
-  side: Side,
-  strength: FlareStrength = 'ordinary',
-): number {
+export function flareDamageOf(state: WithBonuses, side: Side, strength: FlareStrength): number {
   return flareValuesOf(strength).damagePerSecond * factor(state, 'flareProtection', side);
 }
 

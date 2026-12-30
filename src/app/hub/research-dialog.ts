@@ -35,7 +35,7 @@ import { ChoiceDialog } from './choice-dialog';
 
 /** What each research changes, as the game itself has it. */
 const VALUE_OF: Readonly<Record<Research, (state: WithBonuses) => number>> = {
-  flareProtection: (state) => flareDamageOf(state, 'blue'),
+  flareProtection: (state) => flareDamageOf(state, 'blue', 'ordinary'),
   strongerWalls: (state) => buildingHealthOf(state, 'wall', 'blue'),
   tougherInfantry: (state) => unitHealthOf(state, 'rifleInfantry', 'blue'),
   sharperInfantry: (state) => shotDamageOf(state, 'rifleInfantry', 'blue'),
