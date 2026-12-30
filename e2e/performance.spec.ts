@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startMission, viewportOf } from './helpers';
+import { longestJungleFrame } from './jungle-frames';
 
 /** What `docs/requirements/app.md` asks for with 80 units (AC-APP-004.1). */
 const LEAST_FPS = { phone: 30, desktop: 60 };
@@ -12,6 +13,8 @@ const FPS_TOLERANCE = 1;
 const MOST_BEHIND_MS = 500;
 const MEASURE_MS = 20_000;
 const READ_EVERY_MS = 250;
+/** The longest a frame may take while the camera moves over a jungle, where most is drawn anew. */
+const LONGEST_FRAME_MS = 50;
 
 const NAMES = ['fps', 'tick-average', 'tick-worst', 'behind', 'dropped', 'units', 'start'] as const;
 type Reading = Record<(typeof NAMES)[number], number>;
@@ -74,6 +77,17 @@ async function measure(page: Page, view: View, slowdown: number) {
   );
   return result;
 }
+
+test.describe('a jungle', { tag: '@perf' }, () => {
+  // The stress scenario has no thicket and a still camera, so it misses what new terrain costs.
+  test('has no long frames while the camera zooms and moves (NF-4.4)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'It needs a mouse');
+    expect(await longestJungleFrame(page)).toBeLessThanOrEqual(LONGEST_FRAME_MS);
+  });
+});
 
 test.describe('the stress scenario', { tag: '@perf' }, () => {
   test.setTimeout(90_000);

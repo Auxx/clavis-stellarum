@@ -39,7 +39,12 @@ export function addSmoothLoop(path: Path2D, points: readonly Point[]): void {
   path.closePath();
 }
 
-/** Adds a polygon around (x, y). `corners` holds x and y in turn, for a size of 1. */
+/**
+ * Adds a polygon around (x, y). `corners` holds x and y in turn, for a size of 1.
+ *
+ * It ends with a line to its first corner, not with `closePath`. In Chromium each `closePath` takes
+ * longer the more the path holds already, and the thicket of a chunk has thousands of leaves in one.
+ */
 export function addPolygon(
   path: Path2D,
   x: number,
@@ -53,7 +58,7 @@ export function addPolygon(
       y + (corners[i + 1] ?? 0) * size,
     );
   }
-  path.closePath();
+  path.lineTo(x + (corners[0] ?? 0) * size, y + (corners[1] ?? 0) * size);
 }
 
 /**

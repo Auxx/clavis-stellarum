@@ -176,18 +176,24 @@ function crownPlace(tx: number, ty: number, crown: number): [x: number, y: numbe
 const isThicketOn = (map: MapData) => (x: number, y: number) =>
   tileAt(map, x, y) === TileKind.Thicket;
 
-/** Plants that stand too close to pass, crown by crown, without their glow (AC-MAP-005.2). */
+/**
+ * Plants that stand too close to pass, crown by crown, without their glow (AC-MAP-005.2).
+ *
+ * Each crown has a path of its own. Chromium browsers that draw with the older of its two renderers,
+ * such as Vivaldi, take about six times as long for a chunk with one path for each layer (NF-4.1).
+ */
 export function drawThicket(context: Context, map: MapData, tiles: TileRange): void {
   const isThicket = isThicketOn(map);
-  const layers = [new Path2D(), new Path2D(), new Path2D()];
+  const layers: Path2D[][] = [[], [], []];
   let any = false;
   forEachTile(tiles, (tx, ty) => {
     if (!isThicket(tx, ty)) return;
     any = true;
     CROWNS.forEach(([, , size, layer], i) => {
       const [x, y] = crownPlace(tx, ty, i);
-      const path = layers[layer];
-      if (path) addRosette(path, x, y, size, 8, chance(tx, ty, 222 + i * 3) * Math.PI);
+      const crown = new Path2D();
+      addRosette(crown, x, y, size, 8, chance(tx, ty, 222 + i * 3) * Math.PI);
+      layers[layer]?.push(crown);
     });
   });
   if (!any) return;
@@ -196,11 +202,11 @@ export function drawThicket(context: Context, map: MapData, tiles: TileRange): v
   fill(context, outline, JUNGLE_INK.side, 0, THICKET_HEIGHT);
   fill(context, outline, JUNGLE_INK.floor);
   [JUNGLE_INK.leafDark, JUNGLE_INK.leaf, JUNGLE_INK.leafLight].forEach((ink, i) => {
-    const path = layers[i];
-    if (!path) return;
-    // A dark line round each layer tells its leaves from those below.
-    stroke(context, path, JUNGLE_INK.side, 0.035);
-    fill(context, path, ink);
+    const crowns = layers[i] ?? [];
+    // A dark line round each layer tells its leaves from those below. All lines come first, so that
+    // none lies on another crown of the same layer.
+    for (const crown of crowns) stroke(context, crown, JUNGLE_INK.side, 0.035);
+    for (const crown of crowns) fill(context, crown, ink);
   });
 }
 
