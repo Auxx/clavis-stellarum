@@ -15,9 +15,6 @@ type Context = CanvasRenderingContext2D;
 /** Draws one object. The context is in tiles, from its top-left tile. */
 type Draw = (pen: Pen, x: number, y: number) => void;
 
-/** How far a shadow falls, for each tile of height. */
-const SHADOW = { x: 0.8, y: 1 } as const;
-
 class Pen {
   constructor(private readonly context: Context) {}
 
@@ -125,8 +122,7 @@ function drawTerrace(pen: Pen, x: number, y: number): void {
 function drawFlats(pen: Pen, x: number, y: number): void {
   pen.pavement(3, 3);
   const [bright, dim] = roofAt(x, y, 330);
-  const rise = 0.5;
-  pen.box(0.16 + rise * SHADOW.x * 0.4, 0.2, 2.6, 2.7, 0.08, PALETTE.shadow);
+  pen.box(0.32, 0.2, 2.6, 2.7, 0.08, PALETTE.shadow);
   pen.box(0.16, 0.5, 2.6, 2.2, 0.06, INK.wall);
   for (const [row, top] of [2.28, 2.5].entries()) {
     for (let i = 0; i < 6; i++) {
@@ -137,12 +133,12 @@ function drawFlats(pen: Pen, x: number, y: number): void {
   pen.box(0.26, 0.24, 2.4, 1.84, 0.05, bright);
   if (chance(x, y, 331) < 0.5) {
     // Beds round the hut of the stairs.
-    for (const top of [0.36, 1.66]) pen.bed(0.4, top, 2.12, 0.28, x + top);
+    for (const [i, top] of [0.36, 1.66].entries()) pen.bed(0.4, top, 2.12, 0.28, x + i);
     pen.box(1.14, 0.86, 0.74, 0.62, 0.04, PALETTE.shadow);
     pen.box(1.06, 0.82, 0.74, 0.56, 0.04, dim);
     pen.box(0.46, 0.92, 0.3, 0.42, 0.03, INK.vent);
   } else {
-    for (const top of [0.4, 0.84, 1.28]) pen.bed(0.4, top, 1.3, 0.26, y + top);
+    for (const [i, top] of [0.4, 0.84, 1.28].entries()) pen.bed(0.4, top, 1.3, 0.26, y + i);
     pen.disc(2.2, 0.76, 0.32, PALETTE.shadow);
     pen.disc(2.16, 0.7, 0.32, INK.vent);
     pen.disc(2.13, 0.66, 0.22, bright);

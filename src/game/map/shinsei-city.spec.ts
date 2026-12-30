@@ -127,6 +127,26 @@ describe("Shinsei's city (AC-WAR-011.3)", () => {
     }
   });
 
+  it('has no street that is narrower than three tiles anywhere', () => {
+    for (const open of EDGES) {
+      const { state } = missionIn(open);
+      const isFree = ({ x, y }: TilePosition) => !isBlocked(state.blocked, x, y);
+      const isInWideStreet = ({ x, y }: TilePosition) =>
+        tilesOfRect({ x: x - 2, y: y - 2, width: 3, height: 3 }).some((corner) =>
+          tilesOfRect({ ...corner, width: 3, height: 3 }).every(isFree),
+        );
+      // Inside the thicket round the city, in which there are niches beside the ways in.
+      const inside = {
+        x: CORNER.x + 2,
+        y: CORNER.y + 2,
+        width: CITY_SIZE.width - 4,
+        height: CITY_SIZE.height - 4,
+      };
+      const narrow = tilesOfRect(inside).filter((tile) => isFree(tile) && !isInWideStreet(tile));
+      expect(narrow).toEqual([]);
+    }
+  });
+
   it('has a free square round the head office', () => {
     const { state, places } = missionIn('south');
     const { x, y } = places.headOffice;

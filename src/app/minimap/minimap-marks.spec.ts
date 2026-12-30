@@ -1,3 +1,4 @@
+import { tileIndex } from '../../game/map/map-data';
 import { placeBuilding } from '../../game/buildings/building';
 import type { MissionState } from '../../game/mission';
 import { coveredMissionOn, missionOn } from '../../game/testing/units';
@@ -159,6 +160,9 @@ describe('the marks of the minimap', () => {
     state.vision.blue.revealed.fill(false);
     expect(draw(state).screen.rects).toHaveLength(0);
     expect(draw(state, { fogHidden: true }).screen.rects).toHaveLength(2);
+    // Shot from a street corner, only its near corner was ever seen.
+    state.vision.blue.revealed[tileIndex(state.map, 23, 6)] = true;
+    expect(draw(state).screen.rects).toHaveLength(2);
   });
 
   it('are at least 4 pixels wide, also where a tile is smaller (AC-RAD-002.3)', () => {

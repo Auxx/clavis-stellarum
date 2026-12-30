@@ -78,6 +78,23 @@ export function isRevealed(state: MissionState, faction: Faction, { x, y }: Tile
   return state.vision[faction].revealed[tileIndex(state.map, x, y)] as boolean;
 }
 
+/** Whether a faction has ever seen any part of where a building stands or stood. */
+export function isPlaceRevealed(
+  state: MissionState,
+  faction: Faction,
+  building: Pick<Building, 'type' | 'x' | 'y'>,
+): boolean {
+  const { map } = state;
+  const { revealed } = state.vision[faction];
+  const { width, height } = VALUES.buildings[building.type].size;
+  for (let y = building.y; y < building.y + height; y++) {
+    for (let x = building.x; x < building.x + width; x++) {
+      if (inBounds(map, x, y) && revealed[tileIndex(map, x, y)]) return true;
+    }
+  }
+  return false;
+}
+
 /** Whether any part of a building, or of where one stood, is in sight. */
 export function isPlaceInSight(
   state: MissionState,

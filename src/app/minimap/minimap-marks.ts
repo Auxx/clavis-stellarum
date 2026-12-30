@@ -4,7 +4,7 @@ import type { Faction } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
 import type { Unit } from '../../game/units/unit';
 import { VALUES } from '../../game/values';
-import { canSee, isRevealed } from '../../game/vision';
+import { canSee, isPlaceRevealed } from '../../game/vision';
 import { INTERFACE_INK, MINIMAP_INK } from '../render/palette';
 import { collectShownBuildings, type ShownBuilding } from '../render/remembered-buildings';
 
@@ -48,7 +48,7 @@ export class MinimapMarks {
     const { known, player } = this;
     // Under the buildings: a head office that the player hasn't seen fall is still remembered there.
     for (const ruin of state.ruins) {
-      if (fogHidden || isRevealed(state, player, ruin)) drawRuin(context, ruin, scale);
+      if (fogHidden || isPlaceRevealed(state, player, ruin)) drawRuin(context, ruin, scale);
     }
     collectShownBuildings(state, player, known, this.byFaction, fogHidden);
     for (const building of known) drawBuilding(context, building, scale, player);

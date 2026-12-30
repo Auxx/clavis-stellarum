@@ -90,6 +90,9 @@ and the question is removed. Suggestions waiting for a yes or no are in
   It was only checked by hand in Chromium on Linux.
 - Does the player get the message that the game can't save (AC-SAV-001.5) in a private window of
   Firefox? Only a browser that was made to refuse was tried.
+- Do zooming and panning over Shinsei's city stay within NF-4.4 on a computer with a graphics card, and at the target of
+  AC-WAR-011.12 on the reference phone? Without a graphics card, the longest frame was 183 ms, against 150 ms in Short supply, on
+  2026-12-30, and it was as long with the houses taken out. Run `npm run e2e -- --grep @perf --headed`, and play "shinseiCity" on the phone.
 
 ## Answered for the first playable version only
 
