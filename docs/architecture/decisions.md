@@ -1115,7 +1115,7 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
 - **D-32.20** The dialogue of mission 9 is a [document of its own](../product/dialogue/hartmann-valois-end-of-shinsei.md), and adds these parts to the story: _(My call.)_
   - The board calls the attack on Shinsei's city a merger.
   - When the head office falls, Mina Seo has nothing written down to say. It is the only time that she speaks for herself.
-  - The report says that the fuel moves through the ground like blood, and that the fields and through them the animals live on it. Where it is drained, they die. The tremors on the recorder of
+  - The report says that the planet is one living thing (Aux agreed on 2026-12-30): substrate is its skin, which the animals live on, and fuel moves through the ground like blood and feeds it. Where the fuel is drained, it dies. The tremors on the recorder of
     mission 1 are its pulse. Shinsei had known for three years, and kept it confidential too.
   - The player brings the report to Dr Roux first and then to Brandt, for whom it doesn't exist. Nobody is said to have a copy.
   - The 3,100 people of Shinsei's city get accounts with Hartmann-Valois, and owe the arrival fee.

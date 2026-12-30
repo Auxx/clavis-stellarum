@@ -52,7 +52,7 @@ These come in both missions, on top of the messages of each.
 | Right after                                   | Mina Seo       | Thank you for calling Shinsei Biotech. We are … I'm sorry. I don't have a text for this.   |
 | Right after                                   | Ilse Brandt    | The merger is complete. Search what is left of the head office. For files, not for people. |
 | The ruins are searched                        | Anselm Dietz   | There's a safe, and it's open. One file in it. The corners are worn. It's been read a lot. |
-| Right after                                   | Anselm Dietz   | It says the fuel feeds all of it. The fields, the animals. Take it out, and they die.      |
+| Right after                                   | Anselm Dietz   | It says the substrate is alive, like a skin. The fuel feeds it. Drain that, and it dies.   |
 | Right after                                   | Dr Amélie Roux | Then it was never a deposit. It is a bloodstream. And we drill into it, all of us.         |
 | Right after                                   | Dr Amélie Roux | Dispatch, we have to stop the drills. Who do I speak to? Who else knows about this?        |
 | Right after                                   | Ilse Brandt    | Nobody. The file is closed. Dr Roux, so is this channel.                                   |
@@ -152,7 +152,7 @@ These come in both missions, on top of the messages of each.
 - **Dr Amélie Roux:** You brought it to me first, and to Dispatch after that. Thank you. I had it for an hour, and I read fast.
 - **You:** Is it true, what it says?
 - **Dr Amélie Roux:** Do you remember the survey team's recorder? The little tremors that stop, all at once? I told you that I would like to say geology. Shinsei have another word for them. They say "pulse".
-- **Dr Amélie Roux:** The fuel moves through the ground, all along the belt. The fields live on it, and the animals live on the fields. It is all one thing, Manager. Where we drain it, it dies.
+- **Dr Amélie Roux:** The fuel moves through the ground, all along the belt. The substrate is the skin over it, and the animals live on that. It is all one thing, Manager. We strip off the skin, and we drain the blood.
 - **You:** And Shinsei knew.
 - **Dr Amélie Roux:** The first page is three years old. They wrote "confidential" on it, and went on drilling. I was going to be angry with them. Then somebody came from Dispatch, with a stamp, and it was the same word.
 - **Dr Amélie Roux:** In all my reports, I have written that the animals attack our drills. Somebody who presses a hand on a wound is not attacking anybody. I would like to correct that. There is nobody left that I may send it to.
