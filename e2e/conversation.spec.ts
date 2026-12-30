@@ -63,9 +63,17 @@ for (const size of SIZES) {
   }) => {
     if (size) await page.setViewportSize(size);
     // Every line takes its room from the start, so the first one shows whether all of them fit.
-    for (const talk of TALKS) {
-      await open(page, talk);
-      expect(await scrolls(page), `${talk.mission} ${talk.id}`).toBeLessThanOrEqual(0);
+    // The page is loaded once for each mission, because loading takes most of the time.
+    for (const mission of Object.keys(DIALOGUE)) {
+      await page.goto(`/?conversation=${mission}`);
+      for (const talk of TALKS.filter((other) => other.mission === mission)) {
+        await opener(page, talk).click();
+        await expect(next(page)).toBeFocused();
+        await expect(page.locator('#conversation-text')).toHaveText(textOf(talk.lines[0] as Line));
+        expect(await scrolls(page), `${talk.mission} ${talk.id}`).toBeLessThanOrEqual(0);
+        await leave(page).click();
+        await expect(dialog(page)).toHaveCount(0);
+      }
     }
     for (const talk of [LONGEST, BRIEFING]) {
       await open(page, talk);
