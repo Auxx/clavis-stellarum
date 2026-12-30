@@ -8,6 +8,7 @@ import type { MissionState } from '../mission';
 import { nextFloat } from '../random';
 import { isFactionUnit, type Unit } from '../units/unit';
 import { VALUES } from '../values';
+import { type FlareStrength, flareValuesOf } from './flare-strength';
 
 /**
  * When a flare starts and ends, in ticks: the one under way, or else the next one. The
@@ -21,21 +22,24 @@ export interface FlareSchedule {
    * stops (AC-RAD-004.3). When that is due is in `flare-warnings.ts`.
    */
   told: boolean;
+  /** How long it lasts, what it leaves of the fuel and how much it hurts go by this (REQ-ECO-007). */
+  strength: FlareStrength;
 }
 
-/** A flare of the usual length. */
-function flareFrom(startTick: number, told: boolean): FlareSchedule {
-  return { startTick, endTick: startTick + secondsToTicks(VALUES.flares.length), told };
+/** A flare of the usual length for its strength. */
+function flareFrom(startTick: number, told: boolean, strength: FlareStrength): FlareSchedule {
+  const endTick = startTick + secondsToTicks(flareValuesOf(strength).length);
+  return { startTick, endTick, told, strength };
 }
 
 /** The first flare, at the time in VALUES (AC-ECO-005.1). */
 export function firstFlare(): FlareSchedule {
-  return flareFrom(secondsToTicks(VALUES.flares.first), false);
+  return flareFrom(secondsToTicks(VALUES.flares.first), false, 'ordinary');
 }
 
 /** A flare that the script announced, with its whole warning before it (AC-TUT-001.7). */
 function announcedFrom(tick: number): FlareSchedule {
-  return flareFrom(tick + secondsToTicks(VALUES.flares.warning), true);
+  return flareFrom(tick + secondsToTicks(VALUES.flares.warning), true, 'ordinary');
 }
 
 /**
@@ -55,11 +59,12 @@ export function announceFlare(state: MissionState): void {
  * Plans a flare in a mission without random ones, as long ahead as a radar warns of it, without
  * telling the player yet (REQ-RAD-004). Only one can be planned at a time.
  */
-export function planFlare(state: MissionState): void {
+export function planFlare(state: MissionState, strength: FlareStrength = 'ordinary'): void {
   if (state.randomFlares || state.flare) {
     throw new Error("A flare can't be planned while there is another");
   }
-  state.flare = flareFrom(state.tick + secondsToTicks(VALUES.flares.radarWarning), false);
+  const ahead = secondsToTicks(flareValuesOf(strength).radarWarning);
+  state.flare = flareFrom(state.tick + ahead, false, strength);
 }
 
 /** Has a flare that was planned not come after all. The player must not have been told of it. */
@@ -88,7 +93,7 @@ export function advanceFlares(state: MissionState): void {
   }
   const { intervalMin, intervalMax } = VALUES.flares;
   const gap = secondsToTicks(intervalMin + nextFloat(state.random) * (intervalMax - intervalMin));
-  state.flare = flareFrom(flare.endTick + gap, false);
+  state.flare = flareFrom(flare.endTick + gap, false, 'ordinary');
 }
 
 /** Whether a flare is under way in this tick. */
@@ -99,10 +104,12 @@ export function isFlareOn(state: MissionState): boolean {
 
 /**
  * What fuel production is multiplied by in this tick, for every faction: the share in
- * VALUES during a flare and 1 outside it, with no step to take it back (AC-ECO-005.3, 005.4).
+ * VALUES for the strength of the flare that is on, and 1 outside one, with no step to take it back
+ * (AC-ECO-005.3, 005.4, 007.1).
  */
 export function flareFactor(state: MissionState): number {
-  return isFlareOn(state) ? VALUES.flares.fuelFraction : 1;
+  const { flare } = state;
+  return flare && isFlareOn(state) ? flareValuesOf(flare.strength).fuelFraction : 1;
 }
 
 /** What the player is told about flares (AC-ECO-005.2). */
@@ -141,8 +148,12 @@ export function flareLight(state: MissionState): number {
  * development scenario, because the real one comes after five minutes. Later flares come
  * as in a mission.
  */
-export function bringFlareForward(state: MissionState, seconds: number): void {
-  state.flare = flareFrom(secondsToTicks(seconds), false);
+export function bringFlareForward(
+  state: MissionState,
+  seconds: number,
+  strength: FlareStrength = 'ordinary',
+): void {
+  state.flare = flareFrom(secondsToTicks(seconds), false, strength);
 }
 
 /**
@@ -183,12 +194,13 @@ export function unitsInTheOpen(state: MissionState, faction: Faction): number {
  */
 export function hurtUnitsInTheOpen(state: MissionState): void {
   // Decided once, because it is so for every unit alike.
-  if (!state.flaresHurtUnits || !isFlareOn(state)) return;
+  const { flare } = state;
+  if (!state.flaresHurtUnits || !flare || !isFlareOn(state)) return;
   // Rounded, because hundreds of small steps add up to an error that shows: a squad with a
   // hair more than half its health has 3 soldiers and not 2.
   for (const unit of state.units) {
     if (!isInTheOpen(state, unit)) continue;
-    const damage = flareDamageOf(state, unit.faction) / TICK_RATE;
+    const damage = flareDamageOf(state, unit.faction, flare.strength) / TICK_RATE;
     unit.health = Math.max(0, Math.round((unit.health - damage) * 1e6) / 1e6);
   }
 }

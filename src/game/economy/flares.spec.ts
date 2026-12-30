@@ -299,7 +299,12 @@ function burning({ hurt = true, startTick = 1 } = {}): MissionState {
     },
     seed: 1,
   });
-  state.flare = { startTick, endTick: startTick + secondsToTicks(length), told: false };
+  state.flare = {
+    startTick,
+    endTick: startTick + secondsToTicks(length),
+    told: false,
+    strength: 'ordinary',
+  };
   return state;
 }
 
@@ -388,7 +393,12 @@ describe('the damage of a flare (REQ-ECO-006)', () => {
     expect(squad.health).toBe(VALUES.units.rifleInfantry.health / 2);
     expect(soldiersShown(state, squad)).toBe(2);
     const startTick = state.tick + 1;
-    state.flare = { startTick, endTick: startTick + secondsToTicks(length), told: true };
+    state.flare = {
+      startTick,
+      endTick: startTick + secondsToTicks(length),
+      told: true,
+      strength: 'ordinary',
+    };
     run(state, secondsToTicks(length));
     expect(state.units).not.toContain(squad);
   });

@@ -124,7 +124,12 @@ describe('the bonuses of a mission', () => {
       createUnit(state, 'slab', 'wildlife', 7.5, 5.5);
       const bank = state.buildings.find(({ type }) => type === 'capacitorBank');
       // After the overcharge is over, or it would end that in a blackout.
-      state.flare = { startTick: 750, endTick: 750 + secondsToTicks(10), told: true };
+      state.flare = {
+        startTick: 750,
+        endTick: 750 + secondsToTicks(10),
+        told: true,
+        strength: 'ordinary',
+      };
       tick(state, [{ type: 'overcharge', faction: 'red', buildingId: bank?.id ?? 0 }]);
       expect(surgeStatus(state, 'red')).toEqual({ phase: 'overcharge', seconds: 25 });
       return state;
@@ -526,7 +531,12 @@ describe('flares', () => {
     const state = missionWith(bonuses, { flaresHurtUnits: true, flares: 'announced' });
     const squad = createUnit(state, 'rifleInfantry', faction, x, 6.5);
     const { health } = squad;
-    state.flare = { startTick: 1, endTick: 1 + secondsToTicks(30), told: true };
+    state.flare = {
+      startTick: 1,
+      endTick: 1 + secondsToTicks(30),
+      told: true,
+      strength: 'ordinary',
+    };
     runTicks(state, secondsToTicks(10));
     return health - squad.health;
   }
@@ -645,7 +655,12 @@ describe('an overcharge', () => {
     tick(state, [{ type: 'overcharge', faction: 'blue', buildingId: bank.id }]);
     // Later than an overcharge without the research would still be on.
     const startTick = state.tick + secondsToTicks(30);
-    state.flare = { startTick, endTick: startTick + secondsToTicks(30), told: true };
+    state.flare = {
+      startTick,
+      endTick: startTick + secondsToTicks(30),
+      told: true,
+      strength: 'ordinary',
+    };
     runUntil(state, () => surgeStatus(state, 'blue').phase === 'blackout');
     expect(state.tick).toBe(startTick);
     const { blackout } = VALUES.overcharge;

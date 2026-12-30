@@ -329,7 +329,10 @@ export function createPatrol(way: Point[], start: Point): Patrol {
   return { way, next, rejoin: null, doing: 'walking', waitedTicks: 0 };
 }
 
-/** Whether a flare that hurts units is under way, or so near that everybody is told of it. */
+/**
+ * Whether a flare that hurts units is under way, or as near as an ordinary one is when everybody is told of it.
+ * A great flare is told of earlier, but patrols set out for the shade no sooner (D-60.16).
+ */
 function isFlareNear({ flaresHurtUnits, flare, tick }: MissionState): boolean {
   if (!flaresHurtUnits || !flare) return false;
   return tick >= flare.startTick - secondsToTicks(VALUES.flares.warning) && tick < flare.endTick;

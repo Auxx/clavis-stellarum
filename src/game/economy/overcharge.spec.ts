@@ -57,6 +57,7 @@ function flareAt(startTick: number): void {
     startTick,
     endTick: startTick + secondsToTicks(VALUES.flares.length),
     told: true,
+    strength: 'ordinary',
   };
 }
 

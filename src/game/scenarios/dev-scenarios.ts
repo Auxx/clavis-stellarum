@@ -5,6 +5,7 @@ import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { FUEL_RIG } from './fuel-rig';
 import { GOALS, LONG_GOALS } from './goals';
+import { GREAT_FLARE } from './great-flare';
 import { HEAD_OFFICE } from './head-office';
 import { JUNGLE } from './jungle';
 import { MECHS } from './mechs';
@@ -42,6 +43,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [OUTPOSTS.name]: OUTPOSTS,
   [RADAR.name]: RADAR,
   [OVERCHARGE.name]: OVERCHARGE,
+  [GREAT_FLARE.name]: GREAT_FLARE,
   [SHIELDS.name]: SHIELDS,
   [FUEL_RIG.name]: FUEL_RIG,
   [OPPONENT_HARVESTS.name]: OPPONENT_HARVESTS,

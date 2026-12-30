@@ -714,6 +714,21 @@ export const VALUES = {
     fade: 2,
   },
 
+  /**
+   * A great flare, which stops all fuel production (REQ-ECO-007). What isn't here is as for the
+   * other flares.
+   */
+  greatFlares: {
+    /** How long before one the player is told, with a radar or without (AC-ECO-007.2). */
+    warning: 60,
+    radarWarning: 60,
+    length: 75,
+    /** The share of fuel production that is kept (AC-ECO-007.1). */
+    fuelFraction: 0,
+    /** Health a light unit in the open loses per second, lower because it is longer (AC-ECO-007.4). */
+    damagePerSecond: 1,
+  },
+
   story: {
     /** The most time after the last goal for the last radio messages, before the mission ends. */
     lastWords: 30,
