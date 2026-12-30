@@ -122,6 +122,12 @@ confirmed; they can be revisited cheaply.
   With the fog hidden, one frame of about 140 ms is left in each run, during a zoom. The GPU process is busy for about
   120 ms then, with and without this change, probably because the browser prepares a shader for the first time.
 
+  That was with Graphite, the newer of Chromium's two renderers. Vivaldi still stuttered, with GPU tasks of up to
+  173 ms, as Chromium does with the older one (`--disable-features=SkiaGraphite`), which is slow with long paths. So each crown
+  of a thicket has a path of its own. With the older renderer, on the same computer on 2026-12-30 with the fog hidden,
+  a dense chunk went from about 149 to 24 ms, the GPU tasks over 20 ms in a run from 78 to 16, and the longest frame from 356 to
+  75 ms. The edges of leaves differ a little there, which can't be seen.
+
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices
   many players will have, so meeting a target on them is not proof that a
@@ -141,7 +147,7 @@ confirmed; they can be revisited cheaply.
 - **NF-4.4** `npm run e2e -- --grep @perf` measures the stress scenario in Chromium,
   for 20 seconds each in the starting view and zoomed out to the whole map, at full
   speed and with a CPU 4 times slower. It also zooms and pans over the jungle of Short supply on a desktop, where no
-  frame may take longer than 50 ms. _(My call.)_ It uses an optimised build and stays out of
+  frame may take longer than 50 ms, or 100 ms with the older renderer (NF-4.1). _(My call.)_ It uses an optimised build and stays out of
   CI, where timings are unreliable. Add `--headed` on a computer with a graphics
   card, and keep the window visible. On a phone, open `?test&debug` on a
   pull request's preview (D-10.5), start "Stress" from the list (REQ-APP-008), and read the overlay in both views.
