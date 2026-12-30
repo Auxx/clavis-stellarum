@@ -39,3 +39,14 @@ Replaces AC-APP-002.3.
 - **AC-SET-004.2** The real site and the previews both show their own commit. A build made on a developer's computer says "development" in its place.
 - **AC-SET-004.3** Offline, and while a new version waits (AC-OFF-002.2), it is still the version that is running.
 - **AC-SET-004.4** The text can be selected and copied. _(My call.)_
+
+## REQ-SET-005 Lower resolution
+
+For phones that get warm and slow down in a long mission. Based on D-49.9.
+
+- **AC-SET-005.1** A checkbox in the section "Screen" lowers the resolution. It is off until the player ticks it, and a
+  line below it says what it is for.
+- **AC-SET-005.2** While it is on, the map of a mission is drawn with at most 2 pixels to a CSS pixel. The interface stays as
+  sharp as before. It counts at once, also in a mission that is paused.
+- **AC-SET-005.3** It is remembered in the browser, apart from the campaign.
+- **AC-SET-005.4** The checkbox isn't there on a screen with 2 pixels to a CSS pixel or fewer, where it would change nothing. _(My call.)_

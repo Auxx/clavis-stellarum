@@ -95,6 +95,7 @@ import { BattleSounds } from '../sound/battle-sounds';
 import { selectionSound } from '../sound/selection-sound';
 import { NotificationSounds } from '../sound/notification-sounds';
 import { Sounds } from '../sound/sounds';
+import { Resolution } from '../settings/resolution';
 import { Radio, radioOf, type SentMessage, storyMissionOf } from '../story/radio';
 import { ResultScreen } from './result-screen';
 import { StatementScreen } from './statement-screen';
@@ -623,6 +624,7 @@ export class MissionScreen {
   private readonly createRenderer = inject(RENDERER_FACTORY);
   private readonly lessMotion = inject(LESS_MOTION);
   private readonly leastFrameMs = inject(LEAST_FRAME_MS);
+  private readonly resolution = inject(Resolution);
   private readonly debugSettings = inject(DebugSettings);
   private readonly sounds = inject(Sounds);
   private readonly destroyRef = inject(DestroyRef);
@@ -793,7 +795,7 @@ export class MissionScreen {
     const { placement } = missionInput;
 
     const resize = (viewport: Viewport): FrameInput => {
-      pixelRatio = window.devicePixelRatio;
+      pixelRatio = this.resolution.pixelRatio();
       renderer.resize(viewport.width, viewport.height, pixelRatio);
       const camera = frame
         ? { ...frame.camera, viewport }
@@ -837,6 +839,7 @@ export class MissionScreen {
         if (intent.type === 'boxEnd' || moved || cleared) this.hud.refresh();
       },
       placement,
+      () => this.resolution.pixelRatio(),
     );
 
     this.readHud = () => ({
@@ -1018,8 +1021,9 @@ export class MissionScreen {
       recoil.update(missionMs);
       explosions.update(missionMs);
       shieldHits.update(missionMs);
-      // Can change without the size changing, when the window moves to another screen.
-      if (window.devicePixelRatio !== pixelRatio) resize(frame.camera.viewport);
+      // Can change without the size changing, when the window moves to another screen, or in the
+      // settings.
+      if (this.resolution.pixelRatio() !== pixelRatio) resize(frame.camera.viewport);
       frame.alpha = alpha;
       frame.box = missionInput.box;
       frame.selected = missionInput.selection.ids();

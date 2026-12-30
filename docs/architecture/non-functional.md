@@ -128,9 +128,14 @@ confirmed; they can be revisited cheaply.
   a dense chunk went from about 149 to 24 ms, the GPU tasks over 20 ms in a run from 78 to 16, and the longest frame from 356 to
   75 ms. The edges of leaves differ a little there, which can't be seen.
 
-  On the reference phone, Asset recovery fell to 30 to 40 frames per second after a while (issue #247). In the trace, the GPU
-  process was busy for 80 to 100% of the time with the commands of the canvas, while the memory didn't grow. So what counts there is
-  how much is drawn in a frame. Tyre marks were the largest part that could be saved: the stress scenario has about 1,050 pairs, each
+  On the reference phone, Asset recovery fell to 30 to 40 frames per second after a while (issue #247), because the phone gets hot.
+  On 2026-12-30, plugged in, it ran at about 60 or more for six minutes. Then Android's limit of 39 °C for the case was reached, the
+  fastest core went from 3.78 to 2.71 GHz at most, and seconds under 57 frames per second went from none to 80% with as much on the screen
+  (110 to 140 sprites a frame). It wasn't the memory, which didn't grow, nor the flare. So on a phone, what counts is the work over
+  minutes, and a short measurement doesn't show it. Which kind of drawing heats it most is not known. The player can lower the
+  resolution (REQ-SET-005), whose effect isn't measured yet.
+
+  Tyre marks were found first, and didn't cure it: the stress scenario has about 1,050 pairs, each
   drawn in every frame. They are now kept in chunks (A-1.12). On 2026-12-30, on a desktop with an RTX 5080 at the phone's size, with the
   scenario paused after 10 seconds, the GPU process took this long for a frame, in two runs each:
 
@@ -139,7 +144,7 @@ confirmed; they can be revisited cheaply.
   | Graphite             | 1.19 ms | 0.71, 0.72 ms |
   | The older one        | 2.55 ms | 1.55, 1.64 ms |
 
-  Phones and tablets also draw at most 60 frames per second (AC-APP-004.5). Neither is measured on the reference phone yet.
+  Phones and tablets also draw at most 60 frames per second (AC-APP-004.5). The phone got hot with both of these.
 
 - **NF-4.2** The reference phone is a Google Pixel 10 Pro, and the reference
   desktop is a Windows 11 desktop computer. Both are faster than the devices

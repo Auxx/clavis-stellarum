@@ -33,6 +33,7 @@ import { isHeardButton } from '../sound/button-sounds';
 import type { SoundName } from '../sound/sound-list';
 import { type PlayOptions, Sounds } from '../sound/sounds';
 import { Minimap } from '../minimap/minimap';
+import { Resolution } from '../settings/resolution';
 import {
   LEAST_FRAME_MS,
   LESS_MOTION,
@@ -755,6 +756,22 @@ describe('MissionScreen', () => {
     vi.stubGlobal('devicePixelRatio', 1);
     nextFrame(16);
     expect(sizes.at(-1)).toEqual([400, 800, 1]);
+  });
+
+  it('follows the setting for a lower resolution at once (AC-SET-005.2)', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    await open();
+    resizeTo(400, 800);
+    nextFrame(0);
+    expect(sizes.at(-1)).toEqual([400, 800, 3]);
+    const resolution = TestBed.inject(Resolution);
+    resolution.setLow(true);
+    nextFrame(16);
+    expect(sizes.at(-1)).toEqual([400, 800, 2]);
+    resolution.setLow(false);
+    nextFrame(32);
+    expect(sizes.at(-1)).toEqual([400, 800, 3]);
+    localStorage.clear();
   });
 
   it('moves the view while a key is held, until it is destroyed (AC-MAP-002.1)', async () => {

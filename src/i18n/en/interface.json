@@ -30,7 +30,9 @@
     },
     "screen": {
       "title": "Screen",
-      "full": "Full screen"
+      "full": "Full screen",
+      "lowResolution": "Lower resolution",
+      "lowResolutionWhy": "Missions look a little less sharp, but your device has less to draw. Try it if missions slow down as your device gets warm."
     },
     "campaign": {
       "title": "Campaign",

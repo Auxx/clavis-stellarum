@@ -58,6 +58,8 @@ export class CameraInput {
     /** Gets the intents that aren't about the camera, such as taps. */
     private readonly onMissionIntent: (intent: MissionIntent) => void = () => undefined,
     private readonly placing?: PlacingPointer,
+    /** How many pixels are drawn to a CSS pixel. */
+    private readonly pixelRatio: () => number = () => window.devicePixelRatio,
   ) {
     const { signal } = this.listeners;
     if (placing) this.recogniser.grabs = (point) => placing.grabs(point);
@@ -102,9 +104,7 @@ export class CameraInput {
       this.zoomAgeMs += elapsedMs;
       if (this.zoomAgeMs >= ZOOM_SETTLE_MS) {
         this.zoomAgeMs = undefined;
-        this.changeCamera((camera) =>
-          clampCamera(roundZoom(camera, window.devicePixelRatio), this.map),
-        );
+        this.changeCamera((camera) => clampCamera(roundZoom(camera, this.pixelRatio()), this.map));
       }
     }
     const distance = this.keys.distance(elapsedMs);
