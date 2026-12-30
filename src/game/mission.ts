@@ -11,6 +11,7 @@ import { attack } from './combat/attack';
 import { advanceShields } from './combat/shields';
 import { landShells, type Shell } from './combat/shells';
 import { giveUp } from './enemy/gave-up';
+import { createGuardCalls, type GuardCalls } from './enemy/guard-calls';
 import { createPatrol, defend, type GuardGroup } from './enemy/guards';
 import { type OpponentHarvesting, replaceHarvesters } from './enemy/replace-harvesters';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
@@ -77,6 +78,8 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   pumpedWater: Record<Faction, number>;
   /** The groups of guards, whose they are, and what each is after (AC-ENC-001.6). */
   guardGroups: GuardGroup[];
+  /** Whether a radar has the guards of its faction help each other, or null where none does (REQ-RAD-005). */
+  guardCalls: GuardCalls | null;
   /** The raids: what they head for, when the next one starts, and those on their way. */
   raids: RaidState;
   /** The packs of nippers that are still alive (REQ-WLD-002). */
@@ -172,6 +175,7 @@ export function createMission({
     buildings: [],
     nextId: 1,
     guardGroups: [],
+    guardCalls: scenario.radarCallsGuards ? createGuardCalls(scenario.radarCallsGuards) : null,
     raids: createRaidState(scenario.raidTargets, scenario.raidFaction),
     packs: [],
     harvestPacks: scenario.harvestingDrawsPacks ? createHarvestPacks() : null,

@@ -14,6 +14,7 @@ import { MUTATIONS_SCENARIO } from './mutations';
 import { OPPONENT_HARVESTS } from './opponent-harvests';
 import { OVERCHARGE } from './overcharge';
 import { RADAR } from './radar';
+import { RADAR_GUARDS } from './radar-guards';
 import { OUTPOSTS, RAIDS } from './raids';
 import { REPAIRS } from './repairs';
 import type { Scenario } from './scenario';
@@ -42,6 +43,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [RAIDS.name]: RAIDS,
   [OUTPOSTS.name]: OUTPOSTS,
   [RADAR.name]: RADAR,
+  [RADAR_GUARDS.name]: RADAR_GUARDS,
   [OVERCHARGE.name]: OVERCHARGE,
   [GREAT_FLARE.name]: GREAT_FLARE,
   [SHIELDS.name]: SHIELDS,

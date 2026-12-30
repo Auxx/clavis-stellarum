@@ -21,6 +21,7 @@ import story from '../../i18n/en/story.json';
 import { SCRIPTS } from '../../game/story/script';
 import { UNIT_TYPES, VALUES } from '../../game/values';
 import { createUnit, startTravel } from '../../game/units/unit';
+import { changeSides } from '../../game/vision';
 import { TOUCH_DEVICE } from '../hud/action-bar';
 import type { Command } from '../../game/commands';
 import { startingRanges } from '../../game/combat/weapons';
@@ -392,6 +393,20 @@ describe('MissionScreen', () => {
       setRadar(true);
       expect(button()).toBe('Map');
       expect(minimap()).toBeNull();
+    });
+
+    it("comes with an opponent's radar that is hijacked, for a player without one (AC-RAD-005.5)", async () => {
+      desktop.set(true);
+      const { state, wait, minimap, button } = await openRadar();
+      const radar = state.buildings.find(({ type }) => type === 'radar');
+      if (!radar) throw new Error('no radar');
+      changeSides(state, radar, 'green');
+      wait();
+      expect(button()).toBeNull();
+      expect(minimap()).toBeNull();
+      changeSides(state, radar, 'blue');
+      wait();
+      expect(minimap()).not.toBeNull();
     });
 
     it('opens by itself on a desktop, and stays closed once closed (AC-RAD-003.3)', async () => {

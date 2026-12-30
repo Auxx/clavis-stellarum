@@ -452,6 +452,10 @@ describe('value tables', () => {
     expect(VALUES.guards).toEqual({ alertRange: 10, chaseLimit: 15 });
   });
 
+  it('has guards come to help within 30 tiles while the radar works', () => {
+    expect(VALUES.guardCalls).toEqual({ range: 30 });
+  });
+
   it('has the repeating raid of 5 and later, every 150 seconds', () => {
     expect(VALUES.raids.repeating).toEqual({
       interval: 150,

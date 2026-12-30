@@ -2278,3 +2278,8 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
 - **D-60.15** The side that gave up also stops training, repairing, hijacking and harvesting, but its living units still heal. Its units stay exactly where they stopped, even if two stand too close together, and make way only for
   units of others that pass. They no longer hold workers, so the player can take a group that stands among them, and no group goes back to that side. _(My call.)_
 - **D-60.16** A patrol sets out for the shade 20 seconds before any flare, a great one too, although that is announced 60 seconds ahead. No patrol meets a great flare in 0.8.0, so AC-WAR-004.6 is only about the others. _(My call.)_
+- **D-60.17** Who helps whom, in the small (AC-RAD-005.1). The distance is measured between the middles of two groups. A group helps the nearest one that has an enemy at its own place, and stays with it until none is left there. Nobody comes
+  for a group that only helps, so a fight at one end of the city doesn't empty the other. Its own place comes first. A helper chases as far as the group that it helps, and whoever hits it there is that group's enemy too.
+  Others come to help a patrol, although a patrol helps nobody. _(My call.)_
+- **D-60.18** Guards act on a change of the radar at once, but on no more than one a second, so that they don't swing to and fro when its fuel comes and goes. The scenario names the side whose radar calls guards, and no mission before mission 9
+  does. _(My call.)_

@@ -1338,6 +1338,12 @@ export const VALUES = {
     chaseLimit: 15,
   },
 
+  /**
+   * How near the middles of two groups of guards have to be, in tiles, for one to come to help the other
+   * while a radar calls them (AC-RAD-005.1). The range itself counts.
+   */
+  guardCalls: { range: 30 },
+
   /** Guards that walk a way (AC-WAR-004.2). The same three as for packs below. */
   patrols: { spread: 2.5, reached: 1.5, patience: 10 },
 
