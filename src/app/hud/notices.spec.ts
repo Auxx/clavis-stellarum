@@ -162,6 +162,29 @@ describe('postEvents', () => {
     ]);
   });
 
+  it('says once that an attack was refused because the target has given up (AC-WAR-011.6)', () => {
+    const notifications = new Notifications();
+    const refused = (faction: Faction): MissionEvent => ({
+      type: 'targetGaveUp',
+      id: 3,
+      faction,
+      x: 6,
+      y: 7,
+    });
+    postEvents(notifications, [refused('red')], 'blue', texts);
+    expect(notifications.current()).toEqual([]);
+    postEvents(notifications, [refused('blue')], 'blue', texts);
+    postEvents(notifications, [refused('blue')], 'blue', texts);
+    expect(notifications.current()).toMatchObject([
+      {
+        urgency: 'warning',
+        text: "They have given up. Your units don't fire at them any more.",
+        place: { x: 6, y: 7 },
+        silent: true,
+      },
+    ]);
+  });
+
   it('warns once how many mechs could not deploy, with the place (AC-UNT-011.3)', () => {
     const notifications = new Notifications();
     const skipped = (count: number, faction: Faction = 'blue'): MissionEvent => ({

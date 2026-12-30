@@ -6,6 +6,7 @@ import { type FactionUnit, settle } from '../units/unit';
 import { VALUES } from '../values';
 import { middleOf, placeBuilding } from './building';
 import { cutsOffTooMuch, pushAside } from './push-aside';
+import { isOnRuin } from './ruins';
 
 /** Where a mobile camp would deploy and what is in the way. */
 export interface DeployCheck {
@@ -13,7 +14,8 @@ export interface DeployCheck {
   footprint: TileRect;
   /**
    * The tiles of the footprint that are rock, under a building, off the map, or ice, substrate,
-   * a fuel deposit, shelter or a nest, which a camp centre may not cover (D-18.8, D-19.3, AC-MAP-004.2, AC-WLD-004.1).
+   * a fuel deposit, shelter, a nest or the ruin of a head office, which a camp centre may not cover (D-18.8, D-19.3,
+   * AC-MAP-004.2, AC-WLD-004.1, AC-BLD-011.4).
    */
   blocked: TilePosition[];
   /** Whether it would close the last way between two parts of the map (AC-BLD-002.10). */
@@ -35,7 +37,10 @@ export function checkDeploy(state: MissionState, unitId: number): DeployCheck | 
     VALUES.buildings.campCentre.size,
   );
   const blocked = tilesOfRect(footprint).filter(
-    ({ x, y }) => isBlocked(state.blocked, x, y) || tileAt(state.map, x, y) !== TileKind.Ground,
+    ({ x, y }) =>
+      isBlocked(state.blocked, x, y) ||
+      tileAt(state.map, x, y) !== TileKind.Ground ||
+      isOnRuin(state, x, y),
   );
   // Only worth searching the map for a camp centre that otherwise fits.
   const cutsMap =

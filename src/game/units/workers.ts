@@ -3,6 +3,7 @@ import { buildingsOf, nearestBuilding } from '../buildings/queries';
 import { secondsToTicks } from '../clock';
 import { goTo } from '../combat/fight-on-the-way';
 import { weaponOf } from '../combat/weapons';
+import { hasGivenUp } from '../enemy/gave-up';
 import type { Faction } from '../faction';
 import type { MissionState } from '../mission';
 import { VALUES } from '../values';
@@ -102,7 +103,8 @@ function count(state: MissionState, group: Unit, workers: Workers): void {
   let isHeld = false;
   for (const unit of state.units) {
     if (unit.faction !== group.faction && unit.faction !== other) continue;
-    if (unit.health <= 0 || weaponOf(unit) === null) continue;
+    // Those of a side that has given up neither hold nor guard anybody.
+    if (unit.health <= 0 || weaponOf(unit) === null || hasGivenUp(state, unit.faction)) continue;
     const apart = Math.hypot(unit.x - group.x, unit.y - group.y);
     if (unit.faction === other) isHeld ||= apart <= beside;
     else isGuarded ||= apart <= near;

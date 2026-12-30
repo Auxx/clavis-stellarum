@@ -35,7 +35,7 @@ describe('value types', () => {
     expect(ANIMAL_TYPES).toEqual(['nipper', 'slab']);
   });
 
-  it('lists the eleven building types in REQ-BLD-002, the survey rig, the tower, the clinic and the city', () => {
+  it('lists the eleven building types in REQ-BLD-002, the survey rig, the tower, the clinic, the head office and the city', () => {
     expect(BUILDING_TYPES).toEqual([
       'campCentre',
       'fuelPlant',
@@ -51,6 +51,7 @@ describe('value types', () => {
       'surveyRig',
       'broadcastTower',
       'geneClinic',
+      'headOffice',
       'dispatchTower',
       'clinic',
       'workshop',

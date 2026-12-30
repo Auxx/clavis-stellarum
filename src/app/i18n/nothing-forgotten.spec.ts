@@ -338,6 +338,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           { type: 'bankFull', id: 5, ...at },
           { type: 'mechsNotDeployed', count: 2, ...at },
           { type: 'attackRefused', id: 4, buildingType: 'broadcastTower', ...at },
+          { type: 'targetGaveUp', id: 7, ...at },
           { type: 'workersWentOver', id: 6, ...at, faction: 'green' },
         ],
         'blue',

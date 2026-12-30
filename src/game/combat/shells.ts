@@ -1,6 +1,7 @@
 import { shotDamageOf } from '../bonuses';
 import { distanceToBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
+import { isEnemy } from '../enemy/gave-up';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { isCalm, type Point, type Unit } from '../units/unit';
@@ -72,7 +73,8 @@ export function landShells(state: MissionState): void {
 /**
  * Damages every enemy round the place, and nothing of the shell's own side (AC-UNT-012.4). What nobody
  * takes for an enemy is spared too: a calm animal, unless the shell was meant for it, workers, and a
- * building that the mission has the player spare (AC-ENC-004.4).
+ * building that the mission has the player spare (AC-ENC-004.4). A shell of or at a side that has given up
+ * does nothing (AC-WAR-011.6).
  */
 function land(state: MissionState, shell: Shell, cover: ShieldCover | null): void {
   const { weapon, faction, shooterId, targetId, x, y, damage } = shell;
@@ -80,7 +82,7 @@ function land(state: MissionState, shell: Shell, cover: ShieldCover | null): voi
   const { damageMultiplier } = VALUES.weapons[weapon];
   const hitIds: number[] = [];
   for (const unit of state.units) {
-    if (unit.faction === faction || unit.health <= 0 || unit.workers) continue;
+    if (!isEnemy(state, faction, unit.faction) || unit.health <= 0 || unit.workers) continue;
     if (Math.hypot(unit.x - x, unit.y - y) > radius) continue;
     if (isCalm(unit) && unit.id !== targetId) continue;
     hitUnit(unit, damage * damageMultiplier[targetKindFor(weapon, unit)], cover);
@@ -88,7 +90,7 @@ function land(state: MissionState, shell: Shell, cover: ShieldCover | null): voi
     reportDamage(state, unit);
   }
   for (const building of state.buildings) {
-    if (building.faction === faction || building.health <= 0) continue;
+    if (!isEnemy(state, faction, building.faction) || building.health <= 0) continue;
     if (distanceToBuilding(building, shell) > radius) continue;
     if (isSpared(state, faction, building.type)) continue;
     building.health = Math.max(0, building.health - damage * damageMultiplier.building);

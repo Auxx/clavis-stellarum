@@ -122,6 +122,18 @@ export interface AttackRefused {
 }
 
 /**
+ * An order to attack was refused in this tick, because the target's side has given up (AC-WAR-011.6). The
+ * faction is that of the units ordered, and the position that of the target, a building's middle, in tiles.
+ */
+export interface TargetGaveUp {
+  type: 'targetGaveUp';
+  id: number;
+  faction: Faction;
+  x: number;
+  y: number;
+}
+
+/**
  * Construction of a building began in this tick, or of a line of walls, which says so once. The
  * position is that of its middle, in tiles. A camp centre is `deployed` instead.
  */
@@ -279,6 +291,7 @@ export type MissionEvent =
   | NoFieldLeft
   | BuildingHijacked
   | AttackRefused
+  | TargetGaveUp
   | ConstructionBegan
   | CampDeployed
   | MechDeploys

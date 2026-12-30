@@ -110,6 +110,10 @@ const OBJECT_GAP = 2;
 export const shownFactions = (type: UnitType): readonly Faction[] =>
   type === 'workers' ? FACTIONS.filter((faction) => faction !== 'red') : FACTIONS;
 
+/** The same for a building: the head office is only Shinsei's in this version (AC-BLD-011.5). */
+const buildingFactions = (type: BuildingType): readonly Faction[] =>
+  type === 'headOffice' ? ['green'] : FACTIONS;
+
 function unitCell(type: UnitType, deployed = false): Cell {
   const gap = unitGap(type);
   const factions = shownFactions(type);
@@ -162,7 +166,8 @@ const THICKET_CELL: Cell = {
 
 function buildingCell(type: BuildingType, rowHeight: number): Cell {
   const { width, height } = VALUES.buildings[type].size;
-  const all = FACTIONS.length * (width + BUILDING_GAP) - BUILDING_GAP;
+  const factions = buildingFactions(type);
+  const all = factions.length * (width + BUILDING_GAP) - BUILDING_GAP;
   const start = Math.floor((BUILDING_CELL_WIDTH - all) / 2);
   return {
     name: type,
@@ -170,7 +175,7 @@ function buildingCell(type: BuildingType, rowHeight: number): Cell {
     height: rowHeight,
     middle: start + all / 2,
     place: ({ buildings }, left, top) => {
-      FACTIONS.forEach((faction, i) => {
+      factions.forEach((faction, i) => {
         const dx = left + start + i * (width + BUILDING_GAP);
         // On the bottom of the row, right above its name.
         buildings.push({ type, faction, dx, dy: top + rowHeight - height });

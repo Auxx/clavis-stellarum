@@ -81,7 +81,12 @@ export function gatherRound(state: MissionState, field: TileRect): void {
   state.harvestPacks = null;
   const nest = nearestNest(state, field);
   const { max } = VALUES.packs.size;
-  while (nest && countNippers(state) + max <= VALUES.foundation.maxNippers) {
+  // None come once a city has given up, so the count would never be reached.
+  while (
+    nest &&
+    state.gaveUp.length === 0 &&
+    countNippers(state) + max <= VALUES.foundation.maxNippers
+  ) {
     sendPack(state, nest, max);
   }
   // They don't hunt together any more.

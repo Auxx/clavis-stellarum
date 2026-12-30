@@ -127,6 +127,7 @@
     "surveyRig": "Survey rig",
     "broadcastTower": "Broadcast tower",
     "geneClinic": "Gene clinic",
+    "headOffice": "Head office",
     "dispatchTower": "Dispatch tower",
     "clinic": "Clinic",
     "workshop": "Workshop",
@@ -165,6 +166,7 @@
     "surveyRig": "survey rig",
     "broadcastTower": "broadcast tower",
     "geneClinic": "gene clinic",
+    "headOffice": "head office",
     "dispatchTower": "Dispatch tower",
     "clinic": "clinic",
     "workshop": "workshop",
@@ -180,6 +182,7 @@
       "other": "{{ count }} mechs can't deploy where they stand"
     },
     "attackRefused": "Spare the {{ name }}. Send only repair bots, to hijack it.",
+    "targetGaveUp": "They have given up. Your units don't fire at them any more.",
     "noField": "No known substrate left to gather",
     "site": "{{ name }} {{ percent }}%",
     "siteSpoken": "{{ name }} under construction",

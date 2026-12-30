@@ -13,6 +13,7 @@ import { keepTogether } from '../units/keep-together';
 import { isLeftInPeace, type Point, startTravel, type Unit } from '../units/unit';
 import { VALUES } from '../values';
 import { canSee } from '../vision';
+import { hasGivenUp, isEnemy } from './gave-up';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
 const AT_POST = 1;
@@ -80,6 +81,8 @@ export function defend(state: MissionState): void {
   const guards = state.units.filter((unit) => unit.guardPost);
   const attackers = findAttackers(state, guards);
   for (const group of state.guardGroups) {
+    // They stay where they are (AC-WAR-011.6).
+    if (hasGivenUp(state, group.faction)) continue;
     const own = guards.filter(({ guardPost }) => guardPost?.group === group.name);
     const targets = findTargets(state, group, attackers.get(group.name));
     group.targetIds = targets.map(({ id }) => id);
@@ -186,7 +189,9 @@ function findTargets(
   const { faction, alertRange, chaseLimit } = group;
   const wanted = new Set([...group.targetIds, ...attackers]);
   return state.units.filter((unit) => {
-    if (unit.faction === faction || unit.health <= 0 || isLeftInPeace(unit)) return false;
+    if (!isEnemy(state, faction, unit.faction) || unit.health <= 0 || isLeftInPeace(unit)) {
+      return false;
+    }
     const apart = distance(unit, group);
     if (wanted.has(unit.id)) return apart <= chaseLimit;
     return apart <= alertRange && canSee(state, faction, unit);

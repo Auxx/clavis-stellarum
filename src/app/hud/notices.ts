@@ -60,6 +60,15 @@ export function postEvents(
         // The order has been heard as refused (AC-SND-002.4).
         silent: true,
       });
+    } else if (event.type === 'targetGaveUp' && event.faction === player) {
+      notifications.keep('targetGaveUp', {
+        urgency: 'warning',
+        text: texts.text('notices.targetGaveUp'),
+        place: { x: event.x, y: event.y },
+        lifetimeMs: ALERT_MS,
+        // As above.
+        silent: true,
+      });
     } else if (event.type === 'mechsNotDeployed' && event.faction === player) {
       // The latest order counts, as above.
       notifications.keep('mechsNotDeployed', {

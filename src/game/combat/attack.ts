@@ -2,6 +2,7 @@ import { damageFactorOf } from '../bonuses';
 import { helpingTowers, towerDamageFactor } from '../buildings/broadcast-tower';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
+import { hasGivenUp } from '../enemy/gave-up';
 import type { MissionState } from '../mission';
 import { isDeploying } from '../units/mech';
 import { turnTowards } from '../units/movement';
@@ -165,7 +166,9 @@ function moveToWhereGone(state: MissionState, index: UnitIndex): void {
 function aim(state: MissionState, index: UnitIndex, unit: Unit): Unit | Building | undefined {
   const weapon = weaponOf(unit);
   // A mech can't fire while it deploys (AC-UNT-011.4).
-  if (weapon === null || isDeploying(unit, state.tick)) return undefined;
+  if (weapon === null || isDeploying(unit, state.tick) || hasGivenUp(state, unit.faction)) {
+    return undefined;
+  }
   const { order } = unit;
   if (order?.type === 'attack') {
     const target = findTarget(state, index, order.targetId);

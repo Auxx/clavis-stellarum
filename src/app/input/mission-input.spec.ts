@@ -393,6 +393,25 @@ describe('MissionInput', () => {
       expect(heard).toEqual(['move']);
     });
 
+    it('refuses an attack on a unit or building that gave up, without a mark (AC-WAR-011.6)', () => {
+      if (!frame) throw new Error('no frame');
+      const barracks = placeBuilding(frame.state, 'barracks', 'red', 38, 32, { finished: true });
+      rememberBuildings(frame.state);
+      frame.state.gaveUp.push('red');
+      tap(tank);
+      heard.length = 0;
+      tap(enemy);
+      tap({ x: 39, y: 33 });
+      const attack = { type: 'attack', faction: 'blue', unitIds: [tank.id] };
+      // Sent all the same, because the mission is what tells the player why not.
+      expect(sent).toEqual([
+        { ...attack, targetId: enemy.id },
+        { ...attack, targetId: barracks.id },
+      ]);
+      expect(input.marks.current).toEqual([]);
+      expect(heard).toEqual(['refused', 'refused']);
+    });
+
     it('lets go of workers who go over to Shinsei (AC-UNT-018.2)', () => {
       if (!frame) throw new Error('no frame');
       const workers: Unit = createUnit(frame.state, 'workers', 'blue', 26, 33);

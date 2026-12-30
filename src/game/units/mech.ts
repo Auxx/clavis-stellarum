@@ -1,3 +1,4 @@
+import { isOnRuin } from '../buildings/ruins';
 import { cutsOffTooMuch, pushAside } from '../buildings/push-aside';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { TileRect } from '../map/map-checks';
@@ -30,7 +31,7 @@ export function isDeploying({ deployed }: Pick<Unit, 'deployed'>, tick: number):
 
 /**
  * Where each of some mechs would deploy, all at once (AC-UNT-011.2, 011.3). One can't on ice, substrate,
- * a fuel deposit, shelter or a nest, or on the tile of one before it in the list. Neither can one that, with those before
+ * a fuel deposit, shelter, a nest or the ruin of a head office, or on the tile of one before it in the list. Neither can one that, with those before
  * it, would close the last way between two parts of the map.
  */
 export function checkMechs(state: MissionState, mechs: readonly Unit[]): MechPlace[] {
@@ -43,6 +44,7 @@ export function checkMechs(state: MissionState, mechs: readonly Unit[]): MechPla
     const fits =
       !isBlocked(blocked, x, y) &&
       tileAt(map, x, y) === TileKind.Ground &&
+      !isOnRuin(state, x, y) &&
       !taken.some((other) => other.x === x && other.y === y);
     if (fits) taken.push(tile);
     return { mech, tile, fits };

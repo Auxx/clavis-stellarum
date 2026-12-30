@@ -6,7 +6,10 @@ const harvester = (id: number): OrderedUnit => ({ id, type: 'harvester' });
 describe('orderForTarget', () => {
   it('has the units attack an enemy unit, with the attack mark (REQ-CTL-002)', () => {
     expect(
-      orderForTarget({ kind: 'enemy', id: 9, x: 3.2, y: 4.7 }, 'blue', [squad(5), squad(2)]),
+      orderForTarget({ kind: 'enemy', id: 9, x: 3.2, y: 4.7, isSpared: false }, 'blue', [
+        squad(5),
+        squad(2),
+      ]),
     ).toEqual({
       mark: 'attack',
       commands: [{ type: 'attack', faction: 'blue', unitIds: [5, 2], targetId: 9 }],
@@ -93,6 +96,16 @@ describe('orderForTarget at something damaged (REQ-CTL-002)', () => {
         { ...unload, unitIds: [3] },
         { ...move, unitIds: [2] },
       ],
+    });
+  });
+});
+
+describe('orderForTarget at a unit that gave up (AC-WAR-011.6)', () => {
+  it('sends the attack for the notice, without a mark', () => {
+    const target = { kind: 'enemy', id: 9, x: 3.2, y: 4.7, isSpared: true } as const;
+    expect(orderForTarget(target, 'blue', [squad(5), squad(2)])).toEqual({
+      mark: null,
+      commands: [{ type: 'attack', faction: 'blue', unitIds: [5, 2], targetId: 9 }],
     });
   });
 });

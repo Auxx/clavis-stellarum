@@ -1,4 +1,5 @@
 import { type Building, distanceToBuilding } from '../buildings/building';
+import { isEnemy } from '../enemy/gave-up';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { queryRadius } from '../spatial-grid';
@@ -27,11 +28,12 @@ export function isSpared(
 /**
  * Whether a shooter may fire at a target on its own: an enemy that it can see and that still
  * stands. A calm animal is nobody's enemy, and has none (AC-WLD-003.2, AC-WLD-005.3), and neither are
- * workers (AC-UNT-018.1) or a building that the mission has the player spare.
+ * workers (AC-UNT-018.1), a building that the mission has the player spare, or a side that has given up,
+ * which has none either (AC-WAR-011.6).
  */
 export function canTarget(state: MissionState, shooter: Shooter, target: Unit | Building): boolean {
   return (
-    target.faction !== shooter.faction &&
+    isEnemy(state, shooter.faction, target.faction) &&
     target.health > 0 &&
     !isCalm(shooter) &&
     !(isUnit(target) ? isLeftInPeace(target) : isSpared(state, shooter.faction, target.type)) &&

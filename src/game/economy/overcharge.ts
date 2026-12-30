@@ -2,6 +2,7 @@ import { overchargeSecondsOf } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { darkenShields, restoreShields } from '../combat/shields';
+import { hasGivenUp } from '../enemy/gave-up';
 import { type Faction, FACTIONS } from '../faction';
 import type { MissionState } from '../mission';
 import { type BuildingType, VALUES } from '../values';
@@ -152,7 +153,8 @@ function distanceBetween(a: Building, b: Building): number {
 
 /**
  * Has each full bank that was destroyed in this tick damage everything near it, whoever it belongs
- * to (AC-BLD-008.9), but not workers (AC-UNT-018.1). One that this destroys explodes too, and as each is destroyed only once, it
+ * to (AC-BLD-008.9), but not workers (AC-UNT-018.1) or a side that has
+ * given up (AC-WAR-011.6). One that this destroys explodes too, and as each is destroyed only once, it
  * ends. Must run after all other damage, and before what is destroyed is removed.
  */
 export function explodeBanks(state: MissionState): void {
@@ -165,11 +167,12 @@ export function explodeBanks(state: MissionState): void {
     const { id, faction } = bank;
     state.events.push({ type: 'exploded', id, faction, ...middleOf(bank) });
     for (const unit of state.units) {
-      if (unit.workers) continue;
+      if (unit.workers || hasGivenUp(state, unit.faction)) continue;
       if (distanceToBuilding(bank, unit) <= reach) unit.health = Math.max(0, unit.health - damage);
     }
     for (const building of state.buildings) {
-      if (building.health <= 0 || distanceBetween(bank, building) > reach) continue;
+      if (building.health <= 0 || hasGivenUp(state, building.faction)) continue;
+      if (distanceBetween(bank, building) > reach) continue;
       building.health = Math.max(0, building.health - damage);
       if (building.health <= 0 && explodes(building)) exploding.push(building);
     }

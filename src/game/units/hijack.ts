@@ -2,6 +2,7 @@ import { type Building, distanceToBuilding, middleOf } from '../buildings/buildi
 import { secondsToTicks } from '../clock';
 import { headFor } from '../combat/attack';
 import { dropTargets } from '../combat/destruction';
+import { hasGivenUp } from '../enemy/gave-up';
 import type { Side } from '../faction';
 import type { MissionState } from '../mission';
 import { type BuildingType, CITY_BUILDING_TYPES, VALUES } from '../values';
@@ -20,12 +21,13 @@ import {
 const { reach } = VALUES.repair;
 const HIJACK_TICKS = secondsToTicks(VALUES.hijack.time);
 
-/** What can't be hijacked, even when it is finished (AC-UNT-010.4, AC-BLD-010.6, AC-WAR-003.4). */
+/** What can't be hijacked, even when it is finished (AC-UNT-010.4, AC-BLD-010.6, AC-BLD-011.1, AC-WAR-003.4). */
 const NEVER: readonly BuildingType[] = [
   'campCentre',
   'wall',
   'surveyRig',
   'fuelRig',
+  'headOffice',
   ...CITY_BUILDING_TYPES,
 ];
 
@@ -95,6 +97,7 @@ export function hijack(state: MissionState): void {
   for (const bot of state.units) {
     // One that worked at the same building as an earlier one has no order any more.
     if (bot.health <= 0 || bot.order?.type !== 'hijack' || !isFactionUnit(bot)) continue;
+    if (hasGivenUp(state, bot.faction)) continue;
     work(state, bot, bot.order);
   }
 }
