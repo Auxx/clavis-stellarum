@@ -62,7 +62,7 @@ export const PALETTE = {
   scorch: 'rgba(56,36,22,.24)',
   scorchCore: 'rgba(34,24,17,.32)',
 
-  /** The rubble where a head office stood: the ground of it, and the pieces on it. */
+  /** Where a head office stood: what is burnt, and what is under the pieces that lie there. */
   ruinGround: 'rgba(40,28,22,.45)',
   ruinRubble: 'rgba(28,20,16,.55)',
 } as const;
@@ -135,6 +135,37 @@ export const SETTLEMENT_INK = {
   crop: '#7cc562',
   cropLight: '#bfe68c',
   fruit: '#e8a04a',
+} as const;
+
+/** What grows in the beds of Shinsei's city: each plant, and its side in the light. */
+export const GARDEN_INK = {
+  soil: '#3a2b22',
+  shrub: ['#4f9a4a', '#7cc562'],
+  fern: ['#277c95', '#3f9cb4'],
+} as const;
+
+/** The houses and glasshouses of Shinsei's city (AC-WAR-011.4). They stand on a pavement. */
+export const CITY_INK = {
+  pavement: '#a9a48f',
+  kerb: '#7f7a68',
+  /** The walls below the roofs, and what is in them. */
+  wall: '#8f8a7b',
+  window: '#ffe9a8',
+  dark: '#3f4640',
+  door: '#4a3526',
+  /** The two slopes of a roof, or the flat roof of a block and its edge. */
+  roofs: [
+    ['#cfd6c6', '#a7b3a4'],
+    ['#8fb3a0', '#6b9280'],
+    ['#c9b58d', '#a59068'],
+  ],
+  vent: '#77786d',
+  /** The frame of a glasshouse, its glass, and the glass on the side of the light. */
+  frame: '#dcdccb',
+  frameSide: '#6f7a70',
+  glass: '#6fa695',
+  glassLight: '#9cc9b6',
+  shine: 'rgba(226,240,226,.4)',
 } as const;
 
 /** The fog over what the player doesn't see, as red, green and blue. The same as `outsideMap`. */
@@ -386,15 +417,20 @@ export const MINIMAP_INK = {
   substrate: '#c8652f',
   ice: '#b5dcee',
   shelter: '#a9804c',
+  /** The houses and glasshouses of a city, between thicket and rock in how light they are. */
+  house: '#4b3d49',
   /** The fuel deposit, lighter than ice, so that it stands out from any ground. */
   fuel: '#ffee58',
   /** On moss, which is darker than sand and as light as the two above. */
   substrateOnMoss: '#f79a4a',
   shelterOnMoss: '#4a3b26',
+  houseOnMoss: '#c4c2b4',
   /** Round every mark, and the middle of an enemy's building. */
   edge: '#14181f',
   units: { blue: '#2f86e6', red: '#ff5a45', green: '#1fc98a', wildlife: '#e3b6d4' },
   buildings: { blue: '#2f86e6', red: '#ff5a45', green: '#1fc98a' },
+  /** The outline of a ruin, which belongs to nobody. */
+  ruin: '#cfc8ba',
   /** The frame round what is on the screen, and the dark line under it. */
   view: '#e9e9e9',
   viewUnder: 'rgba(20,24,31,.7)',

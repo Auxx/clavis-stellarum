@@ -523,7 +523,12 @@ export interface WonMission {
       .with-minimap {
         --actions-direction: column;
         --actions-height: calc(3 * 44px + 2rem);
-        --minimap-room: calc(100dvh - var(--hud-top) - var(--safe-bottom) - 12px - 7.5rem);
+        /* What is left above it for the battle. Beside a map that is taller than wide there is more of
+           it to see, so less will do, or its tiles would be too small to read. */
+        --above-minimap: calc(7.5rem * min(1, var(--map-ratio)));
+        --minimap-room: calc(
+          100dvh - var(--hud-top) - var(--safe-bottom) - 12px - var(--above-minimap)
+        );
         --minimap-width: min(
           100vw - 2 * max(var(--safe-left), var(--safe-right)) - 16rem,
           var(--minimap-room) * var(--map-ratio)

@@ -18,6 +18,7 @@ import {
   LIGHT_Y,
   lightOpacity,
   lightX,
+  officeLookOf,
   rigLookOf,
   stepOf,
   WALL_OVERLAP,
@@ -295,6 +296,45 @@ describe('the survey rig (AC-TUT-003.2)', () => {
     for (const building of [{}, { drilling: false }]) {
       expect(drillAngle(building, 5, 0)).toBe(drillAngle(building, 1000, 0.5));
     }
+  });
+});
+
+describe('the head office (AC-BLD-011.2, AC-BLD-011.3)', () => {
+  const drawing = (healthLeft: number) =>
+    record({ ...keyOf('headOffice', 'body', 'green'), look: officeLookOf(healthLeft) });
+
+  it('is larger than every other building', () => {
+    const area = (type: BuildingType) =>
+      VALUES.buildings[type].size.width * VALUES.buildings[type].size.height;
+    for (const type of BUILDING_TYPES) {
+      if (type !== 'headOffice') expect(area('headOffice'), type).toBeGreaterThan(area(type));
+    }
+  });
+
+  it('changes at two thirds and at one third of its health, and only there', () => {
+    const [whole, damaged, wrecked] = [1, 0.66, 0.33].map((left) => drawing(left).shapes);
+    expect(damaged).not.toEqual(whole);
+    expect(wrecked).not.toEqual(damaged);
+    expect(wrecked).not.toEqual(whole);
+    expect(drawing(0.67).shapes).toEqual(whole);
+    expect(drawing(0.34).shapes).toEqual(damaged);
+    expect(drawing(0.01).shapes).toEqual(wrecked);
+  });
+
+  it('is not dimmed as one without fuel is, because it needs none', () => {
+    expect(drawing(0.1).overlays).toEqual([]);
+  });
+
+  it('leaves a ruin that covers its tiles and no more, for any faction (AC-BLD-011.4)', () => {
+    for (const faction of FACTIONS) {
+      const { points, colours } = record(keyOf('headOffice', 'ruin', faction));
+      for (const axis of [0, 1] as const) {
+        const places = points.map((point) => point[axis]);
+        expect([Math.min(...places), Math.max(...places)]).toEqual([-2, 2]);
+      }
+      for (const shade of FACTION_SHADES[faction]) expect(colours).toContain(shade);
+    }
+    expect(record(keyOf('barracks', 'ruin')).fills).toBe(0);
   });
 });
 

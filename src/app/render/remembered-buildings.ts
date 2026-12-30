@@ -1,4 +1,4 @@
-import type { Building } from '../../game/buildings/building';
+import { type Building, healthLeft } from '../../game/buildings/building';
 import type { FuelBalance } from '../../game/economy/fuel';
 import { type Faction, FACTIONS } from '../../game/faction';
 import type { MissionState } from '../../game/mission';
@@ -40,4 +40,9 @@ export function collectShownBuildings(
  */
 export function shownFuel(building: ShownBuilding, now: FuelBalance): FuelBalance {
   return 'fuel' in building ? building.fuel : now;
+}
+
+/** The share of its health that a building shows: what is left now, or was when the player last saw it. */
+export function shownHealthLeft(state: MissionState, building: ShownBuilding): number {
+  return 'healthLeft' in building ? building.healthLeft : healthLeft(state, building);
 }

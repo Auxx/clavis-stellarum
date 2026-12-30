@@ -2278,3 +2278,7 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
 - **D-60.15** The side that gave up also stops training, repairing, hijacking and harvesting, but its living units still heal. Its units stay exactly where they stopped, even if two stand too close together, and make way only for
   units of others that pass. They no longer hold workers, so the player can take a group that stands among them, and no group goes back to that side. _(My call.)_
 - **D-60.16** A patrol sets out for the shade 20 seconds before any flare, a great one too, although that is announced 60 seconds ahead. No patrol meets a great flare in 0.8.0, so AC-WAR-004.6 is only about the others. _(My call.)_
+- **D-60.19** How the city looks. Aux chose the head office with terraces from three sketches (2026-12-30): steps of beds round a glass roof with a leaf. The rest is _(My call.)_ Its houses are a row of houses, a block of flats, a
+  glasshouse and a glass dome. They are large objects of the map, like a settlement, but on the minimap they have a colour of their own, which differs from rock and open ground in how light it is, because the streets are what a player
+  looks for there. A ruin is an outline on the minimap, once its place is discovered. The damage of a head office out of sight is what the player last saw. On a phone on its side, a map taller than wide gets a higher minimap: at
+  640 × 360 a tile had 1.4 pixels, and has about 1.7 now.

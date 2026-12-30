@@ -84,6 +84,12 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
     expect(map.props.map(({ kind }) => kind)).toEqual([...MAP_PROP_KINDS]);
   });
 
+  it('has the ruin of a head office beside the one that stands (AC-APP-009.2)', () => {
+    const offices = buildings.filter(({ type }) => type === 'headOffice');
+    expect(offices).toHaveLength(1);
+    expect(state.ruins).toMatchObject([{ type: 'headOffice', faction: 'green', y: offices[0]?.y }]);
+  });
+
   it('has only ground besides, up to its edge', () => {
     expect(map.openEdge).toBe(true);
     const thicket = map.tiles.filter((kind) => kind === TileKind.Thicket);
@@ -98,6 +104,7 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
     const tiles = [
       ...units.map(({ x, y }) => ({ x: Math.floor(x), y: Math.floor(y) })),
       ...buildings.flatMap((building) => tilesOfRect(footprintOf(building))),
+      ...state.ruins.flatMap((ruin) => tilesOfRect(footprintOf(ruin))),
       ...map.nests,
       ...map.objects.flatMap(objectTiles),
       ...map.props.flatMap(propTiles),
@@ -115,6 +122,7 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
         'deployedMech',
         'nest',
         'thicket',
+        'ruin',
         ...BUILDING_TYPES,
         ...MAP_OBJECT_KINDS,
         ...MAP_PROP_KINDS,
@@ -139,7 +147,9 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
         const xs = tiles.map((tile) => tile.x);
         expect((Math.min(...xs) + Math.max(...xs) + 1) / 2).toBe(x);
       }
-      const pair = buildings.filter(({ type }) => type === name).map(footprintOf);
+      const pair = (
+        name === 'ruin' ? state.ruins : buildings.filter(({ type }) => type === name)
+      ).map(footprintOf);
       for (const { y: top, height } of pair) expect(top + height).toBe(y);
       if (pair.length === 0) continue;
       const left = Math.min(...pair.map((rect) => rect.x));

@@ -1,5 +1,6 @@
 import { harvesterLoadOf } from '../bonuses';
 import { stopHarvesting } from '../economy/harvesting';
+import type { Ruin } from '../buildings/ruins';
 import { type Faction, FACTIONS } from '../faction';
 import { tilesOfRect } from '../map/map-checks';
 import {
@@ -36,7 +37,8 @@ export type ArtworkName =
   | 'calmSlab'
   | 'nest'
   | 'thicket'
-  | 'deployedMech';
+  | 'deployedMech'
+  | 'ruin';
 
 /** The name of something on the artwork page. Positions are in tiles. */
 export interface ArtworkLabel {
@@ -55,8 +57,11 @@ export interface Artwork {
   labels: readonly ArtworkLabel[];
 }
 
-/** How many tiles are free for the grid from left to right, for a wide and for an upright screen. */
-const GRID_WIDTH = { wide: 58, tall: 24 } as const;
+/**
+ * How many tiles are free for the grid from left to right, for a wide and for an upright screen. The wide
+ * one has about the shape of a low phone, on which the names have the least room.
+ */
+const GRID_WIDTH = { wide: 82, tall: 24 } as const;
 export type ArtworkLayout = keyof typeof GRID_WIDTH;
 
 /** Free ground round the grid, in tiles. The screen says how much there is at the bottom. */
@@ -68,6 +73,7 @@ const LABEL_ROOM = 2;
 interface Scene {
   units: ScenarioUnit[];
   buildings: ScenarioBuilding[];
+  ruins: Ruin[];
   objects: MapObject[];
   props: MapProp[];
   nests: { x: number; y: number }[];
@@ -91,8 +97,13 @@ const SMALL = { width: 5, height: 3 } as const;
 const PROP = { width: 7, height: 3 } as const;
 /** How far the units of two factions are apart, in tiles: more for a long name or a long unit. */
 const unitGap = (type: UnitType) => (type === 'augmentedTrooper' || type === 'chimera' ? 3 : 2);
-/** Room for the widest building of each faction with the gaps, and narrow enough for five in a row. */
+/** Room for the widest building of each faction with the gaps, and narrow enough for seven in a wide row. */
 const BUILDING_CELL_WIDTH = 11;
+/** The same for a building of a single tile. */
+const NARROW_CELL_WIDTH = 7;
+/** Room for a head office and for its ruin. Together they are as wide as a cell of other buildings. */
+const OFFICE_CELL_WIDTH = 6;
+const RUIN_CELL_WIDTH = 5;
 /** Room for one building and its name. Together they fit beside the animals. */
 const CITY_CELL_WIDTH: Record<CityBuildingType, number> = {
   dispatchTower: 7,
@@ -105,6 +116,8 @@ const CITY_CELL_WIDTH: Record<CityBuildingType, number> = {
 const BUILDING_GAP = 1;
 /** Between a large object and the next cell, in tiles. */
 const OBJECT_GAP = 2;
+/** More for objects with a name about as wide as themselves, or wider. */
+const LONG_NAME_GAPS: Partial<Record<MapObjectKind, number>> = { settlement: 4, glasshouse: 6 };
 
 /** Whom a unit is shown for: each faction, but workers only for those that can have them (AC-UNT-018.2). */
 export const shownFactions = (type: UnitType): readonly Faction[] =>
@@ -168,10 +181,16 @@ function buildingCell(type: BuildingType): Cell {
   const { width, height } = VALUES.buildings[type].size;
   const factions = buildingFactions(type);
   const all = factions.length * (width + BUILDING_GAP) - BUILDING_GAP;
-  const start = Math.floor((BUILDING_CELL_WIDTH - all) / 2);
+  const cellWidth =
+    type === 'headOffice'
+      ? OFFICE_CELL_WIDTH
+      : width === 1
+        ? NARROW_CELL_WIDTH
+        : BUILDING_CELL_WIDTH;
+  const start = Math.floor((cellWidth - all) / 2);
   return {
     name: type,
-    width: BUILDING_CELL_WIDTH,
+    width: cellWidth,
     height,
     middle: start + all / 2,
     place: ({ buildings }, left, top) => {
@@ -182,6 +201,17 @@ function buildingCell(type: BuildingType): Cell {
     },
   };
 }
+
+/** What is left of a head office, beside the one that stands. */
+const RUIN_CELL: Cell = {
+  name: 'ruin',
+  width: RUIN_CELL_WIDTH,
+  height: VALUES.buildings.headOffice.size.height,
+  middle: VALUES.buildings.headOffice.size.width / 2,
+  place: ({ ruins }, left, top) => {
+    ruins.push({ type: 'headOffice', faction: 'green', x: left, y: top });
+  },
+};
 
 /** A building of the central city, which only the player has. */
 function cityCell(type: CityBuildingType): Cell {
@@ -200,8 +230,7 @@ function cityCell(type: CityBuildingType): Cell {
 }
 
 function objectCell(kind: MapObjectKind): Cell {
-  // Its name is nearly as wide as a settlement itself.
-  const gap = kind === 'settlement' ? 2 * OBJECT_GAP : OBJECT_GAP;
+  const gap = LONG_NAME_GAPS[kind] ?? OBJECT_GAP;
   const tiles = objectTiles({ kind, x: 0, y: 0 });
   const width = Math.max(...tiles.map(({ x }) => x)) + 1;
   const height = Math.max(...tiles.map(({ y }) => y)) + 1;
@@ -239,7 +268,9 @@ const GROUPS: readonly (readonly Cell[])[] = [
     // In one colour too.
     ...CITY_BUILDING_TYPES.map((type) => cityCell(type)),
   ],
-  BUILDING_TYPES.filter((type) => !isOfCity(type)).map((type) => buildingCell(type)),
+  BUILDING_TYPES.filter((type) => !isOfCity(type)).flatMap((type) =>
+    type === 'headOffice' ? [buildingCell(type), RUIN_CELL] : [buildingCell(type)],
+  ),
   [...MAP_OBJECT_KINDS.map(objectCell), THICKET_CELL, ...MAP_PROP_KINDS.map(propCell)],
 ];
 
@@ -267,7 +298,15 @@ function rowsOf(cells: readonly Cell[], gridWidth: number): Cell[][] {
  */
 export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => number): Artwork {
   const gridWidth = GRID_WIDTH[layout];
-  const scene: Scene = { units: [], buildings: [], objects: [], props: [], nests: [], thicket: [] };
+  const scene: Scene = {
+    units: [],
+    buildings: [],
+    ruins: [],
+    objects: [],
+    props: [],
+    nests: [],
+    thicket: [],
+  };
   const labels: ArtworkLabel[] = [];
   let top = MARGIN;
   for (const row of GROUPS.flatMap((cells) => rowsOf(cells, gridWidth))) {
@@ -321,6 +360,7 @@ export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => 
     },
     seed: 1,
   });
+  state.ruins.push(...scene.ruins);
   standUp(state);
   fillHarvesters(state);
   return { state, labels };
