@@ -2,6 +2,7 @@ import type { ConstructibleType } from '../../game/buildings/availability';
 import { type Building, middleOf } from '../../game/buildings/building';
 import { buildingAt, buildingsOf } from '../../game/buildings/queries';
 import { isSpared } from '../../game/combat/choose-target';
+import { hasGivenUp } from '../../game/enemy/gave-up';
 import type { Command } from '../../game/commands';
 import type { Faction } from '../../game/faction';
 import { refineryOf } from '../../game/economy/refinery-dock';
@@ -434,11 +435,12 @@ export class MissionInput {
     const { id, x, y } = closest;
     // Nobody attacks workers, so units go to them (AC-UNT-018.1).
     if (closest.type === 'workers') return { kind: 'ground', x, y };
-    if (closest.kind === 'unit') return { kind: 'enemy', id, x, y };
+    const gaveUp = hasGivenUp(view.state, closest.faction);
+    if (closest.kind === 'unit') return { kind: 'enemy', id, x, y, isSpared: gaveUp };
     // By what the player knows, which may be out of date.
     const known = view.state.vision[this.player].remembered.find((building) => building.id === id);
     const canBeTaken = known !== undefined && isHijackable(known);
-    const spared = known !== undefined && isSpared(view.state, this.player, known.type);
+    const spared = gaveUp || (known !== undefined && isSpared(view.state, this.player, known.type));
     return { kind: 'enemyBuilding', id, x, y, isHijackable: canBeTaken, isSpared: spared };
   }
 

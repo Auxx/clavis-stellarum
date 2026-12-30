@@ -6,6 +6,7 @@ import { type MapData, type TilePosition, tileIndex } from '../map/map-data';
 import type { MissionState } from '../mission';
 import type { BlockedGrid } from '../path/blocked-grid';
 import { nearestTile } from '../path/nearest-tile';
+import { hasGivenUp } from '../enemy/gave-up';
 import { joinRaid } from '../enemy/raids';
 import { orderMove } from '../units/order-move';
 import { createUnit, type Point } from '../units/unit';
@@ -57,12 +58,13 @@ const INWARDS: Record<MapEdge, number> = {
 
 /**
  * Sends units in from an edge of the map to a place (AC-TUT-001.6). They appear from the
- * next time `arrive` runs.
+ * next time `arrive` runs. Nobody comes from a side that has given up (AC-WAR-011.6).
  */
 export function sendFromEdge(
   state: MissionState,
   { faction, units, edge, to, target }: Reinforcements,
 ): void {
+  if (hasGivenUp(state, faction)) return;
   state.arrivals.push({
     faction,
     units: [...units],

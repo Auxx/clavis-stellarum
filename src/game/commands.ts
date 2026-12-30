@@ -10,7 +10,8 @@ import { weaponOf } from './combat/weapons';
 import { orderGather, orderUnload, resumeHarvesting, stopHarvesting } from './economy/harvesting';
 import { startOvercharge } from './economy/overcharge';
 import { applyDebugCommand, type DebugCommand, isDebugCommand } from './debug/debug-commands';
-import type { Faction } from './faction';
+import { hasGivenUp } from './enemy/gave-up';
+import type { Faction, Side } from './faction';
 import type { TilePosition } from './map/map-data';
 import type { MissionState } from './mission';
 import { endCountdown } from './story/goals';
@@ -41,7 +42,8 @@ export type Command =
    * Fire at an enemy unit or building, going after it (AC-UNT-004.1). The building may be one
    * that is only remembered (AC-CTL-002.7). Units without a weapon ignore it. Refused for a building
    * that the player has to spare, and then they go on with what they did (AC-ENC-004.4). Nobody attacks
-   * workers, so it is a move to where they are, for units without a weapon too (AC-UNT-018.1).
+   * workers, so it is a move to where they are, for units without a weapon too (AC-UNT-018.1). Refused too
+   * for a unit or building of a side that has given up (AC-WAR-011.6).
    */
   | (UnitCommand & { type: 'attack'; targetId: number })
   /**
@@ -118,6 +120,10 @@ export type Command =
  */
 export function applyCommands(state: MissionState, commands: readonly Command[]): void {
   for (const command of commands) {
+    // A faction that has given up does nothing any more (AC-WAR-011.6).
+    if ('faction' in command && !isDebugCommand(command) && hasGivenUp(state, command.faction)) {
+      continue;
+    }
     if (command.type === 'construct') {
       constructBuilding(state, command.faction, command.buildingType, command.x, command.y);
       continue;
@@ -235,6 +241,18 @@ function refuseAttack(
   return true;
 }
 
+/** Whether a target is of a side that has given up, which is then told (AC-WAR-011.6). */
+function refuseGivenUp(
+  state: MissionState,
+  faction: Faction,
+  target: { id: number; faction: Side },
+  { x, y }: Point,
+): boolean {
+  if (!hasGivenUp(state, target.faction)) return false;
+  state.events.push({ type: 'targetGaveUp', id: target.id, faction, x, y });
+  return true;
+}
+
 /**
  * Orders the units that have a weapon to attack, if the target is an enemy they can see or
  * a building that they remember and don't see.
@@ -257,6 +275,8 @@ function attack(
       move(state, units, target);
       return;
     }
+    const at = isUnit(target) ? target : middleOf(target);
+    if (refuseGivenUp(state, faction, target, at)) return;
     if (!isUnit(target) && refuseAttack(state, faction, target)) return;
     for (const unit of armed) orderAttack(state, unit, target);
     return;
@@ -264,6 +284,7 @@ function attack(
   // Whether the building still stands makes no difference, or the order would tell.
   const known = state.vision[faction].remembered.find(({ id }) => id === targetId);
   if (!known || isPlaceInSight(state, faction, known)) return;
+  if (refuseGivenUp(state, faction, known, middleOf(known))) return;
   if (refuseAttack(state, faction, known)) return;
   for (const unit of armed) orderAttackRemembered(state, unit, targetId, known);
 }

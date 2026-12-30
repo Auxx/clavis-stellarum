@@ -1,6 +1,7 @@
 import { flareDamageOf } from '../bonuses';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import { armourOf } from '../combat/damage';
+import { hasGivenUp } from '../enemy/gave-up';
 import type { Faction } from '../faction';
 import { isInShelter } from '../map/map-data';
 import type { MissionState } from '../mission';
@@ -146,10 +147,11 @@ export function bringFlareForward(state: MissionState, seconds: number): void {
 
 /**
  * Whether a flare would hurt a unit where it stands: a light one outside shelter (AC-ECO-006.1),
- * and never an animal (AC-WLD-001.3) or workers (AC-UNT-018.1).
+ * and never an animal (AC-WLD-001.3), workers (AC-UNT-018.1) or a unit of a side that has given up, which
+ * can't take shelter any more (D-60.14).
  */
 function isInTheOpen(state: MissionState, unit: Unit): boolean {
-  if (!isFactionUnit(unit) || unit.workers) return false;
+  if (!isFactionUnit(unit) || unit.workers || hasGivenUp(state, unit.faction)) return false;
   return armourOf(unit.type) === 'light' && !isInShelter(state.map, unit);
 }
 

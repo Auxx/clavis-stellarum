@@ -38,20 +38,21 @@ const MAP: MapDefinition = {
 };
 
 /**
- * The survey rig, the fuel rig, the broadcast tower, the gene clinic and what stands in the central city are left
+ * The survey rig, the fuel rig, the broadcast tower, the gene clinic, the head office and what stands in the central city are left
  * out, because they are no part of a camp. Only mission 2 has a survey
  * rig, the fuel rig is in the `fuelRig` scenario on its deposit, the towers have a place of their
- * own, the clinic is in the `mutations` scenario, and the city is only in Run on the bank.
+ * own, the clinic is in the `mutations` scenario, the head office in `headOffice`, and the city is only in Run on the bank.
  */
 type CampBuilding = Exclude<
   BuildingType,
-  'surveyRig' | 'fuelRig' | 'broadcastTower' | 'geneClinic' | CityBuildingType
+  'surveyRig' | 'fuelRig' | 'broadcastTower' | 'geneClinic' | 'headOffice' | CityBuildingType
 >;
 const NOT_IN_A_CAMP: readonly BuildingType[] = [
   'surveyRig',
   'fuelRig',
   'broadcastTower',
   'geneClinic',
+  'headOffice',
   ...CITY_BUILDING_TYPES,
 ];
 export const CAMP_BUILDINGS = BUILDING_TYPES.filter(

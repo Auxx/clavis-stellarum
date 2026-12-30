@@ -4,6 +4,7 @@ import { secondsToTicks } from '../clock';
 import { findStanding, fightOnTheWay, goForTarget, goTo } from '../combat/fight-on-the-way';
 import { forEachHit } from '../combat/hits';
 import { weaponOf } from '../combat/weapons';
+import { isEnemy } from '../enemy/gave-up';
 import { nearestTarget } from '../enemy/raids';
 import type { Faction } from '../faction';
 import type { TilePosition } from '../map/map-data';
@@ -59,7 +60,8 @@ const SPACING = 2 * UNIT_RADIUS.nipper + 0.1;
  * when its target is gone, and only takes another if there is none. With `hunts`, it only looks for
  * units of that faction. With `razes`, it goes for buildings of the player's instead, those of that type
  * first. With `via`, it goes through those places first. Throws if there is no nest at the place, or if
- * the size isn't that of a pack, because that is a mistake in the mission.
+ * the size isn't that of a pack, because that is a mistake in the mission. Once a city has given up, nobody
+ * appears, and the pack returned has no nippers and isn't one of the mission's.
  */
 export function sendPack(
   state: MissionState,
@@ -82,6 +84,10 @@ export function sendPack(
   const { min, max } = VALUES.packs.size;
   if (!Number.isInteger(size) || size < min || size > max) {
     throw new Error(`A pack has ${min} to ${max} nippers, not ${size}`);
+  }
+  // No new packs come once a city has given up (AC-WAR-011.8).
+  if (state.gaveUp.length > 0) {
+    return { unitIds: [], targetId: null, prey, attacker: null, waitedTicks: 0 };
   }
   const middle = { x: nest.x + 0.5, y: nest.y + 0.5 };
   const index = indexUnits(state);
@@ -311,7 +317,7 @@ function nearestPrey(
 
 /**
  * The unit of a faction, of one type and of one faction if they are given, that is nearest to a place, and the first
- * of two that are equally near. Never workers (AC-UNT-018.1).
+ * of two that are equally near. Never workers (AC-UNT-018.1), or a unit of a side that has given up.
  */
 export function nearestUnit(
   state: MissionState,
@@ -323,6 +329,7 @@ export function nearestUnit(
   let nearestDistance = Infinity;
   for (const unit of state.units) {
     if (!isFactionUnit(unit) || unit.health <= 0 || unit.workers) continue;
+    if (!isEnemy(state, 'wildlife', unit.faction)) continue;
     if (type !== undefined && unit.type !== type) continue;
     if (faction !== undefined && unit.faction !== faction) continue;
     const apart = distance(unit, from);

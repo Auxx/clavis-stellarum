@@ -110,6 +110,10 @@ const OBJECT_GAP = 2;
 export const shownFactions = (type: UnitType): readonly Faction[] =>
   type === 'workers' ? FACTIONS.filter((faction) => faction !== 'red') : FACTIONS;
 
+/** The same for a building: the head office is only Shinsei's in this version (AC-BLD-011.5). */
+const buildingFactions = (type: BuildingType): readonly Faction[] =>
+  type === 'headOffice' ? ['green'] : FACTIONS;
+
 function unitCell(type: UnitType, deployed = false): Cell {
   const gap = unitGap(type);
   const factions = shownFactions(type);
@@ -160,37 +164,37 @@ const THICKET_CELL: Cell = {
   },
 };
 
-function buildingCell(type: BuildingType, rowHeight: number): Cell {
+function buildingCell(type: BuildingType): Cell {
   const { width, height } = VALUES.buildings[type].size;
-  const all = FACTIONS.length * (width + BUILDING_GAP) - BUILDING_GAP;
+  const factions = buildingFactions(type);
+  const all = factions.length * (width + BUILDING_GAP) - BUILDING_GAP;
   const start = Math.floor((BUILDING_CELL_WIDTH - all) / 2);
   return {
     name: type,
     width: BUILDING_CELL_WIDTH,
-    height: rowHeight,
+    height,
     middle: start + all / 2,
     place: ({ buildings }, left, top) => {
-      FACTIONS.forEach((faction, i) => {
+      factions.forEach((faction, i) => {
         const dx = left + start + i * (width + BUILDING_GAP);
-        // On the bottom of the row, right above its name.
-        buildings.push({ type, faction, dx, dy: top + rowHeight - height });
+        buildings.push({ type, faction, dx, dy: top });
       });
     },
   };
 }
 
 /** A building of the central city, which only the player has. */
-function cityCell(type: CityBuildingType, rowHeight: number): Cell {
+function cityCell(type: CityBuildingType): Cell {
   const { width, height } = VALUES.buildings[type].size;
   const cellWidth = CITY_CELL_WIDTH[type];
   const start = Math.floor((cellWidth - width) / 2);
   return {
     name: type,
     width: cellWidth,
-    height: rowHeight,
+    height,
     middle: start + width / 2,
     place: ({ buildings }, left, top) => {
-      buildings.push({ type, faction: 'blue', dx: left + start, dy: top + rowHeight - height });
+      buildings.push({ type, faction: 'blue', dx: left + start, dy: top });
     },
   };
 }
@@ -222,10 +226,6 @@ function propCell(kind: MapPropKind): Cell {
 
 const isOfCity = (type: BuildingType) => CITY_BUILDING_TYPES.some((one) => one === type);
 
-const HIGHEST_BUILDING = Math.max(
-  ...BUILDING_TYPES.map((type) => VALUES.buildings[type].size.height),
-);
-
 /** From top to bottom. Each group starts a new row. Made from all types, so that none is forgotten. */
 const GROUPS: readonly (readonly Cell[])[] = [
   UNIT_TYPES.flatMap((type) =>
@@ -237,11 +237,9 @@ const GROUPS: readonly (readonly Cell[])[] = [
     ),
     NEST_CELL,
     // In one colour too.
-    ...CITY_BUILDING_TYPES.map((type) => cityCell(type, HIGHEST_BUILDING)),
+    ...CITY_BUILDING_TYPES.map((type) => cityCell(type)),
   ],
-  BUILDING_TYPES.filter((type) => !isOfCity(type)).map((type) =>
-    buildingCell(type, HIGHEST_BUILDING),
-  ),
+  BUILDING_TYPES.filter((type) => !isOfCity(type)).map((type) => buildingCell(type)),
   [...MAP_OBJECT_KINDS.map(objectCell), THICKET_CELL, ...MAP_PROP_KINDS.map(propCell)],
 ];
 
@@ -276,6 +274,7 @@ export function createArtwork(layout: ArtworkLayout, roomBelow: (size: Size) => 
     const height = Math.max(...row.map((cell) => cell.height));
     let left = MARGIN;
     for (const cell of row) {
+      // On the bottom of the row, right above its name.
       cell.place(scene, left, top + height - cell.height);
       const { name, width, middle } = cell;
       // As far as the nearer side of its cell, both ways.

@@ -6,11 +6,15 @@ import type { TargetMarkKind } from '../render/target-marks';
 /** What the player points at when giving an order. Positions are in tiles. */
 export type OrderTarget =
   | { kind: 'ground'; x: number; y: number }
-  /** An enemy unit that the player can see, and where it is drawn. */
-  | { kind: 'enemy'; id: number; x: number; y: number }
+  /**
+   * An enemy unit that the player can see, and where it is drawn. `isSpared` if an order to attack it is
+   * refused, because its side has given up.
+   */
+  | { kind: 'enemy'; id: number; x: number; y: number; isSpared: boolean }
   /**
    * An enemy building that the player sees or remembers, its middle, and whether repair bots can
-   * hijack it as far as the player knows. `isSpared` if the mission refuses to attack it.
+   * hijack it as far as the player knows. `isSpared` if the mission refuses to attack it, or if its side has
+   * given up.
    */
   | {
       kind: 'enemyBuilding';
@@ -104,6 +108,12 @@ const attack: OrderRule<{ id: number } & OrderTarget> = ({ id: targetId }, facti
   commands: [{ type: 'attack', faction, unitIds: units.map(({ id }) => id), targetId }],
 });
 
+/** Sent also where it is refused, without a mark, because the mission is what tells the player why not. */
+const attackUnlessSpared: OrderRule<TargetOf<'enemy'>> = (target, faction, units) => {
+  const order = attack(target, faction, units);
+  return target.isSpared ? { ...order, mark: null } : order;
+};
+
 /**
  * Repair bots hijack a building only when nobody else is selected. Otherwise the others attack it and
  * the bots come along, so that nobody destroys what a bot is about to take (AC-UNT-010.1). If the
@@ -135,7 +145,7 @@ const ORDERS: {
   [Kind in OrderTarget['kind']]: OrderRule<TargetOf<Kind>>;
 } = {
   ground: moveThere,
-  enemy: attack,
+  enemy: attackUnlessSpared,
   enemyBuilding: attackOrHijack,
   field: someDo<TargetOf<'field'>>(() => [gather]),
   refinery: someDo<TargetOf<'refinery'>>(() => [unload]),

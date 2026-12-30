@@ -205,6 +205,13 @@ describe('animals round the field (AC-WLD-005.3)', () => {
     expect(all.some(({ y }) => y < 14) && all.some(({ y }) => y > 17)).toBe(true);
   });
 
+  it('are no more than there were once a city has given up (AC-WAR-011.8)', () => {
+    const state = start();
+    state.gaveUp.push('green');
+    gatherRound(state, { x: 8, y: 14, width: 3, height: 3 });
+    expect(nippers(state)).toEqual([]);
+  });
+
   it('come no more for what is unloaded afterwards', () => {
     const state = start();
     gatherRound(state, { x: 8, y: 14, width: 3, height: 3 });

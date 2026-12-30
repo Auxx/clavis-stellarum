@@ -2,6 +2,7 @@ import { type Building, distanceToBuilding } from '../buildings/building';
 import { secondsToTicks } from '../clock';
 import { findStanding, goForTarget } from '../combat/fight-on-the-way';
 import { forEachHit } from '../combat/hits';
+import { isEnemy } from '../enemy/gave-up';
 import type { MissionState } from '../mission';
 import { queryRadius } from '../spatial-grid';
 import {
@@ -59,7 +60,7 @@ function watch(
 ): void {
   const { grazing } = slab;
   const { provokeRange, leash, retreat, patience } = VALUES.slabs;
-  const { near, isAnyoneInSight } = lookRound(index, slab, provokeRange);
+  const { near, isAnyoneInSight } = lookRound(state, index, slab, provokeRange);
   const known = new Set(grazing.nearIds);
   grazing.nearIds = near.map(({ id }) => id);
   const newShooters = noteShooters(state, grazing, shooters ?? []);
@@ -129,7 +130,7 @@ function hasLostTarget(state: MissionState, index: UnitIndex, slab: Slab): boole
 }
 
 /** The units of the factions within the range that provokes, the nearest first, and whether it sees any. */
-function lookRound(index: UnitIndex, slab: Slab, range: number) {
+function lookRound(state: MissionState, index: UnitIndex, slab: Slab, range: number) {
   const { vision } = VALUES.units[slab.type];
   queryRadius(index.grid, slab.x, slab.y, Math.max(range, vision), nearby);
   const near: Unit[] = [];
@@ -137,6 +138,7 @@ function lookRound(index: UnitIndex, slab: Slab, range: number) {
   for (const id of nearby) {
     const unit = index.byId.get(id) as Unit;
     if (!isFactionUnit(unit) || unit.health <= 0 || unit.workers) continue;
+    if (!isEnemy(state, slab.faction, unit.faction)) continue;
     const apart = distance(unit, slab);
     if (apart <= vision) isAnyoneInSight = true;
     if (apart <= range) near.push(unit);

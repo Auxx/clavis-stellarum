@@ -37,6 +37,7 @@ import { drawFlareHeat } from './flare-heat';
 import { drawFootprintOverlay } from './footprint-overlay';
 import { drawGoalMarks } from './goal-marks';
 import { drawScorchMarks } from './ground-marks';
+import { drawRuinMarks } from './ruin-marks';
 import { drawHealingSigns } from './healing-signs';
 import { drawDusk, drawFlareLight } from './lighting';
 import { drawOverchargeSigns } from './overcharge-signs';
@@ -179,6 +180,7 @@ export class CanvasRenderer implements Renderer {
       this.tyres.draw(context, groundMarks, state.tick, state.map, camera, this.pixelRatio);
       drawScorchMarks(context, groundMarks.scorches, state.tick, camera, this.pixelRatio);
     }
+    drawRuinMarks(context, state.ruins, camera, this.pixelRatio);
     // On the terrain and its marks only, so that units and buildings keep their own colours.
     drawDusk(context, state.map.dark, canvas.width, canvas.height);
     // Over the dusk, which would swallow it, and under all that stands on the map.

@@ -6,7 +6,7 @@ import { footprintOf, middleOf } from './building';
 /**
  * Removes the buildings at zero health, frees their tiles and records an event for
  * each (AC-BLD-004.1). Those aiming at one of them drop their attack, unless their faction
- * doesn't see it. Must run at the end of the tick, after all its shots.
+ * doesn't see it. A head office leaves a ruin (AC-BLD-011.4). Must run at the end of the tick, after all its shots.
  */
 export function removeDestroyedBuildings(state: MissionState): void {
   if (state.buildings.every(({ health }) => health > 0)) return;
@@ -24,6 +24,7 @@ export function removeDestroyedBuildings(state: MissionState): void {
       faction,
       ...middleOf(building),
     });
+    if (type === 'headOffice') state.ruins.push({ type, faction, x: building.x, y: building.y });
     return false;
   });
   dropTargets(state, removed);

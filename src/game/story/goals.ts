@@ -20,6 +20,8 @@ export type GoalRule = {
   place?: (state: MissionState) => Point | null;
   /** Further places that would do as well, for a goal that can be done at any of several. */
   otherPlaces?: (state: MissionState) => readonly Point[];
+  /** Done too once this is true, whatever else it asks for (AC-WAR-011.10). */
+  orOnce?: Condition;
 } &
   /**
    * Done once this is true. It is also asked in the tick the goal comes up, before the
@@ -109,6 +111,7 @@ export function endCountdown({ story }: { story: GoalStore | null }, id: string)
 }
 
 function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
+  if (rule.orOnce?.(state)) return true;
   if ('done' in rule) return rule.done(state);
   if ('count' in rule) return goal.count !== null && goal.count.now >= goal.count.needed;
   if ('percent' in rule) return goal.percent === 100;

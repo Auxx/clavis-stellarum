@@ -5,10 +5,12 @@ import { constructibleOn, type ConstructibleType } from './buildings/availabilit
 import { earliestNumberOf } from './campaign/missions';
 import type { HubBuilding } from './campaign/visit';
 import { removeDestroyedBuildings } from './buildings/destruction';
+import type { Ruin } from './buildings/ruins';
 import { PRODUCES, produceUnits } from './buildings/production';
 import { attack } from './combat/attack';
 import { advanceShields } from './combat/shields';
 import { landShells, type Shell } from './combat/shells';
+import { giveUp } from './enemy/gave-up';
 import { createPatrol, defend, type GuardGroup } from './enemy/guards';
 import { type OpponentHarvesting, replaceHarvesters } from './enemy/replace-harvesters';
 import { createRaidState, raid, type RaidState } from './enemy/raids';
@@ -123,6 +125,10 @@ export interface MissionState extends UnitStore, BuildingStore, VisionStore, Res
   missionNumber: number | null;
   /** The goals of the mission and what has happened in it, or null for one without a story. */
   story: StoryState | null;
+  /** The factions whose city has given up, and so fight no more (AC-WAR-011.6). */
+  gaveUp: Faction[];
+  /** What destroyed head offices have left (AC-BLD-011.4). */
+  ruins: Ruin[];
   /** What the player researched or won for this mission (REQ-HUB-006, REQ-HUB-008). */
   bonuses: readonly Bonus[];
   /** What happened in the last tick. */
@@ -189,6 +195,8 @@ export function createMission({
     harder: scenario.harder ?? false,
     missionNumber,
     story: null,
+    gaveUp: [],
+    ruins: [],
     bonuses: [...(bonuses ?? scenario.bonuses ?? [])],
     events: [],
     ...createVision(map, scenario.uncovered),
@@ -391,6 +399,8 @@ const SYSTEMS: readonly System[] = [
   // After all that does damage, so that all of it in the tick counts before anything is removed.
   removeDestroyedUnits,
   removeDestroyedBuildings,
+  // Right after the removals, which tell of a head office that fell.
+  giveUp,
   // Last, so that a building destroyed in sight is not remembered.
   rememberBuildings,
   // After the removals, so that these count every unit that fell, and decide on how the tick ended.

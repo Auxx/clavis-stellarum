@@ -11,6 +11,7 @@ import { type EdgeGroup, enterFromEdge, type MapEdge } from '../story/reinforcem
 import { mutateByChance } from '../units/living';
 import { isUnit, type Point, type Unit } from '../units/unit';
 import { type BuildingType, type RaidForce, type UnitType, VALUES } from '../values';
+import { hasGivenUp } from './gave-up';
 import { buildingsOfOutpost } from './guards';
 import { marchRaids } from './raid-behaviour';
 
@@ -356,10 +357,12 @@ function makeRaid(state: MissionState, index: number, targetId: number, byHand: 
 }
 
 function addRaid(
-  { raids }: MissionState,
+  state: MissionState,
   units: RaidForce,
   raid: Pick<Raid, 'faction' | 'byHand' | 'entry' | 'number' | 'route' | 'targetId'>,
 ): void {
+  if (hasGivenUp(state, raid.faction)) return;
+  const { raids } = state;
   const waiting = RAIDER_TYPES.flatMap((type) => Array<UnitType>(units[type] ?? 0).fill(type));
   raids.active.push({ key: ++raids.made, ...raid, unitIds: [], waiting, passed: [] });
 }
@@ -498,6 +501,8 @@ export function joinRaid(
   targetId: number,
 ): number {
   const { raids } = state;
+  // Nothing of a side that has given up is a raid any more (AC-WAR-011.6).
+  if (hasGivenUp(state, faction)) return raids.made;
   const raid = raids.active.find((one) => one.key === key);
   if (raid) {
     raid.unitIds.push(...unitIds);

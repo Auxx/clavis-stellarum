@@ -47,7 +47,7 @@ export type CityBuildingType = (typeof CITY_BUILDING_TYPES)[number];
 /**
  * The buildings a camp can hold in this version (REQ-BLD-002), and those that nobody can make: the
  * survey rig of mission 2 (AC-TUT-003.8), red's broadcast tower (REQ-BLD-007), green's gene
- * clinic (REQ-BLD-009) and those of the central city.
+ * clinic (REQ-BLD-009), the head office that a city falls with (REQ-BLD-011) and those of the central city.
  */
 export const BUILDING_TYPES = [
   'campCentre',
@@ -64,6 +64,7 @@ export const BUILDING_TYPES = [
   'surveyRig',
   'broadcastTower',
   'geneClinic',
+  'headOffice',
   ...CITY_BUILDING_TYPES,
 ] as const;
 export type BuildingType = (typeof BUILDING_TYPES)[number];
@@ -446,6 +447,16 @@ export const VALUES = {
       size: { width: 2, height: 2 },
       vision: 5,
     },
+    // Nor a head office, which stands in a city from the start (AC-BLD-011.1).
+    headOffice: {
+      substrate: 0,
+      buildTime: 0,
+      health: 3000,
+      fuelProduced: 0,
+      fuelNeeded: 0,
+      size: { width: 4, height: 4 },
+      vision: 10,
+    },
     // Nor any of the central city.
     dispatchTower: {
       substrate: 0,
@@ -504,6 +515,12 @@ export const VALUES = {
     timeToGoBack: 5,
     /** This near the edge of a camp centre they go inside. More than one unit in the way takes. */
     door: 1.5,
+  },
+
+  /** The ruins of a destroyed head office (REQ-WAR-011). */
+  headOffice: {
+    /** A unit searches the ruins within this distance from their edge, in tiles (AC-WAR-011.7). */
+    searchWithin: 2,
   },
 
   /** How red's broadcast tower helps red's units (AC-BLD-007.2). */

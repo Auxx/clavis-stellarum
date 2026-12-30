@@ -7,6 +7,7 @@ import { type BuildingType, VALUES } from '../values';
 import { isRevealed } from '../vision';
 import { type Building, footprintOf } from './building';
 import { buildingsOf } from './queries';
+import { isOnRuin } from './ruins';
 import { cutsOffTooMuch } from './push-aside';
 
 /** Why a place is refused. */
@@ -15,7 +16,7 @@ export type PlaceReason =
   | 'occupied'
   /**
    * The wrong kind of ground: ice, substrate, shelter, a nest or the fuel deposit. For a water pump anything
-   * but ice, and for a fuel rig anything but the deposit.
+   * but ice, and for a fuel rig anything but the deposit. For every building, the ruin of a head office.
    */
   | 'terrain'
   | 'notRevealed'
@@ -243,6 +244,7 @@ function groundReason(
   // First, so that the reason doesn't tell what stands where the player hasn't looked.
   if (inBounds(state.map, x, y) && !isRevealed(state, faction, tile)) return 'notRevealed';
   if (isBlocked(state.blocked, x, y)) return 'occupied';
+  if (isOnRuin(state, x, y)) return 'terrain';
   return tileAt(state.map, x, y) === groundFor(type) ? null : 'terrain';
 }
 

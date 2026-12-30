@@ -61,6 +61,10 @@ export const PALETTE = {
   scorchPatch: 'rgba(66,42,24,.13)',
   scorch: 'rgba(56,36,22,.24)',
   scorchCore: 'rgba(34,24,17,.32)',
+
+  /** The rubble where a head office stood: the ground of it, and the pieces on it. */
+  ruinGround: 'rgba(40,28,22,.45)',
+  ruinRubble: 'rgba(28,20,16,.55)',
 } as const;
 
 /**

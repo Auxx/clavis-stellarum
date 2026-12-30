@@ -1,5 +1,6 @@
 import { type Building, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
+import { hasGivenUp } from '../enemy/gave-up';
 import { factionFuel, turretsActive } from '../economy/fuel';
 import { isOvercharged, overchargedDamage } from '../economy/overcharge';
 import { FACTIONS } from '../faction';
@@ -29,6 +30,7 @@ export function aimTurrets(state: MissionState, index: UnitIndex): TurretShot[] 
   const shots: TurretShot[] = [];
   if (!state.buildings.some(({ type }) => type === 'gunTurret')) return shots;
   for (const faction of FACTIONS) {
+    if (hasGivenUp(state, faction)) continue;
     const own = buildingsOf(state, faction);
     const loaded = own.filter(
       ({ type, finished, health, nextShotTick }) =>

@@ -5,6 +5,7 @@ import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { FUEL_RIG } from './fuel-rig';
 import { GOALS, LONG_GOALS } from './goals';
+import { HEAD_OFFICE } from './head-office';
 import { JUNGLE } from './jungle';
 import { MECHS } from './mechs';
 import { MOVEMENT } from './movement';
@@ -53,6 +54,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [WALLS.name]: WALLS,
   [WILDLIFE.name]: WILDLIFE,
   [WORKERS.name]: WORKERS,
+  [HEAD_OFFICE.name]: HEAD_OFFICE,
   [BONUSES_SCENARIO.name]: BONUSES_SCENARIO,
   [ENDING_WON.name]: ENDING_WON,
   [ENDING_LOST.name]: ENDING_LOST,

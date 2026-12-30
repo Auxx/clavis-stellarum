@@ -582,6 +582,7 @@ describe('playing mission 3 with orders', () => {
         next !== 'surveyRig' &&
         next !== 'broadcastTower' &&
         next !== 'geneClinic' &&
+        next !== 'headOffice' &&
         !isOfCity(next)
       ) {
         const taken = state.buildings.filter(({ type }) => type === next).map(({ x, y }) => [x, y]);

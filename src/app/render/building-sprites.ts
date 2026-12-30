@@ -130,6 +130,7 @@ const SHADOW_LENGTH: Record<BuildingType, number> = {
   surveyRig: 0.1,
   broadcastTower: 0.38,
   geneClinic: 0.2,
+  headOffice: 0.7,
   dispatchTower: 0.6,
   clinic: 0.3,
   workshop: 0.24,
@@ -549,6 +550,14 @@ function drawGeneClinic(g: Painter, [light, mid, dark]: Shades): void {
   }
   g.light(-0.8, 0.66);
   g.light(0.62, 0.66);
+}
+
+/** The head office, as a placeholder: a plain block in two steps, in the faction's shades. */
+function drawHeadOffice(g: Painter, [light, mid, dark]: Shades): void {
+  g.box(-1.9, -1.9, 3.8, 3.6, 0.2, 0.16, INK.roof);
+  g.box(-1.2, -1.3, 2.4, 2.2, 0.24, 0.12, mid, dark);
+  g.rect(-0.9, -1, 1.8, 1.6, 0.08, light);
+  for (let x = -1.6; x < 1.6; x += 0.6) g.light(x, 1.5);
 }
 
 /**
@@ -1040,6 +1049,9 @@ function drawBuilding(g: Painter, type: BuildingType, shades: Shades, joins: num
       break;
     case 'geneClinic':
       drawGeneClinic(g, shades);
+      break;
+    case 'headOffice':
+      drawHeadOffice(g, shades);
       break;
     case 'dispatchTower':
       drawDispatchTower(g, shades);

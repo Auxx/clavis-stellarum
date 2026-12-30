@@ -1,3 +1,4 @@
+import { hasGivenUp } from '../enemy/gave-up';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { queryRadius } from '../spatial-grid';
@@ -42,6 +43,7 @@ export function separateUnits(state: MissionState, index: UnitIndex): void {
       const other = index.byId.get(id) as Unit;
       // A deployed mech never makes way, and others keep off its tile as off a building's.
       if (unit.deployed || other.deployed) continue;
+      if (stayAsTheyStand(state, unit, other)) continue;
       firsts.push(unit);
       seconds.push(other);
     }
@@ -52,6 +54,15 @@ export function separateUnits(state: MissionState, index: UnitIndex): void {
     }
     for (const unit of state.units) keepOffRock(state.blocked, unit, clearanceOf(unit));
   }
+}
+
+/**
+ * Whether two units stand as they are, however close: those of a side that has given up, which stopped
+ * in a crowd and stay where they are (AC-WAR-011.6). Traffic still pushes them aside.
+ */
+function stayAsTheyStand(state: MissionState, a: Unit, b: Unit): boolean {
+  if (!hasGivenUp(state, a.faction) || !hasGivenUp(state, b.faction)) return false;
+  return !isUnderway(a) && !isUnderway(b);
 }
 
 function pushApart(state: MissionState, a: Unit, b: Unit): void {

@@ -42,9 +42,10 @@ describe.each(['wide', 'tall'] as const)('the artwork in a %s grid (REQ-APP-009)
     expect(new Set(units.map(({ type }) => type))).toEqual(new Set(ALL_UNIT_TYPES));
     expect(buildings.map(({ faction, type }) => `${faction} ${type}`).sort()).toEqual(
       FACTIONS.flatMap((faction) =>
-        BUILDING_TYPES.filter(
-          (type) => faction === 'blue' || !CITY_BUILDING_TYPES.some((one) => one === type),
-        ).map((type) => `${faction} ${type}`),
+        BUILDING_TYPES.filter((type) => {
+          if (type === 'headOffice') return faction === 'green';
+          return faction === 'blue' || !CITY_BUILDING_TYPES.some((one) => one === type);
+        }).map((type) => `${faction} ${type}`),
       ).sort(),
     );
     expect(buildings.every(({ finished }) => finished)).toBe(true);

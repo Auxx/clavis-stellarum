@@ -2,6 +2,7 @@ import { buildingHealthOf, fullHealthOf, type WithBonuses } from '../bonuses';
 import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { TICK_RATE, secondsToTicks } from '../clock';
 import { findTarget, headFor, isWithin } from '../combat/attack';
+import { hasGivenUp } from '../enemy/gave-up';
 import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { queryRadius } from '../spatial-grid';
@@ -69,11 +70,12 @@ function fullHealth(state: WithBonuses, target: Unit | Building): number {
 
 /**
  * Whether something is in a state that a bot can repair: it still stands, is damaged, is not
- * alive and, if a building, is finished (AC-UNT-008.5).
+ * alive and, if a building, is finished (AC-UNT-008.5) and no head office (AC-BLD-011.1).
  */
 export function isRepairable(state: WithBonuses, target: Unit | Building): boolean {
   if (target.health <= 0 || target.health >= fullHealth(state, target)) return false;
-  return isUnit(target) ? !isAlive(target.type) : target.finished;
+  if (isUnit(target)) return !isAlive(target.type);
+  return target.finished && target.type !== 'headOffice';
 }
 
 /**
@@ -139,7 +141,7 @@ export function endOwnWork(bot: Unit): void {
 export function repair(state: MissionState): void {
   let index: UnitIndex | undefined;
   for (const bot of state.units) {
-    if (bot.type !== 'repairBot' || bot.health <= 0) continue;
+    if (bot.type !== 'repairBot' || bot.health <= 0 || hasGivenUp(state, bot.faction)) continue;
     index ??= indexUnits(state);
     if (bot.order?.type === 'repair') work(state, index, bot, bot.order);
     else if (bot.order === null) idle(state, index, bot);
