@@ -133,7 +133,11 @@ confirmed; they can be revisited cheaply.
   fastest core went from 3.78 to 2.71 GHz at most, and seconds under 57 frames per second went from none to 80% with as much on the screen
   (110 to 140 sprites a frame). It wasn't the memory, which didn't grow, nor the flare. So on a phone, what counts is the work over
   minutes, and a short measurement doesn't show it. Which kind of drawing heats it most is not known. The player can lower the
-  resolution (REQ-SET-005), whose effect isn't measured yet.
+  resolution (REQ-SET-005).
+
+  With the lower resolution, Aux played the whole of Asset recovery on the reference phone on 2026-12-30, reading the debug overlay. It
+  stayed at 60 frames per second most of the time, and at 55 or more in normal play, also once the phone was warm. It only fell
+  to 30 while moving and zooming the map as fast as possible. The picture looked almost the same.
 
   Tyre marks were found first, and didn't cure it: the stress scenario has about 1,050 pairs, each
   drawn in every frame. They are now kept in chunks (A-1.12). On 2026-12-30, on a desktop with an RTX 5080 at the phone's size, with the
