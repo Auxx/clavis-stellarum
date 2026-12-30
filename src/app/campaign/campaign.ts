@@ -256,6 +256,7 @@ export class Campaign {
    * game isn't open. Never rejects.
    */
   async startMiniGame(game: MiniGame): Promise<boolean> {
+    if (this.missions().length === 0) return false;
     const before = this.progress();
     const started = withMiniGameStarted(before, game);
     if (started === before) return false;
@@ -325,8 +326,12 @@ export class Campaign {
     );
   }
 
-  /** Saves what a rule made of the campaign, unless it left it as it was. */
+  /**
+   * Saves what a rule made of the campaign, unless it left it as it was. Nothing changes while the next
+   * mission isn't in the game, which the rules don't know (AC-HUB-005.6).
+   */
   private async change(progress: CampaignSave): Promise<void> {
+    if (this.missions().length === 0) return;
     if (progress !== this.progress()) await this.save(progress);
   }
 

@@ -5,6 +5,8 @@ import {
   earliestNumberOf,
   isAtWar,
   isChoiceMission,
+  isFieldManager,
+  isTheirCityNext,
   isTurnedDownForGood,
   missionsAfter,
   type OfferedMission,
@@ -17,6 +19,8 @@ const harder = (mission: CampaignMission) => ({ mission, harder: true });
 
 const TUTORIAL = ['arrivalFee', 'firstInstalment', 'foundation'] as const;
 const EDGES = ['hotEdge', 'darkEdge'] as const;
+/** Both ways to attack the city of Shinsei Biotech, neither of which has a card yet: 0.8.0-09. */
+const THEIR_CITY = ['shockTreatment', 'throughTheGardens'] as const;
 const otherEdge = (edge: (typeof EDGES)[number]) => (edge === 'hotEdge' ? 'darkEdge' : 'hotEdge');
 
 /** The missions offered after winning these ones of the choices, and the whole tutorial. */
@@ -113,15 +117,24 @@ describe('the missions on offer (AC-HUB-003.3, REQ-HUB-009)', () => {
     expect([...seen].sort()).toEqual(Object.keys(table).sort());
   });
 
-  it('are two from mission 4 on, and none after mission 8, on every way (AC-HUB-005.6)', () => {
+  it('are two from mission 4 on, and none after mission 9, on every way (AC-HUB-005.6)', () => {
     const ways = everyWay();
-    // Five choices between two.
-    expect(ways).toHaveLength(2 ** 5);
+    // Six choices between two.
+    expect(ways).toHaveLength(2 ** 6);
     for (const way of ways) {
-      expect(way).toHaveLength(8);
-      expect(new Set(way).size, way.join()).toBe(8);
-      for (let won = 3; won < 8; won++) expect(missionsAfter(way.slice(0, won))).toHaveLength(2);
+      expect(way).toHaveLength(9);
+      expect(new Set(way).size, way.join()).toBe(9);
+      for (let won = 3; won < 9; won++) expect(missionsAfter(way.slice(0, won))).toHaveLength(2);
       expect(missionsAfter(way)).toEqual([]);
+    }
+  });
+
+  it('are both attacks on the city of Shinsei for mission 9 on every way, and never before (AC-HUB-009.8)', () => {
+    for (const way of everyWay()) {
+      expect(missionsAfter(way.slice(0, 8)), way.join()).toEqual(THEIR_CITY.map(first));
+      const before = way.slice(0, 8).flatMap((_, index) => missionsAfter(way.slice(0, index)));
+      const names = before.map(({ mission }) => mission);
+      expect(THEIR_CITY.some((mission) => names.includes(mission))).toBe(false);
     }
   });
 
@@ -185,6 +198,15 @@ describe('the mission that is turned down (D-4.2)', () => {
   });
 });
 
+describe('what is turned down for mission 8 or 9 (AC-HUB-009.6, 009.8)', () => {
+  it('never comes back, on every way', () => {
+    for (const way of everyWay()) {
+      expect(turnedDownAfter(way.slice(0, 8)), way.join()).toBeNull();
+      expect(turnedDownAfter(way), way.join()).toBeNull();
+    }
+  });
+});
+
 describe('the number of a mission outside the campaign (AC-WAR-005.6)', () => {
   it('is the earliest that it can be', () => {
     const earliest = new Map<string, number>();
@@ -211,6 +233,8 @@ describe('the number of a mission outside the campaign (AC-WAR-005.6)', () => {
       'assetRecovery true': 8,
       'bigStrike false': 8,
       'shortSupply false': 8,
+      'shockTreatment false': 9,
+      'throughTheGardens false': 9,
     });
     for (const [name, number] of earliest) {
       const [mission, isHarder] = name.split(' ');
@@ -242,8 +266,9 @@ describe('the number of a mission outside the campaign (AC-WAR-005.6)', () => {
   it('is none for what is not in the campaign', () => {
     expect(earliestNumberOf(undefined)).toBeNull();
     expect(earliestNumberOf('goals')).toBeNull();
-    // Mission 1 never comes back.
+    // Mission 1 never comes back, and neither does mission 9.
     expect(earliestNumberOf('arrivalFee', true)).toBeNull();
+    expect(earliestNumberOf('shockTreatment', true)).toBeNull();
   });
 });
 
@@ -257,23 +282,39 @@ describe('the war with Shinsei', () => {
 });
 
 describe('isChoiceMission', () => {
-  it('is every mission but those of the tutorial', () => {
+  it('is every mission but those of the tutorial, and those that have no card yet', () => {
     expect(TUTORIAL.some(isChoiceMission)).toBe(false);
-    const others = CAMPAIGN_MISSIONS.filter((mission) => !TUTORIAL.some((one) => one === mission));
+    expect(THEIR_CITY.some(isChoiceMission)).toBe(false);
+    const without: readonly CampaignMission[] = [...TUTORIAL, ...THEIR_CITY];
+    const others = CAMPAIGN_MISSIONS.filter((mission) => !without.includes(mission));
     expect(others.every(isChoiceMission)).toBe(true);
   });
 });
 
-describe('isTurnedDownForGood', () => {
-  it('begins with mission 8, the last before the attack on the city of Shinsei Biotech', () => {
-    const seventh = [
-      ...TUTORIAL,
-      'hotEdge',
-      'collateral',
-      'hostileTakeover',
-      'assetRecovery',
-    ] as const;
-    expect(isTurnedDownForGood(seventh.slice(0, 6))).toBe(false);
-    expect(isTurnedDownForGood(seventh)).toBe(true);
+describe('the attack on the city of Shinsei Biotech', () => {
+  const eighth = [
+    ...TUTORIAL,
+    'hotEdge',
+    'collateral',
+    'hostileTakeover',
+    'assetRecovery',
+    'bigStrike',
+  ] as const;
+  const ninth = [...eighth, 'shockTreatment'] as const;
+
+  it('comes after mission 8, and is over after mission 9', () => {
+    expect(isTheirCityNext(eighth.slice(0, 7))).toBe(false);
+    expect(isTheirCityNext(eighth)).toBe(true);
+    expect(isTheirCityNext(ninth)).toBe(false);
+  });
+
+  it('leaves no time for what is turned down for mission 8, and is itself offered once', () => {
+    expect(isTurnedDownForGood(eighth.slice(0, 6))).toBe(false);
+    expect(isTurnedDownForGood(eighth.slice(0, 7))).toBe(true);
+    expect(isTurnedDownForGood(eighth)).toBe(true);
+  });
+
+  it('leaves the player a field manager (D-60.11)', () => {
+    expect(isFieldManager(ninth)).toBe(true);
   });
 });

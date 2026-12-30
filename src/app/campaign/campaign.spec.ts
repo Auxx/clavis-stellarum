@@ -20,6 +20,11 @@ import afterMission4 from './testing/save-0.5.0-after-mission-4.json';
 import afterHarderCollateral from './testing/save-0.6.0-after-collateral-harder.json';
 import afterTakeover from './testing/save-0.6.0-after-hostile-takeover.json';
 import afterBank from './testing/save-0.6.0-after-run-on-the-bank.json';
+import afterNewRecovery from './testing/save-0.7.0-after-asset-recovery.json';
+import afterHarderRecovery from './testing/save-0.7.0-after-asset-recovery-harder.json';
+import afterStrike from './testing/save-0.7.0-after-big-strike.json';
+import afterHarderBank from './testing/save-0.7.0-after-run-on-the-bank-harder.json';
+import afterSupply from './testing/save-0.7.0-after-short-supply.json';
 
 const { openingBalance } = VALUES.statements;
 
@@ -84,6 +89,12 @@ const WITH_EIGHTH = [
   scenarioOf('assetRecovery', 'workers, harder', true),
   scenarioOf('bigStrike', 'deposit'),
   scenarioOf('shortSupply', 'harvesters'),
+];
+/** Both of mission 9 too, which have no dialogue yet. */
+const WITH_NINTH = [
+  ...WITH_EIGHTH,
+  scenarioOf('shockTreatment', 'great flares'),
+  scenarioOf('throughTheGardens', 'gardens'),
 ];
 /** The bill of a mission that has no charges yet. */
 const laterBill = (mission: CampaignMission): SavedStatement => ({ ...THIRD_BILL, mission });
@@ -579,7 +590,7 @@ describe('Campaign', () => {
       expect(last.boosts().implantTuning).toBe('strongerImplantTuning');
     });
 
-    it('goes on until mission 8, after which nothing is offered and the visit is open (AC-HUB-005.6)', async () => {
+    it('goes on until mission 8, after which nothing is offered while no mission 9 is in the game (AC-HUB-005.6)', async () => {
       const { campaign, stored } = await resumed(afterTakeover, WITH_EIGHTH);
       for (const mission of ['assetRecovery', 'bigStrike'] as const) {
         campaign.startMission(mission);
@@ -594,8 +605,9 @@ describe('Campaign', () => {
       expect(again.campaign.offers()).toEqual(NO_OFFERS);
       expect(again.campaign.damaged()).toEqual(['clinic', 'market']);
       again.campaign.chooseRebuild('clinic');
+      expect(await again.campaign.startMiniGame('supplyHack')).toBe(false);
       expect(again.campaign.visit()).toEqual(NEW_SAVE.visit);
-      expect(stored.data).toMatchObject({ visit: NEW_SAVE.visit });
+      expect(again.stored.data).toMatchObject({ visit: NEW_SAVE.visit });
     });
 
     it('is not offered a harder version that is not in the game, although it has dialogue', async () => {
@@ -605,6 +617,98 @@ describe('Campaign', () => {
       const after = (await resumed(afterTakeover, WITH_SIXTH)).campaign;
       expect(after.missions()).toEqual([]);
       expect(after.offers()).toEqual(NO_OFFERS);
+    });
+  });
+
+  describe('a save of 0.7.0 (AC-SAV-001.10)', () => {
+    const resumed = async (data: unknown, scenarios: readonly Scenario[] = WITH_NINTH) => {
+      const stored = { data };
+      const { campaign, where } = await visit(stored, scenarios);
+      campaign.resume();
+      return { campaign, stored, where };
+    };
+    const BOTH = [
+      { mission: 'shockTreatment', harder: false },
+      { mission: 'throughTheGardens', harder: false },
+    ];
+
+    it.each([
+      [
+        'The big strike',
+        afterStrike,
+        { research: 'tougherVehicles', build: 'workshop', rebuilds: ['market'] },
+      ],
+      [
+        'Short supply',
+        afterSupply,
+        { research: 'productivePlants', build: 'market', rebuilds: ['clinic'] },
+      ],
+      [
+        'Asset recovery',
+        afterNewRecovery,
+        { research: 'strongerTurrets', build: 'bar', rebuilds: [] },
+      ],
+      [
+        'the harder Asset recovery',
+        afterHarderRecovery,
+        // Everything that its buildings give is researched.
+        { research: null, build: 'workshop', rebuilds: ['bar'] },
+      ],
+      [
+        'the harder Run on the bank',
+        afterHarderBank,
+        { research: 'sharperInfantry', build: 'bar', rebuilds: ['market', 'workshop'] },
+      ],
+    ] as const)(
+      'offers mission 9, research, a build and a mini game at once after %s',
+      async (_, old, { research, build, rebuilds }) => {
+        const { campaign, stored } = await resumed(old);
+        expect(campaign.missionNumber()).toBe(9);
+        expect(campaign.missions()).toEqual(BOTH);
+        expect(campaign.offers().rebuilds).toEqual(rebuilds);
+        expect(campaign.offers().research.length > 0).toBe(research !== null);
+        if (research) campaign.chooseResearch(research);
+        campaign.chooseBuilding(build);
+        expect(await campaign.startMiniGame('supplyHack')).toBe(true);
+        campaign.winMiniGame();
+        await settle();
+        const again = (await resumed(stored.data)).campaign;
+        expect(again.visit()).toEqual({
+          ...NEW_SAVE.visit,
+          research,
+          building: build,
+          miniGame: { game: 'supplyHack', won: true },
+        });
+        expect(again.missions()).toEqual(BOTH);
+      },
+    );
+
+    it.each(['shockTreatment', 'throughTheGardens'] as const)(
+      'ends after %s, with the visit still open in the save (AC-HUB-005.6)',
+      async (mission) => {
+        const { campaign, stored } = await resumed(afterStrike);
+        campaign.chooseRebuild('market');
+        campaign.startMission(mission);
+        expect(campaign.place()).toMatchObject({ missionNumber: 9, practice: false });
+        campaign.won(laterBill(mission), []);
+        campaign.leaveMission();
+        await settle();
+        const again = await resumed(stored.data);
+        expect(again.where()).toBe('hub');
+        expect(again.campaign.wonMissions()).toHaveLength(9);
+        expect(again.campaign.missions()).toEqual([]);
+        expect(again.campaign.offers()).toEqual(NO_OFFERS);
+        expect(again.campaign.damaged()).toEqual([]);
+        again.campaign.chooseResearch('fasterPumps');
+        expect(again.campaign.visit()).toEqual(NEW_SAVE.visit);
+        expect(stored.data).toMatchObject({ version: SAVE_VERSION, visit: NEW_SAVE.visit });
+      },
+    );
+
+    it('offers one of them alone while the other is not in the game', async () => {
+      const { campaign } = await resumed(afterStrike, WITH_NINTH.slice(0, -1));
+      expect(campaign.missions()).toEqual([BOTH[0]]);
+      expect(campaign.offers()).not.toEqual(NO_OFFERS);
     });
   });
 
@@ -631,7 +735,10 @@ describe('Campaign', () => {
             expect(place).toMatchObject({ missionNumber: number, practice: false });
             expect(place.scenario.story).toBe(mission);
             expect(place.scenario.harder ?? false).toBe(harder);
-            const bill = billOf(mission, campaign.balance(), { harder, missionNumber: number });
+            const bill = billOf(mission as StoryMission, campaign.balance(), {
+              harder,
+              missionNumber: number,
+            });
             expect(bill.lines.length).toBeGreaterThan(0);
             campaign.won(bill, []);
             campaign.leaveMission();

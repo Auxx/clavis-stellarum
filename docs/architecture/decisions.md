@@ -2271,6 +2271,8 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
 - **D-60.11** After mission 9 the player is still a field manager. The promotion to regional director belongs to mission 10, which the campaign outline begins with it. _(My call.)_
 - **D-60.12** The maps of both missions are taller than wide, where those of all earlier missions are wide or square. The player closes in on the city from the north in Shock treatment, which comes from the hot side, and from the south in
   Through the gardens, which comes from the dark side (Aux, 2026-12-30). The size, at most 88 × 128 tiles, and the two ways in on each side of the city are _(My call.)_
+- **D-60.13** The save has a new version, 5, because it can hold mission 9, although its shape is that of 0.7.0. It no longer remembers what was turned down for mission 8 or 9, because that never comes back. A save of 0.7.0
+  loses it when it is read. _(My call.)_
 - **D-60.14** What giving up means in the small (AC-WAR-011.6). From then on nobody can hurt the units and buildings of that side, and nobody is hurt by them: a shell of either side that is still in the air, and a capacitor bank that
   explodes, do nothing between them. A flare doesn't hurt those units either, because they can't take shelter any more. A repair bot can still hijack their buildings. Wildlife leaves them alone as well. _(My call.)_
 - **D-60.15** The side that gave up also stops training, repairing, hijacking and harvesting, but its living units still heal. Its units stay exactly where they stopped, even if two stand too close together, and make way only for

@@ -1,0 +1,435 @@
+{
+  "statements": [
+    {
+      "mission": "arrivalFee",
+      "oldBalance": 96400,
+      "lines": [
+        {
+          "charge": "passage",
+          "amount": 310000
+        },
+        {
+          "charge": "arrivalFee",
+          "amount": 950
+        },
+        {
+          "charge": "suitHire",
+          "amount": 4200
+        },
+        {
+          "charge": "surveyRecorder",
+          "amount": 530
+        },
+        {
+          "charge": "air",
+          "count": 8,
+          "amount": 560
+        },
+        {
+          "charge": "termination",
+          "count": 1,
+          "amount": 650
+        },
+        {
+          "charge": "pay",
+          "amount": -1500
+        }
+      ],
+      "newBalance": 411790,
+      "seconds": 450,
+      "unitsLost": 1,
+      "enemiesDestroyed": 0
+    },
+    {
+      "mission": "firstInstalment",
+      "oldBalance": 411790,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 4941
+        },
+        {
+          "charge": "rocketTransport",
+          "amount": 1200
+        },
+        {
+          "charge": "surveyRig",
+          "amount": 428
+        },
+        {
+          "charge": "air",
+          "count": 10,
+          "amount": 700
+        },
+        {
+          "charge": "shade",
+          "count": 1,
+          "amount": 150
+        },
+        {
+          "charge": "termination",
+          "count": 2,
+          "amount": 1300
+        },
+        {
+          "charge": "rounding",
+          "amount": 1
+        },
+        {
+          "charge": "pay",
+          "amount": -5000
+        }
+      ],
+      "newBalance": 415510,
+      "seconds": 571.55,
+      "unitsLost": 2,
+      "enemiesDestroyed": 9
+    },
+    {
+      "mission": "foundation",
+      "oldBalance": 415510,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 4986
+        },
+        {
+          "charge": "campCentre",
+          "amount": 18000
+        },
+        {
+          "charge": "air",
+          "count": 12,
+          "amount": 840
+        },
+        {
+          "charge": "shade",
+          "count": 2,
+          "amount": 300
+        },
+        {
+          "charge": "termination",
+          "count": 3,
+          "amount": 1950
+        },
+        {
+          "charge": "rounding",
+          "amount": 4
+        },
+        {
+          "charge": "pay",
+          "amount": -7000
+        }
+      ],
+      "newBalance": 434590,
+      "seconds": 693.1,
+      "unitsLost": 3,
+      "enemiesDestroyed": 18
+    },
+    {
+      "mission": "hotEdge",
+      "oldBalance": 434590,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 5215
+        },
+        {
+          "charge": "twoCampCentres",
+          "amount": 34000
+        },
+        {
+          "charge": "managerRoom",
+          "amount": 3900
+        },
+        {
+          "charge": "roomWindow",
+          "amount": 900
+        },
+        {
+          "charge": "air",
+          "count": 14,
+          "amount": 980
+        },
+        {
+          "charge": "termination",
+          "count": 4,
+          "amount": 2600
+        },
+        {
+          "charge": "pay",
+          "amount": -14000
+        }
+      ],
+      "newBalance": 468185,
+      "seconds": 814.65,
+      "unitsLost": 4,
+      "enemiesDestroyed": 27
+    },
+    {
+      "mission": "collateral",
+      "oldBalance": 468185,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 5618
+        },
+        {
+          "charge": "campCentre",
+          "amount": 18000
+        },
+        {
+          "charge": "managerRoom",
+          "amount": 3900
+        },
+        {
+          "charge": "roomWindow",
+          "amount": 900
+        },
+        {
+          "charge": "towerStorage",
+          "amount": 7500
+        },
+        {
+          "charge": "broadcastLicence",
+          "amount": 240
+        },
+        {
+          "charge": "air",
+          "count": 16,
+          "amount": 1120
+        },
+        {
+          "charge": "shade",
+          "count": 1,
+          "amount": 150
+        },
+        {
+          "charge": "termination",
+          "count": 5,
+          "amount": 3250
+        },
+        {
+          "charge": "rounding",
+          "amount": 2
+        },
+        {
+          "charge": "pay",
+          "amount": -14000
+        }
+      ],
+      "newBalance": 494865,
+      "seconds": 936.2,
+      "unitsLost": 5,
+      "enemiesDestroyed": 36
+    },
+    {
+      "mission": "hostileTakeover",
+      "oldBalance": 494865,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 6928
+        },
+        {
+          "charge": "victoryBonus",
+          "amount": -20000
+        },
+        {
+          "charge": "restructuring",
+          "amount": 20000
+        },
+        {
+          "charge": "campCentre",
+          "amount": 18000
+        },
+        {
+          "charge": "managerRoom",
+          "amount": 5200
+        },
+        {
+          "charge": "roomWindow",
+          "amount": 1200
+        },
+        {
+          "charge": "largerDesk",
+          "amount": 640
+        },
+        {
+          "charge": "waterLicence",
+          "amount": 9600
+        },
+        {
+          "charge": "takeoverCosts",
+          "amount": 3300
+        },
+        {
+          "charge": "air",
+          "count": 18,
+          "amount": 1260
+        },
+        {
+          "charge": "shade",
+          "count": 2,
+          "amount": 300
+        },
+        {
+          "charge": "termination",
+          "count": 6,
+          "amount": 3900
+        },
+        {
+          "charge": "rounding",
+          "amount": 2
+        },
+        {
+          "charge": "pay",
+          "amount": -21000
+        }
+      ],
+      "newBalance": 524195,
+      "seconds": 1057.75,
+      "unitsLost": 6,
+      "enemiesDestroyed": 45
+    },
+    {
+      "mission": "assetRecovery",
+      "oldBalance": 524195,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 7339
+        },
+        {
+          "charge": "campCentre",
+          "amount": 18000
+        },
+        {
+          "charge": "managerRoom",
+          "amount": 5200
+        },
+        {
+          "charge": "roomWindow",
+          "amount": 1200
+        },
+        {
+          "charge": "largerDesk",
+          "amount": 640
+        },
+        {
+          "charge": "workerTransport",
+          "amount": 7200
+        },
+        {
+          "charge": "accountReopening",
+          "amount": 1440
+        },
+        {
+          "charge": "air",
+          "count": 20,
+          "amount": 1400
+        },
+        {
+          "charge": "termination",
+          "count": 7,
+          "amount": 4550
+        },
+        {
+          "charge": "rounding",
+          "amount": 1
+        },
+        {
+          "charge": "pay",
+          "amount": -21000
+        }
+      ],
+      "newBalance": 550165,
+      "seconds": 1179.3,
+      "unitsLost": 7,
+      "enemiesDestroyed": 54
+    },
+    {
+      "mission": "bigStrike",
+      "oldBalance": 550165,
+      "lines": [
+        {
+          "charge": "interest",
+          "amount": 7702
+        },
+        {
+          "charge": "campCentre",
+          "amount": 18000
+        },
+        {
+          "charge": "managerRoom",
+          "amount": 5200
+        },
+        {
+          "charge": "roomWindow",
+          "amount": 1200
+        },
+        {
+          "charge": "largerDesk",
+          "amount": 640
+        },
+        {
+          "charge": "drainLicence",
+          "amount": 14500
+        },
+        {
+          "charge": "holeLease",
+          "amount": 2300
+        },
+        {
+          "charge": "air",
+          "count": 22,
+          "amount": 1540
+        },
+        {
+          "charge": "shade",
+          "count": 1,
+          "amount": 150
+        },
+        {
+          "charge": "termination",
+          "count": 8,
+          "amount": 5200
+        },
+        {
+          "charge": "rounding",
+          "amount": 3
+        },
+        {
+          "charge": "pay",
+          "amount": -21000
+        }
+      ],
+      "newBalance": 585600,
+      "seconds": 1300.85,
+      "unitsLost": 8,
+      "enemiesDestroyed": 63
+    }
+  ],
+  "turnedDown": "shortSupply",
+  "research": [
+    "strongerWalls",
+    "flareProtection",
+    "tougherInfantry",
+    "sharperInfantry",
+    "largerLoads",
+    "fasterTraining"
+  ],
+  "buildings": ["clinic", "market", "bar"],
+  "upgrades": ["clinic"],
+  "damaged": ["market"],
+  "visit": {
+    "research": null,
+    "building": null,
+    "upgrade": null,
+    "rebuild": null,
+    "miniGame": null
+  },
+  "conversationsRead": ["roux"],
+  "briefingsSeen": [],
+  "version": 4
+}
