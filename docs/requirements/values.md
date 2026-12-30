@@ -676,4 +676,5 @@ New in 0.8.0, for mission 9. The charges for air, shade and lost units come on t
 | Victory party, compulsory  | 260             | 260                 |
 | **Pay**                    | 21,000          | 21,000              |
 
-Before interest, both already cost more than they pay, so the debt grows (AC-STO-004.3). The words are only settled with the dialogue (plan 0.8.0-11).
+Before interest, both already cost more than they pay, so the debt grows (AC-STO-004.3). Penrose names the
+charge for the great flare in the hub, and Brandt the one for confidentiality.

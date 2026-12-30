@@ -506,7 +506,6 @@ function compareLateWar(text: string): string[] {
     known: Object.entries(PEOPLE)
       .filter(([who]) => who !== 'marsh')
       .map(([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? ''),
-    notYet: ['mission 8'],
   });
   expect(document[0]).toEqual([
     'People',
