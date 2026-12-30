@@ -2269,3 +2269,5 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   campaign. _(My call.)_
 - **D-60.10** What is found in the ruins is the same in both missions, and is told on the radio and in the hub. No choice comes from it yet: the corporation buries it, and mission 12 is where it matters. _(The last sentence: my call.)_
 - **D-60.11** After mission 9 the player is still a field manager. The promotion to regional director belongs to mission 10, which the campaign outline begins with it. _(My call.)_
+- **D-60.12** The maps of both missions are taller than wide, where those of all earlier missions are wide or square. The player closes in on the city from the north in Shock treatment, which comes from the hot side, and from the south in
+  Through the gardens, which comes from the dark side (Aux, 2026-12-30). The size, at most 88 × 128 tiles, and the two ways in on each side of the city are _(My call.)_

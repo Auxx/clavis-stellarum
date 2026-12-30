@@ -213,7 +213,7 @@ Mission 9 is one of two ways to attack the same city: Shock treatment (REQ-WAR-0
   mission that can be won without research, boosts or hub buildings.
 - **AC-WAR-011.2** The player can make everything of mission 7. Nothing new comes with mission 9.
 - **AC-WAR-011.3** The city is the same place in both missions, with the same streets: a head office (REQ-BLD-011) in the middle, fuel plants, a barracks, a vehicle
-  factory, a gene clinic and a radar round it, and gun turrets at the ways in. It has no camp centre, and Shinsei construct nothing new.
+  factory, a gene clinic and a radar round it, and gun turrets at the ways in. It has two ways in on its north side and two on its south side, and each mission leaves only those open that face the player. It has no camp centre, and Shinsei construct nothing new.
 - **AC-WAR-011.4** Between them stand houses and glasshouses. Units can't walk through them, and nobody can attack, hijack or construct anything there, as in a settlement (AC-WAR-006.4).
 - **AC-WAR-011.5** Shinsei's radar works by REQ-RAD-005, so an attack on one part of the city brings the guards of the others, until the radar is lost or dark.
 - **AC-WAR-011.6** When the head office is destroyed, the **city gives up**. All of Shinsei's units and gun turrets stop fighting for good and stay where they are, those of raids too. The
@@ -224,8 +224,9 @@ Mission 9 is one of two ways to attack the same city: Shock treatment (REQ-WAR-0
 - **AC-WAR-011.9** The radio says what is found there, and what the corporation does with it. It is the same in both missions, and told in the hub afterwards too.
 - **AC-WAR-011.10** The head office can be destroyed before its goal comes up. All goals before the last then count as done.
 - **AC-WAR-011.11** The mission is lost as in AC-MIS-003.2, without a camp centre and a mobile camp.
-- **AC-WAR-011.12** The performance targets of REQ-APP-004 hold in both missions, also on the reference phone once it is warm (NF-4.1). Neither map is larger than 128 × 88 tiles, and
+- **AC-WAR-011.12** The performance targets of REQ-APP-004 hold in both missions, also on the reference phone once it is warm (NF-4.1). Neither map is larger than 88 × 128 tiles, and
   a raid that would give Shinsei more than 40 units at once doesn't set out.
+- **AC-WAR-011.13** Both maps are taller than they are wide, so that the player closes in on the city from the north in Shock treatment and from the south in Through the gardens (D-60.12).
 
 ## REQ-WAR-012 Shock treatment
 
@@ -241,7 +242,7 @@ A fast attack from the hot edge. A great flare (REQ-ECO-007) turns the city's de
   3. Destroy Shinsei's head office
   4. Search the ruins
 - **AC-WAR-012.2** Goal 2 is a countdown to the first great flare, which begins with the finished camp centre. It can't be ended early.
-- **AC-WAR-012.3** The map is sand, near the hot side, with thicket round the city in the south-east. Flares hurt units, and there are shelters (AC-MAP-004.5). One of them has room for the
+- **AC-WAR-012.3** The map is sand, near the hot side. The player starts in the north, and the city is in the south, with thicket round it. Two ways lead into it, from the north-west and from the north-east. Flares hurt units, and there are shelters (AC-MAP-004.5). One of them has room for the
   whole force of the start within 20 tiles of each way into the city, so that an attack can wait there.
 - **AC-WAR-012.4** All flares are great ones. They come again and again at the times in values.md, so a player whose first attack fails gets another chance.
 - **AC-WAR-012.5** When a great flare is announced, a raid sets out from the city for the player's camp, and gets there about when the turrets go dark. So the camp needs somebody who can defend it without fuel, such as
@@ -262,7 +263,7 @@ A slow advance through the jungle, one camp at a time, against wildlife and muta
   2. Take the three gardens
   3. Destroy Shinsei's head office
   4. Search the ruins
-- **AC-WAR-013.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2. The player starts in the west, and the city is in the east. The three gardens lie between them, one behind another, each with two ways in.
+- **AC-WAR-013.2** The map is a jungle, with flares and nippers as in AC-WAR-002.2. The player starts in the south, near the dark side, and the city is in the north. The three gardens lie between them, one behind another, each with two ways in.
 - **AC-WAR-013.3** A garden is a clearing with a gene clinic, gun turrets, guards, an ice deposit and a substrate field. The nearest is the weakest.
 - **AC-WAR-013.4** A garden is **taken** when its gene clinic is destroyed or hijacked and a finished camp centre of the player's stands within the distance in values.md. It stays taken, whatever happens to that camp
   centre. Goal 2 counts them, and they can be taken in any order.

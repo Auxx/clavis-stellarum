@@ -567,8 +567,8 @@ A great flare costs a unit in the open 75 health: more than half of a squad of r
 
 | Shinsei's units                              | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
 | -------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |
-| Shock treatment: north way in                | 3                  | 1               | 2            | 1          | None    | 4           |
-| Shock treatment: west way in                 | 3                  | 1               | 2            | 1          | None    | 4           |
+| Shock treatment: north-west way in           | 3                  | 1               | 2            | 1          | None    | 4           |
+| Shock treatment: north-east way in           | 3                  | 1               | 2            | 1          | None    | 4           |
 | Shock treatment: head office                 | 4                  | 2               | 3            | 2          | 1       | 4           |
 | Shock treatment: raid before the first flare | 2                  | None            | 2            | None       | None    | None        |
 | Shock treatment: raid with each great flare  | 3                  | 1               | 4            | None       | None    | None        |
