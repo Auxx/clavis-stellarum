@@ -11,6 +11,11 @@ import afterMission4 from './testing/save-0.5.0-after-mission-4.json';
 import afterHarderCollateral from './testing/save-0.6.0-after-collateral-harder.json';
 import afterTakeover from './testing/save-0.6.0-after-hostile-takeover.json';
 import afterBank from './testing/save-0.6.0-after-run-on-the-bank.json';
+import afterNewRecovery from './testing/save-0.7.0-after-asset-recovery.json';
+import afterHarderRecovery from './testing/save-0.7.0-after-asset-recovery-harder.json';
+import afterStrike from './testing/save-0.7.0-after-big-strike.json';
+import afterHarderBank from './testing/save-0.7.0-after-run-on-the-bank-harder.json';
+import afterSupply from './testing/save-0.7.0-after-short-supply.json';
 import {
   type CampaignSave,
   NEW_SAVE,
@@ -47,6 +52,9 @@ const stored = (changes: Record<string, unknown> = {}): unknown => ({
   ...(structuredClone(writeSave(SAVE)) as Record<string, unknown>),
   ...changes,
 });
+/** A save as it comes from the browser. */
+const writeSaveOf = (save: CampaignSave) =>
+  structuredClone(writeSave(save)) as Record<string, unknown>;
 const statement = SAVE.statements[0] as SavedStatement;
 /** A statement for each of these missions. What it says doesn't matter. */
 const won = (...missions: CampaignMission[]): SavedStatement[] =>
@@ -247,16 +255,51 @@ describe('loading (AC-SAV-001.6)', () => {
     },
   );
 
+  // Written by the code of 0.7.0, which still remembered what was turned down for mission 8.
+  it.each([
+    ['The big strike', afterStrike, 'shortSupply'],
+    ['Short supply', afterSupply, 'bigStrike'],
+    ['Asset recovery', afterNewRecovery, 'bigStrike'],
+    ['the harder Asset recovery', afterHarderRecovery, 'bigStrike'],
+    ['the harder Run on the bank', afterHarderBank, 'bigStrike'],
+  ])(
+    'reads what 0.7.0 saved after %s, without what never comes back (AC-SAV-001.7, 001.10)',
+    (_, old, turnedDown) => {
+      const { version, ...saved } = old;
+      expect(version).toBe(4);
+      expect(saved.statements).toHaveLength(8);
+      expect(saved.turnedDown).toBe(turnedDown);
+      expect(readSave(old)).toEqual({ status: 'found', save: { ...saved, turnedDown: null } });
+    },
+  );
+
+  it('reads what 0.7.0 saved before mission 8, with the mission that comes back', () => {
+    expect(readSave({ ...writeSaveOf(DAMAGED), version: 4 })).toEqual({
+      status: 'found',
+      save: DAMAGED,
+    });
+  });
+
+  it('has a higher version than 0.7.0 with mission 9 in it, so that 0.7.0 refuses it', () => {
+    const save: CampaignSave = {
+      ...DAMAGED,
+      statements: [...DAMAGED.statements, ...won('assetRecovery', 'bigStrike', 'shockTreatment')],
+      turnedDown: null,
+    };
+    expect(readSave(writeSaveOf(save))).toEqual({ status: 'found', save });
+    expect(writeSaveOf(save)).toHaveProperty('version', 5);
+  });
+
   it("can't read an old save with a mission out of turn", () => {
     const statements = afterMission2.statements.slice(1);
     expect(readSave({ ...afterMission2, statements })).toEqual({ status: 'unreadable' });
   });
 
-  it('takes no time that a player would notice after mission 8, whether it can be played or not', () => {
+  it('takes no time that a player would notice after mission 9, whether it can be played or not', () => {
     const save: CampaignSave = {
       ...DAMAGED,
-      statements: [...DAMAGED.statements, ...won('assetRecovery', 'bigStrike')],
-      turnedDown: 'shortSupply',
+      statements: [...DAMAGED.statements, ...won('assetRecovery', 'bigStrike', 'shockTreatment')],
+      turnedDown: null,
       research: ['strongerWalls', 'flareProtection', 'tougherInfantry', 'fasterPumps'],
       buildings: ['clinic', 'market', 'bar'],
       upgrades: [],

@@ -1,4 +1,5 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2, D-56.1). */
+import { LAST_MISSION } from './last-mission';
 
 /** The missions of the campaign. */
 export const CAMPAIGN_MISSIONS = [
@@ -13,13 +14,18 @@ export const CAMPAIGN_MISSIONS = [
   'assetRecovery',
   'bigStrike',
   'shortSupply',
+  'shockTreatment',
+  'throughTheGardens',
 ] as const;
 export type CampaignMission = (typeof CAMPAIGN_MISSIONS)[number];
 
-/** The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). */
+/**
+ * The missions with a card in the choice, unlike those of the tutorial (AC-HUB-003.3). The two of mission 9
+ * have none yet: 0.8.0-09.
+ */
 export type ChoiceMission = Exclude<
   CampaignMission,
-  'arrivalFee' | 'firstInstalment' | 'foundation'
+  'arrivalFee' | 'firstInstalment' | 'foundation' | 'shockTreatment' | 'throughTheGardens'
 >;
 const CHOICE_MISSIONS: Readonly<Record<ChoiceMission, true>> = {
   hotEdge: true,
@@ -55,6 +61,8 @@ const NEW_MISSIONS: readonly CampaignMission[] = [
   'bigStrike',
   'shortSupply',
 ];
+/** The two ways to attack the city of Shinsei Biotech, always offered together (AC-HUB-009.8). */
+const THEIR_CITY: readonly CampaignMission[] = ['shockTreatment', 'throughTheGardens'];
 /** How many missions there are to choose from at a time. */
 const CHOICE = 2;
 
@@ -62,8 +70,6 @@ const CHOICE = 2;
 export const FIRST_OF_WAR = 6;
 /** The number of the mission with which the shield carrier comes, whichever it is (D-58.2). */
 export const FIRST_WITH_SHIELDS = 7;
-/** How many missions a player wins until the campaign ends, for now. */
-const LAST_MISSION = 8;
 
 /** Whether the next mission is one in which Shinsei are in the war. */
 export function isAtWar(won: readonly CampaignMission[]): boolean {
@@ -79,7 +85,7 @@ export const isTurnedDownForGood = (won: readonly CampaignMission[]): boolean =>
 
 /** Whether the attack on that city is what comes next. */
 export const isTheirCityNext = (won: readonly CampaignMission[]): boolean =>
-  won.length >= LAST_BEFORE_THEIR_CITY;
+  won.length === LAST_BEFORE_THEIR_CITY;
 
 /** Whether the first of those is won, before which the player became a field manager (D-32.16). */
 export const isFieldManager = (won: readonly CampaignMission[]): boolean =>
@@ -101,6 +107,9 @@ function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
   /** What was turned down, and then as many new ones as are needed to make a choice. */
   const offer = (number: number, turnedDown: CampaignMission | null): OfferedMission[] => {
     if (number > LAST_MISSION) return [];
+    if (number === LAST_BEFORE_THEIR_CITY + 1) {
+      return THEIR_CITY.map((mission) => ({ mission, harder: false }));
+    }
     const lesson = TUTORIAL[number - 1];
     if (lesson) return [{ mission: lesson, harder: false }];
     const from = newSoFar;
@@ -117,8 +126,9 @@ function standingAfter(won: readonly CampaignMission[]): Standing | undefined {
   for (const [index, mission] of won.entries()) {
     if (!offered.some((other) => other.mission === mission)) return undefined;
     // One that has come back already doesn't come back again.
-    turnedDown =
-      offered.find((other) => other.mission !== mission && !other.harder)?.mission ?? null;
+    turnedDown = isTurnedDownForGood(won.slice(0, index))
+      ? null
+      : (offered.find((other) => other.mission !== mission && !other.harder)?.mission ?? null);
     offered = offer(index + 2, turnedDown);
   }
   return { offered, turnedDown };
