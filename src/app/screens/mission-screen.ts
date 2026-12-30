@@ -108,11 +108,12 @@ export const RENDERER_FACTORY = new InjectionToken<(canvas: HTMLCanvasElement) =
 /**
  * The least time between two frames of a mission, in milliseconds (AC-APP-004.5). Phones and tablets draw
  * at most 60 frames a second. It is less than the 16.7 ms between those, because the times of frames
- * vary a little, and more than the 11.1 ms of a screen with 90.
+ * vary a little, and more than two frames of a screen with 144. Frames stay evenly spaced, so a screen
+ * with 90 gets 45.
  */
 export const LEAST_FRAME_MS = new InjectionToken<number>('LEAST_FRAME_MS', {
   providedIn: 'root',
-  factory: () => (window.matchMedia('(pointer: coarse)').matches ? 12 : 0),
+  factory: () => (window.matchMedia('(pointer: coarse)').matches ? 15 : 0),
 });
 
 /** Whether the device asks for less motion now, which can change during a mission. */

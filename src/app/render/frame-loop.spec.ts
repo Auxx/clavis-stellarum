@@ -99,7 +99,7 @@ describe('FrameLoop', () => {
         drawn++;
         elapsed += elapsedMs;
       };
-      const loop = new FrameLoop(state, draw, scheduler, undefined, undefined, undefined, 12);
+      const loop = new FrameLoop(state, draw, scheduler, undefined, undefined, undefined, 15);
       loop.start();
       for (let i = 0; i <= rate; i++) frame(1000 + (i * 1000) / rate);
       return { drawn: drawn - 1, elapsed: Math.round(elapsed), tick: state.tick };
@@ -107,6 +107,7 @@ describe('FrameLoop', () => {
     expect(second(60)).toMatchObject({ drawn: 60, elapsed: 1000 });
     expect(second(120)).toMatchObject({ drawn: 60, elapsed: 1000 });
     expect(second(90)).toMatchObject({ drawn: 45, elapsed: 1000 });
+    expect(second(144)).toMatchObject({ drawn: 48, elapsed: 1000 });
     expect(second(30)).toMatchObject({ drawn: 30, elapsed: 1000 });
     expect(second(120).tick).toBe(second(60).tick);
   });
