@@ -106,6 +106,6 @@ describe('where a radar can be constructed (AC-RAD-001.1)', () => {
   });
 
   it('is asked of every mission there is', () => {
-    expect(Object.keys(SCENARIOS)).toHaveLength(18);
+    expect(Object.keys(SCENARIOS)).toHaveLength(19);
   });
 });

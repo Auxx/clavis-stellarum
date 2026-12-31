@@ -50,7 +50,7 @@ export class InformantList {
   /** Only what there is, except that no wildlife is worth knowing too. */
   protected readonly rows = computed(() => {
     const { texts } = this;
-    const { units, buildings, raid, raidShrinks, takeBack, forGroup } = this.forces();
+    const { units, buildings, raid, raidVaries, takeBack, forGroup } = this.forces();
     const { drained, waves, animals, packs, rigPacks, flares } = this.forces();
     const { greatFlares, radarCallsGuards, gardenPacks } = this.forces();
     const wildlife = [
@@ -74,7 +74,7 @@ export class InformantList {
       },
       {
         id: 'raid',
-        label: texts.text(raidShrinks ? 'hub.informant.largestRaid' : 'hub.informant.raid'),
+        label: texts.text(raidVaries ? 'hub.informant.largestRaid' : 'hub.informant.raid'),
         text: texts.list(this.amounts(raid)),
       },
       {

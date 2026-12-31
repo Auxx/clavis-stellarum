@@ -6,11 +6,13 @@
 import { groupAlone } from './asset-recovery';
 import { campCentreStands } from './camps';
 import { campInSight, patrolsGone, towerSilent, towerWeak } from './collateral';
+import { chimeraGone, radarGone, shinseiFell } from './city-radio';
 import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import { dispatchTowerWeak } from './run-on-the-bank';
 import { campSendsUnits } from './shinsei-camp';
 import { factoryGone, patrolsGone as supplyPatrolsGone } from './short-supply';
+import { clinicLost, flareStopsTurrets, gardenWaits, guardsFallBack } from './through-the-gardens';
 import {
   any,
   type Condition,
@@ -34,7 +36,8 @@ export type StoryMission =
   | 'runOnTheBank'
   | 'assetRecovery'
   | 'bigStrike'
-  | 'shortSupply';
+  | 'shortSupply'
+  | 'throughTheGardens';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -49,6 +52,7 @@ export type StoryKey =
   | `rebuilding.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
   | `byNumber.mission${number}.${StoryMission}.${PersonId}.${number}`
+  | `byNumber.mission${number}.hub.${PersonId}.${number}`
   | `byNumber.mission${number}.radio.${string}.${number}`;
 
 export interface Line {
@@ -193,6 +197,7 @@ export const OPENINGS: Openings = {
   6: openingOf(6, ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt']),
   7: openingOf(7, ['brandt', 'you', 'brandt', 'brandt']),
   8: openingOf(8, ['brandt', 'you', 'brandt', 'brandt']),
+  9: openingOf(9, ['brandt', 'you', 'brandt', 'brandt', 'brandt']),
 };
 
 function openingOf(missionNumber: number, who: readonly PersonId[]): Line[] {
@@ -222,6 +227,60 @@ export const NEW_MEANS: readonly RadioEntry[] = [
     })),
   },
 ];
+
+/** Once the city has given up, only what is found there still matters. */
+const afterFall = (...conditions: Condition[]) => any(shinseiFell, ...conditions);
+
+const inCity = (
+  when: string,
+  who: readonly PersonId[],
+  tooLate: Condition = shinseiFell,
+): RadioEntry => ({
+  when,
+  tooLate,
+  lines: who.map((person, index) => ({
+    who: person,
+    key: `byNumber.mission9.radio.${when}.${index}`,
+  })),
+});
+/** The same without a time at which it no longer matters. */
+const inRuins = (when: string, who: readonly PersonId[]): RadioEntry => {
+  const { lines } = inCity(when, who);
+  return { when, lines };
+};
+/** What the radio says in both attacks on Shinsei's city (AC-WAR-011.9). Which of it happens is up to `cityTriggers`. */
+export const CITY_RADIO: readonly RadioEntry[] = [
+  inCity('citySeen', ['dietz']),
+  inCity('radarSeen', ['dietz', 'penrose'], afterFall(radarGone)),
+  inCity('radarLost', ['dietz']),
+  inCity('chimeraSeen', ['dietz'], afterFall(chimeraGone)),
+  inCity('officeWeak', ['seo']),
+  inRuins('headOfficeDestroyed', ['dietz', 'seo', 'brandt']),
+  inRuins('ruinsSearched', ['dietz', 'dietz', 'roux', 'roux', 'brandt', 'brandt']),
+];
+
+const afterCity = (person: PersonId, who: readonly PersonId[]): readonly Line[] =>
+  who.map((one, index) => ({ who: one, key: `byNumber.mission9.hub.${person}.${index}` }));
+/** What people say in the hub after either of them: about the report, and in place of a briefing until there is a mission 10. */
+export const AFTER_CITY = {
+  roux: afterCity('roux', ['roux', 'you', 'roux', 'roux', 'you', 'roux', 'roux']),
+  brandt: afterCity('brandt', [
+    'brandt',
+    'you',
+    'brandt',
+    'you',
+    'brandt',
+    'you',
+    'brandt',
+    'brandt',
+  ]),
+} as const satisfies MissionDialogue['hub'];
+
+/** Adds what people say after either attack on the city to what they say after this one. */
+const withAfterCity = (dialogue: MissionDialogue): MissionDialogue => ({
+  ...dialogue,
+  hub: { ...dialogue.hub, ...AFTER_CITY },
+});
 
 /**
  * What is said before a mission, or before its harder version: first what is new by its number in the
@@ -698,6 +757,48 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
   }),
+  throughTheGardens: withAfterCity(
+    dialogueOf('throughTheGardens', {
+      briefing: ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+      goals: ['campDeployed', 'gardensTaken', 'headOfficeDestroyed', 'ruinsSearched'],
+      radio: [
+        { when: 'missionStarted', who: ['brandt', 'seo'], tooLate: shinseiFell },
+        { when: 'campDeployed', who: ['penrose'], tooLate: afterFall(happened('gardensTaken')) },
+        { when: 'firstPackSeen', who: ['dietz'], tooLate: afterFall(noPackLeft) },
+        { when: 'slabSeen', who: ['dietz'], tooLate: afterFall(slabProvoked) },
+        { when: 'gardenSeen', who: ['dietz'], tooLate: afterFall(clinicLost) },
+        { when: 'firstRaidSetOut', who: ['brandt'], tooLate: afterFall(happened('barracksLost')) },
+        { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+        {
+          when: 'guardsFellBack',
+          who: ['dietz', 'roux'],
+          tooLate: afterFall(not(guardsFallBack)),
+        },
+        { when: 'clinicLostFirst', who: ['brandt'], tooLate: afterFall(not(gardenWaits)) },
+        {
+          when: 'oneGardenTaken',
+          who: ['brandt', 'seo'],
+          tooLate: afterFall(happened('twoGardensTaken')),
+        },
+        { when: 'twoGardensTaken', who: ['roux'], tooLate: afterFall(happened('gardensTaken')) },
+        { when: 'barracksLost', who: ['dietz'], tooLate: shinseiFell },
+        { when: 'gardensTaken', who: ['brandt', 'seo'], tooLate: shinseiFell },
+        { when: 'plantLost', who: ['penrose'], tooLate: afterFall(flareStopsTurrets) },
+        {
+          when: 'campCentreLost',
+          who: ['penrose'],
+          tooLate: afterFall(not(campCentreStands)),
+        },
+        ...CITY_RADIO,
+        { when: 'missionLost', who: ['brandt'], onLoss: true },
+      ],
+      hub: {
+        dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+        penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+        vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
+      },
+    }),
+  ),
 };
 
 /** What Penrose says before anything else while a building of the city is damaged (AC-HUB-012.4). */

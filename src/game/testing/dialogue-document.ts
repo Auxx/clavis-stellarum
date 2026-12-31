@@ -187,6 +187,29 @@ const OWN_WHEN_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>>
     'The camp centre is lost': 'campCentreLost',
     'Goal 3 is done': 'suppliesCut',
   },
+  'Mission 9': {
+    'The city is seen': 'citySeen',
+    "Shinsei's radar is seen": 'radarSeen',
+    'Shinsei lose the radar': 'radarLost',
+    'The chimera is seen': 'chimeraSeen',
+    'The head office has less than half its health': 'officeWeak',
+    'The city gives up': 'headOfficeDestroyed',
+    'The ruins are searched': 'ruinsSearched',
+  },
+  'Through the gardens': {
+    'The first pack that goes for a harvester is seen': 'firstPackSeen',
+    'A slab is seen': 'slabSeen',
+    'The first garden is seen': 'gardenSeen',
+    'The first raid sets out': 'firstRaidSetOut',
+    'Guards fall back for the first time': 'guardsFellBack',
+    'The first gene clinic of a garden is lost before the garden is taken': 'clinicLostFirst',
+    'The first garden is taken': 'oneGardenTaken',
+    'The second garden is taken': 'twoGardensTaken',
+    'Shinsei lose the barracks': 'barracksLost',
+    'The third garden is taken': 'gardensTaken',
+    'The city loses a fuel plant': 'plantLost',
+    'A camp centre is lost while another one stands': 'campCentreLost',
+  },
   'Run on the bank': {
     'Goal 1 is done': 'cityPrepared',
     'A tamed beast is seen': 'beastSeen',
@@ -321,6 +344,8 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
   let called = '';
   /** The same at the start of the name of a part. */
   let label = '';
+  /** The missions of the chapters so far that have a name or stand for a number: what they are called, with their label. */
+  const begun = new Map<string, string>();
   /** Which of `OWN_WHEN_NAMES` counts, if not those of the mission's name. */
   let times = '';
   /** Whether the chapter is one of `notYet`. */
@@ -388,12 +413,16 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         // What is new by the number of the mission (D-58.2).
         called = `mission ${match[1]}`;
         label = times = `Mission ${match[1]}`;
+        begun.set(called, label);
         place = { in: 'prose' };
       } else if ((match = /^### Opening before (.+)$/.exec(line))) {
         thisMission(match[1]);
         place = { in: 'briefing', lines: part(`${label}, opening`) };
       } else if ((match = /^## Hub after (.+)$/.exec(line))) {
-        thisMission(match[1]);
+        // In the document of mission 9, all chapters about the hub come after those about the missions.
+        const earlier = begun.get(match[1] ?? '');
+        if (earlier === undefined) thisMission(match[1]);
+        else [called, label] = [match[1] ?? '', earlier];
         place = { in: 'hub' };
       } else if ((match = /^### Briefing before (.+?)(, when it comes back)?$/.exec(line))) {
         thisMission(match[1]);
@@ -409,7 +438,7 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
         introduced = times !== '' || match[2] !== undefined;
         place = { in: 'radio', lines: part(`${label}, ${match[2] ? 'harder radio' : 'radio'}`) };
       } else if (
-        /^## Bar after mission(s 4 and 5| 6|s 7 and 8)$/.test(line) ||
+        /^## Bar after mission(s 4 and 5| 6|s 7 and 8| 9)$/.test(line) ||
         line === '## A damaged building' ||
         line === '## Rebuilding'
       ) {
@@ -440,6 +469,7 @@ export function readDocument(text: string, { known = [], notYet = [] }: ReadOpti
       ) {
         called = label = match[1] ?? '';
         part(`${label}, name`).push(label);
+        begun.set(called, label);
         place = { in: 'mission' };
       } else {
         fail('unknown heading');

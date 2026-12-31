@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import endOfShinsei from '../../../docs/product/dialogue/hartmann-valois-end-of-shinsei.md?raw';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
 import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
 import lateWar from '../../../docs/product/dialogue/hartmann-valois-late-war.md?raw';
@@ -14,7 +15,9 @@ import {
 } from '../testing/dialogue-document';
 import { VALUES } from '../values';
 import {
+  AFTER_CITY,
   briefingOf,
+  CITY_RADIO,
   DAMAGE_TALK,
   DIALOGUE,
   EIGHTH_BANK_TALK,
@@ -61,6 +64,7 @@ describe('dialogue', () => {
       'assetRecovery',
       'bigStrike',
       'shortSupply',
+      'throughTheGardens',
     ]);
   });
 
@@ -189,6 +193,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['missionLost'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -208,6 +213,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -220,6 +226,7 @@ describe('dialogue', () => {
       [],
       ['turretsStopped'],
       ['firstFlareStartedUnitInOpen'],
+      [],
       [],
       [],
       [],
@@ -255,6 +262,7 @@ describe('dialogue', () => {
       ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
       ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
       ['campDeployed', 'suppliesCut'],
+      ['campDeployed', 'gardensTaken', 'headOfficeDestroyed', 'ruinsSearched'],
     ]);
   });
 });
@@ -276,7 +284,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       way.forEach((_, index) => {
         const number = index + 1;
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
-          // Those of mission 9 have none yet: 0.8.0-12 and 0.8.0-13.
+          // Shock treatment has none yet: 0.8.0-12.
           if (!Object.hasOwn(DIALOGUE, mission)) continue;
           const lines = briefingOf(mission as StoryMission, harder, number);
           const name = `${mission} as ${number}`;
@@ -294,6 +302,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
         ...[7, 8].map((number) => `assetRecovery as ${number}`),
         'bigStrike as 8',
         'shortSupply as 8',
+        'throughTheGardens as 9',
       ]),
     );
   });
@@ -547,6 +556,44 @@ function compareLateWar(text: string): string[] {
   );
 }
 
+/** The same for the document of mission 9, as far as it is in the game. */
+function compareEndOfShinsei(text: string): string[] {
+  const document = readDocument(text, {
+    known: Object.entries(PEOPLE).map(
+      ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
+    ),
+    // It comes with 0.8.0-12.
+    notYet: ['Shock treatment'],
+  });
+  const { hub, ...own } = DIALOGUE.throughTheGardens;
+  const isInBoth = (entry: RadioEntry) => CITY_RADIO.includes(entry);
+  const { vik = [], ...people } = Object.fromEntries(
+    Object.entries(hub).filter(([, lines]) => !Object.values(AFTER_CITY).includes(lines)),
+  );
+  const inBoth = gameScript(
+    [['Mission 9', { ...own, radio: CITY_RADIO, hub: AFTER_CITY }]],
+    story,
+  ).filter(([part]) => / radio$| after it, /.test(part));
+  const isAfter = ([part]: readonly [string, string[]]) => part.includes(', after it, ');
+  const ofGardens = gameScript(
+    [
+      [
+        'Through the gardens',
+        { ...own, hub: people, radio: own.radio.filter((entry) => !isInBoth(entry)) },
+      ],
+    ],
+    story,
+  );
+  return differences(document, [
+    ...newByNumber(9),
+    ...inBoth.filter((part) => !isAfter(part)),
+    ...ofGardens.filter((part) => !isAfter(part)),
+    ...inBoth.filter(isAfter),
+    ...ofGardens.filter(isAfter),
+    ['Through the gardens, after it, Jonna Vik', spokenIn(vik)],
+  ]);
+}
+
 /** The document with one place changed. Fails if the place isn't there, or is there twice. */
 function altered(from: string, to: string): string {
   expect(document.split(from)).toHaveLength(2);
@@ -568,6 +615,26 @@ describe('the dialogue and its document (D-32.4)', () => {
 
   it('has the same in the document of missions 7 and 8, as far as they are in the game', () => {
     expect(compareLateWar(lateWar)).toEqual([]);
+  });
+
+  it('has the same in the document of mission 9, as far as it is in the game', () => {
+    expect(compareEndOfShinsei(endOfShinsei)).toEqual([]);
+  });
+
+  it.each([
+    ['the opening', "Don't both sides have", 'Do both sides have', /^Mission 9, opening, line 2/],
+    ['the ruins', "There's a safe", 'A safe', /^Mission 9, radio, line/],
+    ['Roux', 'Is it true, what it says?', 'Is it true?', /^Mission 9, after it, Dr Amélie Roux/],
+    ['Brandt', 'You gave me paper.', 'Paper.', /^Mission 9, after it, Ilse Brandt, line 3/],
+    ['a briefing', "That's four camps.", 'Four.', /^Through the gardens, briefing, line 5/],
+    ['its radio', 'It is the weakest.', 'It is weak.', /^Through the gardens, radio, line 1/],
+    ['its goals', '2. Take the three gardens', '2. Take them', /^Through the gardens, goals/],
+    ['the bar', 'You could turn it off.', 'Off?', /^Through the gardens, after it, Jonna Vik/],
+  ])('notices a change to %s there', (_, from, to, message) => {
+    expect(endOfShinsei.split(from)).toHaveLength(2);
+    expect(compareEndOfShinsei(endOfShinsei.replace(from, to))).toEqual([
+      expect.stringMatching(message),
+    ]);
   });
 
   it.each([

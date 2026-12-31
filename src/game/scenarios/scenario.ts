@@ -19,6 +19,7 @@ import { HOT_EDGE, HOT_EDGE_HARDER } from './hot-edge';
 import { RUN_ON_THE_BANK, RUN_ON_THE_BANK_HARDER } from './run-on-the-bank';
 import { SHORT_SUPPLY } from './short-supply';
 import { TEST_MISSION } from './test-mission';
+import { THROUGH_THE_GARDENS } from './through-the-gardens';
 
 /**
  * Where a scenario measures the places of its units and buildings from: the start of
@@ -217,8 +218,8 @@ export interface Scenario {
   sends?: {
     /** What each raid sends. Leave out for no raids. */
     readonly raid?: RaidForce;
-    /** Whether raids get smaller as the mission goes on. `raid` is then the largest. */
-    readonly raidShrinks?: true;
+    /** Whether raids get smaller or larger as the mission goes on. `raid` is then the largest. */
+    readonly raidVaries?: true;
     /**
      * For a mission whose flares are all great ones, which its script sets off (REQ-ECO-007): the raid that comes once before
      * the first, if any, and the one that comes with each. Such a mission has `flaresHurtUnits` too.
@@ -282,4 +283,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   [ASSET_RECOVERY_HARDER.name]: ASSET_RECOVERY_HARDER,
   [BIG_STRIKE.name]: BIG_STRIKE,
   [SHORT_SUPPLY.name]: SHORT_SUPPLY,
+  [THROUGH_THE_GARDENS.name]: THROUGH_THE_GARDENS,
 };

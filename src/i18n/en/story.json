@@ -53,6 +53,7 @@
     "restructuring": "Restructuring of your loan",
     "campCentre": "Lease of camp centre",
     "twoCampCentres": "Lease of two camp centres",
+    "fourCampCentres": "Lease of four camp centres",
     "managerRoom": "Manager's room",
     "roomWindow": "Window of the same",
     "largerDesk": "Larger desk",
@@ -68,6 +69,9 @@
     "holeLease": "Lease of a hole",
     "propertyDamage": "Damage to future property",
     "stocktaking": "Stocktaking",
+    "plantDamage": "Damage to plants",
+    "confidentiality": "Confidentiality",
+    "victoryParty": "Victory party, compulsory",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
     "air": {
@@ -1294,6 +1298,102 @@
       ]
     }
   },
+  "throughTheGardens": {
+    "name": "Through the gardens",
+    "briefing": [
+      "You will attack Shinsei's city from the south, from the dark side, through the jungle. There are three gardens in the way, one behind another.",
+      "Gardens?",
+      "Each has a gene clinic, turrets and guards. I am told that there are also flowers.",
+      "Destroy the gene clinic of a garden, or hijack it, and put a camp there. Then the garden is ours, and you go on to the next one. A vehicle factory makes the mobile camps that you need.",
+      "That's four camps.",
+      "There is a discount for four. It is not large.",
+      "When a gene clinic falls, the guards who are left will fall back to the next one. It heals them, and it improves them. So do not leave any.",
+      "And the wildlife?",
+      "It will object to each camp. The board has not given it a form for that."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "gardensTaken": "Take the three gardens",
+      "headOfficeDestroyed": "Destroy Shinsei's head office",
+      "ruinsSearched": "Search the ruins"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. The first garden is north of you. It is the weakest.",
+        "Welcome to Shinsei's gardens! Tours are free. Please leave your vehicles at the gate."
+      ],
+      "campDeployed": [
+        "One camp centre, signed for, three to go. A vehicle factory makes the mobile camps."
+      ],
+      "firstPackSeen": [
+        "Nippers, after the harvester! You'd think they'd like it better in a garden."
+      ],
+      "slabSeen": [
+        "One of the big animals, right on the way. Go round it, boss. It was here first."
+      ],
+      "gardenSeen": [
+        "There's the garden. Turrets, guards, a gene clinic. And somebody's raked the paths."
+      ],
+      "firstRaidSetOut": [
+        "A raid has left the city. It will go for whichever of your camps is nearest to it."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way. The jungle keeps the heat off. Both sides will be short of fuel."
+      ],
+      "guardsFellBack": [
+        "They're falling back! Don't let them go, boss! We'll only have to fight them again!",
+        "Whoever was hurt may be changed at the next gene clinic, and come back stronger."
+      ],
+      "clinicLostFirst": [
+        "Shinsei have lost that gene clinic. Now put a camp centre there, and the garden is ours."
+      ],
+      "oneGardenTaken": [
+        "One garden is taken. Two are left. The wildlife is coming to look at the camp.",
+        "You have picked a garden! Please water it twice a shift, and talk to it now and then."
+      ],
+      "twoGardensTaken": [
+        "Each new camp draws more animals than the last. I don't think it is the camp they mind."
+      ],
+      "barracksLost": ["That's their barracks down! There'll be no more raids on us from here."],
+      "gardensTaken": [
+        "All three gardens are ours. The city is in front of you. Destroy the head office.",
+        "Our gardens are fully booked. Our city still has rooms, with a view of your tanks!"
+      ],
+      "plantLost": [
+        "That's one of their fuel plants gone. A few more, and a flare will stop their turrets."
+      ],
+      "campCentreLost": [
+        "We've lost a camp centre! A garden that's taken stays taken. So does the lease."
+      ],
+      "missionLost": ["The last camp is lost. Shinsei have already planted something on it."]
+    },
+    "hub": {
+      "dietz": [
+        "One of theirs got past us at the first garden. I'll be honest, boss. I saw them go, and I didn't say anything.",
+        "Did you see them again?",
+        "In the city, when it all stopped. Bigger, with plates growing out of their shoulders. They put the rifle down, looked at me and said, \"You again.\"",
+        "What did you say?",
+        "\"You again.\" So we sat down. They said the plates itch. Once a month, somebody has to see to them, or it gets bad. Then they asked me who does that now.",
+        "I said that we do. They looked so relieved, boss. I haven't told them what we're like."
+      ],
+      "penrose": [
+        "Three thousand one hundred new accounts! Everybody in Shinsei's city gets one. I've run out of folders. I have never run out of folders.",
+        "What do they owe?",
+        "The arrival fee.",
+        "They were there before us.",
+        "That's what they said. But it doesn't say who has to do the arriving. We arrived, so they pay. I looked for the mistake. It's the best sentence in the whole contract.",
+        "One of them put \"gardener\" under \"Occupation\". We don't have a number for that. I wrote \"air plant\". It's nearly true, if you don't say it too fast."
+      ],
+      "vik": [
+        "That's the radio you're hearing. It used to get Shinsei as well. They had a programme about soil. It was all about worms. We don't even have worms.",
+        "What does it get now?",
+        "El Mandato. \"Good shift, friends.\" On every channel, and louder than last month. There must be more broadcast towers out there than anybody's counted.",
+        "You could turn it off.",
+        "I did. Then the regulars asked me to turn it on again. They don't believe a word of it, they say.",
+        "They just like it that somebody says \"good shift\"."
+      ]
+    }
+  },
   "damage": {
     "penrose": [
       "You'll have seen the hole in the city. Shinsei's animals did that. Please don't stand near it. You're not insured, and neither is the hole.",
@@ -1362,6 +1462,67 @@
           "The collar came off. There's an address on it, in Shinsei's city. A street, a number, and \"If found, please return\".",
           "Are you going to?",
           "I hear you'll be passing."
+        ]
+      }
+    },
+    "mission9": {
+      "opening": [
+        "Account 7741. The attack on Shinsei's city is next. The board has agreed on a word for it. It is a merger.",
+        "Don't both sides have to sign a merger?",
+        "Both sides that are left.",
+        "The city stands or falls with its head office. Destroy that, and nobody in there is paid to go on fighting. The houses are not a target. The board intends to collect the rent.",
+        "El Mandato have sent observers. They will fight whoever wins, and they are taking notes. Do not give them anything to write down."
+      ],
+      "hub": {
+        "roux": [
+          "You brought it to me first, and to Dispatch after that. Thank you. I had it for an hour, and I read fast.",
+          "Is it true, what it says?",
+          "Do you remember the survey team's recorder? The little tremors that stop, all at once? I told you that I would like to say geology. Shinsei have another word for them. They say \"pulse\".",
+          "The fuel moves through the ground, all along the belt. The substrate is the skin over it, and the animals live on that. It is all one thing, Manager. We strip off the skin, and we drain the blood.",
+          "And Shinsei knew.",
+          "The first page is three years old. They wrote \"confidential\" on it, and went on drilling. I was going to be angry with them. Then somebody came from Dispatch, with a stamp, and it was the same word.",
+          "In all my reports, I have written that the animals attack our drills. Somebody who presses a hand on a wound is not attacking anybody. I would like to correct that. There is nobody left that I may send it to."
+        ],
+        "brandt": [
+          "Account 7741. The war with Shinsei is over, and the merger is complete. There is no report about the ruins.",
+          "I gave it to you.",
+          "You gave me paper. The report does not exist. You have not read it, and you will forget what it says.",
+          "Dr Roux says …",
+          "Dr Roux says that it is geology. I have it in writing.",
+          "And if it's true?",
+          "The board has looked into that. It would be too expensive. You have already been charged for confidentiality, so I suggest that you use it.",
+          "El Mandato are next. They had two opponents, and now they have one. Until the board has set a date, you are on standby. Standby is unpaid."
+        ]
+      },
+      "radio": {
+        "citySeen": [
+          "There it is. Flats, glasshouses, street lights. Somebody's left a bicycle out."
+        ],
+        "radarSeen": [
+          "See that dish? While it turns, whoever we attack can call in all the others.",
+          "A radar like that is greedy. Take enough of the city's fuel plants, and it stops turning."
+        ],
+        "radarLost": [
+          "They've lost their radar! They can't call each other now. One group at a time, boss."
+        ],
+        "chimeraSeen": [
+          "Something huge, guarding the head office! It heals if you let it rest, so don't!"
+        ],
+        "officeWeak": [
+          "Our head office is being renovated. Please excuse the noise, and take a brochure."
+        ],
+        "headOfficeDestroyed": [
+          "Hold your fire! They've stopped. All of them. They're just standing there.",
+          "Thank you for calling Shinsei Biotech. We are … I'm sorry. I don't have a text for this.",
+          "The merger is complete. Search what is left of the head office. For files, not for people."
+        ],
+        "ruinsSearched": [
+          "There's a safe, and it's open. One file in it. The corners are worn. It's been read a lot.",
+          "It says the substrate is alive, like a skin. The fuel feeds it. Drain that, and it dies.",
+          "Then it was never a deposit. It is a bloodstream. And we drill into it, all of us.",
+          "Dispatch, we have to stop the drills. Who do I speak to? Who else knows about this?",
+          "Nobody. The file is closed. Dr Roux, so is this channel.",
+          "Well done, Manager. You found nothing in the ruins. Bring it to me."
         ]
       }
     }

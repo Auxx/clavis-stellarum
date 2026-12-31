@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from '../scenarios/asset-recovery';
 import { BIG_STRIKE } from '../scenarios/big-strike';
 import { SHORT_SUPPLY } from '../scenarios/short-supply';
+import { THROUGH_THE_GARDENS } from '../scenarios/through-the-gardens';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
 import { DARK_EDGE } from '../scenarios/dark-edge';
 import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
@@ -42,7 +43,7 @@ describe('forcesOf', () => {
         { type: 'gunTurret', count: 2 },
       ],
       raid: [],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [],
       forGroup: [],
       greatFlares: { before: [], each: [] },
@@ -169,10 +170,10 @@ describe('forcesOf', () => {
 
   it('says whether raids shrink', () => {
     const raid = { rifleInfantry: 0, rocketInfantry: 1, mainTank: 0 };
-    const forces = forcesOf({ ...JUNGLE, sends: { raid, raidShrinks: true } });
+    const forces = forcesOf({ ...JUNGLE, sends: { raid, raidVaries: true } });
     expect(forces).toMatchObject({
       raid: [{ type: 'rocketInfantry', count: 1 }],
-      raidShrinks: true,
+      raidVaries: true,
     });
   });
 
@@ -223,7 +224,7 @@ describe('forcesOf', () => {
         { type: 'mainTank', count: 1 },
         { type: 'scoutVehicle', count: 1 },
       ],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [],
       forGroup: [],
       greatFlares: { before: [], each: [] },
@@ -267,7 +268,7 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 2 },
         { type: 'tamedBeast', count: 2 },
       ],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [
         { type: 'augmentedTrooper', count: 1 },
         { type: 'tamedBeast', count: 2 },
@@ -315,7 +316,7 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 3 },
         { type: 'tamedBeast', count: 2 },
       ],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [
         { type: 'augmentedTrooper', count: 2 },
         { type: 'tamedBeast', count: 3 },
@@ -362,7 +363,7 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 2 },
         { type: 'tamedBeast', count: 2 },
       ],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [],
       forGroup: [
         { type: 'augmentedTrooper', count: 1 },
@@ -384,6 +385,46 @@ describe('forcesOf', () => {
       packs: true,
       rigPacks: false,
       gardenPacks: 0,
+      flares: 'cutFuel',
+    });
+  });
+
+  it('has everything of Through the gardens that is in values.md (REQ-WAR-013)', () => {
+    expect(forcesOf(THROUGH_THE_GARDENS)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'mainTank', count: 9 },
+        { type: 'augmentedTrooper', count: 12 },
+        { type: 'tamedBeast', count: 8 },
+        { type: 'chimera', count: 1 },
+      ],
+      buildings: [
+        { type: 'fuelPlant', count: 6 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'radar', count: 1 },
+        { type: 'gunTurret', count: 19 },
+        { type: 'geneClinic', count: 4 },
+        { type: 'headOffice', count: 1 },
+      ],
+      // From when two gardens are taken. It grows with them.
+      raid: [
+        { type: 'rocketInfantry', count: 2 },
+        { type: 'mainTank', count: 2 },
+        { type: 'augmentedTrooper', count: 3 },
+        { type: 'tamedBeast', count: 3 },
+      ],
+      raidVaries: true,
+      takeBack: [],
+      forGroup: [],
+      greatFlares: { before: [], each: [] },
+      radarCallsGuards: true,
+      drained: { count: 0, units: [] },
+      waves: { count: 0, units: [] },
+      animals: [{ type: 'slab', count: 2 }],
+      packs: true,
+      rigPacks: false,
+      gardenPacks: 21,
       flares: 'cutFuel',
     });
   });
@@ -412,7 +453,7 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 3 },
         { type: 'tamedBeast', count: 3 },
       ],
-      raidShrinks: true,
+      raidVaries: true,
       takeBack: [],
       forGroup: [],
       greatFlares: { before: [], each: [] },
@@ -449,7 +490,7 @@ describe('forcesOf', () => {
         { type: 'augmentedTrooper', count: 3 },
         { type: 'tamedBeast', count: 2 },
       ],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [],
       forGroup: [
         { type: 'augmentedTrooper', count: 2 },
@@ -481,7 +522,7 @@ describe('forcesOf', () => {
       units: [],
       buildings: [],
       raid: [],
-      raidShrinks: false,
+      raidVaries: false,
       takeBack: [],
       forGroup: [],
       greatFlares: { before: [], each: [] },

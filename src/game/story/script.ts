@@ -12,6 +12,7 @@ import { HOSTILE_TAKEOVER_SCRIPT } from './hostile-takeover';
 import { HOT_EDGE_SCRIPT } from './hot-edge';
 import { RUN_ON_THE_BANK_SCRIPT } from './run-on-the-bank';
 import { SHORT_SUPPLY_SCRIPT } from './short-supply';
+import { THROUGH_THE_GARDENS_SCRIPT } from './through-the-gardens';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
 
 /**
@@ -45,6 +46,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   assetRecovery: ASSET_RECOVERY_SCRIPT,
   bigStrike: BIG_STRIKE_SCRIPT,
   shortSupply: SHORT_SUPPLY_SCRIPT,
+  throughTheGardens: THROUGH_THE_GARDENS_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {
