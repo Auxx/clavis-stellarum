@@ -243,13 +243,13 @@ A fast attack from the hot edge. A great flare (REQ-ECO-007) turns the city's de
   3. Destroy Shinsei's head office
   4. Search the ruins
 - **AC-WAR-012.2** Goal 2 is a countdown to the first great flare, which begins with the finished camp centre. It can't be ended early.
-- **AC-WAR-012.3** The map is sand, near the hot side. The player starts in the north, and the city is in the south, with thicket round it. Two ways lead into it, from the north-west and from the north-east. Flares hurt units, and there are shelters (AC-MAP-004.5). One of them has room for the
+- **AC-WAR-012.3** The map is sand, near the hot side. The player starts in the north, and the city is in the south, with thicket round it. Two ways lead into it, from the north-west and from the north-east. Flares hurt units, and there are shelters up to the ways into the city, but none inside it (AC-MAP-004.5, D-60.33). One of them has room for the
   whole force of the start within 20 tiles of each way into the city, so that an attack can wait there.
 - **AC-WAR-012.4** All flares are great ones. They come again and again at the times in values.md, so a player whose first attack fails gets another chance.
 - **AC-WAR-012.5** When a great flare is announced, a raid sets out from the city for the player's camp, and gets there about when the turrets go dark. So the camp needs somebody who can defend it without fuel, such as
-  deployed mechs. One smaller raid comes before the first great flare. There are no others.
+  deployed mechs. One smaller raid comes before the first great flare. There are no others, and none once the city's barracks is lost.
 - **AC-WAR-012.6** The city can be attacked at any time. The force with which the script of the tests wins during a great flare fails between two of them.
-- **AC-WAR-012.7** A player who knows the game wins in 12 to 15 minutes, with the first or the second great flare.
+- **AC-WAR-012.7** A player who knows the game wins in 12 to 15 minutes, with the first or the second great flare. The script of the tests, which wastes no time, takes about 11 with the first and 15 with the second (D-60.29).
 
 ## REQ-WAR-013 Through the gardens
 

@@ -40,7 +40,7 @@ const { searchWithin } = VALUES.headOffice;
 
 describe('the goals that an attack on a city ends with (AC-WAR-011.7)', () => {
   it('searches the ruins from the distance in values.md', () => {
-    expect(VALUES.headOffice).toEqual({ searchWithin: 2 });
+    expect(searchWithin).toBe(2);
   });
 
   it('has the player destroy the head office, and then search its ruins, both at its middle', () => {

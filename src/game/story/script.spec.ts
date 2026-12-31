@@ -178,6 +178,14 @@ describe('the last words', () => {
     expect(state.result).toMatchObject({ outcome: 'won', ticks: 5 + LAST_WORDS });
   });
 
+  it('last longer in a mission with more to say', () => {
+    const state = missionWithScript({ goals: [wonAt(5)], lastWords: 40 });
+    runTicks(state, 5 + 40 * TICK_RATE - 1);
+    expect(state.result).toBeUndefined();
+    runTicks(state, 1);
+    expect(state.result?.outcome).toBe('won');
+  });
+
   it('end with the command that says they were heard', () => {
     const state = missionWithScript({ goals: [wonAt(5)] });
     runTicks(state, 30);

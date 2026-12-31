@@ -10,6 +10,7 @@ import { bothCampsStand } from './hot-edge';
 import type { PersonId } from './people';
 import { dispatchTowerWeak } from './run-on-the-bank';
 import { campSendsUnits } from './shinsei-camp';
+import { chimeraGone, radarGone, shinseiGaveUp } from './shinsei-city';
 import { factoryGone, patrolsGone as supplyPatrolsGone } from './short-supply';
 import {
   any,
@@ -34,7 +35,8 @@ export type StoryMission =
   | 'runOnTheBank'
   | 'assetRecovery'
   | 'bigStrike'
-  | 'shortSupply';
+  | 'shortSupply'
+  | 'shockTreatment';
 
 /** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
 export type StoryKey =
@@ -49,7 +51,8 @@ export type StoryKey =
   | `rebuilding.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
   | `byNumber.mission${number}.${StoryMission}.${PersonId}.${number}`
-  | `byNumber.mission${number}.radio.${string}.${number}`;
+  | `byNumber.mission${number}.radio.${string}.${number}`
+  | `byNumber.mission${number}.hub.${PersonId}.${number}`;
 
 export interface Line {
   who: PersonId;
@@ -113,11 +116,13 @@ interface Speakers {
       })
   )[];
   hub: Readonly<Partial<Record<PersonId, readonly PersonId[]>>>;
+  /** Conversations that are already complete, because another mission has them too. They come first. */
+  sharedHub?: MissionDialogue['hub'];
 }
 
 /** Gives each line the key of its text, made from the mission, the part and its place in that. */
 function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue {
-  const { briefing, harderBriefing, goals, radio, hub } = speakers;
+  const { briefing, harderBriefing, goals, radio, hub, sharedHub } = speakers;
   const linesOf = (who: readonly PersonId[], keyOf: (index: number) => StoryKey): Line[] =>
     who.map((person, index) => ({ who: person, key: keyOf(index) }));
   const conversations = Object.entries(hub) as [PersonId, readonly PersonId[]][];
@@ -142,12 +147,15 @@ function dialogueOf(mission: StoryMission, speakers: Speakers): MissionDialogue 
         }),
       };
     }),
-    hub: Object.fromEntries(
-      conversations.map(([person, who]) => [
-        person,
-        linesOf(who, (index) => `${mission}.hub.${person}.${index}`),
-      ]),
-    ),
+    hub: {
+      ...sharedHub,
+      ...Object.fromEntries(
+        conversations.map(([person, who]) => [
+          person,
+          linesOf(who, (index) => `${mission}.hub.${person}.${index}`),
+        ]),
+      ),
+    },
   };
 }
 
@@ -193,6 +201,7 @@ export const OPENINGS: Openings = {
   6: openingOf(6, ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt']),
   7: openingOf(7, ['brandt', 'you', 'brandt', 'brandt']),
   8: openingOf(8, ['brandt', 'you', 'brandt', 'brandt']),
+  9: openingOf(9, ['brandt', 'you', 'brandt', 'brandt', 'brandt']),
 };
 
 function openingOf(missionNumber: number, who: readonly PersonId[]): Line[] {
@@ -222,6 +231,46 @@ export const NEW_MEANS: readonly RadioEntry[] = [
     })),
   },
 ];
+
+/** What the radio says in Shinsei's city and its ruins, in both missions against it (AC-WAR-011.9). `cityTriggers` has the times. */
+export const CITY_RADIO: readonly RadioEntry[] = (
+  [
+    { when: 'citySeen', who: ['dietz'], tooLate: shinseiGaveUp },
+    { when: 'radarSeen', who: ['dietz', 'penrose'], tooLate: any(shinseiGaveUp, radarGone) },
+    { when: 'radarLost', who: ['dietz'], tooLate: shinseiGaveUp },
+    { when: 'chimeraSeen', who: ['dietz'], tooLate: any(shinseiGaveUp, chimeraGone) },
+    { when: 'headOfficeWeak', who: ['seo'], tooLate: shinseiGaveUp },
+    { when: 'headOfficeDestroyed', who: ['dietz', 'seo', 'brandt'] },
+    { when: 'ruinsSearched', who: ['dietz', 'dietz', 'roux', 'roux', 'brandt', 'brandt'] },
+  ] satisfies (RadioTime & { who: PersonId[] })[]
+).map(({ who, ...time }) => ({
+  ...time,
+  lines: who.map((person, index) => ({
+    who: person,
+    key: `byNumber.mission9.radio.${time.when}.${index}` as const,
+  })),
+}));
+
+const afterNinth = (person: PersonId, who: readonly PersonId[]): Line[] =>
+  who.map((speaker, index) => ({
+    who: speaker,
+    key: `byNumber.mission9.hub.${person}.${index}`,
+  }));
+
+/** What Roux and Brandt say in the hub after mission 9, whichever it was (D-32.20). */
+export const AFTER_CITY: MissionDialogue['hub'] = {
+  roux: afterNinth('roux', ['roux', 'you', 'roux', 'roux', 'you', 'roux', 'roux']),
+  brandt: afterNinth('brandt', [
+    'brandt',
+    'you',
+    'brandt',
+    'you',
+    'brandt',
+    'you',
+    'brandt',
+    'brandt',
+  ]),
+};
 
 /**
  * What is said before a mission, or before its harder version: first what is new by its number in the
@@ -697,6 +746,51 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       roux: ['roux', 'you', 'roux', 'you', 'roux', 'roux'],
       vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
+  }),
+  shockTreatment: dialogueOf('shockTreatment', {
+    briefing: ['brandt', 'you', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    goals: ['campDeployed', 'flareAwaited', 'headOfficeDestroyed', 'ruinsSearched'],
+    // The head office can fall at any moment, and then nothing of what came before matters any more.
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'seo'], tooLate: shinseiGaveUp },
+      { when: 'campDeployed', who: ['penrose', 'brandt'], tooLate: shinseiGaveUp },
+      {
+        when: 'firstRaidSetOut',
+        who: ['brandt'],
+        tooLate: any(shinseiGaveUp, happened('firstFlareAnnounced')),
+      },
+      {
+        when: 'waitingPlaceReached',
+        who: ['dietz'],
+        tooLate: any(shinseiGaveUp, happened('firstFlareStarted')),
+      },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: any(shinseiGaveUp, noFlareComing) },
+      { when: 'firstFlareRaidSetOut', who: ['dietz'], tooLate: any(shinseiGaveUp, noFlareComing) },
+      {
+        when: 'firstFlareStarted',
+        who: ['dietz', 'penrose', 'seo'],
+        tooLate: any(shinseiGaveUp, noFlareUnderWay),
+      },
+      {
+        when: 'firstFlareEnded',
+        who: ['dietz', 'brandt'],
+        tooLate: any(shinseiGaveUp, happened('secondFlareAnnounced')),
+      },
+      { when: 'secondFlareAnnounced', who: ['brandt'], tooLate: any(shinseiGaveUp, noFlareComing) },
+      {
+        when: 'campCentreLost',
+        who: ['penrose'],
+        tooLate: any(shinseiGaveUp, campCentreStands),
+      },
+      ...CITY_RADIO,
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
+    },
+    sharedHub: AFTER_CITY,
   }),
 };
 

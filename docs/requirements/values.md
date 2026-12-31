@@ -197,37 +197,37 @@ both survive.
 
 ## Tutorial missions
 
-| Value                                                                   | Amount            |
-| ----------------------------------------------------------------------- | ----------------- |
-| Most time for the last radio messages after the last goal, seconds      | 30                |
-| Units from an edge that the player watches wait, seconds (AC-TUT-001.6) | 15                |
-| Time to read a radio message, seconds of real time (AC-STO-002.4)       | 3                 |
-| The same, added for each character                                      | 0.06              |
-| Most characters of a radio message (AC-STO-002.1)                       | 90                |
-| Most characters of a goal (AC-STO-003.1)                                | 40                |
-| A goal that is done stays, seconds of real time (AC-STO-003.4)          | 4                 |
-| Mission 1: distance at which a place is reached, tiles                  | 3                 |
-| Mission 1: distance from the first overhang for the first flare         | 8                 |
-| Mission 1: Dietz speaks after, seconds                                  | 12                |
-| Mission 1: second flare after the rover was seen, at least              | 15                |
-| Mission 1: second flare after the beacon was reached, at least          | 29                |
-| Mission 2: packs come after the rig is repaired, seconds                | 20, 90 and 170    |
-| Mission 2: the flare is announced after, seconds                        | 120               |
-| Mission 2: how long the reading takes, seconds                          | 240               |
-| Mission 2: health of the rig at the start                               | 30%               |
-| Mission 2: a new repair bot comes after, seconds                        | 20                |
-| Mission 2: distance from the rig at which the deposit is found          | 5                 |
-| Mission 2: distance at which the ridge is reached                       | 3                 |
-| Mission 2: distance from its place at which the first pack comes        | 10                |
-| Mission 2: the patrol comes after the rocket squads, seconds            | 30                |
-| Mission 3: substrate and water at the start                             | 1000 and 200      |
-| Mission 3: substrate unloaded for each pack                             | 400               |
-| Mission 3: size of the packs                                            | 4, then 5, then 6 |
-| Mission 3: most nippers on the map at once (AC-WLD-005.2)               | 12                |
-| Mission 3: a new harvester arrives after, seconds (AC-TUT-004.4)        | 60                |
-| Mission 3: substrate for a player who has run out after, seconds        | 60                |
-| Mission 3: the flare is announced at the latest after, seconds          | 480               |
-| Mission 3: from the end of the flare to the first wave, seconds         | 30                |
+| Value                                                                                    | Amount            |
+| ---------------------------------------------------------------------------------------- | ----------------- |
+| Most time for the last radio messages after the last goal, seconds (longer in mission 9) | 30                |
+| Units from an edge that the player watches wait, seconds (AC-TUT-001.6)                  | 15                |
+| Time to read a radio message, seconds of real time (AC-STO-002.4)                        | 3                 |
+| The same, added for each character                                                       | 0.06              |
+| Most characters of a radio message (AC-STO-002.1)                                        | 90                |
+| Most characters of a goal (AC-STO-003.1)                                                 | 40                |
+| A goal that is done stays, seconds of real time (AC-STO-003.4)                           | 4                 |
+| Mission 1: distance at which a place is reached, tiles                                   | 3                 |
+| Mission 1: distance from the first overhang for the first flare                          | 8                 |
+| Mission 1: Dietz speaks after, seconds                                                   | 12                |
+| Mission 1: second flare after the rover was seen, at least                               | 15                |
+| Mission 1: second flare after the beacon was reached, at least                           | 29                |
+| Mission 2: packs come after the rig is repaired, seconds                                 | 20, 90 and 170    |
+| Mission 2: the flare is announced after, seconds                                         | 120               |
+| Mission 2: how long the reading takes, seconds                                           | 240               |
+| Mission 2: health of the rig at the start                                                | 30%               |
+| Mission 2: a new repair bot comes after, seconds                                         | 20                |
+| Mission 2: distance from the rig at which the deposit is found                           | 5                 |
+| Mission 2: distance at which the ridge is reached                                        | 3                 |
+| Mission 2: distance from its place at which the first pack comes                         | 10                |
+| Mission 2: the patrol comes after the rocket squads, seconds                             | 30                |
+| Mission 3: substrate and water at the start                                              | 1000 and 200      |
+| Mission 3: substrate unloaded for each pack                                              | 400               |
+| Mission 3: size of the packs                                                             | 4, then 5, then 6 |
+| Mission 3: most nippers on the map at once (AC-WLD-005.2)                                | 12                |
+| Mission 3: a new harvester arrives after, seconds (AC-TUT-004.4)                         | 60                |
+| Mission 3: substrate for a player who has run out after, seconds                         | 60                |
+| Mission 3: the flare is announced at the latest after, seconds                           | 480               |
+| Mission 3: from the end of the flare to the first wave, seconds                          | 30                |
 
 | Raid of mission 3 | Time after the first wave | Rifle infantry | Rocket infantry | Scout vehicles | Main tanks |
 | ----------------- | ------------------------- | -------------- | --------------- | -------------- | ---------- |
@@ -539,39 +539,42 @@ Every chimera has the mutations thick skin and fast healing, as in mission 6.
 
 ## Mission 9
 
-New in 0.8.0, and first guesses until the missions can be played.
+New in 0.8.0. Those of Shock treatment were tried with the script of the tests (D-60.29), and those of Through the gardens are first guesses until it can be played.
 
-| Value                                                                                      | Amount       |
-| ------------------------------------------------------------------------------------------ | ------------ |
-| Substrate and water at the start of Shock treatment                                        | 2000 and 350 |
-| Substrate and water at the start of Through the gardens                                    | 1500 and 300 |
-| Great flare: warning, seconds                                                              | 60           |
-| Great flare: length, seconds                                                               | 75           |
-| Great flare: fuel production                                                               | 0%           |
-| Great flare: damage per second to light units in the open                                  | 1            |
-| Great flare: time its light takes to rise and to fall, seconds                             | 6            |
-| Shock treatment: from the camp centre to the start of the first great flare, seconds       | 420          |
-| Shock treatment: from the start of one great flare to the next, seconds                    | 300          |
-| Shock treatment: from the camp centre to the raid before the first great flare, seconds    | 200          |
-| Guards of a part of the city notice and chase within, tiles                                | 9 and 13     |
-| Guards of another group come to help within, with a working radar, tiles                   | 30           |
-| A unit searches the ruins within, from their edge, tiles                                   | 2            |
-| Through the gardens: guards of a garden notice and chase within, tiles                     | 8 and 12     |
-| Through the gardens: a camp centre takes a garden within, from the garden's middle, tiles  | 8            |
-| Through the gardens: from when a garden is taken to the packs that come for it, seconds    | 40           |
-| Through the gardens: size of those packs, nippers                                          | 5, 6, 2 × 5  |
-| Through the gardens: from the first camp centre to the first raid, seconds                 | 240          |
-| Through the gardens: from one raid to the next, seconds                                    | 200          |
-| Through the gardens: from the first camp centre to the first flare's announcement, seconds | 240          |
-| Through the gardens: from one flare to the next, seconds                                   | 210          |
-| Fuel plants in the city: Shock treatment, Through the gardens                              | 4 and 6      |
+| Value                                                                                               | Amount       |
+| --------------------------------------------------------------------------------------------------- | ------------ |
+| Substrate and water at the start of Shock treatment                                                 | 2000 and 350 |
+| Substrate and water at the start of Through the gardens                                             | 1500 and 300 |
+| Great flare: warning, seconds                                                                       | 60           |
+| Great flare: length, seconds                                                                        | 75           |
+| Great flare: fuel production                                                                        | 0%           |
+| Great flare: damage per second to light units in the open                                           | 1            |
+| Great flare: time its light takes to rise and to fall, seconds                                      | 6            |
+| Shock treatment: from the camp centre to the start of the first great flare, seconds                | 510          |
+| Shock treatment: from the start of one great flare to the next, seconds                             | 270          |
+| Shock treatment: from the camp centre to the raid before the first great flare, seconds             | 200          |
+| Shock treatment: tamed beasts of a raid with a great flare leave after the others, seconds          | 25           |
+| Shock treatment: a unit has reached the shade by a way into the city within, from its middle, tiles | 4            |
+| Most time for the last radio messages after the ruins are searched, seconds                         | 80           |
+| Guards of a part of the city notice and chase within, tiles                                         | 9 and 13     |
+| Guards of another group come to help within, with a working radar, tiles                            | 30           |
+| A unit searches the ruins within, from their edge, tiles                                            | 2            |
+| Through the gardens: guards of a garden notice and chase within, tiles                              | 8 and 12     |
+| Through the gardens: a camp centre takes a garden within, from the garden's middle, tiles           | 8            |
+| Through the gardens: from when a garden is taken to the packs that come for it, seconds             | 40           |
+| Through the gardens: size of those packs, nippers                                                   | 5, 6, 2 × 5  |
+| Through the gardens: from the first camp centre to the first raid, seconds                          | 240          |
+| Through the gardens: from one raid to the next, seconds                                             | 200          |
+| Through the gardens: from the first camp centre to the first flare's announcement, seconds          | 240          |
+| Through the gardens: from one flare to the next, seconds                                            | 210          |
+| Fuel plants in the city: Shock treatment, Through the gardens                                       | 4 and 6      |
 
 A great flare costs a unit in the open 75 health: more than half of a squad of rifle infantry, and three quarters of one of rocket infantry.
 
 | Shinsei's units                              | Augmented troopers | Rocket infantry | Tamed beasts | Main tanks | Chimera | Gun turrets |
 | -------------------------------------------- | ------------------ | --------------- | ------------ | ---------- | ------- | ----------- |
-| Shock treatment: north-west way in           | 3                  | 1               | 2            | 1          | None    | 4           |
-| Shock treatment: north-east way in           | 3                  | 1               | 2            | 1          | None    | 4           |
+| Shock treatment: north-west way in           | 3                  | 1               | 2            | 2          | None    | 4           |
+| Shock treatment: north-east way in           | 3                  | 1               | 2            | 2          | None    | 4           |
 | Shock treatment: head office                 | 4                  | 2               | 3            | 2          | 1       | 4           |
 | Shock treatment: raid before the first flare | 2                  | None            | 2            | None       | None    | None        |
 | Shock treatment: raid with each great flare  | 3                  | 1               | 4            | None       | None    | None        |

@@ -394,6 +394,14 @@ describe('HubScreen', () => {
     expect(find('hub-end')?.textContent).toContain('later version');
   });
 
+  it('has Brandt talk in place of a briefing after mission 9 (D-32.20)', () => {
+    const { press, text } = open('shockTreatment');
+    press('hub-brandt');
+    const [first] = DIALOGUE.shockTreatment.hub.brandt ?? [];
+    expect(first?.who).toBe('brandt');
+    expect(text()).toContain('the merger is complete');
+  });
+
   it('has nobody at Dispatch while there is neither a briefing nor anything to say', () => {
     expect(open('arrivalFee').find('hub-brandt')).toBeNull();
   });

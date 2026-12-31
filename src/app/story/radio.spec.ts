@@ -5,7 +5,12 @@ import { applyCommands, type Command } from '../../game/commands';
 import { createMission, type MissionState } from '../../game/mission';
 import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../../game/scenarios/hostile-takeover';
 import type { Scenario } from '../../game/scenarios/scenario';
-import { DIALOGUE, type RadioEntry, type StoryKey } from '../../game/story/dialogue';
+import {
+  DIALOGUE,
+  type MissionDialogue,
+  type RadioEntry,
+  type StoryKey,
+} from '../../game/story/dialogue';
 import { SCRIPTS } from '../../game/story/script';
 import { happened, type Trigger } from '../../game/story/triggers';
 import { runTicks } from '../../game/testing/run-ticks';
@@ -219,16 +224,32 @@ describe('Radio (REQ-STO-002)', () => {
     expect(state.result?.outcome).toBe('won');
   });
 
-  it.each(Object.values(DIALOGUE))(
-    'leaves time to read what is said after the last goal: $name (D-34.8)',
-    ({ goals, radio }) => {
-      const last = radio.find(({ when }) => when === goals.at(-1)?.id);
-      const texts = TestBed.inject(Texts);
-      const ms = last?.lines.reduce((sum, { key }) => sum + readingMs(texts.text(key)), 0);
+  /** How long it takes to read what is said when a goal is done. */
+  const readingAt = ({ radio }: MissionDialogue, goal: string | undefined) => {
+    const texts = TestBed.inject(Texts);
+    const lines = radio.find(({ when }) => when === goal)?.lines ?? [];
+    return lines.reduce((sum, { key }) => sum + readingMs(texts.text(key)), 0);
+  };
+
+  it.each(Object.entries(DIALOGUE))(
+    'leaves time to read what is said after the last goal: %s (D-34.8)',
+    (name, dialogue) => {
+      const ms = readingAt(dialogue, dialogue.goals.at(-1)?.id);
       expect(ms).toBeGreaterThan(0);
-      expect(ms).toBeLessThan(VALUES.story.lastWords * 1000);
+      expect(ms).toBeLessThan((SCRIPTS[name]?.lastWords ?? VALUES.story.lastWords) * 1000);
     },
   );
+
+  it('leaves time for what is said when the city gives up too, if its ruins are searched at once', () => {
+    const texts = TestBed.inject(Texts);
+    const { shockTreatment } = DIALOGUE;
+    const goals = ['headOfficeDestroyed', 'ruinsSearched'];
+    const ms = goals.reduce((sum, goal) => sum + readingAt(shockTreatment, goal), 0);
+    // Whatever is being said at that moment is said to its end first.
+    const lines = shockTreatment.radio.flatMap((entry) => entry.lines);
+    const longest = Math.max(...lines.map(({ key }) => readingMs(texts.text(key))));
+    expect(ms + longest).toBeLessThan((SCRIPTS['shockTreatment']?.lastWords ?? 0) * 1000);
+  });
 
   describe('after the last goal (D-34.8)', () => {
     it('says that all was heard once the last message was read', () => {

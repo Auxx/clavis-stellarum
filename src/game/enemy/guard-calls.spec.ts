@@ -526,7 +526,8 @@ describe('a radar that calls nobody (AC-RAD-005.2)', () => {
 
   it('is that of every mission before mission 9', () => {
     for (const [name, { radarCallsGuards }] of Object.entries(SCENARIOS)) {
-      expect(radarCallsGuards, name).toBeUndefined();
+      if (name === 'shockTreatment') expect(radarCallsGuards).toBe('green');
+      else expect(radarCallsGuards, name).toBeUndefined();
     }
   });
 });

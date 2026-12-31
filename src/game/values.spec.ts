@@ -629,6 +629,19 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        shockTreatment: {
+          interest: 0.014,
+          charges: {
+            campCentre: 18_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            greatFlare: 8_800,
+            confidentiality: 4_900,
+            victoryParty: 260,
+          },
+          pay: 21_000,
+        },
       },
       harderMissions: {
         collateral: {
@@ -882,6 +895,24 @@ describe('the values of Short supply (values.md)', () => {
       { ...none, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2 },
       { ...none, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 3, mainTank: 1 },
     ]);
+  });
+});
+
+describe('the values of Shock treatment (values.md)', () => {
+  it('has them', () => {
+    const none = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0 };
+    expect(VALUES.shockTreatment).toEqual({
+      start: { substrate: 2000, water: 350 },
+      firstFlare: 510,
+      flareInterval: 270,
+      earlyRaid: { time: 200, units: { ...none, augmentedTrooper: 2, tamedBeast: 2 } },
+      flareRaid: { ...none, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 4 },
+      beastsAfter: 25,
+      fuelPlants: 4,
+      inShade: 4,
+      guards: { alertRange: 9, chaseLimit: 13 },
+    });
+    expect(VALUES.headOffice).toEqual({ mostUnits: 40, lastWords: 80, searchWithin: 2 });
   });
 });
 

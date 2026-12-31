@@ -45,6 +45,9 @@ export const PLAIN_CHARGES = [
   'stocktaking',
   'towerStorage',
   'broadcastLicence',
+  'greatFlare',
+  'confidentiality',
+  'victoryParty',
   'rounding',
   'pay',
 ] as const satisfies readonly (MissionCharge | 'interest' | 'rounding' | 'pay')[];
