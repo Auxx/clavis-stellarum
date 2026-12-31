@@ -1932,6 +1932,22 @@ describe('MissionScreen', () => {
       });
     });
 
+    it.each([
+      ['ordinary', 'A flare has caused a blackout'],
+      ['great', 'A great flare has caused a blackout'],
+    ] as const)('says what causes a blackout: %s flare (AC-ECO-007.7)', async (strength, text) => {
+      const { fixture, state, settle } = await openMission();
+      state.flare = { startTick: state.tick, endTick: state.tick + 600, told: true, strength };
+      state.surges.blue = { kind: 'blackout', endTick: state.tick + 400 };
+      settle();
+      settle();
+      const spoken = fixture.debugElement.injector
+        .get(Notifications)
+        .current()
+        .map((notice) => notice.spoken);
+      expect(spoken.join()).toContain(text);
+    });
+
     it('tells of shields when an overcharge is spoken of, if the player has a carrier (AC-UNT-017.5)', async () => {
       const { fixture, state, settle } = await openMission();
       const spoken = () =>

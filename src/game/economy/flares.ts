@@ -142,8 +142,8 @@ export function flareStatus(state: MissionState): FlareStatus {
   return strength === 'great' ? { phase: 'later', seconds, strength } : { phase: 'none' };
 }
 
-/** Whether the player was told of a flare that is coming, or one is under way: the time to be in the shade. */
-export function isFlareNear(state: MissionState): boolean {
+/** Whether the player was told of a flare that is coming, or one is under way. Patrols go to the shade later (D-60.16). */
+export function isFlareTold(state: MissionState): boolean {
   const { phase } = flareStatus(state);
   return phase === 'coming' || phase === 'under way';
 }
@@ -195,7 +195,7 @@ export function isHurtByFlare(state: MissionState, unit: Unit): boolean {
  * to the end, so that the player can bring them to shelter in time. 0 where flares hurt nobody.
  */
 export function unitsInTheOpen(state: MissionState, faction: Faction): number {
-  if (!state.flaresHurtUnits || !isFlareNear(state)) return 0;
+  if (!state.flaresHurtUnits || !isFlareTold(state)) return 0;
   let count = 0;
   for (const unit of state.units) {
     if (unit.faction === faction && unit.health > 0 && isInTheOpen(state, unit)) count++;

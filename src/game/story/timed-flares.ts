@@ -24,6 +24,7 @@ const flareUntold: Condition = ({ flare }) => flare !== null && !flare.told;
  * it, and `flareCalled` happens when the player is told (REQ-RAD-004). One that they don't know of
  * yet when the last goal for them is done never comes. After a great one, the next is planned as soon as
  * it is over, because the player can always see how long it is until then (AC-ECO-007.3).
+ * So a mission with great ones can't announce others in between.
  */
 export function timedFlares({
   since,

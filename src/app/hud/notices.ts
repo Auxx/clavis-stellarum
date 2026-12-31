@@ -151,7 +151,7 @@ export function surgeNotice(
   texts: Texts,
   hasShield: boolean,
   /** Whether the flare that is on, if any, is a great one (AC-ECO-007.7). */
-  greatFlare = false,
+  greatFlare: boolean,
 ): Notice | undefined {
   if (status.phase === 'none') return undefined;
   const seconds = texts.number(status.seconds);

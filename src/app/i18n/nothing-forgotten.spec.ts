@@ -363,9 +363,9 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
           flareNotice({ phase: 'under way', seconds: 9, strength: 'great' }, inTheOpen, texts),
           flareNotice({ phase: 'later', seconds: 9, strength: 'great' }, inTheOpen, texts),
         ]),
-        surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, false),
-        surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, true),
-        surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false),
+        surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, false, false),
+        surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, true, false),
+        surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false, false),
         surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false, true),
         siteNotice({ id: 1, type: 'wall', percent: 5, cancellable: true }, texts),
         ...refusals.map((refusal) =>

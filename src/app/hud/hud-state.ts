@@ -9,7 +9,7 @@ import { type Building, middleOf } from '../../game/buildings/building';
 import { constructionOf } from '../../game/buildings/construction';
 import { buildingsOf } from '../../game/buildings/queries';
 import { secondsToTicks } from '../../game/clock';
-import { type FlareStatus, flareStatus, isFlareNear } from '../../game/economy/flares';
+import { type FlareStatus, flareStatus, isFlareTold } from '../../game/economy/flares';
 import { constructionTicksOf, type WithBonuses } from '../../game/bonuses';
 import { factionFuel } from '../../game/economy/fuel';
 import {
@@ -270,7 +270,7 @@ export function bankOf(
     refusal: overchargeRefusal(state, bank),
     seconds: surge.phase === 'none' ? 0 : surge.seconds,
     flareComing: flareStatus(state).phase === 'coming',
-    greatFlare: isFlareNear(state) && state.flare?.strength === 'great',
+    greatFlare: isFlareTold(state) && state.flare?.strength === 'great',
     shieldsDark: hasShieldCarrier(state, faction) ? VALUES.shields.dark : 0,
   };
 }

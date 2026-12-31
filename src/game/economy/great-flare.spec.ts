@@ -19,7 +19,7 @@ import {
   flareFactor,
   flareLight,
   flareStatus,
-  isFlareNear,
+  isFlareTold,
   isFlareOn,
   planFlare,
   unitsInTheOpen,
@@ -381,12 +381,12 @@ describe('the schedule of great flares (AC-ECO-007.2)', () => {
     planFlare(state, 'great', 225);
     expect(flareStatus(state)).toEqual({ phase: 'later', seconds: 225, strength: 'great' });
     // Nobody has to go to the shade yet.
-    expect(isFlareNear(state)).toBe(false);
+    expect(isFlareTold(state)).toBe(false);
     expect(unitsInTheOpen(state, 'blue')).toBe(0);
     runTicks(state, secondsToTicks(100));
     expect(flareStatus(state)).toEqual({ phase: 'later', seconds: 125, strength: 'great' });
     tellOfFlare(state);
-    expect(isFlareNear(state)).toBe(true);
+    expect(isFlareTold(state)).toBe(true);
     expect(unitsInTheOpen(state, 'blue')).toBe(1);
   });
 
@@ -402,11 +402,15 @@ describe('the schedule of great flares (AC-ECO-007.2)', () => {
       let most = 0;
       let before = flareLight(state);
       let highest = 0;
+      let falls = false;
       while (state.flare) {
         tick(state);
         const light = flareLight(state);
         most = Math.max(most, Math.abs(light - before));
         highest = Math.max(highest, light);
+        // Up once and down once, without a flicker.
+        if (light < before) falls = true;
+        else if (falls) expect(light).toBe(before);
         before = light;
       }
       expect(highest).toBe(1);
