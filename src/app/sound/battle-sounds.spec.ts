@@ -370,7 +370,7 @@ describe('BattleSounds', () => {
       expect(hear([office, buildingLost('green')])).toEqual(['headOfficeLost', 'buildingLost']);
     });
 
-    it('plays the fall of a head office once in a real fight (AC-SND-001.8)', () => {
+    it('plays the fall of a head office once in a running mission (AC-SND-001.8)', () => {
       const office = placeBuilding(state, 'headOffice', 'green', 34, 32, { finished: true });
       office.health = 0;
       const heard: SoundName[] = [];

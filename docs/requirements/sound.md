@@ -80,7 +80,7 @@ They belong to the notifications group.
 
 ## REQ-SND-003 In battle
 
-- **AC-SND-003.1** What happens at a place on the map is heard only when the player sees that place at that moment and it is on the screen. So sound never tells of an enemy that the player can't see.
+- **AC-SND-003.1** What happens at a place on the map is heard only when the player sees that place at that moment and it is on the screen. So sound never tells of an enemy that the player can't see. The fall of a head office is the one exception (AC-SND-001.8).
 - **AC-SND-003.2** It comes from the left or the right as it is on the screen, and is quieter when the map is zoomed out farther than a mission starts with. _(Left and right: my call.)_
 - **AC-SND-003.3** Shots, hits, bites and explosions vary a little in pitch and volume each time.
 - **AC-SND-003.4** The same sound doesn't start twice within 60 milliseconds, and at most 24 sounds of the game group play at once. Beyond that, new ones are left out, except that an explosion takes the place of a shot. _(The numbers: my call.)_

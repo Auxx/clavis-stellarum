@@ -19,6 +19,12 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - Can the player dismiss a radio message before its time is up, and how? AC-STO-002.4 allows it, and
   the next message then comes at once, but nothing on the screen does it yet.
 
+## Sound
+
+- Should a great flare take the place of a shot when 24 sounds play at once, as explosions do (AC-SND-003.4)? Now it is left out,
+  as an ordinary flare is, and in Shock treatment a raid arrives at about the same time (AC-WAR-012.5). Nobody has met it yet
+  (found with plan 0.8.0-07). Listen for it when plan 0.8.0-12 is played.
+
 ## Mission 3
 
 - Should somebody on the radio say so when the player is given substrate because they have run out
