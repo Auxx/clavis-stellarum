@@ -1,9 +1,9 @@
-import { type Building, middleOf } from '../buildings/building';
+import { type Building, distanceToBuilding, middleOf } from '../buildings/building';
 import { buildingsOf } from '../buildings/queries';
-import { canTarget } from '../combat/choose-target';
+import { canTarget, isInReach } from '../combat/choose-target';
 import { orderAttack } from '../combat/attack';
 import { forEachHit } from '../combat/hits';
-import { rangeOf } from '../combat/weapons';
+import { rangeOf, weaponOf } from '../combat/weapons';
 import { secondsToTicks, TICK_RATE } from '../clock';
 import type { Faction } from '../faction';
 import { isInShelter, objectTiles, TileKind } from '../map/map-data';
@@ -11,14 +11,22 @@ import type { MissionState } from '../mission';
 import { isBlocked } from '../path/blocked-grid';
 import { findPath } from '../path/find-path';
 import { keepTogether } from '../units/keep-together';
-import { isLeftInPeace, type Point, startTravel, type Unit } from '../units/unit';
-import { VALUES } from '../values';
+import { findSpot, type Place, placeOf, reachablePoint, spotsRound } from '../units/order-move';
+import { type GuardPost, isLeftInPeace, type Point, startTravel, type Unit } from '../units/unit';
+import { UNIT_RADIUS } from '../units/unit-sizes';
+import { type UnitType, VALUES } from '../values';
 import { canSee } from '../vision';
 import { type GuardCalls, updateGuardCalls } from './guard-calls';
 import { hasGivenUp, isEnemy } from './gave-up';
 
 /** How far a guard may be from its post and still count as being there, in tiles. */
 const AT_POST = 1;
+
+/**
+ * How far inside the chase limit and the reach of a clinic a new post is, in tiles, so that a guard that stops a
+ * bit short of it is still inside.
+ */
+const POST_MARGIN = 0.5;
 
 /** How far a unit out of sight may get from where a guard heads before it heads anew, in tiles. */
 const REAIM = 1;
@@ -53,6 +61,10 @@ export interface GuardGroup extends Point {
    * its own place, and not those of a group that it helps.
    */
   targetIds: number[];
+  /**
+   * That its living guards have left it (`fallBack`), so that no other group comes to help it. Left out until then.
+   */
+  givenUp?: true;
   /** The name of the group that its guards have gone to help (REQ-RAD-005). Left out while they help none. */
   helps?: string;
   /**
@@ -90,12 +102,20 @@ export interface Patrol {
  * its faction within `VALUES.guardCalls.range` that has. Its guards are then held by the chase limit of that
  * group and not their own, and whoever hits them is that group's attacker too. Patrols and the chimera don't
  * go to help, though a patrol is helped.
+ *
+ * A guard that is falling back to a new place (`fallBack`) goes there, and doesn't go to help. On its way it
+ * stops only for somebody who fires at it and is in reach of its weapon, and never chases. Once it is within the
+ * chase limit of its new group it defends that place as any guard.
  */
 export function defend(state: MissionState): void {
   if (state.guardCalls) updateGuardCalls(state);
   // Also those destroyed in this tick, so that the others go after who did it.
   const guards = state.units.filter((unit) => unit.guardPost);
   const attackers = findAttackers(state, guards);
+  // Looked up only when there is somebody who is falling back.
+  const shooters = guards.some(({ guardPost }) => guardPost?.fallingBack)
+    ? findShooters(state)
+    : undefined;
   // Those of every group come first, so that a group knows who else needs help.
   const found = new Map<GuardGroup, Unit[]>();
   for (const group of state.guardGroups) {
@@ -123,6 +143,14 @@ export function defend(state: MissionState): void {
     for (const guard of own) {
       // A deployed mech stays, and fires at whoever comes in range.
       if (guard.health <= 0 || guard.deployed) continue;
+      const post = guard.guardPost;
+      if (post?.fallingBack) {
+        if (isAtPost(guard)) delete post.fallingBack;
+        else {
+          goOn(state, group, guard, post.fallingBack, targets, limit, shooters?.get(guard.id));
+          continue;
+        }
+      }
       // Their targets are within the chase limit of their own group, which is the one that counts here.
       if (theirs && goesToHelp(guard)) engage(state, guard, theirs);
       else if (distance(guard, group) > limit) goBack(guard);
@@ -155,6 +183,8 @@ function chooseHelped(
     let nearestDistance = Infinity;
     for (const [other, targets] of found) {
       if (other.faction !== group.faction || targets.length === 0) continue;
+      // Nobody comes for a place that was given up.
+      if (other.givenUp) continue;
       const apart = distance(group, other);
       if (apart > VALUES.guardCalls.range) continue;
       if (other.name === group.helps) {
@@ -170,6 +200,127 @@ function chooseHelped(
   if (helped) group.helps = helped.name;
   else delete group.helps;
   return helped;
+}
+
+/** Who hit each unit or building in this tick, by its id. */
+function findShooters(state: MissionState): Map<number, number[]> {
+  const shooters = new Map<number, number[]>();
+  forEachHit(state.events, (targetId, shooterId) => {
+    const all = shooters.get(targetId);
+    if (all) all.push(shooterId);
+    else shooters.set(targetId, [shooterId]);
+  });
+  return shooters;
+}
+
+/**
+ * Has a guard that is falling back go on, fight whoever fires at it from within reach, or defend its new place.
+ * `hitBy` has who hit it in this tick.
+ */
+function goOn(
+  state: MissionState,
+  group: GuardGroup,
+  guard: Unit,
+  fallingBack: NonNullable<GuardPost['fallingBack']>,
+  targets: readonly Unit[],
+  limit: number,
+  hitBy: readonly number[] = [],
+): void {
+  const weapon = weaponOf(guard);
+  const inReach = (id: number): Unit | Building | undefined => {
+    const foe =
+      state.units.find((unit) => unit.id === id) ??
+      state.buildings.find((building) => building.id === id);
+    if (!foe || weapon === null || !canTarget(state, guard, foe)) return undefined;
+    return isInReach(state, guard, foe, weapon) ? foe : undefined;
+  };
+  const before = fallingBack.foeId;
+  let foe = before === null ? undefined : inReach(before);
+  for (let i = 0; !foe && i < hitBy.length; i++) foe = inReach(hitBy[i] as number);
+  fallingBack.foeId = foe?.id ?? null;
+  if (foe) {
+    const { order } = guard;
+    if (order?.type !== 'attack' || order.targetId !== foe.id) orderAttack(state, guard, foe);
+  } else if (targets.length > 0 && distance(guard, group) <= limit) {
+    engage(state, guard, targets);
+  } else if (before !== null || guard.order || guard.travel) {
+    goBack(guard);
+  } else if (state.tick % RETURN_TICKS === 0) {
+    // It got as near as it could, and tries again once in a while.
+    setOut(guard);
+  }
+}
+
+/**
+ * Has the living guards of a group leave it for another one, when their garden is lost (AC-WAR-013.6). Each gets
+ * a new post there, and sets out at once. Others, such as tanks, stay, and nobody comes to help the group that
+ * was left. Nothing happens once their city has given up. Throws if there is no group of a name, which is a
+ * mistake in the mission.
+ */
+export function fallBack(state: MissionState, from: string, to: string): void {
+  const groupNamed = (name: string) => {
+    const group = state.guardGroups.find((one) => one.name === name);
+    if (!group) throw new Error(`There is no guard group "${name}"`);
+    return group;
+  };
+  const left = groupNamed(from);
+  const joined = groupNamed(to);
+  if (hasGivenUp(state, left.faction)) return;
+  left.givenUp = true;
+  const guards = state.units.filter(
+    (unit) => unit.guardPost?.group === from && unit.living && unit.health > 0,
+  );
+  if (guards.length === 0) return;
+  const posts = newPosts(state, joined, guards);
+  posts.forEach(([guard, { x, y }]) => {
+    guard.guardPost = { x, y, group: to, fallingBack: { foeId: null } };
+    setOut(guard);
+  });
+}
+
+/**
+ * A post in a group for each of some guards who come to it, the nearest to its middle first. No post overlaps
+ * another, the post of any other guard or a unit without a post. All are within the chase limit, and within
+ * reach of a gene clinic of the group's if there is room there, because only there do they get their mutations.
+ */
+function newPosts(
+  state: MissionState,
+  group: GuardGroup,
+  guards: readonly Unit[],
+): [Unit, Point][] {
+  const coming = new Set(guards);
+  const taken: Place[] = state.units
+    .filter((unit) => !coming.has(unit) && unit.health > 0)
+    .map((unit) =>
+      unit.guardPost
+        ? { x: unit.guardPost.x, y: unit.guardPost.y, radius: UNIT_RADIUS[unit.type] }
+        : placeOf(unit),
+    );
+  const away = (point: Point) => distance(point, group);
+  const sorted = [...guards].sort((a, b) => away(a) - away(b) || a.id - b.id);
+  // The middle itself may be under a building or closed in, so this starts where a guard can get to.
+  const centre = reachablePoint(state, sorted[0] as Unit, group.x, group.y);
+  // Enough to cover the circle of the chase limit on open ground.
+  const around = spotsRound(state, centre, 4 * (group.chaseLimit + 1) ** 2)
+    .filter((spot) => away(spot) <= group.chaseLimit - POST_MARGIN)
+    .sort((a, b) => away(a) - away(b));
+  const clinics = buildingsOfOutpost(state, group.name).filter(
+    ({ type, health }) => type === 'geneClinic' && health > 0,
+  );
+  const reach = VALUES.geneClinic.reach - POST_MARGIN;
+  const byClinic = around.filter((spot) =>
+    clinics.some((clinic) => distanceToBuilding(clinic, spot) <= reach),
+  );
+  const triedByClinic = new Map<UnitType, number>();
+  const triedAround = new Map<UnitType, number>();
+  return sorted.map((guard) => {
+    const post =
+      findSpot(state, guard, byClinic, taken, triedByClinic) ??
+      findSpot(state, guard, around, taken, triedAround) ??
+      centre;
+    taken.push({ x: post.x, y: post.y, radius: UNIT_RADIUS[guard.type] });
+    return [guard, post];
+  });
 }
 
 /** Whether a guard leaves its place to help another group. The chimera doesn't (AC-RAD-005.3). */
@@ -231,7 +382,9 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
     if (guard && name !== undefined) {
       const group = state.guardGroups.find((one) => one.name === name);
       if (!group || isAtOwnPlace(group, guard)) add(name, shooterId);
-      if (group?.helps && goesToHelp(guard)) add(group.helps, shooterId);
+      if (group?.helps && goesToHelp(guard) && !guard.guardPost?.fallingBack) {
+        add(group.helps, shooterId);
+      }
       return;
     }
     const building = state.buildings.find(({ id }) => id === targetId);

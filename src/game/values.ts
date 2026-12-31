@@ -1302,6 +1302,19 @@ export const VALUES = {
     flareInterval: 200,
   },
 
+  /**
+   * Through the gardens, mission 9 of 0.8.0 (REQ-WAR-013). Times are in seconds, and distances in tiles. The gardens
+   * and their fall back are in `story/gardens.ts`.
+   */
+  throughTheGardens: {
+    /** How the guards of a garden and of the city notice and chase. */
+    guards: { alertRange: 8, chaseLimit: 12 },
+    /** A camp centre takes a garden if its middle is this near the garden's middle (AC-WAR-013.4). */
+    takenWithin: 8,
+    /** The packs that come for a garden: from when it is taken, and their sizes, for each garden taken in turn. */
+    packs: { delay: 40, sizes: [[5], [6], [5, 5]] },
+  },
+
   /** Short supply, a mission of 0.7.0 (REQ-WAR-008). Times are in seconds. */
   shortSupply: {
     /** How long after a harvester of Shinsei's is lost a new one comes out of the vehicle factory (AC-WAR-008.4). */

@@ -4,6 +4,7 @@ import { BUILDINGS } from './buildings';
 import { COMBAT, COMBAT_SHINSEI } from './combat';
 import { ENDING_LOST, ENDING_WON } from './endings';
 import { FUEL_RIG } from './fuel-rig';
+import { GARDENS } from './gardens';
 import { GOALS, LONG_GOALS } from './goals';
 import { GREAT_FLARE } from './great-flare';
 import { HEAD_OFFICE } from './head-office';
@@ -60,6 +61,7 @@ export const DEV_SCENARIOS: Record<string, Scenario> = {
   [WILDLIFE.name]: WILDLIFE,
   [WORKERS.name]: WORKERS,
   [HEAD_OFFICE.name]: HEAD_OFFICE,
+  [GARDENS.name]: GARDENS,
   [SHINSEI_CITY.name]: SHINSEI_CITY,
   [BONUSES_SCENARIO.name]: BONUSES_SCENARIO,
   [ENDING_WON.name]: ENDING_WON,

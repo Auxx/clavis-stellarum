@@ -75,6 +75,11 @@ export type Order = MoveOrder | AttackOrder | RepairOrder | HijackOrder;
 export interface GuardPost extends Point {
   /** The `name` of its `GuardGroup`. */
   group: string;
+  /**
+   * That it is on its way to a new place, after it left its garden (AC-WAR-013.6). `foeId` is who it has stopped
+   * to fight, or null. Left out once it is at its post.
+   */
+  fallingBack?: { foeId: number | null };
 }
 
 /** What a slab does (REQ-WLD-003). Plain data. */
