@@ -56,6 +56,6 @@ describe('the shelter scenario', () => {
     runTicks(state, secondsToTicks(5) - 1);
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     runTicks(state, 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20, strength: 'ordinary' });
   });
 });

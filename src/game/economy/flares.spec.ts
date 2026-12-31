@@ -154,11 +154,15 @@ describe('flareStatus', () => {
     run(state, secondsToTicks(first - warning) - 1);
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     tick(state);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning, strength: 'ordinary' });
     run(state, secondsToTicks(warning) - 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 1 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 1, strength: 'ordinary' });
     tick(state);
-    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: length });
+    expect(flareStatus(state)).toEqual({
+      phase: 'under way',
+      seconds: length,
+      strength: 'ordinary',
+    });
     run(state, secondsToTicks(length));
     expect(flareStatus(state)).toEqual({ phase: 'none' });
   });
@@ -211,12 +215,16 @@ describe('flares that the script announces (AC-TUT-001.7)', () => {
     const state = quiet();
     run(state, 50);
     announceFlare(state);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning, strength: 'ordinary' });
     run(state, secondsToTicks(warning) - 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 1 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 1, strength: 'ordinary' });
     expect(flareFactor(state)).toBe(1);
     tick(state);
-    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: length });
+    expect(flareStatus(state)).toEqual({
+      phase: 'under way',
+      seconds: length,
+      strength: 'ordinary',
+    });
     expect(flareFactor(state)).toBe(fuelFraction);
     run(state, secondsToTicks(length) - 1);
     expect(flareFactor(state)).toBe(fuelFraction);
@@ -237,12 +245,16 @@ describe('flares that the script announces (AC-TUT-001.7)', () => {
     expect(state.flare).toEqual(before);
 
     run(state, secondsToTicks(warning + length - seconds) - 1);
-    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: 1 });
+    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: 1, strength: 'ordinary' });
     // It gets its whole warning too.
     tick(state);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: warning, strength: 'ordinary' });
     run(state, secondsToTicks(warning));
-    expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: length });
+    expect(flareStatus(state)).toEqual({
+      phase: 'under way',
+      seconds: length,
+      strength: 'ordinary',
+    });
     run(state, secondsToTicks(length));
     expect(state.flare).toBeNull();
   });

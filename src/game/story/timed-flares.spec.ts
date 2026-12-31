@@ -69,7 +69,7 @@ function watch(state: MissionState, seconds: number, each: () => void = () => un
     const burning = isFlareOn(state);
     tick(state);
     each();
-    if (before === 'none' && flareStatus(state).phase === 'coming') told.push(state.tick - from);
+    if (before !== 'coming' && flareStatus(state).phase === 'coming') told.push(state.tick - from);
     if (!burning && isFlareOn(state)) started.push(state.tick - from);
   }
   return { told, started };
@@ -223,6 +223,43 @@ describe('timedFlares', () => {
         expect([...strengths]).toEqual(['great']);
       },
     );
+
+    it('counts down to the next one all the time between two, and not after the goal (AC-ECO-007.3)', () => {
+      const run = (stop: number) => {
+        const state = missionWithScript({
+          goals: [[{ id: 'goal', done: after(1000) }]],
+          triggers: [
+            { name: 'start', when: () => true },
+            { name: 'stop', when: after(stop) },
+            ...timedFlares({
+              since: 'start',
+              first: 30,
+              interval: 300,
+              until: 'stop',
+              strength: 'great',
+            }),
+          ],
+        });
+        state.randomFlares = false;
+        state.flare = null;
+        tick(state);
+        const seen: string[] = [];
+        watch(state, 400, () => {
+          const { phase } = flareStatus(state);
+          if (seen.at(-1) !== phase) seen.push(phase);
+          if (phase === 'later') {
+            const { startTick = 0 } = state.flare ?? {};
+            // 390 seconds after the start.
+            expect(startTick).toBe(1 + secondsToTicks(390));
+          }
+        });
+        return seen;
+      };
+      expect(run(1000)).toEqual(['none', 'coming', 'under way', 'later', 'coming', 'under way']);
+      // Done during the first one, and between the two.
+      expect(run(100)).toEqual(['none', 'coming', 'under way', 'none']);
+      expect(run(200)).toEqual(['none', 'coming', 'under way', 'later', 'none']);
+    });
 
     it('can be told at once, and refuses those that would be planned before the last one is over', () => {
       expect(() =>

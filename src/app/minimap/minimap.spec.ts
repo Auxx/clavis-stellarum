@@ -130,6 +130,10 @@ describe('Minimap (REQ-RAD-002)', () => {
     state.tick++;
     await draw();
     expect(message()).toBe('No signal: flare');
+    bringFlareForward(state, 0, 'great');
+    state.tick++;
+    await draw();
+    expect(message()).toBe('No signal: great flare');
     state.flare = null;
     state.tick++;
     await draw();

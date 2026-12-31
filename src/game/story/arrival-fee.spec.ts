@@ -296,7 +296,11 @@ describe('the first flare of mission 1', () => {
     put([unit], { x: FIRST_SHELTER.x, y: FIRST_SHELTER.y + 7.9 });
     tick(state);
     expect(at(state, 'firstFlareAnnounced')).toBe(state.tick);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: VALUES.flares.warning });
+    expect(flareStatus(state)).toEqual({
+      phase: 'coming',
+      seconds: VALUES.flares.warning,
+      strength: 'ordinary',
+    });
   });
 
   it('leaves everybody who ignores it (AC-TUT-002.5)', () => {
@@ -379,7 +383,11 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     const since = (state.tick - (at(state, 'roverSeen') as number)) / TICK_RATE;
     expect(since).toBeGreaterThanOrEqual(reading);
     expect(since).toBeLessThan(reading + 2);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: VALUES.flares.warning });
+    expect(flareStatus(state)).toEqual({
+      phase: 'coming',
+      seconds: VALUES.flares.warning,
+      strength: 'ordinary',
+    });
   });
 
   it('waits until the messages about the beacon were read too', () => {
@@ -425,7 +433,11 @@ describe('the second flare of mission 1 (AC-TUT-002.2)', () => {
     expect(at(state, 'secondFlareAnnounced')).toBeNull();
     runUntil(state, 'secondFlareAnnounced', 40);
     expect(at(state, 'secondFlareAnnounced')).toBe(at(state, 'firstFlareEnded'));
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: VALUES.flares.warning });
+    expect(flareStatus(state)).toEqual({
+      phase: 'coming',
+      seconds: VALUES.flares.warning,
+      strength: 'ordinary',
+    });
   });
 
   it('can be ignored like the first one, and somebody is still left to win', () => {

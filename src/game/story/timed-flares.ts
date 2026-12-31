@@ -1,7 +1,7 @@
 import { type FlareStrength, flareValuesOf } from '../economy/flare-strength';
 import { isTimeToTell, tellOfFlare } from '../economy/flare-warnings';
 import { dropFlare, planFlare } from '../economy/flares';
-import { all, type Condition, every, happened, not, type Trigger } from './triggers';
+import { after, all, type Condition, every, happened, not, type Trigger } from './triggers';
 
 interface TimedFlares {
   /** The goal or trigger that the times are counted from. */
@@ -22,7 +22,8 @@ const flareUntold: Condition = ({ flare }) => flare !== null && !flare.told;
 /**
  * The triggers for flares that come by time. Each is planned as long ahead as a radar can warn of
  * it, and `flareCalled` happens when the player is told (REQ-RAD-004). One that they don't know of
- * yet when the last goal for them is done never comes.
+ * yet when the last goal for them is done never comes. After a great one, the next is planned as soon as
+ * it is over, because the player can always see how long it is until then (AC-ECO-007.3).
  */
 export function timedFlares({
   since,
@@ -38,13 +39,31 @@ export function timedFlares({
   if (interval < radarWarning + length) {
     throw new Error(`The flares after "${since}" are too close together`);
   }
+  const plans: Trigger[] =
+    strength === 'great'
+      ? [
+          {
+            name: 'flarePlanned',
+            when: all(not(happened(until)), after(planned, since)),
+            then: (state) => planFlare(state, strength),
+          },
+          {
+            name: 'nextFlarePlanned',
+            when: all(not(happened(until)), every(interval, first + warning + length, since)),
+            until: () => true,
+            then: (state) => planFlare(state, strength, interval - length),
+          },
+        ]
+      : [
+          {
+            name: 'flarePlanned',
+            when: all(not(happened(until)), every(interval, planned, since)),
+            until: () => true,
+            then: (state) => planFlare(state, strength),
+          },
+        ];
   return [
-    {
-      name: 'flarePlanned',
-      when: all(not(happened(until)), every(interval, planned, since)),
-      until: () => true,
-      then: (state) => planFlare(state, strength),
-    },
+    ...plans,
     // Before the next one, so that none is told in the tick in which the goal is done.
     {
       name: 'flareDropped',

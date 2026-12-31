@@ -62,6 +62,13 @@ describe('surgeNotice (AC-BLD-008.4, 008.7)', () => {
     expect(spoken(9)).toBe(spoken(8));
   });
 
+  it('blames a great flare for the blackout that it causes (AC-ECO-007.7)', () => {
+    const spoken = (great: boolean) =>
+      surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false, great)?.spoken;
+    expect(spoken(true)).toContain('A great flare has caused a blackout');
+    expect(spoken(false)).toContain('A flare has caused a blackout');
+  });
+
   it('tells of shields in what is spoken, if the player has one (AC-UNT-017.5)', () => {
     const spoken = (hasShield: boolean) =>
       surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, hasShield)?.spoken;
@@ -221,26 +228,28 @@ describe('postEvents', () => {
 describe('flareNotice (AC-ECO-005.2)', () => {
   it('counts down to the flare and through it, as a warning', () => {
     expect(flareNotice({ phase: 'none' }, 0, texts)).toBeUndefined();
-    expect(flareNotice({ phase: 'coming', seconds: 7 }, 0, texts)).toMatchObject({
+    expect(
+      flareNotice({ phase: 'coming', seconds: 7, strength: 'ordinary' }, 0, texts),
+    ).toMatchObject({
       urgency: 'warning',
       text: 'Flare in 7 s',
       spoken: 'A flare is coming',
     });
-    expect(flareNotice({ phase: 'under way', seconds: 30 }, 0, texts)?.text).toBe(
-      'Flare now, 30 s left',
-    );
+    expect(
+      flareNotice({ phase: 'under way', seconds: 30, strength: 'ordinary' }, 0, texts)?.text,
+    ).toBe('Flare now, 30 s left');
   });
 
   it('says how many units are in the open, in both phases (AC-ECO-006.4)', () => {
-    expect(flareNotice({ phase: 'coming', seconds: 12 }, 2, texts)?.text).toBe(
-      'Flare in 12 s, 2 units in the open',
-    );
-    expect(flareNotice({ phase: 'coming', seconds: 12 }, 1, texts)?.text).toBe(
-      'Flare in 12 s, 1 unit in the open',
-    );
-    expect(flareNotice({ phase: 'under way', seconds: 30 }, 3, texts)?.text).toBe(
-      'Flare now, 30 s, 3 units in the open',
-    );
+    expect(
+      flareNotice({ phase: 'coming', seconds: 12, strength: 'ordinary' }, 2, texts)?.text,
+    ).toBe('Flare in 12 s, 2 units in the open');
+    expect(
+      flareNotice({ phase: 'coming', seconds: 12, strength: 'ordinary' }, 1, texts)?.text,
+    ).toBe('Flare in 12 s, 1 unit in the open');
+    expect(
+      flareNotice({ phase: 'under way', seconds: 30, strength: 'ordinary' }, 3, texts)?.text,
+    ).toBe('Flare now, 30 s, 3 units in the open');
   });
 
   it.each([
@@ -273,7 +282,10 @@ describe('flareNotice (AC-ECO-005.2)', () => {
   ] as const)(
     'has a whole sentence for each form: %s, %i in the open',
     (phase, n, text, spoken) => {
-      expect(flareNotice({ phase, seconds: 12 }, n, texts)).toMatchObject({ text, spoken });
+      expect(flareNotice({ phase, seconds: 12, strength: 'ordinary' }, n, texts)).toMatchObject({
+        text,
+        spoken,
+      });
     },
   );
 
@@ -282,18 +294,78 @@ describe('flareNotice (AC-ECO-005.2)', () => {
     const keep = (status: FlareStatus, inTheOpen: number) =>
       notifications.keep('flare', flareNotice(status, inTheOpen, texts));
     const id = () => notifications.current()[0]?.id;
-    keep({ phase: 'coming', seconds: 12 }, 2);
+    keep({ phase: 'coming', seconds: 12, strength: 'ordinary' }, 2);
     const first = id();
-    keep({ phase: 'coming', seconds: 11 }, 3);
+    keep({ phase: 'coming', seconds: 11, strength: 'ordinary' }, 3);
     expect(id()).toBe(first);
     expect(notifications.current()[0]?.text).toBe('Flare in 11 s, 3 units in the open');
-    keep({ phase: 'coming', seconds: 10 }, 0);
+    keep({ phase: 'coming', seconds: 10, strength: 'ordinary' }, 0);
     expect(id()).not.toBe(first);
     const none = id();
-    keep({ phase: 'coming', seconds: 9 }, 0);
+    keep({ phase: 'coming', seconds: 9, strength: 'ordinary' }, 0);
     expect(id()).toBe(none);
-    keep({ phase: 'coming', seconds: 8 }, 1);
+    keep({ phase: 'coming', seconds: 8, strength: 'ordinary' }, 1);
     expect(id()).not.toBe(none);
+  });
+});
+
+describe('flareNotice of a great flare (AC-ECO-007.3, 007.7)', () => {
+  const COMING = 'A great flare is coming';
+  const UNDER_WAY = 'A great flare is under way and stops all fuel production';
+
+  it.each([
+    ['coming', 0, 'Great flare in 12 s', COMING],
+    [
+      'coming',
+      1,
+      'Great flare in 12 s, 1 unit in the open',
+      `${COMING}, and units are in the open`,
+    ],
+    [
+      'coming',
+      2,
+      'Great flare in 12 s, 2 units in the open',
+      `${COMING}, and units are in the open`,
+    ],
+    ['under way', 0, 'Great flare now, 12 s left', UNDER_WAY],
+    [
+      'under way',
+      1,
+      'Great flare now, 12 s, 1 unit in the open',
+      `${UNDER_WAY}, and units in the open are hurt`,
+    ],
+    [
+      'under way',
+      2,
+      'Great flare now, 12 s, 2 units in the open',
+      `${UNDER_WAY}, and units in the open are hurt`,
+    ],
+  ] as const)('calls it so: %s, %i in the open', (phase, n, text, spoken) => {
+    const notice = flareNotice({ phase, seconds: 12, strength: 'great' }, n, texts);
+    expect(notice).toMatchObject({ urgency: 'warning', text, spoken });
+  });
+
+  it('says how long it is until the next one, as information', () => {
+    expect(flareNotice({ phase: 'later', seconds: 165, strength: 'great' }, 0, texts)).toEqual({
+      urgency: 'info',
+      text: 'Next great flare in 165 s',
+      spoken: 'The great flare is over. Another one will come',
+    });
+  });
+
+  it('is one notification that is spoken once in each phase, and not every second', () => {
+    const notifications = new Notifications();
+    const ids: (number | undefined)[] = [];
+    for (const phase of ['coming', 'under way', 'later'] as const) {
+      for (let seconds = 60; seconds > 0; seconds--) {
+        const status = { phase, seconds, strength: 'great' } as FlareStatus;
+        notifications.keep('flare', flareNotice(status, 0, texts));
+        expect(notifications.current()).toHaveLength(1);
+        ids.push(notifications.current()[0]?.id);
+      }
+    }
+    // A screen reader says it again when the id changes.
+    expect(new Set(ids).size).toBe(3);
   });
 });
 
@@ -354,8 +426,11 @@ describe('the text of the notices (AC-APP-007.1)', () => {
     const notices = [
       ...notifications.current(),
       ...[0, 1, 2].flatMap((n) => [
-        flareNotice({ phase: 'coming', seconds: 12 }, n, texts),
-        flareNotice({ phase: 'under way', seconds: 12 }, n, texts),
+        flareNotice({ phase: 'coming', seconds: 12, strength: 'ordinary' }, n, texts),
+        flareNotice({ phase: 'under way', seconds: 12, strength: 'ordinary' }, n, texts),
+        flareNotice({ phase: 'coming', seconds: 12, strength: 'great' }, n, texts),
+        flareNotice({ phase: 'under way', seconds: 12, strength: 'great' }, n, texts),
+        flareNotice({ phase: 'later', seconds: 12, strength: 'great' }, n, texts),
       ]),
       siteNotice({ id: 4, type: 'fuelPlant', percent: 25, cancellable: true }, texts),
       placingNotice({ type: 'barracks', byTouch: true, refusal: 'cost' }, texts),

@@ -123,9 +123,9 @@ describe('HudState', () => {
   });
 
   it('follows the flare warning (AC-ECO-005.2)', () => {
-    snapshot = { ...snapshot, flare: { phase: 'coming', seconds: 12 } };
+    snapshot = { ...snapshot, flare: { phase: 'coming', seconds: 12, strength: 'ordinary' } };
     hud.update(16);
-    expect(hud.flare()).toEqual({ phase: 'coming', seconds: 12 });
+    expect(hud.flare()).toEqual({ phase: 'coming', seconds: 12, strength: 'ordinary' });
   });
 
   it('follows whether there is a radar (AC-RAD-003.1)', () => {
@@ -332,6 +332,7 @@ describe('bankOf (REQ-BLD-008)', () => {
       refusal: 'not full',
       seconds: 0,
       flareComing: false,
+      greatFlare: false,
       shieldsDark: 0,
     });
     bank.charge = capacity;
@@ -344,6 +345,9 @@ describe('bankOf (REQ-BLD-008)', () => {
     expect(read()?.flareComing).toBe(false);
     state.flare.told = true;
     expect(read()).toMatchObject({ flareComing: true, refusal: null });
+    expect(read()?.greatFlare).toBe(false);
+    state.flare.strength = 'great';
+    expect(read()).toMatchObject({ flareComing: true, greatFlare: true });
     state.surges.blue = { kind: 'overcharge', endTick: 61 };
     expect(read()).toMatchObject({ refusal: 'under way', seconds: 4 });
     state.surges.blue = { kind: 'blackout', endTick: 61 };

@@ -1,12 +1,14 @@
-import { tellOfFlare } from '../economy/flare-warnings';
+import { isTimeToTell, tellOfFlare } from '../economy/flare-warnings';
 import { planFlare } from '../economy/flares';
 import type { MapDefinition } from '../map/load-map';
-import type { BuildingType, UnitType } from '../values';
+import { type BuildingType, type UnitType, VALUES } from '../values';
 import type { Scenario, ScenarioBuilding, ScenarioUnit } from './scenario';
 
 const WIDTH = 40;
 const HEIGHT = 24;
 const START = { x: 12, y: 12 };
+/** From the end of a great flare to the announcement of the next one, in seconds. */
+const PAUSE = 30;
 /** The top-left tile of the rock overhang, in blue's camp. */
 const OVERHANG = { x: 9, y: 8 };
 /** The overhang throws its shade to the lower right, as `map-data.ts` shapes it. */
@@ -79,7 +81,7 @@ const place = (x: number, y: number) => ({ dx: x - START.x, dy: y - START.y });
 /**
  * A development scenario to try great flares (REQ-ECO-007): blue's camp with a full capacitor bank,
  * a deployed mech, a shield carrier and a rock overhang, and a camp of Shinsei's with gun turrets
- * and a gene clinic. A great flare is announced at once, and another one after each. Start it from
+ * and a gene clinic. A great flare is announced at once, and the next one 30 seconds after each. Start it from
  * the list of `?test`. It isn't part of a player's path.
  */
 export const GREAT_FLARE: Scenario = {
@@ -90,9 +92,10 @@ export const GREAT_FLARE: Scenario = {
   flaresHurtUnits: true,
   script: (state) => {
     if (state.flare === null) {
-      planFlare(state, 'great');
-      tellOfFlare(state);
+      const { warning } = VALUES.greatFlares;
+      planFlare(state, 'great', state.flaresBegun === 0 ? warning : warning + PAUSE);
     }
+    if (isTimeToTell(state)) tellOfFlare(state);
     return [];
   },
   guardGroups: [

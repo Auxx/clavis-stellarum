@@ -1,4 +1,4 @@
-import { flareStatus } from '../../game/economy/flares';
+import { isFlareNear } from '../../game/economy/flares';
 import type { Faction } from '../../game/faction';
 import {
   objectTiles,
@@ -137,7 +137,7 @@ export function drawShelterMarks(
   fogHidden: boolean,
   pixelRatio: number,
 ): void {
-  if (state.map.objects.length === 0 || flareStatus(state).phase === 'none') return;
+  if (state.map.objects.length === 0 || !isFlareNear(state)) return;
   // Dashes that begin and end each edge with half a dash, so that they are even.
   const edgeLength = zoom;
   const period = edgeLength / Math.max(1, Math.round(edgeLength / DASH_PERIOD));

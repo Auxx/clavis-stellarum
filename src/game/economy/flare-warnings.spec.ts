@@ -26,7 +26,7 @@ describe('the warning of a flare that comes by itself (REQ-RAD-004)', () => {
     runTicks(state, secondsToTicks(first - warning) - 1);
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     runTicks(state, 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20, strength: 'ordinary' });
   });
 
   it('comes 40 seconds ahead with one, for every flare, and starts none earlier', () => {
@@ -35,7 +35,7 @@ describe('the warning of a flare that comes by itself (REQ-RAD-004)', () => {
     runTicks(state, secondsToTicks(first - radarWarning) - 1);
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     runTicks(state, 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 40 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 40, strength: 'ordinary' });
     runTicks(state, secondsToTicks(radarWarning) - 1);
     expect(isFlareOn(state)).toBe(false);
     runTicks(state, 1);
@@ -45,7 +45,7 @@ describe('the warning of a flare that comes by itself (REQ-RAD-004)', () => {
     runTicks(state, next - state.tick - secondsToTicks(radarWarning) - 1);
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     runTicks(state, 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 40 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 40, strength: 'ordinary' });
   });
 
   it('comes at once when a radar starts to work in between', () => {
@@ -54,7 +54,7 @@ describe('the warning of a flare that comes by itself (REQ-RAD-004)', () => {
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     addRadar();
     runTicks(state, 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 30 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 30, strength: 'ordinary' });
   });
 
   it('goes on when the radar is destroyed', () => {
@@ -64,7 +64,7 @@ describe('the warning of a flare that comes by itself (REQ-RAD-004)', () => {
     radar.health = 0;
     runTicks(state, 1);
     expect(state.buildings).not.toContain(radar);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 35 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 35, strength: 'ordinary' });
   });
 
   it('is not early with a radar of red, or one that is destroyed in that very tick', () => {
@@ -77,6 +77,6 @@ describe('the warning of a flare that comes by itself (REQ-RAD-004)', () => {
     runTicks(state, 1);
     expect(flareStatus(state)).toEqual({ phase: 'none' });
     runUpTo(state, warning);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 20, strength: 'ordinary' });
   });
 });

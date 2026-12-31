@@ -62,6 +62,12 @@ describe('shelter marks (AC-MAP-004.4)', () => {
     expect(draw(mission('none')).shapes).toEqual([]);
   });
 
+  it('draws nothing between two great flares, although the player knows of the next one', () => {
+    const state = mission('none');
+    if (state.flare) state.flare.strength = 'great';
+    expect(draw(state).shapes).toEqual([]);
+  });
+
   it('draws nothing for shelter that is not discovered, which would give it away', () => {
     expect(draw(mission('under way', { discovered: false })).shapes).toEqual([]);
     expect(draw(mission('coming', { discovered: false })).shapes).toEqual([]);

@@ -357,12 +357,16 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       ] as const;
       const notices = [
         ...[0, 1, 2].flatMap((inTheOpen) => [
-          flareNotice({ phase: 'coming', seconds: 9 }, inTheOpen, texts),
-          flareNotice({ phase: 'under way', seconds: 9 }, inTheOpen, texts),
+          flareNotice({ phase: 'coming', seconds: 9, strength: 'ordinary' }, inTheOpen, texts),
+          flareNotice({ phase: 'under way', seconds: 9, strength: 'ordinary' }, inTheOpen, texts),
+          flareNotice({ phase: 'coming', seconds: 9, strength: 'great' }, inTheOpen, texts),
+          flareNotice({ phase: 'under way', seconds: 9, strength: 'great' }, inTheOpen, texts),
+          flareNotice({ phase: 'later', seconds: 9, strength: 'great' }, inTheOpen, texts),
         ]),
         surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, false),
         surgeNotice({ phase: 'overcharge', seconds: 9 }, texts, true),
         surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false),
+        surgeNotice({ phase: 'blackout', seconds: 9 }, texts, false, true),
         siteNotice({ id: 1, type: 'wall', percent: 5, cancellable: true }, texts),
         ...refusals.map((refusal) =>
           placingNotice({ type: 'barracks', byTouch: true, refusal }, texts),
@@ -410,11 +414,16 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         refusal: null,
         seconds: 9,
         flareComing: false,
+        greatFlare: false,
         shieldsDark: 0,
       };
       const panel = show(BankPanel, { bank });
       expect(panel.found()).toEqual([]);
       panel.set('bank', { ...bank, flareComing: true, shieldsDark: 25 });
+      expect(panel.found()).toEqual([]);
+      panel.set('bank', { ...bank, flareComing: true, greatFlare: true });
+      expect(panel.found()).toEqual([]);
+      panel.set('bank', { ...bank, refusal: 'flare', greatFlare: true });
       expect(panel.found()).toEqual([]);
       for (const refusal of ['not full', 'flare', 'under way', 'blackout']) {
         panel.set('bank', { ...bank, refusal });
@@ -495,6 +504,8 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
       };
       draw();
       bringFlareForward(state, 0);
+      draw();
+      bringFlareForward(state, 0, 'great');
       draw();
     });
 

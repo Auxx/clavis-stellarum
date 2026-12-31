@@ -70,6 +70,13 @@ describe('NotificationSounds (REQ-SND-002)', () => {
     expect(played).toEqual(['warning']);
   });
 
+  it('is silent when a great flare is over and the wait for the next one begins', () => {
+    const texts = { text: (key: string) => key, number: String } as unknown as Texts;
+    const later = { phase: 'later', seconds: 90, strength: 'great' } as const;
+    notifications.keep('flare', flareNotice(later, 0, texts));
+    expect(played).toEqual([]);
+  });
+
   it('plays nothing again while a countdown goes on (AC-SND-002.3)', () => {
     const texts = {
       text: (key: string) => key,
@@ -77,7 +84,10 @@ describe('NotificationSounds (REQ-SND-002)', () => {
       number: (n: number) => String(n),
     } as unknown as Texts;
     const flare = (phase: 'coming' | 'under way', seconds: number, inTheOpen: number) =>
-      notifications.keep('flare', flareNotice({ phase, seconds }, inTheOpen, texts));
+      notifications.keep(
+        'flare',
+        flareNotice({ phase, seconds, strength: 'ordinary' }, inTheOpen, texts),
+      );
     flare('coming', 20, 0);
     expect(played).toEqual(['warning']);
     now += 3000;

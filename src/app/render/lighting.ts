@@ -1,3 +1,5 @@
+import type { FlareStrength } from '../../game/economy/flare-strength';
+
 /** The colour the map takes on during a flare: the light of the star turns redder. */
 export const FLARE_TINT = '#ff5a1f';
 
@@ -6,6 +8,10 @@ export const FLARE_TINT = '#ff5a1f';
  * only, and units and buildings are drawn over it in their own colours.
  */
 export const FLARE_TINT_STRENGTH = 0.22;
+
+/** The same for a great flare, which is redder still and shows more (AC-ECO-007.5). */
+export const GREAT_FLARE_TINT = '#b01800';
+export const GREAT_FLARE_TINT_STRENGTH = 0.52;
 
 /** What lies over the terrain of a map near the dark side, and how much of it shows (AC-ENC-003.2). */
 export const DUSK_TINT = '#101b38';
@@ -31,11 +37,15 @@ export function drawDusk(
 export function drawFlareLight(
   context: CanvasRenderingContext2D,
   light: number,
+  strength: FlareStrength,
   width: number,
   height: number,
 ): void {
   if (light <= 0) return;
-  tint(context, FLARE_TINT, Math.min(light, 1) * FLARE_TINT_STRENGTH, width, height);
+  const share = Math.min(light, 1);
+  if (strength === 'great') {
+    tint(context, GREAT_FLARE_TINT, share * GREAT_FLARE_TINT_STRENGTH, width, height);
+  } else tint(context, FLARE_TINT, share * FLARE_TINT_STRENGTH, width, height);
 }
 
 /** Lays a colour over the whole canvas. */

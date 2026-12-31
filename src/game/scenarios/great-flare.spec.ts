@@ -34,7 +34,7 @@ describe('the great flare scenario', () => {
   it('has a great flare that is announced at once and turns off the turrets of both, again and again', () => {
     const state = createMission({ scenario: GREAT_FLARE, seed: 1 });
     runScenario(state, GREAT_FLARE, 1);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 60 });
+    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 60, strength: 'great' });
     for (let round = 0; round < 2; round++) {
       let ticks = 0;
       const wait = () => {
@@ -46,6 +46,7 @@ describe('the great flare scenario', () => {
       for (const side of SIDES) expect(turretsActive(factionFuel(state, side))).toBe(false);
       while (isFlareOn(state)) wait();
       for (const side of SIDES) expect(turretsActive(factionFuel(state, side))).toBe(true);
+      expect(flareStatus(state)).toEqual({ phase: 'later', seconds: 90, strength: 'great' });
     }
   });
 });

@@ -253,7 +253,11 @@ describe('the flare of mission 3 (AC-TUT-004.5)', () => {
     build(state, 'gunTurret');
     tick(state);
     expect(at(state, 'firstFlareAnnounced')).toBe(state.tick);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: VALUES.flares.warning });
+    expect(flareStatus(state)).toEqual({
+      phase: 'coming',
+      seconds: VALUES.flares.warning,
+      strength: 'ordinary',
+    });
   });
 
   it('is announced 8 minutes after the camp centre without them, and only once', () => {

@@ -16,12 +16,13 @@ describe('parseStep', () => {
     ['click:pause-toggle', 'click', 'pause-toggle'],
     ['key:Escape', 'key', 'Escape'],
     ['wait:500', 'wait', 500],
+    ['skip:60000', 'skip', 60000],
     ['at:0.5,1', 'at', [0.5, 1]],
   ])('reads %s', (text, kind, value) => {
     expect(parseStep(text)).toEqual({ kind, value });
   });
 
-  it.each(['click', 'click:', 'wait:soon', 'at:0.5', 'at:300,200', 'at:a,b', 'tap:x'])(
+  it.each(['click', 'click:', 'wait:soon', 'skip:soon', 'at:0.5', 'at:300,200', 'at:a,b', 'tap:x'])(
     'refuses %s',
     (text) => {
       expect(() => parseStep(text)).toThrow(`"${text}"`);
