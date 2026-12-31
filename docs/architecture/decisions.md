@@ -2307,3 +2307,11 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   and over Shinsei's city, the signs stand far enough apart. _(My call.)_
 - **D-60.23** From the end of a great flare to the announcement of the next one, a plain notification counts down to it, which makes no sound. A screen reader says once that the great flare is over and another one will come. Shelter is marked, and
   units in the open are counted, only once it is announced. Nothing counts down to the first one before its announcement, because in Shock treatment the second goal does. Once the goal that ends them is done, the countdown goes. _(My call.)_
+- **D-60.24** Who falls back, and how (AC-WAR-013.6). Only what is alive does, so a tank stays and defends what is left of the garden. It happens as soon as the clinic is lost, with or without a camp of the player's there. A guard on its way stops only for somebody
+  who fires at it from within the range of its own weapon, and never chases, so a player who keeps up the attack can still destroy it. It fights them until they are gone or out of its range, and goes past artillery that shells the new place from further away than its chase limit. Nobody falls back once the city has given up. _(My call.)_
+- **D-60.25** The new posts are within reach of the clinic at the new place, because a guard gets its mutations only there (D-53.4), and as near to the middle of the place as there is room. In the city, whose clinic may be lost
+  already, they are only near the middle. _(My call.)_
+- **D-60.26** While a radar calls guards, nobody comes to help a garden whose clinic is lost, not even those who have just left it. Otherwise they would turn round at once, and all further gardens would come out one after another to fight at the first. Whoever is falling back helps nobody until they
+  are at their new post. _(My call.)_
+- **D-60.27** The packs for a garden go by how many gardens were taken before it, and not by which one it is, because they can be taken in any order (AC-WAR-013.4). They go for the camp centre there. If it is lost by then, they go for the player's building nearest
+  to the garden, and after that for the player's units. _(My call.)_

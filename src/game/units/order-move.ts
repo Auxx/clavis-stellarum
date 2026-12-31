@@ -8,7 +8,7 @@ import { type Point, startTravel, type Unit } from './unit';
 import { UNIT_RADIUS } from './unit-sizes';
 
 /** A place that is taken by a unit, or will be. */
-interface Place extends Point {
+export interface Place extends Point {
   radius: number;
 }
 
@@ -81,13 +81,13 @@ function areaRound(state: MissionState, unit: Unit): Set<number> {
 }
 
 /** Where a unit will stand once it is where it is going. */
-function placeOf(unit: Unit): Place {
+export function placeOf(unit: Unit): Place {
   const { x, y } = unit.travel ?? unit.hold;
   return { x, y, radius: UNIT_RADIUS[unit.type] };
 }
 
 /** The point itself, or the nearest one the unit can get to (AC-UNT-003.2). */
-function reachablePoint(state: MissionState, unit: Unit, x: number, y: number): Point {
+export function reachablePoint(state: MissionState, unit: Unit, x: number, y: number): Point {
   const { width, height } = state.blocked;
   const tile = (value: number, size: number) => Math.min(Math.max(Math.floor(value), 0), size - 1);
   const start = { x: tile(unit.x, width), y: tile(unit.y, height) };
@@ -101,7 +101,7 @@ function reachablePoint(state: MissionState, unit: Unit, x: number, y: number): 
  * About `count` points one tile apart round the centre, nearest first. Only those that
  * can be walked to from it, so nobody is sent to the other side of a wall.
  */
-function spotsRound(state: MissionState, centre: Point, count: number): Point[] {
+export function spotsRound(state: MissionState, centre: Point, count: number): Point[] {
   const seen = new Set<string>(['0,0']);
   const spots: Point[] = [];
   const queue: TilePosition[] = [{ x: 0, y: 0 }];
@@ -128,7 +128,7 @@ function spotsRound(state: MissionState, centre: Point, count: number): Point[] 
  * added, so what was no good for one unit is no good for the next of its type. `tried` holds
  * how many spots each type is through with, which keeps a large group cheap (NF-4.3).
  */
-function findSpot(
+export function findSpot(
   state: MissionState,
   unit: Unit,
   spots: readonly Point[],
