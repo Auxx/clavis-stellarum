@@ -164,6 +164,7 @@ function needsOf(state: MissionState): Needs | null {
 
 /** Through the gardens, which is only ever mission 9 (REQ-WAR-013). What is said is in `DIALOGUE`. */
 export const THROUGH_THE_GARDENS_SCRIPT: MissionScript = {
+  lastWords: VALUES.shinseiCity.lastWords,
   goals: cityGoals('green', [
     [{ id: 'campDeployed', place: () => CAMP_MARK, done: buildingFinished('campCentre') }],
     [gardensGoal(GARDEN_WAY)],

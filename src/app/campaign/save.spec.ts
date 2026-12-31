@@ -146,6 +146,9 @@ describe('what is saved (AC-SAV-001.2, AC-HUB-003.2)', () => {
       if (['bigStrike', 'shortSupply'].includes(mission)) {
         before.push('collateral', 'hostileTakeover', 'assetRecovery');
       }
+      if (mission === 'throughTheGardens') {
+        before.push('collateral', 'hostileTakeover', 'assetRecovery', 'bigStrike');
+      }
       const balance = mission === 'arrivalFee' ? 96_400 : 410_650;
       for (let i = 0; i < 200; i++) {
         const statement = statementOf(mission, balance + 5 * i, {

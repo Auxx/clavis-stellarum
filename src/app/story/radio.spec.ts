@@ -219,14 +219,15 @@ describe('Radio (REQ-STO-002)', () => {
     expect(state.result?.outcome).toBe('won');
   });
 
-  it.each(Object.values(DIALOGUE))(
-    'leaves time to read what is said after the last goal: $name (D-34.8)',
-    ({ goals, radio }) => {
+  it.each(Object.entries(DIALOGUE))(
+    'leaves time to read what is said after the last goal: %s (D-34.8)',
+    (mission, { goals, radio }) => {
       const last = radio.find(({ when }) => when === goals.at(-1)?.id);
       const texts = TestBed.inject(Texts);
       const ms = last?.lines.reduce((sum, { key }) => sum + readingMs(texts.text(key)), 0);
       expect(ms).toBeGreaterThan(0);
-      expect(ms).toBeLessThan(VALUES.story.lastWords * 1000);
+      const { lastWords = VALUES.story.lastWords } = SCRIPTS[mission] ?? {};
+      expect(ms).toBeLessThan(lastWords * 1000);
     },
   );
 

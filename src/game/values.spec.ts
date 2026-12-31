@@ -906,6 +906,7 @@ describe('the values of Through the gardens (values.md)', () => {
     expect([firstRaid, raidInterval, firstFlare, flareInterval]).toEqual([240, 180, 240, 210]);
     expect(VALUES.shinseiCity).toEqual({
       guards: { alertRange: 9, chaseLimit: 13 },
+      lastWords: 50,
       mostUnits: 40,
     });
     // With no garden taken, one, and more.

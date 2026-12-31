@@ -247,7 +247,7 @@ describe('the end of the mission (REQ-WAR-011)', () => {
     Object.assign(tank, { x, y: y + 3 });
     tick(state);
     expect(at(state, 'ruinsSearched')).toBe(state.tick);
-    run(state, VALUES.story.lastWords);
+    run(state, VALUES.shinseiCity.lastWords);
     expect(state.result?.outcome).toBe('won');
   });
 

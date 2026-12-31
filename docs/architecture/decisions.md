@@ -1236,8 +1236,9 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   last radio messages can be heard. Nothing can lose it then. That time counts in the time the
   mission took, and units lost in it count as lost. It is 30 seconds
   and not 20, because the closing messages of missions 2 and 3 took 23 and 24 seconds to read.
-  They have been one second shorter each since AC-STO-002.4 changed, and the 30 seconds stayed.
-  _(The 30 seconds, and what the time counts for: my call.)_
+  They have been one second shorter each since AC-STO-002.4 changed, and the 30 seconds stayed. What is said in the ruins
+  of Shinsei's city takes 46 seconds, so mission 9 has up to 50.
+  _(The 30 and 50 seconds, and what the time counts for: my call.)_
 - **D-34.9** A radio message is shown for exactly the time it takes to read, and the next one comes
   when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
   no flare is coming any more, and what is said while one burns, once it is over. The way a mission was lost is a trigger of its script, whose message
@@ -2318,3 +2319,11 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   are at their new post. _(My call.)_
 - **D-60.27** The packs for a garden go by how many gardens were taken before it, and not by which one it is, because they can be taken in any order (AC-WAR-013.4). They go for the camp centre there. If it is lost by then, they go for the player's building nearest
   to the garden, and after that for the player's units. _(My call.)_
+- **D-60.28** The city keeps six fuel plants in Through the gardens, and the gardens count for the fuel it needs. No number of plants would have a flare stop the turrets with just one plant lost both at the start and at the end, because the gardens
+  need more than half of the fuel. So it takes four plants once all gardens are lost, which is what Penrose says then: a few more (AC-WAR-013.10). _(My call.)_
+- **D-60.29** Through the gardens is harder than first written, because Aux found Short supply very easy (D-58.61). Its gardens have more tanks and gun turrets, and the raids grow with the first two gardens that are taken. The units that Shinsei have at the
+  start and the first raid make 40 together, the most there may be (AC-WAR-011.12). The informant tells of the largest raid. A script that knows the mission wins in 16 to 23 minutes, without research, boosts or hub buildings. _(My call.)_
+- **D-60.30** The gene clinic of each garden stands on the side that the player comes from. Behind the guards, it would only fall once all of them are dead, and nobody would ever fall back. _(My call.)_
+- **D-60.31** The city of Through the gardens has three guard groups: one at each way in, and one round the head office. All buildings that raids and guards who fall back need are in the last one. The gardens are further than 30 tiles from each other and from the city, so the
+  radar only calls guards from one part of the city to another. _(My call.)_
+- **D-60.32** The two slabs of Through the gardens stand beside the ways that the player takes, but away from those on which guards fall back and raids pass. They would provoke a slab and be lost to it. _(My call.)_

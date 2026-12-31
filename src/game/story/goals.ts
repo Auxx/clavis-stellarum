@@ -121,9 +121,14 @@ function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
 /**
  * Finds the goals that are done at the end of a tick. When all current ones are, the next
  * come up, and those that are already true are done in the same tick (AC-TUT-001.4). After
- * the last ones, the time for the last words begins.
+ * the last ones, the time for the last words begins, which is given in seconds.
  */
-export function advanceGoals(state: MissionState, story: GoalStore, steps: GoalSteps): void {
+export function advanceGoals(
+  state: MissionState,
+  story: GoalStore,
+  steps: GoalSteps,
+  lastWords: number = VALUES.story.lastWords,
+): void {
   // Before new goals come up, so that a countdown doesn't lose the tick it comes up in.
   for (const goal of story.goals) {
     if (!goal.done && goal.ticksLeft) goal.ticksLeft--;
@@ -142,7 +147,7 @@ export function advanceGoals(state: MissionState, story: GoalStore, steps: GoalS
     if (current.some(({ done }) => !done)) return;
     story.step++;
     if (story.step === steps.length) {
-      story.endsAt = state.tick + secondsToTicks(VALUES.story.lastWords);
+      story.endsAt = state.tick + secondsToTicks(lastWords);
     }
     bringUpGoals(state, story, steps);
   }

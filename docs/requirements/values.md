@@ -561,7 +561,7 @@ New in 0.8.0, and first guesses until the missions can be played.
 | Through the gardens: from when a garden is taken to the packs that come for it, seconds    | 40           |
 | Through the gardens: size of those packs, nippers                                          | 5, 6, 2 × 5  |
 | Through the gardens: from the first camp centre to the first raid, seconds                 | 240          |
-| Through the gardens: from one raid to the next, seconds                                    | 200          |
+| Through the gardens: from one raid to the next, seconds                                    | 180          |
 | Through the gardens: from the first camp centre to the first flare's announcement, seconds | 240          |
 | Through the gardens: from one flare to the next, seconds                                   | 210          |
 | Fuel plants in the city: Shock treatment, Through the gardens                              | 4 and 6      |
@@ -575,15 +575,25 @@ A great flare costs a unit in the open 75 health: more than half of a squad of r
 | Shock treatment: head office                 | 4                  | 2               | 3            | 2          | 1       | 4           |
 | Shock treatment: raid before the first flare | 2                  | None            | 2            | None       | None    | None        |
 | Shock treatment: raid with each great flare  | 3                  | 1               | 4            | None       | None    | None        |
-| Through the gardens: first garden            | 3                  | None            | 1            | None       | None    | 2           |
-| Through the gardens: second garden           | 3                  | 1               | 2            | 1          | None    | 2           |
-| Through the gardens: third garden            | 4                  | 1               | 3            | 1          | None    | 3           |
-| Through the gardens: city                    | 4                  | 2               | 3            | 3          | 1       | 8           |
-| Through the gardens: raid                    | 2                  | 1               | 2            | 1          | None    | None        |
+| Through the gardens: first garden            | 3                  | 1               | 1            | 1          | None    | 3           |
+| Through the gardens: second garden           | 2                  | 1               | 2            | 2          | None    | 3           |
+| Through the gardens: third garden            | 3                  | 1               | 2            | 3          | None    | 5           |
+| Through the gardens: city                    | 4                  | 1               | 3            | 3          | 1       | 8           |
+| Through the gardens: raid, no garden taken   | 2                  | 1               | 2            | 1          | None    | None        |
+| Through the gardens: raid, one garden taken  | 2                  | 1               | 3            | 2          | None    | None        |
+| Through the gardens: raid, two or three      | 3                  | 2               | 3            | 2          | None    | None        |
 
-The chimera has the mutations thick skin and fast healing, as in the missions before. In Through the gardens, 6 fuel plants feed 15 gun turrets, 4 gene clinics, a barracks, a vehicle factory and a radar, which
-need 520. A flare leaves 300 of the 600, which is enough for the turrets (AC-ECO-004.4). With one plant lost it leaves 250, which isn't.
-In both missions the radar stops as soon as one plant is lost, because there is less fuel than the city needs then (AC-RAD-001.2).
+The chimera has the mutations thick skin and fast healing, as in the missions before. In Through the gardens, 6 fuel plants feed 19 gun turrets, 4 gene clinics, a barracks, a vehicle factory and a radar, which
+need 600, as much as the plants make. A flare leaves 300, which is enough for the turrets (AC-ECO-004.4). Each garden that is lost needs no fuel any more, so more plants have to be lost for a flare to stop the turrets that are left:
+
+| Gardens lost, turrets included | Fuel needed | Fuel plants to destroy |
+| ------------------------------ | ----------- | ---------------------- |
+| None                           | 600         | 1                      |
+| The first                      | 510         | 1                      |
+| The first two                  | 420         | 2                      |
+| All three                      | 290         | 4                      |
+
+While everything stands, the radar stops as soon as one plant is lost in both missions, because there is less fuel than the city needs then (AC-RAD-001.2). In Through the gardens it takes four plants once all gardens are lost.
 
 ## Statements of account
 

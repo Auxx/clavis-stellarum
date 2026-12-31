@@ -1319,6 +1319,8 @@ export const VALUES = {
   shinseiCity: {
     /** How the guards of a part of the city notice and chase, in tiles from its middle. */
     guards: { alertRange: 9, chaseLimit: 13 },
+    /** The same as `story.lastWords`: what is said in the ruins takes longer (D-34.8). */
+    lastWords: 50,
     /** A raid that would give Shinsei more units than this doesn't set out (AC-WAR-011.12). */
     mostUnits: 40,
   },

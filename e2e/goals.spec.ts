@@ -392,6 +392,7 @@ for (const [name, criterion] of [
   ['assetRecovery', 'AC-WAR-006.1'],
   ['assetRecoveryHarder', 'AC-WAR-006.1'],
   ['shortSupply', 'AC-WAR-008.1'],
+  ['throughTheGardens', 'AC-WAR-013.1'],
 ] as const) {
   test(`${name} opens with its first goal (${criterion})`, async ({ page }) => {
     await startMission(page, name);

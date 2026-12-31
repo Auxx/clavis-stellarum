@@ -25,6 +25,8 @@ export interface MissionScript {
   lost: Condition;
   /** What can happen on the way. Leave out for nothing. */
   triggers?: readonly Trigger[];
+  /** The most seconds after the last goal for what is said then. Leave out for `VALUES.story.lastWords`. */
+  lastWords?: number;
 }
 
 /** How far the story of a mission has got. Plain data (A-1.13). */
@@ -101,7 +103,7 @@ export function advanceStory(state: MissionState): void {
   const { story } = state;
   if (!story) return;
   const script = scriptOf(story.script);
-  advanceGoals(state, story, script.goals);
+  advanceGoals(state, story, script.goals, script.lastWords);
   pullTriggers(state, story, script.triggers ?? []);
 }
 

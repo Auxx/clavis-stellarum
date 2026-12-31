@@ -513,7 +513,7 @@ const LATER_CHOICES = [
     later(
       'shortSupply',
       false,
-      { raidShrinks: true },
+      { raidVaries: true },
       {
         units: [...HOSTILE_TAKEOVER.units, { type: 'harvester', faction: 'green', dx: 0, dy: 0 }],
         buildings: [
