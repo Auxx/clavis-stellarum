@@ -106,7 +106,7 @@ These come in both missions, on top of the messages of each.
 - **Ilse Brandt:** You will attack Shinsei's city from the south, from the dark side, through the jungle. There are three gardens in the way, one behind another.
 - **You:** Gardens?
 - **Ilse Brandt:** Each has a gene clinic, turrets and guards. I am told that there are also flowers.
-- **Ilse Brandt:** Destroy the gene clinic of a garden, or hijack it, and put a camp centre there. Then the garden is ours, and you go on to the next one. A vehicle factory makes the mobile camps that you need.
+- **Ilse Brandt:** Destroy the gene clinic of a garden, or hijack it, and put a camp there. Then the garden is ours, and you go on to the next one. A vehicle factory makes the mobile camps that you need.
 - **You:** That's four camps.
 - **Ilse Brandt:** There is a discount for four. It is not large.
 - **Ilse Brandt:** When a gene clinic falls, the guards who are left will fall back to the next one. It heals them, and it improves them. So do not leave any.
