@@ -1623,7 +1623,7 @@ The redesign in D-11.4, from four rounds of Aux's feedback.
   city is what an attack on it goes for (D-56.3). It offers no upgrade of the bar, which changes nothing in a mission.
   Missions 3 to 5 don't offer the bar. A building that is pressed again is taken away, as research is. To make way,
   an upgrade goes before a building, and of two buildings the one that was chosen first. _(My call.)_
-- **D-45.8** Missions 7 and 8 follow D-45.7, and to make way, only as much goes as has to: of several upgrades, too, the one that was chosen first. The
+- **D-45.8** Missions 7 to 9 follow D-45.7, and to make way, only as much goes as has to: of several upgrades, too, the one that was chosen first. The
   campaign behind the choice is one in which no attack on the city was turned down. Only the harder Run on the bank has none. There, a building that wasn't chosen
   took the damage, and neither it nor its research is offered, although a player may have done that research before the attack. On the real site these missions start
   had no dialog as long as the campaign ended after mission 6 there (D-58.13), because it asks what a campaign on that site can have. _(My call.)_
