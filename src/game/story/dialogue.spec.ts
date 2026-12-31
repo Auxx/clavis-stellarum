@@ -67,6 +67,7 @@ describe('dialogue', () => {
       'bigStrike',
       'shortSupply',
       'shockTreatment',
+      'throughTheGardens',
     ]);
   });
 
@@ -196,6 +197,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['missionLost'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -217,6 +219,7 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       // Also once the city has given up: see below.
       [],
+      ['firstFlareAnnounced'],
     ]);
   });
 
@@ -237,6 +240,7 @@ describe('dialogue', () => {
       [],
       [],
       // The same.
+      [],
       [],
     ]);
   });
@@ -296,6 +300,7 @@ describe('dialogue', () => {
       ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
       ['campDeployed', 'suppliesCut'],
       ['campDeployed', 'headOfficeDestroyed', 'ruinsSearched'],
+      ['campDeployed', 'gardensTaken', 'headOfficeDestroyed', 'ruinsSearched'],
     ]);
   });
 });
@@ -317,7 +322,6 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       way.forEach((_, index) => {
         const number = index + 1;
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
-          // Through the gardens has none yet: 0.8.0-13.
           if (!Object.hasOwn(DIALOGUE, mission)) continue;
           const lines = briefingOf(mission as StoryMission, harder, number);
           const name = `${mission} as ${number}`;
@@ -336,6 +340,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
         'bigStrike as 8',
         'shortSupply as 8',
         'shockTreatment as 9',
+        'throughTheGardens as 9',
       ]),
     );
   });
@@ -589,35 +594,40 @@ function compareLateWar(text: string): string[] {
   );
 }
 
-/** The same for the document of mission 9, with what is in the game of it. */
+/** The same for the document of mission 9. */
 function compareEndOfShinsei(text: string): string[] {
   const document = readDocument(text, {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    notYet: ['Through the gardens'],
   });
-  const { radio: spokenOf, hub: after } = DIALOGUE.shockTreatment;
-  const own = {
-    ...DIALOGUE.shockTreatment,
-    radio: spokenOf.filter((entry) => !CITY_RADIO.includes(entry)),
-    hub: Object.fromEntries(Object.entries(after).filter(([who]) => !(who in AFTER_CITY))),
-  };
+  const { shockTreatment, throughTheGardens } = DIALOGUE;
+  const ownOf = (mission: MissionDialogue): MissionDialogue => ({
+    ...mission,
+    radio: mission.radio.filter((entry) => !CITY_RADIO.includes(entry)),
+    hub: Object.fromEntries(Object.entries(mission.hub).filter(([who]) => !(who in AFTER_CITY))),
+  });
   // What both missions share is a mission of its own in the document.
-  const shared = gameScript(
-    [['Mission 9', { ...own, briefing: OPENINGS[9] ?? [], radio: CITY_RADIO, hub: AFTER_CITY }]],
+  const shared = { ...shockTreatment, briefing: OPENINGS[9] ?? [], radio: CITY_RADIO };
+  const script = gameScript(
+    [
+      ['Mission 9', { ...shared, hub: AFTER_CITY }],
+      ['Shock treatment', ownOf(shockTreatment)],
+      ['Through the gardens', ownOf(throughTheGardens)],
+    ],
     story,
-  );
-  const sharedParts = (wanted: RegExp) =>
-    shared
-      .filter(([part]) => wanted.test(part))
-      .map(([part, lines]): [string, string[]] => [part.replace('briefing', 'opening'), lines]);
-  const alone = gameScript([['Shock treatment', own]], story);
+  )
+    .filter(([part]) => !/^Mission 9, (name|goals)$/.test(part))
+    .map(([part, lines]): [string, string[]] => [
+      part.replace('Mission 9, briefing', 'Mission 9, opening'),
+      lines,
+    ]);
+  const isAfter = ([part]: [string, string[]]) => part.includes('after it');
+  const isInBar = ([part]: [string, string[]]) => part.endsWith('Jonna Vik');
   return differences(document, [
-    ...sharedParts(/, (briefing|radio)$/),
-    ...alone.filter(([part]) => !part.includes('after it')),
-    ...sharedParts(/after it/),
-    ...alone.filter(([part]) => part.includes('after it')),
+    ...script.filter((part) => !isAfter(part)),
+    ...script.filter((part) => isAfter(part) && !isInBar(part)),
+    ...script.filter(isInBar),
   ]);
 }
 
@@ -658,6 +668,10 @@ describe('the dialogue and its document (D-32.4)', () => {
     ['Brandt', 'I gave it to you.', 'I did.', /^Mission 9, after it, Ilse Brandt, line 2/],
     ['Penrose', 'Does it owe us money?', 'Why?', /^Shock treatment, after it, Tobiah Penrose/],
     ['the bar', 'For three tanks?', 'Why?', /^Shock treatment, after it, Jonna Vik, line 5/],
+    ['a briefing', "That's four camps.", 'Four.', /^Through the gardens, briefing, line 5/],
+    ['its radio', 'It is the weakest.', 'It is weak.', /^Through the gardens, radio, line 1/],
+    ['its goals', '2. Take the three gardens', '2. Take them', /^Through the gardens, goals/],
+    ['the bar', 'You could turn it off.', 'Off?', /^Through the gardens, after it, Jonna Vik/],
   ])('notices a change to %s there', (_, from, to, message) => {
     expect(endOfShinsei.split(from)).toHaveLength(2);
     expect(compareEndOfShinsei(endOfShinsei.replace(from, to))).toEqual([

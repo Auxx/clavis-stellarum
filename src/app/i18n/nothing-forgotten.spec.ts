@@ -711,7 +711,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         units: amounts,
         buildings: [{ type: 'wall', count: 1 }],
         raid: amounts,
-        raidShrinks: true,
+        raidVaries: true,
         takeBack: amounts,
         forGroup: amounts,
         greatFlares: { before: amounts, each: amounts },
@@ -745,7 +745,7 @@ describe('nothing is forgotten (AC-APP-007.1)', () => {
         { ...forces, flares: 'great' },
         {
           ...forces,
-          raidShrinks: false,
+          raidVaries: false,
           animals: [],
           packs: false,
           rigPacks: false,

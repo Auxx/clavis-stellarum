@@ -406,6 +406,18 @@ describe('HubScreen', () => {
     expect(open('arrivalFee').find('hub-brandt')).toBeNull();
   });
 
+  it('has Brandt say what comes in place of a briefing after mission 9', () => {
+    const { find, press, text, goOn, news } = open('throughTheGardens');
+    expect(find('hub-next')).toBeNull();
+    expect(news()).toContain('brandt');
+    press('hub-brandt');
+    const { brandt } = story.byNumber.mission9.hub;
+    for (const line of brandt) {
+      expect(text()).toBe(line);
+      goOn(1);
+    }
+  });
+
   it('leads to the settings, and back to the start screen (AC-SET-001.1, AC-HUB-001.4)', () => {
     const { fixture, press, chosen } = open('arrivalFee');
     let settings = 0;

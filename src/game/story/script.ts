@@ -13,6 +13,7 @@ import { HOT_EDGE_SCRIPT } from './hot-edge';
 import { RUN_ON_THE_BANK_SCRIPT } from './run-on-the-bank';
 import { SHOCK_TREATMENT_SCRIPT } from './shock-treatment';
 import { SHORT_SUPPLY_SCRIPT } from './short-supply';
+import { THROUGH_THE_GARDENS_SCRIPT } from './through-the-gardens';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
 
 /**
@@ -49,6 +50,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   bigStrike: BIG_STRIKE_SCRIPT,
   shortSupply: SHORT_SUPPLY_SCRIPT,
   shockTreatment: SHOCK_TREATMENT_SCRIPT,
+  throughTheGardens: THROUGH_THE_GARDENS_SCRIPT,
 };
 
 function scriptOf(name: string): MissionScript {

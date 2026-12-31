@@ -272,7 +272,8 @@ A slow advance through the jungle, one camp at a time, against wildlife and muta
 - **AC-WAR-013.6** When the gene clinic of a garden is lost, its living guards that are left **fall back** to the next garden towards the city whose gene clinic still stands, or else to the city, and defend that. They heal on
   the way, and get the mutations that they have earned at the clinic there (AC-UNT-013.4). So whoever lets them go meets them again, stronger.
 - **AC-WAR-013.7** The living guards of the second garden have one mutation from the start, and those of the third garden and of the city two.
-- **AC-WAR-013.8** Raids come from the city, and head for the player's camp centre that is nearest to it. They end when the city's barracks is lost.
+- **AC-WAR-013.8** Raids come from the city, larger with the first and the second garden that is taken, and head for the player's camp centre that is nearest to it. If Shinsei would have too many units with a raid (AC-WAR-011.12), the largest smaller one that fits comes instead. They end when the city's barracks is lost.
 - **AC-WAR-013.9** Some time after each garden is taken, packs come for the camp there, more with each garden. Two calm slabs stand on the ways. Wildlife also fights Shinsei where they meet.
-- **AC-WAR-013.10** Fuel for all of Shinsei's gun turrets and gene clinics comes from the plants in the city. With one plant lost, a flare stops them all.
+- **AC-WAR-013.10** Fuel for all of Shinsei's gun turrets and gene clinics comes from the plants in the city. While everything stands, a flare stops all of them once one plant is lost. The more gardens are lost, the less fuel is
+  needed, and the more plants it takes. Values.md says how many.
 - **AC-WAR-013.11** A player who knows the game wins in 20 to 25 minutes, which is longer than other missions. _(My call.)_

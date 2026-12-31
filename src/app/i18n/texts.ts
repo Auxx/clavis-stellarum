@@ -46,10 +46,11 @@ export type PluralKeyOf<T> = {
 }[keyof T & string];
 
 /**
- * What is said in the missions is left out, because its keys are made from the place of each line in
- * the dialogue. A test of the dialogue sees to it that each has a text.
+ * What is said in the missions and between them is left out, because its keys are made from the place of
+ * each line in the dialogue, and `StoryKey` has them. A test of the dialogue sees to it that each has a text.
+ * With both, the keys become too many for TypeScript to compare.
  */
-type PlainText = Omit<typeof english, StoryMission>;
+type PlainText = Omit<typeof english, StoryMission | 'byNumber' | 'damage' | 'rebuilding'>;
 
 export type TextKey = TextKeyOf<PlainText> | StoryKey;
 export type PluralKey = PluralKeyOf<PlainText>;

@@ -642,6 +642,19 @@ describe('statements of account', () => {
           },
           pay: 21_000,
         },
+        throughTheGardens: {
+          interest: 0.014,
+          charges: {
+            fourCampCentres: 64_000,
+            managerRoom: 5_200,
+            roomWindow: 1_200,
+            largerDesk: 640,
+            plantDamage: 3_100,
+            confidentiality: 4_900,
+            victoryParty: 260,
+          },
+          pay: 21_000,
+        },
       },
       harderMissions: {
         collateral: {
@@ -910,9 +923,24 @@ describe('the values of Shock treatment (values.md)', () => {
       beastsAfter: 25,
       fuelPlants: 4,
       inShade: 4,
-      guards: { alertRange: 9, chaseLimit: 13 },
     });
     expect(VALUES.headOffice).toEqual({ mostUnits: 40, lastWords: 80, searchWithin: 2 });
+  });
+});
+
+describe('the values of Through the gardens (values.md)', () => {
+  it('has the start, the times, the guards of the city and the raids', () => {
+    const { start, firstRaid, raidInterval, firstFlare, flareInterval, raids } =
+      VALUES.throughTheGardens;
+    expect(start).toEqual({ substrate: 1500, water: 300 });
+    expect([firstRaid, raidInterval, firstFlare, flareInterval]).toEqual([240, 180, 240, 210]);
+    expect(VALUES.shinseiCity).toEqual({ guards: { alertRange: 9, chaseLimit: 13 } });
+    // With no garden taken, one, and more.
+    expect(raids).toEqual([
+      { rifleInfantry: 0, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2, mainTank: 1 },
+      { rifleInfantry: 0, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 3, mainTank: 2 },
+      { rifleInfantry: 0, augmentedTrooper: 3, rocketInfantry: 2, tamedBeast: 3, mainTank: 2 },
+    ]);
   });
 });
 

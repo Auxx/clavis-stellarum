@@ -6,7 +6,7 @@ const NOTHING: Forces = {
   units: [],
   buildings: [],
   raid: [],
-  raidShrinks: false,
+  raidVaries: false,
   takeBack: [],
   forGroup: [],
   greatFlares: { before: [], each: [] },
@@ -63,7 +63,7 @@ describe('InformantList', () => {
       rowsOf({
         units: [{ type: 'harvester', count: 6 }],
         raid: [{ type: 'tamedBeast', count: 3 }],
-        raidShrinks: true,
+        raidVaries: true,
         forGroup: [{ type: 'tamedBeast', count: 2 }],
         drained: { count: 4, units: [{ type: 'augmentedTrooper', count: 10 }] },
         packs: true,

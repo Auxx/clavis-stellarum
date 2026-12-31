@@ -169,5 +169,5 @@ export const SHORT_SUPPLY: Scenario = {
   flares: 'announced',
   harvestingDrawsPacks: true,
   canMake: canMakeInWar,
-  sends: { raid: raids[2], raidShrinks: true },
+  sends: { raid: raids[2], raidVaries: true },
 };

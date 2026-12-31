@@ -875,6 +875,19 @@ export const VALUES = {
         },
         pay: 21_000,
       },
+      throughTheGardens: {
+        interest: 0.014,
+        charges: {
+          fourCampCentres: 64_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          plantDamage: 3_100,
+          confidentiality: 4_900,
+          victoryParty: 260,
+        },
+        pay: 21_000,
+      },
     },
     /** Those of a mission whose harder version has others: it is only ever mission 6, or has a charge of its own. */
     harderMissions: {
@@ -1319,12 +1332,31 @@ export const VALUES = {
     flareInterval: 200,
   },
 
+  /** What both attacks on Shinsei's city share (REQ-WAR-011). */
+  shinseiCity: {
+    /** How the guards of a part of the city notice and chase, in tiles from its middle. */
+    guards: { alertRange: 9, chaseLimit: 13 },
+  },
+
   /**
    * Through the gardens, mission 9 of 0.8.0 (REQ-WAR-013). Times are in seconds, and distances in tiles. The gardens
    * and their fall back are in `story/gardens.ts`.
    */
   throughTheGardens: {
-    /** How the guards of a garden and of the city notice and chase. */
+    start: { substrate: 1500, water: 300 },
+    /** From when the first camp centre stands to the first raid out of the city, and from one to the next. */
+    firstRaid: 240,
+    raidInterval: 180,
+    /** By how many gardens the player has taken. The last also for more. */
+    raids: [
+      { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 2, mainTank: 1 },
+      { ...NO_FORCE, augmentedTrooper: 2, rocketInfantry: 1, tamedBeast: 3, mainTank: 2 },
+      { ...NO_FORCE, augmentedTrooper: 3, rocketInfantry: 2, tamedBeast: 3, mainTank: 2 },
+    ] satisfies RaidForce[] as [RaidForce, RaidForce, RaidForce],
+    /** Without a radar, the first flare is announced this long after the first camp centre stands, and then one at every interval. */
+    firstFlare: 240,
+    flareInterval: 210,
+    /** How the guards of a garden notice and chase. */
     guards: { alertRange: 8, chaseLimit: 12 },
     /** A camp centre takes a garden if its middle is this near the garden's middle (AC-WAR-013.4). */
     takenWithin: 8,
@@ -1352,8 +1384,6 @@ export const VALUES = {
     fuelPlants: 4,
     /** A unit this near the middle of the shade by a way in has reached it, in tiles. */
     inShade: 4,
-    /** How far the guards of each part of the city notice an enemy and chase it, from the middle of the part. */
-    guards: { alertRange: 9, chaseLimit: 13 },
   },
 
   /** Short supply, a mission of 0.7.0 (REQ-WAR-008). Times are in seconds. */

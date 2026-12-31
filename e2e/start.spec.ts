@@ -108,13 +108,18 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
 
 /** The longest dialogs, with as many buildings chosen as there can be before the mission. */
 const WITH_MANY_CARDS = [
-  ['runOnTheBank', 'Run on the bank', ['Clinic', 'Market']],
-  ['assetRecoveryHarder', 'Asset recovery, harder', ['Clinic', 'Market', 'Workshop', 'Bar']],
+  ['runOnTheBank', 'Run on the bank', ['clinic', 'market']],
+  ['assetRecoveryHarder', 'Asset recovery, harder', ['clinic', 'market', 'workshop', 'bar']],
   // Two of them are upgraded.
   [
     'shockTreatment',
     'Shock treatment',
-    ['Clinic', 'Market', 'Workshop', 'Clinic upgrade', 'Workshop upgrade'],
+    ['clinic', 'workshop', 'market', 'upgrade-clinic', 'upgrade-workshop'],
+  ],
+  [
+    'throughTheGardens',
+    'Through the gardens',
+    ['clinic', 'workshop', 'market', 'upgrade-clinic', 'upgrade-workshop'],
   ],
 ] as const;
 for (const [scenario, name, builds] of WITH_MANY_CARDS) {
@@ -127,7 +132,7 @@ for (const [scenario, name, builds] of WITH_MANY_CARDS) {
       await page.getByTestId(`play-${scenario}`).click();
       const dialog = page.getByRole('dialog', { name });
       for (const build of builds) {
-        await dialog.getByRole('button', { name: build }).first().click();
+        await page.getByTestId(`play-test-${build}`).click();
       }
       const body = await boxOf(page.getByTestId('choice-body'));
       const cards = await dialog.locator('app-choice-card button').all();

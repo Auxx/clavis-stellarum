@@ -47,8 +47,8 @@ export interface Garrison {
   range: Pick<ScenarioGuardGroup, 'alertRange' | 'chaseLimit'>;
   buildings: readonly [BuildingType, number, number][];
   guards: readonly [UnitType, number, number][];
-  /** The mutation that each living guard of a type starts with. Leave out for none. */
-  mutations?: Readonly<Partial<Record<UnitType, Mutation>>>;
+  /** The mutation that each living guard of a type starts with, or several. Leave out for none. */
+  mutations?: Readonly<Partial<Record<UnitType, Mutation | readonly Mutation[]>>>;
   /** Mechs that are deployed from the start, which are guards too. Leave out for none. */
   deployedMechs?: readonly (readonly [number, number])[];
   /** Makes the guards a patrol that walks round these places, starting at the middle. Leave out for posts. */
@@ -57,18 +57,18 @@ export interface Garrison {
 
 /**
  * What an opponent, El Mandato if not said, has in these places at the start, as a scenario measures
- * it from blue's start.
+ * it from blue's start. The guards face west if not said, where the player mostly comes from.
  */
 export function heldBy(
   garrisons: readonly Garrison[],
   start: TilePosition,
   faction: Faction = 'red',
+  angle = Math.PI,
 ) {
   const fromStart = ({ x, y }: TilePosition) => ({ dx: x - start.x, dy: y - start.y });
   return {
     units: garrisons.flatMap(({ name, guards, mutations = {}, deployedMechs = [] }) => {
-      // They face west, where the player comes from.
-      const guard = { faction, guard: name, angle: Math.PI } as const;
+      const guard = { faction, guard: name, angle } as const;
       return [
         ...guards.map(([type, x, y]) => {
           const mutation = mutations[type];
@@ -76,7 +76,7 @@ export function heldBy(
             type,
             ...guard,
             ...fromStart({ x, y }),
-            ...(mutation && { mutations: [mutation] }),
+            ...(mutation && { mutations: [mutation].flat() }),
           };
         }),
         ...deployedMechs.map(

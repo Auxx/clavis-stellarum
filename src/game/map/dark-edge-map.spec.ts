@@ -9,6 +9,7 @@ import { DARK_EDGE, DARK_EDGE_HARDER } from '../scenarios/dark-edge';
 import { HOSTILE_TAKEOVER, HOSTILE_TAKEOVER_HARDER } from '../scenarios/hostile-takeover';
 import { SCENARIOS } from '../scenarios/scenario';
 import { SHORT_SUPPLY } from '../scenarios/short-supply';
+import { THROUGH_THE_GARDENS } from '../scenarios/through-the-gardens';
 import { reachesIce } from '../story/dark-edge';
 import { deepestOverlap, isOnFreeTile } from '../testing/units';
 import { createUnit } from '../units/unit';
@@ -97,6 +98,7 @@ describe('the map of The dark edge (AC-TUT-001.1, AC-ENC-003.2)', () => {
       ASSET_RECOVERY,
       ASSET_RECOVERY_HARDER,
       SHORT_SUPPLY,
+      THROUGH_THE_GARDENS,
     ]);
   });
 

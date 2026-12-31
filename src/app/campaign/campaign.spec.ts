@@ -64,7 +64,7 @@ const TUTORIAL = [
   scenarioOf('firstInstalment', 'second'),
   scenarioOf('foundation', 'third'),
 ];
-/** Every mission of the story, also those that aren't in the game yet. */
+/** Every mission of the story. */
 const ALL = [
   ...TUTORIAL,
   scenarioOf('hotEdge', 'hot'),
@@ -90,7 +90,7 @@ const WITH_EIGHTH = [
   scenarioOf('bigStrike', 'deposit'),
   scenarioOf('shortSupply', 'harvesters'),
 ];
-/** Both of mission 9 too, of which Through the gardens has no dialogue yet. */
+/** Both of mission 9 too. */
 const WITH_NINTH = [
   ...WITH_EIGHTH,
   scenarioOf('shockTreatment', 'great flares'),
@@ -716,7 +716,7 @@ describe('Campaign', () => {
     ['Collateral', afterCollateral],
     ['the harder edge', afterHarderEdge],
   ])(
-    'goes from mission 6 to the end of mission 9 on every way after %s, in the missions of the game (AC-HUB-005.6)',
+    'goes from mission 6 to the hub after mission 9 on every way after %s, in the missions of the game (AC-HUB-005.6)',
     async (_, old) => {
       /** What a save goes on with, one for each way so far. */
       let saves: unknown[] = [old];
@@ -724,8 +724,7 @@ describe('Campaign', () => {
         const after: unknown[] = [];
         for (const data of saves) {
           const offered = (await openedAt(data)).campaign.missions();
-          // Through the gardens isn't in the game yet: 0.8.0-13.
-          expect(offered).toHaveLength(number === 9 ? 1 : 2);
+          expect(offered).toHaveLength(2);
           for (const { mission, harder } of offered) {
             // The page is loaded anew before each mission.
             const { campaign, stored } = await openedAt(data);
@@ -750,7 +749,7 @@ describe('Campaign', () => {
         }
         saves = after;
       }
-      expect(saves).toHaveLength(2 ** 3);
+      expect(saves).toHaveLength(2 ** 4);
       for (const data of saves) {
         const { campaign, where } = await openedAt(data);
         expect(where()).toBe('hub');

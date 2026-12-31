@@ -34,6 +34,9 @@ export interface GardenWay {
   last: string;
 }
 
+/** What every pack is called that comes for a garden, to tell it from those that come for harvesters. */
+export const GARDEN_PACK = 'gardenPack';
+
 /** The player of the missions with a story. */
 const PLAYER: Faction = 'blue';
 
@@ -109,7 +112,10 @@ function sendPacks(state: MissionState, way: GardenWay, index: number): void {
   const target = centre ?? playersBuildings(state, middle)[0];
   sizes?.forEach((size, i) => {
     const nest = nests[i % nests.length] as TilePosition;
-    sendPack(state, nest, size, target?.id ?? null, null, { hunts: PLAYER });
+    sendPack(state, nest, size, target?.id ?? null, null, {
+      hunts: PLAYER,
+      name: GARDEN_PACK,
+    });
   });
 }
 
@@ -139,6 +145,13 @@ export function gardenTriggers(way: GardenWay): Trigger[] {
       then: (state) => sendPacks(state, way, index),
     })),
   ];
+}
+
+/** The gardens that the player has no finished camp centre in, and that aren't taken yet. */
+export function gardensWithoutCamp(state: MissionState, { gardens }: GardenWay): string[] {
+  return gardens
+    .map(({ name }) => name)
+    .filter((name) => !isTaken(state, name) && !hasCamp(state, name));
 }
 
 /** The goal to take all gardens of a way, in any order (AC-WAR-013.4). Its marks are at those not taken yet. */

@@ -41,10 +41,6 @@
                   "with": "src/game/scenarios/dev-scenarios.production.ts"
                 },
                 {
-                  "replace": "src/game/campaign/last-mission.ts",
-                  "with": "src/game/campaign/last-mission.production.ts"
-                },
-                {
                   "replace": "src/app/dev-pages.ts",
                   "with": "src/app/dev-pages.production.ts"
                 }

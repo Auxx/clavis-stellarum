@@ -8,7 +8,8 @@ import type { Scenario } from './scenario';
 /** Blue's start, `B` on the map. */
 const START: TilePosition = { x: 44, y: 9 };
 
-const { start, earlyRaid, flareRaid, fuelPlants, guards } = VALUES.shockTreatment;
+const { start, earlyRaid, flareRaid, fuelPlants } = VALUES.shockTreatment;
+const { guards } = VALUES.shinseiCity;
 
 const at = (type: BuildingType, { x, y }: TilePosition): [BuildingType, number, number] => [
   type,

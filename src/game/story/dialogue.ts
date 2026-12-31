@@ -12,6 +12,7 @@ import { dispatchTowerWeak } from './run-on-the-bank';
 import { campSendsUnits } from './shinsei-camp';
 import { chimeraGone, radarGone, shinseiGaveUp } from './shinsei-city';
 import { factoryGone, patrolsGone as supplyPatrolsGone } from './short-supply';
+import { clinicLost, flareStopsTurrets, gardenWaits, guardsFallBack } from './through-the-gardens';
 import {
   any,
   type Condition,
@@ -36,9 +37,13 @@ export type StoryMission =
   | 'assetRecovery'
   | 'bigStrike'
   | 'shortSupply'
-  | 'shockTreatment';
+  | 'shockTreatment'
+  | 'throughTheGardens';
 
-/** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
+/**
+ * The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. What is said by number has `string`
+ * for the mission's name: every mission times every person is too many keys for TypeScript to compare.
+ */
 export type StoryKey =
   | `${StoryMission}.name`
   | `${StoryMission}.briefing.${number}`
@@ -50,7 +55,7 @@ export type StoryKey =
   | `damage.${PersonId}.${number}`
   | `rebuilding.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
-  | `byNumber.mission${number}.${StoryMission}.${PersonId}.${number}`
+  | `byNumber.mission${number}.${string}.${PersonId}.${number}`
   | `byNumber.mission${number}.radio.${string}.${number}`
   | `byNumber.mission${number}.hub.${PersonId}.${number}`;
 
@@ -231,6 +236,9 @@ export const NEW_MEANS: readonly RadioEntry[] = [
     })),
   },
 ];
+
+/** Once the city has given up, only what is found there still matters. */
+const afterFall = (...conditions: Condition[]) => any(shinseiGaveUp, ...conditions);
 
 /** What the radio says in Shinsei's city and its ruins, in both missions against it (AC-WAR-011.9). `cityTriggers` has the times. */
 export const CITY_RADIO: readonly RadioEntry[] = (
@@ -789,6 +797,47 @@ export const DIALOGUE: Readonly<Record<StoryMission, MissionDialogue>> = {
       dietz: ['dietz', 'you', 'dietz', 'you', 'dietz'],
       penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
       vik: ['vik', 'you', 'vik', 'vik', 'you', 'vik'],
+    },
+    sharedHub: AFTER_CITY,
+  }),
+  throughTheGardens: dialogueOf('throughTheGardens', {
+    briefing: ['brandt', 'you', 'brandt', 'brandt', 'you', 'brandt', 'brandt', 'you', 'brandt'],
+    goals: ['campDeployed', 'gardensTaken', 'headOfficeDestroyed', 'ruinsSearched'],
+    radio: [
+      { when: 'missionStarted', who: ['brandt', 'seo'], tooLate: shinseiGaveUp },
+      { when: 'campDeployed', who: ['penrose'], tooLate: afterFall(happened('gardensTaken')) },
+      { when: 'firstPackSeen', who: ['dietz'], tooLate: afterFall(noPackLeft) },
+      { when: 'slabSeen', who: ['dietz'], tooLate: afterFall(slabProvoked) },
+      { when: 'gardenSeen', who: ['dietz'], tooLate: afterFall(clinicLost) },
+      { when: 'firstRaidSetOut', who: ['brandt'], tooLate: afterFall(happened('barracksLost')) },
+      { when: 'firstFlareAnnounced', who: ['brandt'], tooLate: noFlareComing },
+      {
+        when: 'guardsFellBack',
+        who: ['dietz', 'roux'],
+        tooLate: afterFall(not(guardsFallBack)),
+      },
+      { when: 'clinicLostFirst', who: ['brandt'], tooLate: afterFall(not(gardenWaits)) },
+      {
+        when: 'oneGardenTaken',
+        who: ['brandt', 'seo'],
+        tooLate: afterFall(happened('twoGardensTaken')),
+      },
+      { when: 'twoGardensTaken', who: ['roux'], tooLate: afterFall(happened('gardensTaken')) },
+      { when: 'barracksLost', who: ['dietz'], tooLate: shinseiGaveUp },
+      { when: 'gardensTaken', who: ['brandt', 'seo'], tooLate: shinseiGaveUp },
+      { when: 'plantLost', who: ['penrose'], tooLate: afterFall(flareStopsTurrets) },
+      {
+        when: 'campCentreLost',
+        who: ['penrose'],
+        tooLate: afterFall(not(campCentreStands)),
+      },
+      ...CITY_RADIO,
+      { when: 'missionLost', who: ['brandt'], onLoss: true },
+    ],
+    hub: {
+      dietz: ['dietz', 'you', 'dietz', 'you', 'dietz', 'dietz'],
+      penrose: ['penrose', 'you', 'penrose', 'you', 'penrose', 'penrose'],
+      vik: ['vik', 'you', 'vik', 'you', 'vik', 'vik'],
     },
     sharedHub: AFTER_CITY,
   }),

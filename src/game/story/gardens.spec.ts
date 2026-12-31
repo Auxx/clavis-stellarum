@@ -123,11 +123,9 @@ const nippers = ({ units }: MissionState) => units.filter(({ type }) => type ===
 
 describe('the values of the gardens', () => {
   it('are those in values.md', () => {
-    expect(VALUES.throughTheGardens).toEqual({
-      guards: { alertRange: 8, chaseLimit: 12 },
-      takenWithin: 8,
-      packs: { delay: 40, sizes: [[5], [6], [5, 5]] },
-    });
+    expect(LIMITS).toEqual({ alertRange: 8, chaseLimit: 12 });
+    expect(takenWithin).toBe(8);
+    expect(packs).toEqual({ delay: 40, sizes: [[5], [6], [5, 5]] });
   });
 });
 

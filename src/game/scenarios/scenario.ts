@@ -20,6 +20,7 @@ import { RUN_ON_THE_BANK, RUN_ON_THE_BANK_HARDER } from './run-on-the-bank';
 import { SHOCK_TREATMENT } from './shock-treatment';
 import { SHORT_SUPPLY } from './short-supply';
 import { TEST_MISSION } from './test-mission';
+import { THROUGH_THE_GARDENS } from './through-the-gardens';
 
 /**
  * Where a scenario measures the places of its units and buildings from: the start of
@@ -218,8 +219,8 @@ export interface Scenario {
   sends?: {
     /** What each raid sends. Leave out for no raids. */
     readonly raid?: RaidForce;
-    /** Whether raids get smaller as the mission goes on. `raid` is then the largest. */
-    readonly raidShrinks?: true;
+    /** Whether raids get smaller or larger as the mission goes on. `raid` is then the largest. */
+    readonly raidVaries?: true;
     /**
      * For a mission whose flares are all great ones, which its script sets off (REQ-ECO-007): the raid that comes once before
      * the first, if any, and the one that comes with each. Such a mission has `flaresHurtUnits` too.
@@ -284,4 +285,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   [BIG_STRIKE.name]: BIG_STRIKE,
   [SHORT_SUPPLY.name]: SHORT_SUPPLY,
   [SHOCK_TREATMENT.name]: SHOCK_TREATMENT,
+  [THROUGH_THE_GARDENS.name]: THROUGH_THE_GARDENS,
 };

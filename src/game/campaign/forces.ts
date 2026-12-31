@@ -23,8 +23,8 @@ export interface Forces {
   readonly buildings: readonly Amount<BuildingType>[];
   /** What each raid sends. Empty if none come. */
   readonly raid: readonly Amount<ForceType>[];
-  /** Whether that is only the largest, because raids get smaller as the mission goes on. */
-  readonly raidShrinks: boolean;
+  /** Whether that is only the largest, because raids get smaller or larger as the mission goes on. */
+  readonly raidVaries: boolean;
   /** The raid that comes once before the first great flare, and the one with each. Empty if none come. */
   readonly greatFlares: {
     readonly before: readonly Amount<ForceType>[];
@@ -86,7 +86,7 @@ export function forcesOf(scenario: Scenario): Forces | undefined {
   const { sends, buildings = [], harvestingDrawsPacks = false, flaresHurtUnits } = scenario;
   const { radarCallsGuards } = scenario;
   if (!sends) return undefined;
-  const { raid, raidShrinks = false, takeBack, forGroup, drained, waves = [] } = sends;
+  const { raid, raidVaries = false, takeBack, forGroup, drained, waves = [] } = sends;
   const { greatFlares, gardenPacks = [] } = sends;
   // Workers are nobody's force, whoever has them (REQ-UNT-018).
   const units = scenario.units.filter(
@@ -100,7 +100,7 @@ export function forcesOf(scenario: Scenario): Forces | undefined {
       (type) => enemyBuildings.filter((building) => building.type === type).length,
     ),
     raid: sentBy(raid ? [raid] : []),
-    raidShrinks,
+    raidVaries,
     greatFlares: {
       before: sentBy(greatFlares?.before ? [greatFlares.before] : []),
       each: sentBy(greatFlares ? [greatFlares.each] : []),

@@ -86,7 +86,9 @@
       "other": "Early termination, {{ count }} units"
     },
     "rounding": "Rounding",
-    "pay": "Your pay"
+    "pay": "Your pay",
+    "fourCampCentres": "Lease of four camp centres",
+    "plantDamage": "Damage to plants"
   },
   "arrivalFee": {
     "name": "Arrival fee",
@@ -1512,6 +1514,102 @@
           "El Mandato are next. They had two opponents, and now they have one. Until the board has set a date, you are on standby. Standby is unpaid."
         ]
       }
+    }
+  },
+  "throughTheGardens": {
+    "name": "Through the gardens",
+    "briefing": [
+      "You will attack Shinsei's city from the south, from the dark side, through the jungle. There are three gardens in the way, one behind another.",
+      "Gardens?",
+      "Each has a gene clinic, turrets and guards. I am told that there are also flowers.",
+      "Destroy the gene clinic of a garden, or hijack it, and put a camp there. Then the garden is ours, and you go on to the next one. A vehicle factory makes the mobile camps that you need.",
+      "That's four camps.",
+      "There is a discount for four. It is not large.",
+      "When a gene clinic falls, the guards who are left will fall back to the next one. It heals them, and it improves them. So do not leave any.",
+      "And the wildlife?",
+      "It will object to each camp. The board has not given it a form for that."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "gardensTaken": "Take the three gardens",
+      "headOfficeDestroyed": "Destroy Shinsei's head office",
+      "ruinsSearched": "Search the ruins"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. The first garden is north-east of you. It is the weakest.",
+        "Welcome to Shinsei's gardens! Tours are free. Please leave your vehicles at the gate."
+      ],
+      "campDeployed": [
+        "One camp centre, signed for, three to go. A vehicle factory makes the mobile camps."
+      ],
+      "firstPackSeen": [
+        "Nippers, after the harvester! You'd think they'd like it better in a garden."
+      ],
+      "slabSeen": [
+        "One of the big animals, right on the way. Go round it, boss. It was here first."
+      ],
+      "gardenSeen": [
+        "There's the garden. Turrets, guards, a gene clinic. And somebody's raked the paths."
+      ],
+      "firstRaidSetOut": [
+        "A raid has left the city. It will go for whichever of your camps is nearest to it."
+      ],
+      "firstFlareAnnounced": [
+        "Flare on its way. The jungle keeps the heat off. Both sides will be short of fuel."
+      ],
+      "guardsFellBack": [
+        "They're falling back! Don't let them go, boss! We'll only have to fight them again!",
+        "Whoever was hurt may be changed at the next gene clinic, and come back stronger."
+      ],
+      "clinicLostFirst": [
+        "Shinsei have lost that gene clinic. Now put a camp centre there, and the garden is ours."
+      ],
+      "oneGardenTaken": [
+        "One garden is taken. Two are left. The wildlife is coming to look at the camp.",
+        "You have picked a garden! Please water it twice a shift, and talk to it now and then."
+      ],
+      "twoGardensTaken": [
+        "Each new camp draws more animals than the last. I don't think it is the camp they mind."
+      ],
+      "barracksLost": ["That's their barracks down! There'll be no more raids on us from here."],
+      "gardensTaken": [
+        "All three gardens are ours. The city is in front of you. Destroy the head office.",
+        "Our gardens are fully booked. Our city still has rooms, with a view of your tanks!"
+      ],
+      "plantLost": [
+        "That's one of their fuel plants gone. A few more, and a flare will stop their turrets."
+      ],
+      "campCentreLost": [
+        "We've lost a camp centre! A garden that's taken stays taken. So does the lease."
+      ],
+      "missionLost": ["The last camp is lost. Shinsei have already planted something on it."]
+    },
+    "hub": {
+      "dietz": [
+        "One of theirs got past us at the first garden. I'll be honest, boss. I saw them go, and I didn't say anything.",
+        "Did you see them again?",
+        "In the city, when it all stopped. Bigger, with plates growing out of their shoulders. They put the rifle down, looked at me and said, \"You again.\"",
+        "What did you say?",
+        "\"You again.\" So we sat down. They said the plates itch. Once a month, somebody has to see to them, or it gets bad. Then they asked me who does that now.",
+        "I said that we do. They looked so relieved, boss. I haven't told them what we're like."
+      ],
+      "penrose": [
+        "Three thousand one hundred new accounts! Everybody in Shinsei's city gets one. I've run out of folders. I have never run out of folders.",
+        "What do they owe?",
+        "The arrival fee.",
+        "They were there before us.",
+        "That's what they said. But it doesn't say who has to do the arriving. We arrived, so they pay. I looked for the mistake. It's the best sentence in the whole contract.",
+        "One of them put \"gardener\" under \"Occupation\". We don't have a number for that. I wrote \"air plant\". It's nearly true, if you don't say it too fast."
+      ],
+      "vik": [
+        "That's the radio you're hearing. It used to get Shinsei as well. They had a programme about soil. It was all about worms. We don't even have worms.",
+        "What does it get now?",
+        "El Mandato. \"Good shift, friends.\" On every channel, and louder than last month. There must be more broadcast towers out there than anybody's counted.",
+        "You could turn it off.",
+        "I did. Then the regulars asked me to turn it on again. They don't believe a word of it, they say.",
+        "They just like it that somebody says \"good shift\"."
+      ]
     }
   }
 }
