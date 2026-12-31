@@ -77,7 +77,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - How long does The big strike take a player, with one fuel rig and with three, and is either clearly better? A script that
   knows what to do needed 24 and 12 minutes on 2026-12-29 (D-58.54), and a mission should take 15 to 20 (AC-WAR-005.5).
 - Is 20 to 25 minutes too long for Through the gardens on a phone? A mission in progress isn't saved (NF-3.4), and the reference phone gets warm (NF-4.1).
-- Do raids in Shock treatment end when the city's barracks is lost, as in Through the gardens (AC-WAR-013.8)? AC-WAR-012.5 doesn't say, so nobody says it on the radio there (plan 0.8.0-12).
+- How long does Shock treatment take a player, and is it hard enough? A script that knows what to do needs 11 minutes with the first great flare and 15 with the second (D-60.29), and loses about half of its 12 main tanks. Is the length of a great flare enough for a player?
 - Is an overcharge too easy to get in The big strike? With three fuel rigs a capacitor bank is full again after 14 seconds (D-58.55). A
   larger bank would change every mission.
 

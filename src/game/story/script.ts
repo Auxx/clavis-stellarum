@@ -11,6 +11,7 @@ import { advanceGoals, bringUpGoals, type GoalSteps, type GoalStore, MAX_GOALS }
 import { HOSTILE_TAKEOVER_SCRIPT } from './hostile-takeover';
 import { HOT_EDGE_SCRIPT } from './hot-edge';
 import { RUN_ON_THE_BANK_SCRIPT } from './run-on-the-bank';
+import { SHOCK_TREATMENT_SCRIPT } from './shock-treatment';
 import { SHORT_SUPPLY_SCRIPT } from './short-supply';
 import { THROUGH_THE_GARDENS_SCRIPT } from './through-the-gardens';
 import { type Condition, pullTriggers, type Trigger } from './triggers';
@@ -25,7 +26,7 @@ export interface MissionScript {
   lost: Condition;
   /** What can happen on the way. Leave out for nothing. */
   triggers?: readonly Trigger[];
-  /** The most seconds after the last goal for what is said then. Leave out for `VALUES.story.lastWords`. */
+  /** The most time after the last goal for the last radio messages, in seconds. `VALUES.story.lastWords` if left out. */
   lastWords?: number;
 }
 
@@ -48,6 +49,7 @@ export const SCRIPTS: Record<string, MissionScript> = {
   assetRecovery: ASSET_RECOVERY_SCRIPT,
   bigStrike: BIG_STRIKE_SCRIPT,
   shortSupply: SHORT_SUPPLY_SCRIPT,
+  shockTreatment: SHOCK_TREATMENT_SCRIPT,
   throughTheGardens: THROUGH_THE_GARDENS_SCRIPT,
 };
 

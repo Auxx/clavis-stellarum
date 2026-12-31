@@ -13,11 +13,9 @@ import {
 } from '../map/through-the-gardens-map';
 import type { MissionState } from '../mission';
 import { type RaidForce, VALUES } from '../values';
-import { canSee } from '../vision';
 import { advances, isPaid, type Needs, needsToFight } from './advance';
 import { campCentreStands, mobileCamps, noCampLeft } from './camps';
 import { cityGoals, lostBeforeFall } from './city-falls';
-import { cityTriggers, hasRoomFor, shinseiFell } from './city-radio';
 import {
   GARDEN_PACK,
   type GardenWay,
@@ -25,8 +23,9 @@ import {
   gardensWithoutCamp,
   gardenTriggers,
 } from './gardens';
-import { garrisonOf } from './garrison';
+import { garrisonSeen } from './garrison';
 import type { MissionScript } from './script';
+import { cityTriggers, hasRoomFor, shinseiGaveUp } from './shinsei-city';
 import { timedFlares } from './timed-flares';
 import {
   all,
@@ -82,9 +81,15 @@ const gardensTaken =
   (state) =>
     takenCount(state) >= count;
 
-/** Who the city sends now: more, the nearer the player has come. */
-const nextRaid = (state: MissionState): RaidForce =>
-  raids[Math.min(takenCount(state), raids.length - 1)] as RaidForce;
+/**
+ * Who the city sends now: more, the nearer the player has come. A smaller raid comes if Shinsei would have too many
+ * units with that one, and undefined is given if none fits. So nobody is spared raids by letting guards go.
+ */
+const nextRaid = (state: MissionState): RaidForce | undefined =>
+  raids
+    .slice(0, takenCount(state) + 1)
+    .reverse()
+    .find((raid) => hasRoomFor(state, raid));
 
 /** The gene clinic of any garden is lost. Also for the dialogue. */
 export const clinicLost: Condition = any(
@@ -115,9 +120,13 @@ export const flareStopsTurrets: Condition = (state) => {
   return !turretsActive({ production, need, efficiency: 0 });
 };
 
-/** They have fewer than at the start. */
-const plantLost: Condition = (state) =>
-  buildingsOf(state, 'green', 'fuelPlant').length < CITY_PLACES.fuelPlants.length;
+/** One is destroyed or hijacked in this tick. What was lost long ago isn't news once fewer gardens need fuel. */
+const plantLost: Condition = any(buildingLost('green', 'fuelPlant'), ({ events }) =>
+  events.some(
+    (event) =>
+      event.type === 'hijacked' && event.buildingType === 'fuelPlant' && event.faction === 'blue',
+  ),
+);
 
 const barracksGone: Condition = (state) => buildingsOf(state, 'green', 'barracks').length === 0;
 
@@ -131,9 +140,11 @@ const harvestPackSeen: Condition = (state) => {
 
 /** Sends a raid out of the city for the player's camp centre that is nearest to the head office (AC-WAR-013.8). */
 function sendRaid(state: MissionState): void {
+  const units = nextRaid(state);
+  if (!units) return;
   sendRaidFromOutpost(state, {
     number: turnOf(state, 'campDeployed', firstRaid, raidInterval) + 1,
-    units: nextRaid(state),
+    units,
     outpost: OFFICE,
     at: middleOf({ type: 'headOffice', ...CITY_PLACES.headOffice }),
     targets: [{ building: 'campCentre' }],
@@ -147,7 +158,7 @@ const raidHasTarget: Condition = (state) =>
 
 /** What the goals ask for that the player has to make themselves. */
 function needsOf(state: MissionState): Needs | null {
-  if (shinseiFell(state)) return null;
+  if (shinseiGaveUp(state)) return null;
   // Nobody can construct anything without one, but a mobile camp is still there, or it is lost.
   if (!buildingFinished('campCentre')(state)) return null;
   // Without a pump, because no camp may have ice in reach: the water is given with the rest.
@@ -164,7 +175,7 @@ function needsOf(state: MissionState): Needs | null {
 
 /** Through the gardens, which is only ever mission 9 (REQ-WAR-013). What is said is in `DIALOGUE`. */
 export const THROUGH_THE_GARDENS_SCRIPT: MissionScript = {
-  lastWords: VALUES.shinseiCity.lastWords,
+  lastWords: VALUES.headOffice.lastWords,
   goals: cityGoals('green', [
     [{ id: 'campDeployed', place: () => CAMP_MARK, done: buildingFinished('campCentre') }],
     [gardensGoal(GARDEN_WAY)],
@@ -178,16 +189,16 @@ export const THROUGH_THE_GARDENS_SCRIPT: MissionScript = {
       name: 'raidSent',
       when: all(
         every(raidInterval, firstRaid, 'campDeployed'),
-        not(shinseiFell),
+        not(shinseiGaveUp),
         not(barracksGone),
         raidHasTarget,
-        (state) => hasRoomFor(nextRaid(state))(state),
+        (state) => nextRaid(state) !== undefined,
       ),
       until: () => true,
       then: sendRaid,
     },
     { name: 'firstRaidSetOut', when: happened('raidSent') },
-    { name: 'barracksLost', when: all(barracksGone, not(shinseiFell)) },
+    { name: 'barracksLost', when: all(barracksGone, not(shinseiGaveUp)) },
 
     ...timedFlares({
       since: 'campDeployed',
@@ -201,23 +212,23 @@ export const THROUGH_THE_GARDENS_SCRIPT: MissionScript = {
     { name: 'slabSeen', when: unitSeen(({ type }) => type === 'slab') },
     {
       name: 'gardenSeen',
-      when: (state) => garrisonOf(state, GARDEN_NAMES).some((one) => canSee(state, 'blue', one)),
+      when: garrisonSeen(GARDEN_NAMES),
     },
 
     ...gardenTriggers(GARDEN_WAY),
     { name: 'guardsFellBack', when: guardsFallBack },
-    { name: 'clinicLostFirst', when: all(gardenWaits, not(shinseiFell)) },
+    { name: 'clinicLostFirst', when: all(gardenWaits, not(shinseiGaveUp)) },
     { name: 'oneGardenTaken', when: gardensTaken(1) },
     { name: 'twoGardensTaken', when: gardensTaken(2) },
 
-    { name: 'plantLost', when: all(plantLost, not(flareStopsTurrets), not(shinseiFell)) },
+    { name: 'plantLost', when: all(plantLost, not(flareStopsTurrets), not(shinseiGaveUp)) },
     ...cityTriggers(PART_NAMES),
 
     {
       name: 'campCentreLost',
-      when: all(buildingLost('blue', 'campCentre'), campCentreStands, not(shinseiFell)),
+      when: all(buildingLost('blue', 'campCentre'), campCentreStands, not(shinseiGaveUp)),
     },
     // Nothing can lose the mission once the city has given up.
-    { name: 'missionLost', when: all(noCampLeft, not(shinseiFell)) },
+    { name: 'missionLost', when: all(noCampLeft, not(shinseiGaveUp)) },
   ],
 };

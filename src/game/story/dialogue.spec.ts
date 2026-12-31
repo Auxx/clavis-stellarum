@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import endOfShinsei from '../../../docs/product/dialogue/hartmann-valois-end-of-shinsei.md?raw';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
+import endOfShinsei from '../../../docs/product/dialogue/hartmann-valois-end-of-shinsei.md?raw';
 import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
 import lateWar from '../../../docs/product/dialogue/hartmann-valois-late-war.md?raw';
 import war from '../../../docs/product/dialogue/hartmann-valois-war.md?raw';
 import story from '../../i18n/en/story.json';
 import { type CampaignMission, missionsAfter } from '../campaign/missions';
+import { createMission, type MissionState } from '../mission';
+import { SHOCK_TREATMENT } from '../scenarios/shock-treatment';
 import {
   differences,
   gameScript,
@@ -64,6 +66,7 @@ describe('dialogue', () => {
       'assetRecovery',
       'bigStrike',
       'shortSupply',
+      'shockTreatment',
       'throughTheGardens',
     ]);
   });
@@ -194,6 +197,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['missionLost'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -213,6 +217,8 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      // Also once the city has given up: see below.
+      [],
       ['firstFlareAnnounced'],
     ]);
   });
@@ -233,8 +239,39 @@ describe('dialogue', () => {
       [],
       [],
       [],
+      // The same.
+      [],
       [],
     ]);
+  });
+
+  describe('drops in Shock treatment what no longer matters', () => {
+    const { radio } = DIALOGUE.shockTreatment;
+    /** A mission in which only this is known: whether the city has given up, the flare, and what has happened. */
+    const stateWith = (more: object): MissionState =>
+      ({
+        ...createMission({ scenario: SHOCK_TREATMENT, seed: 1 }),
+        ...more,
+      }) as MissionState;
+    const droppedIn = (state: MissionState) =>
+      radio.filter(({ tooLate }) => tooLate?.(state)).map(({ when }) => when);
+
+    it('is everything but what is said about it, once the city has given up', () => {
+      const kept = ['headOfficeDestroyed', 'ruinsSearched', 'missionLost'];
+      const others = radio.map(({ when }) => when).filter((when) => !kept.includes(when));
+      expect(droppedIn(stateWith({ gaveUp: ['green'] }))).toEqual(others);
+    });
+
+    it('is what is said about a great flare that has started, or is over', () => {
+      const coming = ['firstFlareAnnounced', 'firstFlareRaidSetOut', 'secondFlareAnnounced'];
+      const flare = { startTick: 100, endTick: 200, strength: 'great', told: true };
+      const before = droppedIn(stateWith({ tick: 50, flare }));
+      for (const when of coming) expect(before).not.toContain(when);
+      expect(before).toContain('firstFlareStarted');
+      const during = droppedIn(stateWith({ tick: 150, flare }));
+      expect(during).toEqual(expect.arrayContaining(coming));
+      expect(during).not.toContain('firstFlareStarted');
+    });
   });
 
   // A script records a goal that is done under the goal's id, so a message that is sent then
@@ -262,6 +299,7 @@ describe('dialogue', () => {
       ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
       ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
       ['campDeployed', 'suppliesCut'],
+      ['campDeployed', 'headOfficeDestroyed', 'ruinsSearched'],
       ['campDeployed', 'gardensTaken', 'headOfficeDestroyed', 'ruinsSearched'],
     ]);
   });
@@ -284,7 +322,6 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       way.forEach((_, index) => {
         const number = index + 1;
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
-          // Shock treatment has none yet: 0.8.0-12.
           if (!Object.hasOwn(DIALOGUE, mission)) continue;
           const lines = briefingOf(mission as StoryMission, harder, number);
           const name = `${mission} as ${number}`;
@@ -302,6 +339,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
         ...[7, 8].map((number) => `assetRecovery as ${number}`),
         'bigStrike as 8',
         'shortSupply as 8',
+        'shockTreatment as 9',
         'throughTheGardens as 9',
       ]),
     );
@@ -556,41 +594,40 @@ function compareLateWar(text: string): string[] {
   );
 }
 
-/** The same for the document of mission 9, as far as it is in the game. */
+/** The same for the document of mission 9. */
 function compareEndOfShinsei(text: string): string[] {
   const document = readDocument(text, {
     known: Object.entries(PEOPLE).map(
       ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
     ),
-    // It comes with 0.8.0-12.
-    notYet: ['Shock treatment'],
   });
-  const { hub, ...own } = DIALOGUE.throughTheGardens;
-  const isInBoth = (entry: RadioEntry) => CITY_RADIO.includes(entry);
-  const { vik = [], ...people } = Object.fromEntries(
-    Object.entries(hub).filter(([, lines]) => !Object.values(AFTER_CITY).includes(lines)),
-  );
-  const inBoth = gameScript(
-    [['Mission 9', { ...own, radio: CITY_RADIO, hub: AFTER_CITY }]],
-    story,
-  ).filter(([part]) => / radio$| after it, /.test(part));
-  const isAfter = ([part]: readonly [string, string[]]) => part.includes(', after it, ');
-  const ofGardens = gameScript(
+  const { shockTreatment, throughTheGardens } = DIALOGUE;
+  const ownOf = (mission: MissionDialogue): MissionDialogue => ({
+    ...mission,
+    radio: mission.radio.filter((entry) => !CITY_RADIO.includes(entry)),
+    hub: Object.fromEntries(Object.entries(mission.hub).filter(([who]) => !(who in AFTER_CITY))),
+  });
+  // What both missions share is a mission of its own in the document.
+  const shared = { ...shockTreatment, briefing: OPENINGS[9] ?? [], radio: CITY_RADIO };
+  const script = gameScript(
     [
-      [
-        'Through the gardens',
-        { ...own, hub: people, radio: own.radio.filter((entry) => !isInBoth(entry)) },
-      ],
+      ['Mission 9', { ...shared, hub: AFTER_CITY }],
+      ['Shock treatment', ownOf(shockTreatment)],
+      ['Through the gardens', ownOf(throughTheGardens)],
     ],
     story,
-  );
+  )
+    .filter(([part]) => !/^Mission 9, (name|goals)$/.test(part))
+    .map(([part, lines]): [string, string[]] => [
+      part.replace('Mission 9, briefing', 'Mission 9, opening'),
+      lines,
+    ]);
+  const isAfter = ([part]: [string, string[]]) => part.includes('after it');
+  const isInBar = ([part]: [string, string[]]) => part.endsWith('Jonna Vik');
   return differences(document, [
-    ...newByNumber(9),
-    ...inBoth.filter((part) => !isAfter(part)),
-    ...ofGardens.filter((part) => !isAfter(part)),
-    ...inBoth.filter(isAfter),
-    ...ofGardens.filter(isAfter),
-    ['Through the gardens, after it, Jonna Vik', spokenIn(vik)],
+    ...script.filter((part) => !isAfter(part)),
+    ...script.filter((part) => isAfter(part) && !isInBar(part)),
+    ...script.filter(isInBar),
   ]);
 }
 
@@ -622,10 +659,15 @@ describe('the dialogue and its document (D-32.4)', () => {
   });
 
   it.each([
-    ['the opening', "Don't both sides have", 'Do both sides have', /^Mission 9, opening, line 2/],
-    ['the ruins', "There's a safe", 'A safe', /^Mission 9, radio, line/],
-    ['Roux', 'Is it true, what it says?', 'Is it true?', /^Mission 9, after it, Dr Amélie Roux/],
-    ['Brandt', 'You gave me paper.', 'Paper.', /^Mission 9, after it, Ilse Brandt, line 3/],
+    ['the opening', 'Both sides that are left.', 'Both.', /^Mission 9, opening, line 3/],
+    ['its radio', 'Nobody. The file is closed.', 'Closed.', /^Mission 9, radio, line 14/],
+    ['its briefing', "What's great about it?", 'Why?', /^Shock treatment, briefing, line 2/],
+    ['a goal', '2. Get ready for the great flare', '2. Wait', /^Shock treatment, goals, line 2/],
+    ['its own radio', 'The star has been notified.', '', /^Shock treatment, radio, line 1/],
+    ['Roux', 'And Shinsei knew.', 'Did they?', /^Mission 9, after it, Dr Amélie Roux, line 5/],
+    ['Brandt', 'I gave it to you.', 'I did.', /^Mission 9, after it, Ilse Brandt, line 2/],
+    ['Penrose', 'Does it owe us money?', 'Why?', /^Shock treatment, after it, Tobiah Penrose/],
+    ['the bar', 'For three tanks?', 'Why?', /^Shock treatment, after it, Jonna Vik, line 5/],
     ['a briefing', "That's four camps.", 'Four.', /^Through the gardens, briefing, line 5/],
     ['its radio', 'It is the weakest.', 'It is weak.', /^Through the gardens, radio, line 1/],
     ['its goals', '2. Take the three gardens', '2. Take them', /^Through the gardens, goals/],

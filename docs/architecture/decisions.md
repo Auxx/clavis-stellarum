@@ -1237,8 +1237,8 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   mission took, and units lost in it count as lost. It is 30 seconds
   and not 20, because the closing messages of missions 2 and 3 took 23 and 24 seconds to read.
   They have been one second shorter each since AC-STO-002.4 changed, and the 30 seconds stayed. What is said in the ruins
-  of Shinsei's city takes 46 seconds, so mission 9 has up to 50.
-  _(The 30 and 50 seconds, and what the time counts for: my call.)_
+  of Shinsei's city takes 46 seconds, so mission 9 has up to 80 (D-60.32).
+  _(The 30 and 80 seconds, and what the time counts for: my call.)_
 - **D-34.9** A radio message is shown for exactly the time it takes to read, and the next one comes
   when it is gone. One that waits says itself when it is too late: the announcement of a flare, once
   no flare is coming any more, and what is said while one burns, once it is over. The way a mission was lost is a trigger of its script, whose message
@@ -2142,7 +2142,7 @@ For 0.7.0 (D-11.10). The requirements are in [war.md](../requirements/war.md).
 - **D-58.21** On the map of the belt, The big strike leads to the hot side halfway to Shinsei, Short supply goes over the hot side to the north of
   their land, and Asset recovery goes round the dark side, further into the jungle than Hostile takeover. _(My call.)_
 - **D-58.22** The informant's list (D-56.9) also has who comes for each group of workers, Shinsei's harvesters among the units, all attacks that come
-  while the deposit is drained together, and whether packs come for fuel rigs. For raids that shrink it has the largest, and calls it that. It
+  while the deposit is drained together, and whether packs come for fuel rigs. For raids that get smaller or larger it has the largest, and calls it that. It
   doesn't say at which share an attack comes, as it gives no times for raids and waves either. _(My call.)_
 - **D-58.23** A mission knows its number from the campaign. Outside the campaign, in a play test, it is the lowest that it can be, also on the real site while that
   ended after mission 6. The practice battle and the development scenarios have none, and none of what goes by it. _(My call.)_
@@ -2279,7 +2279,7 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
 - **D-60.7** In Through the gardens, taking a garden needs a camp centre there and not only a won fight. That is what makes the advance go "one camp at a time". _(My call.)_
 - **D-60.8** Guards who are left fall back to the next garden and are mutated there by the rule that exists already (D-53.3, D-53.4). So the veterans are often ones that the player has met. _(My call.)_
 - **D-60.9** On the real site the campaign goes on ending after mission 8 until both missions are in the game, for the reason in D-58.13. With one of them missing there would be no choice, and the other would be lost for that
-  campaign. _(My call.)_
+  campaign. Since Through the gardens, the second of them, the real site offers mission 9 too. _(My call.)_
 - **D-60.10** What is found in the ruins is the same in both missions, and is told on the radio and in the hub. No choice comes from it yet: the corporation buries it, and mission 12 is where it matters. _(The last sentence: my call.)_
 - **D-60.11** After mission 9 the player is still a field manager. The promotion to regional director belongs to mission 10, which the campaign outline begins with it. _(My call.)_
 - **D-60.12** The maps of both missions are taller than wide, where those of all earlier missions are wide or square. The player closes in on the city from the north in Shock treatment, which comes from the hot side, and from the south in
@@ -2319,11 +2319,21 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   are at their new post. _(My call.)_
 - **D-60.27** The packs for a garden go by how many gardens were taken before it, and not by which one it is, because they can be taken in any order (AC-WAR-013.4). They go for the camp centre there. If it is lost by then, they go for the player's building nearest
   to the garden, and after that for the player's units. _(My call.)_
-- **D-60.28** The city keeps six fuel plants in Through the gardens, and the gardens count for the fuel it needs. No number of plants would have a flare stop the turrets with just one plant lost both at the start and at the end, because the gardens
+- **D-60.28** Raids in Shock treatment end when the city's barracks is lost, as in Through the gardens (AC-WAR-013.8). They come out of that building, so nobody would believe one without it. The radio doesn't say so. _(My call.)_
+- **D-60.29** The first great flare of Shock treatment begins 510 seconds after the camp centre stands instead of 420, and the next ones every 270 instead of 300. The script of the tests, which wastes no time, makes the force it needs in that time, and wins after about 11
+  minutes with the first and 15 with the second. AC-WAR-012.7 asks for 12 to 15, and a player is slower than the script. _(My call.)_
+- **D-60.30** Each way into the city has two main tanks instead of one. With 12 main tanks and the units of the start, the script wins during a great flare and loses all its tanks between two of them, before the head office has a scratch (AC-WAR-012.6). With 8 it loses
+  during a flare too. With 16 or more it can win between two flares, at a high cost. _(My call.)_
+- **D-60.31** The tamed beasts of a raid with a great flare leave 25 seconds after the others, because they are faster. So all of them reach the camp together, when its turrets go dark. _(My call.)_
+- **D-60.32** The last words of both missions 9 may take 80 seconds instead of 30 (D-34.8). What is found in the ruins takes 46 seconds to read, and what is said when the city gives up 24 more, if a unit is at the ruins at once. A message that is being said at that moment, of up to 8 seconds, comes on top. The mission ends as soon as the last one has been read. _(My call.)_
+- **D-60.33** There is no shelter inside the city, so AC-MAP-004.5 counts only up to the ways in. Whoever attacks during a great flare pays for it with health, which is what the mission is about. _(My call.)_
+- **D-60.34** A raid sets out only if there is something in the player's camp for it. One that finds nothing when a great flare is announced isn't tried again until the next, so a player who is only just rebuilding is spared. The small raid before the first great flare doesn't come any more once that flare is announced. Dietz's warning about the raid with the first flare is said only when that raid does set out, so it has a time of its own in the dialogue. _(My call.)_
+- **D-60.35** The city keeps six fuel plants in Through the gardens, and the gardens count for the fuel it needs. No number of plants would have a flare stop the turrets with just one plant lost both at the start and at the end, because the gardens
   need more than half of the fuel. So it takes four plants once all gardens are lost, which is what Penrose says then: a few more (AC-WAR-013.10). _(My call.)_
-- **D-60.29** Through the gardens is harder than first written, because Aux found Short supply very easy (D-58.61). Its gardens have more tanks and gun turrets, and the raids grow with the first two gardens that are taken. The units that Shinsei have at the
-  start and the first raid make 40 together, the most there may be (AC-WAR-011.12). The informant tells of the largest raid. A script that knows the mission wins in 16 to 23 minutes, without research, boosts or hub buildings. _(My call.)_
-- **D-60.30** The gene clinic of each garden stands on the side that the player comes from. Behind the guards, it would only fall once all of them are dead, and nobody would ever fall back. _(My call.)_
-- **D-60.31** The city of Through the gardens has three guard groups: one at each way in, and one round the head office. All buildings that raids and guards who fall back need are in the last one. The gardens are further than 30 tiles from each other and from the city, so the
+- **D-60.36** Through the gardens is harder than first written, because Aux found Short supply very easy (D-58.61). Its gardens have more tanks and gun turrets, and the raids grow with the first two gardens that are taken. The units that Shinsei have at the
+  start and the first raid make 40 together, the most there may be (AC-WAR-011.12). If guards who were let go leave too little room for a raid, the largest smaller one that fits comes instead. The informant tells of the largest raid. A script that knows the mission wins in 16 to 23 minutes, without research, boosts or hub buildings. _(My call.)_
+- **D-60.37** The gene clinic of each garden stands on the side that the player comes from. Behind the guards, it would only fall once all of them are dead, and nobody would ever fall back. With the script of the tests, 8 to 10 guards fall back if its army fires at
+  the clinics first, and none if it fires at whoever is nearest. It shoots most of them on the way, and at most two were mutated afterwards, so a player who presses on rarely meets them again. _(My call.)_
+- **D-60.38** The city of Through the gardens has three guard groups: one at each way in, and one round the head office. All buildings that raids and guards who fall back need are in the last one. The gardens are further than 30 tiles from each other and from the city, so the
   radar only calls guards from one part of the city to another. _(My call.)_
-- **D-60.32** The two slabs of Through the gardens stand beside the ways that the player takes, but away from those on which guards fall back and raids pass. They would provoke a slab and be lost to it. _(My call.)_
+- **D-60.39** The two slabs of Through the gardens stand beside the ways that the player takes, but away from those on which guards fall back and raids pass. They would provoke a slab and be lost to it. _(My call.)_

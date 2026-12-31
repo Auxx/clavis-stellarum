@@ -247,7 +247,7 @@ describe('the end of the mission (REQ-WAR-011)', () => {
     Object.assign(tank, { x, y: y + 3 });
     tick(state);
     expect(at(state, 'ruinsSearched')).toBe(state.tick);
-    run(state, VALUES.shinseiCity.lastWords);
+    run(state, VALUES.headOffice.lastWords);
     expect(state.result?.outcome).toBe('won');
   });
 
@@ -354,7 +354,7 @@ describe('the raids (AC-WAR-013.8)', () => {
   });
 
   it('set out with everybody at their posts, but not beyond the most units (AC-WAR-011.12)', () => {
-    const { mostUnits } = VALUES.shinseiCity;
+    const { mostUnits } = VALUES.headOffice;
     const ofGreen = (state: MissionState) =>
       state.units.filter(({ faction }) => faction === 'green').length;
     const later = (more: number) => {
@@ -370,6 +370,28 @@ describe('the raids (AC-WAR-013.8)', () => {
     const crowded = later(1);
     expect(ofGreen(crowded)).toBe(ofGreen(start()) + 1);
     expect(at(crowded, 'firstRaidSetOut')).toBeNull();
+  });
+});
+
+describe('the raids and guards who were let go (AC-WAR-013.8, AC-WAR-011.12)', () => {
+  const { firstRaid, raids } = throughTheGardens;
+  const sizeOf = (raid: object) =>
+    Object.values(raid).reduce<number>((sum, count) => sum + Number(count), 0);
+
+  it.each([
+    ['the raid for one garden with room for it', 8, sizeOf(raids[1])],
+    ['the smaller one with less room', 7, sizeOf(raids[0])],
+    ['nobody without room for that either', 5, 0],
+  ])('send %s', (_, room, expected) => {
+    const state = withCamp();
+    take(state, 'first');
+    const { mostUnits } = VALUES.headOffice;
+    // They stand far from everybody, in the city.
+    for (let i = 0; i < mostUnits - room; i++) {
+      createUnit(state, 'rocketInfantry', 'green', 40.5 + (i % 6), 18.5 + Math.floor(i / 6));
+    }
+    runTo(state, 'campDeployed', firstRaid + 8);
+    expect(raiders(state)).toHaveLength(expected);
   });
 });
 
@@ -405,10 +427,18 @@ describe('the fuel of the city (AC-WAR-013.10)', () => {
     destroy(buildings(state, 'green', 'fuelPlant').slice(0, 1));
     tick(state);
     expect(at(state, 'plantLost')).toBe(state.tick);
+    // At the start, one is enough for a flare to stop them.
     const early = start();
     destroy(buildings(early, 'green', 'fuelPlant').slice(0, 1));
     run(early, 1);
     expect(at(early, 'plantLost')).toBeNull();
+    // It isn't news any more when the gardens fall later, but the next plant is.
+    for (const name of NAMES) destroy(buildingsOfOutpost(early, name));
+    run(early, 1);
+    expect(at(early, 'plantLost')).toBeNull();
+    destroy(buildings(early, 'green', 'fuelPlant').slice(0, 1));
+    tick(early);
+    expect(at(early, 'plantLost')).toBe(early.tick);
   });
 });
 
@@ -477,10 +507,23 @@ describe('what the radio tells of the city (AC-WAR-011.9)', () => {
     office.health = COSTS.headOffice.health / 2;
     destroy(state.units.filter(({ faction }) => faction !== 'green' && faction !== 'blue'));
     tick(state);
-    expect(at(state, 'officeWeak')).toBeNull();
+    expect(at(state, 'headOfficeWeak')).toBeNull();
     office.health--;
     tick(state);
-    expect(at(state, 'officeWeak')).not.toBeNull();
+    expect(at(state, 'headOfficeWeak')).not.toBeNull();
+  });
+
+  it('is not told of guards who come from a garden and belong to the city already', () => {
+    const state = start();
+    const { x, y } = placeOf('third');
+    const scout = createUnit(state, 'scoutVehicle', 'blue', x, y + 3);
+    scout.health = 1e9;
+    destroy(clinicOf(state, 'second'));
+    destroy(clinicOf(state, 'third'));
+    run(state, 1);
+    expect(guardsOf(state, 'city').some(({ guardPost }) => guardPost?.fallingBack)).toBe(true);
+    expect(at(state, 'gardenSeen')).not.toBeNull();
+    expect(at(state, 'citySeen')).toBeNull();
   });
 
   it('is not told any more once it has given up', () => {
@@ -561,7 +604,7 @@ describe('Through the gardens, played to its end (AC-WAR-011.1, AC-WAR-013.11)',
     const length = (state.result?.ticks ?? 0) / minutes;
     expect(length).toBeGreaterThan(14);
     expect(length).toBeLessThan(24);
-    // Some guards get away, and are met again.
+    // Some guards run for the next place. This army shoots most of them on the way (D-60.37).
     expect(fellBack.size).toBeGreaterThan(4);
     for (const name of [
       'firstPackSeen',

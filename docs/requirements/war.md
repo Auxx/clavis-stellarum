@@ -243,13 +243,13 @@ A fast attack from the hot edge. A great flare (REQ-ECO-007) turns the city's de
   3. Destroy Shinsei's head office
   4. Search the ruins
 - **AC-WAR-012.2** Goal 2 is a countdown to the first great flare, which begins with the finished camp centre. It can't be ended early.
-- **AC-WAR-012.3** The map is sand, near the hot side. The player starts in the north, and the city is in the south, with thicket round it. Two ways lead into it, from the north-west and from the north-east. Flares hurt units, and there are shelters (AC-MAP-004.5). One of them has room for the
+- **AC-WAR-012.3** The map is sand, near the hot side. The player starts in the north, and the city is in the south, with thicket round it. Two ways lead into it, from the north-west and from the north-east. Flares hurt units, and there are shelters up to the ways into the city, but none inside it (AC-MAP-004.5, D-60.33). One of them has room for the
   whole force of the start within 20 tiles of each way into the city, so that an attack can wait there.
 - **AC-WAR-012.4** All flares are great ones. They come again and again at the times in values.md, so a player whose first attack fails gets another chance.
 - **AC-WAR-012.5** When a great flare is announced, a raid sets out from the city for the player's camp, and gets there about when the turrets go dark. So the camp needs somebody who can defend it without fuel, such as
-  deployed mechs. One smaller raid comes before the first great flare. There are no others.
+  deployed mechs. One smaller raid comes before the first great flare. There are no others, and none once the city's barracks is lost.
 - **AC-WAR-012.6** The city can be attacked at any time. The force with which the script of the tests wins during a great flare fails between two of them.
-- **AC-WAR-012.7** A player who knows the game wins in 12 to 15 minutes, with the first or the second great flare.
+- **AC-WAR-012.7** A player who knows the game wins in 12 to 15 minutes, with the first or the second great flare. The script of the tests, which wastes no time, takes about 11 with the first and 15 with the second (D-60.29).
 
 ## REQ-WAR-013 Through the gardens
 
@@ -272,7 +272,7 @@ A slow advance through the jungle, one camp at a time, against wildlife and muta
 - **AC-WAR-013.6** When the gene clinic of a garden is lost, its living guards that are left **fall back** to the next garden towards the city whose gene clinic still stands, or else to the city, and defend that. They heal on
   the way, and get the mutations that they have earned at the clinic there (AC-UNT-013.4). So whoever lets them go meets them again, stronger.
 - **AC-WAR-013.7** The living guards of the second garden have one mutation from the start, and those of the third garden and of the city two.
-- **AC-WAR-013.8** Raids come from the city, larger with the first and the second garden that is taken, and head for the player's camp centre that is nearest to it. They end when the city's barracks is lost.
+- **AC-WAR-013.8** Raids come from the city, larger with the first and the second garden that is taken, and head for the player's camp centre that is nearest to it. If Shinsei would have too many units with a raid (AC-WAR-011.12), the largest smaller one that fits comes instead. They end when the city's barracks is lost.
 - **AC-WAR-013.9** Some time after each garden is taken, packs come for the camp there, more with each garden. Two calm slabs stand on the ways. Wildlife also fights Shinsei where they meet.
 - **AC-WAR-013.10** Fuel for all of Shinsei's gun turrets and gene clinics comes from the plants in the city. While everything stands, a flare stops all of them once one plant is lost. The more gardens are lost, the less fuel is
   needed, and the more plants it takes. Values.md says how many.

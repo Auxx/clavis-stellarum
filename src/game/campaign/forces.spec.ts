@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_RECOVERY, ASSET_RECOVERY_HARDER } from '../scenarios/asset-recovery';
 import { BIG_STRIKE } from '../scenarios/big-strike';
+import { SHOCK_TREATMENT } from '../scenarios/shock-treatment';
 import { SHORT_SUPPLY } from '../scenarios/short-supply';
 import { THROUGH_THE_GARDENS } from '../scenarios/through-the-gardens';
 import { COLLATERAL, COLLATERAL_HARDER } from '../scenarios/collateral';
@@ -168,7 +169,7 @@ describe('forcesOf', () => {
     expect(forces).toMatchObject({ gardenPacks: 21, packs: false, rigPacks: false });
   });
 
-  it('says whether raids shrink', () => {
+  it('says whether raids get smaller or larger', () => {
     const raid = { rifleInfantry: 0, rocketInfantry: 1, mainTank: 0 };
     const forces = forcesOf({ ...JUNGLE, sends: { raid, raidVaries: true } });
     expect(forces).toMatchObject({
@@ -554,6 +555,50 @@ describe('forcesOf', () => {
       rigPacks: true,
       gardenPacks: 0,
       flares: 'hurtUnits',
+    });
+  });
+
+  it('has everything of Shock treatment that is in values.md, also the raid with each great flare (REQ-WAR-012)', () => {
+    expect(forcesOf(SHOCK_TREATMENT)).toEqual({
+      units: [
+        { type: 'rocketInfantry', count: 4 },
+        { type: 'mainTank', count: 6 },
+        { type: 'augmentedTrooper', count: 10 },
+        { type: 'tamedBeast', count: 7 },
+        { type: 'chimera', count: 1 },
+      ],
+      buildings: [
+        { type: 'fuelPlant', count: 4 },
+        { type: 'barracks', count: 1 },
+        { type: 'vehicleFactory', count: 1 },
+        { type: 'radar', count: 1 },
+        { type: 'gunTurret', count: 12 },
+        { type: 'geneClinic', count: 1 },
+        { type: 'headOffice', count: 1 },
+      ],
+      raid: [],
+      raidVaries: false,
+      takeBack: [],
+      forGroup: [],
+      greatFlares: {
+        before: [
+          { type: 'augmentedTrooper', count: 2 },
+          { type: 'tamedBeast', count: 2 },
+        ],
+        each: [
+          { type: 'rocketInfantry', count: 1 },
+          { type: 'augmentedTrooper', count: 3 },
+          { type: 'tamedBeast', count: 4 },
+        ],
+      },
+      radarCallsGuards: true,
+      drained: { count: 0, units: [] },
+      waves: { count: 0, units: [] },
+      animals: [],
+      packs: false,
+      rigPacks: false,
+      gardenPacks: 0,
+      flares: 'great',
     });
   });
 

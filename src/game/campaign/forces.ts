@@ -23,7 +23,7 @@ export interface Forces {
   readonly buildings: readonly Amount<BuildingType>[];
   /** What each raid sends. Empty if none come. */
   readonly raid: readonly Amount<ForceType>[];
-  /** Whether that is only the largest, because raids get smaller as the mission goes on. */
+  /** Whether that is only the largest, because raids get smaller or larger as the mission goes on. */
   readonly raidVaries: boolean;
   /** The raid that comes once before the first great flare, and the one with each. Empty if none come. */
   readonly greatFlares: {

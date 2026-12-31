@@ -227,6 +227,21 @@ describe('the examples of the prototype (AC-STO-004.1, 004.2)', () => {
     ]);
     expect(linesOf(statement).at(-1)).toEqual(['pay', -21_000]);
   });
+
+  it('bills Shock treatment, with the star, what nobody may say and a party', () => {
+    const statement = statementOf('shockTreatment', 479_640, won(12 * 60));
+    expect(linesOf(statement).slice(0, 8)).toEqual([
+      ['interest', 6_715],
+      ['campCentre', 18_000],
+      ['managerRoom', 5_200],
+      ['roomWindow', 1_200],
+      ['largerDesk', 640],
+      ['greatFlare', 8_800],
+      ['confidentiality', 4_900],
+      ['victoryParty', 260],
+    ]);
+    expect(linesOf(statement).at(-1)).toEqual(['pay', -21_000]);
+  });
 });
 
 describe('the statement of the harder Hostile takeover (values.md)', () => {

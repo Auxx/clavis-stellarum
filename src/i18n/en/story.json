@@ -53,7 +53,6 @@
     "restructuring": "Restructuring of your loan",
     "campCentre": "Lease of camp centre",
     "twoCampCentres": "Lease of two camp centres",
-    "fourCampCentres": "Lease of four camp centres",
     "managerRoom": "Manager's room",
     "roomWindow": "Window of the same",
     "largerDesk": "Larger desk",
@@ -69,11 +68,11 @@
     "holeLease": "Lease of a hole",
     "propertyDamage": "Damage to future property",
     "stocktaking": "Stocktaking",
-    "plantDamage": "Damage to plants",
-    "confidentiality": "Confidentiality",
-    "victoryParty": "Victory party, compulsory",
     "towerStorage": "Storage of seized tower",
     "broadcastLicence": "Broadcast licence",
+    "greatFlare": "Use of a great flare",
+    "confidentiality": "Confidentiality",
+    "victoryParty": "Victory party, compulsory",
     "air": {
       "one": "Air, {{ count }} minute",
       "other": "Air, {{ count }} minutes"
@@ -87,7 +86,9 @@
       "other": "Early termination, {{ count }} units"
     },
     "rounding": "Rounding",
-    "pay": "Your pay"
+    "pay": "Your pay",
+    "fourCampCentres": "Lease of four camp centres",
+    "plantDamage": "Damage to plants"
   },
   "arrivalFee": {
     "name": "Arrival fee",
@@ -1298,6 +1299,223 @@
       ]
     }
   },
+  "shockTreatment": {
+    "name": "Shock treatment",
+    "briefing": [
+      "You will attack Shinsei's city from the north, from the hot side. The star is about to throw out a great flare, and the board intends to use it.",
+      "What's great about it?",
+      "An ordinary flare cuts your fuel. A great one stops it, for everybody, for more than a minute. Shinsei's turrets go dark, and so does their radar.",
+      "And ours?",
+      "Ours too. Shinsei know that, and will send a raid to your camp while it is dark. Deployed mechs need no fuel. Leave some at home.",
+      "Deploy the camp, and take your force to the shade near the city before the great flare begins. Tanks can take the heat. Infantry can take some of it.",
+      "What if one great flare isn't enough?",
+      "There will be another one a few minutes later. The star is more patient than the board."
+    ],
+    "goals": {
+      "campDeployed": "Deploy the mobile camp",
+      "flareAwaited": "Get ready for the great flare",
+      "headOfficeDestroyed": "Destroy Shinsei's head office",
+      "ruinsSearched": "Search the ruins"
+    },
+    "radio": {
+      "missionStarted": [
+        "Deploy the camp, Manager. The city is in the south. The star has been notified.",
+        "Hello from Shinsei's city! We still have flats with a garden. Ask about our rates!"
+      ],
+      "campDeployed": [
+        "Camp centre, signed for. If you ask me, make mechs. They don't need fuel to shoot.",
+        "The great flare is on the clock. When it comes, be in the shade near the city."
+      ],
+      "firstRaidSetOut": [
+        "A raid has left the city for your camp. It is a small one. The next will not be."
+      ],
+      "waitingPlaceReached": [
+        "There's room for all of us under here. This is where we wait for it, boss."
+      ],
+      "firstFlareAnnounced": [
+        "Great flare in one minute. While it lasts, nobody has any fuel. Stay in the shade."
+      ],
+      "firstFlareRaidSetOut": [
+        "A raid's leaving the city, too. They'll be at our camp just when its turrets go dark."
+      ],
+      "firstFlareStarted": [
+        "There go their turrets! Radar, clinic, the lot! Now, boss! Tanks to the front!",
+        "Our camp's dark as well. Turrets, factory, kettle. I hope you left some mechs at home.",
+        "Our city is saving energy at the moment. Thank you for doing the same!"
+      ],
+      "firstFlareEnded": [
+        "Their lights are back on, and so are the turrets! Finish it, or get back to the shade!",
+        "The next great flare is less than four minutes away. This one will not be refunded."
+      ],
+      "secondFlareAnnounced": [
+        "Another great flare in one minute. The board asks what was wrong with the first."
+      ],
+      "campCentreLost": [
+        "The camp centre's gone! Get another one deployed. I haven't told Dispatch yet."
+      ],
+      "missionLost": [
+        "The camp is lost. Shinsei will be letting the ground by next shift, with a garden."
+      ]
+    },
+    "hub": {
+      "dietz": [
+        "There's a list on the inside of every door in that city. What to do in a great flare. Close the shutters, light a candle, then go and sit with whoever lives next door.",
+        "That sounds sensible.",
+        "I read it twice, looking for the price. There isn't one. Somebody just wrote it down and went from door to door.",
+        "What did they do when we came?",
+        "The same. Shutters, candles, two families to a room. Nobody had given them a list for us, boss. So they used that one."
+      ],
+      "penrose": [
+        "I've had to open an account for the star.",
+        "Does it owe us money?",
+        "We owe it. \"Use of a great flare\", 8,800. It's a flat rate, used or not. The star hasn't sent an invoice, so the board has written one on its behalf.",
+        "And who gets the money?",
+        "The board. It's looking after it, until the star asks.",
+        "It's the only account in the building that isn't overdue. I've put it at the front of the drawer. I look at it when the others get too much."
+      ],
+      "vik": [
+        "I've got people from Shinsei's city in. They stand by the door until somebody tells them which table is theirs. Then they ask me what I'm growing.",
+        "What are you growing?",
+        "A tab, mostly. I put a leaf in their water. It's from a packet, but they were very nice about it.",
+        "They came past El Mandato on the way here. The road there's being made wider, they say. Three times as wide as a tank.",
+        "For three tanks?",
+        "That's what I said. They said no. For one of something. Then they asked me how deep my cellar goes."
+      ]
+    }
+  },
+  "damage": {
+    "penrose": [
+      "You'll have seen the hole in the city. Shinsei's animals did that. Please don't stand near it. You're not insured, and neither is the hole.",
+      "Was anyone hurt?",
+      "Everyone got out. One of them went back in for the light bulbs. I've written them a commendation, on real paper.",
+      "It's no use to you until it's rebuilt. The rent goes on, of course. That's for the ground.",
+      "When will it be rebuilt?",
+      "As soon as somebody signs for it. I've found the form. I'm still working on the somebody."
+    ]
+  },
+  "rebuilding": {
+    "penrose": [
+      "Somebody signed! There's scaffolding, there are people on it, and one of them has a whistle. I've been out twice to look.",
+      "Who signed?",
+      "You did. It was between two other things. I find that people read less when there's a pen in their hand.",
+      "What did I agree to?",
+      "Everything back as it was. Same rooms, same work, whatever was added on top. Even the light bulbs. It'll be done by the time you're back from the next contract.",
+      "There's a plaque, too. It says who paid. It's quite a small plaque, so it only says \"7741\"."
+    ]
+  },
+  "byNumber": {
+    "mission6": {
+      "opening": [
+        "Account 7741. You have been promoted to field manager. Your pay rises by half.",
+        "And the room?",
+        "The room stays as it is. The desk is larger, and the rent is larger.",
+        "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
+        "Restructured how?",
+        "It is longer now."
+      ],
+      "radio": {
+        "newMeansOffered": [
+          "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
+          "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
+          "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
+          "Never overcharge when a flare is due. If one starts, every building goes dark."
+        ]
+      }
+    },
+    "mission7": {
+      "opening": [
+        "Account 7741. The board has declared war on Shinsei Biotech, the bio-engineering firm in the east. The declaration is backdated to last month, so that everything up to now is covered.",
+        "What changes for me?",
+        "The form. There is a separate one for wartime. It is longer, and the rates are not.",
+        "El Mandato will be watching us both, and waiting. Try to look as if this were going well."
+      ],
+      "radio": {
+        "shieldCarrierOffered": [
+          "The shield carrier's new. It covers units near it, until its shield goes dark for a while.",
+          "An overcharge makes every shield stronger. When it ends, all of them go dark at once."
+        ]
+      }
+    },
+    "mission8": {
+      "opening": [
+        "Account 7741. The board has set a date for the attack on Shinsei's city. The date is confidential. It is soon.",
+        "Who will lead it?",
+        "The form says \"the undersigned\". You will be asked to sign it.",
+        "There is time for one more contract before that. The board dislikes an empty calendar."
+      ],
+      "runOnTheBank": {
+        "vik": [
+          "One of those animals got as far as my door. It didn't come in. It stood there with its little light on, as if it were waiting for a table.",
+          "What did you do?",
+          "I put out some water. Then somebody shot it. I've been told I can't charge for the water.",
+          "The collar came off. There's an address on it, in Shinsei's city. A street, a number, and \"If found, please return\".",
+          "Are you going to?",
+          "I hear you'll be passing."
+        ]
+      }
+    },
+    "mission9": {
+      "opening": [
+        "Account 7741. The attack on Shinsei's city is next. The board has agreed on a word for it. It is a merger.",
+        "Don't both sides have to sign a merger?",
+        "Both sides that are left.",
+        "The city stands or falls with its head office. Destroy that, and nobody in there is paid to go on fighting. The houses are not a target. The board intends to collect the rent.",
+        "El Mandato have sent observers. They will fight whoever wins, and they are taking notes. Do not give them anything to write down."
+      ],
+      "radio": {
+        "citySeen": [
+          "There it is. Flats, glasshouses, street lights. Somebody's left a bicycle out."
+        ],
+        "radarSeen": [
+          "See that dish? While it turns, whoever we attack can call in all the others.",
+          "A radar like that is greedy. Take enough of the city's fuel plants, and it stops turning."
+        ],
+        "radarLost": [
+          "They've lost their radar! They can't call each other now. One group at a time, boss."
+        ],
+        "chimeraSeen": [
+          "Something huge, guarding the head office! It heals if you let it rest, so don't!"
+        ],
+        "headOfficeWeak": [
+          "Our head office is being renovated. Please excuse the noise, and take a brochure."
+        ],
+        "headOfficeDestroyed": [
+          "Hold your fire! They've stopped. All of them. They're just standing there.",
+          "Thank you for calling Shinsei Biotech. We are … I'm sorry. I don't have a text for this.",
+          "The merger is complete. Search what is left of the head office. For files, not for people."
+        ],
+        "ruinsSearched": [
+          "There's a safe, and it's open. One file in it. The corners are worn. It's been read a lot.",
+          "It says the substrate is alive, like a skin. The fuel feeds it. Drain that, and it dies.",
+          "Then it was never a deposit. It is a bloodstream. And we drill into it, all of us.",
+          "Dispatch, we have to stop the drills. Who do I speak to? Who else knows about this?",
+          "Nobody. The file is closed. Dr Roux, so is this channel.",
+          "Well done, Manager. You found nothing in the ruins. Bring it to me."
+        ]
+      },
+      "hub": {
+        "roux": [
+          "You brought it to me first, and to Dispatch after that. Thank you. I had it for an hour, and I read fast.",
+          "Is it true, what it says?",
+          "Do you remember the survey team's recorder? The little tremors that stop, all at once? I told you that I would like to say geology. Shinsei have another word for them. They say \"pulse\".",
+          "The fuel moves through the ground, all along the belt. The substrate is the skin over it, and the animals live on that. It is all one thing, Manager. We strip off the skin, and we drain the blood.",
+          "And Shinsei knew.",
+          "The first page is three years old. They wrote \"confidential\" on it, and went on drilling. I was going to be angry with them. Then somebody came from Dispatch, with a stamp, and it was the same word.",
+          "In all my reports, I have written that the animals attack our drills. Somebody who presses a hand on a wound is not attacking anybody. I would like to correct that. There is nobody left that I may send it to."
+        ],
+        "brandt": [
+          "Account 7741. The war with Shinsei is over, and the merger is complete. There is no report about the ruins.",
+          "I gave it to you.",
+          "You gave me paper. The report does not exist. You have not read it, and you will forget what it says.",
+          "Dr Roux says …",
+          "Dr Roux says that it is geology. I have it in writing.",
+          "And if it's true?",
+          "The board has looked into that. It would be too expensive. You have already been charged for confidentiality, so I suggest that you use it.",
+          "El Mandato are next. They had two opponents, and now they have one. Until the board has set a date, you are on standby. Standby is unpaid."
+        ]
+      }
+    }
+  },
   "throughTheGardens": {
     "name": "Through the gardens",
     "briefing": [
@@ -1392,139 +1610,6 @@
         "I did. Then the regulars asked me to turn it on again. They don't believe a word of it, they say.",
         "They just like it that somebody says \"good shift\"."
       ]
-    }
-  },
-  "damage": {
-    "penrose": [
-      "You'll have seen the hole in the city. Shinsei's animals did that. Please don't stand near it. You're not insured, and neither is the hole.",
-      "Was anyone hurt?",
-      "Everyone got out. One of them went back in for the light bulbs. I've written them a commendation, on real paper.",
-      "It's no use to you until it's rebuilt. The rent goes on, of course. That's for the ground.",
-      "When will it be rebuilt?",
-      "As soon as somebody signs for it. I've found the form. I'm still working on the somebody."
-    ]
-  },
-  "rebuilding": {
-    "penrose": [
-      "Somebody signed! There's scaffolding, there are people on it, and one of them has a whistle. I've been out twice to look.",
-      "Who signed?",
-      "You did. It was between two other things. I find that people read less when there's a pen in their hand.",
-      "What did I agree to?",
-      "Everything back as it was. Same rooms, same work, whatever was added on top. Even the light bulbs. It'll be done by the time you're back from the next contract.",
-      "There's a plaque, too. It says who paid. It's quite a small plaque, so it only says \"7741\"."
-    ]
-  },
-  "byNumber": {
-    "mission6": {
-      "opening": [
-        "Account 7741. You have been promoted to field manager. Your pay rises by half.",
-        "And the room?",
-        "The room stays as it is. The desk is larger, and the rent is larger.",
-        "You have also earned a victory bonus of 20,000 credits. It has been used to restructure your loan.",
-        "Restructured how?",
-        "It is longer now."
-      ],
-      "radio": {
-        "newMeansOffered": [
-          "The mech is new. It walks slowly, then deploys into a strong turret. It never walks again.",
-          "Artillery's new too. It fires farther than it sees, so send somebody ahead to spot for it.",
-          "A capacitor bank stores spare fuel. A full one can overcharge factories and turrets.",
-          "Never overcharge when a flare is due. If one starts, every building goes dark."
-        ]
-      }
-    },
-    "mission7": {
-      "opening": [
-        "Account 7741. The board has declared war on Shinsei Biotech, the bio-engineering firm in the east. The declaration is backdated to last month, so that everything up to now is covered.",
-        "What changes for me?",
-        "The form. There is a separate one for wartime. It is longer, and the rates are not.",
-        "El Mandato will be watching us both, and waiting. Try to look as if this were going well."
-      ],
-      "radio": {
-        "shieldCarrierOffered": [
-          "The shield carrier's new. It covers units near it, until its shield goes dark for a while.",
-          "An overcharge makes every shield stronger. When it ends, all of them go dark at once."
-        ]
-      }
-    },
-    "mission8": {
-      "opening": [
-        "Account 7741. The board has set a date for the attack on Shinsei's city. The date is confidential. It is soon.",
-        "Who will lead it?",
-        "The form says \"the undersigned\". You will be asked to sign it.",
-        "There is time for one more contract before that. The board dislikes an empty calendar."
-      ],
-      "runOnTheBank": {
-        "vik": [
-          "One of those animals got as far as my door. It didn't come in. It stood there with its little light on, as if it were waiting for a table.",
-          "What did you do?",
-          "I put out some water. Then somebody shot it. I've been told I can't charge for the water.",
-          "The collar came off. There's an address on it, in Shinsei's city. A street, a number, and \"If found, please return\".",
-          "Are you going to?",
-          "I hear you'll be passing."
-        ]
-      }
-    },
-    "mission9": {
-      "opening": [
-        "Account 7741. The attack on Shinsei's city is next. The board has agreed on a word for it. It is a merger.",
-        "Don't both sides have to sign a merger?",
-        "Both sides that are left.",
-        "The city stands or falls with its head office. Destroy that, and nobody in there is paid to go on fighting. The houses are not a target. The board intends to collect the rent.",
-        "El Mandato have sent observers. They will fight whoever wins, and they are taking notes. Do not give them anything to write down."
-      ],
-      "hub": {
-        "roux": [
-          "You brought it to me first, and to Dispatch after that. Thank you. I had it for an hour, and I read fast.",
-          "Is it true, what it says?",
-          "Do you remember the survey team's recorder? The little tremors that stop, all at once? I told you that I would like to say geology. Shinsei have another word for them. They say \"pulse\".",
-          "The fuel moves through the ground, all along the belt. The substrate is the skin over it, and the animals live on that. It is all one thing, Manager. We strip off the skin, and we drain the blood.",
-          "And Shinsei knew.",
-          "The first page is three years old. They wrote \"confidential\" on it, and went on drilling. I was going to be angry with them. Then somebody came from Dispatch, with a stamp, and it was the same word.",
-          "In all my reports, I have written that the animals attack our drills. Somebody who presses a hand on a wound is not attacking anybody. I would like to correct that. There is nobody left that I may send it to."
-        ],
-        "brandt": [
-          "Account 7741. The war with Shinsei is over, and the merger is complete. There is no report about the ruins.",
-          "I gave it to you.",
-          "You gave me paper. The report does not exist. You have not read it, and you will forget what it says.",
-          "Dr Roux says …",
-          "Dr Roux says that it is geology. I have it in writing.",
-          "And if it's true?",
-          "The board has looked into that. It would be too expensive. You have already been charged for confidentiality, so I suggest that you use it.",
-          "El Mandato are next. They had two opponents, and now they have one. Until the board has set a date, you are on standby. Standby is unpaid."
-        ]
-      },
-      "radio": {
-        "citySeen": [
-          "There it is. Flats, glasshouses, street lights. Somebody's left a bicycle out."
-        ],
-        "radarSeen": [
-          "See that dish? While it turns, whoever we attack can call in all the others.",
-          "A radar like that is greedy. Take enough of the city's fuel plants, and it stops turning."
-        ],
-        "radarLost": [
-          "They've lost their radar! They can't call each other now. One group at a time, boss."
-        ],
-        "chimeraSeen": [
-          "Something huge, guarding the head office! It heals if you let it rest, so don't!"
-        ],
-        "officeWeak": [
-          "Our head office is being renovated. Please excuse the noise, and take a brochure."
-        ],
-        "headOfficeDestroyed": [
-          "Hold your fire! They've stopped. All of them. They're just standing there.",
-          "Thank you for calling Shinsei Biotech. We are … I'm sorry. I don't have a text for this.",
-          "The merger is complete. Search what is left of the head office. For files, not for people."
-        ],
-        "ruinsSearched": [
-          "There's a safe, and it's open. One file in it. The corners are worn. It's been read a lot.",
-          "It says the substrate is alive, like a skin. The fuel feeds it. Drain that, and it dies.",
-          "Then it was never a deposit. It is a bloodstream. And we drill into it, all of us.",
-          "Dispatch, we have to stop the drills. Who do I speak to? Who else knows about this?",
-          "Nobody. The file is closed. Dr Roux, so is this channel.",
-          "Well done, Manager. You found nothing in the ruins. Bring it to me."
-        ]
-      }
     }
   }
 }

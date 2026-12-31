@@ -121,7 +121,7 @@ function isMet(state: MissionState, goal: Goal, rule: GoalRule): boolean {
 /**
  * Finds the goals that are done at the end of a tick. When all current ones are, the next
  * come up, and those that are already true are done in the same tick (AC-TUT-001.4). After
- * the last ones, the time for the last words begins, which is given in seconds.
+ * the last ones, the time for the last words begins, which is `lastWords` in seconds.
  */
 export function advanceGoals(
   state: MissionState,

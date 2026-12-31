@@ -64,7 +64,7 @@ const TUTORIAL = [
   scenarioOf('firstInstalment', 'second'),
   scenarioOf('foundation', 'third'),
 ];
-/** Every mission of the story, also those that aren't in the game yet. */
+/** Every mission of the story. */
 const ALL = [
   ...TUTORIAL,
   scenarioOf('hotEdge', 'hot'),
@@ -724,8 +724,7 @@ describe('Campaign', () => {
         const after: unknown[] = [];
         for (const data of saves) {
           const offered = (await openedAt(data)).campaign.missions();
-          // Shock treatment, the other mission 9, comes with 0.8.0-12.
-          expect(offered).toHaveLength(number === 9 ? 1 : 2);
+          expect(offered).toHaveLength(2);
           for (const { mission, harder } of offered) {
             // The page is loaded anew before each mission.
             const { campaign, stored } = await openedAt(data);
@@ -750,7 +749,7 @@ describe('Campaign', () => {
         }
         saves = after;
       }
-      expect(saves).toHaveLength(2 ** 3);
+      expect(saves).toHaveLength(2 ** 4);
       for (const data of saves) {
         const { campaign, where } = await openedAt(data);
         expect(where()).toBe('hub');

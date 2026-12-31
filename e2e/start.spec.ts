@@ -110,6 +110,12 @@ for (const size of [...PHONE_SIZES, { width: 1280, height: 720 }]) {
 const WITH_MANY_CARDS = [
   ['runOnTheBank', 'Run on the bank', ['clinic', 'market']],
   ['assetRecoveryHarder', 'Asset recovery, harder', ['clinic', 'market', 'workshop', 'bar']],
+  // Two of them are upgraded.
+  [
+    'shockTreatment',
+    'Shock treatment',
+    ['clinic', 'workshop', 'market', 'upgrade-clinic', 'upgrade-workshop'],
+  ],
   [
     'throughTheGardens',
     'Through the gardens',

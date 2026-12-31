@@ -1,5 +1,4 @@
 /** Which missions the campaign offers, and when (REQ-HUB-009, D-4.1, D-4.2, D-56.1). */
-import { LAST_MISSION } from './last-mission';
 
 /** The missions of the campaign. */
 export const CAMPAIGN_MISSIONS = [
@@ -77,6 +76,9 @@ export function isAtWar(won: readonly CampaignMission[]): boolean {
 
 /** The number of the last mission before the attack on the city of Shinsei Biotech, which ends the war. */
 const LAST_BEFORE_THEIR_CITY = 8;
+
+/** How many missions a player wins until the campaign ends, for now. */
+const LAST_MISSION = 9;
 
 /** Whether a mission that is turned down now never comes back, because its war is over by then. */
 export const isTurnedDownForGood = (won: readonly CampaignMission[]): boolean =>
