@@ -91,7 +91,8 @@ function wayOf({ story, harder: isHarder }: Scenario): Way | undefined {
  * order in vain, which takes too long for the five builds of mission 9 (AC-APP-010.9).
  */
 function isOutOfReach(way: Way, { research, buildings, upgrades, boost }: PlayTestState): boolean {
-  if (research.length > way.missions.length + 1 - OPEN_FROM.research) return true;
+  const visits = Math.max(0, way.missions.length + 1 - OPEN_FROM.research);
+  if (research.length > visits) return true;
   const has = (all: readonly HubBuilding[], needs: HubBuilding | null) =>
     needs === null || all.includes(needs);
   if (boost && !has(buildings, MINI_GAMES[boost])) return true;

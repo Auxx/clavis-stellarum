@@ -400,6 +400,10 @@ describe('what can be chosen for mission 6 (AC-APP-010.7)', () => {
 });
 
 describe('the campaign made of the choice', () => {
+  it('is a new campaign before the first mission, where nothing can be chosen', () => {
+    expect(progressWith(mission('arrivalFee'), NOTHING)).toEqual(NEW_CAMPAIGN);
+  });
+
   const all = [...FROM_THIRD.map(mission), ...SIXTH].map((one) => [one.name, one] as const);
 
   it.each(all)('is possible for %s, and gives exactly what was chosen', (_, scenario) => {
