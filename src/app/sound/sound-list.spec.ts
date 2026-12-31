@@ -4,11 +4,7 @@ import { WEAPON_SOUND } from './weapon-sound';
 
 /** The rows of the table in `sound.md`: the names of the files, and the group. */
 function rowsOfTheRequirements() {
-  // Those of AC-SND-001.8 come with plan 0.8.0-07, which takes this out.
-  const text = readFileSync('docs/requirements/sound.md', 'utf8').replace(
-    /- \*\*AC-SND-001\.8\*\*[^]*?(?=\n## )/,
-    '',
-  );
+  const text = readFileSync('docs/requirements/sound.md', 'utf8');
   const rows = [
     ...text.matchAll(/^ *\| (.+?) *\| (.+?) *\| (Game|Interface|Notifications) *\|$/gm),
   ];
@@ -27,9 +23,9 @@ describe('SOUNDS', () => {
     for (const name of SOUND_NAMES) expect(SOUNDS[name].file).toMatch(new RegExp(`\\b${name}\\b`));
   });
 
-  it('has what the requirements name, in its group (AC-SND-001.1, 001.6, 001.7)', () => {
+  it('has what the requirements name, in its group (AC-SND-001.1, 001.6 to 001.8)', () => {
     const rows = rowsOfTheRequirements();
-    expect(rows).toHaveLength(28);
+    expect(rows).toHaveLength(30);
     for (const { names, group } of rows) {
       for (const name of names) expect([name, list[name ?? '']?.group]).toEqual([name, group]);
     }
@@ -51,7 +47,13 @@ describe('SOUNDS', () => {
 
   it('has explosions take the place of shots, and nothing else (AC-SND-003.4)', () => {
     const ofKind = (kind: string) => SOUND_NAMES.filter((name) => list[name]?.kind === kind);
-    expect(ofKind('explosion')).toEqual(['unitLost', 'buildingLost', 'shell', 'bankExploded']);
+    expect(ofKind('explosion')).toEqual([
+      'unitLost',
+      'buildingLost',
+      'headOfficeLost',
+      'shell',
+      'bankExploded',
+    ]);
     expect(ofKind('shot')).toEqual(expect.arrayContaining(['mech', 'deployedMech', 'artillery']));
   });
 
@@ -63,6 +65,7 @@ describe('SOUNDS', () => {
       'construction',
       'deploy',
       'flare',
+      'greatFlare',
       'selectedInfantry',
       'selectedVehicle',
       'selectedRobot',

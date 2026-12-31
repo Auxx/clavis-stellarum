@@ -352,6 +352,37 @@ describe('BattleSounds', () => {
       expect(heard).toEqual([state.flare?.startTick]);
     });
 
+    it('plays a great flare once instead of a flare (AC-SND-001.8)', () => {
+      bringFlareForward(state, 1, 'great');
+      const heard: [number, SoundName[]][] = [];
+      while (state.tick < 100) {
+        tick(state);
+        sounds.record(state, CAMERA);
+        if (played.length > 0) heard.push([state.tick, names()]);
+        played = [];
+      }
+      expect(heard).toEqual([[state.flare?.startTick, ['greatFlare']]]);
+    });
+
+    it('plays the fall of a head office instead of the end of a building, and the end of others (AC-SND-001.8)', () => {
+      const office = buildingLost('green', 32, 32, 'headOffice');
+      expect(hear([office])).toEqual(['headOfficeLost']);
+      expect(hear([office, buildingLost('green')])).toEqual(['headOfficeLost', 'buildingLost']);
+    });
+
+    it('plays the fall of a head office once in a real fight (AC-SND-001.8)', () => {
+      const office = placeBuilding(state, 'headOffice', 'green', 34, 32, { finished: true });
+      office.health = 0;
+      const heard: SoundName[] = [];
+      for (let i = 0; i < 5; i++) {
+        tick(state);
+        sounds.record(state, CAMERA);
+        heard.push(...names());
+        played = [];
+      }
+      expect(heard).toEqual(['headOfficeLost']);
+    });
+
     it('plays nothing again when a tick after the end changes nothing', () => {
       state.tick = 9;
       state.flare = { startTick: 10, endTick: 20, told: true, strength: 'ordinary' };
@@ -421,6 +452,16 @@ describe('BattleSounds', () => {
       };
       hear([], { camera: { ...CAMERA, centre: { x: 5, y: 5 }, zoom: 10 } });
       expect(played).toEqual([{ name: 'flare' }]);
+    });
+
+    it('plays a great flare and the fall of a head office wherever the player looks (AC-SND-001.8)', () => {
+      const { tick: now } = state;
+      state.flare = { startTick: now + 1, endTick: now + 9, told: true, strength: 'great' };
+      // Beyond the edge of the screen, in the fog, and zoomed out.
+      hear([buildingLost('green', 60, 60, 'headOffice')], {
+        camera: { ...CAMERA, centre: { x: 5, y: 5 }, zoom: 10 },
+      });
+      expect(played).toEqual([{ name: 'greatFlare' }, { name: 'headOfficeLost' }]);
     });
   });
 

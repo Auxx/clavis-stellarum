@@ -12,7 +12,9 @@ import deploy from '../../sounds/deploy.mp3';
 import deployedMech from '../../sounds/deployedMech.mp3';
 import flare from '../../sounds/flare.mp3';
 import fuelRig from '../../sounds/fuelRig.mp3';
+import greatFlare from '../../sounds/greatFlare.mp3';
 import gunTurret from '../../sounds/gunTurret.mp3';
+import headOfficeLost from '../../sounds/headOfficeLost.mp3';
 import hit from '../../sounds/hit.mp3';
 import implant1 from '../../sounds/implant1.mp3';
 import implant2 from '../../sounds/implant2.mp3';
@@ -78,6 +80,7 @@ export const SOUNDS = {
   shieldHit: { file: shieldHit, group: 'game', varies: true },
   unitLost: explosion(unitLost),
   buildingLost: explosion(buildingLost),
+  headOfficeLost: explosion(headOfficeLost),
   shell: explosion(shell),
   bankExploded: explosion(bankExploded),
   nipper: { file: nipper, group: 'game', varies: true },
@@ -87,6 +90,7 @@ export const SOUNDS = {
   construction: { file: construction, group: 'game' },
   deploy: { file: deploy, group: 'game' },
   flare: { file: flare, group: 'game' },
+  greatFlare: { file: greatFlare, group: 'game' },
   selectedInfantry: { file: selectedInfantry, group: 'game' },
   selectedVehicle: { file: selectedVehicle, group: 'game' },
   selectedRobot: { file: selectedRobot, group: 'game' },
