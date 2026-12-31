@@ -1702,7 +1702,7 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
   a whole map is then at about a third, where the zoom itself would leave a tenth. _(My call.)_
 - **D-48.14** Units that are selected again answer again, but the second tap of a double tap only does if it adds others.
   With as many units of two kinds, infantry goes before vehicles, and vehicles before robots. _(My call.)_
-- **D-48.15** What was playing when the player pauses rings out, which takes a little over 3 seconds at most. _(My call.)_
+- **D-48.15** What was playing when the player pauses rings out, which takes a little under 6 seconds at most, for a great flare. _(My call.)_
 - **D-48.16** An order is also setting a rally point, confirming a deploy and confirming the place of a building, which
   play `move`, or `refused` where it doesn't fit. Training a unit, cancelling and "Deploy", which only shows the place,
   give no order and play `button`. _(My call.)_
@@ -1728,6 +1728,9 @@ For 0.5.0 (D-11.7). Agreed with Aux on 2026-12-26, unless marked. The requiremen
 - **D-48.26** The sounds of 0.7.0 (AC-SND-001.7) were chosen by Aux from three versions of each, on 2026-12-29. A shield sounds like glass when it is hit and
   when it goes dark, and hums when it comes back. Workers are heard by their hurried steps, and a fuel rig by its pounding. A hit on a shield is a little quieter than
   `hit`, because it can come many times a second. _(The loudness: my call.)_
+- **D-48.27** The sounds of 0.8.0 (AC-SND-001.8) were chosen by Aux from three versions of each, on 2026-12-31. A great flare is a deep rumble that rolls in, and then the breakers of the camp fall one by one and take its hum with
+  them. The head office falls with a long blast, then its glass roof, then stones. Each is a little louder than the sound whose place it takes. The fall of the head office varies and takes the place of a shot, as other
+  explosions do. _(The last two sentences: my call.)_
 
 ## D-49 Settings
 

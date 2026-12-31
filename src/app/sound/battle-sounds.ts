@@ -29,8 +29,9 @@ const ONCE: ReadonlySet<SoundName> = new Set(['shieldDown', 'shieldUp']);
 const POINT: Size = { width: 0, height: 0 };
 
 /**
- * Turns what happens in a mission into sounds (REQ-SND-003). Only what the player sees at that
- * moment is heard, so that sound never tells of an enemy that is hidden.
+ * Turns what happens in a mission into sounds (REQ-SND-003). Of what happens at a place, only what the
+ * player sees at that moment is heard, so that sound never tells of an enemy that is hidden. The fall of a
+ * head office is heard everywhere, because it ends the fight for the whole city (AC-SND-001.8).
  */
 export class BattleSounds {
   private lastTick = 0;
@@ -52,7 +53,9 @@ export class BattleSounds {
     this.lastTick = state.tick;
     this.heard.clear();
     // Everywhere, because it is no place on the map.
-    if (state.flare?.startTick === state.tick) this.sounds.play('flare');
+    if (state.flare?.startTick === state.tick) {
+      this.sounds.play(state.flare.strength === 'great' ? 'greatFlare' : 'flare');
+    }
     for (const event of state.events) this.hear(event, state, camera, fogHidden);
   }
 
@@ -78,7 +81,9 @@ export class BattleSounds {
         break;
       case 'destroyed':
         if (event.kind === 'building') {
-          if (!hasExploded(state, event.id)) playAt('buildingLost', event);
+          // Everywhere, because the whole city gives up with it (AC-SND-001.8).
+          if (event.buildingType === 'headOffice') this.sounds.play('headOfficeLost');
+          else if (!hasExploded(state, event.id)) playAt('buildingLost', event);
         } else if (isMachine(event.unitType)) playAt('unitLost', event);
         break;
       case 'exploded':
