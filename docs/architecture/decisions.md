@@ -1112,6 +1112,15 @@ has decided yet is in [open-questions.md](../product/open-questions.md).
   - When the deposit is empty, the nests go silent, and the glasses in the bar stop humming on one side of the room. Nobody says what the fuel does, which the
     player learns after mission 9.
   - The pay stays that of mission 6, and nothing in the statements goes by the number of the mission except the victory bonus.
+- **D-32.20** The dialogue of mission 9 is a [document of its own](../product/dialogue/hartmann-valois-end-of-shinsei.md), and adds these parts to the story (Aux agreed to the text on 2026-12-31):
+  - The board calls the attack on Shinsei's city a merger.
+  - When the head office falls, Mina Seo has nothing written down to say. It is the only time that she speaks for herself.
+  - The report says that the planet is one living thing (Aux agreed on 2026-12-30): substrate is its skin, which the animals live on, and fuel moves through the ground like blood and feeds it. Where the fuel is drained, it dies. The tremors on the recorder of
+    mission 1 are its pulse. Shinsei had known for three years, and kept it confidential too.
+  - The player brings the report to Dr Roux first and then to Brandt, for whom it doesn't exist. Nobody is said to have a copy.
+  - The 3,100 people of Shinsei's city get accounts with Hartmann-Valois, and owe the arrival fee.
+  - The rumours at the bar lead to mission 10: a road of El Mandato's that is made wider for one very large vehicle, and more broadcast towers than anybody has counted.
+  - What Roux and Brandt say after mission 9 is the same for both missions, and so is the radio in the city and its ruins. Dietz, Penrose and Jonna Vik have a conversation for each.
 
 ## D-33 New units, wildlife and walls
 

@@ -23,6 +23,7 @@ from here, so change it here first.
 - What the fuel does for the planet is only found out after mission 9. Dr Roux wonders about it after The big strike, and no more.
 - The harder versions of Hostile takeover and Run on the bank have the goals, the other radio messages and the conversations of the normal ones, which are in the
   [document of mission 6](hartmann-valois-war.md).
+- What Brandt says after mission 8 is the opening of mission 9, in the [document of mission 9](hartmann-valois-end-of-shinsei.md).
 - The workers are never the joke. The humour is in what the corporation makes of them.
 
 ## People
@@ -423,16 +424,3 @@ any of the four buildings, also if another one is still damaged.
 - **You:** What did I agree to?
 - **Tobiah Penrose:** Everything back as it was. Same rooms, same work, whatever was added on top. Even the light bulbs. It'll be done by the time you're back from the next contract.
 - **Tobiah Penrose:** There's a plaque, too. It says who paid. It's quite a small plaque, so it only says "7741".
-
-## Hub after mission 8
-
-### Ilse Brandt, after mission 8
-
-In place of a briefing, because 0.7.0 has no ninth mission. It fits whatever was played.
-
-- **Ilse Brandt:** Account 7741. The war with Shinsei is going well. That was the last contract before the attack on their city.
-- **You:** When do we leave?
-- **Ilse Brandt:** When the board has agreed on what to call it. "Attack" has been rejected. "Merger" is ahead.
-- **Ilse Brandt:** There are two ways into that city, and you will be asked to choose one. Until then, you are on standby. Standby is unpaid.
-- **You:** And El Mandato?
-- **Ilse Brandt:** They have stopped sending patrols. They have started sending observers. Get some sleep, Manager. I am told that yours is overdue.

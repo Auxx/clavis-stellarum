@@ -6,7 +6,8 @@ The war with Shinsei Biotech, with the attack on its city at the end. REQ-WAR-00
 missions 7 and 8, new in 0.7.0 (D-11.10, D-58), and REQ-WAR-011 to 013 are mission 9, new in 0.8.0 (D-11.11, D-60). They are based on the
 [campaign outline](../product/campaigns/hartmann-valois.md). Numbers are in [values.md](values.md). The layouts, the
 numbers of units and the steps are _(My call.)_. What people say is in
-the dialogue [of mission 6](../product/dialogue/hartmann-valois-war.md) and [of missions 7 and 8](../product/dialogue/hartmann-valois-late-war.md).
+the dialogue [of mission 6](../product/dialogue/hartmann-valois-war.md), [of missions 7 and 8](../product/dialogue/hartmann-valois-late-war.md) and
+[of mission 9](../product/dialogue/hartmann-valois-end-of-shinsei.md).
 
 ## REQ-WAR-001 What the three of mission 6 have in common
 
