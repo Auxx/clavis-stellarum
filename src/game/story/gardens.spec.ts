@@ -429,6 +429,7 @@ describe('the packs that come for a garden (AC-WAR-013.9)', () => {
     const all = setUp();
     const { state } = all;
     const centre = centreAt(state, 'first');
+    placeBuilding(state, 'fuelPlant', 'blue', 40, 4, { finished: true });
     const plant = placeBuilding(state, 'fuelPlant', 'blue', 8, 20, { finished: true });
     // Nearer to the nest.
     createUnit(state, 'mainTank', 'green', 38.5, 3.5);
@@ -436,6 +437,18 @@ describe('the packs that come for a garden (AC-WAR-013.9)', () => {
     centre.health = 0;
     runTicks(state, DELAY);
     expect(state.packs[0]?.targetId).toBe(plant.id);
+  });
+
+  it("go for the player's units once no building is left, and past Shinsei's that are nearer", () => {
+    const all = setUp();
+    const { state } = all;
+    const centre = centreAt(state, 'first');
+    createUnit(state, 'mainTank', 'green', 40.5, 3.5);
+    const own = createUnit(state, 'repairBot', 'blue', 5.5, 24.5);
+    lose(all, 'first');
+    centre.health = 0;
+    runTicks(state, DELAY + 1);
+    expect(state.packs[0]?.targetId).toBe(own.id);
   });
 
   it("fight Shinsei's units that they meet on their way", () => {

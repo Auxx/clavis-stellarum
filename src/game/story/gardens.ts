@@ -44,11 +44,10 @@ function middleOfGarden({ guardGroups }: MissionState, name: string): Point | nu
   return guardGroups.find((group) => group.name === name) ?? null;
 }
 
-/** Whether a gene clinic of the faction still stands in the group of a name. */
-function hasClinic(state: MissionState, faction: Faction, name: string): boolean {
+/** Whether a gene clinic still belongs to the group of a name. One that is hijacked doesn't. */
+function hasClinic(state: MissionState, name: string): boolean {
   return buildingsOfOutpost(state, name).some(
-    (building) =>
-      building.type === 'geneClinic' && building.faction === faction && building.health > 0,
+    ({ type, health }) => type === 'geneClinic' && health > 0,
   );
 }
 
@@ -78,14 +77,14 @@ function hasCamp(state: MissionState, name: string): boolean {
  * Whether a garden is taken: it was, according to what happened, or it is right now, because goals are looked at
  * before the triggers of a tick.
  */
-function isTaken(state: MissionState, faction: Faction, name: string): boolean {
+function isTaken(state: MissionState, name: string): boolean {
   if ((state.story?.happened[`${name}Taken`] ?? null) !== null) return true;
-  return hasCamp(state, name) && !hasClinic(state, faction, name);
+  return hasCamp(state, name) && !hasClinic(state, name);
 }
 
 /** The guard group that the guards of a garden fall back to. */
-function refugeOf(state: MissionState, { faction, gardens, last }: GardenWay, index: number) {
-  const next = gardens.slice(index + 1).find(({ name }) => hasClinic(state, faction, name));
+function refugeOf(state: MissionState, { gardens, last }: GardenWay, index: number) {
+  const next = gardens.slice(index + 1).find(({ name }) => hasClinic(state, name));
   return next?.name ?? last;
 }
 
@@ -119,11 +118,11 @@ function sendPacks(state: MissionState, way: GardenWay, index: number): void {
  * taken; and packs come for it.
  */
 export function gardenTriggers(way: GardenWay): Trigger[] {
-  const { faction, gardens } = way;
+  const { gardens } = way;
   const clinicLost =
     (name: string): Condition =>
     (state) =>
-      middleOfGarden(state, name) !== null && !hasClinic(state, faction, name);
+      middleOfGarden(state, name) !== null && !hasClinic(state, name);
   return [
     ...gardens.map(({ name }, index): Trigger => ({
       name: `${name}ClinicLost`,
@@ -143,15 +142,15 @@ export function gardenTriggers(way: GardenWay): Trigger[] {
 }
 
 /** The goal to take all gardens of a way, in any order (AC-WAR-013.4). Its marks are at those not taken yet. */
-export function gardensGoal({ faction, gardens }: GardenWay): GoalRule {
+export function gardensGoal({ gardens }: GardenWay): GoalRule {
   const open = (state: MissionState): Point[] =>
     gardens.flatMap(({ name }) => {
       const middle = middleOfGarden(state, name);
-      return middle && !isTaken(state, faction, name) ? [middle] : [];
+      return middle && !isTaken(state, name) ? [middle] : [];
     });
   return {
     id: 'gardensTaken',
-    count: (state) => gardens.filter(({ name }) => isTaken(state, faction, name)).length,
+    count: (state) => gardens.filter(({ name }) => isTaken(state, name)).length,
     needed: gardens.length,
     place: (state) => open(state)[0] ?? null,
     otherPlaces: (state) => open(state).slice(1),

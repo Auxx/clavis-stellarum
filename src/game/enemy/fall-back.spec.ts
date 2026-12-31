@@ -197,6 +197,28 @@ describe('guards who fall back (AC-WAR-013.6)', () => {
     runUntil(state, () => isAtPost(guard));
   });
 
+  it("don't turn round for artillery that the guards of the new place go after", () => {
+    const { state, from, to } = setUp();
+    const guard = guardAt(state, from, 'augmentedTrooper', FROM);
+    const tank = guardAt(state, to, 'mainTank', near(TO, -4));
+    tank.health = 1e6;
+    const artillery = shooterAt(state, 'artillery', near(TO, -11.5, -6));
+    runUntil(state, () => tank.order?.type === 'attack');
+    expect(tank.order).toMatchObject({ targetId: artillery.id });
+    // Beyond the chase limit, but not beyond how far the others go for artillery.
+    guard.x = guard.prevX = guard.hold.x = TO.x - 20;
+    fallBack(state, 'from', 'to');
+    for (let i = 0; !isAtPost(guard); i++) {
+      if (i > secondsToTicks(60)) throw new Error('it never gets there');
+      expect(guard.order).not.toMatchObject({ type: 'attack' });
+      tick(state);
+      artillery.x = artillery.hold.x = TO.x - 11.5;
+      artillery.y = artillery.hold.y = TO.y - 6;
+      if (guard.guardPost?.fallingBack === undefined) break;
+    }
+    expect(apart(guard, guard.guardPost as Point)).toBeLessThanOrEqual(1);
+  });
+
   it('go on to a third place when the second falls while they are on their way', () => {
     const { state, from } = setUp();
     const guard = guardAt(state, from, 'augmentedTrooper', FROM);

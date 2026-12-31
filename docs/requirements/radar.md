@@ -43,6 +43,6 @@ New in 0.8.0, only in Shinsei's city (AC-WAR-011.5), based on D-60.5.
 - **AC-RAD-005.1** While an opponent's radar works (AC-RAD-001.2), its groups of guards help each other: when one of them is attacked or has seen an enemy, the others within the distance in values.md of it come too, and go back
   to their posts afterwards.
 - **AC-RAD-005.2** Without a working radar, each group only defends its own place, as in every other mission.
-- **AC-RAD-005.3** The chimera and patrols stay where they are.
+- **AC-RAD-005.3** The chimera and patrols stay where they are. Nobody comes to help a garden whose gene clinic is lost, and guards who fall back help nobody on their way (AC-WAR-013.6, D-60.26).
 - **AC-RAD-005.4** The radio tells the player what the radar does when it is first seen, and its dish shows whether it works (AC-RAD-001.3).
 - **AC-RAD-005.5** Hijacked, it gives the player what their own radar gives.

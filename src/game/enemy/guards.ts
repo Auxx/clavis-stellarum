@@ -147,7 +147,7 @@ export function defend(state: MissionState): void {
       if (post?.fallingBack) {
         if (isAtPost(guard)) delete post.fallingBack;
         else {
-          goOn(state, group, guard, post.fallingBack, targets, limit, shooters?.get(guard.id));
+          goOn(state, group, guard, post.fallingBack, targets, shooters?.get(guard.id));
           continue;
         }
       }
@@ -223,7 +223,6 @@ function goOn(
   guard: Unit,
   fallingBack: NonNullable<GuardPost['fallingBack']>,
   targets: readonly Unit[],
-  limit: number,
   hitBy: readonly number[] = [],
 ): void {
   const weapon = weaponOf(guard);
@@ -234,6 +233,9 @@ function goOn(
     if (!foe || weapon === null || !canTarget(state, guard, foe)) return undefined;
     return isInReach(state, guard, foe, weapon) ? foe : undefined;
   };
+  const { chaseLimit } = group;
+  /** Not artillery that the others chase beyond the limit, or it would turn round on its way (D-60.24). */
+  const isAtPlace = (one: Point) => distance(one, group) <= chaseLimit;
   const before = fallingBack.foeId;
   let foe = before === null ? undefined : inReach(before);
   for (let i = 0; !foe && i < hitBy.length; i++) foe = inReach(hitBy[i] as number);
@@ -241,8 +243,8 @@ function goOn(
   if (foe) {
     const { order } = guard;
     if (order?.type !== 'attack' || order.targetId !== foe.id) orderAttack(state, guard, foe);
-  } else if (targets.length > 0 && distance(guard, group) <= limit) {
-    engage(state, guard, targets);
+  } else if (isAtPlace(guard) && targets.some(isAtPlace)) {
+    engage(state, guard, targets.filter(isAtPlace));
   } else if (before !== null || guard.order || guard.travel) {
     goBack(guard);
   } else if (state.tick % RETURN_TICKS === 0) {
@@ -382,9 +384,7 @@ function findAttackers(state: MissionState, guards: readonly Unit[]): Map<string
     if (guard && name !== undefined) {
       const group = state.guardGroups.find((one) => one.name === name);
       if (!group || isAtOwnPlace(group, guard)) add(name, shooterId);
-      if (group?.helps && goesToHelp(guard) && !guard.guardPost?.fallingBack) {
-        add(group.helps, shooterId);
-      }
+      if (group?.helps && goesToHelp(guard)) add(group.helps, shooterId);
       return;
     }
     const building = state.buildings.find(({ id }) => id === targetId);
