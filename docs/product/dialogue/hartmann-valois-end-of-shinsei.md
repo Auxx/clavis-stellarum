@@ -89,7 +89,7 @@ These come in both missions, on top of the messages of each.
 | The first raid sets out                                             | Ilse Brandt    | A raid has left the city for your camp. It is a small one. The next will not be.       |
 | A unit reaches a shelter near the city before the first great flare | Anselm Dietz   | There's room for all of us under here. This is where we wait for it, boss.             |
 | The first great flare is announced                                  | Ilse Brandt    | Great flare in one minute. While it lasts, nobody has any fuel. Stay in the shade.     |
-| Right after                                                         | Anselm Dietz   | A raid's leaving the city, too. They'll be at our camp just when its turrets go dark.  |
+| The raid with the first great flare sets out                        | Anselm Dietz   | A raid's leaving the city, too. They'll be at our camp just when its turrets go dark.  |
 | The first great flare starts                                        | Anselm Dietz   | There go their turrets! Radar, clinic, the lot! Now, boss! Tanks to the front!         |
 | Right after                                                         | Tobiah Penrose | Our camp's dark as well. Turrets, factory, kettle. I hope you left some mechs at home. |
 | Right after                                                         | Mina Seo       | Our city is saving energy at the moment. Thank you for doing the same!                 |

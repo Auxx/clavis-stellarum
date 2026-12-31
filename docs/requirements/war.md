@@ -247,7 +247,7 @@ A fast attack from the hot edge. A great flare (REQ-ECO-007) turns the city's de
   whole force of the start within 20 tiles of each way into the city, so that an attack can wait there.
 - **AC-WAR-012.4** All flares are great ones. They come again and again at the times in values.md, so a player whose first attack fails gets another chance.
 - **AC-WAR-012.5** When a great flare is announced, a raid sets out from the city for the player's camp, and gets there about when the turrets go dark. So the camp needs somebody who can defend it without fuel, such as
-  deployed mechs. One smaller raid comes before the first great flare. There are no others.
+  deployed mechs. One smaller raid comes before the first great flare. There are no others, and none once the city's barracks is lost.
 - **AC-WAR-012.6** The city can be attacked at any time. The force with which the script of the tests wins during a great flare fails between two of them.
 - **AC-WAR-012.7** A player who knows the game wins in 12 to 15 minutes, with the first or the second great flare.
 

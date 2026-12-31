@@ -2318,3 +2318,12 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
   are at their new post. _(My call.)_
 - **D-60.27** The packs for a garden go by how many gardens were taken before it, and not by which one it is, because they can be taken in any order (AC-WAR-013.4). They go for the camp centre there. If it is lost by then, they go for the player's building nearest
   to the garden, and after that for the player's units. _(My call.)_
+- **D-60.28** Raids in Shock treatment end when the city's barracks is lost, as in Through the gardens (AC-WAR-013.8). They come out of that building, so nobody would believe one without it. The radio doesn't say so. _(My call.)_
+- **D-60.29** The first great flare of Shock treatment begins 510 seconds after the camp centre stands instead of 420, and the next ones every 270 instead of 300. The script of the tests, which wastes no time, makes the force it needs in that time, and wins after about 11
+  minutes with the first and 15 with the second. AC-WAR-012.7 asks for 12 to 15, and a player is slower than the script. _(My call.)_
+- **D-60.30** Each way into the city has two main tanks instead of one. With 12 main tanks and the units of the start, the script wins during a great flare and loses all its tanks between two of them, before the head office has a scratch (AC-WAR-012.6). With 8 it loses
+  during a flare too. With 16 or more it can win between two flares, at a high cost. _(My call.)_
+- **D-60.31** The tamed beasts of a raid with a great flare leave 25 seconds after the others, because they are faster. So all of them reach the camp together, when its turrets go dark. _(My call.)_
+- **D-60.32** The last words of Shock treatment may take 75 seconds instead of 30 (D-34.8). What is found in the ruins takes 46 seconds to read, and what is said when the city gives up 24 more, if a unit is at the ruins at once. The mission ends as soon as the last one has been read. _(My call.)_
+- **D-60.33** There is no shelter inside the city, so AC-MAP-004.5 counts only up to the ways in. Whoever attacks during a great flare pays for it with health, which is what the mission is about. _(My call.)_
+- **D-60.34** A raid sets out only if there is something in the player's camp for it. The small raid before the first great flare doesn't come any more once that flare is announced. Dietz's warning about the raid with the first flare is said only when that raid does set out, so it has a time of its own in the dialogue. _(My call.)_

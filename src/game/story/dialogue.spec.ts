@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import document from '../../../docs/product/dialogue/hartmann-valois-tutorial.md?raw';
+import endOfShinsei from '../../../docs/product/dialogue/hartmann-valois-end-of-shinsei.md?raw';
 import encirclement from '../../../docs/product/dialogue/hartmann-valois-encirclement.md?raw';
 import lateWar from '../../../docs/product/dialogue/hartmann-valois-late-war.md?raw';
 import war from '../../../docs/product/dialogue/hartmann-valois-war.md?raw';
 import story from '../../i18n/en/story.json';
 import { type CampaignMission, missionsAfter } from '../campaign/missions';
+import { createMission, type MissionState } from '../mission';
+import { SHOCK_TREATMENT } from '../scenarios/shock-treatment';
 import {
   differences,
   gameScript,
@@ -14,7 +17,9 @@ import {
 } from '../testing/dialogue-document';
 import { VALUES } from '../values';
 import {
+  AFTER_CITY,
   briefingOf,
+  CITY_RADIO,
   DAMAGE_TALK,
   DIALOGUE,
   EIGHTH_BANK_TALK,
@@ -61,6 +66,7 @@ describe('dialogue', () => {
       'assetRecovery',
       'bigStrike',
       'shortSupply',
+      'shockTreatment',
     ]);
   });
 
@@ -189,6 +195,7 @@ describe('dialogue', () => {
       ['missionLost'],
       ['missionLost'],
       ['missionLost'],
+      ['missionLost'],
     ]);
   });
 
@@ -208,6 +215,8 @@ describe('dialogue', () => {
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
       ['firstFlareAnnounced'],
+      // Also once the city has given up: see below.
+      [],
     ]);
   });
 
@@ -227,7 +236,38 @@ describe('dialogue', () => {
       [],
       [],
       [],
+      // The same.
+      [],
     ]);
+  });
+
+  describe('drops in Shock treatment what no longer matters', () => {
+    const { radio } = DIALOGUE.shockTreatment;
+    /** A mission in which only this is known: whether the city has given up, the flare, and what has happened. */
+    const stateWith = (more: object): MissionState =>
+      ({
+        ...createMission({ scenario: SHOCK_TREATMENT, seed: 1 }),
+        ...more,
+      }) as MissionState;
+    const droppedIn = (state: MissionState) =>
+      radio.filter(({ tooLate }) => tooLate?.(state)).map(({ when }) => when);
+
+    it('is everything but what is said about it, once the city has given up', () => {
+      const kept = ['headOfficeDestroyed', 'ruinsSearched', 'missionLost'];
+      const others = radio.map(({ when }) => when).filter((when) => !kept.includes(when));
+      expect(droppedIn(stateWith({ gaveUp: ['green'] }))).toEqual(others);
+    });
+
+    it('is what is said about a great flare that has started, or is over', () => {
+      const coming = ['firstFlareAnnounced', 'firstFlareRaidSetOut', 'secondFlareAnnounced'];
+      const flare = { startTick: 100, endTick: 200, strength: 'great', told: true };
+      const before = droppedIn(stateWith({ tick: 50, flare }));
+      for (const when of coming) expect(before).not.toContain(when);
+      expect(before).toContain('firstFlareStarted');
+      const during = droppedIn(stateWith({ tick: 150, flare }));
+      expect(during).toEqual(expect.arrayContaining(coming));
+      expect(during).not.toContain('firstFlareStarted');
+    });
   });
 
   // A script records a goal that is done under the goal's id, so a message that is sent then
@@ -255,6 +295,7 @@ describe('dialogue', () => {
       ['campDeployed', 'settlementsFound', 'groupsBack', 'lastAttackBeaten'],
       ['campDeployed', 'rigBuilt', 'depositDrained', 'lastAttackBeaten'],
       ['campDeployed', 'suppliesCut'],
+      ['campDeployed', 'headOfficeDestroyed', 'ruinsSearched'],
     ]);
   });
 });
@@ -276,7 +317,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
       way.forEach((_, index) => {
         const number = index + 1;
         for (const { mission, harder } of missionsAfter(way.slice(0, index))) {
-          // Those of mission 9 have none yet: 0.8.0-12 and 0.8.0-13.
+          // Through the gardens has none yet: 0.8.0-13.
           if (!Object.hasOwn(DIALOGUE, mission)) continue;
           const lines = briefingOf(mission as StoryMission, harder, number);
           const name = `${mission} as ${number}`;
@@ -294,6 +335,7 @@ describe('what a briefing opens with (AC-WAR-005.4, D-58.2)', () => {
         ...[7, 8].map((number) => `assetRecovery as ${number}`),
         'bigStrike as 8',
         'shortSupply as 8',
+        'shockTreatment as 9',
       ]),
     );
   });
@@ -547,6 +589,38 @@ function compareLateWar(text: string): string[] {
   );
 }
 
+/** The same for the document of mission 9, with what is in the game of it. */
+function compareEndOfShinsei(text: string): string[] {
+  const document = readDocument(text, {
+    known: Object.entries(PEOPLE).map(
+      ([who, { name }]) => name ?? TEXTS.get(`people.${who}.name`) ?? '',
+    ),
+    notYet: ['Through the gardens'],
+  });
+  const { radio: spokenOf, hub: after } = DIALOGUE.shockTreatment;
+  const own = {
+    ...DIALOGUE.shockTreatment,
+    radio: spokenOf.filter((entry) => !CITY_RADIO.includes(entry)),
+    hub: Object.fromEntries(Object.entries(after).filter(([who]) => !(who in AFTER_CITY))),
+  };
+  // What both missions share is a mission of its own in the document.
+  const shared = gameScript(
+    [['Mission 9', { ...own, briefing: OPENINGS[9] ?? [], radio: CITY_RADIO, hub: AFTER_CITY }]],
+    story,
+  );
+  const sharedParts = (wanted: RegExp) =>
+    shared
+      .filter(([part]) => wanted.test(part))
+      .map(([part, lines]): [string, string[]] => [part.replace('briefing', 'opening'), lines]);
+  const alone = gameScript([['Shock treatment', own]], story);
+  return differences(document, [
+    ...sharedParts(/, (briefing|radio)$/),
+    ...alone.filter(([part]) => !part.includes('after it')),
+    ...sharedParts(/after it/),
+    ...alone.filter(([part]) => part.includes('after it')),
+  ]);
+}
+
 /** The document with one place changed. Fails if the place isn't there, or is there twice. */
 function altered(from: string, to: string): string {
   expect(document.split(from)).toHaveLength(2);
@@ -568,6 +642,27 @@ describe('the dialogue and its document (D-32.4)', () => {
 
   it('has the same in the document of missions 7 and 8, as far as they are in the game', () => {
     expect(compareLateWar(lateWar)).toEqual([]);
+  });
+
+  it('has the same in the document of mission 9, as far as it is in the game', () => {
+    expect(compareEndOfShinsei(endOfShinsei)).toEqual([]);
+  });
+
+  it.each([
+    ['the opening', 'Both sides that are left.', 'Both.', /^Mission 9, opening, line 3/],
+    ['its radio', 'Nobody. The file is closed.', 'Closed.', /^Mission 9, radio, line 14/],
+    ['its briefing', "What's great about it?", 'Why?', /^Shock treatment, briefing, line 2/],
+    ['a goal', '2. Get ready for the great flare', '2. Wait', /^Shock treatment, goals, line 2/],
+    ['its own radio', 'The star has been notified.', '', /^Shock treatment, radio, line 1/],
+    ['Roux', 'And Shinsei knew.', 'Did they?', /^Mission 9, after it, Dr Amélie Roux, line 5/],
+    ['Brandt', 'I gave it to you.', 'I did.', /^Mission 9, after it, Ilse Brandt, line 2/],
+    ['Penrose', 'Does it owe us money?', 'Why?', /^Shock treatment, after it, Tobiah Penrose/],
+    ['the bar', 'For three tanks?', 'Why?', /^Shock treatment, after it, Jonna Vik, line 5/],
+  ])('notices a change to %s there', (_, from, to, message) => {
+    expect(endOfShinsei.split(from)).toHaveLength(2);
+    expect(compareEndOfShinsei(endOfShinsei.replace(from, to))).toEqual([
+      expect.stringMatching(message),
+    ]);
   });
 
   it.each([

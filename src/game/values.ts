@@ -517,8 +517,12 @@ export const VALUES = {
     door: 1.5,
   },
 
-  /** The ruins of a destroyed head office (REQ-WAR-011). */
+  /** An attack on a city with a head office (REQ-WAR-011). */
   headOffice: {
+    /** A raid that would give the city more units than this at once doesn't set out (AC-WAR-011.12). */
+    mostUnits: 40,
+    /** The most time after the ruins are searched, in seconds, in place of `story.lastWords`: more is said. */
+    lastWords: 75,
     /** A unit searches the ruins within this distance from their edge, in tiles (AC-WAR-011.7). */
     searchWithin: 2,
   },
@@ -855,6 +859,19 @@ export const VALUES = {
           largerDesk: 640,
           propertyDamage: 9_900,
           stocktaking: 860,
+        },
+        pay: 21_000,
+      },
+      shockTreatment: {
+        interest: 0.014,
+        charges: {
+          campCentre: 18_000,
+          managerRoom: 5_200,
+          roomWindow: 1_200,
+          largerDesk: 640,
+          greatFlare: 8_800,
+          confidentiality: 4_900,
+          victoryParty: 260,
         },
         pay: 21_000,
       },
@@ -1313,6 +1330,26 @@ export const VALUES = {
     takenWithin: 8,
     /** The packs that come for a garden: from when it is taken, and their sizes, for each garden taken in turn. */
     packs: { delay: 40, sizes: [[5], [6], [5, 5]] },
+  },
+
+  /** Shock treatment, a mission of 0.8.0 (REQ-WAR-012). Times are in seconds, all from when the camp centre stands. */
+  shockTreatment: {
+    start: { substrate: 2000, water: 350 },
+    /** When the first great flare starts, and how long it is from the start of one to the next. */
+    firstFlare: 510,
+    flareInterval: 270,
+    /** The raid before the first great flare, and the one that sets out when each is announced (AC-WAR-012.5). */
+    earlyRaid: { time: 200, units: { ...NO_FORCE, augmentedTrooper: 2, tamedBeast: 2 } },
+    flareRaid: {
+      ...NO_FORCE,
+      augmentedTrooper: 3,
+      rocketInfantry: 1,
+      tamedBeast: 4,
+    } satisfies RaidForce as RaidForce,
+    /** The beasts of that raid are faster, so they set out this much later and get there with the others. */
+    beastsAfter: 25,
+    /** How far the guards of each part of the city notice an enemy and chase it, from the middle of the part. */
+    guards: { alertRange: 9, chaseLimit: 13 },
   },
 
   /** Short supply, a mission of 0.7.0 (REQ-WAR-008). Times are in seconds. */

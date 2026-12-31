@@ -80,7 +80,7 @@ and the question is removed. Suggestions waiting for a yes or no are in
 - How many fuel plants does Shinsei's city need in Through the gardens? AC-WAR-013.10 wants its turrets to stop in a flare once one of six plants is lost. That holds only while everything stands: with the
   three clinics of the gardens gone, 430 fuel is needed, and with their turrets gone too, 290. A flare with five plants leaves 250, which is enough for either (AC-ECO-004.4). The radar goes on too, because five plants make 500
   without a flare. Fewer plants would do it, or gardens that don't count (found with plan 0.8.0-11; plan 0.8.0-13 has to answer it).
-- Do raids in Shock treatment end when the city's barracks is lost, as in Through the gardens (AC-WAR-013.8)? AC-WAR-012.5 doesn't say, so nobody says it on the radio there (plan 0.8.0-12).
+- How long does Shock treatment take a player, and is it hard enough? A script that knows what to do needs 11 minutes with the first great flare and 15 with the second (D-60.29), and loses about half of its 12 main tanks. Is the length of a great flare enough for a player?
 - Is an overcharge too easy to get in The big strike? With three fuel rigs a capacitor bank is full again after 14 seconds (D-58.55). A
   larger bank would change every mission.
 
