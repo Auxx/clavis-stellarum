@@ -541,32 +541,33 @@ Every chimera has the mutations thick skin and fast healing, as in mission 6.
 
 New in 0.8.0. Those of Shock treatment were tried with the script of the tests (D-60.29), and those of Through the gardens are first guesses until it can be played.
 
-| Value                                                                                      | Amount       |
-| ------------------------------------------------------------------------------------------ | ------------ |
-| Substrate and water at the start of Shock treatment                                        | 2000 and 350 |
-| Substrate and water at the start of Through the gardens                                    | 1500 and 300 |
-| Great flare: warning, seconds                                                              | 60           |
-| Great flare: length, seconds                                                               | 75           |
-| Great flare: fuel production                                                               | 0%           |
-| Great flare: damage per second to light units in the open                                  | 1            |
-| Great flare: time its light takes to rise and to fall, seconds                             | 6            |
-| Shock treatment: from the camp centre to the start of the first great flare, seconds       | 510          |
-| Shock treatment: from the start of one great flare to the next, seconds                    | 270          |
-| Shock treatment: from the camp centre to the raid before the first great flare, seconds    | 200          |
-| Shock treatment: tamed beasts of a raid with a great flare leave after the others, seconds | 25           |
-| Most time for the last radio messages after the ruins are searched, seconds                | 75           |
-| Guards of a part of the city notice and chase within, tiles                                | 9 and 13     |
-| Guards of another group come to help within, with a working radar, tiles                   | 30           |
-| A unit searches the ruins within, from their edge, tiles                                   | 2            |
-| Through the gardens: guards of a garden notice and chase within, tiles                     | 8 and 12     |
-| Through the gardens: a camp centre takes a garden within, from the garden's middle, tiles  | 8            |
-| Through the gardens: from when a garden is taken to the packs that come for it, seconds    | 40           |
-| Through the gardens: size of those packs, nippers                                          | 5, 6, 2 × 5  |
-| Through the gardens: from the first camp centre to the first raid, seconds                 | 240          |
-| Through the gardens: from one raid to the next, seconds                                    | 200          |
-| Through the gardens: from the first camp centre to the first flare's announcement, seconds | 240          |
-| Through the gardens: from one flare to the next, seconds                                   | 210          |
-| Fuel plants in the city: Shock treatment, Through the gardens                              | 4 and 6      |
+| Value                                                                                               | Amount       |
+| --------------------------------------------------------------------------------------------------- | ------------ |
+| Substrate and water at the start of Shock treatment                                                 | 2000 and 350 |
+| Substrate and water at the start of Through the gardens                                             | 1500 and 300 |
+| Great flare: warning, seconds                                                                       | 60           |
+| Great flare: length, seconds                                                                        | 75           |
+| Great flare: fuel production                                                                        | 0%           |
+| Great flare: damage per second to light units in the open                                           | 1            |
+| Great flare: time its light takes to rise and to fall, seconds                                      | 6            |
+| Shock treatment: from the camp centre to the start of the first great flare, seconds                | 510          |
+| Shock treatment: from the start of one great flare to the next, seconds                             | 270          |
+| Shock treatment: from the camp centre to the raid before the first great flare, seconds             | 200          |
+| Shock treatment: tamed beasts of a raid with a great flare leave after the others, seconds          | 25           |
+| Shock treatment: a unit has reached the shade by a way into the city within, from its middle, tiles | 4            |
+| Most time for the last radio messages after the ruins are searched, seconds                         | 80           |
+| Guards of a part of the city notice and chase within, tiles                                         | 9 and 13     |
+| Guards of another group come to help within, with a working radar, tiles                            | 30           |
+| A unit searches the ruins within, from their edge, tiles                                            | 2            |
+| Through the gardens: guards of a garden notice and chase within, tiles                              | 8 and 12     |
+| Through the gardens: a camp centre takes a garden within, from the garden's middle, tiles           | 8            |
+| Through the gardens: from when a garden is taken to the packs that come for it, seconds             | 40           |
+| Through the gardens: size of those packs, nippers                                                   | 5, 6, 2 × 5  |
+| Through the gardens: from the first camp centre to the first raid, seconds                          | 240          |
+| Through the gardens: from one raid to the next, seconds                                             | 200          |
+| Through the gardens: from the first camp centre to the first flare's announcement, seconds          | 240          |
+| Through the gardens: from one flare to the next, seconds                                            | 210          |
+| Fuel plants in the city: Shock treatment, Through the gardens                                       | 4 and 6      |
 
 A great flare costs a unit in the open 75 health: more than half of a squad of rifle infantry, and three quarters of one of rocket infantry.
 

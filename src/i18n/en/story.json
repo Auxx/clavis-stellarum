@@ -72,7 +72,7 @@
     "broadcastLicence": "Broadcast licence",
     "greatFlare": "Use of a great flare",
     "confidentiality": "Confidentiality",
-    "victoryParty": "Victory party",
+    "victoryParty": "Victory party, compulsory",
     "air": {
       "one": "Air, {{ count }} minute",
       "other": "Air, {{ count }} minutes"

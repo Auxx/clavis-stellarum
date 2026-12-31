@@ -908,9 +908,11 @@ describe('the values of Shock treatment (values.md)', () => {
       earlyRaid: { time: 200, units: { ...none, augmentedTrooper: 2, tamedBeast: 2 } },
       flareRaid: { ...none, augmentedTrooper: 3, rocketInfantry: 1, tamedBeast: 4 },
       beastsAfter: 25,
+      fuelPlants: 4,
+      inShade: 4,
       guards: { alertRange: 9, chaseLimit: 13 },
     });
-    expect(VALUES.headOffice).toEqual({ mostUnits: 40, lastWords: 75, searchWithin: 2 });
+    expect(VALUES.headOffice).toEqual({ mostUnits: 40, lastWords: 80, searchWithin: 2 });
   });
 });
 

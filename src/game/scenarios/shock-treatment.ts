@@ -8,9 +8,7 @@ import type { Scenario } from './scenario';
 /** Blue's start, `B` on the map. */
 const START: TilePosition = { x: 44, y: 9 };
 
-const { start, earlyRaid, flareRaid, guards } = VALUES.shockTreatment;
-/** How many of the places for fuel plants have one: just enough, so that the radar stops with the first that is lost. */
-const FUEL_PLANTS = 4;
+const { start, earlyRaid, flareRaid, fuelPlants, guards } = VALUES.shockTreatment;
 
 const at = (type: BuildingType, { x, y }: TilePosition): [BuildingType, number, number] => [
   type,
@@ -65,7 +63,7 @@ const OFFICE: Garrison = {
   range: guards,
   buildings: [
     at('headOffice', CITY_PLACES.headOffice),
-    ...CITY_PLACES.fuelPlants.slice(0, FUEL_PLANTS).map((place) => at('fuelPlant', place)),
+    ...CITY_PLACES.fuelPlants.slice(0, fuelPlants).map((place) => at('fuelPlant', place)),
     at('barracks', CITY_PLACES.barracks),
     at('vehicleFactory', CITY_PLACES.vehicleFactory),
     at('geneClinic', CITY_PLACES.geneClinic),

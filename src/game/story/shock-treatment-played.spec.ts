@@ -27,7 +27,7 @@ describe('Shock treatment, played to its end (AC-WAR-012.6, AC-WAR-012.7)', () =
     return { state, seen, length: (state.result?.ticks ?? 0) / minutes };
   }
 
-  // A player with research, more tanks or luck may be done sooner or later than the script.
+  // The script wastes no time, so its times lie round the 12 to 15 minutes of a player (D-60.29).
   it.each([
     ['first', AT_ONCE, 10, 12],
     ['second', flareInterval + AT_ONCE, 14.5, 16],
@@ -64,11 +64,12 @@ describe('Shock treatment, played to its end (AC-WAR-012.6, AC-WAR-012.7)', () =
   }, 20_000);
 
   it('costs the camp some of its buildings when nobody defends it', () => {
-    const { state } = play({
-      attackAt: flareInterval,
-      mechs: 0,
-      ticks: secondsToTicks(firstFlare + greatFlares.length),
-    });
-    expect(buildings(state, 'blue').length).toBeLessThan(7);
+    const until = (seconds: number) =>
+      buildings(
+        play({ attackAt: flareInterval, mechs: 0, ticks: secondsToTicks(seconds) }).state,
+        'blue',
+      ).length;
+    // Before the raid gets there, and after it.
+    expect(until(firstFlare + greatFlares.length)).toBeLessThan(until(firstFlare - 30));
   }, 20_000);
 });

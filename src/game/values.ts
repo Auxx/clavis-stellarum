@@ -522,7 +522,7 @@ export const VALUES = {
     /** A raid that would give the city more units than this at once doesn't set out (AC-WAR-011.12). */
     mostUnits: 40,
     /** The most time after the ruins are searched, in seconds, in place of `story.lastWords`: more is said. */
-    lastWords: 75,
+    lastWords: 80,
     /** A unit searches the ruins within this distance from their edge, in tiles (AC-WAR-011.7). */
     searchWithin: 2,
   },
@@ -1348,6 +1348,10 @@ export const VALUES = {
     } satisfies RaidForce as RaidForce,
     /** The beasts of that raid are faster, so they set out this much later and get there with the others. */
     beastsAfter: 25,
+    /** How many of the six places for fuel plants in the city have one. Its radar stops with the first that is lost. */
+    fuelPlants: 4,
+    /** A unit this near the middle of the shade by a way in has reached it, in tiles. */
+    inShade: 4,
     /** How far the guards of each part of the city notice an enemy and chase it, from the middle of the part. */
     guards: { alertRange: 9, chaseLimit: 13 },
   },

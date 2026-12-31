@@ -241,10 +241,14 @@ describe('Radio (REQ-STO-002)', () => {
   );
 
   it('leaves time for what is said when the city gives up too, if its ruins are searched at once', () => {
+    const texts = TestBed.inject(Texts);
     const { shockTreatment } = DIALOGUE;
     const goals = ['headOfficeDestroyed', 'ruinsSearched'];
     const ms = goals.reduce((sum, goal) => sum + readingAt(shockTreatment, goal), 0);
-    expect(ms).toBeLessThan((SCRIPTS['shockTreatment']?.lastWords ?? 0) * 1000);
+    // Whatever is being said at that moment is said to its end first.
+    const lines = shockTreatment.radio.flatMap((entry) => entry.lines);
+    const longest = Math.max(...lines.map(({ key }) => readingMs(texts.text(key))));
+    expect(ms + longest).toBeLessThan((SCRIPTS['shockTreatment']?.lastWords ?? 0) * 1000);
   });
 
   describe('after the last goal (D-34.8)', () => {

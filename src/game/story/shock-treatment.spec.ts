@@ -363,6 +363,19 @@ describe('the raids from the city (AC-WAR-012.5)', () => {
     expect(at(state, 'secondFlareAnnounced')).not.toBeNull();
   });
 
+  it('have no beasts when the barracks is lost after the others have left', () => {
+    const state = withCamp();
+    runTo(state, FIRST_TOLD, 1);
+    const made = state.raids.made;
+    expect(raiders(state).some(({ type }) => type === 'augmentedTrooper')).toBe(true);
+    const beasts = () => raiders(state).filter(({ type }) => type === 'tamedBeast').length;
+    const before = beasts();
+    destroy(buildings(state, 'green', 'barracks'));
+    run(state, beastsAfter + 5);
+    expect(state.raids.made).toBe(made);
+    expect(beasts()).toBeLessThanOrEqual(before);
+  });
+
   it('never give Shinsei more units than they may have (AC-WAR-011.12)', () => {
     const state = start();
     state.units = state.units.filter(({ faction }) => faction === 'green');

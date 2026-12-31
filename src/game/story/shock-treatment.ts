@@ -30,7 +30,8 @@ import {
   unitNear,
 } from './triggers';
 
-const { firstFlare, flareInterval, earlyRaid, flareRaid, beastsAfter } = VALUES.shockTreatment;
+const { firstFlare, flareInterval, earlyRaid, flareRaid, beastsAfter, inShade } =
+  VALUES.shockTreatment;
 /** The two parts of the raid that comes with each great flare, which leave one after the other. */
 const { tamedBeast = 0, ...ON_FOOT } = flareRaid;
 const BEASTS: RaidForce = { rifleInfantry: 0, rocketInfantry: 0, mainTank: 0, tamedBeast };
@@ -42,8 +43,6 @@ export const WAY_GUARDS = { west: 'northWestWay', east: 'northEastWay' } as cons
 export const OFFICE_GUARDS = 'headOffice';
 export const CITY_GUARDS = [WAY_GUARDS.west, WAY_GUARDS.east, OFFICE_GUARDS] as const;
 
-/** How near the middle of the shade a unit has to be to have reached it, in tiles. */
-const IN_SHADE = 4;
 const middleOfTile = ({ x, y }: TilePosition) => ({ x: x + 0.5, y: y + 0.5 });
 const WAITING = {
   west: middleOfTile(WAITING_PLACES.west),
@@ -167,7 +166,7 @@ export const SHOCK_TREATMENT_SCRIPT: MissionScript = {
       name: 'waitingPlaceReached',
       when: all(
         not(happened('firstFlareStarted')),
-        any(unitNear(WAITING.west, IN_SHADE), unitNear(WAITING.east, IN_SHADE)),
+        any(unitNear(WAITING.west, inShade), unitNear(WAITING.east, inShade)),
       ),
     },
     ...cityTriggers(CITY_GUARDS),
