@@ -40,7 +40,10 @@ export type StoryMission =
   | 'shockTreatment'
   | 'throughTheGardens';
 
-/** The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. */
+/**
+ * The key of a text of a mission, such as `arrivalFee.radio.beaconReached.0`. What is said by number has `string`
+ * for the mission's name: every mission times every person is too many keys for TypeScript to compare.
+ */
 export type StoryKey =
   | `${StoryMission}.name`
   | `${StoryMission}.briefing.${number}`
@@ -52,7 +55,7 @@ export type StoryKey =
   | `damage.${PersonId}.${number}`
   | `rebuilding.${PersonId}.${number}`
   | `byNumber.mission${number}.opening.${number}`
-  | `byNumber.mission${number}.${StoryMission}.${PersonId}.${number}`
+  | `byNumber.mission${number}.${string}.${PersonId}.${number}`
   | `byNumber.mission${number}.radio.${string}.${number}`
   | `byNumber.mission${number}.hub.${PersonId}.${number}`;
 
