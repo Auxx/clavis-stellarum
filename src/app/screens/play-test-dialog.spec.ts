@@ -22,6 +22,7 @@ const SEVENTH_DAMAGED: Scenario = {
   harder: true,
 };
 const EIGHTH: Scenario = { ...COLLATERAL, name: 'eighth', story: 'bigStrike' };
+const NINTH: Scenario = { ...COLLATERAL, name: 'ninth', story: 'shockTreatment' };
 
 function open(scenario: Scenario) {
   const fixture = TestBed.createComponent(PlayTestDialog);
@@ -167,9 +168,48 @@ describe('PlayTestDialog for missions 7 and 8 (AC-APP-010.8)', () => {
   });
 });
 
+describe('PlayTestDialog for mission 9 (AC-APP-010.9)', () => {
+  const builds = ['clinic', 'workshop', 'market', 'bar', 'upgrade-clinic'];
+
+  it('has five builds picked at once, and a sixth makes way', () => {
+    const { press, pressed, confirmed } = open(NINTH);
+    for (const id of builds) press(`play-test-${id}`);
+    expect(pressed().slice(0, 5)).toEqual(builds);
+    press('play-test-upgrade-workshop');
+    expect(pressed().slice(0, 5)).toEqual([
+      'clinic',
+      'workshop',
+      'market',
+      'bar',
+      'upgrade-workshop',
+    ]);
+    press('choice-confirm');
+    expect(confirmed[0]?.buildings).toEqual(['clinic', 'workshop', 'market', 'bar']);
+    expect(confirmed[0]?.upgrades).toEqual(['workshop']);
+  });
+
+  it('has seven research options picked at once', () => {
+    const { press, confirmed } = open(NINTH);
+    for (const id of builds) press(`play-test-${id}`);
+    // The two that need no building are picked from the start.
+    for (const id of [
+      'tougherInfantry',
+      'sharperInfantry',
+      'tougherVehicles',
+      'fasterTraining',
+      'strongerTurrets',
+    ]) {
+      press(`play-test-${id}`);
+    }
+    press('choice-confirm');
+    expect(confirmed[0]?.research).toHaveLength(7);
+  });
+});
+
 describe.each([
   ['mission 6', SIXTH],
   ['mission 8', EIGHTH],
+  ['mission 9', NINTH],
 ])('how long it takes to work out the dialog for %s', (_, scenario) => {
   /** Everything that the dialog asks the rules when it opens. */
   const workOut = (state: PlayTestState) => {
@@ -196,6 +236,12 @@ describe.each([
     let state = firstStateOf(scenario) as PlayTestState;
     for (const id of ['clinic', 'workshop'] as const) {
       state = withPlayTestUpgrade(scenario, state, id);
+    }
+    // The fifth build of mission 9. There is no room for it before.
+    if (scenario === NINTH) {
+      for (const id of ['market', 'bar'] as const) {
+        state = withPlayTestBuilding(scenario, state, id);
+      }
     }
     for (const id of playTestOptionsOf(scenario, state).research) {
       state = withPlayTestResearch(scenario, state, id);

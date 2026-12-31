@@ -70,6 +70,8 @@ const EARLIEST: Readonly<Record<string, number>> = {
   bigStrike: 8,
   shortSupply: 8,
   'assetRecovery, harder': 8,
+  shockTreatment: 9,
+  throughTheGardens: 9,
 };
 
 const nameOf = ({ story, harder }: { story?: string | undefined; harder?: boolean | undefined }) =>
@@ -86,14 +88,17 @@ const SIXTH: readonly Scenario[] = [
   later('collateral', true),
 ];
 
-/** Missions 7 and 8, which have so much to choose from that they are compared by their limits. */
-const SEVENTH_AND_EIGHTH: readonly Scenario[] = [
+const NINTH: readonly Scenario[] = [later('shockTreatment'), later('throughTheGardens')];
+
+/** Missions 7 to 9, which have so much to choose from that they are compared by their limits. */
+const LATE: readonly Scenario[] = [
   later('assetRecovery'),
   later('hostileTakeover', true),
   later('runOnTheBank', true),
   later('bigStrike'),
   later('shortSupply'),
   later('assetRecovery', true),
+  ...NINTH,
 ];
 
 /** A state as text, in which the order of what was chosen doesn't count. */
@@ -406,7 +411,7 @@ describe('the campaign made of the choice', () => {
   });
 
   // The largest of each kit stand for the rest, which only leaves things out.
-  it.each(SEVENTH_AND_EIGHTH.map((one) => [one.name, one] as const))(
+  it.each(LATE.map((one) => [one.name, one] as const))(
     'gives exactly what was chosen in %s, for the most that can be',
     (_, scenario) => {
       for (const { buildings, upgrades, research, boosts } of kitsIn(scenario)) {
@@ -448,11 +453,7 @@ describe('choosing for a play test (AC-APP-010.3)', () => {
 
   it('starts with the general research that fits, and no building or boost (AC-APP-010.4)', () => {
     expect(firstStateOf(foundation)).toEqual({ ...NOTHING, research: ['flareProtection'] });
-    for (const scenario of [
-      ...[...FOURTH, ...FIFTH].map(mission),
-      ...SIXTH,
-      ...SEVENTH_AND_EIGHTH,
-    ]) {
+    for (const scenario of [...[...FOURTH, ...FIFTH].map(mission), ...SIXTH, ...LATE]) {
       expect(firstStateOf(scenario)).toEqual({ ...NOTHING, research: GENERAL });
     }
   });
@@ -593,8 +594,8 @@ describe('choosing for a play test (AC-APP-010.3)', () => {
   );
 });
 
-describe('what can be chosen for missions 7 and 8 (AC-APP-010.8)', () => {
-  it.each(SEVENTH_AND_EIGHTH.map((one) => [nameOf(one), one] as const))(
+describe('what can be chosen for missions 7 to 9 (AC-APP-010.8, 010.9)', () => {
+  it.each(LATE.map((one) => [nameOf(one), one] as const))(
     'allows as much in %s as its number gives',
     (name, scenario) => {
       const kits = kitsIn(scenario);
@@ -662,7 +663,7 @@ describe('what can be chosen for missions 7 and 8 (AC-APP-010.8)', () => {
   });
 
   // The buildings and upgrades, which are few, are followed card by card.
-  it.each(SEVENTH_AND_EIGHTH.map((one) => [nameOf(one), one] as const))(
+  it.each(LATE.map((one) => [nameOf(one), one] as const))(
     'leads to every building and upgrade that is possible in %s, and to nothing else',
     (_, scenario) => {
       const seen = new Map<string, PlayTestState>();
@@ -707,7 +708,7 @@ describe('what can be chosen for missions 7 and 8 (AC-APP-010.8)', () => {
   // There are too many sets of research to try each. Leaving one out is always possible, in the
   // dialog as in a campaign. So if the largest sets are possible and the smallest ones that a campaign
   // can't have are not, then the two agree on every set. The boosts don't depend on the research.
-  it.each(SEVENTH_AND_EIGHTH.map((one) => [nameOf(one), one] as const))(
+  it.each(LATE.map((one) => [nameOf(one), one] as const))(
     'leads to every research and boost that is possible in %s, and to nothing else',
     (_, scenario) => {
       for (const { buildings, upgrades, research, boosts } of kitsIn(scenario)) {
@@ -736,4 +737,48 @@ describe('what can be chosen for missions 7 and 8 (AC-APP-010.8)', () => {
       }
     },
   );
+});
+
+describe('what can be chosen for mission 9 (AC-APP-010.9)', () => {
+  const ALL_BUILDS = { ...NOTHING, buildings: HUB_BUILDINGS, upgrades: ['clinic'] } as const;
+
+  it.each(NINTH.map((one) => [nameOf(one), one] as const))(
+    'allows five builds in %s, on a way without a turned down attack on the city',
+    (_, scenario) => {
+      const progress = progressWith(scenario, ALL_BUILDS);
+      expect(progress?.statements).toHaveLength(8);
+      expect(progress?.damaged).toEqual([]);
+      expect(progress && standingBuildingsOf(progress)).toEqual(HUB_BUILDINGS);
+      expect(progress?.upgrades).toEqual(['clinic']);
+      const six = { ...ALL_BUILDS, upgrades: ['clinic', 'workshop'] } as const;
+      expect(progressWith(scenario, six)).toBeUndefined();
+    },
+  );
+
+  it.each(NINTH.map((one) => [nameOf(one), one] as const))(
+    'allows seven research options in %s',
+    (_, scenario) => {
+      const seven = {
+        ...ALL_BUILDS,
+        research: [
+          ...GENERAL,
+          'tougherInfantry',
+          'sharperInfantry',
+          'tougherVehicles',
+          'fasterTraining',
+          'strongerTurrets',
+        ],
+      } as const;
+      const progress = progressWith(scenario, seven);
+      expect(progress && bonusesOf(progress)).toHaveLength(7);
+      const eight = { ...seven, research: [...seven.research, 'largerLoads'] } as const;
+      expect(progressWith(scenario, eight)).toBeUndefined();
+    },
+  );
+
+  it('has no harder version', () => {
+    for (const story of ['shockTreatment', 'throughTheGardens'] as const) {
+      expect(firstStateOf(later(story, true))).toBeUndefined();
+    }
+  });
 });

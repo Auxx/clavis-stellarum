@@ -86,6 +86,21 @@ function wayOf({ story, harder: isHarder }: Scenario): Way | undefined {
 }
 
 /**
+ * Whether no order of the builds can give this, because there aren't enough visits for the research,
+ * or because something needs a building or an upgrade that isn't chosen. It only saves trying each
+ * order in vain, which takes too long for the five builds of mission 9 (AC-APP-010.9).
+ */
+function isOutOfReach(way: Way, { research, buildings, upgrades, boost }: PlayTestState): boolean {
+  if (research.length > way.missions.length + 1 - OPEN_FROM.research) return true;
+  const has = (all: readonly HubBuilding[], needs: HubBuilding | null) =>
+    needs === null || all.includes(needs);
+  if (boost && !has(buildings, MINI_GAMES[boost])) return true;
+  return !research.every((id) =>
+    has(Object.hasOwn(ADVANCED_RESEARCH, id) ? upgrades : buildings, NEEDS[id]),
+  );
+}
+
+/**
  * The visit before the mission, with this chosen. Undefined if no campaign can be like that. Only
  * the order in which things are built matters, because it says from when on there is their research.
  * Where the way there damages a building, one that wasn't chosen is built first to take it (D-5.27).
@@ -95,7 +110,7 @@ export function progressWith(
   state: PlayTestState,
 ): CampaignProgress | undefined {
   const way = wayOf(scenario);
-  if (!way) return undefined;
+  if (!way || isOutOfReach(way, state)) return undefined;
   const jobs: Job[] = [
     ...state.buildings.map((building) => ({ building, upgrade: false })),
     ...state.upgrades.map((building) => ({ building, upgrade: true })),
