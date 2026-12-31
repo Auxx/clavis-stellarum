@@ -19,6 +19,8 @@ describe('why there is no signal (AC-RAD-002.5)', () => {
     expect(noSignalReason(state, 'blue')).toBe('flare');
     plant.finished = true;
     expect(noSignalReason(state, 'blue')).toBe('flare');
+    bringFlareForward(state, 0, 'great');
+    expect(noSignalReason(state, 'blue')).toBe('greatFlare');
   });
 });
 

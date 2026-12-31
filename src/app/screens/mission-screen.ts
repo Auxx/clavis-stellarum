@@ -696,6 +696,12 @@ export class MissionScreen {
   /** For the debug panel, which reads it while its weapon ranges are open (AC-APP-006.7). */
   protected readonly readWeapons = () => this.weaponReading?.() ?? [];
 
+  /** A computed, so that the notice of a blackout isn't made again each second of the flare. */
+  private readonly greatFlare = computed(() => {
+    const flare = this.hud.flare();
+    return flare.phase === 'under way' && flare.strength === 'great';
+  });
+
   constructor() {
     effect(() =>
       this.notifications.keep(
@@ -706,7 +712,7 @@ export class MissionScreen {
     effect(() =>
       this.notifications.keep(
         'surge',
-        surgeNotice(this.hud.surge(), this.texts, this.hud.hasShield()),
+        surgeNotice(this.hud.surge(), this.texts, this.hud.hasShield(), this.greatFlare()),
       ),
     );
     // The next radar starts anew, but what the player closed on a desktop stays closed. On a phone a

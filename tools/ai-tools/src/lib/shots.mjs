@@ -17,13 +17,14 @@ const FRAME_RATE = 12.5;
 const START_MS = 120_000;
 
 /**
- * Reads a step: `click:<test ID>`, `key:<key>`, `at:<x>,<y>` or `wait:<ms>`. The place of `at` is a
+ * Reads a step: `click:<test ID>`, `key:<key>`, `at:<x>,<y>`, `wait:<ms>` or `skip:<ms>`. The place of `at` is a
  * part of the width and the height, so that one step fits every size. Throws on anything else.
  */
 export function parseStep(text) {
   const [, kind, value] = /^(\w+):(.+)$/.exec(text) ?? [];
   if (kind === 'click' || kind === 'key') return { kind, value };
-  if (kind === 'wait' && /^\d+$/.test(value)) return { kind, value: Number(value) };
+  if ((kind === 'wait' || kind === 'skip') && /^\d+$/.test(value))
+    return { kind, value: Number(value) };
   if (kind === 'at') {
     const place = value.split(',').map(Number);
     if (place.length === 2 && place.every((part) => part >= 0 && part <= 1)) {
@@ -116,10 +117,18 @@ async function open(page, url, target, { debug, choose = [] }) {
   await page.locator('app-mission-screen > canvas').first().waitFor();
 }
 
+/** How far `skip` moves the clock at a time: what the game makes up for in one frame (A-1.10). */
+const SKIP_MS = 250;
+
 async function take(page, { kind, value }) {
   if (kind === 'click') await page.getByTestId(value).click();
   if (kind === 'key') await page.keyboard.press(value);
   if (kind === 'wait') await page.waitForTimeout(value);
+  if (kind === 'skip') {
+    for (let left = value; left > 0; left -= SKIP_MS) {
+      await page.clock.fastForward(Math.min(left, SKIP_MS));
+    }
+  }
   if (kind === 'at') {
     const { width, height } = page.viewportSize();
     await page.mouse.click(value[0] * width, value[1] * height);
@@ -204,7 +213,7 @@ export async function takeShots(root, options) {
         const context = await browser.newContext({ ...SIZES[size], deviceScaleFactor: 2 });
         const page = await context.newPage();
         page.on('pageerror', ({ message }) => errors.push(`${size}: ${message}`));
-        if (gif) await page.clock.install();
+        if (gif || steps.some(({ kind }) => kind === 'skip')) await page.clock.install();
         await open(page, url, target, { debug, choose });
         for (const step of steps) await take(page, step);
         const file = join(folder, `${name}-${size}.${gif ? 'gif' : 'png'}`);

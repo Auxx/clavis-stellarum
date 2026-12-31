@@ -727,6 +727,8 @@ export const VALUES = {
     fuelFraction: 0,
     /** Health a light unit in the open loses per second, lower because it is longer (AC-ECO-007.4). */
     damagePerSecond: 1,
+    /** Seconds its light takes to change, more slowly because it is stronger (AC-ECO-007.5). */
+    fade: 6,
   },
 
   story: {

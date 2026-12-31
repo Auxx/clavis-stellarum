@@ -9,7 +9,7 @@ import { type Building, middleOf } from '../../game/buildings/building';
 import { constructionOf } from '../../game/buildings/construction';
 import { buildingsOf } from '../../game/buildings/queries';
 import { secondsToTicks } from '../../game/clock';
-import { type FlareStatus, flareStatus } from '../../game/economy/flares';
+import { type FlareStatus, flareStatus, isFlareTold } from '../../game/economy/flares';
 import { constructionTicksOf, type WithBonuses } from '../../game/bonuses';
 import { factionFuel } from '../../game/economy/fuel';
 import {
@@ -82,6 +82,8 @@ export interface Bank {
   seconds: number;
   /** Whether the player was told of a flare that hasn't started. */
   flareComing: boolean;
+  /** Whether the flare that is coming or under way is a great one (AC-ECO-007.7). */
+  greatFlare: boolean;
   /** How long shields go dark after an overcharge, in seconds, or 0 while the player has no shield carrier. */
   shieldsDark: number;
 }
@@ -268,6 +270,7 @@ export function bankOf(
     refusal: overchargeRefusal(state, bank),
     seconds: surge.phase === 'none' ? 0 : surge.seconds,
     flareComing: flareStatus(state).phase === 'coming',
+    greatFlare: isFlareTold(state) && state.flare?.strength === 'great',
     shieldsDark: hasShieldCarrier(state, faction) ? VALUES.shields.dark : 0,
   };
 }

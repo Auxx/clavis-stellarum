@@ -121,8 +121,8 @@ node tools/ai-tools/src/bin/shots.mjs take stress --size phone --gif 5
 - **Play tests** are the names in the list behind `?test`. A wrong name prints them all. When a mission asks for
   its building and research first, the tool starts it with what is chosen there. `--choose clinic` presses a card
   in that dialog before, and can be repeated.
-- **`--step`** does something before the picture: `click:<test ID>`, `key:<key>`, `at:<x>,<y>` or `wait:<ms>`. Steps
-  run in order. Use them to go on from a path too, such as `take / --step click:new-campaign`.
+- **`--step`** does something before the picture: `click:<test ID>`, `key:<key>`, `at:<x>,<y>`, `wait:<ms>`
+  or `skip:<ms>`, which lets the game run that long but takes only a part of the time. Steps run in order. Use them to go on from a path too, such as `take / --step click:new-campaign`.
 - **`--gif <seconds>`** moves the game's clock itself, so the film runs evenly however slow the machine is.
 - **The files** are in `tmp/shots/`, or another folder in `tmp/` with `--out`: one for each size, such as `collateral-phone.png`,
   and `collateral-all.png` with all sizes side by side. A second run overwrites them.

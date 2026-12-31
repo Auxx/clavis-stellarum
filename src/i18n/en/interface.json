@@ -197,6 +197,7 @@
     "overchargeSpokenShields": "An overcharge is under way. Barracks and vehicle factories are faster, and gun turrets and shields are stronger",
     "blackout": "Blackout, {{ seconds }} s left",
     "blackoutSpoken": "A flare has caused a blackout. Everything that needs fuel has stopped",
+    "blackoutSpokenGreat": "A great flare has caused a blackout. Everything that needs fuel has stopped",
     "flare": {
       "coming": "Flare in {{ seconds }} s",
       "comingInTheOpen": {
@@ -212,6 +213,24 @@
       },
       "underWaySpoken": "A flare is under way and cuts fuel production",
       "underWaySpokenInTheOpen": "A flare is under way and cuts fuel production, and units in the open are hurt"
+    },
+    "greatFlare": {
+      "later": "Next great flare in {{ seconds }} s",
+      "laterSpoken": "The great flare is over. Another one will come",
+      "coming": "Great flare in {{ seconds }} s",
+      "comingInTheOpen": {
+        "one": "Great flare in {{ seconds }} s, {{ count }} unit in the open",
+        "other": "Great flare in {{ seconds }} s, {{ count }} units in the open"
+      },
+      "comingSpoken": "A great flare is coming",
+      "comingSpokenInTheOpen": "A great flare is coming, and units are in the open",
+      "underWay": "Great flare now, {{ seconds }} s left",
+      "underWayInTheOpen": {
+        "one": "Great flare now, {{ seconds }} s, {{ count }} unit in the open",
+        "other": "Great flare now, {{ seconds }} s, {{ count }} units in the open"
+      },
+      "underWaySpoken": "A great flare is under way and stops all fuel production",
+      "underWaySpokenInTheOpen": "A great flare is under way and stops all fuel production, and units in the open are hurt"
     },
     "refusal": {
       "occupied": "Something is in the way",
@@ -238,6 +257,7 @@
       "label": "Minimap. The arrow keys move the view.",
       "noSignal": {
         "flare": "No signal: flare",
+        "greatFlare": "No signal: great flare",
         "fuel": "No signal: not enough fuel"
       }
     },
@@ -308,8 +328,10 @@
       "ready": "Ready",
       "shieldsDark": "Afterwards all shields go dark for {{ seconds }} s",
       "flareComing": "A flare is coming. If it starts during the overcharge, there is a blackout.",
+      "greatFlareComing": "A great flare is coming. If it starts during the overcharge, there is a blackout.",
       "notFull": "It must be full first",
       "flare": "Not during a flare",
+      "greatFlare": "Not during a great flare",
       "underWay": "Overcharging, {{ seconds }} s left",
       "blackout": "Blackout, {{ seconds }} s left"
     },

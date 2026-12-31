@@ -6,7 +6,7 @@ import { MINIMAP_INK } from '../render/palette';
 import type { CanvasFactory } from '../render/terrain-cache';
 
 /** Why the minimap has nothing to show. */
-export type NoSignal = 'flare' | 'fuel';
+export type NoSignal = 'flare' | 'greatFlare' | 'fuel';
 
 /**
  * Why the player's radar gives no picture, or undefined while one works (AC-RAD-002.5). Asked of a
@@ -14,7 +14,8 @@ export type NoSignal = 'flare' | 'fuel';
  */
 export function noSignalReason(state: MissionState, player: Faction): NoSignal | undefined {
   if (radarWorks(state, player)) return undefined;
-  return isFlareOn(state) ? 'flare' : 'fuel';
+  if (!isFlareOn(state)) return 'fuel';
+  return state.flare?.strength === 'great' ? 'greatFlare' : 'flare';
 }
 
 /** How long the noise stays before it moves. */

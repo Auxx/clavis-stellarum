@@ -320,7 +320,11 @@ describe('protecting the rig (AC-TUT-003.4)', () => {
     runUndisturbed(state, guard, secondsToTicks(120) - 1);
     expect(state.flare).toBeNull();
     tick(state);
-    expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: VALUES.flares.warning });
+    expect(flareStatus(state)).toEqual({
+      phase: 'coming',
+      seconds: VALUES.flares.warning,
+      strength: 'ordinary',
+    });
     expect(read().state.flaresBegun).toBe(1);
   });
 });

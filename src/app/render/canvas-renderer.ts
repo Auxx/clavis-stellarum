@@ -193,7 +193,8 @@ export class CanvasRenderer implements Renderer {
     this.glow.draw(context, state.map, camera, this.pixelRatio, seconds);
     // In its own colours as buildings are, and over the glow of the plants that grew under the building.
     drawRuinMarks(context, state.ruins, camera, this.pixelRatio, this.buildingSprites);
-    drawFlareLight(context, flareLight(state), canvas.width, canvas.height);
+    const strength = state.flare?.strength ?? 'ordinary';
+    drawFlareLight(context, flareLight(state), strength, canvas.width, canvas.height);
     if (!frame.artOnly) this.drawShieldMarks(frame);
     this.drawBuildings(frame, camera.zoom * this.pixelRatio);
     // Under the units, like a shadow. Round those of enemies as the player knows them.

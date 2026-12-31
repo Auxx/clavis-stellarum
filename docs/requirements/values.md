@@ -549,6 +549,7 @@ New in 0.8.0, and first guesses until the missions can be played.
 | Great flare: length, seconds                                                               | 75           |
 | Great flare: fuel production                                                               | 0%           |
 | Great flare: damage per second to light units in the open                                  | 1            |
+| Great flare: time its light takes to rise and to fall, seconds                             | 6            |
 | Shock treatment: from the camp centre to the start of the first great flare, seconds       | 420          |
 | Shock treatment: from the start of one great flare to the next, seconds                    | 300          |
 | Shock treatment: from the camp centre to the raid before the first great flare, seconds    | 200          |

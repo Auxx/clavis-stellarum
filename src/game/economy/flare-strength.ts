@@ -10,6 +10,7 @@ interface FlareValues {
   readonly length: number;
   readonly fuelFraction: number;
   readonly damagePerSecond: number;
+  readonly fade: number;
 }
 
 /** The values of a flare of this strength. It allocates nothing. */

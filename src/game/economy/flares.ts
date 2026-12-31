@@ -56,15 +56,18 @@ export function announceFlare(state: MissionState): void {
 }
 
 /**
- * Plans a flare in a mission without random ones, as long ahead as a radar warns of it, without
- * telling the player yet (REQ-RAD-004). Only one can be planned at a time.
+ * Plans a flare in a mission without random ones, without telling the player yet (REQ-RAD-004). It
+ * starts after `seconds`, or as long ahead as a radar warns of it. Only one can be planned at a time.
  */
-export function planFlare(state: MissionState, strength: FlareStrength = 'ordinary'): void {
+export function planFlare(
+  state: MissionState,
+  strength: FlareStrength = 'ordinary',
+  seconds = flareValuesOf(strength).radarWarning,
+): void {
   if (state.randomFlares || state.flare) {
     throw new Error("A flare can't be planned while there is another");
   }
-  const ahead = secondsToTicks(flareValuesOf(strength).radarWarning);
-  state.flare = flareFrom(state.tick + ahead, false, strength);
+  state.flare = flareFrom(state.tick + secondsToTicks(seconds), false, strength);
 }
 
 /** Has a flare that was planned not come after all. The player must not have been told of it. */
@@ -115,31 +118,44 @@ export function flareFactor(state: MissionState): number {
 /** What the player is told about flares (AC-ECO-005.2). */
 export type FlareStatus =
   | { phase: 'none' }
+  /**
+   * A great one is planned that hasn't been announced, with the whole seconds until it starts. The
+   * player can always see that of a great one (AC-ECO-007.3), and never of any other.
+   */
+  | { phase: 'later'; seconds: number; strength: 'great' }
   /** The player was told, with the whole seconds until the flare starts. */
-  | { phase: 'coming'; seconds: number }
+  | { phase: 'coming'; seconds: number; strength: FlareStrength }
   /** With the whole seconds until it ends. */
-  | { phase: 'under way'; seconds: number };
+  | { phase: 'under way'; seconds: number; strength: FlareStrength };
 
 export function flareStatus(state: MissionState): FlareStatus {
   if (!state.flare) return { phase: 'none' };
-  const { startTick, endTick, told } = state.flare;
-  if (isFlareOn(state))
-    return { phase: 'under way', seconds: Math.ceil((endTick - state.tick) / TICK_RATE) };
-  const left = startTick - state.tick;
-  if (told && left > 0) {
-    return { phase: 'coming', seconds: Math.ceil(left / TICK_RATE) };
+  const { startTick, endTick, told, strength } = state.flare;
+  if (isFlareOn(state)) {
+    const seconds = Math.ceil((endTick - state.tick) / TICK_RATE);
+    return { phase: 'under way', seconds, strength };
   }
-  return { phase: 'none' };
+  const left = startTick - state.tick;
+  if (left <= 0) return { phase: 'none' };
+  const seconds = Math.ceil(left / TICK_RATE);
+  if (told) return { phase: 'coming', seconds, strength };
+  return strength === 'great' ? { phase: 'later', seconds, strength } : { phase: 'none' };
+}
+
+/** Whether the player was told of a flare that is coming, or one is under way. Patrols go to the shade later (D-60.16). */
+export function isFlareTold(state: MissionState): boolean {
+  const { phase } = flareStatus(state);
+  return phase === 'coming' || phase === 'under way';
 }
 
 /**
  * How strongly the flare lights the map, from 0 to 1: it fades in at the start, holds,
- * and fades out at the end (AC-ECO-005.3).
+ * and fades out at the end (AC-ECO-005.3), a great one more slowly (AC-ECO-007.5).
  */
 export function flareLight(state: MissionState): number {
   if (!state.flare || !isFlareOn(state)) return 0;
-  const fade = secondsToTicks(VALUES.flares.fade);
-  const { startTick, endTick } = state.flare;
+  const { startTick, endTick, strength } = state.flare;
+  const fade = secondsToTicks(flareValuesOf(strength).fade);
   return Math.min(1, (state.tick - startTick) / fade, (endTick - state.tick) / fade);
 }
 
@@ -179,7 +195,7 @@ export function isHurtByFlare(state: MissionState, unit: Unit): boolean {
  * to the end, so that the player can bring them to shelter in time. 0 where flares hurt nobody.
  */
 export function unitsInTheOpen(state: MissionState, faction: Faction): number {
-  if (!state.flaresHurtUnits || flareStatus(state).phase === 'none') return 0;
+  if (!state.flaresHurtUnits || !isFlareTold(state)) return 0;
   let count = 0;
   for (const unit of state.units) {
     if (unit.faction === faction && unit.health > 0 && isInTheOpen(state, unit)) count++;

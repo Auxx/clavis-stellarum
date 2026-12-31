@@ -8,6 +8,7 @@ const READY: Bank = {
   refusal: null,
   seconds: 0,
   flareComing: false,
+  greatFlare: false,
   shieldsDark: 0,
 };
 
@@ -53,6 +54,15 @@ describe('BankPanel (REQ-BLD-008)', () => {
     expect(button()?.disabled).toBe(false);
     expect(state()).toBe(
       'A flare is coming. If it starts during the overcharge, there is a blackout.',
+    );
+  });
+
+  it('calls a great flare by its name (AC-ECO-007.7)', () => {
+    expect(open({ ...READY, flareComing: true, greatFlare: true }).state()).toBe(
+      'A great flare is coming. If it starts during the overcharge, there is a blackout.',
+    );
+    expect(open({ ...READY, refusal: 'flare', greatFlare: true }).state()).toBe(
+      'Not during a great flare',
     );
   });
 

@@ -90,6 +90,7 @@ export class Minimap {
   protected readonly texts = inject(Texts);
   protected readonly NO_SIGNAL_TEXTS = {
     flare: 'hud.minimap.noSignal.flare',
+    greatFlare: 'hud.minimap.noSignal.greatFlare',
     fuel: 'hud.minimap.noSignal.fuel',
   } as const;
   /** Why nothing but noise shows, if so. */

@@ -23,7 +23,7 @@ import { COVERED_ALPHA, DIMMED_ALPHA } from './fog';
 import { GroundMarks } from './ground-marks';
 import { lightsOf } from './jungle-art';
 import { GLOW_SECONDS } from './jungle-glow';
-import { DUSK_TINT, FLARE_TINT } from './lighting';
+import { DUSK_TINT, FLARE_TINT, GREAT_FLARE_TINT } from './lighting';
 import {
   BUILDING_INK,
   FLARE_INK,
@@ -102,10 +102,15 @@ describe('CanvasRenderer', () => {
         recoil: new Recoil(),
         aim: new TurretAim(),
       });
-      return rectInks.filter((ink) => ink === FLARE_TINT).length;
+      return rectInks.filter((ink) => ink === tint).length;
     };
+    let tint: string = FLARE_TINT;
     expect(frame()).toBe(0);
     state.tick = secondsToTicks(VALUES.flares.first + 10);
+    expect(frame()).toBe(1);
+    if (state.flare) state.flare.strength = 'great';
+    expect(frame()).toBe(0);
+    tint = GREAT_FLARE_TINT;
     expect(frame()).toBe(1);
     state.tick = secondsToTicks(VALUES.flares.first + VALUES.flares.length);
     expect(frame()).toBe(0);

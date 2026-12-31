@@ -105,7 +105,7 @@ export function postEvents(
  * Warns of a flare with a countdown, and says so while it lasts (AC-ECO-005.2), and how many
  * of the player's units it will hurt (AC-ECO-006.4). What is spoken says only whether there
  * are any, never how many, so that `Notifications.keep` speaks it again only when the
- * number changes to or from none.
+ * number changes to or from none. Between two great flares it counts down to the next one (AC-ECO-007.3).
  */
 export function flareNotice(
   status: FlareStatus,
@@ -114,27 +114,31 @@ export function flareNotice(
 ): Notice | undefined {
   if (status.phase === 'none') return undefined;
   const seconds = texts.number(status.seconds);
+  if (status.phase === 'later') {
+    return {
+      urgency: 'info',
+      text: texts.text('notices.greatFlare.later', { seconds }),
+      spoken: texts.text('notices.greatFlare.laterSpoken'),
+    };
+  }
+  const flare = status.strength === 'great' ? 'notices.greatFlare' : 'notices.flare';
   const some = inTheOpen > 0;
   if (status.phase === 'coming') {
     return {
       urgency: 'warning',
       text: some
-        ? texts.count('notices.flare.comingInTheOpen', inTheOpen, { seconds })
-        : texts.text('notices.flare.coming', { seconds }),
-      spoken: texts.text(
-        some ? 'notices.flare.comingSpokenInTheOpen' : 'notices.flare.comingSpoken',
-      ),
+        ? texts.count(`${flare}.comingInTheOpen`, inTheOpen, { seconds })
+        : texts.text(`${flare}.coming`, { seconds }),
+      spoken: texts.text(some ? `${flare}.comingSpokenInTheOpen` : `${flare}.comingSpoken`),
     };
   }
   return {
     urgency: 'warning',
     // Without "left" when more follows, so that it mostly fits on one line.
     text: some
-      ? texts.count('notices.flare.underWayInTheOpen', inTheOpen, { seconds })
-      : texts.text('notices.flare.underWay', { seconds }),
-    spoken: texts.text(
-      some ? 'notices.flare.underWaySpokenInTheOpen' : 'notices.flare.underWaySpoken',
-    ),
+      ? texts.count(`${flare}.underWayInTheOpen`, inTheOpen, { seconds })
+      : texts.text(`${flare}.underWay`, { seconds }),
+    spoken: texts.text(some ? `${flare}.underWaySpokenInTheOpen` : `${flare}.underWaySpoken`),
   };
 }
 
@@ -146,6 +150,8 @@ export function surgeNotice(
   status: SurgeStatus,
   texts: Texts,
   hasShield: boolean,
+  /** Whether the flare that is on, if any, is a great one (AC-ECO-007.7). */
+  greatFlare: boolean,
 ): Notice | undefined {
   if (status.phase === 'none') return undefined;
   const seconds = texts.number(status.seconds);
@@ -155,7 +161,9 @@ export function surgeNotice(
     spoken: texts.text(
       status.phase === 'overcharge' && hasShield
         ? 'notices.overchargeSpokenShields'
-        : `notices.${status.phase}Spoken`,
+        : status.phase === 'blackout' && greatFlare
+          ? 'notices.blackoutSpokenGreat'
+          : `notices.${status.phase}Spoken`,
     ),
   };
 }

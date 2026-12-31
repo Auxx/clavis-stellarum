@@ -89,11 +89,14 @@ export class BankPanel {
       case 'under way':
         return this.texts.text('hud.bank.underWay', { seconds });
       case 'flare':
-        return this.texts.text('hud.bank.flare');
+        return this.texts.text(bank.greatFlare ? 'hud.bank.greatFlare' : 'hud.bank.flare');
       case 'not full':
         return this.texts.text('hud.bank.notFull');
       case null:
-        return this.texts.text(bank.flareComing ? 'hud.bank.flareComing' : 'hud.bank.ready');
+        if (!bank.flareComing) return this.texts.text('hud.bank.ready');
+        return this.texts.text(
+          bank.greatFlare ? 'hud.bank.greatFlareComing' : 'hud.bank.flareComing',
+        );
     }
   });
 }

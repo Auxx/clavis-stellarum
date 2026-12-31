@@ -12,13 +12,17 @@ import { missionOn } from '../testing/units';
 import { standDeployed } from '../units/mech';
 import { createUnit, startTravel } from '../units/unit';
 import { type BuildingType, UNIT_TYPES, VALUES } from '../values';
+import { tellOfFlare } from './flare-warnings';
 import {
   announceFlare,
   bringFlareForward,
   flareFactor,
+  flareLight,
   flareStatus,
+  isFlareTold,
   isFlareOn,
   planFlare,
+  unitsInTheOpen,
 } from './flares';
 import { factionFuel } from './fuel';
 import { orderUnload } from './harvesting';
@@ -346,13 +350,13 @@ describe('the schedule of great flares (AC-ECO-007.2)', () => {
       bringFlareForward(state, warning + 10, 'great');
       runTicks(state, secondsToTicks(10) - 1);
       expect(radarWorks(state, 'blue')).toBe(radar);
-      expect(flareStatus(state)).toEqual({ phase: 'none' });
+      expect(flareStatus(state)).toEqual({ phase: 'later', seconds: 61, strength: 'great' });
       tick(state);
-      expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 60 });
+      expect(flareStatus(state)).toEqual({ phase: 'coming', seconds: 60, strength: 'great' });
       runTicks(state, secondsToTicks(warning) - 1);
       expect(flareFactor(state)).toBe(1);
       tick(state);
-      expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: 75 });
+      expect(flareStatus(state)).toEqual({ phase: 'under way', seconds: 75, strength: 'great' });
       expect(flareFactor(state)).toBe(0);
       runTicks(state, LENGTH);
       expect(flareFactor(state)).toBe(1);
@@ -369,6 +373,53 @@ describe('the schedule of great flares (AC-ECO-007.2)', () => {
       told: false,
       strength: 'great',
     });
+  });
+
+  it('plans one farther ahead, and says how long it is until then (AC-ECO-007.3)', () => {
+    state.flaresHurtUnits = true;
+    createUnit(state, 'rifleInfantry', 'blue', 20.5, 20.5);
+    planFlare(state, 'great', 225);
+    expect(flareStatus(state)).toEqual({ phase: 'later', seconds: 225, strength: 'great' });
+    // Nobody has to go to the shade yet.
+    expect(isFlareTold(state)).toBe(false);
+    expect(unitsInTheOpen(state, 'blue')).toBe(0);
+    runTicks(state, secondsToTicks(100));
+    expect(flareStatus(state)).toEqual({ phase: 'later', seconds: 125, strength: 'great' });
+    tellOfFlare(state);
+    expect(isFlareTold(state)).toBe(true);
+    expect(unitsInTheOpen(state, 'blue')).toBe(1);
+  });
+
+  it('says nothing of an ordinary one before it is announced', () => {
+    planFlare(state, 'ordinary', 100);
+    expect(flareStatus(state)).toEqual({ phase: 'none' });
+  });
+
+  it('lights the map more slowly than an ordinary one (AC-ECO-007.5)', () => {
+    /** The most that the light changes in a tick, over a whole flare. */
+    const steepest = (strength: 'ordinary' | 'great') => {
+      planFlare(state, strength, 1);
+      let most = 0;
+      let before = flareLight(state);
+      let highest = 0;
+      let falls = false;
+      while (state.flare) {
+        tick(state);
+        const light = flareLight(state);
+        most = Math.max(most, Math.abs(light - before));
+        highest = Math.max(highest, light);
+        // Up once and down once, without a flicker.
+        if (light < before) falls = true;
+        else if (falls) expect(light).toBe(before);
+        before = light;
+      }
+      expect(highest).toBe(1);
+      expect(before).toBe(0);
+      return most;
+    };
+    expect(steepest('ordinary')).toBeCloseTo(1 / secondsToTicks(VALUES.flares.fade));
+    expect(steepest('great')).toBeCloseTo(1 / secondsToTicks(VALUES.greatFlares.fade));
+    expect(VALUES.greatFlares.fade).toBeGreaterThan(VALUES.flares.fade);
   });
 
   it('has an ordinary one that is announced meanwhile wait until it is over', () => {

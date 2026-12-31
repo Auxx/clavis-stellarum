@@ -2302,3 +2302,8 @@ For 0.8.0 (D-11.11). The requirements are REQ-WAR-011 to 013, REQ-BLD-011, REQ-E
 - **D-60.21** The choice of mission 9 says how long and how hard each attack is, beside what to expect there. On the map of the belt both ways end at one mark on Shinsei's city, from the hot side and from the dark side. The informant's list
   (D-56.9) also has the raid before the first great flare and the one with each, that all flares are great ones, a radar that calls guards, and how many nippers come for all gardens together. That guards fall back isn't in it, nor
   when anything comes: that is for the mission to show. _(My call.)_
+- **D-60.22** How a great flare looks. Its light reddens the ground alone, as that of any flare does (D-26.3), but in a deeper red and about twice as much, and takes 6 seconds to come and to go. The red is dark and not bright, so that health bars
+  and marks stand out more on sand than they do without a flare. The shade of a shelter is weaker on it, but its outline and arrow are clearer. Nothing in it flickers or pulses, so it is the same for players who ask for less motion. The buildings that stop have the usual look and lightning sign: seen over a whole camp
+  and over Shinsei's city, the signs stand far enough apart. _(My call.)_
+- **D-60.23** From the end of a great flare to the announcement of the next one, a plain notification counts down to it, which makes no sound. A screen reader says once that the great flare is over and another one will come. Shelter is marked, and
+  units in the open are counted, only once it is announced. Nothing counts down to the first one before its announcement, because in Shock treatment the second goal does. Once the goal that ends them is done, the countdown goes. _(My call.)_

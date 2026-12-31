@@ -432,6 +432,7 @@ describe('value tables', () => {
       length: 75,
       fuelFraction: 0,
       damagePerSecond: 1,
+      fade: 6,
     });
   });
 
