@@ -1319,7 +1319,7 @@
     },
     "radio": {
       "missionStarted": [
-        "Deploy the camp, Manager. The first garden is north of you. It is the weakest.",
+        "Deploy the camp, Manager. The first garden is north-east of you. It is the weakest.",
         "Welcome to Shinsei's gardens! Tours are free. Please leave your vehicles at the gate."
       ],
       "campDeployed": [

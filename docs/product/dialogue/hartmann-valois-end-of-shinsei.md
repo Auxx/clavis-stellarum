@@ -124,7 +124,7 @@ These come in both missions, on top of the messages of each.
 
 | When                                                                 | Who            | Message                                                                                  |
 | -------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
-| The mission starts                                                   | Ilse Brandt    | Deploy the camp, Manager. The first garden is north of you. It is the weakest.           |
+| The mission starts                                                   | Ilse Brandt    | Deploy the camp, Manager. The first garden is north-east of you. It is the weakest.      |
 | Right after                                                          | Mina Seo       | Welcome to Shinsei's gardens! Tours are free. Please leave your vehicles at the gate.    |
 | The camp centre is finished                                          | Tobiah Penrose | One camp centre, signed for, three to go. A vehicle factory makes the mobile camps.      |
 | The first pack that goes for a harvester is seen                     | Anselm Dietz   | Nippers, after the harvester! You'd think they'd like it better in a garden.             |
